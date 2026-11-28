@@ -1,0 +1,27 @@
+# scientific-ppt-illustration
+
+`scientific-ppt-illustration/` is a local, uninstalled Codex skill for building editable scientific illustrations as native Microsoft PowerPoint objects. It includes reusable DrawingML geometry, native 3D formatting, semantic grouping, assembly anchors, and original examples.
+
+The examples are generated from original geometry and do not load or embed third-party reference decks. The package contains no reference-deck exports, thumbnails, source artwork, or reference PPTX files. Reference observations used during development were reduced to general construction principles and are not included as redistributable artwork.
+
+## Contents
+
+- `scientific-ppt-illustration/SKILL.md`: skill entry point.
+- `scientific-ppt-illustration/scripts/`: native geometry, 3D, assembly, audit, and PowerPoint export helpers.
+- `scientific-ppt-illustration/examples/`: source builders, parameters, original PPTX examples, and local previews.
+- `scientific-ppt-illustration/references/`: method notes and quality gates.
+- `examples/`: packaged original examples and PowerPoint round-trip evidence.
+
+## Local use
+
+Read `scientific-ppt-illustration/SKILL.md` first. Choose an already verified Python environment with `python-pptx` and `lxml`; do not install into a shared environment merely to run an example. PowerPoint rendering and editing checks require Microsoft PowerPoint on macOS. The included audit is structural and does not replace PowerPoint visual inspection.
+
+## License and third-party notices
+
+The original code, documentation, and example source authored for this package are released under the MIT License in [`LICENSE`](LICENSE). The license does not grant rights to any third-party reference files, brands, logos, fonts, or other material that may have been inspected during development. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for dependency notices and the scope of the method references.
+
+The skill directory also contains these license and notice files so they travel with a standalone copy. Python and AppleScript source files carry `SPDX-License-Identifier: MIT` headers. Microsoft PowerPoint and external tools are obtained separately; they are not included in this repository.
+
+## Release verification
+
+[`PUBLIC_RELEASE_REVIEW.md`](PUBLIC_RELEASE_REVIEW.md) records the cleanup scope and verification results. Paths in the retained JSON evidence that formerly named a local input or generator now identify files relative to this package root. Page names in rendering manifests remain relative to their preview directory. Generation-time source hashes are historical evidence; `SHA256SUMS` identifies the actual files in this public release.

@@ -1,0 +1,6 @@
+powerpoint_version	16.115.2
+slide_count	19
+fov	45.0
+contour_width	1.0
+material	material clear
+bevel_bottom_depth	2.0

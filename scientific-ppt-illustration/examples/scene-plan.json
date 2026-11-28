@@ -1,0 +1,20 @@
+{
+  "purpose": "演示通用场景和组件记录，不绑定设备类别，也不是可执行DSL；坐标与尺寸仅为示意",
+  "output": {"format":"pptx", "editable":"native", "size":[1200,675], "background":"#FFFFFF"},
+  "camera": {"projection":"orthographic", "azimuth_deg":30, "elevation_deg":20},
+  "lighting": {"preset":"soft studio", "direction":"upper-left"},
+  "styles": {
+    "plate": {"material":"steel", "stroke":null},
+    "vessel": {"material":"glass", "alpha_semantics":"opacity, 0–100"},
+    "contents": {"material":"liquid"}
+  },
+  "parts": [
+    {"id":"plate", "name":"带贯通孔的金属板", "geometry":"extrusion", "profile":"rounded rectangle with true opening", "geometry_source":"shared plate profile; independent from fill", "depth_pt":20, "style":"plate", "anchors":{"center_local":[0,0,0],"assembly_normal":[0,0,1]}, "evidence":"illustrative sample"},
+    {"id":"shell", "name":"透明容器组件", "geometry":"cylinder", "style":"vessel", "layers":["rear wall","interior","front wall"], "anchors":{"axis_direction":[0,1,0]}, "evidence":"illustrative sample"},
+    {"id":"fluid", "name":"内部液体", "geometry":"cylinder", "style":"contents", "parent":"shell", "constraints":["inside shell","horizontal liquid surface"], "evidence":"illustrative sample"}
+  ],
+  "relationships":[{"kind":"containment","from_object":"fluid","to_object":"shell","meaning":"fluid is inside vessel"}],
+  "connector_policy":"Record endpoint objects and named anchors for arrows. Regenerate paths after source transforms; static paths do not auto-follow manual PowerPoint edits.",
+  "annotations":[],
+  "validation":["whole-component movement and scaling","local contour editing","style change preserves geometry","labels remain text","background vs alpha vs true hole","save and reopen","camera consistency","correct occlusion","render and inspect"]
+}

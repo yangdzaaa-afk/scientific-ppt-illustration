@@ -1,0 +1,5412 @@
+{
+  "file": "examples/material-architectures/powerpoint/powerpoint-roundtrip.pptx",
+  "slides": [
+    {
+      "xml": "ppt/slides/slide1.xml",
+      "counts": {
+        "p:sp": 60,
+        "p:pic": 0,
+        "p:grpSp": 3,
+        "a:custGeom": 27,
+        "a:sp3d": 51,
+        "a:scene3d": 3,
+        "a:gradFill": 0,
+        "a:blipFill": 0,
+        "a:bevelT": 51,
+        "a:bevelB": 51,
+        "a:cubicBezTo": 9,
+        "a:softEdge": 0,
+        "a:innerShdw": 0
+      },
+      "shapes": [
+        {
+          "name": "Native material architectures / title",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Native material architectures / subtitle",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Honeycomb heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Honeycomb / cell 01",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 02",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 03",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 04",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 05",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 06",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 07",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 08",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 09",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 10",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 11",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 12",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 13",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 14",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 15",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 16",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 17",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 18",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 19",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 20",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 21",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 22",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb / cell 23",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "482600",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 38.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb caption",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Caps heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Rounded caps / cap 01",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 02",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 03",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 04",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 05",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 06",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 07",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 08",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 09",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 10",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 11",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 12",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 13",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 14",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 15",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 16",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 17",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 18",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 19",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 20",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 21",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 22",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 23",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rounded caps / cap 24",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Caps caption",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Core shell heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Core-shell section / shell section",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "457200",
+              "prstMaterial": "metal"
+            },
+            "depth_pt": 36.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "16510",
+                "h": "25400"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "16510"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "16510",
+                  "h": "25400"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "16510"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "708792"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Core-shell section / core section",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "457200"
+            },
+            "depth_pt": 36.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "12700",
+                "h": "19050"
+              },
+              {
+                "type": "bevelB",
+                "w": "10160",
+                "h": "12700"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "12700",
+                  "h": "19050"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "10160",
+                  "h": "12700"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "A88452"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Core-shell section / cut start",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "457200",
+              "prstMaterial": "matte"
+            },
+            "depth_pt": 36.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "7620",
+                "h": "12700"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "7620",
+                  "h": "12700"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "BEA374"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Core-shell section / cut end",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "457200",
+              "prstMaterial": "matte"
+            },
+            "depth_pt": 36.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "7620",
+                "h": "12700"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "7620",
+                  "h": "12700"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "BEA374"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Core shell caption",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scale boundary",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        }
+      ]
+    },
+    {
+      "xml": "ppt/slides/slide2.xml",
+      "counts": {
+        "p:sp": 63,
+        "p:pic": 0,
+        "p:grpSp": 3,
+        "a:custGeom": 28,
+        "a:sp3d": 53,
+        "a:scene3d": 5,
+        "a:gradFill": 0,
+        "a:blipFill": 0,
+        "a:bevelT": 53,
+        "a:bevelB": 53,
+        "a:cubicBezTo": 9,
+        "a:softEdge": 0,
+        "a:innerShdw": 0
+      },
+      "shapes": [
+        {
+          "name": "Editable granularity and section construction / title",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Editable granularity and section construction / subtitle",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Honeycomb assembly heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Honeycomb detail / cell 01",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 02",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 03",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 04",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 05",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 06",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 07",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 08",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 09",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 10",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 11",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 12",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 13",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 14",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 15",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 16",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 17",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 18",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 19",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 20",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 21",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 22",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Honeycomb detail / cell 23",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "27940"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "17780"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "27940"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "17780"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cell detail label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Single contour heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Single hollow hexagon / compound contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "279400",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 22.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "25400",
+                "h": "38100"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "25400",
+                  "h": "38100"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "718A94"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          "scene": [
+            {
+              "type": "camera",
+              "prst": "isometricOffAxis2Right",
+              "children": []
+            },
+            {
+              "type": "lightRig",
+              "rig": "threePt",
+              "dir": "t",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "Single contour caption",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Caps section heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Cap edit set / cap 01",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 02",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 03",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 04",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 05",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 06",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 07",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 08",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 09",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 10",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 11",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 12",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 13",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 14",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 15",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 16",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 17",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 18",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 19",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 20",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 21",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 22",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 23",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cap edit set / cap 24",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Highlighted cap / native ellipse",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "101600",
+                "h": "355600"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "101600",
+                  "h": "355600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          },
+          "scene": [
+            {
+              "type": "camera",
+              "prst": "isometricOffAxis2Right",
+              "children": []
+            },
+            {
+              "type": "lightRig",
+              "rig": "threePt",
+              "dir": "t",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "Single cap caption",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Section edit heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Exploded section / shell",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "metal"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "12700",
+                "h": "19050"
+              },
+              {
+                "type": "bevelB",
+                "w": "8890",
+                "h": "12700"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "12700",
+                  "h": "19050"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "8890",
+                  "h": "12700"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Exploded section / core",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "12700",
+                "h": "19050"
+              },
+              {
+                "type": "bevelB",
+                "w": "8890",
+                "h": "12700"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "12700",
+                  "h": "19050"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "8890",
+                  "h": "12700"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Exploded section / cut face 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "matte"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "6350",
+                "h": "8890"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "6350",
+                  "h": "8890"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Exploded section / cut face 2",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "304800",
+              "prstMaterial": "matte"
+            },
+            "depth_pt": 24.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "6350",
+                "h": "8890"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "6350",
+                  "h": "8890"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Section limitation note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        }
+      ]
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "external_relationships": [],
+  "media_files": [],
+  "limitations": "ZIP/XML, relationship references, selected DrawingML rules and unrotated top-level transform bounds only; not full OOXML schema validation. Group-local coordinates, rendered 3D extents, text overflow, appearance, scientific accuracy and actual editability require separate inspection. External relationship targets are counted but are not accessed.",
+  "native_only_required": true,
+  "package_image_usage": {
+    "pictures": 0,
+    "picture_fills": 0,
+    "blips": 0
+  },
+  "3d_mechanism_counts": {
+    "package_xml": {
+      "scene3d": 9,
+      "sp3d": 105,
+      "camera": 9,
+      "lightRig": 9,
+      "bevelT": 105,
+      "bevelB": 104,
+      "contourClr": 0,
+      "extrusionClr": 51,
+      "backdrop": 0,
+      "flatTx": 0,
+      "prstTxWarp": 0
+    },
+    "slides": {
+      "scene3d": 8,
+      "sp3d": 104,
+      "camera": 8,
+      "lightRig": 8,
+      "bevelT": 104,
+      "bevelB": 104,
+      "contourClr": 0,
+      "extrusionClr": 51,
+      "backdrop": 0,
+      "flatTx": 0,
+      "prstTxWarp": 0
+    }
+  },
+  "group_scenes": [
+    {
+      "part": "ppt/slides/slide1.xml",
+      "name": "Honeycomb / independently editable cells",
+      "camera": {
+        "prst": "isometricOffAxis2Right"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1080000",
+        "lon": "19500000",
+        "rev": "0"
+      },
+      "light_rotation": null
+    },
+    {
+      "part": "ppt/slides/slide1.xml",
+      "name": "Rounded caps / independently editable caps",
+      "camera": {
+        "prst": "isometricOffAxis2Right"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1200000",
+        "lon": "19800000",
+        "rev": "0"
+      },
+      "light_rotation": null
+    },
+    {
+      "part": "ppt/slides/slide1.xml",
+      "name": "Core-shell section / separate section regions",
+      "camera": {
+        "prst": "isometricOffAxis2Right"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1080000",
+        "lon": "19500000",
+        "rev": "0"
+      },
+      "light_rotation": null
+    },
+    {
+      "part": "ppt/slides/slide2.xml",
+      "name": "Honeycomb detail / independently editable cells",
+      "camera": {
+        "prst": "isometricOffAxis2Right"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1080000",
+        "lon": "19500000",
+        "rev": "0"
+      },
+      "light_rotation": null
+    },
+    {
+      "part": "ppt/slides/slide2.xml",
+      "name": "Cap edit set / independently editable caps",
+      "camera": {
+        "prst": "isometricOffAxis2Right"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1200000",
+        "lon": "19800000",
+        "rev": "0"
+      },
+      "light_rotation": null
+    },
+    {
+      "part": "ppt/slides/slide2.xml",
+      "name": "Exploded core-shell regions",
+      "camera": {
+        "prst": "isometricOffAxis2Right"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1080000",
+        "lon": "19500000",
+        "rev": "0"
+      },
+      "light_rotation": null
+    }
+  ]
+}
