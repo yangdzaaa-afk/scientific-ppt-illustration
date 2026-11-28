@@ -1,0 +1,16 @@
+{
+  "source": "examples/material-architectures/material-architectures.pptx",
+  "source_sha256": "e3c93e1e0e5855bdf20cfcb62dae51da1d29f10173d1b027fc322990bfc39e31",
+  "renderer": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+  "powerpoint_version": "16.115.2",
+  "dpi": 120,
+  "page_count": 2,
+  "pages": [
+    "slide-1.png",
+    "slide-2.png"
+  ],
+  "powerpoint_opened_and_exported": true,
+  "powerpoint_saved_roundtrip": true,
+  "visual_inspection": "pending",
+  "interactive_editing": "not performed by this export helper"
+}

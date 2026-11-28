@@ -1,0 +1,2202 @@
+{
+  "file": "examples/recipes/powerpoint/powerpoint-roundtrip.pptx",
+  "slides": [
+    {
+      "xml": "ppt/slides/slide1.xml",
+      "counts": {
+        "p:sp": 8,
+        "p:pic": 0,
+        "p:grpSp": 0,
+        "a:custGeom": 2,
+        "a:sp3d": 2,
+        "a:scene3d": 2,
+        "a:gradFill": 1,
+        "a:blipFill": 0,
+        "a:bevelT": 2,
+        "a:bevelB": 2,
+        "a:cubicBezTo": 28,
+        "a:softEdge": 0,
+        "a:innerShdw": 0
+      },
+      "shapes": [
+        {
+          "name": "Smooth bands and wide curved lines / heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Smooth bands and wide curved lines / subtitle",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Closed band / one contour",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "50800",
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 4.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "38100",
+                "h": "50800"
+              },
+              {
+                "type": "bevelB",
+                "w": "25400",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "38100",
+                  "h": "50800"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "25400",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          },
+          "scene": [
+            {
+              "type": "camera",
+              "prst": "orthographicFront",
+              "children": [
+                {
+                  "lat": "1200000",
+                  "lon": "20400000",
+                  "rev": "0"
+                }
+              ]
+            },
+            {
+              "type": "lightRig",
+              "rig": "threePt",
+              "dir": "tl",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "Closed band label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Closed band note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Wide curve / open centerline",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "162560",
+                "h": "162560"
+              },
+              {
+                "type": "bevelB",
+                "w": "162560",
+                "h": "162560"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "162560",
+                  "h": "162560"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "162560",
+                  "h": "162560"
+                },
+                "children": []
+              }
+            ]
+          },
+          "scene": [
+            {
+              "type": "camera",
+              "prst": "orthographicFront",
+              "children": [
+                {
+                  "lat": "1200000",
+                  "lon": "20400000",
+                  "rev": "0"
+                }
+              ]
+            },
+            {
+              "type": "lightRig",
+              "rig": "threePt",
+              "dir": "tl",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "Wide curve label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Wide curve note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        }
+      ]
+    },
+    {
+      "xml": "ppt/slides/slide2.xml",
+      "counts": {
+        "p:sp": 17,
+        "p:pic": 0,
+        "p:grpSp": 0,
+        "a:custGeom": 3,
+        "a:sp3d": 3,
+        "a:scene3d": 3,
+        "a:gradFill": 0,
+        "a:blipFill": 0,
+        "a:bevelT": 3,
+        "a:bevelB": 3,
+        "a:cubicBezTo": 18,
+        "a:softEdge": 0,
+        "a:innerShdw": 0
+      },
+      "shapes": [
+        {
+          "name": "Annular walls and an open half-cylinder / heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Annular walls and an open half-cylinder / subtitle",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Ring wall / background probe",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Ring wall / background stripe",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Ring wall / compound contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "762000",
+              "prstMaterial": "metal"
+            },
+            "depth_pt": 60.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "25400",
+                "prst": "angle"
+              },
+              {
+                "type": "bevelB",
+                "w": "19050",
+                "h": "25400",
+                "prst": "angle"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "25400",
+                  "prst": "angle"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "19050",
+                  "h": "25400",
+                  "prst": "angle"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "61798B"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          "scene": [
+            {
+              "type": "camera",
+              "prst": "isometricOffAxis2Right",
+              "children": []
+            },
+            {
+              "type": "lightRig",
+              "rig": "threePt",
+              "dir": "tl",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "Ring wall / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Ring wall / note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Open cavity wall / background probe",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Open cavity wall / background stripe",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Open cavity wall / compound contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "762000",
+              "prstMaterial": "metal"
+            },
+            "depth_pt": 60.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "25400",
+                "prst": "angle"
+              },
+              {
+                "type": "bevelB",
+                "w": "19050",
+                "h": "25400",
+                "prst": "angle"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "25400",
+                  "prst": "angle"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "19050",
+                  "h": "25400",
+                  "prst": "angle"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "61798B"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          "scene": [
+            {
+              "type": "camera",
+              "prst": "isometricOffAxis2Right",
+              "children": []
+            },
+            {
+              "type": "lightRig",
+              "rig": "threePt",
+              "dir": "tl",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "Open cavity wall / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Open cavity wall / note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Half-cylinder wall / background probe",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Half-cylinder wall / background stripe",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Half-cylinder wall / compound contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "762000",
+              "prstMaterial": "metal"
+            },
+            "depth_pt": 60.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "19050",
+                "h": "25400",
+                "prst": "angle"
+              },
+              {
+                "type": "bevelB",
+                "w": "19050",
+                "h": "25400",
+                "prst": "angle"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "19050",
+                  "h": "25400",
+                  "prst": "angle"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "19050",
+                  "h": "25400",
+                  "prst": "angle"
+                },
+                "children": []
+              },
+              {
+                "type": "extrusionClr",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "srgbClr",
+                    "attributes": {
+                      "val": "61798B"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          "scene": [
+            {
+              "type": "camera",
+              "prst": "isometricOffAxis2Right",
+              "children": []
+            },
+            {
+              "type": "lightRig",
+              "rig": "threePt",
+              "dir": "tl",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "Half-cylinder wall / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Half-cylinder wall / note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        }
+      ]
+    },
+    {
+      "xml": "ppt/slides/slide3.xml",
+      "counts": {
+        "p:sp": 36,
+        "p:pic": 0,
+        "p:grpSp": 2,
+        "a:custGeom": 30,
+        "a:sp3d": 30,
+        "a:scene3d": 2,
+        "a:gradFill": 0,
+        "a:blipFill": 0,
+        "a:bevelT": 30,
+        "a:bevelB": 30,
+        "a:cubicBezTo": 60,
+        "a:softEdge": 0,
+        "a:innerShdw": 0
+      },
+      "shapes": [
+        {
+          "name": "Radial units with one original leaf profile / heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Radial units with one original leaf profile / subtitle",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Radial leaves / leaf 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 2",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 3",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 4",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 5",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 6",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 7",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 8",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 9",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 10",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 11",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / leaf 12",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Radial leaves / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Radial leaves / note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Tangential leaves / leaf 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 2",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 3",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 4",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 5",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 6",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 7",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 8",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 9",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 10",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 11",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 12",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 13",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 14",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 15",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 16",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 17",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / leaf 18",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "prstMaterial": "softmetal"
+            },
+            "depth_pt": 0.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "h": "228600"
+              },
+              {
+                "type": "bevelB",
+                "w": "12700",
+                "h": "25400"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "h": "228600"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "12700",
+                  "h": "25400"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tangential leaves / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Tangential leaves / note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        }
+      ]
+    },
+    {
+      "xml": "ppt/slides/slide4.xml",
+      "counts": {
+        "p:sp": 12,
+        "p:pic": 0,
+        "p:grpSp": 2,
+        "a:custGeom": 6,
+        "a:sp3d": 6,
+        "a:scene3d": 2,
+        "a:gradFill": 0,
+        "a:blipFill": 0,
+        "a:bevelT": 6,
+        "a:bevelB": 6,
+        "a:cubicBezTo": 72,
+        "a:softEdge": 0,
+        "a:innerShdw": 0
+      },
+      "shapes": [
+        {
+          "name": "Wavy edge extrusion and shared-outline layers / heading",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Wavy edge extrusion and shared-outline layers / subtitle",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Open wave wall / layer 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "533400",
+              "prstMaterial": "metal"
+            },
+            "depth_pt": 42.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "0",
+                "h": "0"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Open wave wall / layer 2",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "z": "812800",
+              "extrusionH": "533400",
+              "prstMaterial": "metal"
+            },
+            "depth_pt": 42.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "0",
+                "h": "0"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Open wave wall / layer 3",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "z": "1625600",
+              "extrusionH": "533400",
+              "prstMaterial": "metal"
+            },
+            "depth_pt": 42.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "0",
+                "h": "0"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Open wave wall / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Open wave wall / note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Closed outline layers / layer 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "38100",
+              "prstMaterial": "matte"
+            },
+            "depth_pt": 3.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "0",
+                "h": "0"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Closed outline layers / layer 2",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "z": "228600",
+              "extrusionH": "38100",
+              "prstMaterial": "matte"
+            },
+            "depth_pt": 3.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "0",
+                "h": "0"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Closed outline layers / layer 3",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "z": "457200",
+              "extrusionH": "38100",
+              "prstMaterial": "matte"
+            },
+            "depth_pt": 3.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "0",
+                "h": "0"
+              },
+              {
+                "type": "bevelB",
+                "w": "0",
+                "h": "0"
+              }
+            ],
+            "children": [
+              {
+                "type": "bevelT",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              },
+              {
+                "type": "bevelB",
+                "attributes": {
+                  "w": "0",
+                  "h": "0"
+                },
+                "children": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "Closed outline layers / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Closed outline layers / note",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        }
+      ]
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "external_relationships": [],
+  "media_files": [],
+  "limitations": "ZIP/XML, relationship references, selected DrawingML rules and unrotated top-level transform bounds only; not full OOXML schema validation. Group-local coordinates, rendered 3D extents, text overflow, appearance, scientific accuracy and actual editability require separate inspection. External relationship targets are counted but are not accessed.",
+  "native_only_required": true,
+  "package_image_usage": {
+    "pictures": 0,
+    "picture_fills": 0,
+    "blips": 0
+  },
+  "3d_mechanism_counts": {
+    "package_xml": {
+      "scene3d": 10,
+      "sp3d": 42,
+      "camera": 10,
+      "lightRig": 10,
+      "bevelT": 42,
+      "bevelB": 41,
+      "contourClr": 0,
+      "extrusionClr": 3,
+      "backdrop": 0,
+      "flatTx": 0,
+      "prstTxWarp": 0
+    },
+    "slides": {
+      "scene3d": 9,
+      "sp3d": 41,
+      "camera": 9,
+      "lightRig": 9,
+      "bevelT": 41,
+      "bevelB": 41,
+      "contourClr": 0,
+      "extrusionClr": 3,
+      "backdrop": 0,
+      "flatTx": 0,
+      "prstTxWarp": 0
+    }
+  },
+  "group_scenes": [
+    {
+      "part": "ppt/slides/slide3.xml",
+      "name": "Radial leaves",
+      "camera": {
+        "prst": "perspectiveFront",
+        "fov": "2700000"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1500000",
+        "lon": "20100000",
+        "rev": "0"
+      },
+      "light_rotation": {
+        "lat": "0",
+        "lon": "0",
+        "rev": "1500000"
+      }
+    },
+    {
+      "part": "ppt/slides/slide3.xml",
+      "name": "Tangential leaves",
+      "camera": {
+        "prst": "perspectiveFront",
+        "fov": "2700000"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1500000",
+        "lon": "20100000",
+        "rev": "0"
+      },
+      "light_rotation": {
+        "lat": "0",
+        "lon": "0",
+        "rev": "1500000"
+      }
+    },
+    {
+      "part": "ppt/slides/slide4.xml",
+      "name": "Open wave wall",
+      "camera": {
+        "prst": "perspectiveRelaxedModerately",
+        "fov": "2700000"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1200000",
+        "lon": "20100000",
+        "rev": "0"
+      },
+      "light_rotation": null
+    },
+    {
+      "part": "ppt/slides/slide4.xml",
+      "name": "Closed outline layers",
+      "camera": {
+        "prst": "perspectiveRelaxedModerately",
+        "fov": "2700000"
+      },
+      "light": {
+        "rig": "threePt",
+        "dir": "tl"
+      },
+      "camera_rotation": {
+        "lat": "1200000",
+        "lon": "20100000",
+        "rev": "0"
+      },
+      "light_rotation": null
+    }
+  ]
+}

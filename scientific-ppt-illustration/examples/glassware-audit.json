@@ -1,0 +1,372 @@
+{
+  "file": "scientific-ppt-illustration/examples/glassware.pptx",
+  "slides": [
+    {
+      "xml": "ppt/slides/slide1.xml",
+      "counts": {
+        "p:sp": 57,
+        "p:pic": 0,
+        "p:grpSp": 9,
+        "a:custGeom": 48,
+        "a:sp3d": 0,
+        "a:scene3d": 0,
+        "a:gradFill": 0,
+        "a:blipFill": 0,
+        "a:bevelT": 0,
+        "a:bevelB": 0,
+        "a:cubicBezTo": 180,
+        "a:softEdge": 0,
+        "a:innerShdw": 0
+      },
+      "shapes": [
+        {
+          "name": "Title",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Subtitle",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Background probe",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Rear glass",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Liquid region",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Liquid surface",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Front contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Front highlight",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Right edge",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Base",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Lip to wall transition",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Lip glass",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Inner opening",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Inner wall",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Interior depth",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Pouring spout fold",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Lip outer contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Lip inner highlight",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Illustrative marks",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Low fill / Label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Background probe",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Rear glass",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Liquid region",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Liquid surface",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Front contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Front highlight",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Right edge",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Base",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Lip to wall transition",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Lip glass",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Inner opening",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Inner wall",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Interior depth",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Pouring spout fold",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Lip outer contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Lip inner highlight",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Illustrative marks",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Mid fill / Label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Background probe",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Rear glass",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Liquid region",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Liquid surface",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Front contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Front highlight",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Right edge",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Base",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Lip to wall transition",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Lip glass",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Inner opening",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Inner wall",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Interior depth",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Pouring spout fold",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Lip outer contour",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Lip inner highlight",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Illustrative marks",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scaled variant / Label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scope",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        }
+      ]
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "external_relationships": [],
+  "media_files": [],
+  "limitations": "ZIP/XML, relationship references, selected DrawingML rules and unrotated top-level transform bounds only; not full OOXML schema validation. Group-local coordinates, rendered 3D extents, text overflow, appearance, scientific accuracy and actual editability require separate inspection. External relationship targets are counted but are not accessed."
+}

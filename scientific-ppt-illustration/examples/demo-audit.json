@@ -1,0 +1,176 @@
+{
+  "file": "examples/demo.pptx",
+  "slides": [
+    {
+      "xml": "ppt/slides/slide1.xml",
+      "counts": {
+        "p:sp": 18,
+        "p:pic": 0,
+        "p:grpSp": 3,
+        "a:custGeom": 8,
+        "a:sp3d": 1,
+        "a:scene3d": 1,
+        "a:gradFill": 6,
+        "a:blipFill": 0,
+        "a:bevelT": 1,
+        "a:bevelB": 1,
+        "a:cubicBezTo": 28,
+        "a:softEdge": 0,
+        "a:innerShdw": 0
+      },
+      "shapes": [
+        {
+          "name": "Title",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Machined plate with aperture",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false,
+          "3d": {
+            "attributes": {
+              "extrusionH": "254000",
+              "prstMaterial": "metal"
+            },
+            "depth_pt": 20.0,
+            "bevels": [
+              {
+                "type": "bevelT",
+                "w": "31750",
+                "h": "31750"
+              },
+              {
+                "type": "bevelB",
+                "w": "31750",
+                "h": "31750"
+              }
+            ]
+          },
+          "scene": [
+            {
+              "type": "camera",
+              "prst": "isometricOffAxis2Right",
+              "children": [
+                {
+                  "lat": "1200000",
+                  "lon": "17400000",
+                  "rev": "0"
+                }
+              ]
+            },
+            {
+              "type": "lightRig",
+              "rig": "threePt",
+              "dir": "t",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "Caption A",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Rear glass shell / side",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Rear glass shell / cap",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Liquid volume / side",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "Liquid volume / cap",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Metal rod / side",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "Metal rod / cap",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Front glass shell / side",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "PTFE closure / side",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "PTFE closure / cap",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Caption B",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Steel cylinder / side",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "Steel cylinder / cap",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Copper cylinder / side",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "Copper cylinder / cap",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Caption C",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        }
+      ]
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "external_relationships": [],
+  "media_files": [],
+  "limitations": "ZIP/XML, relationship references, selected DrawingML rules and unrotated top-level transform bounds only; not full OOXML schema validation. Group-local coordinates, rendered 3D extents, text overflow, appearance, scientific accuracy and actual editability require separate inspection. External relationship targets are counted but are not accessed."
+}

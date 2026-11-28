@@ -1,0 +1,10 @@
+{
+  "purpose": "Original schematic construction inputs; no reference artwork is loaded",
+  "text_brief": "An open, undivided three-electrode cell contains liquid and three immersed electrodes. Separate examples show an aligned plate assembly and a three-layer schematic support with repeated particles. Neither the cell nor particles claim measured dimensions or atomic coordinates.",
+  "plate": {"width": 145, "height": 190, "round_holes": [[18,18,7],[127,18,7],[18,172,7],[127,172,7]], "window": [40,55,65,80], "depth_pt": 12, "bevel_pt": [2.5,1.8]},
+  "particles": {"diameter_px": 124, "extrusion_pt": 0, "bevel_width_diameter_ratio": 0.5, "bevel_height_diameter_ratio": 0.5, "material": "softmetal", "camera": "orthographicFront", "camera_rotation": [0,0,0], "light": "threePt", "light_direction": "tl", "light_rotation": [0,0,0], "schematic_not_atomic_structure": true, "variants": [{"name": "Base"}, {"name": "Matte soft light", "material": "matte", "light": "soft"}, {"name": "Plastic short bevel", "material": "plastic", "bevel_width_diameter_ratio": 0.22, "bevel_height_diameter_ratio": 0.22}]},
+  "vessel": {"width": 220, "height": 240, "level_height_fraction": 0.58, "electrodes": [["Working electrode",0.28,18,40,185,"536B78"],["Reference electrode",0.52,12,65,135,"B5C6CB"],["Counter electrode",0.77,17,50,185,"B99C6F"]]},
+  "exploded": {"azimuth_deg": 45, "elevation_deg": 20, "pitch": 125, "part_count": 4, "common_normal": [0,0,1]},
+  "layers": {"layers": 3, "rows": 3, "columns": 5, "in_plane_pitch": [44,35], "layer_pitch": 36, "azimuth_deg": 24, "elevation_deg": 22},
+  "group_scene": {"rows": 3, "columns": 4, "bead_diameter_px": 32, "pitch_px": 48, "extrusion_pt": 0, "bevel_width_diameter_ratio": 0.5, "bevel_height_diameter_ratio": 0.5, "depth_step_pt": 3, "material": "softmetal", "camera": "orthographicFront", "light": "threePt", "light_direction": "tl", "light_rotation": [0,0,25], "groups": [{"name": "Group A", "origin": [170,260], "camera_rotation": [0,0,0]}, {"name": "Group B", "origin": [600,260], "camera_rotation": [25,315,0]}]}
+}

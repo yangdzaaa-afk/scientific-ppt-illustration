@@ -1,0 +1,70 @@
+{
+  "pages": [
+    {
+      "honeycomb_cells": 23,
+      "cap_count": 24,
+      "core_shell_regions": 4
+    },
+    {
+      "illustrated_edit_units": {
+        "honeycomb": 23,
+        "cap_array": 24,
+        "core_shell_section_regions": 4
+      }
+    }
+  ],
+  "parameters": {
+    "illustrative_scale": "schematic; no measured material dimensions",
+    "honeycomb": {
+      "row_lengths": [
+        6,
+        6,
+        6,
+        5
+      ],
+      "outer_radius_px": 16,
+      "wall_thickness_px": 3.4,
+      "gap_px": 2.2,
+      "extrusion_pt": 38,
+      "editable_units": 23
+    },
+    "caps": {
+      "rows": 4,
+      "columns": 6,
+      "diameter_px": 28,
+      "spacing_px": [
+        34,
+        34
+      ],
+      "extrusion_pt": 0,
+      "top_bevel_pt": [
+        8,
+        28
+      ],
+      "editable_units": 24
+    },
+    "core_shell": {
+      "outer_radius_px": 92,
+      "interface_radius_px": 54,
+      "start_deg": 0,
+      "sweep_deg": 270,
+      "extrusion_pt": 36,
+      "construction": "separate editable shell, core and two cut-face accents"
+    },
+    "limitations": [
+      "fixed-view 2D contours with native PowerPoint extrusion/bevel",
+      "not a shell boolean, CAD sweep, calibrated scale or physical material model"
+    ]
+  },
+  "native_only": true,
+  "image_or_reference_artwork_loaded": false,
+  "powerpoint_visual_verification": "pending separate native render and inspection",
+  "generator": "scientific-ppt-illustration/examples/build_material_architectures.py",
+  "generator_sha256": "37b9dcabeca71402e3e9b517bc721faeca2103c1f347b09666d048e195bc7ae9",
+  "pptx": "examples/material-architectures/material-architectures.pptx",
+  "pptx_sha256": "e3c93e1e0e5855bdf20cfcb62dae51da1d29f10173d1b027fc322990bfc39e31",
+  "page_count": 2,
+  "audit_errors": [],
+  "audit_warnings": [],
+  "saved_reopened": true
+}

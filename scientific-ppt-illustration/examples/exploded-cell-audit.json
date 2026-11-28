@@ -1,0 +1,204 @@
+{
+  "file": "examples/exploded-cell.pptx",
+  "slides": [
+    {
+      "xml": "ppt/slides/slide1.xml",
+      "counts": {
+        "p:sp": 29,
+        "p:pic": 0,
+        "p:grpSp": 6,
+        "a:custGeom": 20,
+        "a:sp3d": 0,
+        "a:scene3d": 0,
+        "a:gradFill": 4,
+        "a:blipFill": 0,
+        "a:bevelT": 0,
+        "a:bevelB": 0,
+        "a:cubicBezTo": 0,
+        "a:softEdge": 0,
+        "a:innerShdw": 0
+      },
+      "shapes": [
+        {
+          "name": "Title",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Scope",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Assembly guide 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Assembly guide 2",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "End plate A / edge 0",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "End plate A / edge 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "End plate A / face",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "End plate A / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Flow frame A / edge 0",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Flow frame A / edge 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Flow frame A / face",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "Flow frame A / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Gasket / edge 0",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Gasket / edge 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Gasket / face",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Gasket / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Membrane / edge 0",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Membrane / edge 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Membrane / face",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Membrane / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Flow frame B / edge 0",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Flow frame B / edge 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Flow frame B / face",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "Flow frame B / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "End plate B / edge 0",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "End plate B / edge 1",
+          "custom_geometry": true,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "End plate B / face",
+          "custom_geometry": true,
+          "gradient": true,
+          "picture_fill": false
+        },
+        {
+          "name": "End plate B / label",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        },
+        {
+          "name": "Editability",
+          "custom_geometry": false,
+          "gradient": false,
+          "picture_fill": false
+        }
+      ]
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "external_relationships": [],
+  "media_files": [],
+  "limitations": "ZIP/XML, relationship references, selected DrawingML rules and unrotated top-level transform bounds only; not full OOXML schema validation. Group-local coordinates, rendered 3D extents, text overflow, appearance, scientific accuracy and actual editability require separate inspection. External relationship targets are counted but are not accessed."
+}

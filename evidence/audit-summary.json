@@ -1,0 +1,11 @@
+{
+  "renderer": "Microsoft PowerPoint 16.115.2",
+  "audits": {
+    "atlas-roundtrip": {"slides": 19, "errors": [], "warnings": [], "pictures": 0, "picture_fills": 0, "blips": 0, "media_files": [], "sp3d": 124, "scene3d": 98, "custom_geometry": 48},
+    "recipes-roundtrip": {"slides": 4, "errors": [], "warnings": [], "pictures": 0, "picture_fills": 0, "blips": 0, "media_files": [], "sp3d": 41, "scene3d": 9, "custom_geometry": 41},
+    "architectures-roundtrip": {"slides": 2, "errors": [], "warnings": [], "pictures": 0, "picture_fills": 0, "blips": 0, "media_files": [], "sp3d": 104, "scene3d": 8, "custom_geometry": 55}
+  },
+  "scope": "Historical PowerPoint round-trip audits for package-authored examples only; public-release checks are recorded separately.",
+  "unittest_count": 106,
+  "skill_quick_validate": "passed"
+}

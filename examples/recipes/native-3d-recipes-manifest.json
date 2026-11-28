@@ -1,0 +1,227 @@
+{
+  "generator": "scientific-ppt-illustration/examples/build_3d_recipes.py",
+  "pptx": "examples/recipes/native-3d-recipes.pptx",
+  "page_count": 4,
+  "generator_sha256": "a173260fd487f0bdcb2cdbc3a4832d98069dfc554b4d5d08c39921968626c15b",
+  "pptx_sha256": "b78804f19aa0359383bcca25b860933a27f08c654b15d210520fcd9851fed9bc",
+  "recipes": [
+    {
+      "page": 1,
+      "mechanism": "closed band / wide open line",
+      "centerline_px": [
+        [
+          0,
+          0
+        ],
+        [
+          65,
+          -10
+        ],
+        [
+          115,
+          60
+        ],
+        [
+          185,
+          95
+        ],
+        [
+          265,
+          55
+        ]
+      ],
+      "closed_widths_px": [
+        24,
+        28,
+        36,
+        30,
+        24
+      ],
+      "closed_depth_pt": 4,
+      "open_line_width_px": 32,
+      "open_depth_pt": 0,
+      "open_top_bottom_bevel_pt": [
+        12.8,
+        12.8
+      ],
+      "boundary": "Schematic editable contours; no true pipe sweep or fluid bore is claimed."
+    },
+    {
+      "page": 2,
+      "name": "Ring wall",
+      "outer_radius_px": 78,
+      "inner_radius_px": 50,
+      "sweep_deg": 360,
+      "depth_pt": 60,
+      "top_bottom_bevel_pt": [
+        1.5,
+        2
+      ],
+      "boundary": "Native annular-profile extrusion, not a general shell boolean."
+    },
+    {
+      "page": 2,
+      "name": "Open cavity wall",
+      "outer_radius_px": 78,
+      "inner_radius_px": 50,
+      "sweep_deg": 270,
+      "depth_pt": 60,
+      "top_bottom_bevel_pt": [
+        1.5,
+        2
+      ],
+      "boundary": "Native annular-profile extrusion, not a general shell boolean."
+    },
+    {
+      "page": 2,
+      "name": "Half-cylinder wall",
+      "outer_radius_px": 78,
+      "inner_radius_px": 50,
+      "sweep_deg": 180,
+      "depth_pt": 60,
+      "top_bottom_bevel_pt": [
+        1.5,
+        2
+      ],
+      "boundary": "Native annular-profile extrusion, not a general shell boolean."
+    },
+    {
+      "page": 3,
+      "name": "Radial leaves",
+      "unit_profile": [
+        [
+          "M",
+          0,
+          0
+        ],
+        [
+          "C",
+          20,
+          -18,
+          62,
+          -24,
+          92,
+          0
+        ],
+        [
+          "C",
+          65,
+          15,
+          25,
+          17,
+          0,
+          0
+        ],
+        [
+          "Z"
+        ]
+      ],
+      "count": 12,
+      "radius_px": 55,
+      "orientation": "radial",
+      "depth_pt": 0,
+      "top_bevel_pt": [
+        6,
+        18
+      ],
+      "bottom_bevel_pt": [
+        1,
+        2
+      ],
+      "group_camera": "perspectiveFront",
+      "camera_rotation_deg": [
+        25,
+        335,
+        0
+      ],
+      "camera_fov_deg": 45,
+      "boundary": "Original schematic leaf array, not a measured crystal or atomic arrangement."
+    },
+    {
+      "page": 3,
+      "name": "Tangential leaves",
+      "unit_profile": [
+        [
+          "M",
+          0,
+          0
+        ],
+        [
+          "C",
+          20,
+          -18,
+          62,
+          -24,
+          92,
+          0
+        ],
+        [
+          "C",
+          65,
+          15,
+          25,
+          17,
+          0,
+          0
+        ],
+        [
+          "Z"
+        ]
+      ],
+      "count": 18,
+      "radius_px": 55,
+      "orientation": "tangential",
+      "depth_pt": 0,
+      "top_bevel_pt": [
+        6,
+        18
+      ],
+      "bottom_bevel_pt": [
+        1,
+        2
+      ],
+      "group_camera": "perspectiveFront",
+      "camera_rotation_deg": [
+        25,
+        335,
+        0
+      ],
+      "camera_fov_deg": 45,
+      "boundary": "Original schematic leaf array, not a measured crystal or atomic arrangement."
+    },
+    {
+      "page": 4,
+      "name": "Open wave wall",
+      "length_px": 310,
+      "amplitude_px": 22,
+      "waves": 2,
+      "outline_width_px": null,
+      "stroke_width_px": 6,
+      "closed": false,
+      "layers": 3,
+      "extrusion_pt": 42,
+      "layer_z_pitch_pt": 64,
+      "boundary": "Open-edge extrusion and a closed wavy boundary are distinct; neither is an arbitrary 3D surface deformation."
+    },
+    {
+      "page": 4,
+      "name": "Closed outline layers",
+      "length_px": 310,
+      "amplitude_px": 22,
+      "waves": 2,
+      "outline_width_px": 65,
+      "stroke_width_px": 0.6,
+      "closed": true,
+      "layers": 3,
+      "extrusion_pt": 3,
+      "layer_z_pitch_pt": 18,
+      "boundary": "Open-edge extrusion and a closed wavy boundary are distinct; neither is an arbitrary 3D surface deformation."
+    }
+  ],
+  "native_only": true,
+  "saved_reopened": true,
+  "audit_errors": [],
+  "audit_warnings": [],
+  "powerpoint_visual_verification": "pending separate native render and inspection",
+  "image_or_reference_artwork_loaded": false
+}
