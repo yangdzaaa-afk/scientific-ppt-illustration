@@ -1,0 +1,6 @@
+interface:
+  display_name: "科研 PowerPoint 插图"
+  short_description: "按需生成与修改全原生科研 PowerPoint 插图、器皿和三维装置"
+
+policy:
+  allow_implicit_invocation: true

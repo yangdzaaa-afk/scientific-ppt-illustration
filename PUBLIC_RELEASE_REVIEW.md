@@ -58,7 +58,7 @@ The following checks passed for this candidate:
 
 The machine-readable summary is [`evidence/public-release-audit.json`](evidence/public-release-audit.json).
 [`SHA256SUMS`](SHA256SUMS) covers every file in this release except the checksum file
-itself and is the authoritative hash list for the public ZIP.
+itself and is the authoritative hash list for the current repository snapshot.
 
 ## PowerPoint verification boundary
 
@@ -71,8 +71,26 @@ render, so those historical observations remain applicable to the retained artif
 any new edits or regenerated slides still require a fresh PowerPoint export, visual
 inspection, save/reopen check, and native audit.
 
+## On-demand loading update
+
+The skill entry now separates task selection, shared constraints, and conditional
+reference routing. Execution commands and the optional example/validation index live
+in dedicated references rather than the entry. The discovery description is 80
+characters; the entry is 68.2% smaller in UTF-8 bytes than the initial public version.
+Implicit selection remains enabled for relevant scientific illustration tasks;
+ordinary scientific questions, manuscript writing, and general slide layout are
+outside the trigger scope. References and script implementations are not preloaded.
+
+Skill format, invocation metadata, and reference links were checked for this update.
+No drawing helpers, example PPTX files, or PowerPoint exports were changed; the
+106-test run and PowerPoint observations above remain historical evidence, not a new
+PowerPoint verification for this instruction-only update. `SHA256SUMS` identifies
+the current repository files.
+
 ## Publication recommendation
 
-Publish the ZIP named `scientific-ppt-illustration-github-public.zip` (or the matching
-directory) and do not publish the internal v1.5 ZIP or the parent `outputs/` directory,
-which contain development material outside this release boundary.
+Use this repository for the current skill. The previously generated
+`scientific-ppt-illustration-github-public.zip` remains the initial cleaned snapshot;
+later instruction updates are recorded in Git. Do not publish the internal v1.5 ZIP
+or the parent `outputs/` directory, which contain development material outside this
+release boundary.
