@@ -1,0 +1,30 @@
+# 原创案例与验证范围
+
+仅在选择示例、参数对照或核对既有证据时读取。示例不是模板要求或通用场景 DSL，不把它们的尺寸、配色和布局套用到所有任务。运行方式见 [runtime.md](runtime.md)。
+
+## 按任务选择一个入口
+
+| 任务 | 示例或检查器 |
+| --- | --- |
+| 记录部件、关系与锚点 | `examples/scene-plan.json`，仅为规划示例 |
+| 基础路径、投影与分组 | `examples/build_primitives.py` |
+| 统一投影、真实开口与六部件装配 | `examples/build_exploded_cell.py` |
+| 自绘器皿口、共享轮廓、多液位、样式与刻线 | `examples/build_glassware.py`，标记不代表容量标定 |
+| 文字驱动开孔板、零挤出颗粒、三电极池、爆炸组件、重复层与组级场景 | `examples/build_native_scenes.py` 与 `examples/native-scene-parameters.json` |
+| 19 页三维参数对照：倒角、材质、相机、光照、FOV | `examples/build_3d_learning_atlas.py` |
+| 开放宽曲线、闭合薄片、环壁、径向与波纹轮廓 | `examples/build_3d_recipes.py` |
+| 蜂窝孔阵列、帽状阵列、固定视图核壳剖面 | `examples/build_material_architectures.py` |
+| 同一开孔板的旋转/背景探针、非对称顶底倒角的斜视/侧视对照 | `examples/build_native_probes.py --out-dir <新目录>`，生成 PPTX、参数和审计，不启动 PowerPoint |
+| 六页 native scenes 的 PowerPoint 编辑、恢复、保存、独立重开及结构比对 | `examples/verify_native_scenes.py` 与 `examples/verify_native_scene_edits.applescript`，输出目录必须不存在，视觉检查另行记录 |
+
+不依赖参考图也能构造新场景；按科学含义组织部件、几何母本、样式、连接和文字，而不是复制示例整机。只在当前任务需要时查看所选示例源码。
+
+## v1.5 既有证据的边界
+
+helpers 支持 `extrusionH`、独立 `bevelT`/`bevelB`、`prstMaterial`、`scene3d`、`camera`、`lightRig`、FOV、光照旋转、组级场景和 `sp3d.z`。三维参数是绘图参数，不是物理材料参数或实物尺寸；具体语义见 [native-3d.md](native-3d.md)。
+
+原创 19 页 atlas、4 页 recipes 和 2 页 material architectures 已通过 PowerPoint 16.115.2 导出并完成代表性看图。已验证的变化包含厚度、独立顶底倒角、零挤出倒角、材质、相机、光照、FOV、组级场景、重复层距和爆炸间距。核壳和孔阵列是固定视图示意轮廓，不自动成为布尔实体或真实三维曲面。
+
+这些历史记录只覆盖对应文件和动作。新建或修改文件必须重新检查受影响的几何、显示和编辑行为。`audit_pptx.py` 与 `catalog_native3d.py` 分别提供结构审计和属性盘点，不能证明高光、孔壁、父子场景继承或编辑便利性。
+
+公开包包含通用方法与原创示例，不附带第三方参考文件、导出图或对象目录；许可证与第三方边界见 skill 根目录的 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`。
