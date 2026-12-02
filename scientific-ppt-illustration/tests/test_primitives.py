@@ -9,10 +9,25 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from pptx import Presentation
-from pptx_primitives import Canvas, native3d, project, paint, MATERIALS
+from pptx_primitives import Canvas, native3d, project, paint, MATERIALS, radial_gradient
 
 
 class PrimitivesTests(unittest.TestCase):
+    def test_radial_gradient_keeps_native_focus_and_path_stops(self):
+        c=Canvas()
+        shape=c.ellipse('Sphere',0,0,50,50,radial_gradient(
+            [(0,'FFFFFF',100),(45,'FFAA22',100),(100,'663300',100)],(.3,.2)))
+        namespace='{http://schemas.openxmlformats.org/drawingml/2006/main}'
+        path=shape._element.spPr.find(namespace+'gradFill/'+namespace+'path')
+        self.assertEqual(path.get('path'),'circle')
+        self.assertEqual(path.find(namespace+'fillToRect').get('l'),'30000')
+        self.assertEqual(len(shape._element.spPr.findall('.//'+namespace+'gs')),3)
+
+    def test_radial_gradient_rejects_invalid_focus(self):
+        for focus in ((-.1,.2),(1.1,.5),(0,),(.5,.5,.5),(float('nan'),.5)):
+            with self.subTest(focus=focus), self.assertRaises(ValueError):
+                radial_gradient([(0,'FFFFFF',100),(100,'000000',100)],focus)
+
     def test_style_change_and_scaling_preserve_editable_hole_geometry(self):
         c=Canvas()
         shape=c.path('Reusable frame',[

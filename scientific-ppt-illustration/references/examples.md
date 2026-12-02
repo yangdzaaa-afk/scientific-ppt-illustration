@@ -4,9 +4,14 @@
 
 ## 按任务选择一个入口
 
+先选择 [创作模式](creation-modes.md)：同一组几何 helpers 可服务高还原、风格借鉴、照片转写实和示意图，但输入依据与验收方式不同。
+
 | 任务 | 示例或检查器 |
 | --- | --- |
 | 记录部件、关系与锚点 | `examples/scene-plan.json`，仅为规划示例 |
+| 化学式原生上下标与坐标驱动球棍模型 | `scripts/chemistry.py`、`scripts/molecules.py` 与 `examples/build_chemistry_demo.py` |
+| 原图屏幕坐标分子、原子选择性吸附、球面光照及可复现表面纹理 | `scripts/projected_illustration.py` 与 `examples/build_cn_coupling_redrawn.py`；构象/晶格均明确为示意时才使用 |
+| 从 SMILES 准备近似 3D 坐标 | `examples/prepare_molecule_model.py`，仅在已有 RDKit 的环境中按需运行 |
 | 基础路径、投影与分组 | `examples/build_primitives.py` |
 | 统一投影、真实开口与六部件装配 | `examples/build_exploded_cell.py` |
 | 自绘器皿口、共享轮廓、多液位、样式与刻线 | `examples/build_glassware.py`，标记不代表容量标定 |
