@@ -13,6 +13,7 @@ from pptx.dml.color import RGBColor
 from lxml import etree
 from drawingml import finite_numbers
 from native3d import native3d, native_scene, group_transform
+from chemistry import add_formula_runs
 
 U = 10160  # EMU / 逻辑像素
 A = 'http://schemas.openxmlformats.org/drawingml/2006/main'
@@ -34,6 +35,13 @@ def gradient(stops,angle=0):
     """stops: (位置百分比, RGB, 不透明度百分比)。"""
     return {'stops':stops,'angle':angle}
 
+def radial_gradient(stops,focus=(.35,.28)):
+    """Native circular path gradient, with a normalized editable focus point."""
+    finite_numbers(focus, '径向渐变中心')
+    if len(focus)!=2 or any(not 0<=value<=1 for value in focus):
+        raise ValueError('径向渐变中心需为 0–1 的二维坐标')
+    return {'stops':stops,'path':'circle','focus':focus}
+
 def fill_node(fill):
     if fill is None: return el('noFill')
     if isinstance(fill,dict):
@@ -42,7 +50,14 @@ def fill_node(fill):
         if len(stops)<2 or any(not 0<=s[0]<=100 for s in stops): raise ValueError('渐变需至少两站且位于0–100')
         for pos,h,alpha in stops:
             s=el('gs',pos=round(pos*1000)); s.append(color(h,alpha)); gs.append(s)
-        f.append(el('lin',ang=round(fill.get('angle',0)%360*60000),scaled='0')); return f
+        if fill.get('path')=='circle':
+            path=el('path',path='circle'); x,y=fill['focus']
+            path.append(el('fillToRect',l=round(x*100000),t=round(y*100000),
+                           r=round((1-x)*100000),b=round((1-y)*100000)))
+            f.append(path)
+        else:
+            f.append(el('lin',ang=round(fill.get('angle',0)%360*60000),scaled='0'))
+        return f
     f=el('solidFill'); f.append(color(*(fill if isinstance(fill,tuple) else (fill,100)))); return f
 
 def paint(shape,fill,stroke=None,width=1):
@@ -121,6 +136,14 @@ class Canvas:
         if min(w,h,size)<=0: raise ValueError('文本框尺寸及字号必须为正')
         sh=self.slide.shapes.add_textbox(*[round(v*U) for v in (x,y,w,h)]); sh.name=name
         sh.text_frame.clear(); p=sh.text_frame.paragraphs[0]; r=p.add_run(); r.text=text; r.font.name='Arial';r.font.size=Pt(size);r.font.color.rgb=RGBColor.from_string(hex_color.lstrip('#'));return sh
+    def formula_text(self,name,formula,x,y,w,h,size=14,hex_color='333333',font_name='Arial',bold=False,auto_subscripts=True):
+        finite_numbers((x,y,w,h,size), '化学式坐标、尺寸及字号')
+        if min(w,h,size)<=0: raise ValueError('文本框尺寸及字号必须为正')
+        sh=self.slide.shapes.add_textbox(*[round(v*U) for v in (x,y,w,h)]); sh.name=name
+        add_formula_runs(sh.text_frame, formula, size_pt=size, font_name=font_name,
+                         color=RGBColor.from_string(hex_color.lstrip('#')), bold=bold,
+                         auto_subscripts=auto_subscripts)
+        return sh
     def group(self,name,shapes):
         """Group contiguous top-level shapes without changing their stacking order.
 

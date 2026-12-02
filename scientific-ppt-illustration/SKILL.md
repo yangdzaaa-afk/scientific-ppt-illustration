@@ -8,6 +8,8 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 
 仅当当前任务需要科研插图的构造、修改或制作方法分析时使用；不要仅因出现“化学”“三维”或“PPT”等词而加载。允许相关任务自动选用，也支持显式调用 `$scientific-ppt-illustration`。
 
+开始绘制前先确定创作模式。用户已经说清模式时直接执行；仅当“还原/模仿风格/照片写实/示意/纯文字创作”会导致不同作品、而当前请求无法判断时，给出简短选项让用户选择。不要因为用户附了参考就默认要求复刻，也不要因为没有参考而停下来。
+
 先确定当前操作，再读取下表中直接相关的文档。不要预读全部参考文档、示例、测试或脚本源码。脚本优先直接执行；只有修改实现或排错时才读取相关函数。后续出现新的构造需求时再补读对应文档。
 
 ## 共同要求
@@ -23,9 +25,12 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 
 | 当前需要 | 读取文档 |
 | --- | --- |
+| 选择复刻、风格借鉴、照片转写实、示意图或纯文字创作模式 | [creation-modes.md](references/creation-modes.md) |
+| 按示范图重绘、精确复现，或用户指出画得不像 | [reference-reproduction.md](references/reference-reproduction.md) |
 | 从文字新建、孔位/轴线/投影、装配或爆炸结构 | [geometry.md](references/geometry.md) |
 | 自由曲线、语义分组、组件复用、阵列、机理连接或吸收新实例 | [components.md](references/components.md) |
 | 器皿口、前后壁、液面、内部电极、玻璃与刻度 | [glassware.md](references/glassware.md) |
+| 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |
 | 材质与透明度，或标注与构图 | 按需选 [materials.md](references/materials.md) 或 [composition.md](references/composition.md) |
 | 需要判断原生、混合与完整三维模型的交付边界 | [export-policy.md](references/export-policy.md) |
