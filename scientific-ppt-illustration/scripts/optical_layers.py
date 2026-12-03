@@ -151,7 +151,8 @@ class Insert:
             raise ValueError('optical commands must be deeply immutable tuples')
         rows=_commands(self.commands,2000)
         if self.fill is not None:
-            if (sum(row[0]=='M' for row in rows)!=1 or rows[-1][0]!='Z' or
+            if (sum(row[0]=='M' for row in rows)!=1 or sum(row[0]=='Z' for row in rows)!=1 or
+                rows[0][0]!='M' or rows[-1][0]!='Z' or
                 any(row[0] not in ('M','L','Z') for row in rows)):
                 raise ValueError('optical opaque fill inserts require one closed convex polygon')
             points=[row[1:] for row in rows if row[0]!='Z']
