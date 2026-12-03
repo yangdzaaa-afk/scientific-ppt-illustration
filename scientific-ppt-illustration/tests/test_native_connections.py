@@ -38,6 +38,17 @@ class NativeConnectionTests(unittest.TestCase):
         self.assertEqual((line.end_x,line.end_y),connection_sites(b)[1])
         self.assertEqual((line.begin_x,line.begin_y),connection_sites(a)[0])
 
+    def test_ellipse_has_eight_native_sites_with_cardinals_at_even_indices(self):
+        c=Canvas();ellipse=c.ellipse('Ellipse',100,200,180,120,'AABBCC')
+        sites=connection_sites(ellipse)
+        self.assertEqual(len(sites),8)
+        self.assertEqual(sites[0],(190*U,200*U))
+        self.assertEqual(sites[2],(100*U,260*U))
+        self.assertEqual(sites[4],(190*U,320*U))
+        self.assertEqual(sites[6],(280*U,260*U))
+        self.assertAlmostEqual((sites[1][0]/U-190)/90,-1/math.sqrt(2),places=6)
+        self.assertAlmostEqual((sites[1][1]/U-260)/60,-1/math.sqrt(2),places=6)
+
     def test_unsupported_targets_and_bad_sites_leave_no_connector(self):
         c=Canvas();a=c.rect('A',0,0,50,50,'AAAAAA');b=c.rect('B',200,0,50,50,'BBBBBB')
         other=Canvas().rect('Foreign',10,10,50,50,'DDDDDD')

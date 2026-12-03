@@ -150,5 +150,78 @@ class SceneCompilerTests(unittest.TestCase):
             source.write_text('{"schema_version":1,"schema_version":2}')
             with self.assertRaisesRegex(ValueError,'duplicate JSON key'):main(['--scene',str(source),'--validate-only'])
 
+    def test_root_anchor_binding_recompiles_nested_groups_without_reordering(self):
+        source={'schema_version':1,'page':{'width':800,'height':500},'parameters':{'gap':12},
+          'objects':[
+           {'id':'label','type':'text','geometry':{'x':0,'y':0,'width':100,'height':30,'text':'Label'},
+            'layout':{'target':'port','self_anchor':'left','target_anchor':'right','offset':['gap',0]}},
+           {'id':'module','type':'group','transform':{'translate':[0,0],'scale':2},
+            'layout':{'target':'base','self_anchor':'left','target_anchor':'right','offset':[20,0]},
+            'children':[{'id':'port','type':'ellipse','geometry':{'x':5,'y':10,'width':20,'height':20}}]},
+           {'id':'base','type':'rect','geometry':{'x':100,'y':150,'width':80,'height':80}}]}
+        compiled=SceneCompiler().compile(source)
+        self.assertEqual([x.name for x in compiled.canvas.slide.shapes],['label','module','base'])
+        self.assertEqual(compiled.layout.bounds['module'],(200,170,240,210))
+        self.assertEqual(compiled.layout.bounds['label'],(252,175,352,205))
+        self.assertEqual(compiled.layout.dependencies['label'],('module',))
+        self.assertEqual(compiled.layout.dependencies['module'],('base',))
+        moved=copy.deepcopy(source);moved['objects'][-1]['geometry']['width']=140
+        rebuilt=SceneCompiler().compile(moved)
+        self.assertEqual(rebuilt.layout.bounds['label'][0],compiled.layout.bounds['label'][0]+60)
+        self.assertEqual(rebuilt.layout.bounds['base'][:2],compiled.layout.bounds['base'][:2])
+        self.assertEqual(compiled.record()['source_scene'],source)
+        self.assertEqual(compiled.record()['layout']['anchors']['port']['right'],(240,190))
+
+    def test_bad_layout_fails_before_emission_and_adapters_must_translate_bounds(self):
+        registry=default_registry();calls=[]
+        registry.register('probe',lambda g,c:PreparedGeometry(None,(0,0,20,20)),
+                          lambda *args:calls.append('emit'))
+        source={'schema_version':1,'page':{'width':800,'height':500},'objects':[
+            {'id':'a','type':'probe','layout':{'target':'b'}},
+            {'id':'b','type':'rect','geometry':{'x':100,'y':100,'width':40,'height':40}}]}
+        with self.assertRaisesRegex(ValueError,'preserve translation'):SceneCompiler(registry).compile(source)
+        self.assertEqual(calls,[])
+        for binding in ({'target':'unknown'},{'target':'a'},{'target':'b','unknown':1}):
+            bad=copy.deepcopy(source);bad['objects'][0]['layout']=binding
+            with self.assertRaises(ValueError):SceneCompiler(registry).compile(bad)
+        nested=scene();nested['objects'][0]['children'][0]['layout']={'target':'port'}
+        with self.assertRaisesRegex(ValueError,'root objects only'):SceneCompiler().compile(nested)
+
+    def test_connectors_use_resolved_shapes_native_relations_and_record_mapping(self):
+        source={'schema_version':1,'page':{'width':800,'height':500},'objects':[
+           {'id':'target','type':'ellipse','geometry':{'x':0,'y':0,'width':60,'height':50},
+            'layout':{'target':'source','self_anchor':'left','target_anchor':'right','offset':[100,30]}},
+           {'id':'source','type':'rect','geometry':{'x':100,'y':150,'width':80,'height':50}}],
+           'connections':[{'id':'flow','source':'source','target':'target','target_site':2,'color':'58798A','width_pt':1.4}]}
+        result=SceneCompiler().compile(source);edge=result.objects['flow']
+        self.assertEqual([s.name for s in result.canvas.slide.shapes],['target','source','flow'])
+        self.assertEqual(edge._element.xpath('.//a:stCxn')[0].get('id'),str(result.objects['source'].shape_id))
+        self.assertEqual(edge._element.xpath('.//a:endCxn')[0].get('id'),str(result.objects['target'].shape_id))
+        self.assertEqual(edge._element.xpath('.//a:endCxn')[0].get('idx'),'2')
+        self.assertEqual((edge.begin_x,edge.begin_y),(180*U,175*U))
+        self.assertEqual((edge.end_x,edge.end_y),(280*U,205*U))
+        with tempfile.TemporaryDirectory() as directory:
+            target=Path(directory)/'connected.pptx';result.canvas.save(target)
+            restored=Presentation(target).slides[0].shapes[-1]
+            self.assertEqual(restored._element.xpath('.//a:stCxn')[0].get('id'),str(result.objects['source'].shape_id))
+            self.assertFalse(audit(target,require_native=True)['errors'])
+        self.assertEqual(result.record()['connections'][0]['source'],'source')
+        for mutation in ({'id':'source'},{'source_site':True},{'target':'missing'},{'width_pt':0},
+                         {'tail':[]},{'color':'invalid'},{'source':'target','target':'target','source_site':2}):
+            bad=copy.deepcopy(source);bad['connections'][0].update(mutation)
+            with self.subTest(mutation=mutation),self.assertRaises(ValueError):SceneCompiler().prepare(bad)
+        bad=copy.deepcopy(source);bad['objects'][0]['native3d']={'depth':1}
+        with self.assertRaisesRegex(ValueError,'root 2D'):SceneCompiler().prepare(bad)
+        with self.assertRaisesRegex(ValueError,'budget'):SceneCompiler(max_shapes=2).prepare(source)
+
+    def test_coincident_connector_check_matches_canvas_emu_rounding(self):
+        x=.1;width=1.5/U
+        source={'schema_version':1,'page':{'width':800,'height':500},'objects':[
+            {'id':'a','type':'rect','geometry':{'x':x,'y':0,'width':width,'height':20}},
+            {'id':'b','type':'rect','geometry':{'x':(round(x*U)+round(width*U))/U,
+                'y':0,'width':20,'height':20}}],
+            'connections':[{'id':'ab','source':'a','target':'b'}]}
+        with self.assertRaisesRegex(ValueError,'endpoints coincide'):SceneCompiler().prepare(source)
+
 
 if __name__=='__main__':unittest.main()

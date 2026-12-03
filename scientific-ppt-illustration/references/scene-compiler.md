@@ -29,7 +29,7 @@
 }
 ```
 
-尺寸与位置采用 Canvas 逻辑 px（90 px/in）；`native3d` 的长度参数采用 pt，与原接口一致。对象 `transform` 只接受局部 `translate:[x,y]` 和正的均匀 `scale`；嵌套变换累计作用于几何、线宽、字号、原生三维深度和倒角。组内对象以求值后的页面坐标构造，再形成真实 `p:grpSp`，PowerPoint 的组合坐标由现有原生分组接口维护。没有非均匀缩放、旋转、斜切、任意三维变换或锚点约束。
+尺寸与位置采用 Canvas 逻辑 px（90 px/in）；`native3d` 的长度参数采用 pt，与原接口一致。对象 `transform` 只接受局部 `translate:[x,y]` 和正的均匀 `scale`；嵌套变换累计作用于几何、线宽、字号、原生三维深度和倒角。组内对象以求值后的页面坐标构造，再形成真实 `p:grpSp`，PowerPoint 的组合坐标由现有原生分组接口维护。没有非均匀缩放、旋转、斜切或任意三维变换；初步锚点定位见下节。
 
 所有对象必须有唯一非空 `id` 和已注册 `type`。矩形/椭圆几何为 `x/y/width/height`；文字另含 `text`；路径为 `commands` 数组，采用 Canvas 命令。只有 `group` 可以有非空 `children`，组不能携带 `geometry` 或 `native3d`。绘制顺序按数组顺序保留；框外文字是否可读仍需实际看图。
 
@@ -43,4 +43,22 @@ API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=500
 
 扩展通过显式 Python 注册，不允许 JSON 加载模块。`default_registry()` 提供默认适配器，`registry.register(kind, prepare, emit)` 添加新类型；重名、保留类型和非法名称拒绝。`prepare(geometry, context)` 返回 `PreparedGeometry(payload,bounds)`，`context.point(x,y)` 和 `context.numeric(value)` 用于参数求值/变换。`bounds` 为页面坐标的 left/top/right/bottom。`emit(canvas,id,payload,style)` 必须返回一个新顶层原生对象；复杂对象先把自身所有新对象分组。不能改写、重组先前对象或添加额外幻灯片，也不能返回图片或 OLE。适配器是受信任的 Python 代码，调用者负责真实几何边界、科学语义和自身计算预算；它不是隔离不可信代码的沙箱。
 
-目前三个 JSON 案例为微流控分流、折叠光路和层状传感器，均为概念构造。它们证明同一协议能够组合不同对象；它们不是独立盲测，亦不证明任意科研对象的自动创作能力。PowerPoint 实测仅覆盖证据中指定的显示、组移动和保存重开。约束/锚点依赖、Mesh/科学数据适配、自动布局、SVG、场景差分和人工修改合并仍待实现。修改已有 PPTX 继续使用 [local-editing.md](local-editing.md)，不能用重新编译覆盖用户文件。
+目前三个基础 JSON 案例为微流控分流、折叠光路和层状传感器，锚点集成案例为概念流动测量链。它们证明同一协议能够组合不同对象；它们不是独立盲测，亦不证明任意科研对象的自动创作能力。PowerPoint 实测仅覆盖证据中指定的显示、移动和保存重开。完整约束求解、Mesh/科学数据适配、自动布局、SVG、局部编译、场景差分和人工修改合并仍待实现。修改已有 PPTX 继续使用 [local-editing.md](local-editing.md)，不能用重新编译覆盖用户文件。
+
+## 锚点定位与依赖传播
+
+根对象可带 `layout`，例如 `{"target":"cell","self_anchor":"left","target_anchor":"right","offset":["gap",0]}`。这会把该根对象的左中点定位到 `cell` 的右中点再加偏移。`target` 可前向引用其他根或其任意后代；绑定源限根对象，可为形状、路径、文字或组。目标不能属于自身根；循环、悬空引用、未知属性、超过 64 条边的依赖链以及不可表示的平移会在绘制前拒绝。
+
+九种锚点为 `center/left/right/top/bottom/top_left/top_right/bottom_left/bottom_right`，两个锚点默认 center，offset 默认 `[0,0]`。偏移采用全局逻辑 px，可引用参数，不再乘源对象的 scale。每个依赖按根图求解；父根移动时所有后代同量移动。输出仍按源数组层级顺序绘制，依赖求解顺序不会改变遮挡。参数变更后重新编译整个新场景会重新求值，当前没有增量局部编译。
+
+锚点基于**声明的布局边界**：文字是文本框，路径是包括控制点的包围框，原生三维是基础二维形状框，均不表示实际字形、贝塞尔极值轮廓、描边、阴影或三维可见范围。它不是自动碰撞、相切、容器包含或工程装配求解器。新场景的 `.scene.json` 记录每个对象的最终 bounds/anchors、根 translations 和 dependencies，原始场景与规范化哈希保留。
+
+适配器 payload 为不透明值。锚点求解后，编译器用平移后的 `PreparationContext` 再次执行 prepare；返回边界必须与第一次边界的平移一致。适配器 prepare 应纯粹、确定，并通过 context 变换自己的几何；忽略 context 的扩展会被明确拒绝，编译器不会猜测如何改写其私有 payload。
+
+## 场景中的原生连接符
+
+场景顶层 `connections` 为数组，元素例如 `{"id":"transfer","source":"feed","target":"cell","source_site":3,"target_site":1,"kind":"straight","color":"628698","width_pt":2,"tail":"triangle"}`。只有根级二维 rect/ellipse 可作为目标；组、嵌套子对象、路径、文字、原生三维和扩展生成器目标均不在此范围。连接符在全部对象之后输出，因此位于它们上方；目前不提供任意层级插入或避障。
+
+ID 必须与对象和其他连接符均不同。site 是原生零基编号：rect 0顶/1左/2底/3右；ellipse 0顶/2左/4底/6右，奇数为斜向。详见 [native-connections.md](native-connections.md)。kind 为 straight/elbow，width_pt 为 `(0,100]` pt，tail 为 none/triangle/stealth/diamond/oval/arrow。默认 source_site=3、target_site=1；跨不同形状时不要把默认编号当作同一方向。端点预检采用与 Canvas 相同的独立坐标/宽高 EMU 舍入，避免有限逻辑距离在文件精度下重合。
+
+关系、样式、端点和合计节点预算在 emission 前验证；`max_nodes/max_shapes` 均包括连接符，实际生成计数仍在输出阶段检查。真正的 `p:cxnSp` 关系在 PowerPoint 内可跟随目标移动；锚点标签和其他依赖在重新编译时更新，不在 PPT 内实时联动。源场景参数不会被 PowerPoint 自动回写，不能用此功能覆盖用户手工修改。

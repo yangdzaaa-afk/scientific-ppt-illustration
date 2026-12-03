@@ -1,0 +1,1777 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "generator": "examples/build_anchor_benchmark.py",
+  "generator_sha256": "a6623bc5231996b5a44498fab56d9bde493090a5dd8c5c165c5053cb8f915fda",
+  "input_sha256": "f6be64366cc6c226614346eabfe4b66ef744965e4ec90d733fe06469589e3501",
+  "runtime_source_sha256": {
+    "scripts/scene_compiler.py": "d953a89fe183d760a4a6ff25bd327c3f12091eb8d6b89018fd2a225d6ed872f5",
+    "scripts/scene_layout.py": "f6aac15e1c5bd9cb47036d9fb9f8a8a88f0ceeca143470315bc3d38ec56cdf91",
+    "scripts/native_connections.py": "72cc84b6b8dd7ae7f1c2fe0325c7b60d66dd54f30517c2b7add6217fabb126a7"
+  },
+  "verification_artifacts_packaged": false,
+  "dependency_regeneration": {
+    "status": "pass",
+    "changed_parameter": "feed_width",
+    "delta": 90,
+    "moved_objects": [
+      "cell",
+      "outlet",
+      "sensor",
+      "sensor-window",
+      "cell-label",
+      "readout-label",
+      "outlet-label"
+    ]
+  },
+  "cases": {
+    "anchor_baseline": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "Conceptual flow chain, root bounds anchors, nested target and transitive translation; native root rect/ellipse connections.",
+      "audits": {
+        "generated": {
+          "sha256": "172f3e93275c93d116eced0cc15e3aad5e54e82a4c2c145d5d67f14e0dd3b8d9",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 12
+        },
+        "roundtrip": {
+          "sha256": "ff1bbde134775bf3e6482907e3cc9f095e7860f25c3b553ea4a11eeddc9a205f",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 12
+        },
+        "native_moved": {
+          "sha256": "af9190e81d3598116a62f95157a3f80de1305c7e306d90e55702fb359b56e51a",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 12
+        }
+      },
+      "native_edit": {
+        "source_sha256": "172f3e93275c93d116eced0cc15e3aad5e54e82a4c2c145d5d67f14e0dd3b8d9",
+        "shape": "cell",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            336.0,
+            220.0,
+            168.0,
+            96.0
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            348.0,
+            228.0,
+            168.0,
+            96.0
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            348.0,
+            228.0,
+            168.0,
+            96.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "af9190e81d3598116a62f95157a3f80de1305c7e306d90e55702fb359b56e51a",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 2
+      },
+      "preview_sha256": "18d613dcb3dc0524c76b50179c1659e5457439a4e0975a3f4cf98d4293a348d3",
+      "parameters": {
+        "cell_width": 210.0,
+        "feed_width": 170.0,
+        "gap": 120.0
+      },
+      "layout": {
+        "translations": {
+          "Title": [
+            0.0,
+            0.0
+          ],
+          "Scope": [
+            0.0,
+            0.0
+          ],
+          "cell-label": [
+            435.0,
+            221.0
+          ],
+          "readout-label": [
+            435.0,
+            511.8
+          ],
+          "sensor": [
+            469.0,
+            443.0
+          ],
+          "outlet": [
+            750.0,
+            285.0
+          ],
+          "outlet-label": [
+            740.0,
+            233.0
+          ],
+          "cell": [
+            420.0,
+            275.0
+          ],
+          "feed": [
+            0.0,
+            0.0
+          ],
+          "feed-label": [
+            140.0,
+            223.0
+          ],
+          "Source": [
+            0.0,
+            0.0
+          ]
+        },
+        "dependencies": {
+          "Title": [],
+          "Scope": [],
+          "cell-label": [
+            "cell"
+          ],
+          "readout-label": [
+            "sensor"
+          ],
+          "sensor": [
+            "cell"
+          ],
+          "outlet": [
+            "cell"
+          ],
+          "outlet-label": [
+            "outlet"
+          ],
+          "cell": [
+            "feed"
+          ],
+          "feed": [],
+          "feed-label": [
+            "feed"
+          ],
+          "Source": []
+        },
+        "bounds": {
+          "Title": [
+            48.0,
+            25.0,
+            1148.0,
+            85.0
+          ],
+          "Scope": [
+            50.0,
+            95.0,
+            1150.0,
+            150.0
+          ],
+          "cell-label": [
+            435.0,
+            221.0,
+            615.0,
+            253.0
+          ],
+          "readout-label": [
+            435.0,
+            511.8,
+            615.0,
+            541.8
+          ],
+          "sensor": [
+            469.0,
+            443.0,
+            581.0,
+            500.6
+          ],
+          "sensor-shell": [
+            469.0,
+            443.0,
+            581.0,
+            500.6
+          ],
+          "sensor-window": [
+            485.0,
+            454.2,
+            565.0,
+            479.8
+          ],
+          "outlet": [
+            750.0,
+            285.0,
+            870.0,
+            385.0
+          ],
+          "outlet-label": [
+            740.0,
+            233.0,
+            880.0,
+            263.0
+          ],
+          "cell": [
+            420.0,
+            275.0,
+            630.0,
+            395.0
+          ],
+          "feed": [
+            130.0,
+            275.0,
+            300.0,
+            395.0
+          ],
+          "feed-label": [
+            140.0,
+            223.0,
+            290.0,
+            253.0
+          ],
+          "Source": [
+            80.0,
+            610.0,
+            1180.0,
+            645.0
+          ]
+        },
+        "anchors": {
+          "Title": {
+            "center": [
+              598.0,
+              55.0
+            ],
+            "left": [
+              48.0,
+              55.0
+            ],
+            "right": [
+              1148.0,
+              55.0
+            ],
+            "top": [
+              598.0,
+              25.0
+            ],
+            "bottom": [
+              598.0,
+              85.0
+            ],
+            "top_left": [
+              48.0,
+              25.0
+            ],
+            "top_right": [
+              1148.0,
+              25.0
+            ],
+            "bottom_left": [
+              48.0,
+              85.0
+            ],
+            "bottom_right": [
+              1148.0,
+              85.0
+            ]
+          },
+          "Scope": {
+            "center": [
+              600.0,
+              122.5
+            ],
+            "left": [
+              50.0,
+              122.5
+            ],
+            "right": [
+              1150.0,
+              122.5
+            ],
+            "top": [
+              600.0,
+              95.0
+            ],
+            "bottom": [
+              600.0,
+              150.0
+            ],
+            "top_left": [
+              50.0,
+              95.0
+            ],
+            "top_right": [
+              1150.0,
+              95.0
+            ],
+            "bottom_left": [
+              50.0,
+              150.0
+            ],
+            "bottom_right": [
+              1150.0,
+              150.0
+            ]
+          },
+          "cell-label": {
+            "center": [
+              525.0,
+              237.0
+            ],
+            "left": [
+              435.0,
+              237.0
+            ],
+            "right": [
+              615.0,
+              237.0
+            ],
+            "top": [
+              525.0,
+              221.0
+            ],
+            "bottom": [
+              525.0,
+              253.0
+            ],
+            "top_left": [
+              435.0,
+              221.0
+            ],
+            "top_right": [
+              615.0,
+              221.0
+            ],
+            "bottom_left": [
+              435.0,
+              253.0
+            ],
+            "bottom_right": [
+              615.0,
+              253.0
+            ]
+          },
+          "readout-label": {
+            "center": [
+              525.0,
+              526.8
+            ],
+            "left": [
+              435.0,
+              526.8
+            ],
+            "right": [
+              615.0,
+              526.8
+            ],
+            "top": [
+              525.0,
+              511.8
+            ],
+            "bottom": [
+              525.0,
+              541.8
+            ],
+            "top_left": [
+              435.0,
+              511.8
+            ],
+            "top_right": [
+              615.0,
+              511.8
+            ],
+            "bottom_left": [
+              435.0,
+              541.8
+            ],
+            "bottom_right": [
+              615.0,
+              541.8
+            ]
+          },
+          "sensor": {
+            "center": [
+              525.0,
+              471.8
+            ],
+            "left": [
+              469.0,
+              471.8
+            ],
+            "right": [
+              581.0,
+              471.8
+            ],
+            "top": [
+              525.0,
+              443.0
+            ],
+            "bottom": [
+              525.0,
+              500.6
+            ],
+            "top_left": [
+              469.0,
+              443.0
+            ],
+            "top_right": [
+              581.0,
+              443.0
+            ],
+            "bottom_left": [
+              469.0,
+              500.6
+            ],
+            "bottom_right": [
+              581.0,
+              500.6
+            ]
+          },
+          "sensor-shell": {
+            "center": [
+              525.0,
+              471.8
+            ],
+            "left": [
+              469.0,
+              471.8
+            ],
+            "right": [
+              581.0,
+              471.8
+            ],
+            "top": [
+              525.0,
+              443.0
+            ],
+            "bottom": [
+              525.0,
+              500.6
+            ],
+            "top_left": [
+              469.0,
+              443.0
+            ],
+            "top_right": [
+              581.0,
+              443.0
+            ],
+            "bottom_left": [
+              469.0,
+              500.6
+            ],
+            "bottom_right": [
+              581.0,
+              500.6
+            ]
+          },
+          "sensor-window": {
+            "center": [
+              525.0,
+              467.0
+            ],
+            "left": [
+              485.0,
+              467.0
+            ],
+            "right": [
+              565.0,
+              467.0
+            ],
+            "top": [
+              525.0,
+              454.2
+            ],
+            "bottom": [
+              525.0,
+              479.8
+            ],
+            "top_left": [
+              485.0,
+              454.2
+            ],
+            "top_right": [
+              565.0,
+              454.2
+            ],
+            "bottom_left": [
+              485.0,
+              479.8
+            ],
+            "bottom_right": [
+              565.0,
+              479.8
+            ]
+          },
+          "outlet": {
+            "center": [
+              810.0,
+              335.0
+            ],
+            "left": [
+              750.0,
+              335.0
+            ],
+            "right": [
+              870.0,
+              335.0
+            ],
+            "top": [
+              810.0,
+              285.0
+            ],
+            "bottom": [
+              810.0,
+              385.0
+            ],
+            "top_left": [
+              750.0,
+              285.0
+            ],
+            "top_right": [
+              870.0,
+              285.0
+            ],
+            "bottom_left": [
+              750.0,
+              385.0
+            ],
+            "bottom_right": [
+              870.0,
+              385.0
+            ]
+          },
+          "outlet-label": {
+            "center": [
+              810.0,
+              248.0
+            ],
+            "left": [
+              740.0,
+              248.0
+            ],
+            "right": [
+              880.0,
+              248.0
+            ],
+            "top": [
+              810.0,
+              233.0
+            ],
+            "bottom": [
+              810.0,
+              263.0
+            ],
+            "top_left": [
+              740.0,
+              233.0
+            ],
+            "top_right": [
+              880.0,
+              233.0
+            ],
+            "bottom_left": [
+              740.0,
+              263.0
+            ],
+            "bottom_right": [
+              880.0,
+              263.0
+            ]
+          },
+          "cell": {
+            "center": [
+              525.0,
+              335.0
+            ],
+            "left": [
+              420.0,
+              335.0
+            ],
+            "right": [
+              630.0,
+              335.0
+            ],
+            "top": [
+              525.0,
+              275.0
+            ],
+            "bottom": [
+              525.0,
+              395.0
+            ],
+            "top_left": [
+              420.0,
+              275.0
+            ],
+            "top_right": [
+              630.0,
+              275.0
+            ],
+            "bottom_left": [
+              420.0,
+              395.0
+            ],
+            "bottom_right": [
+              630.0,
+              395.0
+            ]
+          },
+          "feed": {
+            "center": [
+              215.0,
+              335.0
+            ],
+            "left": [
+              130.0,
+              335.0
+            ],
+            "right": [
+              300.0,
+              335.0
+            ],
+            "top": [
+              215.0,
+              275.0
+            ],
+            "bottom": [
+              215.0,
+              395.0
+            ],
+            "top_left": [
+              130.0,
+              275.0
+            ],
+            "top_right": [
+              300.0,
+              275.0
+            ],
+            "bottom_left": [
+              130.0,
+              395.0
+            ],
+            "bottom_right": [
+              300.0,
+              395.0
+            ]
+          },
+          "feed-label": {
+            "center": [
+              215.0,
+              238.0
+            ],
+            "left": [
+              140.0,
+              238.0
+            ],
+            "right": [
+              290.0,
+              238.0
+            ],
+            "top": [
+              215.0,
+              223.0
+            ],
+            "bottom": [
+              215.0,
+              253.0
+            ],
+            "top_left": [
+              140.0,
+              223.0
+            ],
+            "top_right": [
+              290.0,
+              223.0
+            ],
+            "bottom_left": [
+              140.0,
+              253.0
+            ],
+            "bottom_right": [
+              290.0,
+              253.0
+            ]
+          },
+          "Source": {
+            "center": [
+              630.0,
+              627.5
+            ],
+            "left": [
+              80.0,
+              627.5
+            ],
+            "right": [
+              1180.0,
+              627.5
+            ],
+            "top": [
+              630.0,
+              610.0
+            ],
+            "bottom": [
+              630.0,
+              645.0
+            ],
+            "top_left": [
+              80.0,
+              610.0
+            ],
+            "top_right": [
+              1180.0,
+              610.0
+            ],
+            "bottom_left": [
+              80.0,
+              645.0
+            ],
+            "bottom_right": [
+              1180.0,
+              645.0
+            ]
+          }
+        }
+      },
+      "connections": [
+        {
+          "id": "feed-transfer",
+          "source": "feed",
+          "target": "cell",
+          "source_site": 3,
+          "target_site": 1,
+          "kind": "straight",
+          "color": "628698",
+          "width_pt": 2.0,
+          "tail": "triangle",
+          "metadata": {
+            "scientific_relation": "conceptual transfer"
+          }
+        },
+        {
+          "id": "collection-transfer",
+          "source": "cell",
+          "target": "outlet",
+          "source_site": 3,
+          "target_site": 2,
+          "kind": "straight",
+          "color": "628698",
+          "width_pt": 2.0,
+          "tail": "triangle",
+          "metadata": {}
+        }
+      ]
+    },
+    "anchor_resized": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "Conceptual flow chain, root bounds anchors, nested target and transitive translation; native root rect/ellipse connections.",
+      "audits": {
+        "generated": {
+          "sha256": "40694fa1c747648d66aa2fc271571cc2a2b8ec6458cc2297b4768a9313aa8583",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 12
+        },
+        "roundtrip": {
+          "sha256": "acee8f133b8ad6b505868b98359b90c4aa4f516628c212bd41c261def8e5dde3",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 12
+        },
+        "native_moved": {
+          "sha256": "556196348a00e7bb1a7b77ccc5ffb140abc3fbcc8e8d30576c98ab7a2aa20856",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 12
+        }
+      },
+      "native_edit": {
+        "source_sha256": "40694fa1c747648d66aa2fc271571cc2a2b8ec6458cc2297b4768a9313aa8583",
+        "shape": "cell",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            408.0,
+            220.0,
+            168.0,
+            96.0
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            420.0,
+            228.0,
+            168.0,
+            96.0
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            420.0,
+            228.0,
+            168.0,
+            96.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "556196348a00e7bb1a7b77ccc5ffb140abc3fbcc8e8d30576c98ab7a2aa20856",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 2
+      },
+      "preview_sha256": "d58effa1cf56a71614e3fc218a0cc1e1436ef7efd6608b6c02be3789e45c56de",
+      "parameters": {
+        "cell_width": 210.0,
+        "feed_width": 260.0,
+        "gap": 120.0
+      },
+      "layout": {
+        "translations": {
+          "Title": [
+            0.0,
+            0.0
+          ],
+          "Scope": [
+            0.0,
+            0.0
+          ],
+          "cell-label": [
+            525.0,
+            221.0
+          ],
+          "readout-label": [
+            525.0,
+            511.8
+          ],
+          "sensor": [
+            559.0,
+            443.0
+          ],
+          "outlet": [
+            840.0,
+            285.0
+          ],
+          "outlet-label": [
+            830.0,
+            233.0
+          ],
+          "cell": [
+            510.0,
+            275.0
+          ],
+          "feed": [
+            0.0,
+            0.0
+          ],
+          "feed-label": [
+            185.0,
+            223.0
+          ],
+          "Source": [
+            0.0,
+            0.0
+          ]
+        },
+        "dependencies": {
+          "Title": [],
+          "Scope": [],
+          "cell-label": [
+            "cell"
+          ],
+          "readout-label": [
+            "sensor"
+          ],
+          "sensor": [
+            "cell"
+          ],
+          "outlet": [
+            "cell"
+          ],
+          "outlet-label": [
+            "outlet"
+          ],
+          "cell": [
+            "feed"
+          ],
+          "feed": [],
+          "feed-label": [
+            "feed"
+          ],
+          "Source": []
+        },
+        "bounds": {
+          "Title": [
+            48.0,
+            25.0,
+            1148.0,
+            85.0
+          ],
+          "Scope": [
+            50.0,
+            95.0,
+            1150.0,
+            150.0
+          ],
+          "cell-label": [
+            525.0,
+            221.0,
+            705.0,
+            253.0
+          ],
+          "readout-label": [
+            525.0,
+            511.8,
+            705.0,
+            541.8
+          ],
+          "sensor": [
+            559.0,
+            443.0,
+            671.0,
+            500.6
+          ],
+          "sensor-shell": [
+            559.0,
+            443.0,
+            671.0,
+            500.6
+          ],
+          "sensor-window": [
+            575.0,
+            454.2,
+            655.0,
+            479.8
+          ],
+          "outlet": [
+            840.0,
+            285.0,
+            960.0,
+            385.0
+          ],
+          "outlet-label": [
+            830.0,
+            233.0,
+            970.0,
+            263.0
+          ],
+          "cell": [
+            510.0,
+            275.0,
+            720.0,
+            395.0
+          ],
+          "feed": [
+            130.0,
+            275.0,
+            390.0,
+            395.0
+          ],
+          "feed-label": [
+            185.0,
+            223.0,
+            335.0,
+            253.0
+          ],
+          "Source": [
+            80.0,
+            610.0,
+            1180.0,
+            645.0
+          ]
+        },
+        "anchors": {
+          "Title": {
+            "center": [
+              598.0,
+              55.0
+            ],
+            "left": [
+              48.0,
+              55.0
+            ],
+            "right": [
+              1148.0,
+              55.0
+            ],
+            "top": [
+              598.0,
+              25.0
+            ],
+            "bottom": [
+              598.0,
+              85.0
+            ],
+            "top_left": [
+              48.0,
+              25.0
+            ],
+            "top_right": [
+              1148.0,
+              25.0
+            ],
+            "bottom_left": [
+              48.0,
+              85.0
+            ],
+            "bottom_right": [
+              1148.0,
+              85.0
+            ]
+          },
+          "Scope": {
+            "center": [
+              600.0,
+              122.5
+            ],
+            "left": [
+              50.0,
+              122.5
+            ],
+            "right": [
+              1150.0,
+              122.5
+            ],
+            "top": [
+              600.0,
+              95.0
+            ],
+            "bottom": [
+              600.0,
+              150.0
+            ],
+            "top_left": [
+              50.0,
+              95.0
+            ],
+            "top_right": [
+              1150.0,
+              95.0
+            ],
+            "bottom_left": [
+              50.0,
+              150.0
+            ],
+            "bottom_right": [
+              1150.0,
+              150.0
+            ]
+          },
+          "cell-label": {
+            "center": [
+              615.0,
+              237.0
+            ],
+            "left": [
+              525.0,
+              237.0
+            ],
+            "right": [
+              705.0,
+              237.0
+            ],
+            "top": [
+              615.0,
+              221.0
+            ],
+            "bottom": [
+              615.0,
+              253.0
+            ],
+            "top_left": [
+              525.0,
+              221.0
+            ],
+            "top_right": [
+              705.0,
+              221.0
+            ],
+            "bottom_left": [
+              525.0,
+              253.0
+            ],
+            "bottom_right": [
+              705.0,
+              253.0
+            ]
+          },
+          "readout-label": {
+            "center": [
+              615.0,
+              526.8
+            ],
+            "left": [
+              525.0,
+              526.8
+            ],
+            "right": [
+              705.0,
+              526.8
+            ],
+            "top": [
+              615.0,
+              511.8
+            ],
+            "bottom": [
+              615.0,
+              541.8
+            ],
+            "top_left": [
+              525.0,
+              511.8
+            ],
+            "top_right": [
+              705.0,
+              511.8
+            ],
+            "bottom_left": [
+              525.0,
+              541.8
+            ],
+            "bottom_right": [
+              705.0,
+              541.8
+            ]
+          },
+          "sensor": {
+            "center": [
+              615.0,
+              471.8
+            ],
+            "left": [
+              559.0,
+              471.8
+            ],
+            "right": [
+              671.0,
+              471.8
+            ],
+            "top": [
+              615.0,
+              443.0
+            ],
+            "bottom": [
+              615.0,
+              500.6
+            ],
+            "top_left": [
+              559.0,
+              443.0
+            ],
+            "top_right": [
+              671.0,
+              443.0
+            ],
+            "bottom_left": [
+              559.0,
+              500.6
+            ],
+            "bottom_right": [
+              671.0,
+              500.6
+            ]
+          },
+          "sensor-shell": {
+            "center": [
+              615.0,
+              471.8
+            ],
+            "left": [
+              559.0,
+              471.8
+            ],
+            "right": [
+              671.0,
+              471.8
+            ],
+            "top": [
+              615.0,
+              443.0
+            ],
+            "bottom": [
+              615.0,
+              500.6
+            ],
+            "top_left": [
+              559.0,
+              443.0
+            ],
+            "top_right": [
+              671.0,
+              443.0
+            ],
+            "bottom_left": [
+              559.0,
+              500.6
+            ],
+            "bottom_right": [
+              671.0,
+              500.6
+            ]
+          },
+          "sensor-window": {
+            "center": [
+              615.0,
+              467.0
+            ],
+            "left": [
+              575.0,
+              467.0
+            ],
+            "right": [
+              655.0,
+              467.0
+            ],
+            "top": [
+              615.0,
+              454.2
+            ],
+            "bottom": [
+              615.0,
+              479.8
+            ],
+            "top_left": [
+              575.0,
+              454.2
+            ],
+            "top_right": [
+              655.0,
+              454.2
+            ],
+            "bottom_left": [
+              575.0,
+              479.8
+            ],
+            "bottom_right": [
+              655.0,
+              479.8
+            ]
+          },
+          "outlet": {
+            "center": [
+              900.0,
+              335.0
+            ],
+            "left": [
+              840.0,
+              335.0
+            ],
+            "right": [
+              960.0,
+              335.0
+            ],
+            "top": [
+              900.0,
+              285.0
+            ],
+            "bottom": [
+              900.0,
+              385.0
+            ],
+            "top_left": [
+              840.0,
+              285.0
+            ],
+            "top_right": [
+              960.0,
+              285.0
+            ],
+            "bottom_left": [
+              840.0,
+              385.0
+            ],
+            "bottom_right": [
+              960.0,
+              385.0
+            ]
+          },
+          "outlet-label": {
+            "center": [
+              900.0,
+              248.0
+            ],
+            "left": [
+              830.0,
+              248.0
+            ],
+            "right": [
+              970.0,
+              248.0
+            ],
+            "top": [
+              900.0,
+              233.0
+            ],
+            "bottom": [
+              900.0,
+              263.0
+            ],
+            "top_left": [
+              830.0,
+              233.0
+            ],
+            "top_right": [
+              970.0,
+              233.0
+            ],
+            "bottom_left": [
+              830.0,
+              263.0
+            ],
+            "bottom_right": [
+              970.0,
+              263.0
+            ]
+          },
+          "cell": {
+            "center": [
+              615.0,
+              335.0
+            ],
+            "left": [
+              510.0,
+              335.0
+            ],
+            "right": [
+              720.0,
+              335.0
+            ],
+            "top": [
+              615.0,
+              275.0
+            ],
+            "bottom": [
+              615.0,
+              395.0
+            ],
+            "top_left": [
+              510.0,
+              275.0
+            ],
+            "top_right": [
+              720.0,
+              275.0
+            ],
+            "bottom_left": [
+              510.0,
+              395.0
+            ],
+            "bottom_right": [
+              720.0,
+              395.0
+            ]
+          },
+          "feed": {
+            "center": [
+              260.0,
+              335.0
+            ],
+            "left": [
+              130.0,
+              335.0
+            ],
+            "right": [
+              390.0,
+              335.0
+            ],
+            "top": [
+              260.0,
+              275.0
+            ],
+            "bottom": [
+              260.0,
+              395.0
+            ],
+            "top_left": [
+              130.0,
+              275.0
+            ],
+            "top_right": [
+              390.0,
+              275.0
+            ],
+            "bottom_left": [
+              130.0,
+              395.0
+            ],
+            "bottom_right": [
+              390.0,
+              395.0
+            ]
+          },
+          "feed-label": {
+            "center": [
+              260.0,
+              238.0
+            ],
+            "left": [
+              185.0,
+              238.0
+            ],
+            "right": [
+              335.0,
+              238.0
+            ],
+            "top": [
+              260.0,
+              223.0
+            ],
+            "bottom": [
+              260.0,
+              253.0
+            ],
+            "top_left": [
+              185.0,
+              223.0
+            ],
+            "top_right": [
+              335.0,
+              223.0
+            ],
+            "bottom_left": [
+              185.0,
+              253.0
+            ],
+            "bottom_right": [
+              335.0,
+              253.0
+            ]
+          },
+          "Source": {
+            "center": [
+              630.0,
+              627.5
+            ],
+            "left": [
+              80.0,
+              627.5
+            ],
+            "right": [
+              1180.0,
+              627.5
+            ],
+            "top": [
+              630.0,
+              610.0
+            ],
+            "bottom": [
+              630.0,
+              645.0
+            ],
+            "top_left": [
+              80.0,
+              610.0
+            ],
+            "top_right": [
+              1180.0,
+              610.0
+            ],
+            "bottom_left": [
+              80.0,
+              645.0
+            ],
+            "bottom_right": [
+              1180.0,
+              645.0
+            ]
+          }
+        }
+      },
+      "connections": [
+        {
+          "id": "feed-transfer",
+          "source": "feed",
+          "target": "cell",
+          "source_site": 3,
+          "target_site": 1,
+          "kind": "straight",
+          "color": "628698",
+          "width_pt": 2.0,
+          "tail": "triangle",
+          "metadata": {
+            "scientific_relation": "conceptual transfer"
+          }
+        },
+        {
+          "id": "collection-transfer",
+          "source": "cell",
+          "target": "outlet",
+          "source_site": 3,
+          "target_site": 2,
+          "kind": "straight",
+          "color": "628698",
+          "width_pt": 2.0,
+          "tail": "triangle",
+          "metadata": {}
+        }
+      ]
+    },
+    "ellipse_sites": {
+      "render": "not performed",
+      "visual_inspection": "not performed",
+      "save_reopen": "pass",
+      "scope": "Native API move/save/reopen calibrated eight ellipse endpoints; no visual claim for this numeric probe.",
+      "native_edit": {
+        "source_sha256": "57ff93054c0fd730a07cd9e78e4b7d2f4e97f0959aa709ae4e7114929ae82ef9",
+        "shape": "Ellipse",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 10,
+          "bounds_pt": [
+            480.0,
+            200.0,
+            144.0,
+            96.0
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 10,
+          "bounds_pt": [
+            492.0,
+            208.0,
+            144.0,
+            96.0
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 10,
+          "bounds_pt": [
+            492.0,
+            208.0,
+            144.0,
+            96.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "0d50acba2be0b9d53ac148f66dd6dbee10f5026c27fc1beb579a7c9f9e00a014",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 8
+      },
+      "sites": [
+        {
+          "index": 0,
+          "normalized_endpoint": [
+            0.0,
+            -1.0
+          ]
+        },
+        {
+          "index": 1,
+          "normalized_endpoint": [
+            -0.7071062992125984,
+            -0.7071062992125984
+          ]
+        },
+        {
+          "index": 2,
+          "normalized_endpoint": [
+            -1.0,
+            0.0
+          ]
+        },
+        {
+          "index": 3,
+          "normalized_endpoint": [
+            -0.7071062992125984,
+            0.7071062992125984
+          ]
+        },
+        {
+          "index": 4,
+          "normalized_endpoint": [
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "index": 5,
+          "normalized_endpoint": [
+            0.7071062992125984,
+            0.7071062992125984
+          ]
+        },
+        {
+          "index": 6,
+          "normalized_endpoint": [
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "index": 7,
+          "normalized_endpoint": [
+            0.7071062992125984,
+            -0.7071062992125984
+          ]
+        }
+      ],
+      "saved_audit": {
+        "sha256": "0d50acba2be0b9d53ac148f66dd6dbee10f5026c27fc1beb579a7c9f9e00a014",
+        "errors": 0,
+        "warnings": 0,
+        "native_shapes": 2
+      }
+    },
+    "corrected_connector_benchmark": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "General geometry page 6: corrected ellipse left cardinal native index; other pages unchanged previews.",
+      "native_edit": {
+        "source_sha256": "16b8c1391c01cd97e26a7209ed94ffcc110bc04c6e916e2560441d53e2612d7a",
+        "source": "general-geometry-benchmark.pptx",
+        "ui_operation": "not performed",
+        "method": "native AppleScript target move, automatic attachment follow, save and independent reopen",
+        "status": "pass",
+        "before": {
+          "powerpoint_version": "16.115.2",
+          "slides": 8,
+          "target_position_pt": [
+            640.0,
+            224.0
+          ],
+          "connector_bounds_pt": [
+            264.0,
+            264.0,
+            376.0,
+            0.0
+          ]
+        },
+        "after": {
+          "powerpoint_version": "16.115.2",
+          "slides": 8,
+          "target_position_pt": [
+            664.0,
+            254.0
+          ],
+          "connector_bounds_pt": [
+            264.0,
+            264.0,
+            400.0,
+            30.0
+          ]
+        },
+        "reopened": {
+          "powerpoint_version": "16.115.2",
+          "slides": 8,
+          "target_position_pt": [
+            664.0,
+            254.0
+          ],
+          "connector_bounds_pt": [
+            264.0,
+            264.0,
+            400.0,
+            30.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "85703f5b9ae5f8b59c9603c40c103559ddb25fdf2427494d8a892e87def099e6",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "saved_endpoint_references": "pass",
+        "native_connector_format_read": "not available for this straight line through Mac AppleScript; relationship checked in saved OOXML"
+      },
+      "generator_sha256": "1cbeea6248c1d5d8bda1aa22dc942f045a96e9b1ff2a305e1039f3c06838e1cc",
+      "source_sha256": "16b8c1391c01cd97e26a7209ed94ffcc110bc04c6e916e2560441d53e2612d7a",
+      "preview_sha256": "cbb300609ecb63737392ffa7bfdd2b9bba6efa532b8d57dbb31200a43162238d",
+      "audits": {
+        "generated": {
+          "sha256": "16b8c1391c01cd97e26a7209ed94ffcc110bc04c6e916e2560441d53e2612d7a",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 2353
+        },
+        "roundtrip": {
+          "sha256": "9a166a8ad628775d13498977dbd4bd3894650f0ccfb8f4533d381932802203c9",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 2353
+        }
+      }
+    }
+  },
+  "previous_scene_regression": {
+    "laminate-sensor": {
+      "preview_sha256": "6e459e4c3ac945db1d58ad471e9fd85a8d934b4f85352bcc8ed457c16f584470",
+      "previous_preview_byte_identical": true,
+      "audit": {
+        "sha256": "b5bf3c94ba5e2ba1cbc3bf4090a0db1c0d9413b9f216c8d7826f38f65cd015db",
+        "errors": 0,
+        "warnings": 0,
+        "native_shapes": 10
+      }
+    },
+    "microfluidic-splitter": {
+      "preview_sha256": "c9c5ebd54be8b94509f1307b813aa41d1b9f04070367e1f6d2ed9cf1b30e4f9a",
+      "previous_preview_byte_identical": true,
+      "audit": {
+        "sha256": "74ea73a047c2f7a0996c5c3b61b49ee6a41080e2c77f9cc8db2d755981fbfa35",
+        "errors": 0,
+        "warnings": 0,
+        "native_shapes": 13
+      }
+    },
+    "optical-path": {
+      "preview_sha256": "a8ba84395c2efca120487a06c87bfc5bd481120f3e45a16315fca14f5965e410",
+      "previous_preview_byte_identical": true,
+      "audit": {
+        "sha256": "2b75dfd228afbd2ff148d61a997e0648af162406f1c2fc1d0785a4d6a5c25e41",
+        "errors": 0,
+        "warnings": 0,
+        "native_shapes": 14
+      }
+    }
+  },
+  "limitations": [
+    "Anchor layout is root translation over declared bounds, not actual text/3D footprint or a general CAD constraint solver.",
+    "Labels and nested layout dependencies update during full scene recompilation, not dynamically inside PowerPoint.",
+    "Native connector targets are qualified root 2D rect/ellipse only; no obstacle routing or group/3D site projection.",
+    "No incremental recompile, manual-edit merge, all-module dispatch or Windows/Web/WPS validation."
+  ]
+}

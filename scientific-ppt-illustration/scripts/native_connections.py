@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Native attached connectors with explicit, bounded connection-site evaluation.
 
-Sites are native indices, not generic named compass positions. Built-in rect,
-roundRect and ellipse use top/left/bottom/right; custom geometry follows its
+Sites are native indices, not generic named compass positions. Built-in rect
+and roundRect have four sites; ellipse has eight. Custom geometry follows its
 actual cxnLst order and supports the built-in coordinate tokens only.
 """
-from math import cos, sin, radians
+from math import cos, sin, radians, sqrt
 
 from pptx.enum.shapes import MSO_CONNECTOR
 from drawingml import finite_numbers
@@ -13,6 +13,20 @@ from advanced_drawingml import set_stroke, _checked_fill, ENDS
 from pptx_primitives import A, el
 
 P='http://schemas.openxmlformats.org/presentationml/2006/main'
+
+
+def preset_connection_sites(preset,width,height):
+    """Local sites in native zero-based DrawingML order, in caller units."""
+    finite_numbers((width,height),'connection target size')
+    if min(width,height)<=0:raise ValueError('connection target size must be positive')
+    w,h=width,height
+    if preset in ('rect','roundRect'):
+        return ((w/2,0),(0,h/2),(w/2,h),(w,h/2))
+    if preset=='ellipse':
+        a,b=(1-1/sqrt(2))/2,(1+1/sqrt(2))/2
+        return ((w/2,0),(w*a,h*a),(0,h/2),(w*a,h*b),
+                (w/2,h),(w*b,h*b),(w,h/2),(w*b,h*a))
+    raise ValueError('Preset connection sites are not qualified for this shape')
 
 
 def connection_sites(shape):
@@ -31,9 +45,7 @@ presets and nested group transforms are refused rather than approximated.
         raise ValueError('Connection target must have positive dimensions')
     geom=node.find('{'+P+'}spPr/{'+A+'}prstGeom')
     if geom is not None:
-        if geom.get('prst') not in {'rect','roundRect','ellipse'}:
-            raise ValueError('Preset connection sites are not qualified for this shape')
-        local=((w/2,0),(0,h/2),(w/2,h),(w,h/2))
+        local=preset_connection_sites(geom.get('prst'),w,h)
     else:
         geometry=node.find('{'+P+'}spPr/{'+A+'}custGeom')
         connections=[] if geometry is None else geometry.findall('{'+A+'}cxnLst/{'+A+'}cxn')

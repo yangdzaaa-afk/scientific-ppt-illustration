@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"feed_width": 170, "gap": 120, "cell_width": 210},
+  "metadata": {"scientific_scope": "Conceptual flow measurement chain, no flow simulation or equipment dimensions"},
+  "style": {"fill": "ADBFCA", "stroke": null, "text_color": "354F60"},
+  "objects": [
+    {"id": "Title", "type": "text", "geometry": {"x": 48, "y": 25, "width": 1100, "height": 60, "text": "A flow chain governed by anchor dependencies"}, "style": {"font_size": 25}},
+    {"id": "Scope", "type": "text", "geometry": {"x": 50, "y": 95, "width": 1100, "height": 55, "text": "Conceptual diagram: change a width or gap; connected parts and labels are positioned again from their declared anchors"}, "style": {"font_size": 13}},
+    {"id": "cell-label", "type": "text", "geometry": {"x": 0, "y": 0, "width": 180, "height": 32, "text": "Measurement cell"}, "style": {"font_size": 16}, "layout": {"target": "cell", "self_anchor": "bottom", "target_anchor": "top", "offset": [0, -22]}},
+    {"id": "readout-label", "type": "text", "geometry": {"x": 0, "y": 0, "width": 180, "height": 30, "text": "Readout"}, "style": {"font_size": 14}, "layout": {"target": "sensor-window", "self_anchor": "top", "target_anchor": "bottom", "offset": [0, 32]}},
+    {"id": "sensor", "type": "group", "transform": {"translate": [0, 0], "scale": 0.8}, "layout": {"target": "cell", "self_anchor": "top", "target_anchor": "bottom", "offset": [0, 48]}, "children": [
+      {"id": "sensor-shell", "type": "rect", "geometry": {"x": 0, "y": 0, "width": 140, "height": 72}, "style": {"fill": "7894A4"}},
+      {"id": "sensor-window", "type": "rect", "geometry": {"x": 20, "y": 14, "width": 100, "height": 32}, "style": {"fill": "DAE8E8"}}
+    ]},
+    {"id": "outlet", "type": "ellipse", "geometry": {"x": 0, "y": 0, "width": 120, "height": 100}, "layout": {"target": "cell", "self_anchor": "left", "target_anchor": "right", "offset": ["gap", 0]}, "style": {"fill": {"stops": [[0, "E1ECEF", 100], [100, "A9C6D0", 100]], "angle": 90}}},
+    {"id": "outlet-label", "type": "text", "geometry": {"x": 0, "y": 0, "width": 140, "height": 30, "text": "Collection"}, "style": {"font_size": 15}, "layout": {"target": "outlet", "self_anchor": "bottom", "target_anchor": "top", "offset": [0, -22]}},
+    {"id": "cell", "type": "rect", "geometry": {"x": 0, "y": 0, "width": "cell_width", "height": 120}, "layout": {"target": "feed", "self_anchor": "left", "target_anchor": "right", "offset": ["gap", 0]}, "style": {"fill": ["A2C7D2", 45], "stroke": "80A6B4", "line_width": 1.4}},
+    {"id": "feed", "type": "rect", "geometry": {"x": 130, "y": 275, "width": "feed_width", "height": 120}, "style": {"fill": {"stops": [[0, "C5D2D7", 100], [55, "F1F5F5", 100], [100, "A0B4BF", 100]], "angle": 90}}},
+    {"id": "feed-label", "type": "text", "geometry": {"x": 0, "y": 0, "width": 150, "height": 30, "text": "Feed module"}, "style": {"font_size": 15}, "layout": {"target": "feed", "self_anchor": "bottom", "target_anchor": "top", "offset": [0, -22]}},
+    {"id": "Source", "type": "text", "geometry": {"x": 80, "y": 610, "width": 1100, "height": 35, "text": "Anchors use declared layout bounds. Native attached connectors follow their targets in PowerPoint; labels follow during scene recompilation."}, "style": {"font_size": 11}}
+  ],
+  "connections": [
+    {"id": "feed-transfer", "source": "feed", "target": "cell", "source_site": 3, "target_site": 1, "color": "628698", "width_pt": 2.0, "tail": "triangle", "metadata": {"scientific_relation": "conceptual transfer"}},
+    {"id": "collection-transfer", "source": "cell", "target": "outlet", "source_site": 3, "target_site": 2, "color": "628698", "width_pt": 2.0, "tail": "triangle"}
+  ]
+}

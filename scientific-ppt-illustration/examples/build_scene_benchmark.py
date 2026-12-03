@@ -17,7 +17,9 @@ def main():
     parser.add_argument('--out-dir',type=Path,required=True);args=parser.parse_args()
     out=args.out_dir.resolve();out.mkdir(parents=True,exist_ok=False)
     records={}
-    for source in sorted((ROOT/'examples/scenes').glob('*.json')):
+    # This fixed regression set must not silently absorb unrelated new scenes.
+    for stem in ('laminate-sensor','microfluidic-splitter','optical-path'):
+        source=ROOT/'examples/scenes'/(stem+'.json')
         compiled=SceneCompiler().compile(json.loads(source.read_text()))
         target=out/(source.stem+'.pptx');compiled.canvas.save(target)
         report=audit(target,require_native=True)

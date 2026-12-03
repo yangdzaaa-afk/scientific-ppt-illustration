@@ -1152,7 +1152,9 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
-        "references/geometry.md"
+        "scripts/scene_layout.py",
+        "scripts/scene_compiler.py",
+        "references/scene-compiler.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -1160,18 +1162,29 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [],
+      "examples": [
+        "examples/build_anchor_benchmark.py",
+        "examples/scenes/anchored-flow.json"
+      ],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: anchor-flow variants only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "E3-E4 depending on grouping",
-      "limitations": "锚点对齐与场景约束校验；没有通用CAD约束求解器。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E4 native shapes/groups; dependencies regenerate from JSON",
+      "limitations": "Translation-only root bindings on nine declared-bounds anchors; targets may be descendants of other roots. Bounded DAG, no general CAD tangent/contact/containment solver, no incremental recompile or actual text/3D footprint constraints.",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/anchor-scene-macos-20261203.json",
+        "cases": [
+          "anchor_baseline",
+          "anchor_resized"
+        ],
+        "scope": "Only conceptual flow-chain recompile after +90 px upstream width change, native display and move/save/reopen."
+      }
     },
     {
       "id": "C034",
@@ -1248,7 +1261,9 @@
       ],
       "examples": [
         "examples/build_general_geometry_benchmark.py",
-        "examples/verify_general_geometry.py"
+        "examples/verify_general_geometry.py",
+        "examples/build_anchor_benchmark.py",
+        "examples/verify_compiled_scene.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -1258,15 +1273,17 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "限定顶层二维目标上的原生直线/肘形附着；经PowerPoint macOS目标移动案例验证。无全局避障路由、组级/原生3D投影，未经Windows/Web/WPS实测。",
+      "limitations": "Qualified root 2D rect/roundRect four sites and ellipse eight native sites, straight/elbow attachment. Mac endpoint calibration and target-move/save/reopen verified; no global obstacle route, nested/group or native 3D site projection.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
-        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "path": "assets/validation/anchor-scene-macos-20261203.json",
         "cases": [
-          "native_connectors"
+          "anchor_baseline",
+          "anchor_resized",
+          "corrected_connector_benchmark"
         ],
-        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+        "scope": "Includes numeric eight-site ellipse calibration; visual/edit passed claims are limited to listed flow and general connector cases."
       }
     },
     {
@@ -2507,7 +2524,8 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/scene_compiler.py",
-        "references/scene-compiler.md"
+        "references/scene-compiler.md",
+        "scripts/scene_layout.py"
       ],
       "parameters": [
         "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles."
@@ -2519,7 +2537,8 @@
         "examples/build_scene_benchmark.py",
         "examples/scenes/microfluidic-splitter.json",
         "examples/scenes/optical-path.json",
-        "examples/scenes/laminate-sensor.json"
+        "examples/scenes/laminate-sensor.json",
+        "examples/build_anchor_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: three listed compositions only",
@@ -2529,17 +2548,16 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 native shapes and semantic groups plus JSON identity mapping",
-      "limitations": "Initial executable JSON protocol and explicit trusted adapter registry only; built-ins rect/ellipse/path/text/group and bounded native3d. No complete scientific scene graph, constraint solver, cross-object anchors, Mesh/data adapters, SVG, automatic layout or reverse sync. Three developer-authored compositions are not held-out blind tests.",
+      "limitations": "Finite JSON v1 with primitive/native3d adapters, root declared-bounds anchors, dependency translation and attached 2D connectors. No full scientific scene graph, general constraint solver, Mesh/data adapters, SVG, automatic collision layout, incremental compile or manual-edit reverse sync.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
-        "path": "assets/validation/scene-compiler-macos-20261203.json",
+        "path": "assets/validation/anchor-scene-macos-20261203.json",
         "cases": [
-          "microfluidic-splitter",
-          "optical-path",
-          "laminate-sensor"
+          "anchor_baseline",
+          "anchor_resized"
         ],
-        "scope": "Only the listed JSON compositions, display, native group move, save/reopen and metadata preservation."
+        "scope": "New dependency/connector integrated case; earlier three unrelated composition records remain historical evidence."
       }
     },
     {
