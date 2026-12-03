@@ -84,6 +84,11 @@ This is an explicit two-boundary slice annotation. It does not clip atoms,
 compute slab side faces, or remove points outside the slice. Multiple slice
 memberships remain in per-atom metadata; an atom receives a single ring in
 the first matching slice's color.
+The full source label supports up to 96 characters in both slice boundaries.
+`SectionPolygon.plane.label` retains that source label; its separate
+`boundary_role` is `lower` or `upper`, added only as a display suffix. The
+suffix never consumes the source label's character allowance. Standalone
+Miller sections use an empty boundary role.
 
 `DefectMarker(fractional, label, kind, color=...)` accepts caller-declared
 `vacancy`, `substitution`, `interstitial`, or `note`. Its fractional location

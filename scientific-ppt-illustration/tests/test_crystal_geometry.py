@@ -125,6 +125,23 @@ class CrystalGeometryTests(unittest.TestCase):
         for bad in ((True,0),(float('nan'),2),(1,2,3),repeat(1)):
             with self.assertRaises(ValueError):replace(p.style,annotation_origin=bad)
 
+    def test_slice_label_boundary_preserves_source_and_separate_boundary_role(self):
+        case=cases()[1];original=case['slices'][0]
+        for length in (90,91,95,96):
+            label='s'*length;slice_=replace(original,label=label)
+            with self.subTest(length=length):
+                prepared=prepare(case,slices=(slice_,))
+                self.assertEqual(prepared.slices[0].label,label)
+                self.assertEqual(tuple(s.plane.label for s in prepared.sections),(label,label))
+                self.assertEqual(tuple(s.boundary_role for s in prepared.sections),('lower','upper'))
+                labels=tuple(p.text for p in prepared.primitives if p.role=='plane_label')
+                for text,role,level in zip(labels,('lower','upper'),(slice_.lower,slice_.upper)):
+                    self.assertEqual(text,f'{label} {role}: {slice_.hkl} . f = {level:g}')
+                canvas=Canvas();group=emit_crystal(canvas,'Long slice label',prepared)
+                emitted=tuple(s.text for s in group.shapes if ' / plane_label ' in s.name)
+                self.assertEqual(emitted,labels)
+        with self.assertRaisesRegex(ValueError,'at most 96'):replace(original,label='s'*97)
+
     def test_native_source_metadata_and_two_pi_normal_equation(self):
         c=cases()[1];p=prepare(c);canvas=Canvas();group=emit_crystal(canvas,'source-probe',p)
         metadata=semantic_metadata(group)
