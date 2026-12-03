@@ -69,7 +69,7 @@ def visible_ring_mesh(tube,camera,na=361,nt=161):
     return vertices
 
 
-def support_error(actual,reference,directions=720):
+def plan_support_error(actual,reference,directions=720):
     worst=0.
     for i in range(directions):
         theta=2*math.pi*i/directions;axis=(math.cos(theta),math.sin(theta))
@@ -98,8 +98,30 @@ class ObliqueTubeTests(unittest.TestCase):
         for layer in prepared.layers:
             native.extend(layer_boundary_samples(layer))
         mesh=visible_ring_mesh(self.tube,self.camera)
-        error=support_error(native,mesh)
+        error=plan_support_error(native,mesh)
         self.assertLess(error,.18,msg=f'dense visible ring mesh support error={error}')
+
+    def test_one_degree_cap_arcs_and_exact_command_shape_budgets(self):
+        # A steep but valid convex frustum makes the analytically visible side
+        # interval narrow enough to fit the shared one-degree arc limit.
+        tube=ObliqueTube(8,1,13.8)
+        tolerance=ObliqueTubeTolerance(max_arc_degrees=1.)
+        initial=prepare_oblique_tube(tube,self.camera,tolerance=tolerance)
+        cap=initial.layers[-1]
+        cubic_count=sum(row[0]=='C' for row in cap.commands)
+        self.assertEqual(cubic_count,360)
+        self.assertLessEqual(360./cubic_count,tolerance.max_arc_degrees+1e-12)
+        exact=ObliqueTubeBudget(max_strips=initial.budget.max_strips,
+            max_commands=initial.path_commands,max_shapes=initial.shape_count)
+        accepted=prepare_oblique_tube(tube,self.camera,tolerance=tolerance,budget=exact)
+        self.assertEqual(accepted.path_commands,exact.max_commands)
+        self.assertEqual(accepted.shape_count,exact.max_shapes)
+        with self.assertRaisesRegex(ObliqueTubeBudgetError,'command budget'):
+            prepare_oblique_tube(tube,self.camera,tolerance=tolerance,
+                budget=replace(exact,max_commands=exact.max_commands-1))
+        with self.assertRaisesRegex(ObliqueTubeBudgetError,'shape budget'):
+            prepare_oblique_tube(tube,self.camera,tolerance=tolerance,
+                budget=replace(exact,max_shapes=exact.max_shapes-1))
 
     def _normal_dot(self,theta):
         az=math.radians(self.camera.azimuth);el=math.radians(self.camera.elevation)

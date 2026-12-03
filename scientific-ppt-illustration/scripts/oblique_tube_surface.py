@@ -8,7 +8,7 @@ and shades narrow front-side strips with native DrawingML gradients. It is not
 a general sweep, visibility solver, transparent material, or ray tracer.
 """
 from dataclasses import asdict, dataclass
-from math import acos, atan2, cos, hypot, isfinite, pi, radians, sin, tan, ulp
+from math import acos, atan2, ceil, cos, hypot, isfinite, pi, radians, sin, tan, ulp
 
 from spatial_geometry import Camera, _scene_emu, _scene_name, _scene_unit
 from surface_shading import SurfaceStyle, number, shade, hex_rgb, rgb
@@ -177,13 +177,16 @@ def _arc_commands(tube, camera, t, start, stop, tolerance):
     return tuple(result)
 
 
-def _ellipse_commands(tube, camera, t):
-    arcs = []
-    for index in range(4):
-        _,c1,c2,p3 = _arc_controls(tube,camera,t,index*pi/2,(index+1)*pi/2)
+def _ellipse_commands(tube, camera, t, tolerance):
+    max_delta=tolerance.max_arc_degrees*pi/180.
+    count=ceil(2*pi/max_delta)
+    arcs=[]
+    for index in range(count):
+        a=2*pi*index/count;b=2*pi*(index+1)/count
+        _,c1,c2,p3=_arc_controls(tube,camera,t,a,b)
         arcs.append(('C',*c1,*c2,*p3))
-    start = _theta_point(tube,camera,t,0.)
-    return (('M',*start), *arcs, ('Z',))
+    start=_theta_point(tube,camera,t,0.)
+    return (('M',*start),*arcs,('Z',))
 
 
 def _bounds(commands):
@@ -245,7 +248,7 @@ def prepare_oblique_tube(tube,camera,*,style=SurfaceStyle(),tolerance=ObliqueTub
     theta_low=center_theta-half;theta_high=center_theta+half
     near_end=1 if view[0]>0 else 0
     for t in (0.,1.):
-        ring=_ellipse_commands(tube,camera,t);box=_bounds(ring)
+        ring=_ellipse_commands(tube,camera,t,tolerance);box=_bounds(ring)
         if box[2]-box[0]<.1 or box[3]-box[1]<.1:
             raise ObliqueTubeError('projected end ellipse collapses below native extent')
     arc_count=max(1,int((theta_high-theta_low)/(tolerance.max_arc_degrees*pi/180.)+.999999999))
@@ -272,7 +275,7 @@ def prepare_oblique_tube(tube,camera,*,style=SurfaceStyle(),tolerance=ObliqueTub
         fill=_color_gradient(tube,camera,style,a,b,angular_axis)
         layers.append(_layer(f'lateral-gradient-{index+1:02d}',commands,fill,
                              None,0.,(a,b),fill.angle))
-    ellipse=_ellipse_commands(tube,camera,near_end)
+    ellipse=_ellipse_commands(tube,camera,near_end,tolerance)
     layers.append(_layer('near-end-face',ellipse,TubeGradient(0,((0,cap_color,100),(100,cap_color,100))),
                          style.base,style.edge_width,(near_end,near_end),0))
     if len(layers)>budget.max_shapes:raise ObliqueTubeBudgetError('tube shape budget exceeded')

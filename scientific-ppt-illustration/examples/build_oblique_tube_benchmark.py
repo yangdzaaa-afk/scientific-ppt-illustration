@@ -73,10 +73,11 @@ def support_oracle(prepared):
         a=max(p[0]*nx+p[1]*ny for p in native)
         b=max(p[0]*nx+p[1]*ny for p in mesh)
         worst=max(worst,abs(a-b))
-    return {'oracle':'independent 161 x 721 front-visible circular ring mesh + near-cap disk; independent expanded camera; support envelope against native cubic boundaries',
+    return {'oracle':'independent 161 x 721 front-visible circular ring mesh + near-cap disk; independent expanded camera; support envelope against pre-quantized prepared cubic-plan boundaries',
             'mesh_ring_vertices':161*721,'mesh_disk_samples':41*720,'support_directions':1440,
-            'projected_silhouette_support_error_measured_px':worst,
-            'kind':'dense measured support-function difference, not a global Hausdorff certificate or PowerPoint pixel error'}
+            'pre_quantized_plan_support_error_measured_px':worst,
+            'native_control_displacement_bound_px':dict(prepared.evidence)['native_control_displacement_bound_px'],
+            'kind':'dense measured support-function difference for pre-quantized plan commands; native quantization evidence is separate; neither is a global Hausdorff certificate or PowerPoint pixel error'}
 
 
 def add_text(canvas,name,text,x,y,w,h,size=16,color='334B59'):
@@ -157,7 +158,7 @@ def main(argv=None):
         canvas,components=draw(case);component_records=[]
         for name,plan,group in components:
             oracle=support_oracle(plan)
-            if oracle['projected_silhouette_support_error_measured_px']>.22:
+            if oracle['pre_quantized_plan_support_error_measured_px']>.22:
                 raise AssertionError((name,oracle))
             component_records.append({'name':name,'parameters':{'tube':asdict(plan.tube),'camera':asdict(plan.camera),
                     'style':asdict(plan.style),'tolerance':asdict(plan.tolerance),'budget':asdict(plan.budget)},
@@ -176,7 +177,7 @@ def main(argv=None):
     (out/'benchmark-manifest.json').write_bytes(data)
     print(json.dumps({'out_dir':str(out),'cases':len(manifest['cases']),
         'pptx_sha256':{row['file']:row['package']['sha256'] for row in manifest['cases']},
-        'max_support_error_px':max(component['oracle']['projected_silhouette_support_error_measured_px'] for row in manifest['cases'] for component in row['components'])},indent=2))
+        'max_pre_quantized_plan_support_error_px':max(component['oracle']['pre_quantized_plan_support_error_measured_px'] for row in manifest['cases'] for component in row['components'])},indent=2))
 
 
 if __name__=='__main__':main()
