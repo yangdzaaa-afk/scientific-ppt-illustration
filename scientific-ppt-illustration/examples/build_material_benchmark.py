@@ -173,6 +173,23 @@ def prepared_scene_plans(compiler, scene):
     return tuple(plans)
 
 
+def verify_plan_stops(named_plans):
+    """Independent range/order oracle before emission, without fill helpers."""
+    checks = []
+    for name, plan in named_plans:
+        count = 0
+        for layer in plan.layers:
+            positions = [stop[0] for stop in layer.fill.stops]
+            if (any(type(pos) not in (int, float) or not isfinite(pos) or not 0 <= pos <= 100 for pos in positions)
+                    or positions != sorted(positions)
+                    or (layer.fill.kind != 'solid' and len(positions) < 2)):
+                raise ValueError('independent prepared-stop range/order oracle failed: '+name+' / '+layer.role)
+            count += len(positions)
+        checks.append({'name': name, 'layers_checked': len(plan.layers), 'stations_checked': count,
+                       'range': [0, 100], 'order': 'nondecreasing'})
+    return checks
+
+
 def _native_identity(node):
     path = './p:nvGrpSpPr/p:cNvPr' if node.tag.rsplit('}', 1)[-1] == 'grpSp' else './p:nvSpPr/p:cNvPr'
     found = node.find(path, NS)
@@ -442,13 +459,15 @@ def build(out):
     compiler = SceneCompiler(registry=registry, max_shapes=700, max_path_commands=7000)
     adapter_started = time.perf_counter()
     adapter_plans = prepared_scene_plans(compiler, scene)
+    adapter_stop_checks = verify_plan_stops(adapter_plans)
     compiled = compiler.compile(scene)
     adapter_elapsed = time.perf_counter()-adapter_started
     canvas = compiled.canvas
-    pages = []; page_plans = []; plans_record = []; relationship_oracle = []
+    pages = []; page_plans = []; plans_record = []; relationship_oracle = []; stop_oracle = []
     for case in cases:
         page_started = time.perf_counter()
         plans = prepare_case(case)
+        stop_checks = verify_plan_stops(tuple((row['name'], plan) for row, plan in zip(case['components'], plans)))
         canvas.slide = canvas.presentation.slides.add_slide(canvas.presentation.slide_layouts[6])
         page = draw_case(canvas, case, plans)
         page['page'] = len(pages)+1
@@ -461,6 +480,7 @@ def build(out):
             'components': [{'name': row['name'], 'sha256': plan.sha256, 'plan': plan.record()}
                            for row, plan in zip(case['components'], plans)]})
         relationship_oracle.append({'id': case['id'], 'checks': verify_relationships(case)})
+        stop_oracle.append({'id': case['id'], 'checks': stop_checks})
     scene_page = {'page': 7, 'id': 'scene-ir-anchors', 'type': 'adapter',
         'title': 'Explicit Scene IR parameter and anchor adapter',
         'background': 'F8F8F4', 'material_components': len(adapter_plans),
@@ -471,6 +491,7 @@ def build(out):
         'objects': [{'name': name, 'frame': asdict(plan.frame), 'material': asdict(plan.spec),
                      'plan_sha256': plan.sha256} for name, plan in adapter_plans]}
     pages.append(scene_page); page_plans.append(adapter_plans)
+    stop_oracle.append({'id': scene_page['id'], 'checks': adapter_stop_checks})
     plans_record.append({'page': 7, 'id': scene_page['id'],
         'components': [{'name': name, 'sha256': plan.sha256, 'plan': plan.record()} for name, plan in adapter_plans]})
     # The adapter's original slide becomes page seven without copying its objects or relationships.
@@ -483,6 +504,9 @@ def build(out):
     write_json(out/'adapter.scene.json', scene)
     write_json(out/'adapter.compiled.json', compiled.record())
     write_json(out/'relationship-oracle.json', {'schema_version': 1, 'status': 'passed', 'cases': relationship_oracle})
+    write_json(out/'plan-stop-oracle.json', {'schema_version': 1, 'status': 'passed',
+        'method': 'Independent iteration over every prepared layer stop before emission; finite [0,100] and nondecreasing',
+        'pages': stop_oracle})
     target = out/'material-benchmark.pptx'
     canvas.save(target)
     native_report = audit(target, require_native=True)
@@ -510,6 +534,7 @@ def build(out):
                                 for key in MaterialCost.__dataclass_fields__},
         'native_audit': {'errors': 0, 'warnings': 0, 'media': 0},
         'drawingml_oracle': 'passed', 'relationship_oracle': 'passed',
+        'prepared_stop_oracle': 'passed; every layer checked before emission',
         'powerpoint': 'not run', 'limits': SCIENTIFIC_LIMITS})
     return target
 

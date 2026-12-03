@@ -138,6 +138,55 @@ def _scene(geometry=None):
 
 
 class MaterialCompilerTests(unittest.TestCase):
+    def test_wide_grazing_plane_highlight_prepares_and_emits_with_valid_stops(self):
+        frame = GeometryFrame('plane', (100, 100), (80, 60))
+        for material in ('metal', 'matte-polymer', 'ceramic'):
+            for light in ((.8, 0, .1), (-.8, .2, .1), (1, -1, 0)):
+                for width in (.03, .5, .75, .8):
+                    for roughness in (0, .5, 1):
+                        with self.subTest(material=material, light=light, width=width, roughness=roughness):
+                            spec = MaterialSpec(material, '476B86', light_direction=light,
+                                specular_strength=.9, highlight_width=width, roughness=roughness,
+                                edge_darkening=0, contact_strength=0)
+                            plan = prepare_material(frame, spec)
+                            for layer in plan.layers:
+                                positions = [stop[0] for stop in layer.fill.stops]
+                                self.assertTrue(all(math.isfinite(pos) and 0 <= pos <= 100 for pos in positions))
+                                self.assertEqual(positions, sorted(positions))
+                            canvas = Canvas()
+                            old = canvas.rect('user shape', 5, 5, 10, 10, '123456')
+                            old_node, old_xml = old._element, old._element.xml
+                            group = emit_material(canvas, 'resolved highlight', plan)
+                            self.assertIs(canvas.slide.shapes[0]._element, old_node)
+                            self.assertEqual(old_node.xml, old_xml)
+                            self.assertEqual(len(group.shapes), plan.cost.layers)
+                            for shape in group.shapes:
+                                observed = _xml_stops(shape)
+                                self.assertTrue(all(0 <= stop[0] <= 100 for stop in observed))
+                                self.assertEqual([stop[0] for stop in observed], sorted(stop[0] for stop in observed))
+                            if material == 'metal' and light == (.8, 0, .1) and width == .75 and roughness == 1:
+                                with tempfile.TemporaryDirectory() as directory:
+                                    target = Path(directory)/'wide-highlight.pptx'
+                                    canvas.save(target)
+                                    result = audit(target, require_native=True)
+                                    self.assertEqual(result['errors'], [])
+                                    self.assertEqual(result['warnings'], [])
+
+    def test_benchmark_stop_oracle_independently_rejects_out_of_range_and_unordered_plans(self):
+        with patch.object(sys, 'path', [str(ROOT/'examples'), *sys.path]):
+            from build_material_benchmark import verify_plan_stops
+        plan = prepare_material(GeometryFrame('plane', (100, 100), (80, 60)),
+                                MaterialSpec('metal', '476B86'))
+        checked = verify_plan_stops((('valid', plan),))
+        self.assertEqual(checked[0]['layers_checked'], len(plan.layers))
+        index = next(i for i, layer in enumerate(plan.layers) if layer.role == 'specular')
+        layer = plan.layers[index]
+        for positions in ((0, 28, 68, 108, 100), (0, 80, 40, 90, 100), (0, 28, math.nan, 90, 100)):
+            forged_fill = replace(layer.fill, stops=tuple((pos, 'FFFFFF', 0) for pos in positions))
+            forged = replace(plan, layers=(*plan.layers[:index], replace(layer, fill=forged_fill), *plan.layers[index+1:]))
+            with self.subTest(positions=positions), self.assertRaisesRegex(ValueError, 'independent prepared-stop'):
+                verify_plan_stops((('forged', forged),))
+
     def test_three_materials_three_geometries_two_variants_emit_only_native_paths(self):
         canvas = Canvas(1200, 900)
         declared_shapes = declared_commands = declared_stops = 0
