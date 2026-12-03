@@ -122,6 +122,9 @@ class PreparationContext:
     parameters: Parameters
     translation: tuple
     scale: float
+    style: object = None
+    max_shapes: int = 5000
+    max_path_commands: int = 20000
 
     def numeric(self,value):return self.parameters.numeric(value)
     def point(self,x,y):
@@ -134,6 +137,7 @@ class PreparedGeometry:
     payload: object
     bounds: tuple  # left, top, right, bottom, in Canvas logical pixels
     path_commands: int = 0
+    shape_count: int = 1  # Includes an adapter's own groups and descendants.
 
 
 @dataclass(frozen=True)
@@ -213,6 +217,8 @@ def default_registry():
     register_region(registry,PreparedGeometry)
     from scene_svg_paths import register_svg_path
     register_svg_path(registry,_prepare_path)
+    from scene_mesh import register_mesh_scene
+    register_mesh_scene(registry,PreparedGeometry)
     return registry
 
 
@@ -297,7 +303,7 @@ class SceneCompiler:
         _keys(scene['page'],('width','height'),'page',('width','height'))
         page=tuple(parameters.numeric(scene['page'][key]) for key in ('width','height'))
         if any(not 90<=value<=5040 for value in page):raise ValueError('page dimensions must be 90..5040 logical px')
-        ids=set();path_count=0
+        ids=set();path_count=0;shape_count=0
         base={'fill':'A8BBC6','stroke':None,'line_width':1,'font_size':14,'text_color':'333333',
               'line_cap':None,'line_join':None,'miter_limit':None}
         def style_for(raw,inherited):
@@ -322,7 +328,7 @@ class SceneCompiler:
         _keys(scene.get('style',{}),base,'scene style')
         root_style={**base,**scene.get('style',{})}
         def walk(raw,parent_transform,inherited,depth):
-            nonlocal path_count
+            nonlocal path_count,shape_count
             if depth>self.max_depth:raise ValueError('scene nesting depth exceeds budget')
             _keys(raw,('id','type','geometry','transform','style','native3d','metadata','children','layout'),'object',('id','type'))
             if 'layout' in raw and depth!=1:raise ValueError('layout binding is supported on root objects only')
@@ -350,6 +356,8 @@ class SceneCompiler:
             if not isinstance(metadata,dict) or len(json.dumps(metadata,ensure_ascii=False).encode())>15000:
                 raise ValueError('object metadata must be a small JSON object')
             if kind=='group':
+                shape_count+=1
+                if shape_count>self.max_shapes:raise ValueError('scene declared shape budget exceeded')
                 if set(raw)&{'geometry','native3d'}:raise ValueError('group cannot carry geometry or native3d')
                 children=raw.get('children')
                 if not isinstance(children,list) or not children:raise ValueError('group requires children')
@@ -363,7 +371,9 @@ class SceneCompiler:
             if (any(style[key] is not None for key in ('line_cap','line_join','miter_limit'))
                     and kind not in ('rect','ellipse','path','region','svg_path')):
                 raise ValueError('explicit native line styles require a built-in geometric shape')
-            geometry=adapter.prepare(raw.get('geometry',{}),PreparationContext(parameters,current[:2],current[2]))
+            geometry=adapter.prepare(raw.get('geometry',{}),PreparationContext(
+                parameters,current[:2],current[2],MappingProxyType(dict(style)),
+                self.max_shapes,self.max_path_commands))
             if not isinstance(geometry,PreparedGeometry):raise ValueError('adapter must return PreparedGeometry')
             if not isinstance(geometry.bounds,(tuple,list)) or len(geometry.bounds)!=4:raise ValueError('adapter bounds invalid')
             box=tuple(_number(x,'adapter bounds') for x in geometry.bounds)
@@ -373,6 +383,11 @@ class SceneCompiler:
                 raise ValueError('adapter path_commands must be a nonnegative integer')
             path_count+=geometry.path_commands
             if path_count>self.max_path_commands:raise ValueError('scene path command budget exceeded')
+            if (isinstance(geometry.shape_count,bool) or not isinstance(geometry.shape_count,int)
+                    or geometry.shape_count<1):
+                raise ValueError('adapter shape_count must be a positive integer')
+            shape_count+=geometry.shape_count
+            if shape_count>self.max_shapes:raise ValueError('scene declared shape budget exceeded')
             settings=raw.get('native3d',{})
             if not isinstance(settings,dict):raise ValueError('native3d must be an object')
             if settings:
@@ -403,7 +418,7 @@ class SceneCompiler:
         if bindings:
             # Adapter payloads are opaque. Reprepare at the translated root
             # origin rather than guessing which payload coordinates to mutate.
-            ids.clear();path_count=0
+            ids.clear();path_count=0;shape_count=0
             nodes=tuple(walk(row,(*layout.translations[row['id']],1),root_style,1) for row in scene['objects'])
             expected=layout.bounds;bounds={};owners={};prepared={}
             for node in nodes:index(node,node.identity)
@@ -415,6 +430,8 @@ class SceneCompiler:
             raise ValueError('connections must be a bounded array')
         if len(ids)+len(connections)>min(self.max_nodes,self.max_shapes):
             raise ValueError('scene nodes/connections exceed budget')
+        if shape_count+len(connections)>self.max_shapes:
+            raise ValueError('scene declared shapes/connections exceed budget')
         result=[];root_ids={node.identity for node in nodes}
         def endpoint(identity,site):
             if not isinstance(identity,str) or identity not in root_ids:

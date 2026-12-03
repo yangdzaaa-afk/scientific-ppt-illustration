@@ -375,6 +375,8 @@ def _scene_bounds(points):
     xs,ys=zip(*points)
     left,top,right,bottom=min(xs),min(ys),max(xs),max(ys)
     width,height=right-left,bottom-top
+    if 0<width<.1 or 0<height<.1:
+        raise ValueError('scene face extent is smaller than the Canvas .1 px path viewport')
     for value in (left,top,right,bottom):_scene_emu(value)
     _scene_emu(max(width,.1),True);_scene_emu(max(height,.1),True)
     local=[(round((x-left)*1000),round((y-top)*1000)) for x,y in points]
@@ -392,10 +394,28 @@ def _scene_unit(vector):
     return tuple(value/length for value in scaled)
 
 
-def draw_mesh_scene(canvas,name,layers,camera,*,light=(-1,1,2),ambient=.35,
-                    cull_backfaces=True,max_shapes=5000,seam_width=.4,
-                    max_layers=32,max_faces=100000):
-    """Sort opaque faces from every MeshLayer together, then draw one group.
+@dataclass(frozen=True)
+class PreparedMeshScene:
+    """Immutable projected paths, sorted far-to-near, with exact output costs.
+
+    Each face is (depth, layer_name, face_index, commands, shaded_rgb). Bounds
+    describe the projected paths, excluding the optional seam stroke.
+    """
+    faces: tuple
+    bounds: tuple
+    seam_width: float
+
+    @property
+    def shape_count(self):return len(self.faces)+1
+
+    @property
+    def path_commands(self):return sum(len(face[3]) for face in self.faces)
+
+
+def prepare_mesh_scene(layers,camera,*,light=(-1,1,2),ambient=.35,
+                       cull_backfaces=True,max_shapes=5000,seam_width=.4,
+                       max_layers=32,max_faces=100000,max_path_commands=None):
+    """Preflight and project a scene without creating or modifying a Canvas.
 
     The centroid painter order is suitable for nonintersecting surfaces with
     unambiguous depth order. It does not split intersecting polygons or solve
@@ -403,12 +423,12 @@ def draw_mesh_scene(canvas,name,layers,camera,*,light=(-1,1,2),ambient=.35,
     Layer labels survive in each path name; individual layer groups would
     prevent the cross-layer face interleaving required by this representation.
     max_shapes includes the outer scene group; max_faces bounds input work.
-    Every style and projected path is prepared before any shape is added.
+    max_path_commands optionally bounds M/L/Z commands after near clipping.
     """
-    _scene_name(name,'scene name')
     if not isinstance(camera,Camera):raise ValueError('camera must be a Camera')
     _scene_budget(max_shapes,'max_shapes');_scene_budget(max_layers,'max_layers')
     _scene_budget(max_faces,'max_faces')
+    if max_path_commands is not None:_scene_budget(max_path_commands,'max_path_commands')
     try:layers=tuple(islice(iter(layers),max_layers+1))
     except TypeError as error:raise ValueError('layers must be an iterable of MeshLayer') from error
     if not layers or len(layers)>max_layers:raise ValueError('scene layer count exceeds budget or is empty')
@@ -421,7 +441,7 @@ def draw_mesh_scene(canvas,name,layers,camera,*,light=(-1,1,2),ambient=.35,
     try:light=tuple(islice(iter(light),4))
     except TypeError as error:raise ValueError('light must contain three coordinates') from error
     light=_scene_unit(_vector(light,3,'light'))
-    prepared=[];bounds=[]
+    prepared=[];bounds=[];path_count=0
     for layer_index,layer in enumerate(layers):
         rgb=tuple(int(layer.fill[index:index+2],16) for index in (0,2,4))
         for face_index,face in enumerate(layer.mesh.faces):
@@ -451,7 +471,10 @@ def draw_mesh_scene(canvas,name,layers,camera,*,light=(-1,1,2),ambient=.35,
             bounds.append(_scene_bounds(points))
             brightness=ambient+(1-ambient)*max(0,_dot(normal,light))
             shade=''.join(f'{round(component*brightness):02X}' for component in rgb)
-            commands=[('M',*points[0]),*[('L',*point) for point in points[1:]],('Z',)]
+            commands=(('M',*points[0]),*(('L',*point) for point in points[1:]),('Z',))
+            path_count+=len(commands)
+            if max_path_commands is not None and path_count>max_path_commands:
+                raise ValueError('scene exceeds path command budget')
             depth=sum(point[2]/len(clipped) for point in clipped)
             prepared.append((depth,layer_index,face_index,commands,shade))
             if len(prepared)+1>max_shapes:raise ValueError('scene exceeds shape budget')
@@ -459,13 +482,33 @@ def draw_mesh_scene(canvas,name,layers,camera,*,light=(-1,1,2),ambient=.35,
     left=min(item[0] for item in bounds);top=min(item[1] for item in bounds)
     right=max(item[2] for item in bounds);bottom=max(item[3] for item in bounds)
     _scene_emu(right-left,True);_scene_emu(bottom-top,True)
+    faces=tuple((depth,layers[layer_index].name,face_index,commands,shade)
+                for depth,layer_index,face_index,commands,shade in sorted(prepared))
+    return PreparedMeshScene(faces,(left,top,right,bottom),seam_width)
+
+
+def emit_mesh_scene(canvas,name,prepared):
+    """Emit one preflighted native group; roll back only new top-level XML."""
+    _scene_name(name,'scene name')
+    if not isinstance(prepared,PreparedMeshScene):raise ValueError('prepared must be a PreparedMeshScene')
     tree=canvas.slide.shapes._spTree;existing=set(tree)
     try:
-        shapes=[canvas.path(f'{name} / {layers[layer_index].name} / face {face_index}',commands,shade,
-                            stroke=shade if seam_width else None,width=seam_width)
-                for _,layer_index,face_index,commands,shade in sorted(prepared)]
+        shapes=[canvas.path(f'{name} / {layer_name} / face {face_index}',list(commands),shade,
+                            stroke=shade if prepared.seam_width else None,width=prepared.seam_width)
+                for _,layer_name,face_index,commands,shade in prepared.faces]
         return canvas.group(name,shapes)
     except Exception:
         for element in list(tree):
             if element not in existing:tree.remove(element)
         raise
+
+
+def draw_mesh_scene(canvas,name,layers,camera,*,light=(-1,1,2),ambient=.35,
+                    cull_backfaces=True,max_shapes=5000,seam_width=.4,
+                    max_layers=32,max_faces=100000,max_path_commands=None):
+    """Prepare and emit one shared-camera scene; existing call syntax is kept."""
+    _scene_name(name,'scene name')
+    prepared=prepare_mesh_scene(layers,camera,light=light,ambient=ambient,
+        cull_backfaces=cull_backfaces,max_shapes=max_shapes,seam_width=seam_width,
+        max_layers=max_layers,max_faces=max_faces,max_path_commands=max_path_commands)
+    return emit_mesh_scene(canvas,name,prepared)
