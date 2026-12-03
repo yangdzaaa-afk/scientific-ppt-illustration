@@ -681,7 +681,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["mesh-polyhedra", "mesh-surface-patches"]},
       "example": "examples/build_mesh_scene_benchmark.py",
-      "limitations": "Explicit bounded JSON only; examples/scenes/mesh-polyhedra.json and mesh-surface-patches.json are conceptual fixtures. Optional processing uses the mesh-processing technique; built-in scene_diff compares its prepared paths and processing evidence. This JSON entry keeps centroid sorting and cannot resolve intersections, cyclic visibility or transparency. Separate opt-in opaque-visibility handles bounded orthographic convex opaque overlaps; it is not yet a Scene IR/diff adapter. No mesh file importer, self-intersection repair, hole filling, adaptive tessellation, physical solver or interactive native 3D solid. Same-color seams require null style.stroke; guarded updates refuse mesh reconstruction."
+      "limitations": "Explicit bounded JSON only; examples/scenes/mesh-polyhedra.json and mesh-surface-patches.json are conceptual fixtures. Optional processing uses the mesh-processing technique; built-in scene_diff compares actual prepared output separately from source/processing evidence. Absent opaque_visibility preserves centroid sorting. Explicit opaque_visibility.mode=local_depth uses the scene-mesh-opaque-visibility technique for bounded orthographic opaque convex overlaps; perspective/transparent visibility remains refused. No mesh file importer, self-intersection repair, hole filling, adaptive tessellation, physical solver, general CSG or interactive native 3D solid. Same-color seams require null style.stroke in centroid mode; nonzero legacy seam_width refuses in opaque mode. Guarded updates refuse mesh reconstruction. This entry's historical PowerPoint evidence covers the centroid fixtures only."
     },
     {
       "id": "path-geometry-analysis",
@@ -833,7 +833,27 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round3-geometry-macos-20261203.json", "cases": ["opaque-visibility"], "scope": "PowerPoint render, visual inspection and save/reopen passed for six listed orthographic opaque conceptual pairs. Representative grouped-scene move and Rear panel leaf move/recolor were made in isolated task copies, with ungrouping for the leaf edit; source packages remained unchanged. Independent ray measurements remain sampled checks, not a universal visibility proof."},
       "example": "examples/build_mesh_visibility_benchmark.py",
-      "limitations": "Independent opt-in entry; existing draw_mesh_scene centroid sorting and JSON mesh_scene remain available and unchanged. No Scene IR/diff adapter or guarded reconstruction. Orthographic opaque convex surfaces only; perspective, transparency, same-layer self-intersections and coplanar ownership ambiguity refuse. Floating overlay/depth predicates and per-face native quantization can retain measured microseams; hidden-line output concerns geometric centerlines, not finite-width stroke envelopes. No exact predicate/solid Boolean/physical solver. PowerPoint evidence is limited to the listed six pairs and representative scene/leaf edits in disposable copies."
+      "limitations": "Independent opt-in entry; existing draw_mesh_scene and mesh_scene without opaque_visibility keep centroid behavior. Explicit Scene IR/diff integration is tracked separately by scene-mesh-opaque-visibility; guarded mesh reconstruction remains refused. Orthographic opaque convex surfaces only; perspective, transparency, same-layer self-intersections and coplanar ownership ambiguity refuse. Floating overlay/depth predicates and per-face native quantization can retain measured microseams; hidden-line output concerns geometric centerlines, not finite-width stroke envelopes. No exact predicate/solid Boolean/physical solver. This entry's PowerPoint evidence is limited to the listed standalone six pairs and representative scene/leaf edits in disposable copies."
+    },
+    {
+      "id": "scene-mesh-opaque-visibility",
+      "name": "Scene IR 显式不透明可见性与来源分离差分",
+      "category": "scene",
+      "tags": ["mesh_scene", "Scene IR", "opaque_visibility", "local_depth", "source maps", "declared diff", "隐线", "来源映射"],
+      "entry": "scripts/scene_mesh.py:prepare_scene_mesh",
+      "parameters": {
+        "selection": "geometry.opaque_visibility.mode=local_depth; absent field retains centroid preparation and emission",
+        "sequence": "raw JSON -> numeric evaluation -> per-layer processing -> orthographic local depth -> complete native emission",
+        "options": "literal edge_mode/RGB; context.numeric for edge_width/depth_clip/sharp_angle_degrees and allowlisted tolerance/budget fields",
+        "units": "projected origin/scale and edge_width follow scene transform; model depth does not; overlay/min_feature remain page units",
+        "comparison": "builtin.mesh_scene/output-v2 separates emitted compound fills/source-edge/generated-boundary geometry and styles from raw/resolved/processed/depth evidence",
+        "costs": "exact emitted visible regions + nonempty source-edge paths + generated-boundary paths + one outer group; finite shape/path/work/evidence budgets"
+      },
+      "editability": "E3-E4 native compound face and edge paths under one compiler-owned semantic group; no live geometry recomputation",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round4-mesh-scene-macos-20261203.json", "cases": ["scene-mesh-opaque-visibility"], "scope": "Four conceptual Scene IR variants (opaque base/probe plus centroid comparisons) rendered and inspected in PowerPoint 16.115.2; both opaque root groups moved; representative crossing and two-island/two-hole rear face paths recolored, saved, independently reopened and structurally compared. The sampled ray oracle and these cases do not qualify every geometry, parameter, scale, platform or finite-width stroke."},
+      "example": "examples/build_scene_mesh_visibility.py",
+      "limitations": "Explicit opt-in orthographic opaque convex planar faces only. No perspective, transparency, general CSG, same-layer intersection repair, exact predicates or finite-width stroke-envelope visibility. Per-face native quantization can retain microseams. Exact known payload checks replay trusted processing/visibility with extra bounded analysis cost; detailed evidence is an explicit sidecar, standard CompiledScene.record schema is unchanged. Hidden source changes can be declared without affected visible geometry. Guarded updates continue to refuse mesh reconstruction. PowerPoint qualification covers only the four recorded authored variants and listed edits."
     },
     {
       "id": "accepted-scene-baselines",

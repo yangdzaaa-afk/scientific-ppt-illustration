@@ -4,6 +4,8 @@
 
 曲线填充/描边面积与布尔预检使用独立的 [path-regions.md](path-regions.md) 管线；它接到 `PolygonRegion` / `Canvas.path()`，尚未把曲线输入或 SVG clipPath 自动注册为 `region`。显式网格层可选择 [mesh-processing.md](mesh-processing.md) 的清理、受控减面与共面合并，保留来源和处理报告；省略 `processing` 时使用原输入。
 
+`mesh_scene.geometry.opaque_visibility={"mode":"local_depth"}` 显式调用正交不透明凸面可见性，顺序为各层处理后再求局部深度并发射可见复合面、源边和生成边；省略此字段继续原 centroid 路径。数值选项使用相同参数上下文，模型深度不随页面缩放，线宽随页面缩放。完整来源/处理/深度证据与实际几何/样式分别由 [内置网格差分](scene-diff-mesh.md) 保存；标准 `.scene.json` 侧车格式保持原样，详细可见性证据由显式接口另存。该选项不增加透视/透明合成、一般 CSG、有限宽描边实体遮挡或自动 mesh 更新。
+
 ```bash
 "$SKILL_PYTHON" -B scripts/scene_compiler.py \
   --scene examples/scenes/microfluidic-splitter.json --validate-only
@@ -59,7 +61,7 @@ API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=500
 
 ## 版本比较与受限属性更新
 
-[scene-diff.md](scene-diff.md) 的 `diff_scenes` / `compare_pptx` / `analyze_regeneration` 分别比较场景、识别手改和分析重生成风险；内置 `mesh_scene` 通过 [scene-diff-mesh.md](scene-diff-mesh.md) 比较源模型/相机证据与实际准备后路径、顺序及样式。差分报告不能从 PPTX 面片恢复模型或使网格变成可应用更新的目标。
+[scene-diff.md](scene-diff.md) 的 `diff_scenes` / `compare_pptx` / `analyze_regeneration` 分别比较场景、识别手改和分析重生成风险；内置 `mesh_scene` 通过 [scene-diff-mesh.md](scene-diff-mesh.md) 比较源模型/相机/处理/可见性证据与实际准备后路径、顺序及样式。完全隐藏的源变化可列为声明或依赖变化，而不误列为当前可见输出变化。差分报告不能从 PPTX 面片恢复模型或使网格变成可应用更新的目标。
 
 将源修订应用到已有文件时，使用 [scene-update.md](scene-update.md) 的 `create_update_plan(base,revised,baseline,edited)`，核对逐属性三方决定，再用 `apply_update(plan,new_destination)` 写入**最新手改 PPTX 的新副本**。当前只支持根级二维 `rect/ellipse/text` 的显式位置、矩形/椭圆已有纯色的 RGB 值，以及现有单段单 run 一行文本；不改变尺寸、组/嵌套结构、路径、网格、三维或任意格式。未被源修订拥有的用户属性与包内容必须通过保留核对；同属性冲突、输入或运行时哈希变化、未知身份/上下文会阻止整批 apply。journal 记录结果，`revert_update` 仅在精确哈希匹配时向另一新路径恢复保留输入的原始字节。
 
