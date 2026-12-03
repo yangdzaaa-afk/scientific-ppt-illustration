@@ -750,3 +750,13 @@ interpreter: geometry passed 748 with four conditional skips; Office passed
 605 with 147 optional geometry skips. Both suites had zero failures. This is
 one full-suite count per interpreter, not the sum of each feature's focused
 tests. Claims remain bounded by the individual PowerPoint records above.
+
+PowerPoint-rendered PNG previews are included in the Skill package for direct
+inspection: [perforated alloy](scientific-ppt-illustration/assets/validation/previews/round7/perforated-alloy-powerpoint.png),
+[notched ceramic](scientific-ppt-illustration/assets/validation/previews/round7/notched-ceramic-powerpoint.png),
+[fiber matrix](scientific-ppt-illustration/assets/validation/previews/round7/fiber-matrix-powerpoint.png),
+[reaction arc](scientific-ppt-illustration/assets/validation/previews/round7/reaction-arc-powerpoint.png),
+[device flowline](scientific-ppt-illustration/assets/validation/previews/round7/device-flowline-powerpoint.png), and
+[network connection](scientific-ppt-illustration/assets/validation/previews/round7/network-connection-powerpoint.png).
+Their SHA-256 values are bound in the two acceptance records. Editable PPTX
+sources and separate edit/save copies remain in task `work/` directories.

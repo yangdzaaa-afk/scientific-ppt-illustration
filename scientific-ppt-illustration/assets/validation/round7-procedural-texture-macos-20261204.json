@@ -18,7 +18,12 @@
           ],
           "saved_reopened": true,
           "native_audit_errors": 0,
-          "native_audit_warnings": 0
+          "native_audit_warnings": 0,
+          "packaged_preview": {
+            "path": "assets/validation/previews/round7/perforated-alloy-powerpoint.png",
+            "sha256": "4acdb23158dc88ee69f5593ffd908508eba399c10c015df4a524318b225f1545",
+            "source_render_sha256": "4acdb23158dc88ee69f5593ffd908508eba399c10c015df4a524318b225f1545"
+          }
         },
         "notched-ceramic": {
           "source_sha256": "3057275a01beb52a16722d61e43dcf18d60444909efde0f023efaf82d378d03a",
@@ -28,7 +33,12 @@
           ],
           "saved_reopened": true,
           "native_audit_errors": 0,
-          "native_audit_warnings": 0
+          "native_audit_warnings": 0,
+          "packaged_preview": {
+            "path": "assets/validation/previews/round7/notched-ceramic-powerpoint.png",
+            "sha256": "bba8bcee9010be1f96e56d0632aa322ceae92520defa5cdc973925a1949daad9",
+            "source_render_sha256": "bba8bcee9010be1f96e56d0632aa322ceae92520defa5cdc973925a1949daad9"
+          }
         },
         "fiber-matrix": {
           "source_sha256": "07ab3b066b1c5f6ea8d688fdd0928724a102b6a9d6bd196c25d47e08d6d75699",
@@ -38,7 +48,12 @@
           ],
           "saved_reopened": true,
           "native_audit_errors": 0,
-          "native_audit_warnings": 0
+          "native_audit_warnings": 0,
+          "packaged_preview": {
+            "path": "assets/validation/previews/round7/fiber-matrix-powerpoint.png",
+            "sha256": "14094716e898167c19f76d94b125b53b5814b0aba3e65952a4a4cc201a1df180",
+            "source_render_sha256": "14094716e898167c19f76d94b125b53b5814b0aba3e65952a4a4cc201a1df180"
+          }
         }
       },
       "root_group_move": {
@@ -152,5 +167,8 @@
     }
   },
   "benchmark_manifest_sha256": "ea7ee0458a474a1badb7d38404d466197a89466dfd36705a5af89b4a9d6ecf6f",
-  "verification_artifacts_packaged": false
+  "verification_artifacts_packaged": false,
+  "powerpoint_previews_packaged": true,
+  "preview_package_note": "These tracked PNGs are PowerPoint 16.115.2 slide renders for direct visual inspection; original editable PPTX benchmark/source files remain in the task work directory.",
+  "preview_note": "These tracked PNGs are actual PowerPoint 16.115.2 slide renders for direct visual inspection. Editable source PPTX and edited copies remain in the task work directory."
 }
