@@ -5,8 +5,10 @@ Vertices and camera distances stay in model space. Scene transforms act on
 the camera's projected origin/scale and on seam width, never on model depth.
 No filenames, generators, imports or callbacks are accepted in JSON.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass,fields
+import json
 from spatial_geometry import Camera,Mesh,MeshLayer,PreparedMeshScene,prepare_mesh_scene,emit_mesh_scene
+from mesh_visibility import PreparedOpaqueScene,VisibilityBudget,VisibilityTolerance,prepare_opaque_scene,emit_opaque_scene
 
 
 MAX_LAYERS=32
@@ -17,12 +19,30 @@ MAX_INDICES=400000
 MAX_SHAPES=5000
 MAX_PATH_COMMANDS=20000
 MODEL_LIMIT=1e9
+MAX_VISIBILITY_REPORT_BYTES=16000000
+OPAQUE_TOLERANCE_KEYS=('depth','area_px2','normal','min_feature_px','overlay_grid_px')
+OPAQUE_BUDGET_KEYS=('max_layers','max_faces','max_vertices','max_indices','max_face_vertices',
+    'max_pair_tests','max_collision_tests','max_edge_face_tests','max_work_vertices',
+    'max_output_vertices','max_shapes','max_path_commands')
 
 
 @dataclass(frozen=True)
 class PreparedProcessedMeshScene(PreparedMeshScene):
     """Only explicit processing adds immutable per-layer provenance reports."""
     processing_reports: tuple = ()
+
+
+@dataclass(frozen=True)
+class PreparedOpaqueMeshScene(PreparedOpaqueScene):
+    """Known Scene IR payload: model processing + resolved visibility context."""
+    processing_reports: tuple = ()
+    visibility_options_json: str = '{}'
+    page_transform: tuple = (0,0,1)
+
+    def scene_evidence(self):
+        return {'visibility_options':json.loads(self.visibility_options_json),
+                'visibility_report':self.record(),
+                'processing_reports':[{'name':name,'report':result.record()} for name,result in self.processing_reports]}
 
 
 def _keys(value,allowed,required,label):
@@ -41,6 +61,47 @@ def _budget(value,context,ceiling,label):
     if value!=int(value) or not 1<=value<=ceiling:
         raise ValueError(label+f' must be an integer in [1,{ceiling}]')
     return int(value)
+
+
+def resolve_opaque_visibility(raw,context,mesh_budgets):
+    """Strict explicit options; only documented numeric slots use expressions.
+
+    Page transforms scale edge width. Depth, tolerance and overlay precision
+    remain in their declared model/page units; root layout only moves origin.
+    """
+    _keys(raw,('mode','edge_mode','edge_color','edge_width','depth_clip','sharp_angle_degrees','tolerance','budget'),
+          ('mode',),'opaque_visibility')
+    if raw['mode']!='local_depth':raise ValueError('opaque_visibility mode must be literal local_depth')
+    edge_mode=raw.get('edge_mode','features')
+    if edge_mode not in ('none','features','all'):raise ValueError('opaque_visibility edge_mode must be literal none/features/all')
+    from spatial_geometry import _scene_rgb
+    color=_scene_rgb(raw.get('edge_color','344B58'))
+    edge_width=context.numeric(raw.get('edge_width',.6))*context.scale
+    angle=context.numeric(raw.get('sharp_angle_degrees',30))
+    if not 0<=edge_width<=10 or not 0<=angle<=180:raise ValueError('opaque_visibility edge style is out of range')
+    clip=raw.get('depth_clip')
+    if 'depth_clip' in raw:
+        clip=tuple(context.numeric(v) for v in _array(clip,2,'opaque depth_clip'))
+        if clip[0]>=clip[1]:raise ValueError('opaque depth_clip far must be below near')
+    tolerance_raw=raw.get('tolerance',{})
+    _keys(tolerance_raw,OPAQUE_TOLERANCE_KEYS,(),'opaque tolerance')
+    tolerance=VisibilityTolerance(**{key:context.numeric(v) for key,v in tolerance_raw.items()})
+    budget_raw=raw.get('budget',{});default_budget=VisibilityBudget()
+    _keys(budget_raw,OPAQUE_BUDGET_KEYS,(),'opaque budget')
+    values={key:_budget(budget_raw.get(key,getattr(default_budget,key)),context,
+                        getattr(default_budget,key),'opaque '+key) for key in OPAQUE_BUDGET_KEYS}
+    for key,limit in (('max_layers',mesh_budgets['max_layers']),('max_faces',mesh_budgets['max_faces']),
+                      ('max_vertices',mesh_budgets['max_vertices']),('max_shapes',min(mesh_budgets['max_shapes'],context.max_shapes)),
+                      ('max_path_commands',min(mesh_budgets['max_path_commands'],context.max_path_commands)),
+                      ('max_indices',MAX_INDICES),('max_face_vertices',MAX_FACE_VERTICES)):
+        values[key]=min(values[key],limit)
+    return {'edge_mode':edge_mode,'edge_color':color,'edge_width':edge_width,'sharp_angle_degrees':angle,
+            'depth_clip':clip,'tolerance':tolerance,'budget':VisibilityBudget(**values)}
+
+
+def opaque_options_record(options):
+    from dataclasses import asdict
+    return {key:asdict(value) if key in ('tolerance','budget') else value for key,value in options.items()}
 
 
 def _process(vertices,faces,specification,context):
@@ -74,7 +135,7 @@ def _process(vertices,faces,specification,context):
 def prepare_scene_mesh(geometry,context):
     """Return the kernel's immutable prepared scene; no Canvas is created."""
     _keys(geometry,('layers','camera','light','ambient','cull_backfaces','seam_width',
-                   'max_layers','max_vertices','max_faces','max_shapes','max_path_commands'),
+                   'max_layers','max_vertices','max_faces','max_shapes','max_path_commands','opaque_visibility'),
           ('layers',),'mesh_scene geometry')
     budgets={key:_budget(geometry.get(key,limit),context,limit,key) for key,limit in (
         ('max_layers',MAX_LAYERS),('max_vertices',MAX_VERTICES),('max_faces',MAX_FACES),
@@ -130,6 +191,22 @@ def prepare_scene_mesh(geometry,context):
     settings['origin']=context.point(*_array(raw_camera.get('origin',[0,0]),2,'camera origin'))
     settings['scale']=context.numeric(raw_camera.get('scale',1))*context.scale
     light=tuple(context.numeric(value) for value in _array(geometry.get('light',[-1,1,2]),3,'light'))
+    if 'opaque_visibility' in geometry:
+        options=resolve_opaque_visibility(geometry['opaque_visibility'],context,budgets)
+        camera=Camera(**settings)
+        if camera.projection!='orthographic':raise ValueError('opaque_visibility requires orthographic Camera')
+        # seam_width belongs to the legacy painter; selecting the opaque mode
+        # never implicitly enables its same-color outline approximation.
+        if 'seam_width' in geometry and context.numeric(geometry['seam_width'])!=0:
+            raise ValueError('opaque_visibility requires absent or zero seam_width')
+        prepared=prepare_opaque_scene(layers,camera,light=light,ambient=context.numeric(geometry.get('ambient',.35)),
+            cull_backfaces=geometry.get('cull_backfaces',True),**options)
+        payload=PreparedOpaqueMeshScene(**{field.name:getattr(prepared,field.name) for field in fields(PreparedOpaqueScene)},
+            processing_reports=tuple(reports),visibility_options_json=json.dumps(opaque_options_record(options),sort_keys=True,allow_nan=False),
+            page_transform=(*context.translation,context.scale))
+        encoded=json.dumps(payload.scene_evidence(),allow_nan=False,ensure_ascii=False)
+        if len(encoded.encode())>MAX_VISIBILITY_REPORT_BYTES:raise ValueError('opaque_visibility evidence exceeds 16 MB budget')
+        return payload
     prepared=prepare_mesh_scene(layers,Camera(**settings),light=light,
         ambient=context.numeric(geometry.get('ambient',.35)),
         cull_backfaces=geometry.get('cull_backfaces',True),
@@ -147,5 +224,10 @@ def register_mesh_scene(registry,prepared_geometry):
         payload=prepare_scene_mesh(geometry,context)
         return prepared_geometry(payload,payload.bounds,payload.path_commands,payload.shape_count)
 
-    return registry.register('mesh_scene',prepare,
-        lambda canvas,name,payload,style:emit_mesh_scene(canvas,name,payload))
+    def emit(canvas,name,payload,style):
+        if type(payload) is PreparedOpaqueMeshScene:return emit_opaque_scene(canvas,name,payload)
+        if type(payload) not in (PreparedMeshScene,PreparedProcessedMeshScene):
+            raise ValueError('mesh_scene emitter requires an exact built-in payload class')
+        return emit_mesh_scene(canvas,name,payload)
+
+    return registry.register('mesh_scene',prepare,emit)

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"tilt": 1, "hole_half_width": 0.4, "edge_px": 0.6, "far": -5, "near": 5, "overlay": 0.00001, "pairs": 1000},
+  "style": {"fill": "719CAC", "stroke": null, "text_color": "294654"},
+  "metadata": {"scope": "Analytic conceptual surface visibility; no experiment, physical union or optical composition implied."},
+  "objects": [
+    {"id": "crossing", "type": "mesh_scene", "metadata": {"role": "Local-depth reversal within one overlap"},
+      "geometry": {"camera": {"azimuth": 0, "elevation": 0, "origin": [290, 300], "scale": 55}, "ambient": 1,
+        "opaque_visibility": {"mode": "local_depth", "edge_mode": "features", "edge_color": "344B58", "edge_width": "edge_px", "depth_clip": ["far", "near"], "tolerance": {"overlay_grid_px": "overlay"}, "budget": {"max_pair_tests": "pairs"}},
+        "layers": [
+          {"name": "Rising plane", "vertices": [[-2,-2,"-tilt"],[2,-2,"tilt"],[2,2,"tilt"],[-2,2,"-tilt"]], "faces": [[0,1,2,3]]},
+          {"name": "Falling plane", "fill": "BC7964", "vertices": [[-2,-2,"tilt"],[2,-2,"-tilt"],[2,2,"-tilt"],[-2,2,"tilt"]], "faces": [[0,1,2,3]]}
+        ]}},
+    {"id": "compound", "type": "mesh_scene", "metadata": {"role": "Two real occluder holes and two rear islands after clean/merge"},
+      "geometry": {"camera": {"azimuth": 0, "elevation": 0, "origin": [855, 300], "scale": 55}, "ambient": 1,
+        "opaque_visibility": {"mode": "local_depth", "edge_mode": "features", "edge_width": "edge_px", "tolerance": {"overlay_grid_px": "overlay"}},
+        "layers": [
+          {"name": "Rear panel", "vertices": [[-3,-2.4,0],[3,-2.4,0],[3,2.4,0],[-3,2.4,0],[-3,-2.4,0],[8,8,-2]],
+            "faces": [[0,1,2],[0,2,3],[4,1,2]], "processing": {"clean": {"weld_exact": true, "remove_duplicate_faces": true, "compact_unused": true}, "merge_coplanar": {}}},
+          {"name": "Dividing occluder", "fill": "9CAC9A", "vertices": [[-0.2,-3,1],[0.2,-3,1],[0.2,3,1],[-0.2,3,1]], "faces": [[0,1,2,3]]},
+          {"name": "Left hole occluder", "fill": "BC7964", "vertices": [["-1.5-hole_half_width",-0.55,1.5],["-1.5+hole_half_width",-0.55,1.5],["-1.5+hole_half_width",0.55,1.5],["-1.5-hole_half_width",0.55,1.5]], "faces": [[0,1,2,3]]},
+          {"name": "Right hole occluder", "fill": "BC7964", "vertices": [["1.5-hole_half_width",-0.55,1.5],["1.5+hole_half_width",-0.55,1.5],["1.5+hole_half_width",0.55,1.5],["1.5-hole_half_width",0.55,1.5]], "faces": [[0,1,2,3]]}
+        ]}},
+    {"id": "heading", "type": "text", "geometry": {"x": 45, "y": 30, "width": 1110, "height": 55, "text": "Scene IR / explicit opaque local depth"}, "style": {"font_size": 27}},
+    {"id": "cross-caption", "type": "text", "geometry": {"x": 60, "y": 500, "width": 460, "height": 60, "text": "Crossed planes: both sides follow local depth, independent of centroid order."}, "style": {"font_size": 17}},
+    {"id": "compound-caption", "type": "text", "geometry": {"x": 610, "y": 500, "width": 535, "height": 65, "text": "One rear compound face: two holes, two islands, and source maps from explicit clean/merge."}, "style": {"font_size": 17}},
+    {"id": "scope", "type": "text", "geometry": {"x": 45, "y": 610, "width": 1110, "height": 35, "text": "Conceptual surfaces only. Orthographic opaque visibility; native geometry and source evidence remain separate."}, "style": {"font_size": 13}}
+  ]
+}
