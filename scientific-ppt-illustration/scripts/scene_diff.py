@@ -21,6 +21,7 @@ from zipfile import ZipFile
 from edit_native import N, FILL_TAGS, META_URI, _identity, _load, _local, _shapes, read_inventory
 from scene_compiler import CompiledScene, SceneCompiler
 from scene_layout import resolve_layout
+from scene_diff_mesh import MESH_SCENE_COMPARISON
 from native_connections import preset_connection_sites
 from pptx_primitives import U
 
@@ -118,11 +119,15 @@ def _scene_snapshot(value, compiler):
 
     def walk(raw, node, parent, root, index, inherited, inherited_refs):
         identity, kind = node.identity, node.kind
-        if kind not in ('group', 'rect', 'ellipse', 'text', 'path', 'svg_path', 'region'):
+        if kind not in ('group', 'rect', 'ellipse', 'text', 'path', 'svg_path', 'region', 'mesh_scene'):
             raise ValueError('diff requires a built-in geometry adapter: ' + kind)
         style = {**inherited, **raw.get('style', {})}
-        numeric = [raw.get('transform', {}), _numeric_geometry(raw.get('geometry', {})),
-                   _style_numbers(style), {k: v for k, v in raw.get('native3d', {}).items()
+        mesh_comparison = MESH_SCENE_COMPARISON if kind == 'mesh_scene' else None
+        numeric_geometry = (mesh_comparison.numeric_slots(raw['geometry']) if mesh_comparison
+                            else _numeric_geometry(raw.get('geometry', {})))
+        numeric = [raw.get('transform', {}), numeric_geometry,
+                   {} if mesh_comparison else _style_numbers(style),
+                   {k: v for k, v in raw.get('native3d', {}).items()
                        if k in ('depth', 'bevel_top', 'bevel_bottom', 'rotation', 'light_rotation')},
                    raw.get('layout', {}).get('offset', [])]
         # Inherited transforms matter, inherited overridden styles do not.
@@ -132,8 +137,11 @@ def _scene_snapshot(value, compiler):
         owners[identity] = root
         raw_nodes[identity] = raw
         payload = node.geometry.payload
+        comparison = mesh_comparison.snapshot(raw['geometry'], node, parameters, compiler) if mesh_comparison else None
         effective_style = node.style
-        if kind == 'text':
+        if comparison is not None:
+            payload, effective_style = comparison['geometry'], comparison['style']
+        elif kind == 'text':
             effective_style = {k: node.style[k] for k in ('font_size', 'text_color')}
         elif kind == 'group':
             effective_style = {}
@@ -148,6 +156,8 @@ def _scene_snapshot(value, compiler):
                           'children': [c.identity for c in node.children]},
             'parameters': sorted(refs),
         }
+        if comparison is not None:
+            nodes[identity]['builtin_comparison'] = comparison['details']
         if parent is not None:
             edges.extend([{'object': identity, 'depends_on': parent, 'kind': 'parent'},
                           {'object': parent, 'depends_on': identity, 'kind': 'group_bounds'}])
@@ -233,6 +243,17 @@ def diff_scenes(base, revised, *, compiler=None):
                 if a.get(key) != b.get(key):
                     actual.append(key)
             categories.extend(actual)
+            # Comparison-only source/model/preparation evidence is distinct
+            # from the emitted paths/styles above. In particular a hidden face
+            # or inactive orthographic-camera setting must not imply output
+            # replacement, but its change must remain visible to callers.
+            old_comparison, new_comparison = a.get('builtin_comparison', {}), b.get('builtin_comparison', {})
+            for key in sorted(set(old_comparison) | set(new_comparison)):
+                if old_comparison.get(key) != new_comparison.get(key):
+                    categories.append('builtin_' + key)
+            if old_comparison.get('preparation_cost') != new_comparison.get('preparation_cost'):
+                actual.append('preparation_cost')
+                categories.append('preparation_cost')
             if a['parameters'] != b['parameters']:
                 categories.append('parameter_dependencies')
             if changed_parameters & set(a['parameters'] + b['parameters']):
@@ -320,7 +341,36 @@ def _snapshot_shape(row, node):
         for child in list(residual_props):
             if _local(child) in FILL_TAGS | {'xfrm', 'prstGeom', 'custGeom', 'scene3d', 'sp3d'}:
                 residual_props.remove(child)
+    body = node.find('p:txBody', N)
+    normalized_body = deepcopy(body)
+    masked_body = deepcopy(body)
+    plain_text_editable = False
+    if body is not None:
+        paragraphs = body.findall('a:p', N)
+        plain_text_editable = (len(paragraphs) == 1 and len(paragraphs[0].findall('a:r', N)) == 1
+                               and not paragraphs[0].findall('a:fld', N) and not paragraphs[0].findall('a:br', N))
+        for paragraph in normalized_body.findall('a:p', N):
+            if not paragraph.xpath('./a:r | ./a:fld | ./a:br | .//a:t', namespaces=N):
+                for terminal in paragraph.findall('a:endParaRPr', N):
+                    if not terminal.attrib and not len(terminal) and not (terminal.text or '').strip():
+                        paragraph.remove(terminal)
+        for text in masked_body.findall('.//a:t', N):
+            text.text = '__SCENE_TEXT_CONTENT__'
+    masked_transform = deepcopy(transform)
+    if masked_transform is not None:
+        for offset in masked_transform.findall('a:off', N):
+            offset.attrib.pop('x', None)
+            offset.attrib.pop('y', None)
+    masked_fill = deepcopy(fills)
+    for fill in masked_fill:
+        for color in fill.findall('a:srgbClr', N):
+            color.attrib.pop('val', None)
     return {'bounds_emu': row['bounds_emu'], 'text': row['text'],
+            'plain_text_editable': plain_text_editable,
+            'normalized_empty_text': _xml_hash([] if normalized_body is None else [normalized_body]),
+            'text_without_content': _xml_hash([] if masked_body is None else [masked_body]),
+            'transform_without_offset': _xml_hash([] if masked_transform is None else [masked_transform]),
+            'fill_without_rgb': _xml_hash(masked_fill),
             'text_encoding': _xml_hash(node.findall('p:txBody', N)),
             'fill': row['fill'], 'fill_encoding': _xml_hash(fills),
             'transform': _xml_value(transform), 'geometry_encoding': _xml_hash(geometry),
@@ -428,6 +478,34 @@ def _property_changes(a, b):
     return fields
 
 
+def classify_property_changes(row):
+    """Classify strict differences without suppressing any original field.
+
+    Only the attribute-free terminal properties of an empty paragraph are a
+    recognized neutral normalization. This exact addition was observed in the
+    accepted PowerPoint 16.115.2 roundtrip, not inferred for arbitrary XML.
+    """
+    if len(row.get('before', ())) != 1 or len(row.get('after', ())) != 1:
+        return [{'field': 'identity', 'class': 'refuse', 'reason': row['status']}]
+    a, b = (row[key][0]['snapshot'] for key in ('before', 'after'))
+    result = []
+    for field in row['fields']:
+        category, reason = 'override_or_refuse', 'Explicit difference retained; no generic normalization rule.'
+        if field in ('move', 'text', 'explicit_fill'):
+            category, reason = 'finite_property_candidate', 'Eligibility and three-way values must be checked by the update planner.'
+        elif field == 'transform_encoding' and a['transform_without_offset'] == b['transform_without_offset']:
+            category, reason = 'coupled_encoding', 'Only the explicit position offset changed.'
+        elif field == 'text_encoding' and a['text_without_content'] == b['text_without_content']:
+            category, reason = 'coupled_encoding', 'Only text node contents changed; run formatting is identical.'
+        elif (field == 'text_encoding' and a['text'] == b['text'] and a['text'] in ('', None)
+              and a['normalized_empty_text'] == b['normalized_empty_text']):
+            category, reason = 'known_normalization', 'Only attribute-free a:endParaRPr on an empty paragraph changed; observed in PowerPoint 16.115.2 acceptance fixture.'
+        elif field in ('name', 'alt_text', 'semantic_content'):
+            category, reason = 'preserve_metadata', 'User-owned descriptive metadata is retained.'
+        result.append({'field': field, 'class': category, 'reason': reason})
+    return result
+
+
 def compare_pptx(source, edited, *, expected_source_sha256=None, expected_edited_sha256=None,
                  expected_scene_sha256=None, scene_ids=None):
     """Detect edits to same-provenance shapes; ambiguity always stays unresolved."""
@@ -489,6 +567,8 @@ def compare_pptx(source, edited, *, expected_source_sha256=None, expected_edited
             row['fields'].append('ancestor_identity_unresolved')
             row['status'] = 'unresolved_hierarchy'
             row['inverse_geometry'] = 'unsupported'
+    for row in objects:
+        row['field_classification'] = classify_property_changes(row)
     changed_parts = sorted(k for k in set(old['parts']) | set(new['parts']) if old['parts'].get(k) != new['parts'].get(k))
     for path, digest in ((source, old['sha256']), (edited, new['sha256'])):
         if _file_hash(path) != digest:
