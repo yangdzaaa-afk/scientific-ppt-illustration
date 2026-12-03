@@ -298,6 +298,11 @@ def prepare_material(frame, spec, *, budget=MaterialBudget()):
     base, opacity = spec.base_rgb, spec.opacity
     layers = []
     def add(role, contour, fill, source):
+        positions = tuple(stop[0] for stop in fill.stops)
+        if (any(not isfinite(pos) or not 0 <= pos <= 100 for pos in positions)
+                or positions != tuple(sorted(positions))
+                or (fill.kind != 'solid' and len(positions) < 2)):
+            raise ValueError('prepared material gradient stations must be ordered within [0,100]')
         layers.append(MaterialLayer(role, contour, fill, source))
     def solid(rgb, alpha):
         return FillPlan('solid', ((0, rgb, alpha),))
@@ -361,7 +366,10 @@ def prepare_material(frame, spec, *, budget=MaterialBudget()):
         else:
             direction = degrees(atan2(ly, lx)) if hypot(lx, ly) > 1e-9 else -45
             mid = 50 + min(18, hypot(lx, ly)*18)
-            spread = min(40, width*50)
+            # Fit the symmetric band inside the finite native fill domain.
+            # Wide/high-roughness highlights at grazing light otherwise place
+            # the right zero-alpha station beyond 100 after successful prepare.
+            spread = min(40, width*50, mid, 100-mid)
             stops = ((0, spec_rgb, 0), (mid-spread, spec_rgb, 0),
                      (mid, spec_rgb, peak*half[2]**2), (mid+spread, spec_rgb, 0), (100, spec_rgb, 0))
             contour, fill = silhouette, _fit_fill(frame, stops, angle=direction)

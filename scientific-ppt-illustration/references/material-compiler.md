@@ -68,6 +68,8 @@ canvas.save('/absolute/new-figure.pptx')   # 现有文件拒绝
 
 颜色由基色与明确 RGB 目标作分量插值，是可复核的艺术配方。没有声称线性光能运算，也没有声称 DrawingML 与 SVG/sRGB 渐变逐像素等价。原生 `a:alpha` 代表颜色不变时的不透明度；每个 stop 的颜色和 alpha 都由独立最终 XML 检查核对。
 
+平面高光的对称带宽还受其中心到 `[0,100]` 两端距离限制；大宽度、高 roughness 和掠射光不会产生域外站点。prepare 在返回前检查所有层站点的有限性、范围及非递减顺序，合法计划不应到 emit 时才因站点越界失败。基准生成器另外独立遍历全部冻结计划，并保存 `plan-stop-oracle.json`，不只在已经成功发射的 XML 中检查范围。
+
 ## 成本、聚合限额与发射保护
 
 `MaterialCost(layers, shapes, path_commands, gradient_stops, texture_marks)` 精确记录发射成本：`shapes=layers+1` 包含真实语义组；路径命令数包括 M/L/C/Z；gradient_stops 只包含真正渐变的 gs，不把纯色当成 stop。通常无纹理是 5 层、6 个含组对象、26–30 个路径命令，圆柱 57 个 gradient stops；禁用高光/边缘/接触会减少成本。
