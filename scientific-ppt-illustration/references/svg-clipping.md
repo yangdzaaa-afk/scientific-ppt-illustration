@@ -1,6 +1,6 @@
 # SVG clipPath to editable native contours
 
-`scripts/svg_import.py` now adapts a finite local SVG clipping subset to the existing `path_regions` API. Every accepted clipped leaf becomes one native compound `path` in the Scene IR; holes and disconnected islands stay inside that editable object. The PPTX contains no SVG picture, raster substitution, or live SVG clipping relationship. Existing groups and deterministic instance IDs remain, with the source document hash, source IDs, use instance paths and clip provenance in the scene sidecar.
+`scripts/svg_import.py` now adapts a finite local SVG clipping subset to the existing `path_regions` API. A pure fill becomes one native compound `path` in the Scene IR; a source with a visible solid stroke has separate native fill/stroke paint paths inside a semantic source group. Holes and disconnected islands stay inside each editable paint object. The PPTX contains no SVG picture, raster substitution, or live SVG clipping relationship. Existing groups and deterministic instance IDs remain, with the source document hash, source IDs, use instance paths and clip provenance in the scene sidecar.
 
 This is sampled contour geometry. The user chooses an adaptive curve tolerance in final page logical pixels; its topology and approximation limits are explicit below. PowerPoint rendering and actual editing are separate acceptance steps.
 
@@ -35,8 +35,8 @@ The optional geometry environment is required only when clipping is actually eva
 | Interior | Inherited `clip-rule="nonzero\|evenodd"` on clip geometry; subject `fill-rule` separately selects subject interior; `fill-rule` does not replace `clip-rule` |
 | Frames | `userSpaceOnUse` (default), `objectBoundingBox`, invertible affine transforms on clipPath and children, root viewBox mapping, nested local group/use transforms |
 | Nested clipping | Clip child and clipPath-local clipping intersect the child's/clipPath's area; target and ancestor clipping intersect the target rendering |
-| Subject paint | Solid fill including RGBA/paint alpha; visible clipped strokes and all clipped gradients reject |
-| Subject geometry | Explicitly closed, simple, noncrossing/nontouching rings; disjoint islands and nested rings/holes; valid polygonal Boolean output |
+| Subject paint | Solid fill including RGBA/paint alpha; supported solid stroke outlines with separate paint entities; all clipped gradients reject |
+| Subject geometry | Fill: explicitly closed, simple, noncrossing/nontouching rings; strokes may use open centerlines; disjoint islands and nested rings/holes; valid polygonal Boolean output |
 | Empty output | Empty intersections omit the leaf, prune empty groups, and retain the omitted leaf's ID/source/instance and reason; wholly empty final SVG scenes reject |
 
 Clip shapes use geometric silhouettes regardless of their fill, stroke or paint alpha. The noninherited `clip-path` property does not flow from a parent to its children as a new local property; the parent's rendering clip still intersects all descendants. `clip-rule` does inherit. Presentation attributes and supported inline declarations follow the existing local-override rules. Explicit `clip-path: inherit`, CSS stylesheets, CSS transforms, text, symbol/viewports, mask/filter, geometry percentages/physical lengths and foreign elements remain unsupported.
@@ -47,7 +47,7 @@ The [CSS Masking specification, clipPath section](https://www.w3.org/TR/css-mask
 
 ## Geometry, cost and failure boundaries
 
-The adapter transforms parsed M/L/C/Q/Z controls into final page coordinates before calling `fill_path`. It then calls `region_boolean` and `prepare_native` and returns the existing `path` Scene adapter. Neither `path_regions`, the scene compiler nor native primitives required modification. Every visible clipped stroke rejects because clipping its centerline would misrepresent stroke area. A future stroke extension must expand in the proper local stroke frame before transforming and intersecting. Clipped gradients reject because changing the native shape's bounds would relocate its fill frame; preserving or explicitly remapping the original paint frame requires a separate adapter.
+The adapter transforms parsed M/L/C/Q/Z fill controls into final page coordinates before calling `fill_path`. It then calls `region_boolean` and `prepare_native` and returns the existing `path` Scene adapter. Neither `path_regions`, the scene compiler nor native primitives required modification. Supported visible solid strokes now expand in local coordinates via `stroke_path`, then their area receives the full affine transform before clipping. Fill and stroke remain separately painted, in that order. See [svg-stroke-clipping.md](svg-stroke-clipping.md) for frames, tolerance amplification, stable entity IDs, costs and refusals. Clipped gradients reject because changing the native shape's bounds would relocate its fill frame; preserving or explicitly remapping the original paint frame requires a separate adapter.
 
 `tolerance` bounds parsed cubic/quadratic controls against their sampled pre-Boolean contours. Existing SVG elliptical arcs first become cubics with at most 45 degrees per segment; this earlier arc approximation is **not** covered by that tolerance. The original unclipped imported bounds use analytic extrema of parsed cubic/quadratic paths in IEEE double precision, including the earlier arc conversion. They are not an outward-rounded enclosure. No universal source-arc, Boolean-result, rendered-pixel or source-topology bound is claimed. Reduce tolerance relative to intended gaps and inspect scientific features; a valid sampled polygon does not certify the topology of an unsampled ideal curve.
 
@@ -80,6 +80,6 @@ The benchmark emits a native PPTX, scene sidecar and manifest with 26 independen
 
 ## Next interfaces
 
-Stroke support can reuse `path_regions.stroke_path(commands, width, ..., cap, join, miter_limit)` in local object coordinates, transform the resulting entity with `transform_region`, then intersect it with the same page-space clips. It needs explicit paint order and separate fill/stroke entities (and source mappings), rather than a centerline-only patch.
+The [stroke adapter](svg-stroke-clipping.md) now composes local `stroke_path`, `transform_region`, page-space intersection and native preparation with separate paint entities. A remaining gap is a rigorous source-curve offset/topology protocol for all joins and native-safe contour simplification with an explicit error contract; current native-collapse failures remain errors.
 
 Clipped gradients need an explicit paint-frame contract that carries the original gradient field and shape frame through clipping, independently of the final path bbox. The native fill adapter must encode a validated replacement frame, or return an explicit approximation mode with quantified limitations. The current strict/default and uncalibrated-gradient policies remain in force. Arbitrary crossing SVG fill contours need a future winding-aware planar arrangement interface; they must not be enabled by silently repairing GEOS polygons.

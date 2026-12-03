@@ -178,8 +178,7 @@ class SvgClipTests(unittest.TestCase):
     def test_reject_strokes_gradients_open_crossing_and_thin_native(self):
         start='<defs><clipPath id="c"><rect width="100" height="100"/></clipPath>'
         gradient='<linearGradient id="p"><stop offset="0" stop-color="black"/><stop offset="1" stop-color="white"/></linearGradient>'
-        failures=[(start+'</defs><rect width="80" height="80" stroke="red" clip-path="url(#c)"/>','visible strokes'),
-            (start+gradient+'</defs><rect width="80" height="80" fill="url(#p)" clip-path="url(#c)"/>','clipped gradients'),
+        failures=[(start+gradient+'</defs><rect width="80" height="80" fill="url(#p)" clip-path="url(#c)"/>','clipped gradients'),
             (start+'</defs><path d="M0 0L50 0L50 50" clip-path="url(#c)"/>','closed'),
             (start+'</defs><path d="M0 0L50 50L0 50L50 0Z" clip-path="url(#c)"/>','invalid filled ring'),
             (start+'</defs><rect width="80" height=".00001" clip-path="url(#c)"/>','viewport')]
@@ -206,11 +205,11 @@ class SvgClipTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             directory=Path(directory);source=directory/'in.svg';output=directory/'out.pptx'
             original=svg('<defs><clipPath id="c"><rect width="50" height="50"/></clipPath></defs>'
-                '<rect width="100" height="100" stroke="red" clip-path="url(#c)"/>')
+                '<rect width="100" height="100" stroke-dasharray="2 2" clip-path="url(#c)"/>')
             source.write_text(original)
             with self.assertRaises(ValueError):main(['--svg',str(source),'--output',str(output)])
             self.assertEqual(source.read_text(),original);self.assertEqual(list(directory.iterdir()),[source])
-            source.write_text(original.replace(' stroke="red"',''))
+            source.write_text(original.replace(' stroke-dasharray="2 2"',''))
             real_link=os.link;published=[]
             def failing_link(first,second):
                 if published:raise OSError('publish failure')

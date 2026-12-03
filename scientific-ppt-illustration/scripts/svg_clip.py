@@ -5,12 +5,14 @@ All region operations run in final page pixels. Curve flattening is an explicit
 approximation, not a topology certificate. Native quantization is checked by
 path_regions. Importing this module does not load the optional GEOS backend.
 """
-from dataclasses import asdict, dataclass, field
-from math import isfinite
+from copy import deepcopy
+from dataclasses import asdict, dataclass, field, replace
+from math import hypot, inf, isfinite, nextafter
 import re
 
 from path_geometry import path_bounds
-from path_regions import RegionBudget, PathRegion, fill_path, region_boolean, prepare_native
+from path_regions import (RegionBudget, PathRegion, fill_path, stroke_path, transform_region,
+    region_boolean, prepare_native)
 from svg_transforms import IDENTITY, multiply
 
 
@@ -51,15 +53,21 @@ class ClipOptions:
     max_boolean_operations: int = 2000
     max_work_vertices: int = 1000000
     max_output_commands: int = 20000
+    stroke_round_tolerance: float = .05
+    max_round_vertices: int = 100000
+    max_transformed_vertices: int = 100000
+    max_paint_entities: int = 2000
 
     def __post_init__(self):
-        for name in ('tolerance','min_feature'):
+        for name in ('tolerance','min_feature','stroke_round_tolerance'):
             value=getattr(self,name)
             if isinstance(value,bool) or not isinstance(value,(int,float)) or not isfinite(value) or value<=0:
                 raise ValueError('SVG clip '+name+' must be finite and positive')
         for name,cap in (('max_instances',2000),('max_points',200000),
                          ('max_subdivisions',200000),('max_boolean_operations',2000),
-                         ('max_work_vertices',1000000),('max_output_commands',20000)):
+                         ('max_work_vertices',1000000),('max_output_commands',20000),
+                         ('max_round_vertices',200000),('max_transformed_vertices',200000),
+                         ('max_paint_entities',2000)):
             value=getattr(self,name)
             if isinstance(value,bool) or not isinstance(value,int) or not 1<=value<=cap:
                 raise ValueError('SVG clip '+name+' exceeds supported budget')
@@ -120,7 +128,8 @@ class ClipEngine:
         self.registry=registry;self.options=options;self.max_depth=max_depth
         self.max_commands=max_commands
         self.cost=dict(instances=0,input_commands=0,sampled_points=0,subdivisions=0,
-                       boolean_operations=0,work_vertices=0,output_commands=0)
+                       boolean_operations=0,work_vertices=0,output_commands=0,
+                       round_vertices=0,stroke_primitive_vertices=0,transformed_vertices=0,paint_entities=0)
         self.omissions=[]
 
     def charge(self,key,value,limit):
@@ -152,6 +161,57 @@ class ClipEngine:
         self.charge('work_vertices',region.vertex_count,self.options.max_work_vertices)
         return region
 
+    def stroke(self,commands,matrix,style):
+        """Expand the LOCAL area, then apply the entire affine map to that area."""
+        a,b,c,d,_,_=matrix
+        norm=nextafter(hypot(a,b,c,d),inf)  # Frobenius upper bound on spectral norm.
+        determinant=abs(a*d-b*c)
+        condition_bound=norm*norm/determinant if determinant else inf
+        if not isfinite(condition_bound) or condition_bound>1e8:
+            raise ValueError('SVG stroke affine map is too ill-conditioned for local expansion')
+        local_tolerance=nextafter(self.options.tolerance/norm,0)
+        local_round=nextafter(self.options.stroke_round_tolerance/norm,0)
+        if min(local_tolerance,local_round)<=0 or not all(map(isfinite,(local_tolerance,local_round))):
+            raise ValueError('SVG stroke local tolerances cannot be represented')
+        self.charge('instances',1,self.options.max_instances)
+        self.charge('input_commands',len(commands),self.max_commands)
+        # Round primitive costs are bounded before the engine allocates them.
+        budget=self.budget()
+        remaining=self.options.max_round_vertices-self.cost['round_vertices']
+        if style['line_cap']=='round' or style['line_join']=='round':
+            budget=replace(budget,max_work_vertices=min(budget.max_work_vertices,max(3,remaining)))
+        region=stroke_path(commands,style['line_width'],tolerance=local_tolerance,
+            round_tolerance=local_round,cap={'flat':'butt','round':'round','square':'square'}[style['line_cap']],
+            join=style['line_join'],miter_limit=style['miter_limit'],budget=budget)
+        record=region.records[-1];parameters=dict(record.parameters)
+        primitive_work=parameters['work_vertices']
+        unique_points=record.sampled_points-parameters['zero_edges_removed']-sum(record.closed_subpaths)
+        open_count=sum(not closed for closed in record.closed_subpaths)
+        disk_count=(unique_points-2*open_count if style['line_join']=='round' else 0)
+        if style['line_cap']=='round':disk_count+=2*open_count
+        self.charge('round_vertices',disk_count*parameters['disk_segments'],self.options.max_round_vertices)
+        self.cost['stroke_primitive_vertices']+=primitive_work
+        self.charge('sampled_points',record.sampled_points,self.options.max_points)
+        self.charge('subdivisions',record.subdivisions,self.options.max_subdivisions)
+        self.charge('work_vertices',primitive_work+region.vertex_count,self.options.max_work_vertices)
+        self.charge('transformed_vertices',region.vertex_count,self.options.max_transformed_vertices)
+        self.charge('work_vertices',region.vertex_count,self.options.max_work_vertices)
+        region=transform_region(region,matrix,budget=self.budget())
+        self.charge('work_vertices',region.vertex_count,self.options.max_work_vertices)
+        evidence={'frame':'local stroke area then full affine transform','local_width':style['line_width'],
+            'matrix':list(matrix),'affine_norm_upper_bound':norm,'affine_condition_upper_bound':condition_bound,
+            'local_centerline_tolerance':local_tolerance,'local_round_tolerance':local_round,
+            'final_centerline_tolerance':self.options.tolerance,
+            'final_round_tolerance':self.options.stroke_round_tolerance,
+            'measured_centerline_bound_after_affine':norm*record.curve_error_bound,
+            'round_sagitta_bound_after_affine':norm*record.round_error_bound,
+            'pre_boolean_round_sweep_bound_after_affine':(norm*record.combined_error_bound
+                if record.combined_error_bound is not None else None),
+            'bound_scope':record.bound_scope,
+            'offset_policy':'round disk sweeps have a pre-Boolean set-distance bound; other caps/joins are defined on sampled polylines; no universal ideal offset bound',
+            'source_arc_error':'existing SVG arc-to-cubic approximation is separate and not bounded by these tolerances'}
+        return region,evidence
+
     def resolve(self,identity,target_matrix,target_bounds,depth=1):
         if depth>self.max_depth:raise ValueError('SVG expanded clip reference depth budget exceeded')
         self.charge('instances',1,self.options.max_instances)
@@ -180,6 +240,53 @@ class ClipEngine:
                 union=self.boolean('intersection',union,nested)
         return union
 
+    def emit(self,node,context,region,active,chain,*,role=None,stroke_evidence=None):
+        for clip in active:region=self.boolean('intersection',region,clip)
+        self.charge('paint_entities',1,self.options.max_paint_entities)
+        native=prepare_native(region,min_feature=self.options.min_feature,
+            max_path_commands=self.options.max_output_commands,budget=self.budget())
+        if not native.commands:
+            omission=dict(id=node['id'],source=node['metadata'],reason='empty clip intersection',clip_chain=list(chain))
+            if role:omission.update(paint_role=role,reason='empty '+role+' clip intersection')
+            self.omissions.append(omission)
+            return None
+        self.charge('output_commands',len(native.commands),self.options.max_output_commands)
+        node.update(type='path',geometry={'commands':[list(row) for row in native.commands]})
+        node['metadata']['svg_clip']={'references':list(chain),'fill_rule':context['rule'],
+            'original_geometric_bounds':list(bounds(context['commands'],context['matrix'])),
+            'area_before_quantization':native.area_before,'area_after_quantization':native.area_after,
+            'islands':region.island_count,'holes':region.hole_count,'vertices':native.vertex_count,
+            'maximum_native_vertex_displacement':native.max_vertex_displacement,
+            'minimum_clearance':native.minimum_clearance,'curve_tolerance':self.options.tolerance,
+            'region_provenance':[asdict(record) for record in native.provenance],
+            'topology_scope':'validated sampled polygons and native quantization; source curve topology not certified'}
+        if stroke_evidence:node['metadata']['stroke_outline']=stroke_evidence
+        return node
+
+    def paint_source(self,node,context,active,chain):
+        """One semantic source group; independently painted fill then stroke."""
+        style=node['style'];identity=node['id'];children=[];mapping=[]
+        for role in ('fill','stroke'):
+            paint=style[role]
+            entity_id=identity+'_'+role
+            metadata={**deepcopy(node['metadata']),'semantic_source_scene_id':identity,
+                      'paint_role':role,'source_paint_id':entity_id}
+            entry={'paint_role':role,'scene_id':entity_id,'emitted':False}
+            mapping.append(entry)
+            if paint is None:
+                self.omissions.append(dict(id=entity_id,source=metadata,paint_role=role,reason='no '+role+' paint'))
+                continue
+            entity={'id':entity_id,'metadata':metadata,
+                'style':{**style,'fill':deepcopy(paint),'stroke':None,'line_width':0}}
+            evidence=None
+            if role=='fill':region=self.fill(context['commands'],context['matrix'],context['rule'])
+            else:region,evidence=self.stroke(context['commands'],context['matrix'],style)
+            result=self.emit(entity,context,region,active,chain,role=role,stroke_evidence=evidence)
+            if result is not None:children.append(result);entry['emitted']=True
+        if not children:return None
+        return {'id':identity,'type':'group','children':children,
+            'metadata':{**node['metadata'],'paint_order':['fill','stroke'],'paint_entities':mapping}}
+
     def apply(self,scene,contexts):
         # Bboxes always use the original expanded geometry, before any clipping.
         def node_bounds(node,frame):
@@ -206,31 +313,15 @@ class ClipEngine:
                 if context['rule']!='nonzero':raise ValueError('SVG only nonzero fill-rule is supported without clipping')
                 return node
             style=node['style']
-            if style['stroke'] is not None and style['line_width']>0:
-                raise ValueError('SVG clipped visible strokes are unsupported; stroke outlines are required')
             if isinstance(style['fill'],dict):
                 raise ValueError('SVG clipped gradients are unsupported; original paint frame must be preserved')
+            if style['stroke'] is not None and style['line_width']>0:
+                return self.paint_source(node,context,active,chain)
             if style['fill'] is None:
                 self.omissions.append(dict(id=node['id'],source=node['metadata'],reason='clipped shape has no painted fill'))
                 return None
             region=self.fill(context['commands'],context['matrix'],context['rule'])
-            for clip in active:region=self.boolean('intersection',region,clip)
-            native=prepare_native(region,min_feature=self.options.min_feature,
-                max_path_commands=self.options.max_output_commands,budget=self.budget())
-            if not native.commands:
-                self.omissions.append(dict(id=node['id'],source=node['metadata'],reason='empty clip intersection',clip_chain=list(chain)))
-                return None
-            self.charge('output_commands',len(native.commands),self.options.max_output_commands)
-            node.update(type='path',geometry={'commands':[list(row) for row in native.commands]})
-            node['metadata']['svg_clip']={'references':list(chain),'fill_rule':context['rule'],
-                'original_geometric_bounds':list(bounds(context['commands'],context['matrix'])),
-                'area_before_quantization':native.area_before,'area_after_quantization':native.area_after,
-                'islands':region.island_count,'holes':region.hole_count,'vertices':native.vertex_count,
-                'maximum_native_vertex_displacement':native.max_vertex_displacement,
-                'minimum_clearance':native.minimum_clearance,'curve_tolerance':self.options.tolerance,
-                'region_provenance':[asdict(record) for record in native.provenance],
-                'topology_scope':'validated sampled polygons and native quantization; source curve topology not certified'}
-            return node
+            return self.emit(node,context,region,active,chain)
 
         root=visit(scene['objects'][0])
         if root is None:raise ValueError('SVG clipping leaves no drawable objects; wholly empty scenes are unsupported')
@@ -246,6 +337,8 @@ class ClipEngine:
             'curve_error_scope':'source curves to sampled pre-Boolean contours only; no Boolean or source topology bound',
             'svg_arc_policy':'existing SVG arc-to-cubic conversion at <=45 degrees per segment; not included in the adaptive cubic-to-polyline tolerance',
             'bbox_policy':'unclipped imported geometry, analytic extrema of parsed cubic/quadratic paths in IEEE double precision; not an outward-rounded enclosure',
-            'work_ledger':'3*sampled fill points + fill output vertices; Boolean input and output vertices; per-operation backend budgets also enforced',
+            'work_ledger':'3*sampled fill points + fill output vertices; exact stroke primitive vertices plus local/transformed area vertices; Boolean input/output vertices; per-operation backend budgets also enforced',
+            'round_ledger':'exact disk vertices; for round styles total per-call primitive work is conservatively capped by remaining round-vertex budget before allocation',
+            'stroke_policy':'local stroke area, then full affine transform, then clip; separate fill-before-stroke entities; sampled cap/join limitations recorded per entity',
             'native_topology':'checked after Canvas grid and EMU quantization'}
         return scene
