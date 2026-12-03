@@ -325,10 +325,39 @@ def prepare_surface(surface,camera,*,style=SurfaceStyle(),tolerance=SurfaceToler
     return result
 
 
-def emit_surface(canvas,name,prepared):
-    """Emit one editable native group transactionally, preserving old objects."""
-    _scene_name(name,'surface name')
+def _validate_prepared(prepared):
+    """Bound supplied costs, then replay every field before touching Canvas.
+
+    Frozen dataclasses remain replaceable. Neither their type nor their
+    recorded evidence establishes that a caller supplied a canonical plan.
+    Replay uses the same finite preparation caps and compares the entire
+    payload, including source, native paths, gradients, costs and evidence.
+    """
     if type(prepared) is not PreparedSurface:raise SurfaceError('prepared must be exact PreparedSurface')
+    if type(prepared.budget) is not SurfaceBudget:raise SurfaceError('prepared budget type invalid')
+    budget=SurfaceBudget(**asdict(prepared.budget))
+    if type(prepared.patches) is not tuple:raise SurfaceError('prepared patches must be immutable tuple')
+    if 1+len(prepared.patches)>budget.max_shapes:raise SurfaceBudgetError('surface shape budget exceeded before emission')
+    commands=0
+    for patch in prepared.patches:
+        if type(patch) is not SurfacePatch or type(patch.commands) is not tuple or type(patch.stops) is not tuple:
+            raise SurfaceError('prepared patches/commands/stops must have exact immutable types')
+        commands+=len(patch.commands)
+        if commands>budget.max_commands:raise SurfaceBudgetError('surface path command budget exceeded before emission')
+        if len(patch.stops)>budget.max_stops:raise SurfaceBudgetError('surface gradient stop budget exceeded before emission')
+    # A canonical plan has one body, <=max_patches front regions and three
+    # edge paths. This also bounds replay comparison of an altered payload.
+    if len(prepared.patches)>budget.max_patches+4:
+        raise SurfaceBudgetError('surface patch budget exceeded before emission')
+    expected=prepare_surface(prepared.surface,prepared.camera,style=prepared.style,
+        tolerance=prepared.tolerance,budget=budget)
+    if prepared!=expected:raise SurfaceError('prepared surface differs from deterministic preparation replay')
+
+
+def emit_surface(canvas,name,prepared):
+    """Revalidate, then emit one native group without changing old objects."""
+    _scene_name(name,'surface name')
+    _validate_prepared(prepared)
     from pptx_primitives import gradient
     from edit_native import set_semantic_metadata
     tree=canvas.slide.shapes._spTree;existing=set(tree)
