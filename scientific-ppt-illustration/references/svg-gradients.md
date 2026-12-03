@@ -25,6 +25,8 @@ SVG 对象包围框使用 `path_geometry.path_bounds` 的曲线真极值。Power
 
 每个渐变叶节点的 `metadata.paint_gradient` 保存源渐变 ID、单位模式、source object bbox、gradient-to-page 矩阵、native fill bbox、线性标量场或径向度量及 native parameter range，供独立坐标审计。
 
+径向圆场校验使用完整二次型度量 `Q=A⁻ᵀA⁻¹/r²`：三个系数必须有限、对角项为正、归一化行列式为正，再检查 `Qxx≈Qyy` 且 `Qxy≈0`。仅检查一个方向半径和轴对齐不足以证明圆场；非正方形 objectBoundingBox 或非均匀几何变换会产生需拒绝的椭圆场。非方形路径、反射或非均匀几何变换本身并不禁用圆场，绘制坐标中的完整度量、中心和外接圆半径匹配时仍接受。
+
 ## 综合案例和裁剪扩展接口
 
 运行 `examples/build_svg_gradient_benchmark.py --out-dir <新目录>`，生成三个原创科学概念几何、每例两个独立 `<use>` 变体：浓度带、金属薄膜、透明微结构。构建器检查源 ID/实例映射、原生形状/组/渐变数、无图片 audit，并将源 SVG 数值与最终 DrawingML 色标在关键点逐项比较。SVG 不代表测量数据；PowerPoint 显示/编辑/保存重开需单独执行。
