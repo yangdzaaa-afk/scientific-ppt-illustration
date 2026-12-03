@@ -681,7 +681,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["mesh-polyhedra", "mesh-surface-patches"]},
       "example": "examples/build_mesh_scene_benchmark.py",
-      "limitations": "Explicit bounded JSON only; examples/scenes/mesh-polyhedra.json and mesh-surface-patches.json are conceptual fixtures. Shared opaque centroid sorting does not resolve intersecting faces, cyclic visibility or transparency. No mesh file importer, mesh repair, adaptive tessellation, physical solver or interactive native 3D solid. Same-color seams require null style.stroke. scene_diff explicitly rejects mesh_scene."
+      "limitations": "Explicit bounded JSON only; examples/scenes/mesh-polyhedra.json and mesh-surface-patches.json are conceptual fixtures. Optional per-layer processing uses the separate mesh-processing technique; built-in scene_diff can compare its prepared paths and processing evidence. Shared opaque centroid sorting does not resolve intersecting faces, cyclic visibility or transparency. No mesh file importer, self-intersection repair, hole filling, adaptive tessellation, physical solver or interactive native 3D solid. Same-color seams require null style.stroke; guarded updates refuse mesh reconstruction."
     },
     {
       "id": "path-geometry-analysis",
@@ -719,7 +719,83 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["scene-diff"]},
       "example": "examples/build_scene_diff_example.py",
-      "limitations": "Analysis only: no incremental compile, replacement/merge, application to PPTX or source parameter recovery. Requires the retained unedited baseline; metadata is provenance, not authentication. Compares explicit XML properties and parent-local bounds without inverting rotation, group transforms or path/3D edits; theme/inherited appearance is not evaluated. Unknown baseline/edited shapes and package changes require review. mesh_scene and custom adapters are explicitly rejected. PowerPoint evidence covers the fixture display and save/reopen, not automatic preservation or conflict resolution."
+      "limitations": "This entry is analysis only; finite application uses the separate guarded-scene-update technique. Requires the retained unedited baseline; metadata is provenance, not authentication. Built-in mesh_scene comparison records source, resolved/prepared geometry and explicit processing evidence; unknown adapters are refused. Compares XML properties and parent-local bounds without inverting rotation, group transforms or path/3D edits; theme/inherited appearance is not evaluated. Unknown identities and package changes require review. The retained evidence covers the analysis fixture display/save/reopen, not arbitrary merge, model recovery or automatic conflict resolution."
+    },
+    {
+      "id": "mesh-processing",
+      "name": "显式网格诊断、精确清理与保护特征减面",
+      "category": "geometry",
+      "tags": ["mesh", "quality", "cleanup", "simplification", "coplanar", "网格诊断", "减面", "拓扑", "来源映射"],
+      "entry": "scripts/mesh_processing.py:process_mesh",
+      "parameters": {
+        "stages": "explicit clean -> simplify -> merge_coplanar; immutable input/output and composed source maps",
+        "clean": "exact weld, same-winding/same-material deduplication, unused-point compaction, consistency-only winding repair",
+        "simplify": "target_faces and max_error required; boundary/sharp/material/source protected_vertices locked",
+        "max_error": "accumulated original surface-vertex to retained representative displacement, not surface Hausdorff distance",
+        "max_work": "default 10000000 visits/pairs per stage or inspection; unreachable targets return explicit partial results",
+        "hard_inputs": "100000 vertices/faces, 400000 indices, 256 indices per face; scene input budgets apply before processing"
+      },
+      "editability": "E4 fixed-view native face paths in semantic groups; source-to-result vertex/face maps retain provenance",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round2-integration-macos-20261203.json", "cases": ["mesh-processing"]},
+      "example": "examples/build_mesh_processing_benchmark.py",
+      "limitations": "Indexed surfaces only; simplify requires clean consistently wound manifold triangles and uses endpoint collapses with numeric link/normal/area/contact checks. Coplanar unions must be convex and same-material. No solid Boolean, hole filling, approximate welding, global input self-intersection repair or scientific validity inference. Surface and projected candidate-edge errors are sampled; candidate outlines lack occlusion filtering. The macOS evidence covers listed conceptual fixtures and save/reopen, not every option or exact rendered-contour preservation."
+    },
+    {
+      "id": "path-regions",
+      "name": "曲线填充、描边区域与多边形布尔流水线",
+      "category": "geometry",
+      "tags": ["Bezier", "curve", "region", "stroke", "boolean", "曲线区域", "描边展开", "孔洞", "量化预检"],
+      "entry": "scripts/path_regions.py:fill_path",
+      "parameters": {
+        "inputs": "absolute M/L/C/Q/Z in one declared coordinate space; fill requires explicit closed subpaths and nonzero/evenodd rule",
+        "stroke_path": "positive width, tolerance and round_tolerance; butt/round/square caps, miter/round/bevel joins and miter_limit",
+        "region_boolean": "intersection/difference/union/xor on sampled polygon areas; source history retained",
+        "prepare_native": "min_feature default .001 logical px; Canvas viewport and integer/EMU reconstruction topology checks before drawing",
+        "budget": "RegionBudget bounds commands, points, subdivisions, subpaths, returned/intermediate vertices, history and round segments"
+      },
+      "editability": "E3 editable native compound paths and holes; source curve and provenance remain separate from sampled result",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round2-integration-macos-20261203.json", "cases": ["curve-regions"]},
+      "example": "examples/build_curve_region_benchmark.py",
+      "limitations": "Optional Shapely backend; curves are explicitly flattened before polygon operations, with no exact curve-intersection solver or automatic Scene IR expression. Sampling, circular approximation, GEOS and native quantization are separate. Boolean output does not inherit a continuous-curve error bound; non-round cap/join styles are defined on the sampled polyline. No implicit closure, snapping, make_valid or silent removal of nonempty lower-dimensional results. macOS evidence covers three paired conceptual fixtures only."
+    },
+    {
+      "id": "guarded-scene-update",
+      "name": "有哈希保护的有限场景三方更新与回退",
+      "category": "editing",
+      "tags": ["scene update", "three-way", "journal", "revert", "三方合并", "人工修改", "哈希守卫", "有限更新"],
+      "entry": "scripts/scene_update.py:create_update_plan",
+      "parameters": {
+        "inputs": "base/revised Scene IR, retained baseline PPTX and latest edited PPTX; unique scene_id and bound source hashes",
+        "properties": "root rect/ellipse/text 2D position, existing explicit RGB fill and one-paragraph one-run text only",
+        "apply_update": "revalidate hash-bound plan and inputs, write new destination and journal; preserve non-target changes",
+        "revert_update": "exact tool-output hash plus source journal required; new destination and revert journal",
+        "decisions": "ready/noop/blocked with finite property decisions and explicit same-property conflicts/refusals"
+      },
+      "editability": "E4 existing native simple shapes; finite XML property patches in new files with preserved non-target members",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round2-integration-macos-20261203.json", "cases": ["guarded-updates"]},
+      "example": "examples/build_guarded_update_benchmark.py",
+      "limitations": "No object addition/deletion, size/layer-order change, nested/group/rotation/path/3D/mesh reconstruction, rich-text recovery, connector rerouting or reverse parameter sync. Unknown identities or package/slide context changes block the plan; unsupported manual overrides cannot be reconstructed. Conflicts require an explicit resolution outside this finite updater. Revert refuses later PowerPoint-saved/edited outputs whose hash changed. macOS evidence covers bounded fixture display/visual/save/reopen; preservation, refusal and exact-output revert are separate programmatic checks."
+    },
+    {
+      "id": "svg-native-gradient-approximation",
+      "name": "显式选择的SVG原生渐变近似",
+      "category": "import",
+      "tags": ["SVG", "gradient", "RGB", "RGBA", "渐变", "显式近似", "颜色校准"],
+      "entry": "scripts/svg_import.py:import_svg",
+      "parameters": {
+        "gradient_mode": "strict by default; native-approximation explicitly opts into uncalibrated native interpolation",
+        "linear": "local same-type href, pad stops, affine scalar-field remapping and explicit alpha",
+        "radial": "positive-definite concentric circular metric matching native fill-frame circle; fr=0",
+        "stops": "at most 30 source stops and 32 encoded native stops"
+      },
+      "editability": "E4 native gradient paths and independent use instance groups",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round2-integration-macos-20261203.json", "cases": ["svg-gradients"]},
+      "example": "examples/build_svg_gradient_benchmark.py",
+      "limitations": "Actual macOS rendering, movement and save/reopen only qualify editable approximation output. Native color/alpha interpolation is not equivalent to SVG sRGB and has no established rendered error bound; strict mode refuses gradients. XML/field sample checks prove parameter encoding only. No off-center/elliptical radial fields, gradient strokes, non-pad spread, clip/mask/filter or full CSS. The retained black-white calibration is a measured counterexample, not a general correction formula."
     }
   ]
 }

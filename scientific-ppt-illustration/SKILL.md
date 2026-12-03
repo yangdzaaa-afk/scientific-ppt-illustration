@@ -34,8 +34,10 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 在 JSON 场景中组合区域布尔、孔洞、偏移和描边实体，并保持参数/锚点联动 | [scene-regions.md](references/scene-regions.md) |
 | 从 SVG path d 接入完整路径命令、椭圆弧、相对/平滑曲线和几何矩阵 | [svg-paths.md](references/svg-paths.md) |
 | 对最终页面坐标的 M/L/C/Q/Z 路径估计曲线边界，或按有界误差自适应转为折线 | [path-geometry.md](references/path-geometry.md) |
+| 从闭合曲线填充或描边生成面积、按 nonzero/evenodd 保留孔与岛，再做布尔及原生量化预检 | [path-regions.md](references/path-regions.md)，使用可选几何环境 |
 | 将受支持的 SVG 文档、viewBox、嵌套组、基本几何和继承样式导入原生图形 | [svg-documents.md](references/svg-documents.md) |
 | 展开 SVG 文档内受限的 defs/use 本地组件引用 | [svg-local-references.md](references/svg-local-references.md) |
+| 解析 SVG RGB/RGBA 或将受限渐变转换为原生填充 | [svg-gradients.md](references/svg-gradients.md)，渐变按模式限制显式选择近似转换，不能据原生结构认定 SVG 颜色忠实 |
 | 动态控制柄、描边/简单效果、统一数学相机、旋转体、放样或变宽路径 | [advanced-geometry.md](references/advanced-geometry.md) |
 | 二维布尔、带孔轮廓、偏移、描边转轮廓或保持拓扑的简化 | [planar-geometry.md](references/planar-geometry.md) |
 | 沿三维路径生成管线、变径截面或扭转凸截面 | [sweep-geometry.md](references/sweep-geometry.md) |
@@ -46,9 +48,11 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 单标量 Cube 等值面、面片预算、开放采样边界或网格方向 | [volume-geometry.md](references/volume-geometry.md) |
 | 多个不透明网格共享相机、光源与面片排序 | [mesh-scenes.md](references/mesh-scenes.md) |
 | 在 Scene IR 中用显式顶点/面、参数与相机编译原生网格场景 | [scene-mesh.md](references/scene-mesh.md) |
+| 诊断索引网格、显式清理、受控端点减面或合并凸共面邻面，并保留来源与误差记录 | [mesh-processing.md](references/mesh-processing.md) |
 | 科学关系与来源、多方案构图、多尺度、图例、文章一致性或细节预算 | [scientific-design.md](references/scientific-design.md) |
 | 继续编辑人工修改过的 PPTX、按对象定位或检查变更范围 | [local-editing.md](references/local-editing.md) |
-| 比较场景版本、识别 PPTX 人工改动，或分析重新生成的覆盖风险 | [scene-diff.md](references/scene-diff.md)，仅分析，不执行合并或写回 |
+| 比较场景版本、识别 PPTX 人工改动，或分析重新生成的覆盖风险 | [scene-diff.md](references/scene-diff.md)；内置显式网格的比较协议见 [scene-diff-mesh.md](references/scene-diff-mesh.md) |
+| 将源修订中的根级二维位置、已有纯色 RGB 或单 run 文本应用到最新手改 PPTX 的新副本 | [scene-update.md](references/scene-update.md)，先生成三方计划；冲突或超出白名单时拒绝，保留其他用户内容 |
 | 自由曲线、语义分组、组件复用、阵列、机理连接或吸收新实例 | [components.md](references/components.md) |
 | 器皿口、前后壁、液面、内部电极、玻璃与刻度 | [glassware.md](references/glassware.md) |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |

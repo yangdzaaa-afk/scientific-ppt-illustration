@@ -21,7 +21,7 @@
 }
 ```
 
-每层接受且仅接受 `name / vertices / faces / fill`。`name` 是 1–128 字符的 XML 安全非空名称，同一场景不能重名。顶点是三个数值字段，可引用已有参数或安全算术表达式；每轴绝对值不得超过 `1e9` 模型单位。面是 3–256 个不同的零基 JSON 整数索引，索引不接受表达式。沿用 `Mesh` 的非退化和平面性检查；非平面四边形须先三角化。绕序决定法向和背面剔除，输入方负责一致性，编译器不会自动修复。层没有额外的隐式模型变换。
+每层接受且仅接受 `name / vertices / faces / fill / processing`，`processing` 为可选的显式预处理。`name` 是 1–128 字符的 XML 安全非空名称，同一场景不能重名。顶点是三个数值字段，可引用已有参数或安全算术表达式；每轴绝对值不得超过 `1e9` 模型单位。面是 3–256 个不同的零基 JSON 整数索引，索引不接受表达式。省略处理时沿用 `Mesh` 的非退化和平面性检查；非平面四边形须先三角化。绕序决定法向和背面剔除，输入方负责一致性；只有显式选择的清理阶段会修正其声明支持的缺陷。层没有额外的隐式模型变换。
 
 每层 `fill` 可覆盖继承的 `style.fill`，颜色只接受六位 RGB（可带一个 `#`）。未设置层色时使用已求值的场景/父组/对象填充；透明色、空填充和渐变不能用作该层颜色。所有层均显式给出 RGB 时可以覆盖父级其他填充。`style.stroke` 必须为 null；缝隙处理由 `seam_width` 控制，始终采用面片明暗处理后的同色描边。通用字号/文本色/线宽不改变网格，显式 line_cap/line_join/miter_limit 仍按扩展生成器边界拒绝。
 
@@ -37,13 +37,23 @@ prepare 不创建 Canvas；先检查全部输入数组预算，复用内核的�
 
 排序为各面相机坐标的平均深度，沿用 centroid painter order。它不切分相交多边形，不解决循环遮挡、透明体精确可见性、投影阴影或精确隐藏面消除。适合深度关系明确的不相交不透明曲面；不是可在 PowerPoint 中旋转的三维模型。
 
+## 可选网格处理与来源
+
+`processing` 在模型空间运行 [mesh-processing.md](mesh-processing.md) 的固定管线 clean → simplify → merge_coplanar；仅执行显式提供的阶段，然后进入相机投影及既有输出预算。省略该字段时不进行清理或减面。Python 调用可先用 `inspect_mesh` 诊断，再用 `process_mesh(mesh,clean=...,simplify=...,merge_coplanar=...)`；JSON 层按专门文档填写 `processing`，不接受任意函数或阶段循环。
+
+受控简化只处理符合条件的三角流形曲面，锁定输入边界、锐边、材质分区和指定保护点，并核对 link condition、法向、面积、累计源点位移及拓扑报告。共面合并只连接符合平面与材质条件的凸邻面。它们不是 QEM、实体布尔或自动自交修复；`max_error` 是指定源点对应位移限制，额外 measured 误差也不是全曲面 Hausdorff 严格上界。输入、工作量、尝试和结果预算分别保留，达不到目标面数时读取 `target_reached/stop_reason`，不能只检查面数。
+
+处理返回原始到结果的顶点/面映射、删除原因及前后报告。管线 `protected_vertices` 按原始输入索引指定，再经前序清理映射；处理后面片名称中的 face 索引属于结果网格，需用映射追溯源面。只有显式处理时 payload 才附带冻结的 `processing_reports`；调用方需要时单独保存详细报告，源配置仍在场景侧车中。投影后锚点与页面变换继续按上述规则求值。
+
 ## 新增公共接口与兼容性
 
-- `spatial_geometry.prepare_mesh_scene(layers,camera,**options)` 返回冻结 `PreparedMeshScene(faces,bounds,seam_width)`。`faces` 每项为 `(depth,layer_name,face_index,commands,shaded_rgb)`，commands 是元组，已按共同深度排序；只读 `shape_count/path_commands` 给出实际输出成本。
+- `spatial_geometry.prepare_mesh_scene(layers,camera,**options)` 返回冻结 `PreparedMeshScene(faces,bounds,seam_width)`。`faces` 每项为 `(depth,layer_name,face_index,commands,shaded_rgb)`，commands 是元组，已按共同深度排序；只读 `shape_count/path_commands` 给出实际输出成本。Scene IR 显式处理使用兼容的 `PreparedProcessedMeshScene` 并附带逐层报告。
 - `emit_mesh_scene(canvas,name,prepared)` 输出一个新语义组。`draw_mesh_scene()` 保留原参数和行为，内部改为 prepare + emit，并新增可选 `max_path_commands=None`。已有有效示例的形状和排序保持不变。
 - `PreparationContext` 原三个位置参数保留；新增可选 `style=None / max_shapes=5000 / max_path_commands=20000`。编译器传入已求值且含累计线宽缩放的只读顶层 style 映射及全局预算。适配器应只读这些值。
 - `PreparedGeometry(payload,bounds,path_commands=0)` 保留；新增可选 `shape_count=1`，必须是正整数，包含适配器自己输出的组及后代。编译器在 prepare 合计声明成本，输出阶段仍递归核对实际 shape 预算，兼容旧适配器默认声明。声明不是对不可信 Python 扩展的安全隔离。
-- `scene_compiler.py` 仅增加 mesh 注册及上述必要资源/样式接口，其他绘图模块和既有示例未改。
+- 网格适配在 `scene_mesh.py` 中执行，处理 helper 与空间投影内核保持各自模块边界；未选择处理的既有输入保留原路径。
+
+网格版本与重生成风险分析使用 [scene-diff-mesh.md](scene-diff-mesh.md) 的内置协议；源声明、处理配置/报告与实际准备后输出的比较边界以该文档为准，不能仅按原始数组长度推断原生输出变化。比较不从 PPTX 恢复三维模型，也不赋予面片独立 Scene ID。[scene-update.md](scene-update.md) 的局部 apply 仍限定根级二维属性，网格或组重建不在写回白名单内。
 
 ## 集成案例与交接验证
 
@@ -51,6 +61,7 @@ prepare 不创建 Canvas；先检查全部输入数组预算，复用内核的�
 
 ```bash
 "$SKILL_PYTHON" -B examples/build_mesh_scene_benchmark.py --out-dir <新的目录>
+"$SKILL_PYTHON" -B examples/build_mesh_processing_benchmark.py --out-dir <另一个新的目录>
 "$SKILL_PYTHON" -B -m unittest discover -s tests -p 'test_scene_mesh.py' -v
 ```
 

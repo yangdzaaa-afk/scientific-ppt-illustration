@@ -28,10 +28,14 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 数学相机、绕基点变换、旋转体、截面放样和原生面片 | `scripts/spatial_geometry.py` |
 | 等弧长折线采样、简化、变宽闭合带 | `scripts/path_algorithms.py` |
 | 曲线极值边界估计、有误差预算的自适应折线 | `scripts/path_geometry.py`，见 [path-geometry.md](path-geometry.md) |
+| 曲线填充规则、描边面积、区域布尔与原生量化预检 | `scripts/path_regions.py`，见 [path-regions.md](path-regions.md)；使用可选几何环境 |
 | JSON 场景编译与显式网格适配 | `scripts/scene_compiler.py` / `scripts/scene_mesh.py`，见 [scene-compiler.md](scene-compiler.md) / [scene-mesh.md](scene-mesh.md) |
+| 网格诊断、显式清理、受控减面与共面合并 | `scripts/mesh_processing.py`，见 [mesh-processing.md](mesh-processing.md)；不新增第三方依赖 |
 | 受限 SVG 文档与本地组件引用 | `scripts/svg_import.py` / `scripts/compile_svg.py`，见 [svg-documents.md](svg-documents.md) |
+| SVG RGB/RGBA 与受限原生渐变转换 | `scripts/svg_paint.py`，见 [svg-gradients.md](svg-gradients.md)；渐变遵循所选模式与显式近似选项 |
 | PPTX 对象盘点、哈希保护、定点属性修改 | `scripts/edit_native.py` |
-| 场景版本、人工改动与重生成覆盖风险分析 | `scripts/scene_diff.py`，见 [scene-diff.md](scene-diff.md) |
+| 场景版本、人工改动与重生成覆盖风险分析 | `scripts/scene_diff.py` / `scripts/scene_diff_mesh.py`，见 [scene-diff.md](scene-diff.md) / [scene-diff-mesh.md](scene-diff-mesh.md) |
+| 保留人工编辑的三方计划、有限属性应用与显式撤回 | `scripts/scene_update.py`，见 [scene-update.md](scene-update.md) |
 | 复合开孔板、锚点对齐、阵列、分层容器、梳齿电极和连接符 | `scripts/scientific_components.py` |
 | 形状三维、组级场景与二维组变换 | `scripts/native3d.py` |
 | 连续自由轮廓与配方几何 | `scripts/contour_geometry.py` |
@@ -71,12 +75,33 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 
 `examples/build_region_benchmark.py --out-dir <新目录>` 需使用可选 Shapely 几何环境，将板件真实孔洞、分流实体和多岛电极通过同一编译器生成两版。协议见 [scene-regions.md](scene-regions.md)。基础场景仍可在没有 Shapely 的 Office 环境运行；区域 prepare 会明确提示可选依赖，不自动安装或替换共享环境。
 
+曲线面积使用 `path_regions.fill_path` / `stroke_path` → `region_boolean` → `prepare_native`，需要绘制时调用 `draw_path_region`。输入坐标先完成所需变换，采样、圆盘误差、布尔拓扑与原生量化分别记录；它不会自动成为 SVG clipPath 或 Scene IR 的曲线 region 适配器。使用几何环境运行 `examples/build_curve_region_benchmark.py --out-dir <新目录>`，再运行 `examples/probe_curve_region_benchmark.py <该目录>/benchmark-manifest.json`；详细预算、空结果和拒绝边界见 [path-regions.md](path-regions.md)。
+
 `examples/build_svg_path_benchmark.py --out-dir <新目录>` 在已有 Office 环境即可运行，将 SVG path d、椭圆弧、相对平滑曲线和几何矩阵通过同一协议生成两版。见 [svg-paths.md](svg-paths.md)。路径解析仅依赖标准库，不读取外部文件、网络资源或 SVG XML。
 
 `scripts/compile_svg.py --svg <本地文件> --output <新PPTX>` 读取受支持的 SVG 文档，保留分组/坐标/样式并生成原生路径；API与拒绝范围见 [svg-documents.md](svg-documents.md)。`examples/build_svg_document_benchmark.py --out-dir <新目录>` 提供三份原创输入及编译验证入口。均复用现有 Office 环境，不另装 SVG 渲染器。
 
 SVG 文档内的受限 `defs/use` 引用和实例来源见 [svg-local-references.md](svg-local-references.md)；`examples/build_svg_reference_benchmark.py --out-dir <新目录>` 验证独立原生实例。`symbol` 和外部引用仍拒绝。源树与展开结果均受元素、层级和路径命令预算限制。
 
+SVG 颜色语法和渐变坐标模式按 [svg-gradients.md](svg-gradients.md) 调用。RGB/RGBA 解析与渐变转换的验收分开：原生渐变的插值显示可与 SVG sRGB 不同，渐变必须按该文档列出的模式及显式近似选项启用，不能将坐标或 stop 数值一致解释为颜色忠实。相应 benchmark 仍须分别检查结构、实际色彩显示和编辑；不因使用原生 `gradFill` 就宣称完整 SVG 渲染等价。
+
 `examples/build_mesh_scene_benchmark.py --out-dir <新目录>` 将显式网格、相机、参数与锚点接入同一编译器，见 [scene-mesh.md](scene-mesh.md)。`examples/build_curve_geometry_benchmark.py --out-dir <新目录>` 比较原生曲线、固定采样与自适应折线，见 [path-geometry.md](path-geometry.md)；该模块不自动替换编译器现有路径布局边界。
 
-`scripts/scene_diff.py scene/pptx/analyze` 分别输出场景差分、人工编辑和重生成风险 JSON；命令与输入基线要求见 [scene-diff.md](scene-diff.md)。它只分析且拒绝覆盖报告，不替换 PPTX、不合并人工修改；当前场景类型白名单不含 `mesh_scene`。`examples/build_scene_diff_example.py --out-dir <新目录>` 生成文件级复现，不能代替 PowerPoint 显示或编辑验收。
+网格处理通过 `mesh_processing.inspect_mesh` 诊断，再显式调用 `clean_mesh` / `simplify_mesh` / `merge_coplanar_faces`，或用 `process_mesh` 运行固定顺序的选定阶段。Scene IR 可在层上指定可选 `processing`；省略时保持原网格路径。来源映射、锁定点、拓扑前后报告和 measured 误差的含义见 [mesh-processing.md](mesh-processing.md)。`examples/build_mesh_processing_benchmark.py --out-dir <新目录>` 输出原始/处理后的原生成本与几何比较，不需要 Shapely。
+
+`scripts/scene_diff.py scene/pptx/analyze` 分别输出场景差分、人工编辑和重生成风险 JSON；命令与输入基线要求见 [scene-diff.md](scene-diff.md)。内置 `mesh_scene` 的源模型、相机和实际准备后输出通过 [scene-diff-mesh.md](scene-diff-mesh.md) 的显式协议比较；网格面片没有独立场景身份，也不能由 PPTX 反解为模型。差分命令保持分析用途并拒绝覆盖报告。`examples/build_scene_diff_example.py --out-dir <新目录>` 生成文件级复现，不能代替 PowerPoint 显示或编辑验收。
+
+受限写回使用独立的 `scene_update` 三方流程，四份输入为已接受的基线 Scene IR、修订 Scene IR、基线 PPTX 和最新手改 PPTX。输出及默认同目录 journal 必须使用新路径：
+
+```bash
+"$SKILL_PYTHON" -B scripts/scene_update.py plan \
+  --base-scene base.scene.json --revised-scene revised.scene.json \
+  --baseline-pptx baseline.pptx --edited-pptx latest-user-edited.pptx \
+  --plan update.plan.json
+"$SKILL_PYTHON" -B scripts/scene_update.py apply \
+  --plan update.plan.json --output updated.pptx
+"$SKILL_PYTHON" -B scripts/scene_update.py revert \
+  --output-pptx updated.pptx --source-journal updated.journal.json --output reverted.pptx
+```
+
+仅根级二维 `rect/ellipse/text` 的显式位置、矩形/椭圆已有纯色的 RGB 值和既有单段单 run 一行文本可进入计划。其他用户属性及非目标包内容按保留证明核对；同属性冲突、组/路径/网格重建、尺寸/层级或未分析上下文变化会阻止整批应用。apply 重新核对输入/计划/运行时哈希，revert 需精确输出和保留输入哈希；细则、journal 与拒绝原因见 [scene-update.md](scene-update.md)。涉及 region 的输入改用 `SKILL_GEOMETRY_PYTHON`。`examples/build_guarded_update_benchmark.py --out-dir <新目录>` 生成成功、冲突、保留与撤回案例。

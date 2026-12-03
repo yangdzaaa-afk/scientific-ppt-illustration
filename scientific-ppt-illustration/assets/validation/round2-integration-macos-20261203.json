@@ -1,0 +1,2141 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "runtime_source_sha256": {
+    "scripts/mesh_processing.py": "18734b83d2f8abf058c49bc92e0332eb982c91f56ee49b8e0e2129f59b0c6ef2",
+    "scripts/scene_mesh.py": "8b2221bbae293df21b6a7a00867ca64579ee2a28247045d4c3835044f9d8cd92",
+    "scripts/scene_diff.py": "96156d0c14d4eb355866bbc5bd828a2abe6416e0511cde2eca5a52d291a45b93",
+    "scripts/scene_diff_mesh.py": "ba0f17e101ad13ac9528ca5c645b323e3f31ac9824f4c16d87e93c7e5015b5d5",
+    "scripts/scene_update.py": "a09fa54ec11b66c6c4e01a8f47801177aeff670b89910251a0d72a0cc3a556a7",
+    "scripts/edit_native.py": "20d33de8dfc05eaa4741896ea391852ef7bfc4743ff4f15b0eb36aa80af67d16",
+    "scripts/path_geometry.py": "cead10c99a0829deaedfc86b706530c053ea76cc331570012cb1f37044c92d77",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "scripts/spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3",
+    "scripts/svg_import.py": "395f085345735e6bf2505e2ba7b1ed4974b3df84e7ddbe222c76c39519202861",
+    "scripts/svg_paint.py": "e3f6a5ca6e1f1829e332377df00d902e4280b0ca1712bdf53069b16413674ca6",
+    "scripts/compile_svg.py": "bdffbb60be5d8b4626d8095e61974292f949ff81388fb430f5ffe3d591b46d8b"
+  },
+  "generator_sha256": {
+    "examples/build_mesh_processing_benchmark.py": "8a3f39eb508c71353f8d1271a56e1d51dbbe93b5433b357a8852afbe2b9e5e56",
+    "examples/build_curve_region_benchmark.py": "4bc0ce6f44f3898e9d32e89ba5de477765166a2c0c140830aa14df922a9f4de5",
+    "examples/build_guarded_update_benchmark.py": "b3be5f5405900a5238bbb3bec75debae41a0075ae5ff25e1759eb838266b6a50",
+    "examples/build_svg_gradient_benchmark.py": "14bbbe88a34483739bf74f1d0d3ecafec50f4c65f9be686732eef0e2b8ea25c7"
+  },
+  "cases": {
+    "mesh-processing": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "cases": {
+        "thin-annulus": {
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "audits": {
+            "generated": {
+              "sha256": "58c5404b195307f5137b8491c124daf6b2203d863224f2105bd395e2b2ad5d99",
+              "bytes": 36240,
+              "slides": 1,
+              "errors": 0,
+              "warnings": 0,
+              "image_objects": 0,
+              "shapes": 103,
+              "groups": 1
+            },
+            "roundtrip": {
+              "sha256": "48ce643857aa9cf1ea4600ec1cc5bf804c91cdd4dc73750fc5c3d9f1de22cb9a",
+              "bytes": 40943,
+              "slides": 1,
+              "errors": 0,
+              "warnings": 0,
+              "image_objects": 0,
+              "shapes": 103,
+              "groups": 1
+            },
+            "native_moved": {
+              "sha256": "7cad5ede7aa3e2de72152bc0d18d9d9043d609de32715579532ec8f5f26f55a4",
+              "bytes": 40433,
+              "slides": 1,
+              "errors": 0,
+              "warnings": 0,
+              "image_objects": 0,
+              "shapes": 103,
+              "groups": 1
+            }
+          },
+          "preview_sha256": [
+            "c21aad3949bd446ace2fcf89fe6488c942d4726ecede723714016c5f1afbf959"
+          ],
+          "paths_text_order_hierarchy_bounds_retained": true,
+          "native_edit": {
+            "source_sha256": "58c5404b195307f5137b8491c124daf6b2203d863224f2105bd395e2b2ad5d99",
+            "shape": "thin-annulus-after",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 3,
+              "bounds_pt": [
+                340.065277099609,
+                210.772827148438,
+                279.869445800781,
+                138.454330444336
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 3,
+              "bounds_pt": [
+                352.065277099609,
+                218.772827148438,
+                279.869445800781,
+                138.454330444336
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 3,
+              "bounds_pt": [
+                352.065277099609,
+                218.772827148438,
+                279.869445800781,
+                138.454330444336
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "7cad5ede7aa3e2de72152bc0d18d9d9043d609de32715579532ec8f5f26f55a4",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "unrelated_structure_retained_on_move": true,
+          "costs": {
+            "before": {
+              "vertices": 320,
+              "faces": 640,
+              "mesh_native_objects": 321,
+              "pptx_bytes": 44011
+            },
+            "after": {
+              "vertices": 242,
+              "faces": 206,
+              "mesh_native_objects": 102,
+              "pptx_bytes": 36240
+            }
+          },
+          "features_before": {
+            "inner_radius": 0.5499999999999999,
+            "outer_radius": 1.7500000000000002,
+            "thickness": 0.1
+          },
+          "features_after": {
+            "inner_radius": 0.5499999999999999,
+            "outer_radius": 1.7500000000000002,
+            "thickness": 0.1
+          },
+          "error_measurement": {
+            "method": "measured_bidirectional_vertices_and_face_centroids",
+            "source_samples": 100,
+            "result_samples": 100,
+            "max_distance_3d_measured": 2.482534153247273e-16,
+            "max_outline_px_measured": 5.684341886080802e-14,
+            "outline_samples": 200,
+            "omitted_clipped_outline_edges": 0,
+            "distance_tests": 125900,
+            "preparation_work_used": 10268,
+            "limitations": [
+              "not_a_global_Hausdorff_bound",
+              "sampling_can_miss_unsampled_features",
+              "outline_is_a_projected_edge_sample_metric_not_a_pixel_render_comparison",
+              "outline_candidates_are_not_filtered_for_occlusion",
+              "self_intersection_and_scientific_validity_not_certified"
+            ]
+          }
+        },
+        "smooth-particle": {
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "audits": {
+            "generated": {
+              "sha256": "82bb5d3a99622089b7f99f391873720b1ff3003a5a068ceb58c5fc75b539bae0",
+              "bytes": 36537,
+              "slides": 1,
+              "errors": 0,
+              "warnings": 0,
+              "image_objects": 0,
+              "shapes": 129,
+              "groups": 1
+            },
+            "roundtrip": {
+              "sha256": "f15cd24fdc9845576560224782d975183431a6b5c7acbf257f25e0f323178a55",
+              "bytes": 41219,
+              "slides": 1,
+              "errors": 0,
+              "warnings": 0,
+              "image_objects": 0,
+              "shapes": 129,
+              "groups": 1
+            },
+            "native_moved": {
+              "sha256": "59335938a846efacca7278a5b2791049ae1123436f85eeea18ef39c7144bc1a0",
+              "bytes": 41319,
+              "slides": 1,
+              "errors": 0,
+              "warnings": 0,
+              "image_objects": 0,
+              "shapes": 129,
+              "groups": 1
+            }
+          },
+          "preview_sha256": [
+            "b0e84057b541a62264de6bd919e7cffc1fbe3bcbe41c0319e684649910694981"
+          ],
+          "paths_text_order_hierarchy_bounds_retained": true,
+          "native_edit": {
+            "source_sha256": "82bb5d3a99622089b7f99f391873720b1ff3003a5a068ceb58c5fc75b539bae0",
+            "shape": "smooth-particle-after",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 3,
+              "bounds_pt": [
+                345.885284423828,
+                169.097946166992,
+                268.229461669922,
+                221.804092407227
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 3,
+              "bounds_pt": [
+                357.885284423828,
+                177.097946166992,
+                268.229461669922,
+                221.804092407227
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 3,
+              "bounds_pt": [
+                357.885284423828,
+                177.097946166992,
+                268.229461669922,
+                221.804092407227
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "59335938a846efacca7278a5b2791049ae1123436f85eeea18ef39c7144bc1a0",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "unrelated_structure_retained_on_move": true,
+          "costs": {
+            "before": {
+              "vertices": 258,
+              "faces": 512,
+              "mesh_native_objects": 257,
+              "pptx_bytes": 44112
+            },
+            "after": {
+              "vertices": 130,
+              "faces": 256,
+              "mesh_native_objects": 128,
+              "pptx_bytes": 36537
+            }
+          },
+          "features_before": {
+            "axis_extents": [
+              [
+                -1.3,
+                1.3
+              ],
+              [
+                -1.0,
+                1.0
+              ],
+              [
+                -1.15,
+                1.15
+              ]
+            ]
+          },
+          "features_after": {
+            "axis_extents": [
+              [
+                -1.3,
+                1.3
+              ],
+              [
+                -0.9807852804032304,
+                0.9807852804032304
+              ],
+              [
+                -1.15,
+                1.15
+              ]
+            ]
+          },
+          "error_measurement": {
+            "method": "measured_bidirectional_vertices_and_face_centroids",
+            "source_samples": 100,
+            "result_samples": 100,
+            "max_distance_3d_measured": 0.06268147395018211,
+            "max_outline_px_measured": 20.542643844222198,
+            "outline_samples": 189,
+            "omitted_clipped_outline_edges": 0,
+            "distance_tests": 82752,
+            "preparation_work_used": 6912,
+            "limitations": [
+              "not_a_global_Hausdorff_bound",
+              "sampling_can_miss_unsampled_features",
+              "outline_is_a_projected_edge_sample_metric_not_a_pixel_render_comparison",
+              "outline_candidates_are_not_filtered_for_occlusion",
+              "self_intersection_and_scientific_validity_not_certified"
+            ]
+          }
+        },
+        "folded-material": {
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "audits": {
+            "generated": {
+              "sha256": "906bad994314c66d1c5abb38d63c088a4aef7669080b4c3e401e10a3fe9d09dc",
+              "bytes": 30054,
+              "slides": 1,
+              "errors": 0,
+              "warnings": 0,
+              "image_objects": 0,
+              "shapes": 23,
+              "groups": 1
+            },
+            "roundtrip": {
+              "sha256": "3ef11f7d588b891ed05c8da10d95ac8605a6b8b94489e1d92b9d91eb14770a04",
+              "bytes": 34382,
+              "slides": 1,
+              "errors": 0,
+              "warnings": 0,
+              "image_objects": 0,
+              "shapes": 23,
+              "groups": 1
+            },
+            "native_moved": {
+              "sha256": "e0842c406de56dd6910b19665f5d854e838602ca532d19c310725203f188d565",
+              "bytes": 33825,
+              "slides": 1,
+              "errors": 0,
+              "warnings": 0,
+              "image_objects": 0,
+              "shapes": 23,
+              "groups": 1
+            }
+          },
+          "preview_sha256": [
+            "fda3aae3b9b23369b7d151114f17df33503d70173d5eded7c51e51bac411df49"
+          ],
+          "paths_text_order_hierarchy_bounds_retained": true,
+          "native_edit": {
+            "source_sha256": "906bad994314c66d1c5abb38d63c088a4aef7669080b4c3e401e10a3fe9d09dc",
+            "shape": "folded-material-after",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 3,
+              "bounds_pt": [
+                306.651824951172,
+                114.742126464844,
+                226.117248535156,
+                232.7890625
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 3,
+              "bounds_pt": [
+                318.651824951172,
+                122.742126464844,
+                226.117248535156,
+                232.7890625
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 3,
+              "bounds_pt": [
+                318.651824951172,
+                122.742126464844,
+                226.117248535156,
+                232.7890625
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "e0842c406de56dd6910b19665f5d854e838602ca532d19c310725203f188d565",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "unrelated_structure_retained_on_move": true,
+          "costs": {
+            "before": {
+              "vertices": 153,
+              "faces": 256,
+              "mesh_native_objects": 257,
+              "pptx_bytes": 34932
+            },
+            "after": {
+              "vertices": 90,
+              "faces": 21,
+              "mesh_native_objects": 22,
+              "pptx_bytes": 30054
+            }
+          },
+          "features_before": {
+            "ridge_vertices": [
+              [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              [
+                0.0,
+                0.0,
+                -0.75
+              ],
+              [
+                0.0,
+                0.0,
+                -0.5
+              ],
+              [
+                0.0,
+                0.0,
+                -0.25
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.25
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ],
+              [
+                0.0,
+                0.0,
+                0.75
+              ],
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "material_regions": [
+              "Blue region",
+              "Folded region",
+              "Terracotta region"
+            ]
+          },
+          "features_after": {
+            "ridge_vertices": [
+              [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              [
+                0.0,
+                0.0,
+                -0.75
+              ],
+              [
+                0.0,
+                0.0,
+                -0.5
+              ],
+              [
+                0.0,
+                0.0,
+                -0.25
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.25
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ],
+              [
+                0.0,
+                0.0,
+                0.75
+              ],
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "material_regions": [
+              "Blue region",
+              "Folded region",
+              "Terracotta region"
+            ]
+          },
+          "error_measurement": {
+            "method": "measured_bidirectional_vertices_and_face_centroids",
+            "source_samples": 100,
+            "result_samples": 100,
+            "max_distance_3d_measured": 0,
+            "max_outline_px_measured": 0,
+            "outline_samples": 200,
+            "omitted_clipped_outline_edges": 0,
+            "distance_tests": 45900,
+            "preparation_work_used": 3792,
+            "limitations": [
+              "not_a_global_Hausdorff_bound",
+              "sampling_can_miss_unsampled_features",
+              "outline_is_a_projected_edge_sample_metric_not_a_pixel_render_comparison",
+              "outline_candidates_are_not_filtered_for_occlusion",
+              "self_intersection_and_scientific_validity_not_certified"
+            ]
+          }
+        }
+      },
+      "hook": {
+        "render": "pass",
+        "visual_inspection": "pass",
+        "save_reopen": "pass",
+        "audits": {
+          "generated": {
+            "sha256": "9d1fa3899ad9b1c66bcecb486b919ea92b93a3a4b7fc1957c3acbf6fcb359157",
+            "bytes": 28970,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 4,
+            "groups": 1
+          },
+          "roundtrip": {
+            "sha256": "35999e831018c9e58660ef2655d3d8cf0e2a1168c6a8f710d36a59b079b440fd",
+            "bytes": 33278,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 4,
+            "groups": 1
+          },
+          "native_moved": {
+            "sha256": "f176daf8b648ffcd891696cb05a38f70a439391c8079fe1e524532bca344f10e",
+            "bytes": 34072,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 4,
+            "groups": 1
+          }
+        },
+        "preview_sha256": [
+          "2b35a74bd8d17a6b973f841f3093638c4d39c09e9e308c1e3e6350f05fcacdd5"
+        ],
+        "paths_text_order_hierarchy_bounds_retained": true,
+        "native_edit": {
+          "source_sha256": "9d1fa3899ad9b1c66bcecb486b919ea92b93a3a4b7fc1957c3acbf6fcb359157",
+          "shape": "processed-sheet",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 3,
+            "bounds_pt": [
+              290.570556640625,
+              150.167404174805,
+              138.858901977539,
+              163.665191650391
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 3,
+            "bounds_pt": [
+              302.570556640625,
+              158.167404174805,
+              138.858901977539,
+              163.665191650391
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 3,
+            "bounds_pt": [
+              302.570556640625,
+              158.167404174805,
+              138.858901977539,
+              163.665191650391
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "f176daf8b648ffcd891696cb05a38f70a439391c8079fe1e524532bca344f10e",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        "unrelated_structure_retained_on_move": true
+      },
+      "comparison": {
+        "render": "pass",
+        "visual_inspection": "pass",
+        "save_reopen": "pass",
+        "audits": {
+          "generated": {
+            "sha256": "e4f6a8912c492bf98009ca58542c9f7ec11af56164af8fa00d3276dfe0aeddeb",
+            "bytes": 84059,
+            "slides": 3,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 1096,
+            "groups": 6
+          },
+          "roundtrip": {
+            "sha256": "bdc8781b84f32e8f0c9eee025ed04a2aed6453fe4a439a2da5c2c69588e3dfdc",
+            "bytes": 90907,
+            "slides": 3,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 1096,
+            "groups": 6
+          }
+        },
+        "preview_sha256": [
+          "d43264ff9e7044d2a48e67a7f409d487a1ddadb22b8805b41a40767fe281bd3a",
+          "6ab21d036f4f503100bc85e255ad3f05cb038706902f3b358a7585b747c4de28",
+          "ad008c71a20d163cecc3134bc3a87f78b71c45c236f048b8b742b7f7f57264d9"
+        ],
+        "paths_text_order_hierarchy_bounds_retained": true
+      },
+      "child_face_edit": {
+        "status": "pass",
+        "source_sha256": "58c5404b195307f5137b8491c124daf6b2203d863224f2105bd395e2b2ad5d99",
+        "output_sha256": "d30eca0d065b066e1a6b810b0c6aba9c89f6d93daccbee55406788c3f287c180",
+        "source_unchanged": true,
+        "method": "Native PowerPoint ungroup of isolated copy, child face RGB edit, save and independent reopen",
+        "face": "thin-annulus-after / Surface / face 114",
+        "rgb": "2878B4",
+        "grouping_changed_in_disposable_copy": true
+      },
+      "scope": "Explicit clean/simplify/convex merge; opaque fixed view. Native face edit ungrouped only a separate disposable copy.",
+      "visual_tradeoff": "Particle reduction preserves the measured thresholds, with visibly coarser facets; no claim of equal shading or all axis extrema."
+    },
+    "curve-regions": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "audits": {
+        "generated": {
+          "sha256": "d365814b957a732a269d1c5c740791d72fca1e64da81b391a2d86f4c5783126d",
+          "bytes": 48752,
+          "slides": 3,
+          "errors": 0,
+          "warnings": 0,
+          "image_objects": 0,
+          "shapes": 57,
+          "groups": 0
+        },
+        "roundtrip": {
+          "sha256": "4a519df8a1bd03486eabf20ec8d41f080089670187174c01cec883a5a7726b53",
+          "bytes": 53685,
+          "slides": 3,
+          "errors": 0,
+          "warnings": 0,
+          "image_objects": 0,
+          "shapes": 57,
+          "groups": 0
+        },
+        "native_moved": {
+          "sha256": "8a0617e0fbbcc178a4bb866d6409858e11d840a2686494afd8a702056086fc70",
+          "bytes": 58091,
+          "slides": 3,
+          "errors": 0,
+          "warnings": 0,
+          "image_objects": 0,
+          "shapes": 57,
+          "groups": 0
+        }
+      },
+      "preview_sha256": [
+        "3047eb0f64e49774c1bf712ce0964d10279c75814afcff336809089b35150dcd",
+        "d5182ba2473dd3298cb4e2c125810bd55ac5064067c6bac2f6606df6117905a3",
+        "6ebdec0ac28c2b8dac11c78ddfa45212a1f0c4e3b5f7472a325acf49b99f50eb"
+      ],
+      "paths_text_order_hierarchy_bounds_retained": true,
+      "native_edit": {
+        "source_sha256": "d365814b957a732a269d1c5c740791d72fca1e64da81b391a2d86f4c5783126d",
+        "shape": "Curved microchannel subtraction / 28 px channel / fill 1",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 3,
+          "top_level_shapes": 15,
+          "bounds_pt": [
+            528.0,
+            160.800003051758,
+            368.0,
+            160.0
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 3,
+          "top_level_shapes": 15,
+          "bounds_pt": [
+            540.0,
+            168.800003051758,
+            368.0,
+            160.0
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 3,
+          "top_level_shapes": 15,
+          "bounds_pt": [
+            540.0,
+            168.800003051758,
+            368.0,
+            160.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "8a0617e0fbbcc178a4bb866d6409858e11d840a2686494afd8a702056086fc70",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 0
+      },
+      "unrelated_structure_retained_on_move": true,
+      "independent_probe_sha256": "9b79b53fcd3557a9d558cf13b9e49619f41baa2c74ec1da5949283106c5d6fd9",
+      "metrics": [
+        {
+          "name": "Curved microchannel subtraction",
+          "variants": [
+            {
+              "variant": "18 px channel",
+              "source_path_count": 1,
+              "source_command_count": 3,
+              "sampled_vertices": 67,
+              "curve_error_bound_px": 0.21904917347369302,
+              "round_error_bound_px": 0.0769962476357063,
+              "islands": 1,
+              "holes": 1,
+              "result_vertices": 372,
+              "area_before_or_clip_area": 92000.0,
+              "area_after_boolean": 83386.47807356929,
+              "area_change": -8613.521926430709,
+              "native_path_objects": 1,
+              "native_regions": [
+                {
+                  "area": 83386.48589000001,
+                  "vertices": 372,
+                  "path_count": 2,
+                  "commands": 374,
+                  "max_vertex_displacement": 0.0006866434322642612,
+                  "minimum_clearance": 0.00409334480567986
+                }
+              ],
+              "native_total_path_commands": 374,
+              "powerpoint_objects_per_variant": 4,
+              "reference_geometry": {
+                "kind": "channel",
+                "commands": [
+                  [
+                    "M",
+                    20,
+                    105
+                  ],
+                  [
+                    "C",
+                    80,
+                    20,
+                    145,
+                    184,
+                    220,
+                    93
+                  ],
+                  [
+                    "C",
+                    285,
+                    12,
+                    355,
+                    180,
+                    440,
+                    82
+                  ]
+                ],
+                "width": 18,
+                "bounds": [
+                  0,
+                  0,
+                  460,
+                  200
+                ]
+              }
+            },
+            {
+              "variant": "28 px channel",
+              "source_path_count": 1,
+              "source_command_count": 3,
+              "sampled_vertices": 67,
+              "curve_error_bound_px": 0.21904917347369302,
+              "round_error_bound_px": 0.0674138265892436,
+              "islands": 1,
+              "holes": 1,
+              "result_vertices": 389,
+              "area_before_or_clip_area": 92000.0,
+              "area_after_boolean": 78392.98754403582,
+              "area_change": -13607.012455964184,
+              "native_path_objects": 1,
+              "native_regions": [
+                {
+                  "area": 78392.98637599999,
+                  "vertices": 389,
+                  "path_count": 2,
+                  "commands": 391,
+                  "max_vertex_displacement": 0.0006761441830905186,
+                  "minimum_clearance": 0.0014142135623396532
+                }
+              ],
+              "native_total_path_commands": 391,
+              "powerpoint_objects_per_variant": 4,
+              "reference_geometry": {
+                "kind": "channel",
+                "commands": [
+                  [
+                    "M",
+                    20,
+                    105
+                  ],
+                  [
+                    "C",
+                    80,
+                    20,
+                    145,
+                    184,
+                    220,
+                    93
+                  ],
+                  [
+                    "C",
+                    285,
+                    12,
+                    355,
+                    180,
+                    440,
+                    82
+                  ]
+                ],
+                "width": 28,
+                "bounds": [
+                  0,
+                  0,
+                  460,
+                  200
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Curved membrane and aperture electrode",
+          "variants": [
+            {
+              "variant": "aperture 52 / ring 44:32",
+              "source_path_count": 4,
+              "source_command_count": 24,
+              "sampled_vertices": 320,
+              "curve_error_bound_px": 0.15098904100296803,
+              "round_error_bound_px": 0,
+              "islands": 2,
+              "holes": 2,
+              "result_vertices": 316,
+              "area_before_or_clip_area": 38793.06421397521,
+              "area_after_boolean": 38793.06421397521,
+              "area_change": 1.3642420526593924e-12,
+              "native_path_objects": 2,
+              "native_regions": [
+                {
+                  "area": 35931.5907644751,
+                  "vertices": 188,
+                  "path_count": 2,
+                  "commands": 190,
+                  "max_vertex_displacement": 0.0009368143565556839,
+                  "minimum_clearance": 4.6511111185083305
+                },
+                {
+                  "area": 2861.317871999999,
+                  "vertices": 128,
+                  "path_count": 2,
+                  "commands": 130,
+                  "max_vertex_displacement": 0.0005897241839820858,
+                  "minimum_clearance": 3.07088586567457
+                }
+              ],
+              "native_total_path_commands": 320,
+              "powerpoint_objects_per_variant": 8,
+              "reference_geometry": {
+                "kind": "membrane_electrode",
+                "film_commands": [
+                  [
+                    "M",
+                    35,
+                    100
+                  ],
+                  [
+                    "C",
+                    35,
+                    45,
+                    110,
+                    25,
+                    220,
+                    34
+                  ],
+                  [
+                    "C",
+                    320,
+                    20,
+                    405,
+                    40,
+                    405,
+                    100
+                  ],
+                  [
+                    "C",
+                    405,
+                    160,
+                    320,
+                    175,
+                    220,
+                    166
+                  ],
+                  [
+                    "C",
+                    110,
+                    180,
+                    35,
+                    155,
+                    35,
+                    100
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "hole_radius": 52,
+                "center": [
+                  226,
+                  95
+                ],
+                "hole_commands": [
+                  [
+                    "M",
+                    278,
+                    95
+                  ],
+                  [
+                    "C",
+                    278,
+                    66.28119300879874,
+                    254.71880699120126,
+                    43,
+                    226,
+                    43
+                  ],
+                  [
+                    "C",
+                    197.28119300879874,
+                    43,
+                    174,
+                    66.28119300879874,
+                    174,
+                    95
+                  ],
+                  [
+                    "C",
+                    174,
+                    123.71880699120126,
+                    197.28119300879874,
+                    147,
+                    226,
+                    147
+                  ],
+                  [
+                    "C",
+                    254.71880699120126,
+                    147,
+                    278,
+                    123.71880699120126,
+                    278,
+                    95
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "electrode_outer_commands": [
+                  [
+                    "M",
+                    270,
+                    95
+                  ],
+                  [
+                    "C",
+                    270,
+                    119.30052899255492,
+                    250.30052899255492,
+                    139,
+                    226,
+                    139
+                  ],
+                  [
+                    "C",
+                    201.69947100744508,
+                    139,
+                    182,
+                    119.30052899255492,
+                    182,
+                    95
+                  ],
+                  [
+                    "C",
+                    182,
+                    70.69947100744508,
+                    201.69947100744508,
+                    51,
+                    226,
+                    51
+                  ],
+                  [
+                    "C",
+                    250.30052899255492,
+                    51,
+                    270,
+                    70.69947100744508,
+                    270,
+                    95
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "electrode_inner_commands": [
+                  [
+                    "M",
+                    258,
+                    95
+                  ],
+                  [
+                    "C",
+                    258,
+                    77.3268880054146,
+                    243.67311199458538,
+                    63,
+                    226,
+                    63
+                  ],
+                  [
+                    "C",
+                    208.32688800541462,
+                    63,
+                    194,
+                    77.3268880054146,
+                    194,
+                    95
+                  ],
+                  [
+                    "C",
+                    194,
+                    112.6731119945854,
+                    208.32688800541462,
+                    127,
+                    226,
+                    127
+                  ],
+                  [
+                    "C",
+                    243.67311199458538,
+                    127,
+                    258,
+                    112.6731119945854,
+                    258,
+                    95
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "electrode_outer_radius": 44,
+                "electrode_inner_radius": 32
+              }
+            },
+            {
+              "variant": "aperture 58 / ring 50:38",
+              "source_path_count": 4,
+              "source_command_count": 24,
+              "sampled_vertices": 352,
+              "curve_error_bound_px": 0.15098904100296803,
+              "round_error_bound_px": 0,
+              "islands": 2,
+              "holes": 2,
+              "result_vertices": 348,
+              "area_before_or_clip_area": 37179.15230699235,
+              "area_after_boolean": 37179.15230699235,
+              "area_change": 0.0,
+              "native_path_objects": 2,
+              "native_regions": [
+                {
+                  "area": 33860.90380243356,
+                  "vertices": 188,
+                  "path_count": 2,
+                  "commands": 190,
+                  "max_vertex_displacement": 0.0009368143565264117,
+                  "minimum_clearance": 3.298329349015253
+                },
+                {
+                  "area": 3318.060964000004,
+                  "vertices": 160,
+                  "path_count": 2,
+                  "commands": 162,
+                  "max_vertex_displacement": 0.0005886147391784748,
+                  "minimum_clearance": 2.4400665974517755
+                }
+              ],
+              "native_total_path_commands": 352,
+              "powerpoint_objects_per_variant": 8,
+              "reference_geometry": {
+                "kind": "membrane_electrode",
+                "film_commands": [
+                  [
+                    "M",
+                    35,
+                    100
+                  ],
+                  [
+                    "C",
+                    35,
+                    45,
+                    110,
+                    25,
+                    220,
+                    34
+                  ],
+                  [
+                    "C",
+                    320,
+                    20,
+                    405,
+                    40,
+                    405,
+                    100
+                  ],
+                  [
+                    "C",
+                    405,
+                    160,
+                    320,
+                    175,
+                    220,
+                    166
+                  ],
+                  [
+                    "C",
+                    110,
+                    180,
+                    35,
+                    155,
+                    35,
+                    100
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "hole_radius": 58,
+                "center": [
+                  226,
+                  95
+                ],
+                "hole_commands": [
+                  [
+                    "M",
+                    284,
+                    95
+                  ],
+                  [
+                    "C",
+                    284,
+                    62.96748450981397,
+                    258.03251549018603,
+                    37,
+                    226,
+                    37
+                  ],
+                  [
+                    "C",
+                    193.96748450981397,
+                    37,
+                    168,
+                    62.96748450981397,
+                    168,
+                    95
+                  ],
+                  [
+                    "C",
+                    168,
+                    127.03251549018603,
+                    193.96748450981397,
+                    153,
+                    226,
+                    153
+                  ],
+                  [
+                    "C",
+                    258.03251549018603,
+                    153,
+                    284,
+                    127.03251549018603,
+                    284,
+                    95
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "electrode_outer_commands": [
+                  [
+                    "M",
+                    276,
+                    95
+                  ],
+                  [
+                    "C",
+                    276,
+                    122.61423749153968,
+                    253.61423749153968,
+                    145,
+                    226,
+                    145
+                  ],
+                  [
+                    "C",
+                    198.38576250846032,
+                    145,
+                    176,
+                    122.61423749153968,
+                    176,
+                    95
+                  ],
+                  [
+                    "C",
+                    176,
+                    67.38576250846032,
+                    198.38576250846032,
+                    45,
+                    226,
+                    45
+                  ],
+                  [
+                    "C",
+                    253.61423749153968,
+                    45,
+                    276,
+                    67.38576250846032,
+                    276,
+                    95
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "electrode_inner_commands": [
+                  [
+                    "M",
+                    264,
+                    95
+                  ],
+                  [
+                    "C",
+                    264,
+                    74.01317950642985,
+                    246.98682049357015,
+                    57,
+                    226,
+                    57
+                  ],
+                  [
+                    "C",
+                    205.01317950642985,
+                    57,
+                    188,
+                    74.01317950642985,
+                    188,
+                    95
+                  ],
+                  [
+                    "C",
+                    188,
+                    115.98682049357015,
+                    205.01317950642985,
+                    133,
+                    226,
+                    133
+                  ],
+                  [
+                    "C",
+                    246.98682049357015,
+                    133,
+                    264,
+                    115.98682049357015,
+                    264,
+                    95
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "electrode_outer_radius": 50,
+                "electrode_inner_radius": 38
+              }
+            }
+          ]
+        },
+        {
+          "name": "Multiple-island clip and curved slots",
+          "variants": [
+            {
+              "variant": "mask variation 0 / slots 9 px",
+              "source_path_count": 3,
+              "source_command_count": 11,
+              "sampled_vertices": 146,
+              "curve_error_bound_px": 0.19518475913455832,
+              "round_error_bound_px": 0.05540246732188023,
+              "islands": 9,
+              "holes": 0,
+              "result_vertices": 287,
+              "area_before_or_clip_area": 40607.88866474212,
+              "area_after_boolean": 34175.59642760789,
+              "area_change": -6432.292237134228,
+              "native_path_objects": 1,
+              "native_regions": [
+                {
+                  "area": 34175.6102855,
+                  "vertices": 287,
+                  "path_count": 9,
+                  "commands": 296,
+                  "max_vertex_displacement": 0.000676568461146663,
+                  "minimum_clearance": 0.005975359238834501
+                }
+              ],
+              "native_total_path_commands": 296,
+              "powerpoint_objects_per_variant": 6,
+              "reference_geometry": {
+                "kind": "multi_clip",
+                "island_rectangles": [
+                  [
+                    15,
+                    18,
+                    112,
+                    154
+                  ],
+                  [
+                    164,
+                    3,
+                    126,
+                    184
+                  ],
+                  [
+                    317,
+                    23,
+                    118,
+                    147
+                  ]
+                ],
+                "mask_commands": [
+                  [
+                    "M",
+                    0,
+                    66
+                  ],
+                  [
+                    "C",
+                    95,
+                    13,
+                    190,
+                    101,
+                    300,
+                    59
+                  ],
+                  [
+                    "C",
+                    359,
+                    37,
+                    405,
+                    22,
+                    450,
+                    34
+                  ],
+                  [
+                    "L",
+                    450,
+                    169
+                  ],
+                  [
+                    "C",
+                    346,
+                    205,
+                    256,
+                    125,
+                    150,
+                    169
+                  ],
+                  [
+                    "C",
+                    99,
+                    191,
+                    40,
+                    192,
+                    0,
+                    180
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "slot_paths": [
+                  [
+                    [
+                      "M",
+                      -12,
+                      91
+                    ],
+                    [
+                      "C",
+                      99,
+                      51,
+                      251,
+                      120,
+                      462,
+                      75
+                    ]
+                  ],
+                  [
+                    [
+                      "M",
+                      -12,
+                      139
+                    ],
+                    [
+                      "C",
+                      126,
+                      113,
+                      278,
+                      176,
+                      462,
+                      125
+                    ]
+                  ]
+                ],
+                "slot_width": 9
+              }
+            },
+            {
+              "variant": "mask variation 18 / slots 15 px",
+              "source_path_count": 3,
+              "source_command_count": 11,
+              "sampled_vertices": 146,
+              "curve_error_bound_px": 0.19518475913455832,
+              "round_error_bound_px": 0.06416353969642191,
+              "islands": 9,
+              "holes": 0,
+              "result_vertices": 284,
+              "area_before_or_clip_area": 42287.58022598521,
+              "area_after_boolean": 31567.148471979195,
+              "area_change": -10720.431754006018,
+              "native_path_objects": 1,
+              "native_regions": [
+                {
+                  "area": 31567.17639364847,
+                  "vertices": 284,
+                  "path_count": 9,
+                  "commands": 293,
+                  "max_vertex_displacement": 0.0007582834835229988,
+                  "minimum_clearance": 0.008000011407887087
+                }
+              ],
+              "native_total_path_commands": 293,
+              "powerpoint_objects_per_variant": 6,
+              "reference_geometry": {
+                "kind": "multi_clip",
+                "island_rectangles": [
+                  [
+                    15,
+                    18,
+                    112,
+                    154
+                  ],
+                  [
+                    164,
+                    3,
+                    126,
+                    184
+                  ],
+                  [
+                    317,
+                    23,
+                    118,
+                    147
+                  ]
+                ],
+                "mask_commands": [
+                  [
+                    "M",
+                    0,
+                    48
+                  ],
+                  [
+                    "C",
+                    95,
+                    -5,
+                    190,
+                    119,
+                    300,
+                    59
+                  ],
+                  [
+                    "C",
+                    359,
+                    55,
+                    405,
+                    4,
+                    450,
+                    16
+                  ],
+                  [
+                    "L",
+                    450,
+                    187
+                  ],
+                  [
+                    "C",
+                    346,
+                    223,
+                    256,
+                    107,
+                    150,
+                    187
+                  ],
+                  [
+                    "C",
+                    99,
+                    191,
+                    40,
+                    192,
+                    0,
+                    198
+                  ],
+                  [
+                    "Z"
+                  ]
+                ],
+                "slot_paths": [
+                  [
+                    [
+                      "M",
+                      -12,
+                      91
+                    ],
+                    [
+                      "C",
+                      99,
+                      51,
+                      251,
+                      120,
+                      462,
+                      75
+                    ]
+                  ],
+                  [
+                    [
+                      "M",
+                      -12,
+                      139
+                    ],
+                    [
+                      "C",
+                      126,
+                      113,
+                      278,
+                      176,
+                      462,
+                      125
+                    ]
+                  ]
+                ],
+                "slot_width": 15
+              }
+            }
+          ]
+        }
+      ],
+      "scope": "Three conceptual cases with two parameter variants; fill rules, holes/islands, stroke primitives and quantized Boolean output. Pre-fill sampling error is not an output topology certificate."
+    },
+    "guarded-updates": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "disjoint": {
+        "render": "pass",
+        "visual_inspection": "pass",
+        "save_reopen": "pass",
+        "audits": {
+          "generated": {
+            "sha256": "ec9aeff6cdca19d32f1b09385202e51469603238d5e180f3c2c8daed6e43ac8c",
+            "bytes": 29875,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 12,
+            "groups": 1
+          },
+          "roundtrip": {
+            "sha256": "5202d6acf4eb0a4970131a9264864ba686f83014250d78d97812d9b8822d2a50",
+            "bytes": 34224,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 12,
+            "groups": 1
+          },
+          "native_moved": {
+            "sha256": "cfc84475274531b475f1998ca4dd4151ecb366634b34f05e05bcff2966a6bf10",
+            "bytes": 36390,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 12,
+            "groups": 1
+          }
+        },
+        "preview_sha256": [
+          "a1bfffec202bed33eb70b41569d6aa53bb02cc5db19d8b288daec19b34aa71f7"
+        ],
+        "paths_text_order_hierarchy_bounds_retained": true,
+        "native_edit": {
+          "source_sha256": "ec9aeff6cdca19d32f1b09385202e51469603238d5e180f3c2c8daed6e43ac8c",
+          "shape": "readout-label",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 13,
+            "bounds_pt": [
+              348.0,
+              409.440002441406,
+              144.0,
+              24.0
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 13,
+            "bounds_pt": [
+              360.0,
+              417.440002441406,
+              144.0,
+              24.0
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 13,
+            "bounds_pt": [
+              360.0,
+              417.440002441406,
+              144.0,
+              24.0
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "cfc84475274531b475f1998ca4dd4151ecb366634b34f05e05bcff2966a6bf10",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 2
+        },
+        "unrelated_structure_retained_on_move": true
+      },
+      "accepted_native_state": {
+        "render": "pass",
+        "visual_inspection": "pass",
+        "save_reopen": "pass",
+        "audits": {
+          "generated": {
+            "sha256": "f892a9bfc1ccfd0ffe230414fb01f742b85be45445285bd9325ec2502e3c98f9",
+            "bytes": 34104,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 13,
+            "groups": 1
+          },
+          "roundtrip": {
+            "sha256": "010a365ea92953931cb52371f01dec8968fc756945649b707dccb9be405075cc",
+            "bytes": 36529,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 13,
+            "groups": 1
+          },
+          "native_moved": {
+            "sha256": "b1bdf4f35d9761b342cc4458299016fdd22344539c8623441b2f20b2e3c258a0",
+            "bytes": 36485,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "image_objects": 0,
+            "shapes": 13,
+            "groups": 1
+          }
+        },
+        "preview_sha256": [
+          "a40a51355434e5909fdd9af8a5c5c547b7d25fa84e2371af8cb19ce1d45b9c97"
+        ],
+        "paths_text_order_hierarchy_bounds_retained": true,
+        "native_edit": {
+          "source_sha256": "f892a9bfc1ccfd0ffe230414fb01f742b85be45445285bd9325ec2502e3c98f9",
+          "shape": "chip",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              188.0,
+              172.0,
+              608.0,
+              253.333312988281
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              200.0,
+              180.0,
+              608.0,
+              253.333312988281
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              200.0,
+              180.0,
+              608.0,
+              253.333312988281
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "b1bdf4f35d9761b342cc4458299016fdd22344539c8623441b2f20b2e3c258a0",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        "unrelated_structure_retained_on_move": true
+      },
+      "plan_status": {
+        "accepted-powerpoint-baseline": "ready",
+        "disjoint-update": "ready",
+        "group-rebuild-refused": "blocked",
+        "package-context-refused": "blocked",
+        "path-rebuild-refused": "blocked",
+        "rich-text-refused": "blocked",
+        "same-property-conflict": "blocked",
+        "unknown-baseline-deletion-refused": "blocked"
+      },
+      "benchmark_sha256": "9a1bce92b435a6aa9726cd867b5c5d8d64c0060e4923b1317089677c1772f87e",
+      "scope": "Root 2D position, existing RGB value, plain single-run text; three-way conflict blocking, exact original-byte revert, no group/path reconstruction or parameter reverse sync."
+    },
+    "svg-gradients": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "audits": {
+        "generated": {
+          "sha256": "9acdd5e7cb7c7f3080a1bee76b06a4d6cf8242d0dde08fa7105c0f3f02540a04",
+          "bytes": 34132,
+          "slides": 1,
+          "errors": 0,
+          "warnings": 0,
+          "image_objects": 0,
+          "shapes": 37,
+          "groups": 13
+        },
+        "roundtrip": {
+          "sha256": "195b6f8ed2333768d40127b537797499e2ef7923aa431ff47fa89f66e406381a",
+          "bytes": 38593,
+          "slides": 1,
+          "errors": 0,
+          "warnings": 0,
+          "image_objects": 0,
+          "shapes": 37,
+          "groups": 13
+        },
+        "native_moved": {
+          "sha256": "a7492c28e32c6a0b019ea035a0e69ffce1efb7659ff91a07ff7298cbd5e830c2",
+          "bytes": 43962,
+          "slides": 1,
+          "errors": 0,
+          "warnings": 0,
+          "image_objects": 0,
+          "shapes": 37,
+          "groups": 13
+        }
+      },
+      "preview_sha256": [
+        "fec0a81e1828b717a1f20d81957d841102e11c60eb91ddf5896920751c491324"
+      ],
+      "paths_text_order_hierarchy_bounds_retained": true,
+      "native_edit": {
+        "source_sha256": "9acdd5e7cb7c7f3080a1bee76b06a4d6cf8242d0dde08fa7105c0f3f02540a04",
+        "shape": "svg_root",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 12,
+          "bounds_pt": [
+            28.799999237061,
+            77.599998474121,
+            902.400024414062,
+            386.399993896484
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 12,
+          "bounds_pt": [
+            40.799999237061,
+            85.599998474121,
+            902.400024414062,
+            386.399993896484
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 12,
+          "bounds_pt": [
+            40.799999237061,
+            85.599998474121,
+            902.400024414062,
+            386.399993896484
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "a7492c28e32c6a0b019ea035a0e69ffce1efb7659ff91a07ff7298cbd5e830c2",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 0
+      },
+      "unrelated_structure_retained_on_move": true,
+      "scope": "Explicit native-approximation mode only; native rendering/editing passed, SVG sRGB visual color equivalence is not qualified. Strict gradient import is refused.",
+      "parameter_probe_sha256": "0ef219a08bfb0604331b93dd9b43bf6854d4273359cc01bf9a96004b07c487d3"
+    }
+  },
+  "tests": {
+    "geometry": {
+      "total": 487,
+      "passed": 487,
+      "skipped": 0,
+      "log": "evidence/unittest-round2-geometry-20261203.log",
+      "log_sha256": "67064cc2bdb393e88319326ba83cc4a0a9a112eb4648868305034c27ec760f3d"
+    },
+    "office": {
+      "total": 487,
+      "passed": 450,
+      "skipped": 37,
+      "log": "evidence/unittest-round2-office-20261203.log",
+      "log_sha256": "85c2c28f0fa3afa93aa64b8549816d12ac50e9d040ddbb076d1aa7b3934949d4"
+    }
+  },
+  "actual_native_gradient_calibration": {
+    "linear": {
+      "preview_sha256": "ce4ba0316c9c3d2e913acffb924ca7d4176d066af09f2d38d87871659c8e5ee2",
+      "points": [
+        {
+          "page_xy": [
+            80,
+            150
+          ],
+          "rendered_rgb": [
+            42,
+            42,
+            42
+          ]
+        },
+        {
+          "page_xy": [
+            125,
+            150
+          ],
+          "rendered_rgb": [
+            106,
+            106,
+            106
+          ]
+        },
+        {
+          "page_xy": [
+            150,
+            150
+          ],
+          "rendered_rgb": [
+            137,
+            137,
+            137
+          ]
+        },
+        {
+          "page_xy": [
+            200,
+            150
+          ],
+          "rendered_rgb": [
+            187,
+            187,
+            187
+          ]
+        },
+        {
+          "page_xy": [
+            250,
+            150
+          ],
+          "rendered_rgb": [
+            223,
+            224,
+            223
+          ]
+        },
+        {
+          "page_xy": [
+            275,
+            150
+          ],
+          "rendered_rgb": [
+            237,
+            237,
+            237
+          ]
+        },
+        {
+          "page_xy": [
+            320,
+            150
+          ],
+          "rendered_rgb": [
+            252,
+            252,
+            252
+          ]
+        }
+      ],
+      "method": "Actual PowerPoint PDF export converted to PNG; sample at mapped logical page coordinates, no color-model fit claimed."
+    },
+    "radial": {
+      "preview_sha256": "6cb13b644761766e3913f8ca9cf5f8af7090d29daa8ac1692e4bac3d477bc161",
+      "points": [
+        {
+          "page_xy": [
+            200,
+            150
+          ],
+          "rendered_rgb": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "page_xy": [
+            250,
+            150
+          ],
+          "rendered_rgb": [
+            118,
+            118,
+            118
+          ]
+        },
+        {
+          "page_xy": [
+            200,
+            200
+          ],
+          "rendered_rgb": [
+            118,
+            118,
+            118
+          ]
+        },
+        {
+          "page_xy": [
+            300,
+            150
+          ],
+          "rendered_rgb": [
+            201,
+            201,
+            201
+          ]
+        },
+        {
+          "page_xy": [
+            200,
+            225
+          ],
+          "rendered_rgb": [
+            163,
+            164,
+            163
+          ]
+        },
+        {
+          "page_xy": [
+            300,
+            225
+          ],
+          "rendered_rgb": [
+            228,
+            228,
+            228
+          ]
+        }
+      ],
+      "method": "Actual PowerPoint PDF export converted to PNG; sample at mapped logical page coordinates, no color-model fit claimed."
+    }
+  },
+  "previous_scene_regression": {
+    "microfluidic-splitter": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "180651533dd6b2ed320e2614eeac5121feac67d7e29e71b4804589427e490935",
+      "new_sha256": "dbb49582d93771527df41048d0917261859fe6aaeceff1dc5c6a99ce9cf2d0f4",
+      "repeat_native_render": "not performed"
+    },
+    "region-geometry": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "3ba78cf5c3385fcf1ddd805855002207ec6ea1c17f4674b01037d6067d42fb5b",
+      "new_sha256": "1b24a46d785981b43751e90bebdaaf14b669a44d738f14aed693f788f8adee98",
+      "repeat_native_render": "not performed"
+    },
+    "svg-path-geometry": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "3817a28944b0048862d9f951a547e73376c24804b0f0696b8746e6e7af284f56",
+      "new_sha256": "186a7b538903cada3d6d6f95ba1c8cadf7d5511340a4e5ab454ff494b62bcc0d",
+      "repeat_native_render": "not performed"
+    }
+  },
+  "verification_artifacts_packaged": false,
+  "acceptance_fixes": [
+    "Source protected-vertex indices remapped after cleanup; scale-aware convexity predicate.",
+    "Processed mesh comparison protocol, numeric dependency slots and processed face indexing.",
+    "Actual EMU extents validated before shape creation; stored-vertex budget excludes closing duplicate.",
+    "Noncircular radial metrics rejected; gradient import explicitly opts into native approximation after actual rendered color mismatch.",
+    "Shortened two benchmark annotations after actual clipping/overlap was observed."
+  ],
+  "limits": [
+    "Developer-authored examples, not unseen scientific-object or cross-platform testing.",
+    "Mesh simplification error measures and candidate contours are sampled, not global Hausdorff or exact visibility guarantees.",
+    "Curve fill/stroke Boolean operates on sampled contours; topology and native quantization are checked for those polygons.",
+    "Guarded apply is finite property editing; manual source parameter recovery and unrestricted local recompile remain unimplemented.",
+    "Gradient parameter encoding checks do not certify rendered SVG color reproduction. Native-approximation mode retains editable gradients.",
+    "Child face edit changes grouping in a separate disposable copy; no native control-point mouse editing claim."
+  ],
+  "generator_portability_followup": {
+    "current_generator_sha256": "913af4d33b2d3c261eb64896a26cb383d9ae874c2b8e7997363a03b7f297dfac",
+    "change": "Generated workflow commands use the actual executing interpreter instead of a machine-local hardcoded path.",
+    "regenerated_cases_structurally_equal_to_rendered_source": 2,
+    "repeat_native_render": "not performed"
+  }
+}

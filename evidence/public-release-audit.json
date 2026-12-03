@@ -19,9 +19,9 @@
   ],
   "checks": {
     "unit_tests": {
-      "count": 390,
-      "geometry_environment": {"passed": 390},
-      "office_environment": {"total": 390, "passed": 371, "skipped": 19, "skip_reason": "optional Shapely tests"}
+      "count": 487,
+      "geometry_environment": {"passed": 487},
+      "office_environment": {"total": 487, "passed": 450, "skipped": 37, "skip_reason": "optional Shapely tests"}
     },
     "skill_quick_validate": "passed",
     "cache_hits": [],
@@ -66,6 +66,15 @@
       "bounded_cases": 3
     },
     "capability_catalog": {"valid": true, "requirements": 110},
+    "round2_integration": {
+      "evidence": "scientific-ppt-illustration/assets/validation/round2-integration-macos-20261203.json",
+      "rendered_and_inspected_integration_pages": 13,
+      "native_move_save_reopen_checks": 8,
+      "disposable_ungroup_child_face_recolor_save_reopen": "passed",
+      "gradient_calibration_pages": 2,
+      "previous_scenes_structurally_unchanged": 3,
+      "scope": "Explicit mesh processing, sampled path regions and guarded finite updates. Native SVG gradients require explicit uncalibrated approximation; strict mode refuses gradients after actual color mismatch. No exact visibility, arbitrary model recovery or cross-platform claim."
+    },
     "parallel_integration": {
       "evidence": "scientific-ppt-illustration/assets/validation/parallel-integration-macos-20261203.json",
       "rendered_and_inspected_pages": 8,
@@ -124,7 +133,7 @@
   "hash_manifest": {
     "file": "SHA256SUMS",
     "excludes_self": true,
-    "file_count": 263,
+    "file_count": 293,
     "includes": ["existing public-candidate entries", "all package files", "all evidence files"],
     "excludes_development_directories": ["work/", "outputs/"]
   }

@@ -14,6 +14,6 @@
                          "merge_coplanar": {"plane_tolerance": "plane_tolerance"}}
         }]}},
     {"id": "heading", "type": "text", "geometry": {"x": 55, "y": 35, "width": 790, "height": 55, "text": "Explicit mesh processing / native Scene IR"}, "style": {"font_size": 25}},
-    {"id": "caption", "type": "text", "geometry": {"x": 55, "y": 450, "width": 790, "height": 55, "text": "Exact duplicate weld and face deduplication, then same-material convex coplanar merging."}, "style": {"font_size": 17}}
+    {"id": "caption", "type": "text", "geometry": {"x": 55, "y": 450, "width": 790, "height": 55, "text": "Exact duplicate cleanup; convex coplanar faces merged."}, "style": {"font_size": 17}}
   ]
 }
