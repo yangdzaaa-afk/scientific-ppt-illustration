@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "generator": "examples/build_region_benchmark.py",
+  "generator_sha256": "c1dfd8ef999c432adfaa5c8d32c1859dacdb00ab28c5f877bc0de1153295cbb5",
+  "input_sha256": "bd2a5724f74883db345f1c23e8687419ca77739cf70607a7cddd2cc70c9621dc",
+  "runtime_source_sha256": {
+    "scripts/scene_compiler.py": "2c4a4dcab58ce771bbfd41238ba9ca337c3a17aaa0945e3440eb8d4467963fec",
+    "scripts/scene_regions.py": "b67d0cfdf5dae72f14018bf6fe32d4235511df7aad9ec2fc1219735ed706878a",
+    "scripts/planar_geometry.py": "0d65e7ec543e2b68d4017d1150c9eab0c00b8a8f61f1d38cda26e7d5f0d42e54"
+  },
+  "verification_artifacts_packaged": false,
+  "dependency_regeneration": {
+    "status": "pass",
+    "changed_parameters": [
+      "plate_width",
+      "channel_width"
+    ]
+  },
+  "cases": {
+    "region_baseline": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "Conceptual plate with two apertures, continuous stroke union and three disconnected offset regions; native move/save/reopen of perforated-plate",
+      "audits": {
+        "generated": {
+          "sha256": "3ba78cf5c3385fcf1ddd805855002207ec6ea1c17f4674b01037d6067d42fb5b",
+          "bytes": 30735,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        },
+        "roundtrip": {
+          "sha256": "b305a3ce95a3189dd546602656e080b606a99e1e7dcf24e0de444d59d89119bc",
+          "bytes": 35101,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        },
+        "native_moved": {
+          "sha256": "074dc33a725b3682073499541ef4f36570c14d7334795e08268d03e66ceda92e",
+          "bytes": 38986,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        }
+      },
+      "native_edit": {
+        "source_sha256": "3ba78cf5c3385fcf1ddd805855002207ec6ea1c17f4674b01037d6067d42fb5b",
+        "shape": "perforated-plate",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 14,
+          "bounds_pt": [
+            64.0,
+            200.0,
+            232.0,
+            168.0
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 14,
+          "bounds_pt": [
+            76.0,
+            208.0,
+            232.0,
+            168.0
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 14,
+          "bounds_pt": [
+            76.0,
+            208.0,
+            232.0,
+            168.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "074dc33a725b3682073499541ef4f36570c14d7334795e08268d03e66ceda92e",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 0
+      },
+      "preview_sha256": "b8eb8f9dd8e1677c29411b7be4ea23f2a86d05a47ae97639158c00b488cb3dcf",
+      "parameters": {
+        "channel_width": 24.0,
+        "clearance": 5.0,
+        "plate_width": 290.0
+      },
+      "topology": {
+        "perforated-plate": {
+          "closed_subpaths": 3,
+          "commands": 15
+        },
+        "solid-channel": {
+          "closed_subpaths": 1,
+          "commands": 79
+        },
+        "electrode-islands": {
+          "closed_subpaths": 3,
+          "commands": 15
+        }
+      },
+      "path_and_unrelated_structure_preserved_on_move": true
+    },
+    "region_widened": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "Conceptual plate with two apertures, continuous stroke union and three disconnected offset regions; native move/save/reopen of channel-assembly",
+      "audits": {
+        "generated": {
+          "sha256": "4921debba7ad5ccaf362313aacad3b34218e165c8b86002fc2293f7132faaa29",
+          "bytes": 30727,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        },
+        "roundtrip": {
+          "sha256": "93f4c4a111787821f188b6a91853c40f9175b8eda7b6b8349ba2df41eece196b",
+          "bytes": 35094,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        },
+        "native_moved": {
+          "sha256": "793b06d26774416c3d74a2b6604efd080005b9c4390602ed22912d0b1177d0fd",
+          "bytes": 39293,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        }
+      },
+      "native_edit": {
+        "source_sha256": "4921debba7ad5ccaf362313aacad3b34218e165c8b86002fc2293f7132faaa29",
+        "shape": "channel-assembly",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 14,
+          "bounds_pt": [
+            400.0,
+            228.569686889648,
+            197.270309448242,
+            110.860710144043
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 14,
+          "bounds_pt": [
+            412.0,
+            236.569686889648,
+            197.270309448242,
+            110.860710144043
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 14,
+          "bounds_pt": [
+            412.0,
+            236.569686889648,
+            197.270309448242,
+            110.860710144043
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "793b06d26774416c3d74a2b6604efd080005b9c4390602ed22912d0b1177d0fd",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 0
+      },
+      "preview_sha256": "4ab343b0d13f833f3140dd68d1a3cc25fcd32c491870d6828c267b2a10d61ec0",
+      "parameters": {
+        "channel_width": 34.0,
+        "clearance": 5.0,
+        "plate_width": 340.0
+      },
+      "topology": {
+        "perforated-plate": {
+          "closed_subpaths": 3,
+          "commands": 15
+        },
+        "solid-channel": {
+          "closed_subpaths": 1,
+          "commands": 79
+        },
+        "electrode-islands": {
+          "closed_subpaths": 3,
+          "commands": 15
+        }
+      },
+      "path_and_unrelated_structure_preserved_on_move": true
+    }
+  },
+  "previous_scene_regression": {
+    "laminate-sensor": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "6625e12a7f4a95a506f5c7686574fd86f28bf08a6d19f3468fbd39ec4d6a32d6",
+      "new_audit": {
+        "sha256": "988aada2fac23e537f6f1736f4efd9706b2bb8416ccb283c31f34d39d1d25d01",
+        "bytes": 29530,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 10,
+        "groups": 2,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    },
+    "microfluidic-splitter": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "180651533dd6b2ed320e2614eeac5121feac67d7e29e71b4804589427e490935",
+      "new_audit": {
+        "sha256": "6500fd93ff7fb7154e400e6e2e660353961f4ed17b9cd2bb57a30d6429e0fec3",
+        "bytes": 29743,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 13,
+        "groups": 1,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    },
+    "optical-path": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "1f253521f43eae64eb860c9621299e63125834d0e093abd1dad10f7018e5933f",
+      "new_audit": {
+        "sha256": "ef2316e9a71f1a5f40f01b05d4bfa5bc5c73ccdef11f1657b6262d170be080a1",
+        "bytes": 29838,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 14,
+        "groups": 2,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    },
+    "anchored-flow": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "172f3e93275c93d116eced0cc15e3aad5e54e82a4c2c145d5d67f14e0dd3b8d9",
+      "new_audit": {
+        "sha256": "e4a4e297a6ee4bc8ff61f545a0cc2cedb9601c820ed455d43ef2d201a57e60b3",
+        "bytes": 29867,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 12,
+        "groups": 1,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    }
+  },
+  "limitations": [
+    "Only finite 2D polygonal expressions; no curve or 3D Boolean operation, repair, live PPT CSG history or automatic wall-thickness constraints.",
+    "16 expression levels, 128 nodes, 10000 input vertices and 10000 vertices per intermediate output; shared scene path command budget.",
+    "Coordinates are conceptual Canvas logical pixels; no fabricated device dimensions or simulation data.",
+    "Developer-authored integration examples, not independent unseen-object tests; no Windows/Web/WPS validation."
+  ]
+}

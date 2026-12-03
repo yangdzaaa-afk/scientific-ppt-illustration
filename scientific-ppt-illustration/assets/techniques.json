@@ -537,7 +537,7 @@
         ]
       },
       "example": "examples/build_scene_benchmark.py",
-      "limitations": "Finite primitive/native3d adapters plus root-bound anchor translations and attached 2D connectors; no full constraints, all-module dispatch, incremental recompile or reverse edit sync."
+      "limitations": "Finite primitive/native3d/region adapters plus root-bound anchor translations and attached 2D connectors; no full constraints, all-module dispatch, incremental recompile or reverse edit sync."
     },
     {
       "id": "signed-cube-scene",
@@ -597,6 +597,25 @@
       },
       "example": "examples/build_anchor_benchmark.py",
       "limitations": "Root translation only; may target nested descendants of other roots. Layout bounds are declared boxes, not true glyph/curve/3D footprints; not a general CAD or real-time PowerPoint solver."
+    },
+    {
+      "id": "scene-region-expression",
+      "name": "场景区域表达式与原生孔洞",
+      "category": "scene",
+      "tags": ["region", "boolean", "stroke", "offset", "孔洞", "布尔", "Scene IR", "参数化"],
+      "entry": "scripts/scene_regions.py:register_region",
+      "parameters": {
+        "operations": "polygon/union/intersection/difference/xor/offset/stroke",
+        "max_depth": 16,
+        "max_nodes": 128,
+        "max_vertices": 10000,
+        "path_budget": "shared with ordinary paths via PreparedGeometry.path_commands"
+      },
+      "editability": "E3 native compound path; E4 scene parameters and named groups",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/region-scene-macos-20261203.json", "cases": ["region_baseline", "region_widened"]},
+      "example": "examples/build_region_benchmark.py",
+      "limitations": "Optional Shapely; finite 2D polygonal expressions only. Quantized topology loss and empty final output refused. No curve Boolean, live PowerPoint CSG history, automatic thickness constraints or reverse edit sync."
     }
   ]
 }

@@ -19,9 +19,9 @@
   ],
   "checks": {
     "unit_tests": {
-      "count": 274,
-      "geometry_environment": {"passed": 274},
-      "office_environment": {"total": 274, "passed": 265, "skipped": 9, "skip_reason": "optional Shapely tests"}
+      "count": 286,
+      "geometry_environment": {"passed": 286},
+      "office_environment": {"total": 286, "passed": 268, "skipped": 18, "skip_reason": "optional Shapely tests"}
     },
     "skill_quick_validate": "passed",
     "cache_hits": [],
@@ -66,6 +66,15 @@
       "bounded_cases": 3
     },
     "capability_catalog": {"valid": true, "requirements": 110},
+    "region_scene_adapter": {
+      "evidence": "scientific-ppt-illustration/assets/validation/region-scene-macos-20261203.json",
+      "variants": 2,
+      "geometry": "two genuine apertures, continuous branching stroke union and three disconnected offset regions",
+      "native_edit": "plate and nested channel group moved, saved and independently reopened",
+      "precision": "actual 0.001 logical-pixel path quantization topology checked before output",
+      "previous_compositions_structurally_unchanged": 4,
+      "scope": "Finite 2D polygonal expressions, no live CSG history, curve/3D Boolean or automatic thickness constraints"
+    },
     "anchor_dependencies": {
       "evidence": "scientific-ppt-illustration/assets/validation/anchor-scene-macos-20261203.json",
       "variants": 2,
@@ -92,7 +101,7 @@
   "hash_manifest": {
     "file": "SHA256SUMS",
     "excludes_self": true,
-    "file_count": 210,
+    "file_count": 218,
     "includes": ["existing public-candidate entries", "all package files", "all evidence files"],
     "excludes_development_directories": ["work/", "outputs/"]
   }

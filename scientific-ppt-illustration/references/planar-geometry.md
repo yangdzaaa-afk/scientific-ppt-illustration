@@ -4,6 +4,8 @@
 
 ## 输入与区域结果
 
+通过 JSON 场景调用布尔、孔洞、偏移和描边实体时，使用 [region 适配器](scene-regions.md)。它复用本内核，并接入参数、嵌套坐标、样式、锚点和全场景命令预算；以下 Python API 保持不变。
+
 ```python
 from planar_geometry import PolygonRegion, difference, offset, draw_region
 

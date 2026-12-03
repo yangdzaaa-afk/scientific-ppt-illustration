@@ -133,6 +133,7 @@ class PreparationContext:
 class PreparedGeometry:
     payload: object
     bounds: tuple  # left, top, right, bottom, in Canvas logical pixels
+    path_commands: int = 0
 
 
 @dataclass(frozen=True)
@@ -185,7 +186,7 @@ def _prepare_path(geometry,context):
     bounds=_box(x,y,max(w,.1),max(h,.1))
     if len({(round((a-x)*1000),round((b-y)*1000)) for a,b in points})<2:
         raise ValueError('path collapses at local path precision')
-    return PreparedGeometry(tuple(result),bounds)
+    return PreparedGeometry(tuple(result),bounds,len(result))
 
 
 def _prepare_text(geometry,context):
@@ -207,6 +208,9 @@ def default_registry():
     registry.register('text',_prepare_text,
         lambda canvas,name,payload,style:canvas.text(name,payload[4],*payload[:4],
                             size=style['font_size'],hex_color=style['text_color']))
+    # Registration is dependency-free; Shapely is loaded only by region prepare.
+    from scene_regions import register_region
+    register_region(registry,PreparedGeometry)
     return registry
 
 
@@ -351,7 +355,10 @@ class SceneCompiler:
             if not isinstance(geometry.bounds,(tuple,list)) or len(geometry.bounds)!=4:raise ValueError('adapter bounds invalid')
             box=tuple(_number(x,'adapter bounds') for x in geometry.bounds)
             _box(box[0],box[1],box[2]-box[0],box[3]-box[1])
-            if kind=='path':path_count+=len(geometry.payload)
+            if (isinstance(geometry.path_commands,bool) or not isinstance(geometry.path_commands,int)
+                    or geometry.path_commands<0):
+                raise ValueError('adapter path_commands must be a nonnegative integer')
+            path_count+=geometry.path_commands
             if path_count>self.max_path_commands:raise ValueError('scene path command budget exceeded')
             settings=raw.get('native3d',{})
             if not isinstance(settings,dict):raise ValueError('native3d must be an object')

@@ -1,6 +1,6 @@
 # 可执行场景协议 v1
 
-需要从结构化场景组合已有绘图能力时，使用 `scripts/scene_compiler.py`。同一编译器将 JSON 转成新的原生 PPTX，支持矩形、椭圆、M/L/C/Q/Z 路径、文字、嵌套组，以及矩形/椭圆的有限原生三维格式。它是现有 Canvas 的适配层，不替换几何、材质和文件引擎。
+需要从结构化场景组合已有绘图能力时，使用 `scripts/scene_compiler.py`。同一编译器将 JSON 转成新的原生 PPTX，支持矩形、椭圆、M/L/C/Q/Z 路径、文字、嵌套组，以及矩形/椭圆的有限原生三维格式。`region` 适配器另将现有多边形布尔、孔洞、偏移和描边转轮廓接入同一流程，详见 [scene-regions.md](scene-regions.md)。它是现有 Canvas 的适配层，不替换几何、材质和文件引擎。
 
 ```bash
 "$SKILL_PYTHON" -B scripts/scene_compiler.py \
@@ -41,7 +41,7 @@
 
 API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=5000, max_path_commands=20000)`；`prepare(scene)` 验证并求值整个场景，`compile(scene)` 返回 `CompiledScene`，其 `canvas` 为新建独立 Canvas、`objects` 为 ID 到原生对象的只读映射，`record()` 生成可保存的侧车记录。场景文件最多 2 MB，页面每边 90–5040 逻辑 px；坐标和正尺寸检查 DrawingML 范围及 EMU 精度。预算包括嵌套组；扩展生成器的实际输出也递归计数。
 
-扩展通过显式 Python 注册，不允许 JSON 加载模块。`default_registry()` 提供默认适配器，`registry.register(kind, prepare, emit)` 添加新类型；重名、保留类型和非法名称拒绝。`prepare(geometry, context)` 返回 `PreparedGeometry(payload,bounds)`，`context.point(x,y)` 和 `context.numeric(value)` 用于参数求值/变换。`bounds` 为页面坐标的 left/top/right/bottom。`emit(canvas,id,payload,style)` 必须返回一个新顶层原生对象；复杂对象先把自身所有新对象分组。不能改写、重组先前对象或添加额外幻灯片，也不能返回图片或 OLE。适配器是受信任的 Python 代码，调用者负责真实几何边界、科学语义和自身计算预算；它不是隔离不可信代码的沙箱。
+扩展通过显式 Python 注册，不允许 JSON 加载模块。`default_registry()` 提供默认适配器，`registry.register(kind, prepare, emit)` 添加新类型；重名、保留类型和非法名称拒绝。`prepare(geometry, context)` 返回 `PreparedGeometry(payload,bounds,path_commands=0)`，`context.point(x,y)` 和 `context.numeric(value)` 用于参数求值/变换。`bounds` 为页面坐标的 left/top/right/bottom，`path_commands` 声明需要合计计入场景预算的非负整数命令数；旧双参数构造保持兼容。`emit(canvas,id,payload,style)` 必须返回一个新顶层原生对象；复杂对象先把自身所有新对象分组。不能改写、重组先前对象或添加额外幻灯片，也不能返回图片或 OLE。适配器是受信任的 Python 代码，调用者负责真实几何边界、科学语义、资源声明和自身计算预算；它不是隔离不可信代码的沙箱。
 
 目前三个基础 JSON 案例为微流控分流、折叠光路和层状传感器，锚点集成案例为概念流动测量链。它们证明同一协议能够组合不同对象；它们不是独立盲测，亦不证明任意科研对象的自动创作能力。PowerPoint 实测仅覆盖证据中指定的显示、移动和保存重开。完整约束求解、Mesh/科学数据适配、自动布局、SVG、局部编译、场景差分和人工修改合并仍待实现。修改已有 PPTX 继续使用 [local-editing.md](local-editing.md)，不能用重新编译覆盖用户文件。
 
