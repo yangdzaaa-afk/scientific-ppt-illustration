@@ -157,6 +157,47 @@ class SmoothSurfaceTests(unittest.TestCase):
             with patch.object(canvas,operation,side_effect=fail),self.assertRaises(RuntimeError):emit_surface(canvas,'Fail',prepared)
             self.assertEqual(canvas.slide._element.xml,xml);self.assertIs(canvas.slide.shapes[0]._element,prior._element)
 
+    def test_replaced_plan_cannot_emit_repeated_patches_or_commands_over_budget(self):
+        prepared=prepare_surface(self.surfaces()[0],self.camera)
+        first=prepared.patches[1]
+        cases=(('repeated patches',replace(prepared,patches=prepared.patches*30),'shape'),
+            ('repeated commands',replace(prepared,patches=(replace(first,commands=first.commands*500),)),'command'),
+            ('lower shape cap',replace(prepared,budget=SurfaceBudget(max_shapes=prepared.shape_count-1)),'shape'),
+            ('lower command cap',replace(prepared,budget=SurfaceBudget(max_commands=prepared.path_commands-1)),'command'),
+            ('repeated stops',replace(prepared,patches=(replace(first,stops=first.stops*40),)),'stop'))
+        for label,tampered,message in cases:
+            canvas=Canvas();prior=canvas.rect('Prior',0,0,10,10,'123456');xml=canvas.slide._element.xml
+            with self.subTest(label=label),patch.object(canvas,'path',wraps=canvas.path) as path_call,patch.object(canvas,'group',wraps=canvas.group) as group_call:
+                with self.assertRaisesRegex(SurfaceBudgetError,message):emit_surface(canvas,'Tampered',tampered)
+                path_call.assert_not_called();group_call.assert_not_called()
+            self.assertEqual(canvas.slide._element.xml,xml);self.assertIs(canvas.slide.shapes[0]._element,prior._element)
+
+    def test_replaced_plan_full_replay_rejects_within_budget_changes_before_output(self):
+        prepared=prepare_surface(self.surfaces()[0],self.camera);first=prepared.patches[1]
+        cases=(replace(prepared,patches=prepared.patches+(first,)),
+            replace(prepared,patches=(prepared.patches[0],replace(first,color='FFFFFF'),*prepared.patches[2:])),
+            replace(prepared,patches=(prepared.patches[0],replace(first,native_commands=()),*prepared.patches[2:])),
+            replace(prepared,outline_commands=()),replace(prepared,section_parameters=(0.,1.)),
+            replace(prepared,bounds=(0.,0.,1.,1.)),replace(prepared,evidence=()),
+            replace(prepared,surface=replace(prepared.surface,length=prepared.surface.length+1)),
+            replace(prepared,camera=replace(prepared.camera,origin=(50,60))),
+            replace(prepared,style=replace(prepared.style,base='FFFFFF')),
+            replace(prepared,patches=list(prepared.patches)))
+        for index,tampered in enumerate(cases):
+            canvas=Canvas();prior=canvas.rect('Prior',0,0,10,10,'123456');xml=canvas.slide._element.xml
+            with self.subTest(index=index),patch.object(canvas,'path',wraps=canvas.path) as path_call,patch.object(canvas,'group',wraps=canvas.group) as group_call:
+                with self.assertRaises(SurfaceError):emit_surface(canvas,'Tampered',tampered)
+                path_call.assert_not_called();group_call.assert_not_called()
+            self.assertEqual(canvas.slide._element.xml,xml);self.assertIs(canvas.slide.shapes[0]._element,prior._element)
+
+        # Legitimate plans at their exact emitted shape/command limits still
+        # pass replay and produce precisely those native costs.
+        budget=SurfaceBudget(max_shapes=prepared.shape_count,max_commands=prepared.path_commands)
+        canonical=prepare_surface(prepared.surface,self.camera,budget=budget)
+        canvas=Canvas();group=emit_surface(canvas,'Canonical',canonical)
+        self.assertEqual(len(group.shapes)+1,budget.max_shapes)
+        self.assertEqual(len(group._element.xpath('.//a:path/*')),budget.max_commands)
+
     def test_six_complete_diagrams_dense_actual_ooxml_oracle_and_costs(self):
         from smooth_surface_cases import cases,dense_oracle,reference_mesh
         from build_smooth_surface_benchmark import draw

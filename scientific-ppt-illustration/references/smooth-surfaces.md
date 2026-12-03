@@ -84,6 +84,12 @@ flat 模式没有渐变；两种模式都保留相同曲面轮廓与可编辑角
 20000采样点、16000几何二分、深度16、2000路径命令、128形状，低层 Python 只能降低。
 着色二分另由 max_patches/max_depth 有限约束；总细分不会无界。
 所有参数、误差、路径/形状成本均在 Canvas 前准备检查；没有超限 fallback 或半成品发射。
+冻结 dataclass 仍可用 `dataclasses.replace` 创建修改副本，因此发射前不以类型或已有 evidence
+作为完整性证明。`emit_surface` 先从实际 patch/command/stop 元组重算精确输出成本并核对预算，
+再按源几何、相机、样式、误差与预算确定性重建计划，比较全部字段（包括 native 路径、渐变、
+bounds、关键参数与 evidence）。超限或与规范计划不一致均在第一次 Canvas 调用前拒绝。
+这会增加一次受相同预算约束的准备开销；调用者应修改源参数并重新 prepare，不能直接替换
+计划的 patch 或成本证据后要求发射。输出计划协议与合法计划的原生 XML 不变。
 `emit_surface` 只增加一个包含各角色的原生组，path/group 中途失败会清除本次新增元素，
 保留旧对象 XML、identity 和层级。
 
