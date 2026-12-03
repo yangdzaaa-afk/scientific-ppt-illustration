@@ -206,6 +206,7 @@
         "scripts/scene_mesh.py",
         "scripts/mesh_visibility.py",
         "references/mesh-visibility.md",
+        "references/mesh-visibility-index.md",
         "references/scene-mesh.md",
         "scripts/scene_diff_mesh.py",
         "references/scene-diff-mesh.md"
@@ -221,6 +222,7 @@
         "examples/build_signed_surface_benchmark.py",
         "examples/build_mesh_scene_benchmark.py",
         "examples/build_mesh_visibility_benchmark.py",
+        "examples/build_mesh_index_benchmark.py",
         "examples/build_scene_mesh_visibility.py",
         "examples/scenes/mesh-opaque-visibility.json",
         "examples/scenes/mesh-polyhedra.json",
@@ -476,13 +478,15 @@
       "source_number": 13,
       "name": "科研箭头",
       "category": "information",
-      "description": "处理科研箭头相关的科研插图任务。",
+      "description": "构造科研箭头，并在明确二维轮廓、端口与净空条件下规划有界避障折线路由。",
       "trigger": "任务需要科研箭头时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
         "scripts/scientific_components.py",
-        "scripts/projected_illustration.py"
+        "scripts/projected_illustration.py",
+        "scripts/route_paths.py",
+        "references/label-layout-routing.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -490,18 +494,19 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [],
+      "examples": ["examples/build_labels_routing_benchmark.py"],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed conceptual network routes only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "锚点引线和曲线宽带；未实现通用语义避障、鱼钩箭头和网络求解。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "limitations": "已有锚点引线、曲线宽带与显式PolygonRegion障碍/孔洞的可见性图折线路由；端口、目标箭头末段和净空分别检查，候选/节点/边/状态有预算，失败显式返回。没有平滑曲线自动路由、动态重排、自动共享干线、鱼钩箭头或化学机理语义求解；仅列明两个概念网络参数变体和代表性原生路径编辑经过实机检查。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {"path": "assets/validation/round3-label-layout-macos-20261203.json", "cases": ["scientific-network-layout"], "scope": "Two authored conceptual network variants with four links each, independent obstacle/clearance probes and representative native route movement/save/reopen; no automatic chemistry or general network-layout qualification."}
     },
     {
       "id": "C014",
@@ -708,27 +713,32 @@
       "source_number": 20,
       "name": "布局与排版",
       "category": "information",
-      "description": "按构图与可读性规则规划科研插图的布局与排版。",
-      "trigger": "任务需要选择布局或检查排版时读取设计指导。",
+      "description": "按构图规则规划科研插图，并对真实二维轮廓和孔洞执行受限标签布局。",
+      "trigger": "任务需要构图指导或有界轮廓感知标签放置时定位实现与限制。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "workflow",
+      "implementation_status": "partial",
       "implementation": [
-        "references/composition.md"
+        "references/composition.md",
+        "scripts/font_metrics.py",
+        "scripts/label_layout.py",
+        "scripts/route_paths.py",
+        "references/label-layout-routing.md"
       ],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "parameters": ["Explicit page, PolygonRegion/PathRegion obstacles/holes, candidate positions, conservative text-frame estimates, pinned frames and bounded layout costs."],
+      "dependencies": ["Optional Shapely geometry; local FreeType/Pillow and optional RAQM for text-frame estimates."],
+      "examples": ["examples/build_labels_routing_benchmark.py"],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed six concept layouts only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "task-dependent",
-      "limitations": "仅提供构图、标注与最终尺寸可读性的设计指导；没有通用自动排版、碰撞检测或标签定位求解器。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E4 static native text frames and leader paths",
+      "limitations": "轮廓/孔洞感知的候选标签位置、页面/禁止区、固定框保护和引线代价已实现；文字采用保守框估算，不是PowerPoint真实字形边界。预算不足会返回未安放，不保证全局最优；没有实时重排、曲线引线、通用科学叙事/场景自动构图或跨平台字体校准。新Scene IR适配另待独立验收，不能由旧helper证据继承。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {"path": "assets/validation/round3-label-layout-macos-20261203.json", "cases": ["scientific-text-layout"], "scope": "Six authored concept layouts with true contour/hole obstacle probes and representative native label movement/save/reopen; local text-frame estimate evidence is not quantitative PowerPoint glyph calibration."}
     },
     {
       "id": "C021",
@@ -2226,10 +2236,10 @@
       "trigger": "任务需要精确隐线与遮挡时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": ["scripts/mesh_visibility.py", "scripts/scene_mesh.py", "scripts/scene_diff_mesh.py", "references/mesh-visibility.md", "references/scene-mesh.md", "references/scene-diff-mesh.md"],
-      "parameters": ["Orthographic Camera; opaque convex planar MeshLayer faces; edge_mode, depth_clip, VisibilityBudget and VisibilityTolerance; explicit Scene IR opaque_visibility.mode=local_depth."],
+      "implementation": ["scripts/mesh_visibility.py", "scripts/scene_mesh.py", "scripts/scene_diff_mesh.py", "references/mesh-visibility.md", "references/mesh-visibility-index.md", "references/scene-mesh.md", "references/scene-diff-mesh.md"],
+      "parameters": ["Orthographic Camera; opaque convex planar MeshLayer faces; edge_mode, depth_clip, VisibilityBudget and VisibilityTolerance; explicit Scene IR opaque_visibility.mode=local_depth; lower-level indexed default / brute_force reference and lower-only VisibilityIndexBudget."],
       "dependencies": ["Optional Shapely geometry environment; float64 depth/overlay predicates and native quantization checks."],
-      "examples": ["examples/build_mesh_visibility_benchmark.py", "examples/build_scene_mesh_visibility.py", "examples/scenes/mesh-opaque-visibility.json"],
+      "examples": ["examples/build_mesh_visibility_benchmark.py", "examples/build_scene_mesh_visibility.py", "examples/build_mesh_index_benchmark.py", "examples/scenes/mesh-opaque-visibility.json"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed standalone orthographic opaque cases only; new Scene IR qualification tracked separately",
         "powerpoint_windows": "not-tested",
