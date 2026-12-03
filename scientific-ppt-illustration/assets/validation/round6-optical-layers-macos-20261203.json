@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "editable-glass-liquid-optical-layers": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "combined_three_page_figure": {
+        "source": {
+          "sha256": "b8debd9be0f6e4d54b7c30bef37953b87ae95aec5300b92d35300d5fb334673c",
+          "bytes": 60022,
+          "slides": 3,
+          "errors": 0,
+          "warnings": 0,
+          "pictures": 0,
+          "media": 0
+        },
+        "roundtrip": {
+          "source": {
+            "sha256": "b8debd9be0f6e4d54b7c30bef37953b87ae95aec5300b92d35300d5fb334673c",
+            "bytes": 60022,
+            "slides": 3,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "774e57c0b43fa58da8f2bfe200dbeac59877c985ff37154fabd3868c0e253a3f",
+            "bytes": 65126,
+            "slides": 3,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "preview_sha256": [
+            "9c06b749ffe8316a06b7fa375f5ccc8b754b2b7b08dc72fbb6174ff72ae9fc93",
+            "a9529e1864ff38d502eb284a61ed8b3b859cf48d4ed1223079850496677606db",
+            "678289bb71e21da504eeb6c41410b3cce2690105e9d90948dc1a2133af6d87ed"
+          ],
+          "opened_exported_saved_reopened": true,
+          "native_structure_retained": true
+        },
+        "final_slide_xml_equal_to_prevalidation": true
+      },
+      "root_component_edit": {
+        "edit": {
+          "source_sha256": "b8debd9be0f6e4d54b7c30bef37953b87ae95aec5300b92d35300d5fb334673c",
+          "shape": "ReactionA",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 34,
+            "bounds_pt": [
+              168.0,
+              165.600006103516,
+              136.0,
+              279.079986572266
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 34,
+            "bounds_pt": [
+              180.0,
+              173.600006103516,
+              136.0,
+              279.079986572266
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 34,
+            "bounds_pt": [
+              180.0,
+              173.600006103516,
+              136.0,
+              279.079986572266
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "90b5b5946fa7055448c18686e5570b72be6be21a6f6ef5c60b8de2858e829833",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        "output": {
+          "sha256": "90b5b5946fa7055448c18686e5570b72be6be21a6f6ef5c60b8de2858e829833",
+          "bytes": 68702,
+          "slides": 3,
+          "errors": 0,
+          "warnings": 0,
+          "pictures": 0,
+          "media": 0
+        },
+        "roundtrip": {
+          "source": {
+            "sha256": "90b5b5946fa7055448c18686e5570b72be6be21a6f6ef5c60b8de2858e829833",
+            "bytes": 68702,
+            "slides": 3,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "63aec47e9c7c94596c1217f9e9e7cb6efc919f6a934d7a32105099df45d3fd73",
+            "bytes": 68742,
+            "slides": 3,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "preview_sha256": [
+            "69e02943bf127b221d389141fe3df536a84140bf2ca0d8a1f00e3cf25c83570c",
+            "a9529e1864ff38d502eb284a61ed8b3b859cf48d4ed1223079850496677606db",
+            "678289bb71e21da504eeb6c41410b3cce2690105e9d90948dc1a2133af6d87ed"
+          ],
+          "opened_exported_saved_reopened": true,
+          "native_structure_retained": true
+        }
+      },
+      "solid_wall_role_edit": {
+        "edit": {
+          "status": "pass",
+          "source_sha256": "b8debd9be0f6e4d54b7c30bef37953b87ae95aec5300b92d35300d5fb334673c",
+          "output_sha256": "91a6120ba1678419ceb0768a47bf45b0af7640dc850f415d622fe35efdd2bc06",
+          "source_unchanged": true,
+          "shape": "ReactionA_left_thickness",
+          "ungrouped_ancestors": [
+            "ReactionA"
+          ],
+          "before_pt": [
+            168.0,
+            204.0
+          ],
+          "after_pt": [
+            174.0,
+            208.0
+          ],
+          "reopened_pt": [
+            174.0,
+            208.0
+          ],
+          "rgb": "2878B4",
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "mouse_control_point_edit": "not performed"
+        },
+        "output": {
+          "sha256": "91a6120ba1678419ceb0768a47bf45b0af7640dc850f415d622fe35efdd2bc06",
+          "bytes": 68178,
+          "slides": 3,
+          "errors": 0,
+          "warnings": 0,
+          "pictures": 0,
+          "media": 0
+        },
+        "roundtrip": {
+          "source": {
+            "sha256": "91a6120ba1678419ceb0768a47bf45b0af7640dc850f415d622fe35efdd2bc06",
+            "bytes": 68178,
+            "slides": 3,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "768f7daa0e57c15f49797183839f12fa6a7ed5faa09f58db75a8bac757aa271f",
+            "bytes": 68219,
+            "slides": 3,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "preview_sha256": [
+            "785d5f8524adfb939dafc6b84845f67b65312faf012a4862bf4b36ff3988f4a3",
+            "a9529e1864ff38d502eb284a61ed8b3b859cf48d4ed1223079850496677606db",
+            "678289bb71e21da504eeb6c41410b3cce2690105e9d90948dc1a2133af6d87ed"
+          ],
+          "opened_exported_saved_reopened": true,
+          "native_structure_retained": true
+        }
+      },
+      "gradient_edit_alpha_probe": {
+        "source_sha256": "b8debd9be0f6e4d54b7c30bef37953b87ae95aec5300b92d35300d5fb334673c",
+        "saved_probe": {
+          "sha256": "8effc07fb1e498258f9fe8a2116d0d9c0cd5aea994ad8920912361da86af62b9",
+          "bytes": 68253,
+          "slides": 3,
+          "errors": 0,
+          "warnings": 0,
+          "pictures": 0,
+          "media": 0
+        },
+        "before_first_stop": {
+          "position": "0",
+          "rgb": "62B9C2",
+          "explicit_alpha": "30000"
+        },
+        "after_first_stop": {
+          "position": "0",
+          "rgb": "2878B4",
+          "explicit_alpha": null
+        },
+        "other_stops_retained": true,
+        "observation": "Generic PowerPoint fill ForeColor editing changed the gradient RGB but removed its explicit alpha. Not counted as an opacity-preserving edit; the solid wall role edit above passed."
+      },
+      "layers": 130,
+      "shape_count_including_groups": 138,
+      "path_commands": 686,
+      "scope": "Three full conceptual figures × two variants on white and colored panels: reaction interfaces/liquid levels, an electrochemical observation window/internal electrodes/tubes, and paired vessels with reversible transfer direction. Three pages were visually inspected after PowerPoint save/reopen. A vessel root group and a solid wall-thickness role were moved; the solid role was recolored and both were reopened.",
+      "limitations": [
+        "Fixed front-view open cylinder and flat window only; no arbitrary transparent mesh, exact multi-body transparency solver, ray tracing, refraction or shader.",
+        "Fresnel/grazing, absorption/depth color, and window meniscus are bounded visual proxies; gradient interpolation is uncalibrated and XML alpha does not establish rendered pixel equivalence.",
+        "PowerPoint generic ForeColor editing removed explicit alpha on a liquid gradient stop. The test was retained as a limitation; the opaque wall-layer edit passed.",
+        "Liquid level is an inner-axis height fraction, not volume. Insert slots are explicit occlusion order, not exact 3D intersection/clipping.",
+        "Native path edits do not recompute the optical plan; UI dragging/control-point editing and platforms other than macOS PowerPoint 16.115.2 were not qualified."
+      ]
+    }
+  },
+  "source_regressions": {
+    "geometry": {
+      "total": 683,
+      "passed": 681,
+      "optional_skips": 2,
+      "actual_powerpoint_save_fixture_enabled": true,
+      "log_sha256": "822d67f296f56c6dc120ab9922274b09c7be731b76191b86e068f4ee0afa8784"
+    },
+    "office": {
+      "total": 683,
+      "passed": 552,
+      "optional_skips": 131,
+      "actual_powerpoint_save_fixture_enabled": true,
+      "log_sha256": "4faa0b3f47191ae2d33eb2b32ead443a7142da7c65dd7ee04e5d2f47f7a4f4fa"
+    }
+  },
+  "benchmark_manifest_sha256": "af98e267c250f3f1b75f877df8323a4253884b3f119a6689864ce795e3bb1c4e",
+  "verification_artifacts_packaged": false
+}

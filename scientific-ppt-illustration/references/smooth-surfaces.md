@@ -118,8 +118,9 @@ cubic 控制点、EMU viewport、停靠点与渐变角，在至少257轴向×97�
 全部18份 PPTX 执行 native audit、ZIP CRC、XML解析、Python 重读，主体零图片。
 可选 Pillow PNG 是诊断渲染，绝不嵌入 PPTX，也不替代 PowerPoint 显示证据。
 
-主会话须检查曲率、两光向、高光与接缝、标签/箭头、publication 缩放，代表根组与渐变叶对象移动、
-纯色或外缘改色，在独立副本保存重开。worker 阶段 PowerPoint render/edit/save-reopen 均 not run。
+第六轮最终源码的六幅完整图已在 PowerPoint 16.115.2 中逐页渲染、视觉检查、保存并重开，覆盖曲率、相反 Y 分量光向、高光/接缝、标签/箭头及装配关系。[实机记录](../assets/validation/round6-smooth-surfaces-macos-20261203.json) 包含源与往返文件哈希、预览哈希和审计结果。`Channel body` 根组在独立副本中移动并保存重开；另一个解除祖先分组的 `Channel body / front-gradient 1` 叶路径移动 +6/+4 pt，首个渐变 stop 改为 `2878B4`，保存重开后该 stop 及其他 stop 保持一致。该叶的颜色编辑只验证列出的原生路径与 gradient stop 可编辑，不会据此重算光照或材质计划；UI 控制点编辑、其他 PowerPoint 版本与其他平台没有资格证据。
+
+最终集成主回归为 725 项：geometry 723 通过、2 条件跳过；Office 594 通过、131 条可选几何跳过。发射完整性修复在 Canvas 首次调用前校验计划精确成本、预算与确定性重建结果；错误替换会被拒绝且不会产生部分图形。上述结构与保存检查仍不把 RGB/接缝采样升级为全域误差界或所有出版尺寸上的像素保证。
 
 ## 来源与下一边界
 

@@ -14,6 +14,8 @@
 | 催化剂/原子球 | 共享光照、尺寸按语义、柔和高光 | 不改变键角和拓扑来迁就美观 |
 | 金属单原子/金属纳米颗粒 | 优先试原生 PowerPoint 三维：圆形轮廓、`extrusionH=0`、相对直径设置的圆形顶倒角、metal/softmetal 材质和统一 scene 光照；接触阴影单独做成可编辑二维对象 | 原生材质与倒角必须以 PowerPoint 实际导出判断；径向渐变可以作固定视图的视觉备选，但不能称作原生三维，也不能假设 LibreOffice 显示等价 |
 
+需要把同一外观配方复用到不同解析几何时，可用[跨几何原生矢量材质编译器](material-compiler.md)：它将显式平面、直圆柱侧带或球面映射为可编辑的颜色层、渐变和有限纹理，不推断任意输入轮廓的三维形状。该路径是固定视图的矢量视觉近似，不是原生 PowerPoint PBR 或实测光学常数；完整概念图在 PowerPoint 16.115.2 中的范围见[实机记录](../assets/validation/round6-material-compiler-macos-20261203.json)。透明器皿和液体继续使用独立的[静态光学分层计划](optical-layers.md)，两者的层 alpha 不表示组级透射率。
+
 固定视图素材的可编辑球体可以调用 `projected_illustration.sphere(..., appearance=...)`：`atom` 采用中等高光，`polished_surface` 提高反射并增强柔和接触阴影，`satin_surface` 降低高光。配方参数只是绘图表现，不是折射率、粗糙度等材料实测常数。多个材质区域共享同一高光方向；需要逐对象差异时，只调光泽强度和表面色，不反转主光方向。
 
 金属 Cu/Ag 球体优先使用 `projected_illustration.native_metal_sphere(...)`，保留 2D 圆形几何并添加零挤出、按直径比例计算的圆形顶倒角、金属材质、固定视角和统一光照；底部接触阴影保持为独立可编辑对象。球体堆积用显式二维位置及前后顺序表达，`sp3d.z` 不能代替屏幕坐标或自动遮挡。PowerPoint 渲染确认材质和球面确实有效后再扩展；若只得到平面圆或异常倒角，就逐项调整倒角比例、相机和 light rig。当前环境无法用 PowerPoint 验证时，明确将外观留作未验证，不用 LibreOffice 结果宣称原生三维通过。

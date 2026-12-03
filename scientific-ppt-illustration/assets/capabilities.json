@@ -327,7 +327,9 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/native3d.py",
-        "references/materials.md"
+        "references/materials.md",
+        "scripts/material_compiler.py",
+        "references/material-compiler.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -339,15 +341,16 @@
         "references/examples.md"
       ],
       "compatibility": {
-        "powerpoint_macos": "historical-representative",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed plane/cylinder-side/sphere vector-material figures only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
-      "validation": "historical-case-only",
+      "limitations": "新矢量材质编译器按显式解析平面、圆柱侧带和球面生成静态分层渐变；方向光照是艺术近似，不是PBR、光线追踪或原生PowerPoint光照场。",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round6-material-compiler-macos-20261203.json", "cases": ["cross-geometry-native-vector-material-compiler"], "scope": "Seven listed conceptual pages rendered/inspected in PowerPoint 16.115.2; one semantic root group and one base-role path were edited and independently reopened."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -986,7 +989,13 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
-        "references/materials.md"
+        "references/materials.md",
+        "scripts/optical_layers.py",
+        "references/optical-layers.md",
+        "scripts/material_compiler.py",
+        "scripts/scene_material.py",
+        "assets/material-recipes-v1.json",
+        "references/material-compiler.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -998,15 +1007,16 @@
         "references/examples.md"
       ],
       "compatibility": {
-        "powerpoint_macos": "historical-representative",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed optical-layer and vector-material figures only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
-      "validation": "historical-case-only",
+      "limitations": "光学层recipe只在固定前视圆柱/平板视图中工作；矢量材质编译器只支持显式plane/cylinder_side/sphere帧，二者均非PBR或任意透明网格材质系统。视觉参数不是实测物理属性，且通用PowerPoint填充颜色修改渐变stop时可能丢失该stop显式alpha。",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Three listed full conceptual figures and a native solid wall-role edit passed; gradient RGB ForeColor alpha loss remains documented as a negative compatibility probe, not a passing alpha-preservation edit."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -1049,9 +1059,7 @@
       "trigger": "任务需要透明介质光学近似时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": [
-        "references/glassware.md"
-      ],
+      "implementation": ["references/glassware.md", "scripts/optical_layers.py", "scripts/scene_optical.py", "references/optical-layers.md"],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
       ],
@@ -1062,15 +1070,16 @@
         "references/examples.md"
       ],
       "compatibility": {
-        "powerpoint_macos": "historical-representative",
+        "powerpoint_macos": "PowerPoint 16.115.2: three listed static optical figure families only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "壁面分层与alpha模拟；不是折射、菲涅尔或光线追踪计算。",
-      "validation": "historical-case-only",
+      "limitations": "固定前视轴对称开口圆柱/平板窗口中提供静态玻璃、液体、液面、厚度和显式插入槽原生层计划；不支持任意透明mesh、精确多体透明可见性、折射或光线追踪。Fresnel/depth/meniscus仅为视觉proxy；PowerPoint渐变插值未校准，通用ForeColor编辑可能清除渐变首色stop的显式alpha。液位为轴高比例非体积，遮挡槽需作者明确选择。",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Three conceptual families × two variants were rendered/saved/reopened in PowerPoint 16.115.2. Root and solid role edits passed; gradient alpha ForeColor probe is separately reported as failed opacity preservation."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -3162,7 +3171,10 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/scientific_components.py",
-        "references/glassware.md"
+        "references/glassware.md",
+        "scripts/optical_layers.py",
+        "scripts/scene_optical.py",
+        "references/optical-layers.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -3174,15 +3186,16 @@
         "references/examples.md"
       ],
       "compatibility": {
-        "powerpoint_macos": "historical-representative",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed static vessel/liquid figures only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "分层液体和液面；接触角/气泡脱附需要专门模型。",
-      "validation": "historical-case-only",
+      "limitations": "固定截面中液位/液面和插入件可控，但液位是轴高比例而非体积，窗内meniscus不模拟接触角。任意液滴、气泡脱附、曲面流场和可见性重算仍需专门模型。",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Listed static container/liquid/interfaces and assembly figures only; no volume, contact-angle or bubble-physics qualification."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
