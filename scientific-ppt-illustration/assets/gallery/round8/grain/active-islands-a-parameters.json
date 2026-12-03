@@ -1,0 +1,5218 @@
+{
+  "schema": "grain-texture-concept-v1",
+  "name": "active-islands-a",
+  "region": {
+    "polygons": [
+      [
+        [
+          [
+            160.0,
+            245.0
+          ],
+          [
+            425.0,
+            210.0
+          ],
+          [
+            520.0,
+            290.0
+          ],
+          [
+            480.0,
+            445.0
+          ],
+          [
+            205.0,
+            445.0
+          ]
+        ],
+        []
+      ],
+      [
+        [
+          [
+            615.0,
+            215.0
+          ],
+          [
+            1000.0,
+            230.0
+          ],
+          [
+            1040.0,
+            425.0
+          ],
+          [
+            650.0,
+            450.0
+          ]
+        ],
+        [
+          [
+            [
+              745.0,
+              365.0
+            ],
+            [
+              865.0,
+              365.0
+            ],
+            [
+              865.0,
+              300.0
+            ],
+            [
+              745.0,
+              300.0
+            ]
+          ]
+        ]
+      ]
+    ],
+    "records": [],
+    "max_vertices": 4096
+  },
+  "spec": {
+    "color": "3B6D68",
+    "seed": 9172,
+    "spacing": 100.0,
+    "width": 1.8,
+    "angle_degrees": 349.0
+  },
+  "budget": {
+    "max_sites": 160,
+    "max_pairs": 12720,
+    "max_bisector_checks": 2009760,
+    "max_edges": 512,
+    "max_source_vertices": 4096,
+    "max_clip_work_vertices": 500000,
+    "max_output_vertices": 50000,
+    "max_shapes": 513,
+    "max_commands": 15000
+  },
+  "sites": [
+    [
+      56.163202401951686,
+      194.28267643244314
+    ],
+    [
+      142.37319271790687,
+      177.39946267839574
+    ],
+    [
+      254.41957234877708,
+      128.68980128187815
+    ],
+    [
+      333.5547560344943,
+      123.25461578951851
+    ],
+    [
+      443.11538576646507,
+      92.51972588190364
+    ],
+    [
+      540.3560467050132,
+      89.92234640718513
+    ],
+    [
+      637.6834638062007,
+      64.56164876771948
+    ],
+    [
+      734.1138360436343,
+      43.10748782959175
+    ],
+    [
+      850.0308844995053,
+      31.51649321587641
+    ],
+    [
+      930.7328448113725,
+      -0.03529866444182517
+    ],
+    [
+      1037.1502305894494,
+      -18.94099556052271
+    ],
+    [
+      1120.1277482314465,
+      -33.90449081868587
+    ],
+    [
+      64.46078788842989,
+      269.53489414955686
+    ],
+    [
+      176.91772108683608,
+      250.32997727785386
+    ],
+    [
+      291.7178748265963,
+      242.52710829482862
+    ],
+    [
+      375.30672437158233,
+      205.56311017870505
+    ],
+    [
+      471.52647972294136,
+      207.18939924274108
+    ],
+    [
+      554.3475109348196,
+      199.9772390934177
+    ],
+    [
+      674.0300907878684,
+      148.1091928590591
+    ],
+    [
+      748.2748886473235,
+      144.03054267772112
+    ],
+    [
+      878.8320566405675,
+      118.67644831797278
+    ],
+    [
+      979.2053967458493,
+      112.32314361179871
+    ],
+    [
+      1067.4879638282837,
+      90.4487636850082
+    ],
+    [
+      1153.2745489276192,
+      84.39095071934884
+    ],
+    [
+      99.99805219536141,
+      365.8674901186412
+    ],
+    [
+      183.22856632823002,
+      344.3496032474612
+    ],
+    [
+      278.49506627849996,
+      349.5666142916277
+    ],
+    [
+      374.41164587600974,
+      312.1180238071202
+    ],
+    [
+      491.45684275843394,
+      298.61440710766675
+    ],
+    [
+      578.3080651633347,
+      294.67399824692905
+    ],
+    [
+      702.9585421430414,
+      274.07274599597486
+    ],
+    [
+      779.9985854586174,
+      254.38543278764064
+    ],
+    [
+      862.8575105704118,
+      207.54142739648654
+    ],
+    [
+      985.2985092602356,
+      217.6823565312077
+    ],
+    [
+      1077.1419941368692,
+      187.69915114833873
+    ],
+    [
+      1181.1221996009108,
+      180.71080280228347
+    ],
+    [
+      119.13535065345452,
+      461.7751839134625
+    ],
+    [
+      200.63509432120892,
+      443.5657816922006
+    ],
+    [
+      292.4844194848163,
+      437.7117124160944
+    ],
+    [
+      416.1092693540456,
+      415.5487570015642
+    ],
+    [
+      503.06369916093985,
+      387.78193630662463
+    ],
+    [
+      602.2283832927671,
+      387.8766591538589
+    ],
+    [
+      702.0537090403183,
+      360.8807417965607
+    ],
+    [
+      813.9157384147927,
+      327.9048912740701
+    ],
+    [
+      894.8456536973848,
+      313.19438598286155
+    ],
+    [
+      979.4551594509483,
+      291.3520265646734
+    ],
+    [
+      1112.4269848397685,
+      280.75646999366234
+    ],
+    [
+      1171.154356827997,
+      249.8175286864209
+    ],
+    [
+      144.68877086621808,
+      582.498254624358
+    ],
+    [
+      225.6847631464723,
+      543.2690782788835
+    ],
+    [
+      314.33896375370244,
+      522.1997492556874
+    ],
+    [
+      433.6720520842754,
+      494.93589325527705
+    ],
+    [
+      532.0781747033651,
+      490.5104764225715
+    ],
+    [
+      600.8168704692451,
+      461.63982530615624
+    ],
+    [
+      740.167531757679,
+      452.41206290306445
+    ],
+    [
+      827.2039329995356,
+      455.24943923157747
+    ],
+    [
+      925.0929945762969,
+      401.31097521298557
+    ],
+    [
+      1014.1345882439731,
+      406.6867076685231
+    ],
+    [
+      1111.1182972395138,
+      370.4302109965942
+    ],
+    [
+      1229.3453051033737,
+      349.35099070605
+    ],
+    [
+      135.24884230791562,
+      653.3496997466106
+    ],
+    [
+      234.93985243126542,
+      670.6890336213621
+    ],
+    [
+      367.7971644758381,
+      633.1796999482266
+    ],
+    [
+      437.94312406764817,
+      613.8623529835106
+    ],
+    [
+      561.1817858040146,
+      600.75912155518
+    ],
+    [
+      645.3931366899948,
+      569.0524789386707
+    ],
+    [
+      738.7254569758338,
+      558.5131202462937
+    ],
+    [
+      841.0047730840339,
+      552.4347315215301
+    ],
+    [
+      932.4670465320014,
+      501.0050338784456
+    ],
+    [
+      1018.3828298074053,
+      503.2069600769031
+    ],
+    [
+      1148.882801816253,
+      496.5536441619979
+    ],
+    [
+      1227.4946162829322,
+      444.4092494760073
+    ],
+    [
+      170.87292602769418,
+      764.3991543466157
+    ],
+    [
+      284.87110376363637,
+      745.2179700944473
+    ],
+    [
+      350.4971682262436,
+      748.4887943732291
+    ],
+    [
+      455.47757832610813,
+      724.4321179792914
+    ],
+    [
+      560.5670391751223,
+      690.535770952265
+    ],
+    [
+      666.971025761746,
+      656.1654814611009
+    ],
+    [
+      771.7745531719261,
+      655.1571158764866
+    ],
+    [
+      871.6801227090664,
+      643.652292271308
+    ],
+    [
+      949.873637800755,
+      608.8581091133424
+    ],
+    [
+      1051.7692728717368,
+      604.3828871574783
+    ],
+    [
+      1137.5228850621045,
+      597.678731490075
+    ],
+    [
+      1235.9022542144685,
+      553.4611438338428
+    ]
+  ],
+  "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+  "boundaries": [
+    {
+      "edge_index": 37,
+      "site_pair": [
+        13,
+        14
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 013-014",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                232.66629507728766,
+                235.40256480111296
+              ],
+              [
+                234.4543962240717,
+                235.1664004987075
+              ],
+              [
+                238.1867466027109,
+                290.0788177404381
+              ],
+              [
+                236.39089007663,
+                290.2008805838127
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  13,
+                  14
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 38,
+      "site_pair": [
+        13,
+        25
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 013-025",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                172.09982624449611,
+                298.77700553109383
+              ],
+              [
+                171.69995402406545,
+                296.99979566251307
+              ],
+              [
+                233.71615591078347,
+                292.83710464422893
+              ],
+              [
+                233.83670539814483,
+                294.63306339127655
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  13,
+                  25
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 39,
+      "site_pair": [
+        13,
+        26
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 013-026",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                237.9325886090258,
+                290.7687846439471
+              ],
+              [
+                234.42020092381955,
+                294.36401949957434
+              ],
+              [
+                233.13266038510886,
+                293.10614853593114
+              ],
+              [
+                236.6450480703151,
+                289.5109136803039
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  13,
+                  26
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 40,
+      "site_pair": [
+        14,
+        15
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 014-015",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                331.76286067571255,
+                222.31433915603796
+              ],
+              [
+                333.62239679454916,
+                222.06874004600294
+              ],
+              [
+                349.6255902728777,
+                258.2576968708819
+              ],
+              [
+                347.97936843614565,
+                258.98567603560207
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  14,
+                  15
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 41,
+      "site_pair": [
+        14,
+        26
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 014-026",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                314.1646814457179,
+                300.5433224408498
+              ],
+              [
+                237.1784782201597,
+                291.033059696113
+              ],
+              [
+                237.39915845918122,
+                289.24663862813793
+              ],
+              [
+                314.3853616847395,
+                298.7569013728747
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  14,
+                  26
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 42,
+      "site_pair": [
+        14,
+        27
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 014-027",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                349.4910879001096,
+                259.2011847456721
+              ],
+              [
+                314.96363011082667,
+                300.22961019929244
+              ],
+              [
+                313.58641301963075,
+                299.0706136144321
+              ],
+              [
+                348.1138708089137,
+                258.04218816081175
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  14,
+                  27
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 43,
+      "site_pair": [
+        15,
+        16
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 015-016",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                422.44953216062265,
+                210.33685424293662
+              ],
+              [
+                424.25381698045,
+                210.09855247428018
+              ],
+              [
+                423.42296388961205,
+                259.25616098388895
+              ],
+              [
+                421.62322093893187,
+                259.22574205101927
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  15,
+                  16
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 44,
+      "site_pair": [
+        15,
+        27
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 015-027",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                422.5155325355347,
+                260.14091976591266
+              ],
+              [
+                348.79491947577435,
+                259.52165470170047
+              ],
+              [
+                348.810039233249,
+                257.7217182047835
+              ],
+              [
+                422.5306522930093,
+                258.34098326899567
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  15,
+                  27
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 46,
+      "site_pair": [
+        16,
+        27
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 016-027",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                427.60983886637547,
+                265.1752171073511
+              ],
+              [
+                421.9117651735988,
+                259.90146571473605
+              ],
+              [
+                423.13441965494513,
+                258.5804373201723
+              ],
+              [
+                428.8324933477218,
+                263.85418871278733
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  16,
+                  27
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 47,
+      "site_pair": [
+        16,
+        28
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 016-028",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                476.2174909277091,
+                253.13051867596556
+              ],
+              [
+                477.955317820302,
+                254.5939518486754
+              ],
+              [
+                428.4128612049185,
+                265.39405095803016
+              ],
+              [
+                428.0294710091789,
+                263.6353548621083
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  16,
+                  28
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 48,
+      "site_pair": [
+        17,
+        18
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 017-018",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                631.2318452798229,
+                215.63240955635675
+              ],
+              [
+                633.2273058950127,
+                215.71015477513038
+              ],
+              [
+                636.3430893969836,
+                222.8996487864243
+              ],
+              [
+                634.6915174403676,
+                223.61540717591018
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  17,
+                  18
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 50,
+      "site_pair": [
+        17,
+        29
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 017-029",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                618.0052837601362,
+                235.1783338180574
+              ],
+              [
+                617.7387927773029,
+                233.38903721903367
+              ],
+              [
+                631.5527783909042,
+                229.89376711300966
+              ],
+              [
+                631.9943072728033,
+                231.63877491999764
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  17,
+                  29
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 51,
+      "site_pair": [
+        17,
+        30
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 017-030",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                636.3227426560481,
+                223.6591093986914
+              ],
+              [
+                632.5789820692263,
+                231.16785243402785
+              ],
+              [
+                630.9681035944812,
+                230.3646895989795
+              ],
+              [
+                634.7118641813031,
+                222.85594656364307
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  17,
+                  30
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 53,
+      "site_pair": [
+        18,
+        30
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 018-030",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                659.8444697401773,
+                216.74718713273418
+              ],
+              [
+                666.7198685803938,
+                217.01505981482055
+              ],
+              [
+                635.7187508422973,
+                224.13469326520226
+              ],
+              [
+                635.315855995054,
+                222.38036269713223
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  18,
+                  30
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 71,
+      "site_pair": [
+        25,
+        26
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 025-026",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                234.6750841737423,
+                293.7842963362215
+              ],
+              [
+                229.53934636781707,
+                387.5666865383377
+              ],
+              [
+                227.74203932926088,
+                387.46826190140024
+              ],
+              [
+                232.8777771351861,
+                293.685871699284
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  25,
+                  26
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 72,
+      "site_pair": [
+        25,
+        37
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 025-037",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                193.65312696950224,
+                394.56945319778777
+              ],
+              [
+                193.2575561876745,
+                392.81136083410894
+              ],
+              [
+                228.48517175033908,
+                386.63101317277517
+              ],
+              [
+                228.79621394673887,
+                388.4039352669629
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  25,
+                  37
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 73,
+      "site_pair": [
+        26,
+        27
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 026-027",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                315.11338892792133,
+                299.3227891835876
+              ],
+              [
+                347.77805398473976,
+                382.98636384454795
+              ],
+              [
+                346.1013192593546,
+                383.6410092910973
+              ],
+              [
+                313.4366542025362,
+                299.97743463013694
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  26,
+                  27
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 74,
+      "site_pair": [
+        26,
+        37
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 026-037",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                243.40994998486272,
+                400.91956784974843
+              ],
+              [
+                228.06658630776798,
+                388.2105843697326
+              ],
+              [
+                229.21479938930997,
+                386.82436407000534
+              ],
+              [
+                244.55816306640472,
+                399.5333475500212
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  26,
+                  37
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 75,
+      "site_pair": [
+        26,
+        38
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 026-038",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                346.7834629446879,
+                384.82260929237776
+              ],
+              [
+                244.12512830939997,
+                401.1153326921222
+              ],
+              [
+                243.84298474186747,
+                399.3375827076474
+              ],
+              [
+                346.50131937715537,
+                383.044859307903
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  26,
+                  38
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 76,
+      "site_pair": [
+        26,
+        39
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 026-039",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                347.75122449431075,
+                383.7027961691973
+              ],
+              [
+                347.4539290331852,
+                384.32284390151506
+              ],
+              [
+                345.8308532886581,
+                383.5446246987657
+              ],
+              [
+                346.12814874978363,
+                382.92457696644794
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  26,
+                  39
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 77,
+      "site_pair": [
+        27,
+        28
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 027-028",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                429.1152355394823,
+                264.4115532615586
+              ],
+              [
+                438.5995556197547,
+                346.6187230738024
+              ],
+              [
+                436.81141675488755,
+                346.82502237082366
+              ],
+              [
+                427.3270966746151,
+                264.61785255857984
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  27,
+                  28
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 78,
+      "site_pair": [
+        27,
+        39
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 027-039",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                438.0419999522511,
+                347.55659332587607
+              ],
+              [
+                347.27620038697717,
+                384.14840717138566
+              ],
+              [
+                346.6031728571172,
+                382.4789659642596
+              ],
+              [
+                437.36897242239115,
+                345.88715211875
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  27,
+                  39
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 80,
+      "site_pair": [
+        28,
+        39
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 028-039",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                442.67745105309723,
+                350.9962561353714
+              ],
+              [
+                437.2180012438298,
+                347.47841646187425
+              ],
+              [
+                438.19297113081245,
+                345.9653289827518
+              ],
+              [
+                443.6524209400799,
+                349.483168656249
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  28,
+                  39
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 81,
+      "site_pair": [
+        28,
+        40
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 028-040",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                506.82702363366457,
+                341.0452834195497
+              ],
+              [
+                506.34230601012524,
+                342.92356421076477
+              ],
+              [
+                443.2811081047833,
+                351.13218314674697
+              ],
+              [
+                443.0487638883938,
+                349.34724164487346
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  28,
+                  40
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 82,
+      "site_pair": [
+        29,
+        30
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 029-030",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                632.6614973459684,
+                230.6195168654094
+              ],
+              [
+                646.8949928695622,
+                316.74107804489165
+              ],
+              [
+                645.1190838413329,
+                317.0345863470801
+              ],
+              [
+                630.8855883177391,
+                230.9130251675979
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  29,
+                  30
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 84,
+      "site_pair": [
+        29,
+        41
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 029-041",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                632.3372925662908,
+                331.40753580223793
+              ],
+              [
+                632.070709031222,
+                329.6176177810621
+              ],
+              [
+                639.530499663964,
+                327.7030741041135
+              ],
+              [
+                639.9779649475239,
+                329.4465691055427
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  29,
+                  41
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 85,
+      "site_pair": [
+        29,
+        42
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 029-042",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                646.8005986199926,
+                317.3124050478443
+              ],
+              [
+                640.547792570289,
+                328.99939445668656
+              ],
+              [
+                638.9606720411989,
+                328.1502487529697
+              ],
+              [
+                645.2134780909025,
+                316.46325934412744
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  29,
+                  42
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 86,
+      "site_pair": [
+        30,
+        31
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 030-031",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                751.5486167963579,
+                300.0
+              ],
+              [
+                749.690772615723,
+                300.0
+              ],
+              [
+                729.1053944052301,
+                219.44566471708688
+              ],
+              [
+                730.9819219642213,
+                219.5187761804242
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  30,
+                  31
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 87,
+      "site_pair": [
+        30,
+        42
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 030-042",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                745.0,
+                317.0196249908937
+              ],
+              [
+                745.0,
+                318.81972277048465
+              ],
+              [
+                645.9976578191244,
+                317.7877833088461
+              ],
+              [
+                646.0164188917707,
+                315.98788108312567
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  30,
+                  42
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 89,
+      "site_pair": [
+        31,
+        32
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 031-032",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                815.7920508453304,
+                222.82306691605183
+              ],
+              [
+                817.9063640068287,
+                222.9054427535128
+              ],
+              [
+                844.1347749104046,
+                269.29895493748944
+              ],
+              [
+                842.567848485341,
+                270.1848113470939
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  31,
+                  32
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 90,
+      "site_pair": [
+        31,
+        43
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 031-043",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                779.9116998991059,
+                300.0
+              ],
+              [
+                775.6147974183572,
+                300.0
+              ],
+              [
+                842.9742959272664,
+                268.92465666896004
+              ],
+              [
+                843.7283274684792,
+                270.5591096156233
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  31,
+                  43
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 91,
+      "site_pair": [
+        32,
+        33
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 032-033",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                921.9865326047214,
+                226.96051425732682
+              ],
+              [
+                923.7868862295238,
+                227.03065790504638
+              ],
+              [
+                922.081177029298,
+                247.62529328564497
+              ],
+              [
+                920.2873191301435,
+                247.47672061776623
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  32,
+                  33
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 92,
+      "site_pair": [
+        32,
+        43
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 032-043",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                844.9496352751314,
+                271.36334488247786
+              ],
+              [
+                843.0123100910131,
+                270.5755964686494
+              ],
+              [
+                843.6903133047325,
+                268.90816981593395
+              ],
+              [
+                845.6276384888508,
+                269.6959182297624
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  32,
+                  43
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 93,
+      "site_pair": [
+        32,
+        44
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 032-044",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                921.4450463542647,
+                248.41239203399743
+              ],
+              [
+                845.5494351565351,
+                271.39101663841194
+              ],
+              [
+                845.0278386074472,
+                269.66824647382833
+              ],
+              [
+                920.9234498051768,
+                246.68962186941377
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  32,
+                  44
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 95,
+      "site_pair": [
+        33,
+        44
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 033-044",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                922.9999500803419,
+                250.51007449101655
+              ],
+              [
+                920.5653940980776,
+                248.20447443322587
+              ],
+              [
+                921.8031020613639,
+                246.89753947018534
+              ],
+              [
+                924.2376580436282,
+                249.20313952797602
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  33,
+                  44
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 96,
+      "site_pair": [
+        33,
+        45
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 033-045",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                1005.2155678758166,
+                255.42589339460633
+              ],
+              [
+                1005.5920843892234,
+                257.2614113974641
+              ],
+              [
+                923.5476411365487,
+                250.75378917496957
+              ],
+              [
+                923.6899669874215,
+                248.959424844023
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  33,
+                  45
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 105,
+      "site_pair": [
+        37,
+        38
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 037-038",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                247.7395500018415,
+                445.0
+              ],
+              [
+                245.93589770636902,
+                445.0
+              ],
+              [
+                243.08587897552246,
+                400.2837035597888
+              ],
+              [
+                244.88223407574498,
+                400.1692118399808
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  37,
+                  38
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 107,
+      "site_pair": [
+        38,
+        39
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 038-039",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                358.50444905709145,
+                445.0
+              ],
+              [
+                356.6757519523294,
+                445.0
+              ],
+              [
+                345.75651454648334,
+                384.09255062169177
+              ],
+              [
+                347.5282677753602,
+                383.774917978589
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  38,
+                  39
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 110,
+      "site_pair": [
+        39,
+        40
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 039-040",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                444.02228527580775,
+                349.96593837691455
+              ],
+              [
+                474.134152977442,
+                444.26410506956137
+              ],
+              [
+                472.4194544190036,
+                444.8116531073527
+              ],
+              [
+                442.30758671736936,
+                350.5134864147059
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  39,
+                  40
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 112,
+      "site_pair": [
+        39,
+        51
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 039-051",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                473.3790385129236,
+                445.0
+              ],
+              [
+                467.02139257694745,
+                445.0
+              ],
+              [
+                473.08239761263354,
+                443.6591264077295
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  39,
+                  51
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 114,
+      "site_pair": [
+        40,
+        51
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 040-051",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                475.64614392983333,
+                445.0
+              ],
+              [
+                472.97753961023494,
+                445.0
+              ],
+              [
+                473.7660117449434,
+                443.7824484251769
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  40,
+                  51
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 117,
+      "site_pair": [
+        41,
+        42
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 041-042",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                640.623024058196,
+                328.33987290644654
+              ],
+              [
+                666.968234456092,
+                425.7590187369089
+              ],
+              [
+                665.2306509511877,
+                426.22891613367193
+              ],
+              [
+                638.8854405532918,
+                328.8097703032096
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  41,
+                  42
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 118,
+      "site_pair": [
+        41,
+        53
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 041-053",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                646.5028501744623,
+                426.5191368856755
+              ],
+              [
+                646.2339496216941,
+                424.7136617456608
+              ],
+              [
+                666.116661717993,
+                425.09413216950855
+              ],
+              [
+                666.0822236892867,
+                426.8938027010723
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  41,
+                  53
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 119,
+      "site_pair": [
+        42,
+        43
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 042-043",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                763.1212321828895,
+                365.0
+              ],
+              [
+                764.9978142991823,
+                365.0
+              ],
+              [
+                771.1618660953974,
+                385.9099487100027
+              ],
+              [
+                769.4353229444902,
+                386.41891702734256
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  42,
+                  43
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 120,
+      "site_pair": [
+        42,
+        53
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 042-053",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                667.9660037092615,
+                429.14519213238003
+              ],
+              [
+                665.4615431986608,
+                426.6288565764383
+              ],
+              [
+                666.7373422086189,
+                425.35907829414253
+              ],
+              [
+                669.2418027192195,
+                427.87541385008427
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  42,
+                  53
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 121,
+      "site_pair": [
+        42,
+        54
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 042-054",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                770.6445609699575,
+                386.99528015636446
+              ],
+              [
+                668.9498696642543,
+                429.341150278924
+              ],
+              [
+                668.2579367642268,
+                427.6794557035403
+              ],
+              [
+                769.95262806993,
+                385.3335855809808
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  42,
+                  54
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 122,
+      "site_pair": [
+        43,
+        44
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 043-044",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                851.5601671626522,
+                300.0
+              ],
+              [
+                849.730673010334,
+                300.0
+              ],
+              [
+                844.4031462134656,
+                270.6905858227739
+              ],
+              [
+                846.1741275505167,
+                270.36867728946635
+              ]
+            ],
+            []
+          ],
+          [
+            [
+              [
+                861.5456222857625,
+                365.0
+              ],
+              [
+                863.3751164380807,
+                365.0
+              ],
+              [
+                864.810561328527,
+                372.8971069366379
+              ],
+              [
+                863.0395799914759,
+                373.2190154699455
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  43,
+                  44
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 123,
+      "site_pair": [
+        43,
+        54
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 043-054",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                785.1375882513961,
+                395.9999121651539
+              ],
+              [
+                769.8399280544055,
+                386.93878748600935
+              ],
+              [
+                770.757260985482,
+                385.3900782513359
+              ],
+              [
+                786.0549211824726,
+                394.45120293048046
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  43,
+                  54
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 124,
+      "site_pair": [
+        43,
+        55
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 043-055",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                854.0950711505017,
+                388.98270506647367
+              ],
+              [
+                785.689661085331,
+                396.1206973415606
+              ],
+              [
+                785.5028483485378,
+                394.3304177540738
+              ],
+              [
+                853.9082584137085,
+                387.1924254789869
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  43,
+                  55
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 125,
+      "site_pair": [
+        43,
+        56
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 043-056",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                864.6761287517032,
+                373.55395609426085
+              ],
+              [
+                854.7527228738069,
+                388.58346016369944
+              ],
+              [
+                853.2506066904033,
+                387.5916703817611
+              ],
+              [
+                863.1740125682996,
+                372.5621663123225
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  43,
+                  56
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 126,
+      "site_pair": [
+        44,
+        45
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 044-045",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                924.4902345910301,
+                249.63164293892456
+              ],
+              [
+                948.8471049494846,
+                343.9814667503763
+              ],
+              [
+                947.1042438913945,
+                344.43139489151974
+              ],
+              [
+                922.7473735329401,
+                250.08157108006802
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  44,
+                  45
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 127,
+      "site_pair": [
+        44,
+        56
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 044-056",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                948.2678769588697,
+                345.0576756015693
+              ],
+              [
+                864.2172731984316,
+                373.909305983913
+              ],
+              [
+                863.6328681215713,
+                372.2068164226704
+              ],
+              [
+                947.6834718820094,
+                343.3551860403267
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  44,
+                  56
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 129,
+      "site_pair": [
+        45,
+        56
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 045-056",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                972.0930372062551,
+                357.13369852837064
+              ],
+              [
+                947.5768097079565,
+                345.0132188607304
+              ],
+              [
+                948.3745391329226,
+                343.39964278116565
+              ],
+              [
+                972.8907666312211,
+                355.5201224488059
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  45,
+                  56
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 130,
+      "site_pair": [
+        45,
+        57
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 045-057",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                1022.6280819383431,
+                340.31189944942304
+              ],
+              [
+                1022.9912435043486,
+                342.0823120836996
+              ],
+              [
+                972.7510567439796,
+                357.18879144124594
+              ],
+              [
+                972.2327470934966,
+                355.4650295359306
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  45,
+                  57
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 150,
+      "site_pair": [
+        53,
+        54
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 053-054",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                670.8404514685639,
+                448.66407362381
+              ],
+              [
+                669.0441343430127,
+                448.7792221574992
+              ],
+              [
+                667.7058700215473,
+                428.5697705018679
+              ],
+              [
+                669.5019364069337,
+                428.4508354805964
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  53,
+                  54
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 152,
+      "site_pair": [
+        54,
+        55
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 054-055",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                784.9931926490686,
+                441.3465902148033
+              ],
+              [
+                783.1884650218069,
+                441.4622778832175
+              ],
+              [
+                784.6967325745952,
+                395.1962332329647
+              ],
+              [
+                786.4957768592735,
+                395.2548818626698
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  54,
+                  55
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 155,
+      "site_pair": [
+        55,
+        56
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 055-056",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                880.9852496883251,
+                435.19325322510736
+              ],
+              [
+                879.0001945459428,
+                435.32050034961907
+              ],
+              [
+                853.2134089670593,
+                388.52190703913845
+              ],
+              [
+                854.7899205971509,
+                387.6532235063221
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  55,
+                  56
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 159,
+      "site_pair": [
+        56,
+        57
+      ],
+      "name": "active-islands-a / Grain boundaries / boundary 056-057",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                968.9726397749405,
+                429.55303591186276
+              ],
+              [
+                967.1623563753537,
+                429.6690797195286
+              ],
+              [
+                971.5935376678974,
+                356.27267329829084
+              ],
+              [
+                973.3902661695788,
+                356.3811476788857
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "1ce85ea83f02321ac691013fb6ecc66a0c647af152afa5594556fdc9298e62b8",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  56,
+                  57
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "59ffa673f6b9c67e82cdb9337f622008ff410c90ce65a161400e50d6872ce9a3",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    }
+  ],
+  "oracle": {
+    "native_area": 4998.095646473361,
+    "oracle_area": 4998.068489699714,
+    "symmetric_difference_area": 0.896370589619346,
+    "outside_domain_area": 0.003785565081409233,
+    "quantization_area_allowance": 8.743581483043677,
+    "junction_overlap_area": 42.49697293733243,
+    "centerline_length": 2800.034981245399,
+    "centerline_length_error": 9.094947017729282e-13,
+    "centerline_hausdorff": 2.3437142008433856e-13,
+    "maximum_nearest_pair_error": 7.389644451905042e-13
+  },
+  "PowerPoint_render": "not run",
+  "PowerPoint_edit": "not run",
+  "PowerPoint_save_reopen": "not run"
+}

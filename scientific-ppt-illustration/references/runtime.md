@@ -33,6 +33,9 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 正交不透明凸面局部深度、可见复合面、源边/生成边与隐线 | `scripts/mesh_visibility.py`，见 [mesh-visibility.md](mesh-visibility.md) / [mesh-visibility-index.md](mesh-visibility-index.md)；显式 local_depth 路径默认使用确定性候选索引，可选几何环境，保留来源和精确输出成本 |
 | 显式截面的静态玻璃/液体层计划与原生发射 | `scripts/optical_layers.py` / `scripts/scene_optical.py`，见 [optical-layers.md](optical-layers.md)；前视开口圆柱/平板窗口，不等于物理光线追踪 |
 | 跨平面、圆柱侧带、球面的原生矢量材质层 | `scripts/material_compiler.py` / `scripts/scene_material.py`，见 [material-compiler.md](material-compiler.md)；固定视图艺术近似，不是 PBR |
+| 六类已声明解析面的参数点、法线、切向与受限世界反解 | `scripts/surface_coordinates.py:SurfaceMap`，见 [surface-coordinates.md](surface-coordinates.md)；不是纹理区域 warp 或遮挡证明 |
+| 显式晶格、基元、整数超胞、Miller 面与双边界切片 | `scripts/crystal_geometry.py`，见 [crystal-geometry.md](crystal-geometry.md)；保留来源与倒易约定，不推断晶相/键 |
+| 带孔/凹边/多岛区域内的有限宽 Voronoi 晶界墨迹 | `scripts/grain_texture.py`，见 [grain-texture.md](grain-texture.md)；概念排布，需可选 Shapely/GEOS |
 | 在显式 PathRegion 内裁切拉丝线或有限纤维并输出独立可编辑路径 | `scripts/procedural_texture.py`，见 [procedural-textures.md](procedural-textures.md)；需要可选 Shapely/GEOS，无裁剪后备输出 |
 | 将已放置的 RouteResult 平滑为单源/单目标 C1 曲线箭头 | `scripts/curve_arrows.py`，见 [curve-arrows.md](curve-arrows.md)；对用户提供障碍复核线宽和箭头足迹，不推断科学语义 |
 | 解析曲面投影、有限渐变区与自适应发射计划 | `scripts/smooth_surface.py` / `scripts/surface_shading.py` 与 `scripts/oblique_tube_surface.py`，见 [smooth-surfaces.md](smooth-surfaces.md)；侧视 RadiusTube/BentRibbon 和有限正交相机的凸直轴锥台为两组独立域 |
@@ -78,6 +81,8 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 需要在孔洞、凹边或多岛二维材料区域内生成拉丝/纤维标记时，使用几何解释器运行 `examples/build_procedural_texture_benchmark.py --out-dir <全新目录>`，并查看[第七轮 PowerPoint 记录](../assets/validation/round7-procedural-texture-macos-20261204.json)。当前只实现确定性的拉丝与有限纤维；纹理只是示意，实机观察到拉丝较密。Office 解释器缺少可选 Shapely/GEOS 时，这条裁剪功能应返回明确拒绝。
 
 已有折线路由需要平滑显示时，使用 `examples/build_curve_arrow_benchmark.py --out-dir <全新目录>` 生成反应弧、器件流线和网络连接三个单终点例子；主机 PowerPoint 16.115.2 检查、C1/净空 oracle 与代表性箭头头改色保存重开见[曲线箭头验收记录](../assets/validation/round7-curve-arrows-macos-20261204.json)。此编译器不负责规划初始路线，也不处理分支、合流或反应语义。
+
+第八轮入口分别是 `examples/build_grain_texture_benchmark.py`（可选几何环境）、`examples/build_crystal_geometry_benchmark.py` 和 `examples/build_surface_coordinate_benchmark.py`，均使用 `--out-dir <全新目录>`。原生文件、实际 PowerPoint PNG 和参数已配对放入[科研作品图册](figure-gallery.md)。最终双环境回归各799项：geometry 795通过/4条件跳过，Office 644通过/155可选依赖跳过，零失败；历史保存fixture显式启用。详见[集成记录](../assets/validation/round8-integration.json)，不将参数坐标、X-ray晶胞或概念晶界外推为纹理warp、遮挡或真实结构数据导入。
 
 本轮新增能力探针：`"$SKILL_PYTHON" -B examples/build_capability_benchmark.py --out-dir <不存在的新目录>`，再用默认沙盒路径的 `render_powerpoint.py` 导出，实际看图、往返审计并单独记录编辑动作。生成器不自动把检索目录中的验证状态改成通过。
 

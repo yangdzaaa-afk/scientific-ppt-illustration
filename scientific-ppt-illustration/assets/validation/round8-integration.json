@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "round": 8,
+  "tests": {
+    "geometry": {
+      "total": 799,
+      "passed": 795,
+      "skipped": 4,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 281.808,
+      "log_sha256": "09da10fc2ab8db372ae8e11291538d67b7bcb2aacfca0ff505f483dd8f10cee3",
+      "real_powerpoint_saved_fixture": "explicitly enabled"
+    },
+    "office": {
+      "total": 799,
+      "passed": 644,
+      "skipped": 155,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 251.812,
+      "log_sha256": "2171aebb9d8827e7e531beb5f785a01e93bb68f135d140a54c9ecf6421506cf0",
+      "real_powerpoint_saved_fixture": "explicitly enabled"
+    }
+  },
+  "native_figures": 13,
+  "powerpoint_pages": 15,
+  "gallery": "assets/gallery/round8/manifest.json",
+  "powerpoint_cases": [
+    "assets/validation/round8-grain-texture-macos.json",
+    "assets/validation/round8-crystal-geometry-macos.json",
+    "assets/validation/round8-surface-coordinates-macos.json"
+  ],
+  "fixed_defects": [
+    "MillerSlice 91-96-character labels preserve source text and separate boundary roles.",
+    "Small-scale translated legal endpoints recover while distinguishable off-domain points reject.",
+    "BentRibbon axial bounds no longer depend on absolute source translation.",
+    "Unrelated normal-coordinate roundoff does not enlarge in-plane inverse windows."
+  ],
+  "catalog": {
+    "count": 110,
+    "implemented": 2,
+    "partial": 63,
+    "workflow": 29,
+    "planned": 16
+  },
+  "scope": "All figures use explicit conceptual sources; native export/edit qualification is bounded by each case record.",
+  "remaining": [
+    "Unified region/material/texture Scene IR composition.",
+    "Route/label/C1-arrow composition and bounded replanning.",
+    "Shared continuous color field; current oblique gradient bands remain visible."
+  ]
+}

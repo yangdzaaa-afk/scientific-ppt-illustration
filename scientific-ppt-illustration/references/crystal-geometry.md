@@ -164,7 +164,7 @@ and restores prior top-level element order and identity. Native object IDs
 are allocated by the existing Canvas implementation; no external resources
 are loaded and no installed skill files are written.
 
-## Evidence and pending PowerPoint checks
+## Evidence and PowerPoint qualification
 
 Run both installed interpreters' focused suite:
 
@@ -197,7 +197,14 @@ alpha. The examples' measured coordinate residuals are recorded, without
 promising a universal Hausdorff or display bound. Strict native audit, ZIP CRC,
 all XML parsing and Python reopen are recorded separately.
 
-**PowerPoint render, native edit and save/reopen are not run by this worker.**
+The worker did not operate PowerPoint. The main session subsequently rendered,
+visually inspected, saved and independently reopened the three two-variant
+metric pages in PowerPoint 16.115.2. Representative cubic, hexagonal and
+monoclinic roots and point/section leaves passed native move/RGB probes in
+disposable copies. See the [acceptance record](../assets/validation/round8-crystal-geometry-macos.json)
+and [native-file / actual-preview gallery](figure-gallery.md). This remains an
+X-ray diagram with compact labels, not an atom-occlusion or automatic-layout result.
+
 `powerpoint-calibration.json` lists exact roots and point/text/section/marker
 targets, a 12/-6 px root move and a single-leaf RGB probe in a new copy. Main
 acceptance should check section incidence, direct-axis labels, site identity,
