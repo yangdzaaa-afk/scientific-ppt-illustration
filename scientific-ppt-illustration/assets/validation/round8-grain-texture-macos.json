@@ -1,0 +1,502 @@
+{
+  "schema_version": 1,
+  "round": 8,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "concept-grain-boundaries": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "figures": [
+        {
+          "name": "active-islands-a",
+          "native_pptx": {
+            "path": "assets/gallery/round8/grain/active-islands-a.pptx",
+            "sha256": "9a93cd773e06da4d94bb9a5a007a3401b86cb412e075e9aa6d6b4bdd0fef5a4b"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/grain/active-islands-a-slide-1.png",
+              "sha256": "937030870ec9193bec4ddc8f9eec8b4a2cf30cbdc5dd696edd60a47f145fa897"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "9a93cd773e06da4d94bb9a5a007a3401b86cb412e075e9aa6d6b4bdd0fef5a4b",
+          "saved_roundtrip_sha256": "aa342b0b9764632c2af944860fa2e891f6836c06b8a8cbeff34a0edb18739cfd",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/grain/active-islands-a-parameters.json",
+            "sha256": "5092648ea9d8c8c2883b7974a3f5f034981fa611ee7aeaf2748a42f5849663a7"
+          }
+        },
+        {
+          "name": "active-islands-b",
+          "native_pptx": {
+            "path": "assets/gallery/round8/grain/active-islands-b.pptx",
+            "sha256": "8abe469afdbcef7c7d3a0e3b02227711809bb2cd5796377956dd6a0a83535993"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/grain/active-islands-b-slide-1.png",
+              "sha256": "3070a99124a395f69012eb8f83cf4707f8228d5f995ca4ff4e28be38ad9fbc15"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "8abe469afdbcef7c7d3a0e3b02227711809bb2cd5796377956dd6a0a83535993",
+          "saved_roundtrip_sha256": "384abd00244936d7eef3d2456efc167f49684c5dd42f06287180a56bd8ff1bee",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/grain/active-islands-b-parameters.json",
+            "sha256": "276eebdf193d3899f7e952a8226849392fdbe78f819d4e3cb43d6b468ea5e2ec"
+          }
+        },
+        {
+          "name": "alloy-a",
+          "native_pptx": {
+            "path": "assets/gallery/round8/grain/alloy-a.pptx",
+            "sha256": "5730119e2372a11d540e0abe59a2085b5e0326576bbab39314271ac3e663512a"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/grain/alloy-a-slide-1.png",
+              "sha256": "ed9b22b58aa63c8cedb5647aee248be73b03df530408f3a6745cc7ca22ff0d82"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "5730119e2372a11d540e0abe59a2085b5e0326576bbab39314271ac3e663512a",
+          "saved_roundtrip_sha256": "8b94a9c2a07bd0c6908cfad2dec8299b80908288207f4c2737104ac62009bd17",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/grain/alloy-a-parameters.json",
+            "sha256": "8b3ed07a71ad450c06f6f266f1b05329acae4b9d429507e24ef3edb3d2039607"
+          }
+        },
+        {
+          "name": "alloy-b",
+          "native_pptx": {
+            "path": "assets/gallery/round8/grain/alloy-b.pptx",
+            "sha256": "5f70c45901f6f70c542cd00e33e1f5e6bf0e7dd6710fffdb6f6424cb0ca309ca"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/grain/alloy-b-slide-1.png",
+              "sha256": "147bef89e0ab1c117ff265e3847ebf93841272a8a2a09d038d565d121a53229d"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "5f70c45901f6f70c542cd00e33e1f5e6bf0e7dd6710fffdb6f6424cb0ca309ca",
+          "saved_roundtrip_sha256": "cdfdc4d16b722c0b594b70b5f6971464fb10c52e626acbc5a71be61aeaedbac5",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/grain/alloy-b-parameters.json",
+            "sha256": "0fe3c0ea778a52578b429401349e2e01291625d7c0a8c6e9298c0ea71361b735"
+          }
+        },
+        {
+          "name": "ceramic-a",
+          "native_pptx": {
+            "path": "assets/gallery/round8/grain/ceramic-a.pptx",
+            "sha256": "5ea75e78f2f4863aee1bdda756f30a14e0157f0c0db2c19924ab5bde73dfbb1d"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/grain/ceramic-a-slide-1.png",
+              "sha256": "747c2240337cdf936cb5d32dd973788fa8caec0e9481600c9d9e6f4816e101eb"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "5ea75e78f2f4863aee1bdda756f30a14e0157f0c0db2c19924ab5bde73dfbb1d",
+          "saved_roundtrip_sha256": "0d3122c3a7a460e4f71ccd38594324393fe72ebd2e3fb4c9c34b5839824ab0cd",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/grain/ceramic-a-parameters.json",
+            "sha256": "e63d00549af0110ac97d4052e4682a7b53916e93dcfb7220dfaf941d67c29d4b"
+          }
+        },
+        {
+          "name": "ceramic-b",
+          "native_pptx": {
+            "path": "assets/gallery/round8/grain/ceramic-b.pptx",
+            "sha256": "097a81362ad965d69d7c5dec7ef18f4e0499b909cc9546c330559e3fe039640c"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/grain/ceramic-b-slide-1.png",
+              "sha256": "f4605ecf25f4a39642f95c3759a6173038a4c4514540a781b6972ebbe0dee776"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "097a81362ad965d69d7c5dec7ef18f4e0499b909cc9546c330559e3fe039640c",
+          "saved_roundtrip_sha256": "fcbf407e33101851757182b6e5576329b47872b099fdd12d38d71fe6a8f5007f",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/grain/ceramic-b-parameters.json",
+            "sha256": "af98d231e8acfc81c70af36bb3581925b1d9e6f03e73f0b77781f1058f798ef4"
+          }
+        }
+      ],
+      "native_edits": [
+        {
+          "figure": "active-islands-a",
+          "role": "group",
+          "report": {
+            "source_sha256": "9a93cd773e06da4d94bb9a5a007a3401b86cb412e075e9aa6d6b4bdd0fef5a4b",
+            "shape": "active-islands-a / Grain boundaries",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 11,
+              "bounds_pt": [
+                137.360000610352,
+                168.078811645508,
+                681.033020019531,
+                190.944488525391
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 11,
+              "bounds_pt": [
+                149.360000610352,
+                176.078811645508,
+                681.033020019531,
+                190.944488525391
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 11,
+              "bounds_pt": [
+                149.360000610352,
+                176.078811645508,
+                681.033020019531,
+                190.944488525391
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "0b7749171cb8bef60af5d2451a021f67631bf511601ced3c1b93e12a013295a9",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "edited_preview_sha256": "a3dd01c315f0051803dbd617e382ecb60ae9cddeb48e84e1ce81353accec3552"
+        },
+        {
+          "figure": "active-islands-a",
+          "role": "leaf",
+          "report": {
+            "status": "pass",
+            "source_sha256": "9a93cd773e06da4d94bb9a5a007a3401b86cb412e075e9aa6d6b4bdd0fef5a4b",
+            "output_sha256": "3fa40f786ea7623f963fff8f159d984ca7bebc943f65bd77518f3ec8ed8f8407",
+            "source_unchanged": true,
+            "shape": "active-islands-a / Grain boundaries / boundary 031-032",
+            "ungrouped_ancestors": [
+              "active-islands-a / Grain boundaries"
+            ],
+            "before_pt": [
+              652.633605957031,
+              178.258422851562
+            ],
+            "after_pt": [
+              658.633605957031,
+              182.258422851562
+            ],
+            "reopened_pt": [
+              658.633605957031,
+              182.258422851562
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "edited_preview_sha256": "97b04b939dd29250998d5009112c94f928b20e6124e037c844e6949a9c17077b"
+        },
+        {
+          "figure": "alloy-a",
+          "role": "group",
+          "report": {
+            "source_sha256": "5730119e2372a11d540e0abe59a2085b5e0326576bbab39314271ac3e663512a",
+            "shape": "alloy-a / Grain boundaries",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 11,
+              "bounds_pt": [
+                138.250793457031,
+                172.0,
+                680.933776855469,
+                193.756301879883
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 11,
+              "bounds_pt": [
+                150.250793457031,
+                180.0,
+                680.933776855469,
+                193.756301879883
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 11,
+              "bounds_pt": [
+                150.250793457031,
+                180.0,
+                680.933776855469,
+                193.756301879883
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "b7e3471a4d0724aa3276dced8e47b8194b8ccdda1c0c4967c52d92ebfaddeddf",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "edited_preview_sha256": "8c30cc5c8322649c8910e42a027b453d7036684b16f0ce0469fd1d68161668eb"
+        },
+        {
+          "figure": "alloy-a",
+          "role": "leaf",
+          "report": {
+            "status": "pass",
+            "source_sha256": "5730119e2372a11d540e0abe59a2085b5e0326576bbab39314271ac3e663512a",
+            "output_sha256": "b6910d2b488f4a821b37fd9ce73985793547e6e2f4403a4e07678d83cb497142",
+            "source_unchanged": true,
+            "shape": "alloy-a / Grain boundaries / boundary 025-026",
+            "ungrouped_ancestors": [
+              "alloy-a / Grain boundaries"
+            ],
+            "before_pt": [
+              371.973846435547,
+              199.320861816406
+            ],
+            "after_pt": [
+              377.973846435547,
+              203.320861816406
+            ],
+            "reopened_pt": [
+              377.973846435547,
+              203.320861816406
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "edited_preview_sha256": "4ece9d955062fd9eb56bb1eb5e8afa4479cb5918331f136332a85f9198e6dd65"
+        },
+        {
+          "figure": "ceramic-a",
+          "role": "group",
+          "report": {
+            "source_sha256": "5ea75e78f2f4863aee1bdda756f30a14e0157f0c0db2c19924ab5bde73dfbb1d",
+            "shape": "ceramic-a / Grain boundaries",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 11,
+              "bounds_pt": [
+                136.0,
+                168.0,
+                672.0,
+                196.0
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 11,
+              "bounds_pt": [
+                148.0,
+                176.0,
+                672.0,
+                196.0
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 11,
+              "bounds_pt": [
+                148.0,
+                176.0,
+                672.0,
+                196.0
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "90861004c5882f72a095727eb4939f743f42da201cdd949defe752818a496b75",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "edited_preview_sha256": "f91af9f4595542f03b99147747b90fa0f30984ecc09c1fd597bf69995e6e4570"
+        },
+        {
+          "figure": "ceramic-a",
+          "role": "leaf",
+          "report": {
+            "status": "pass",
+            "source_sha256": "5ea75e78f2f4863aee1bdda756f30a14e0157f0c0db2c19924ab5bde73dfbb1d",
+            "output_sha256": "ff943749ce0458a728a61a3a8bf485a0b48057d66c8ecdc281e0e6fad07d65c5",
+            "source_unchanged": true,
+            "shape": "ceramic-a / Grain boundaries / boundary 028-038",
+            "ungrouped_ancestors": [
+              "ceramic-a / Grain boundaries"
+            ],
+            "before_pt": [
+              739.723999023438,
+              336.399383544922
+            ],
+            "after_pt": [
+              745.723999023438,
+              340.399383544922
+            ],
+            "reopened_pt": [
+              745.723999023438,
+              340.399383544922
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "edited_preview_sha256": "7e66825eec3ac5d1f50c1b7f6b8a3312b1da528915e652c6ae05480ea05f4aee"
+        }
+      ],
+      "source_sha256": {
+        "scripts/grain_texture.py": "69582ee0b646816b204de8dcde15d200fb0f102b0497843f34cdbc883ab0a7c9"
+      },
+      "post_fix_regeneration": "No source fix required.",
+      "visual_observations": [
+        "All six previews retain open holes/notches and the gap between material islands.",
+        "Finite boundary widths and junctions are visible; seed/spacing variants produce distinct partitions."
+      ],
+      "edit_scope": "Task copies only: root +12/+8 pt, independent leaf +6/+4 pt and RGB 2878B4; saved and independently reopened using native document API. Leaf ancestors were ungrouped only in disposable copies.",
+      "crystal_probe_scope": null,
+      "UI_mouse_edit": "not performed",
+      "dynamic_regeneration": "not implemented",
+      "limits": [
+        "Concept boundary ink, not measured grain statistics; optional Shapely required.",
+        "Junction overlap and native quantization excursions remain measured limitations.",
+        "The root move probe moves texture ink only; it does not dynamically reclip to the separate material body."
+      ],
+      "saved_structure_comparison": [
+        {
+          "category": "grain",
+          "file": "active-islands-a.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "grain",
+          "file": "active-islands-b.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "grain",
+          "file": "alloy-a.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "grain",
+          "file": "alloy-b.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "grain",
+          "file": "ceramic-a.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "grain",
+          "file": "ceramic-b.pptx",
+          "structure": "pass",
+          "normalizations": []
+        }
+      ]
+    }
+  }
+}

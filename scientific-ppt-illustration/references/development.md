@@ -11,6 +11,7 @@
 | 5 | [字体度量、轮廓感知标签布局和端口/净空路由](label-layout-routing.md) 已作为通用二维 helper 提供 | FreeType/RAQM 不是 PowerPoint 字形边界；仅六种概念布局和代表性对象移动经过本机 PowerPoint 检查。缺少跨平台字体替换校准、动态重排、曲线路由/自动共享干线和盲测 |
 | 6 | [跨几何原生矢量材质编译器](material-compiler.md)、[玻璃/液体光学分层](optical-layers.md)、[侧视解析曲面](smooth-surfaces.md) 和独立斜视直轴锥台 helper 已提供四种受限视觉切片，并完成列出范围的 PowerPoint 验收 | 材质不是 PBR；光学为固定截面视觉 proxy；曲面分段渐变有细微可见带界，误差是预量化路径支撑实测和单独native位移，不是全域连续误差界或任意扫掠支持 |
 | 7 | [PathRegion 程序化拉丝/纤维纹理](procedural-textures.md) 与[净空核验的 C1 科研箭头](curve-arrows.md) 已提供独立 Canvas helper，均有明确预算、拒绝和 PowerPoint 案例 | 纹理是二维概念标记且裁剪依赖可选 Shapely/GEOS；箭头只接受调用方给定 RouteResult 与单源/单目标，不规划新路线、不推断反应语义、不处理分支合流；两者都不自动随 PowerPoint 手工编辑重算 |
+| 8 | [晶界墨迹](grain-texture.md)、[显式晶格与 Miller 面](crystal-geometry.md)、[六类解析面参数坐标](surface-coordinates.md) 已形成受限构造入口；[作品图册](figure-gallery.md) 配对原生 PPTX、真实 PowerPoint PNG 和参数 | 晶界不是实测微结构；晶胞是 X-ray 示意而非遮挡求解；曲面坐标不是纹理 warp 或 Mesh unwrap。材质/纹理/曲面仍需统一编排，斜视渐变带界仍可见 |
 | 7 | 统一科学输入协议、原生组件移植与双向编辑 | 科学文件目前仅有界输入子集，复杂资源/主题/连接关系移植尚待专项验证 |
 
 用户新增的 C111–C150 建议纳入这些工作流的规划范围；当前能力目录继续采用原 110 项维护编号，未为尚未实现的新标题添加“完成”记录。完成一个切片后再更新相应实现、参数与实机证据，避免重复计数。
@@ -35,4 +36,8 @@
 
 第七轮随后补齐[区域纹理](../assets/validation/round7-procedural-texture-macos-20261204.json)与[曲线箭头](../assets/validation/round7-curve-arrows-macos-20261204.json)两份实机证据：三种材料域在 PowerPoint 中保存重开，纹理组及单根纤维可编辑；三类单终点 C1 箭头视觉/净空检查通过，代表性箭头头改色保存重开。材料拉丝较密，Office 缺少 Shapely 时纹理裁剪会明确拒绝；曲线箭头仅对显式障碍与用户给定路线生效。上述范围均保持 partial。
 
-纹理预算前置检查与箭头发射重放/终端切线缺陷已在并行集成前关闭。最新主线全套回归为 752 项：geometry 通过 748、4 条件跳过；Office 通过 605、147 可选几何跳过；两套均零失败。测试数不能代替对应的 PowerPoint 外观、编辑和保存重开范围。
+纹理预算前置检查与箭头发射重放/终端切线缺陷已在第七轮并行集成前关闭。该轮全套回归为 752 项：geometry 通过 748、4 条件跳过；Office 通过 605、147 可选几何跳过；两套均零失败。测试数不能代替对应的 PowerPoint 外观、编辑和保存重开范围。
+
+第八轮的下一批应优先组合现有模块：单一区域驱动材质/纹理/晶界，标签/折线路由/C1箭头共用障碍与身份，以及斜视曲面的共享颜色场。连续变宽、分支、任意曲面纹理、真实科学数据导入仍须分别建立可验证的合同，不以当前图册案例外推。
+
+第八轮最终集成回归运行 799 项：geometry 795 通过/4 条件跳过，Office 644 通过/155 可选依赖跳过，两套零失败，并显式启用历史 PowerPoint 保存 fixture。四处真实边界缺陷已修复：切片长标签、缩放平移端点、薄带轴域的源平移依赖、无关法向误差污染面内反解。最终源码重建的19份基准与已实机检查版本在全部非core包成员上逐字节一致；[集成记录](../assets/validation/round8-integration.json)和[图册](figure-gallery.md)分别记录测试与有限实机范围。110项主目录保持2 implemented、63 partial、29 workflow、16 planned。

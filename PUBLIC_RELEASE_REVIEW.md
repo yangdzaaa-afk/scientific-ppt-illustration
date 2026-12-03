@@ -760,3 +760,36 @@ inspection: [perforated alloy](scientific-ppt-illustration/assets/validation/pre
 [network connection](scientific-ppt-illustration/assets/validation/previews/round7/network-connection-powerpoint.png).
 Their SHA-256 values are bound in the two acceptance records. Editable PPTX
 sources and separate edit/save copies remain in task `work/` directories.
+
+## Round-eight geometry and public figure gallery
+
+The explicit grain-boundary, lattice/Miller-section and analytic surface-coordinate
+helpers were integrated and cross-reviewed. Four reproduced defects were corrected:
+full-length slice labels, scaled/translated endpoint recovery, translation-dependent
+ribbon domain snapping, and unrelated normal-coordinate roundoff affecting plane UV.
+The final source suite ran **799 tests per interpreter**: geometry 795 passed / 4
+conditional skips; Office 644 passed / 155 optional-dependency skips; no failures
+or errors. Historical real PowerPoint save fixtures were explicitly enabled.
+Counts and log hashes are in [the integration record](scientific-ppt-illustration/assets/validation/round8-integration.json).
+
+The [figure gallery](scientific-ppt-illustration/references/figure-gallery.md) now pairs
+13 package-authored native PPTX files / 15 pages with 15 actual PowerPoint PNGs and
+generation parameters. Every figure was exported, visually inspected, saved and
+independently reopened in PowerPoint 16.115.2. Nine representative cases passed
+native root moves and independent point/section/boundary move/RGB probes. These
+used disposable copies and the native document API, not mouse control-point editing.
+All 13 gallery decks have zero audit errors, warnings or media dependencies;
+saved group/path/text structures match the originals. Rebuilt final-source decks
+match every non-core package member of the actual reviewed versions.
+
+The [gallery manifest](scientific-ppt-illustration/assets/gallery/round8/manifest.json)
+binds native files, previews and parameters by SHA-256. Only authored release
+assets and evidence belong in `SHA256SUMS`; ignored task `work/` outputs and
+installation backups are excluded. No original task artifacts were removed.
+
+Qualification remains narrow: grain boundaries are concept ink, crystal pages use
+an X-ray layer order, and surface coordinates do not implement mesh unwrap,
+texture-region mapping or occlusion. Existing oblique shader bands remain visible.
+The 110 requirements retain 2 implemented, 63 partial, 29 workflow and 16 planned
+records. The next development focus is region/material/texture composition,
+route/label/curve-arrow composition, and shared color fields.

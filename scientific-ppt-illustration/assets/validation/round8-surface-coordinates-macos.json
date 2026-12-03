@@ -1,0 +1,713 @@
+{
+  "schema_version": 1,
+  "round": 8,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "analytic-surface-attachments": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "figures": [
+        {
+          "name": "biointerface-1",
+          "native_pptx": {
+            "path": "assets/gallery/round8/uv/biointerface-1.pptx",
+            "sha256": "18a14b9ae6b90d43535262cc0f1a2d3008100a0f9fcb8a0c0b499273148740b2"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/uv/biointerface-1-slide-1.png",
+              "sha256": "4d6cd60398d475e94477648b27831a7d01624cbe42b90d480c7217957d6c454a"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "18a14b9ae6b90d43535262cc0f1a2d3008100a0f9fcb8a0c0b499273148740b2",
+          "saved_roundtrip_sha256": "ea39535bab7ae74510222d6a459c870120634fa4a211d89da417a7b69b522fe8",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/uv/biointerface-1-parameters.json",
+            "sha256": "5b4b6060d25318a3a6204615e95eff7ceee7c4c8f88da5f074aba26eec93aebb"
+          }
+        },
+        {
+          "name": "biointerface-2",
+          "native_pptx": {
+            "path": "assets/gallery/round8/uv/biointerface-2.pptx",
+            "sha256": "896c0c6ce607a713b4e9046360f5f3e555086e9e7fd26ea01a3efb8314a76258"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/uv/biointerface-2-slide-1.png",
+              "sha256": "23e276600bb14fc187cbf777b0a91a01f83c0084cc994b9c0fb6ac23a45672cf"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "896c0c6ce607a713b4e9046360f5f3e555086e9e7fd26ea01a3efb8314a76258",
+          "saved_roundtrip_sha256": "9e594909d6cc64d863f04fd99fc74b8fdd72f8a48dad181098d5c8dbd934bdb2",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/uv/biointerface-2-parameters.json",
+            "sha256": "5c19a528b9240ae3f8c9f14da0f1f9f97e14006bff7019b15c1a59e1e207f025"
+          }
+        },
+        {
+          "name": "catalysis-1",
+          "native_pptx": {
+            "path": "assets/gallery/round8/uv/catalysis-1.pptx",
+            "sha256": "fc875d7d7aca9b7120330e6ff7d63e0729455f37615d7bff47df7e53795bcf30"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/uv/catalysis-1-slide-1.png",
+              "sha256": "5ac8f94a72a9ab338fc9dade3792fa26661d7f6667ef1966aff5daef9dd84fbd"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "fc875d7d7aca9b7120330e6ff7d63e0729455f37615d7bff47df7e53795bcf30",
+          "saved_roundtrip_sha256": "179dcb5b82dcbef08289666ee47677e6b0e08e6da3fc2f243c8f6bdaee97e222",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/uv/catalysis-1-parameters.json",
+            "sha256": "775259d07254abb3f334e9b3d1ff89fcdcbb2bd8a7a9a81e0c7b08d46a5b927f"
+          }
+        },
+        {
+          "name": "catalysis-2",
+          "native_pptx": {
+            "path": "assets/gallery/round8/uv/catalysis-2.pptx",
+            "sha256": "27d259be9bc513c6bff71c9af2efd15da8de94dac85cc4e608060c730e69b647"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/uv/catalysis-2-slide-1.png",
+              "sha256": "5506d6755e3f5ca848c61550252aed8b0cc7d18ea826bf636c07268ced89e1ba"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "27d259be9bc513c6bff71c9af2efd15da8de94dac85cc4e608060c730e69b647",
+          "saved_roundtrip_sha256": "b20a97e1bf23f5d24f958561c77381e0f3dbc97b1a987d165578e519ca681cca",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/uv/catalysis-2-parameters.json",
+            "sha256": "3b0f75372aaba556224a9fbdfcc28477b536dfe20df583ceae9642aa0ce3cd56"
+          }
+        },
+        {
+          "name": "flexible-device-1",
+          "native_pptx": {
+            "path": "assets/gallery/round8/uv/flexible-device-1.pptx",
+            "sha256": "265d758eb2e7f5c20b0280d37d61b6cf58b62b5257f7cc7355e085168b8c2072"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/uv/flexible-device-1-slide-1.png",
+              "sha256": "1bb2479eabc54b29345274667755a93f72ecfb246a510ed3b09ccfa94636a7ea"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "265d758eb2e7f5c20b0280d37d61b6cf58b62b5257f7cc7355e085168b8c2072",
+          "saved_roundtrip_sha256": "03a238fc3c500aea845c48df53bc05b2dd7730c73816809a2a6517334744fcb0",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/uv/flexible-device-1-parameters.json",
+            "sha256": "7b9d490396405fbf387eea28989e3b7da2e09fa1a4da48f313f3687573505921"
+          }
+        },
+        {
+          "name": "flexible-device-2",
+          "native_pptx": {
+            "path": "assets/gallery/round8/uv/flexible-device-2.pptx",
+            "sha256": "ca9624318d3e72cce3eb01e837acf8df88877a68f867089f0cbd9b36c117643d"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round8/uv/flexible-device-2-slide-1.png",
+              "sha256": "32da1b0ee20d3b97ed734f7ad585b28920e8047846cfabcb3291fad105cb35e5"
+            }
+          ],
+          "powerpoint_version": "16.115.2",
+          "source_sha256": "ca9624318d3e72cce3eb01e837acf8df88877a68f867089f0cbd9b36c117643d",
+          "saved_roundtrip_sha256": "919630f7e4fb301723a8f5858aef103386844d0b6e18780c367088df6ccbdc71",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "reopened_in_powerpoint": true,
+          "parameters": {
+            "path": "assets/gallery/round8/uv/flexible-device-2-parameters.json",
+            "sha256": "61461ad816801eb70c5417f24fa76656fa25f0a662a781bf1dbb45fdc1edce37"
+          }
+        }
+      ],
+      "native_edits": [
+        {
+          "figure": "biointerface-2",
+          "role": "group",
+          "report": {
+            "source_sha256": "896c0c6ce607a713b4e9046360f5f3e555086e9e7fd26ea01a3efb8314a76258",
+            "shape": "Scaffold surface",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 42,
+              "bounds_pt": [
+                266.551879882812,
+                176.312683105469,
+                438.168670654297,
+                188.728424072266
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 42,
+              "bounds_pt": [
+                278.551879882812,
+                184.312683105469,
+                438.168670654297,
+                188.728424072266
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 42,
+              "bounds_pt": [
+                278.551879882812,
+                184.312683105469,
+                438.168670654297,
+                188.728424072266
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "7ce17152134c9b45c5778426147641e8f42b60da4e19d7a5f637c9fcbd55867d",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "edited_preview_sha256": "6c45c381806d54864a1b2c841bdbf4b6cd996c50bc475f92aae4427f32f5b739"
+        },
+        {
+          "figure": "biointerface-2",
+          "role": "leaf",
+          "report": {
+            "status": "pass",
+            "source_sha256": "896c0c6ce607a713b4e9046360f5f3e555086e9e7fd26ea01a3efb8314a76258",
+            "output_sha256": "1cfb7074a0d81e2c3c2b9bd2a70a14aed5be30107bace0dbff0298a3518179e3",
+            "source_unchanged": true,
+            "shape": "site-01",
+            "ungrouped_ancestors": [],
+            "before_pt": [
+              314.191345214844,
+              205.998504638672
+            ],
+            "after_pt": [
+              320.191345214844,
+              209.998504638672
+            ],
+            "reopened_pt": [
+              320.191345214844,
+              209.998504638672
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 0,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": false,
+            "mouse_control_point_edit": "not performed"
+          },
+          "edited_preview_sha256": "6dfbbce2562980db31c34b407c9f7ea96f47aeb879c1e26a84fb36be5138abf9"
+        },
+        {
+          "figure": "catalysis-1",
+          "role": "group",
+          "report": {
+            "source_sha256": "fc875d7d7aca9b7120330e6ff7d63e0729455f37615d7bff47df7e53795bcf30",
+            "shape": "Catalyst surface",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 44,
+              "bounds_pt": [
+                160.800003051758,
+                148.800003051758,
+                222.399993896484,
+                222.399993896484
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 44,
+              "bounds_pt": [
+                172.800003051758,
+                156.800003051758,
+                222.399993896484,
+                222.399993896484
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 44,
+              "bounds_pt": [
+                172.800003051758,
+                156.800003051758,
+                222.399993896484,
+                222.399993896484
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "f43d841989e10279de8764f4e85c421961749b7169a6176da5fbce1d70b44a2e",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "edited_preview_sha256": "878fc687fde93c69ff8dcbe773ef8f6a06b7a3c46b2642104bf62d4e4e835fef"
+        },
+        {
+          "figure": "catalysis-1",
+          "role": "leaf",
+          "report": {
+            "status": "pass",
+            "source_sha256": "fc875d7d7aca9b7120330e6ff7d63e0729455f37615d7bff47df7e53795bcf30",
+            "output_sha256": "291e21e826080d9426de4b8ef14b4c0b2d08dd43a7003237b7bbabeb4fb98073",
+            "source_unchanged": true,
+            "shape": "site-01",
+            "ungrouped_ancestors": [],
+            "before_pt": [
+              183.12370300293,
+              226.606689453125
+            ],
+            "after_pt": [
+              189.12370300293,
+              230.606689453125
+            ],
+            "reopened_pt": [
+              189.12370300293,
+              230.606689453125
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 0,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": false,
+            "mouse_control_point_edit": "not performed"
+          },
+          "edited_preview_sha256": "d71be8fcae732a1836443e336f254d5970aa1536d308d9441a4901021578c242"
+        },
+        {
+          "figure": "flexible-device-1",
+          "role": "group",
+          "report": {
+            "source_sha256": "265d758eb2e7f5c20b0280d37d61b6cf58b62b5257f7cc7355e085168b8c2072",
+            "shape": "Flexible substrate",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 42,
+              "bounds_pt": [
+                270.285125732422,
+                185.951019287109,
+                421.738494873047,
+                156.627792358398
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 42,
+              "bounds_pt": [
+                282.285125732422,
+                193.951019287109,
+                421.738494873047,
+                156.627792358398
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 42,
+              "bounds_pt": [
+                282.285125732422,
+                193.951019287109,
+                421.738494873047,
+                156.627792358398
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "44342eaaa8054e3f8a4c75c6ece325c90cb82a950136ccd43b8aad62d4d896fd",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "edited_preview_sha256": "7150ffffb7d2f58f3d4d79c00f05ece7ae3cf907077b6ed03430ac673566225d"
+        },
+        {
+          "figure": "flexible-device-1",
+          "role": "leaf",
+          "report": {
+            "status": "pass",
+            "source_sha256": "265d758eb2e7f5c20b0280d37d61b6cf58b62b5257f7cc7355e085168b8c2072",
+            "output_sha256": "9676753c77c735e53bba6daf139e6941357a0d3de7d51bd6fbbd7657c121c3f9",
+            "source_unchanged": true,
+            "shape": "site-01",
+            "ungrouped_ancestors": [],
+            "before_pt": [
+              301.579040527344,
+              251.973937988281
+            ],
+            "after_pt": [
+              307.579040527344,
+              255.973937988281
+            ],
+            "reopened_pt": [
+              307.579040527344,
+              255.973937988281
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 0,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": false,
+            "mouse_control_point_edit": "not performed"
+          },
+          "edited_preview_sha256": "96caf96f15bed144f1017745019b274c51a2f660c87047156bfaba912b9ab612"
+        }
+      ],
+      "source_sha256": {
+        "scripts/surface_coordinates.py": "d2a686aa65af22a0eae5b5027bf93367d254b8edada1accfe96549db328567ed"
+      },
+      "post_fix_regeneration": {
+        "purpose": "Final source regeneration compared with the exact decks used for PowerPoint rendering and native edit probes.",
+        "comparisons": [
+          {
+            "category": "crystal",
+            "file": "crystal-geometry-science.pptx",
+            "reviewed_sha256": "db32fe063c7b391e69ef1f5b2399186c680e678aae0b90819de63bc27d3ac0d9",
+            "regenerated_sha256": "3c8939177686e9b2c420aa828de3c6605bc4794121f7e0d77b83d52b65f4c698",
+            "equal_package_members": 41,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "crystal",
+            "file": "cubic-1.pptx",
+            "reviewed_sha256": "983a9fd05fa74a3dfe418227e5c704f901465865eb40ef7452c38751ce9042e9",
+            "regenerated_sha256": "427ec77b3ffb0ca91f5953052d8075a64983345dfce0ac2dc91ff9b972c69827",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "crystal",
+            "file": "cubic-2.pptx",
+            "reviewed_sha256": "5fbf883fd5864bc3a58c89e6b10f5303434f087e327a81e04cc4cc398bd068b1",
+            "regenerated_sha256": "f676c038db7061380b43eec9b69158b8df692c158ed14a2b45458c86e8cd56b6",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "crystal",
+            "file": "hexagonal-1.pptx",
+            "reviewed_sha256": "657566149f2449e16ab44d231d6063d138c62e7cd7840e9702bfbb7df482ec1f",
+            "regenerated_sha256": "57f6a6e7daf3a90fa16ab01395900130ed0d9ce8f7d23804bb833a0969c4fb50",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "crystal",
+            "file": "hexagonal-2.pptx",
+            "reviewed_sha256": "2b29f82ae8c050b493a3e61f50c7662d9727f784a1e713d337974cf641426051",
+            "regenerated_sha256": "60218ac2f780e356998c2d6700c2d873f69af440835fda0413f759790265a6fd",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "crystal",
+            "file": "monoclinic-1.pptx",
+            "reviewed_sha256": "430fc8c2bde90042fb7a5abc1fc8ece6b1c30c2fdcabfa6414f04c76bb4a675b",
+            "regenerated_sha256": "f519b1c59a05284f68bd6a99e7aeeec25c5285d5c8495dbe6f1ec263695fc6f2",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "crystal",
+            "file": "monoclinic-2.pptx",
+            "reviewed_sha256": "26c06947e204f5b21c17238a75c769055ad275ff38012b97d9695188ee325ea8",
+            "regenerated_sha256": "07102db5c20b18bca09dbda1320f900b99fa134d4cb91309b6c67d2d6f869ff4",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "biointerface-1-python-reopened.pptx",
+            "reviewed_sha256": "55e95a52545b235d0faafd01de8eb4437bd6ba4e3237a59e93a328ae627b03e3",
+            "regenerated_sha256": "aa84ae5b1859df318c037779df22a0460f519755b79d67f677d5e695217bae17",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "biointerface-1.pptx",
+            "reviewed_sha256": "18a14b9ae6b90d43535262cc0f1a2d3008100a0f9fcb8a0c0b499273148740b2",
+            "regenerated_sha256": "c84b5139710b199a64462f8c5a12ce4e4fdbb7e4bae223971580b6d3fc4110db",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "biointerface-2-python-reopened.pptx",
+            "reviewed_sha256": "97db0b16f5817723bae28de693b743b73e3656ab08e62064bf042e04b56f1da5",
+            "regenerated_sha256": "d7218b7a41c222e12315e33adc046cfff64c6057e4d1b1eb7f71baaf0ab23fdc",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "biointerface-2.pptx",
+            "reviewed_sha256": "896c0c6ce607a713b4e9046360f5f3e555086e9e7fd26ea01a3efb8314a76258",
+            "regenerated_sha256": "93317b47e3cf5df21c1b9416e603150eac509fe3441cb40955f09978cb10ca4d",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "catalysis-1-python-reopened.pptx",
+            "reviewed_sha256": "a5130c97ba3582fbc04711562f8a9efcc3f6d71d4ac4b7a99c30775133454dd7",
+            "regenerated_sha256": "6080b75b11dcd374b923cfe851c1b98e9d2bfdbc1f9602a8a57a9cd705b448af",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "catalysis-1.pptx",
+            "reviewed_sha256": "fc875d7d7aca9b7120330e6ff7d63e0729455f37615d7bff47df7e53795bcf30",
+            "regenerated_sha256": "fa6bb30dbf85bffa0b1a33ee581e0c3bfd0f0e88b0984a8189574a043830dd3b",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "catalysis-2-python-reopened.pptx",
+            "reviewed_sha256": "97f738147691e39f9c1e6f96a3240c1abfe17f9e107c4a27865ddc9d903b5138",
+            "regenerated_sha256": "ae78aee8b74477c58f826e40ee404a300bea276eccba51b05bc24c40bf3218c2",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "catalysis-2.pptx",
+            "reviewed_sha256": "27d259be9bc513c6bff71c9af2efd15da8de94dac85cc4e608060c730e69b647",
+            "regenerated_sha256": "2c035b06f363c4d36e307a9f2a32c05962f8760898c41722d9dd16caa15392a4",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "flexible-device-1-python-reopened.pptx",
+            "reviewed_sha256": "c51dc40e221ac70ede924948d200d3ea6beab6eb26d47a07f7496ff26609565e",
+            "regenerated_sha256": "f6f13b81c8d34ec15c9a05b494498fbbd40d82874a5ca4f7ff1afd2dd7d7dc27",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "flexible-device-1.pptx",
+            "reviewed_sha256": "265d758eb2e7f5c20b0280d37d61b6cf58b62b5257f7cc7355e085168b8c2072",
+            "regenerated_sha256": "d8bc13d66803832503a8ce15d87b7c05f27f3975078fc92a3acb831832d663d5",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "flexible-device-2-python-reopened.pptx",
+            "reviewed_sha256": "703a1f59bca168ad4e8a82d38b08e0bf50aac74a849436bbc325855ed1c93b57",
+            "regenerated_sha256": "6aafc2b30a11616965ad9af13f6d8a289e2a42f48fd8374e9c95a257b00f58ff",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          },
+          {
+            "category": "uv",
+            "file": "flexible-device-2.pptx",
+            "reviewed_sha256": "ca9624318d3e72cce3eb01e837acf8df88877a68f867089f0cbd9b36c117643d",
+            "regenerated_sha256": "28d5489c69762244c071833869efbbea2d4ecb2459fac34c0f1c2c46783121a2",
+            "equal_package_members": 37,
+            "excluded": [
+              "docProps/core.xml"
+            ],
+            "native_content": "byte-for-byte equal"
+          }
+        ],
+        "final_runtime_sha256": {
+          "scripts/crystal_geometry.py": "efc4512c38313eabd85cecf097ab11494e0c56c85f2dc2ceba7054e4157650d9",
+          "scripts/surface_coordinates.py": "d2a686aa65af22a0eae5b5027bf93367d254b8edada1accfe96549db328567ed"
+        }
+      },
+      "visual_observations": [
+        "Mapped points, normal-offset markers and leader origins align with the declared surface views across six charts.",
+        "The existing oblique tube shader shows visible strips; no continuous-color improvement is claimed."
+      ],
+      "edit_scope": "Task copies only: root +12/+8 pt, independent leaf +6/+4 pt and RGB 2878B4; saved and independently reopened using native document API. Leaf ancestors were ungrouped only in disposable copies.",
+      "crystal_probe_scope": null,
+      "UI_mouse_edit": "not performed",
+      "dynamic_regeneration": "not implemented",
+      "limits": [
+        "Analytic point charts only; no region texture warp, mesh unwrap or visibility proof.",
+        "Existing surface shaders remain approximations; visible oblique tube bands persist.",
+        "Moving a surface in PowerPoint does not recompute attached markers or labels."
+      ],
+      "saved_structure_comparison": [
+        {
+          "category": "uv",
+          "file": "biointerface-1.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "uv",
+          "file": "biointerface-2.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "uv",
+          "file": "catalysis-1.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "uv",
+          "file": "catalysis-2.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "uv",
+          "file": "flexible-device-1.pptx",
+          "structure": "pass",
+          "normalizations": []
+        },
+        {
+          "category": "uv",
+          "file": "flexible-device-2.pptx",
+          "structure": "pass",
+          "normalizations": []
+        }
+      ]
+    }
+  }
+}

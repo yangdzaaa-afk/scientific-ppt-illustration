@@ -1,0 +1,4826 @@
+{
+  "schema": "grain-texture-concept-v1",
+  "name": "ceramic-b",
+  "region": {
+    "polygons": [
+      [
+        [
+          [
+            170.0,
+            210.0
+          ],
+          [
+            1010.0,
+            210.0
+          ],
+          [
+            1010.0,
+            285.0
+          ],
+          [
+            795.0,
+            285.0
+          ],
+          [
+            795.0,
+            370.0
+          ],
+          [
+            1010.0,
+            370.0
+          ],
+          [
+            1010.0,
+            455.0
+          ],
+          [
+            170.0,
+            455.0
+          ]
+        ],
+        []
+      ]
+    ],
+    "records": [],
+    "max_vertices": 4096
+  },
+  "spec": {
+    "color": "8B7057",
+    "seed": 810,
+    "spacing": 123.20000000000002,
+    "width": 1.7,
+    "angle_degrees": 31.0
+  },
+  "budget": {
+    "max_sites": 160,
+    "max_pairs": 12720,
+    "max_bisector_checks": 2009760,
+    "max_edges": 512,
+    "max_source_vertices": 4096,
+    "max_clip_work_vertices": 500000,
+    "max_output_vertices": 50000,
+    "max_shapes": 513,
+    "max_commands": 15000
+  },
+  "sites": [
+    [
+      341.82931345634984,
+      -236.47250139507116
+    ],
+    [
+      473.86981430594926,
+      -211.71522720615712
+    ],
+    [
+      579.8969170369231,
+      -142.5808025513684
+    ],
+    [
+      687.649576641559,
+      -58.37133543586049
+    ],
+    [
+      803.2191763877095,
+      37.2379217547678
+    ],
+    [
+      917.8493660002924,
+      70.21519905235766
+    ],
+    [
+      1006.9752991043357,
+      159.44220657528922
+    ],
+    [
+      1117.6192198814279,
+      192.8028352317096
+    ],
+    [
+      1224.2573644214078,
+      276.96096943726764
+    ],
+    [
+      299.11631207130813,
+      -118.71681652795243
+    ],
+    [
+      419.63359318094905,
+      -44.60699483221356
+    ],
+    [
+      516.569833677181,
+      -34.27634939896788
+    ],
+    [
+      617.6841156940509,
+      31.4440543493846
+    ],
+    [
+      721.6314045706504,
+      110.74231121426237
+    ],
+    [
+      821.0143064844402,
+      173.98097701678995
+    ],
+    [
+      937.5201332205893,
+      210.3500677226561
+    ],
+    [
+      1052.756247470967,
+      296.82545935548364
+    ],
+    [
+      1159.773204615509,
+      391.2445909026019
+    ],
+    [
+      237.10111940856098,
+      -29.743186060122454
+    ],
+    [
+      355.0987888794821,
+      33.94432805612175
+    ],
+    [
+      474.3842663791244,
+      90.85198866763848
+    ],
+    [
+      567.3386031970625,
+      150.36167094204782
+    ],
+    [
+      647.8771666659877,
+      204.1971688801632
+    ],
+    [
+      796.0348793313226,
+      276.7470996046577
+    ],
+    [
+      862.0127775569721,
+      360.64872726043205
+    ],
+    [
+      1000.3662067212424,
+      401.57595854398653
+    ],
+    [
+      1104.8698316887073,
+      477.7937850933906
+    ],
+    [
+      173.79677867681102,
+      79.6203771051759
+    ],
+    [
+      305.4608920317612,
+      129.18746171504532
+    ],
+    [
+      386.63038285645666,
+      198.82049973143393
+    ],
+    [
+      521.3963562710613,
+      249.8988512811623
+    ],
+    [
+      595.9199377963844,
+      302.55141939548463
+    ],
+    [
+      726.2851086506668,
+      392.41229991197406
+    ],
+    [
+      831.934097266424,
+      463.4316516652422
+    ],
+    [
+      916.7818973506737,
+      487.1176043528196
+    ],
+    [
+      1033.926899936713,
+      573.2749339852094
+    ],
+    [
+      131.12985820815533,
+      164.38921869059095
+    ],
+    [
+      226.4463653919926,
+      237.55122873178277
+    ],
+    [
+      335.8548405765961,
+      330.19025468004236
+    ],
+    [
+      425.15364894290576,
+      342.9997553206119
+    ],
+    [
+      531.7037225802499,
+      447.9440830317403
+    ],
+    [
+      656.0198317564376,
+      479.50134506215966
+    ],
+    [
+      733.9133718226044,
+      559.4020280918145
+    ],
+    [
+      856.8689395536992,
+      648.0410051967156
+    ],
+    [
+      965.7387133416178,
+      678.4528709370496
+    ],
+    [
+      68.59175712324756,
+      287.7146873039886
+    ],
+    [
+      169.936106514242,
+      325.9266073905216
+    ],
+    [
+      255.67228251476422,
+      385.4375542892341
+    ],
+    [
+      355.0638228863786,
+      458.225258902924
+    ],
+    [
+      456.75883628164024,
+      525.40097107927
+    ],
+    [
+      576.2123975724089,
+      624.3600172549311
+    ],
+    [
+      687.1834673187125,
+      667.2246114854515
+    ],
+    [
+      780.9249985571934,
+      718.6431075598242
+    ],
+    [
+      891.6554623866976,
+      782.7959302681154
+    ],
+    [
+      12.076749380382921,
+      388.14749088609926
+    ],
+    [
+      82.67793690656569,
+      441.93755398764813
+    ],
+    [
+      209.55285313019866,
+      508.05449284672216
+    ],
+    [
+      311.8535716894125,
+      575.7981246821083
+    ],
+    [
+      405.10483432111397,
+      609.1233658683785
+    ],
+    [
+      521.8899092605295,
+      692.2730186691163
+    ],
+    [
+      626.8225819698173,
+      797.6499479696156
+    ],
+    [
+      729.8889016197296,
+      809.4011419506501
+    ],
+    [
+      851.3814176131556,
+      902.0251856535212
+    ],
+    [
+      -57.293187173640945,
+      493.7574883867983
+    ],
+    [
+      15.233993384072164,
+      561.0465527685702
+    ],
+    [
+      145.55940519080787,
+      599.6310366922734
+    ],
+    [
+      228.5159259500549,
+      684.2245897045377
+    ],
+    [
+      347.2162318301605,
+      727.0541310881549
+    ],
+    [
+      449.06557189286866,
+      832.1325492435726
+    ],
+    [
+      549.1741774923723,
+      875.5047852257983
+    ],
+    [
+      671.2912058693825,
+      925.756907557726
+    ],
+    [
+      753.859889150519,
+      1010.1163102820296
+    ]
+  ],
+  "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+  "boundaries": [
+    {
+      "edge_index": 19,
+      "site_pair": [
+        6,
+        15
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 006-015",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                989.5939711539838,
+                210.0
+              ],
+              [
+                991.701717797546,
+                210.0
+              ],
+              [
+                1009.7142148873697,
+                234.57500561126818
+              ],
+              [
+                1008.3430823516701,
+                235.5799909691445
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  6,
+                  15
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 20,
+      "site_pair": [
+        6,
+        16
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 006-016",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                1010.0,
+                233.8578574082165
+              ],
+              [
+                1010.0,
+                235.64976205022975
+              ],
+              [
+                1009.2973710647666,
+                235.88390280868367
+              ],
+              [
+                1008.7599261742732,
+                234.271093771729
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  6,
+                  16
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 39,
+      "site_pair": [
+        14,
+        15
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 014-015",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                872.8094601046487,
+                210.0
+              ],
+              [
+                874.5903650871303,
+                210.0
+              ],
+              [
+                865.4568247286927,
+                239.25865480371013
+              ],
+              [
+                863.8340542673664,
+                238.7520819759284
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  14,
+                  15
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 41,
+      "site_pair": [
+        14,
+        23
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 014-023",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                741.7177238526883,
+                210.0
+              ],
+              [
+                748.9152207253338,
+                210.0
+              ],
+              [
+                864.8462037394829,
+                238.17941819800765
+              ],
+              [
+                864.4446752565761,
+                239.83131858163088
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  14,
+                  23
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 42,
+      "site_pair": [
+        15,
+        16
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 015-016",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                972.6285590980808,
+                285.0
+              ],
+              [
+                970.5031314467751,
+                285.0
+              ],
+              [
+                1008.3487854404028,
+                234.56731591332448
+              ],
+              [
+                1009.708511798637,
+                235.5876806670882
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  15,
+                  16
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 43,
+      "site_pair": [
+        15,
+        23
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 015-023",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                881.5913959110845,
+                277.11625359181187
+              ],
+              [
+                863.8759579458092,
+                239.36647521721608
+              ],
+              [
+                865.4149210502499,
+                238.64426156242246
+              ],
+              [
+                883.1303590155252,
+                276.3940399370182
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  15,
+                  23
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 44,
+      "site_pair": [
+        15,
+        24
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 015-024",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                900.6658477757942,
+                285.0
+              ],
+              [
+                896.8789448139185,
+                285.0
+              ],
+              [
+                881.9792991618413,
+                277.5146847817994
+              ],
+              [
+                882.7424557647685,
+                275.99560874703076
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  15,
+                  24
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 59,
+      "site_pair": [
+        21,
+        22
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 021-022",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                584.7136067508726,
+                210.0
+              ],
+              [
+                586.7584297740661,
+                210.0
+              ],
+              [
+                581.7305817648204,
+                217.5217221259888
+              ],
+              [
+                580.317256519936,
+                216.57699372471535
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  21,
+                  22
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 60,
+      "site_pair": [
+        21,
+        30
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 021-030",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                563.7226936503885,
+                210.0
+              ],
+              [
+                567.7792633142441,
+                210.0
+              ],
+              [
+                581.3801314398952,
+                216.27759837789074
+              ],
+              [
+                580.6677068448612,
+                217.82111747281328
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  21,
+                  30
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 61,
+      "site_pair": [
+        22,
+        23
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 022-023",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                735.931191832667,
+                210.0
+              ],
+              [
+                737.8240690542808,
+                210.0
+              ],
+              [
+                697.1363218730005,
+                293.0904109168042
+              ],
+              [
+                695.6095456156709,
+                292.34277848033923
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  22,
+                  23
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 62,
+      "site_pair": [
+        22,
+        30
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 022-030",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                586.8035616351754,
+                235.54595401346742
+              ],
+              [
+                580.2245049914447,
+                217.33821258653538
+              ],
+              [
+                581.8233332933116,
+                216.76050326416865
+              ],
+              [
+                588.4023899370422,
+                234.9682446911007
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  22,
+                  30
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 63,
+      "site_pair": [
+        22,
+        31
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 022-031",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                695.9759018191027,
+                293.46817014411647
+              ],
+              [
+                587.2059438608759,
+                236.00867479782883
+              ],
+              [
+                588.0000077113417,
+                234.50552390673928
+              ],
+              [
+                696.7699656695685,
+                291.965019253027
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  22,
+                  31
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 64,
+      "site_pair": [
+        23,
+        24
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 023-024",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                873.2512960375703,
+                285.0
+              ],
+              [
+                870.5011153709208,
+                285.0
+              ],
+              [
+                881.8354574363507,
+                276.08698975047645
+              ],
+              [
+                882.886297490259,
+                277.4233037783537
+              ]
+            ],
+            []
+          ],
+          [
+            [
+              [
+                795.0,
+                344.3719698299894
+              ],
+              [
+                795.0,
+                346.5346351464573
+              ],
+              [
+                788.664210226831,
+                351.51692338701787
+              ],
+              [
+                787.6133701729226,
+                350.1806093591406
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  23,
+                  24
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 65,
+      "site_pair": [
+        23,
+        31
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 023-031",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                695.9206343952504,
+                295.85537762732207
+              ],
+              [
+                695.5299134910306,
+                292.8253000458065
+              ],
+              [
+                697.2159539976408,
+                292.60788935133695
+              ],
+              [
+                697.6066749018606,
+                295.6379669328525
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  23,
+                  31
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 66,
+      "site_pair": [
+        23,
+        32
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 023-032",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                787.6998473313848,
+                351.5766600179204
+              ],
+              [
+                696.3247117800637,
+                296.47456592492847
+              ],
+              [
+                697.2025975170474,
+                295.0187786352461
+              ],
+              [
+                788.5777330683685,
+                350.12087272823806
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  23,
+                  32
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 67,
+      "site_pair": [
+        24,
+        25
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 024-025",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                933.5902960506849,
+                370.0
+              ],
+              [
+                935.3631176552368,
+                370.0
+              ],
+              [
+                923.6337879839488,
+                409.6506905287041
+              ],
+              [
+                922.003618319624,
+                409.1684593958274
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  24,
+                  25
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 68,
+      "site_pair": [
+        24,
+        32
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 024-032",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                798.3587080136647,
+                398.2493299577199
+              ],
+              [
+                787.3111518958722,
+                351.04245384749237
+              ],
+              [
+                788.9664285038812,
+                350.6550788986661
+              ],
+              [
+                800.0139846216737,
+                397.86195500889363
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  24,
+                  32
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 69,
+      "site_pair": [
+        24,
+        33
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 024-033",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                888.3703080162334,
+                425.0403339198805
+              ],
+              [
+                798.9476125477984,
+                398.8714281090218
+              ],
+              [
+                799.42508008754,
+                397.23985685759175
+              ],
+              [
+                888.847775555975,
+                423.40876266845044
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  24,
+                  33
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 70,
+      "site_pair": [
+        24,
+        34
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 024-034",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                923.1564926076434,
+                410.1895738619521
+              ],
+              [
+                888.9468312419611,
+                425.0045471938518
+              ],
+              [
+                888.2712523302472,
+                423.4445493944791
+              ],
+              [
+                922.4809136959294,
+                408.6295760625794
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  24,
+                  34
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 72,
+      "site_pair": [
+        25,
+        34
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 025-034",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                970.6929802940131,
+                455.0
+              ],
+              [
+                968.2605045946444,
+                455.0
+              ],
+              [
+                922.2246581628169,
+                410.01753100597307
+              ],
+              [
+                923.4127481407559,
+                408.80161891855846
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  25,
+                  34
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 78,
+      "site_pair": [
+        28,
+        29
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 028-029",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                305.46701821304566,
+                210.0
+              ],
+              [
+                307.7068573824137,
+                210.0
+              ],
+              [
+                305.65012578504917,
+                212.3974805821606
+              ],
+              [
+                304.3598545729356,
+                211.2905929640209
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  28,
+                  29
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 79,
+      "site_pair": [
+        28,
+        37
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 028-037",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                301.03329157309815,
+                210.0
+              ],
+              [
+                303.9187132518426,
+                210.0
+              ],
+              [
+                305.5057835329221,
+                211.1572281995713
+              ],
+              [
+                304.50419682506265,
+                212.5308453466102
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  28,
+                  37
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 80,
+      "site_pair": [
+        29,
+        30
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 029-030",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                458.54690039117605,
+                210.0
+              ],
+              [
+                460.364909130101,
+                210.0
+              ],
+              [
+                440.59913388095225,
+                262.1503506069978
+              ],
+              [
+                439.0094825563338,
+                261.5478486019067
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  29,
+                  30
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 81,
+      "site_pair": [
+        29,
+        37
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 029-037",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                312.4269434740027,
+                246.1567956222454
+              ],
+              [
+                304.1787975628793,
+                212.04380103686233
+              ],
+              [
+                305.83118279510546,
+                211.64427250931917
+              ],
+              [
+                314.07932870622886,
+                245.75726709470223
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  29,
+                  37
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 82,
+      "site_pair": [
+        29,
+        38
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 029-038",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                388.9836935944991,
+                276.1388256264246
+              ],
+              [
+                312.946696689046,
+                246.74987112379338
+              ],
+              [
+                313.55957549118557,
+                245.16419159315424
+              ],
+              [
+                389.59657239663863,
+                274.55314609578545
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  29,
+                  38
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 83,
+      "site_pair": [
+        29,
+        39
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 029-039",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                440.02372272867063,
+                262.6702921962292
+              ],
+              [
+                389.5095475055964,
+                276.16717845288196
+              ],
+              [
+                389.0707184855412,
+                274.5247932693281
+              ],
+              [
+                439.5848937086154,
+                261.0279070126753
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  29,
+                  39
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 84,
+      "site_pair": [
+        30,
+        31
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 030-031",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                588.2971891197845,
+                235.7475765152048
+              ],
+              [
+                515.0555372072204,
+                339.41260963389493
+              ],
+              [
+                513.6671105398689,
+                338.43165530805345
+              ],
+              [
+                586.908762452433,
+                234.76662218936332
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  30,
+                  31
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 85,
+      "site_pair": [
+        30,
+        39
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 030-039",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                513.7503940600602,
+                339.5131187339243
+              ],
+              [
+                439.19337840515846,
+                262.44008586740233
+              ],
+              [
+                440.4152380321276,
+                261.25811334150217
+              ],
+              [
+                514.9722536870293,
+                338.3311462080241
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  30,
+                  39
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 86,
+      "site_pair": [
+        31,
+        32
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 031-032",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                697.4635012454788,
+                296.2290774425543
+              ],
+              [
+                633.3513536344558,
+                389.239417749784
+              ],
+              [
+                631.9516604406092,
+                388.27460742485005
+              ],
+              [
+                696.0638080516322,
+                295.2642671176203
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  31,
+                  32
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 87,
+      "site_pair": [
+        31,
+        39
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 031-039",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                517.3659485193918,
+                355.29502353173297
+              ],
+              [
+                513.5342096359612,
+                339.11804581402833
+              ],
+              [
+                515.1884381111282,
+                338.72621912792005
+              ],
+              [
+                519.0201769945588,
+                354.9031968456247
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  31,
+                  39
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 88,
+      "site_pair": [
+        31,
+        40
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 031-040",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                610.6837786255649,
+                396.87910630877406
+              ],
+              [
+                517.8496445406781,
+                355.8766472802155
+              ],
+              [
+                518.5364809732723,
+                354.32157309714216
+              ],
+              [
+                611.370615058159,
+                395.32403212570074
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  31,
+                  40
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 89,
+      "site_pair": [
+        31,
+        41
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 031-041",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                632.9248671592807,
+                389.56185682307813
+              ],
+              [
+                611.3005569636102,
+                396.90641345299844
+              ],
+              [
+                610.7538367201137,
+                395.29672498147636
+              ],
+              [
+                632.3781469157841,
+                387.95216835155605
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  31,
+                  41
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 90,
+      "site_pair": [
+        32,
+        33
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 032-033",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                761.9314151491393,
+                455.0
+              ],
+              [
+                759.8830177275493,
+                455.0
+              ],
+              [
+                798.4809168024931,
+                397.58143873056065
+              ],
+              [
+                799.8917758328453,
+                398.5298462360529
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  32,
+                  33
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 91,
+      "site_pair": [
+        32,
+        41
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 032-041",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                716.1088584374111,
+                455.0
+              ],
+              [
+                713.4015359159806,
+                455.0
+              ],
+              [
+                632.1177693728981,
+                389.41854422325804
+              ],
+              [
+                633.1852447021666,
+                388.09548095137603
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  32,
+                  41
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 93,
+      "site_pair": [
+        33,
+        34
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 033-034",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                880.9003230884078,
+                455.0
+              ],
+              [
+                879.1353257637628,
+                455.0
+              ],
+              [
+                887.7903436612837,
+                423.9960020616096
+              ],
+              [
+                889.4277399109246,
+                424.4530945267213
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  33,
+                  34
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 100,
+      "site_pair": [
+        36,
+        37
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 036-037",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                170.0,
+                213.81550119127394
+              ],
+              [
+                170.0,
+                211.02350030451825
+              ],
+              [
+                170.78560725491025,
+                210.0
+              ],
+              [
+                172.92866099184442,
+                210.0
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  36,
+                  37
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 103,
+      "site_pair": [
+        37,
+        38
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 037-038",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                313.90183130532,
+                246.50629861379775
+              ],
+              [
+                261.76600402289057,
+                308.07971550879284
+              ],
+              [
+                260.46861359248203,
+                306.981180998145
+              ],
+              [
+                312.60444087491146,
+                245.40776410314993
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  37,
+                  38
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 104,
+      "site_pair": [
+        37,
+        46
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 037-046",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                170.0,
+                264.72138832353966
+              ],
+              [
+                170.0,
+                262.70355465199515
+              ],
+              [
+                244.31768426376985,
+                310.2248398864011
+              ],
+              [
+                243.4018677145527,
+                311.65706893518484
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  37,
+                  46
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 105,
+      "site_pair": [
+        37,
+        47
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 037-047",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                261.28210217174563,
+                308.3643206340896
+              ],
+              [
+                244.0245693532206,
+                311.77482679141366
+              ],
+              [
+                243.69498262510194,
+                310.1070820301723
+              ],
+              [
+                260.95251544362696,
+                306.69657587284826
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  37,
+                  47
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 106,
+      "site_pair": [
+        38,
+        39
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 038-039",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                390.1315206355604,
+                275.4666790227565
+              ],
+              [
+                373.6703717975542,
+                390.22220438014926
+              ],
+              [
+                371.98759651757103,
+                389.98081805684626
+              ],
+              [
+                388.4487453555772,
+                275.2252926994535
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  38,
+                  39
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 107,
+      "site_pair": [
+        38,
+        47
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 038-047",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                322.4462501523834,
+                398.0376496925542
+              ],
+              [
+                260.4173698696158,
+                308.01271942508583
+              ],
+              [
+                261.8172477457568,
+                307.04817708185203
+              ],
+              [
+                323.8461280285244,
+                397.0731073493204
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  38,
+                  47
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 108,
+      "site_pair": [
+        38,
+        48
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 038-048",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                372.95509750308304,
+                390.94210352400717
+              ],
+              [
+                323.2723024359743,
+                398.3959708264467
+              ],
+              [
+                323.0200757449335,
+                396.7147862154279
+              ],
+              [
+                372.7028708120422,
+                389.26091891298836
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  38,
+                  48
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 109,
+      "site_pair": [
+        39,
+        40
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 039-040",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                518.7986493970008,
+                355.6955704316311
+              ],
+              [
+                442.778578412644,
+                432.87881928330194
+              ],
+              [
+                441.567405132593,
+                431.6858987973974
+              ],
+              [
+                517.5874761169499,
+                354.50264994572655
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  39,
+                  40
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 110,
+      "site_pair": [
+        39,
+        48
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 039-048",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                441.73125503174964,
+                433.0085605631837
+              ],
+              [
+                372.38724741669375,
+                390.8277127413318
+              ],
+              [
+                373.2707208984315,
+                389.3753096956637
+              ],
+              [
+                442.61472851348736,
+                431.5561575175156
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  39,
+                  48
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 111,
+      "site_pair": [
+        40,
+        41
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 040-041",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                596.9529700528872,
+                455.0
+              ],
+              [
+                595.1990525590726,
+                455.0
+              ],
+              [
+                610.2033268450713,
+                395.89243235203134
+              ],
+              [
+                611.8510668386526,
+                396.31070608244346
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  40,
+                  41
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 112,
+      "site_pair": [
+        40,
+        48
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 040-048",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                441.57238311542665,
+                436.5918437080643
+              ],
+              [
+                441.3244279072175,
+                432.331748981995
+              ],
+              [
+                443.0215556380195,
+                432.2329690987043
+              ],
+              [
+                443.2695108462286,
+                436.49306382477357
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  40,
+                  48
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 113,
+      "site_pair": [
+        40,
+        49
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 040-049",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                462.7195462367094,
+                455.0
+              ],
+              [
+                460.2747597934693,
+                455.0
+              ],
+              [
+                441.8298933106817,
+                437.1533183659883
+              ],
+              [
+                443.01200065097356,
+                435.93158916684956
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  40,
+                  49
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 128,
+      "site_pair": [
+        46,
+        47
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 046-047",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                170.0,
+                416.81059856547955
+              ],
+              [
+                170.0,
+                415.85852083030557
+              ],
+              [
+                243.16150445046696,
+                310.45627218680545
+              ],
+              [
+                244.5580475278556,
+                311.4256366347805
+              ],
+              [
+                170.95056245387718,
+                417.47040023095445
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  46,
+                  47
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 129,
+      "site_pair": [
+        46,
+        55
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 046-055",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                170.0,
+                417.3211422774946
+              ],
+              [
+                170.0,
+                415.7323563631751
+              ],
+              [
+                170.76322715283416,
+                416.3064211933024
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  46,
+                  55
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 130,
+      "site_pair": [
+        47,
+        48
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 047-048",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                282.1311556194842,
+                455.0
+              ],
+              [
+                280.02403896954127,
+                455.0
+              ],
+              [
+                322.4604178494364,
+                397.05316561290596
+              ],
+              [
+                323.8319603314714,
+                398.0575914289687
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  47,
+                  48
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 131,
+      "site_pair": [
+        47,
+        55
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 047-055",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                170.0,
+                418.9511004522231
+              ],
+              [
+                170.0,
+                417.0681162875676
+              ],
+              [
+                171.0602889444925,
+                416.7218256337694
+              ],
+              [
+                173.40788169850592,
+                423.9097950922279
+              ],
+              [
+                171.79188563988677,
+                424.43757983862304
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  47,
+                  55
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 132,
+      "site_pair": [
+        47,
+        56
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 047-056",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                256.9717219955092,
+                455.0
+              ],
+              [
+                252.14282574867954,
+                455.0
+              ],
+              [
+                172.30064344407273,
+                424.96927233686785
+              ],
+              [
+                172.89912389432,
+                423.3781025939831
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  47,
+                  56
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 133,
+      "site_pair": [
+        48,
+        49
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 048-049",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                431.24732341876455,
+                455.0
+              ],
+              [
+                429.20991741443333,
+                455.0
+              ],
+              [
+                441.71171180780465,
+                436.07396100303083
+              ],
+              [
+                443.1301821538506,
+                437.01094652980703
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  48,
+                  49
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    },
+    {
+      "edge_index": 152,
+      "site_pair": [
+        55,
+        56
+      ],
+      "name": "ceramic-b / Grain boundaries / boundary 055-056",
+      "provenance": {
+        "polygons": [
+          [
+            [
+              [
+                170.0,
+                431.00202143638137
+              ],
+              [
+                170.0,
+                427.3234325892556
+              ],
+              [
+                171.84609496036882,
+                423.7808737914731
+              ],
+              [
+                173.353672378024,
+                424.566501139378
+              ]
+            ],
+            []
+          ]
+        ],
+        "records": [
+          {
+            "operation": "concept_voronoi_boundary",
+            "source_digest": "384f7baf12c69df2590762ac192fe374e1191b935285e0e89d7cf4b0aafc1079",
+            "parameters": [
+              [
+                "site_pair",
+                [
+                  55,
+                  56
+                ]
+              ]
+            ],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated sampled polygons only; curve topology is not certified",
+            "notes": [
+              "finite-width flat-ended boundary; junction ink overlaps intentionally"
+            ]
+          },
+          {
+            "operation": "intersection",
+            "source_digest": "8840b315e38966dcd0910f1be7661141d6ff6cea200c69bc1180338944dbbfef",
+            "parameters": [],
+            "input_commands": 0,
+            "sampled_points": 0,
+            "subdivisions": 0,
+            "closed_subpaths": [],
+            "curve_tolerance": 0.0,
+            "curve_error_bound": 0.0,
+            "round_tolerance": 0.0,
+            "round_error_bound": 0.0,
+            "combined_error_bound": null,
+            "bound_scope": "none",
+            "topology_scope": "validated result of sampled polygon Boolean",
+            "notes": [
+              "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+            ]
+          }
+        ],
+        "max_vertices": 50000
+      }
+    }
+  ],
+  "oracle": {
+    "native_area": 5026.866035481353,
+    "oracle_area": 5026.904111127747,
+    "symmetric_difference_area": 0.8968890250630069,
+    "outside_domain_area": 0.0008233178647873254,
+    "quantization_area_allowance": 9.25045584574168,
+    "junction_overlap_area": 34.592354633509785,
+    "centerline_length": 2977.7402978864543,
+    "centerline_length_error": 9.094947017729282e-13,
+    "centerline_hausdorff": 2.2737367544323206e-13,
+    "maximum_nearest_pair_error": 5.826450433232822e-13
+  },
+  "PowerPoint_render": "not run",
+  "PowerPoint_edit": "not run",
+  "PowerPoint_save_reopen": "not run"
+}

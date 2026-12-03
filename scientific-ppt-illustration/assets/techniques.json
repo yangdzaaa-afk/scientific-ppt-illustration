@@ -3,6 +3,45 @@
   "updated": "2026-12-03",
   "techniques": [
     {
+      "id": "concept-voronoi-grain-boundaries",
+      "name": "真实区域内的有限宽概念晶界",
+      "category": "material",
+      "tags": ["grain", "Voronoi", "孔洞", "晶界", "多岛"],
+      "entry": "scripts/grain_texture.py:prepare_grain / emit_grain",
+      "parameters": {"domain": "explicit PolygonRegion/PathRegion", "controls": "spacing, width, seed, angle and opaque RGB", "budget": "site/pair/half-plane and aggregate clipping/output costs"},
+      "editability": "E3 one native compound path per nonempty mother-site pair",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round8-grain-texture-macos.json", "cases": ["concept-grain-boundaries"], "scope": "Six concepts; three representative root and independent boundary move/recolor/save/reopen probes."},
+      "example": "examples/build_grain_texture_benchmark.py",
+      "limitations": "概念二维晶界墨迹；不是实测微结构、彩色grain cells或曲面UV纹理。需要可选Shapely/GEOS，接点墨迹重叠和量化误差分别记录。"
+    },
+    {
+      "id": "analytic-surface-coordinate-attachments",
+      "name": "六类解析面上的参数化功能点附着",
+      "category": "geometry",
+      "tags": ["UV", "surface normal", "anchor", "曲面", "附着"],
+      "entry": "scripts/surface_coordinates.py:SurfaceMap",
+      "parameters": {"charts": "plane/cylinder_side/sphere/RadiusTube/BentRibbon/ObliqueTube", "mapping": "normalized UV to world/normal/frame/fixed-camera projection; declared world inverse", "pose": "positive uniform scale and explicit rotation/translation"},
+      "editability": "E3-E4 static native point markers, leader paths and text",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round8-surface-coordinates-macos.json", "cases": ["analytic-surface-attachments"], "scope": "Six concepts with 36 declared sites and three representative root/point edits."},
+      "example": "examples/build_surface_coordinate_benchmark.py",
+      "limitations": "参数坐标与离散附着点，不做纹理区域warp、任意Mesh unwrap、最近点、透视或可见性证明；斜视shader条带仍可见。"
+    },
+    {
+      "id": "explicit-lattice-miller-geometry",
+      "name": "保留晶格约定的晶胞与 Miller 面",
+      "category": "science",
+      "tags": ["crystal", "Miller", "supercell", "晶胞", "切片"],
+      "entry": "scripts/crystal_geometry.py:prepare_crystal / emit_crystal",
+      "parameters": {"source": "explicit lattice/basis/supercell/hkl/offset and reciprocal convention", "annotations": "two-boundary slice membership and caller-declared defect symbols"},
+      "editability": "E3-E4 native grid, points, sections and editable text",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round8-crystal-geometry-macos.json", "cases": ["explicit-lattice-miller-sections"], "scope": "Three two-variant metric pages, with representative group and point/section native edits."},
+      "example": "examples/build_crystal_geometry_benchmark.py",
+      "limitations": "显式输入的X-ray示意；不读CIF、不推断真实晶相/键/缺陷，不做原子遮挡或物理半径。"
+    },
+    {
       "id": "layered-glass-vessel",
       "name": "分层透明器皿",
       "category": "material",

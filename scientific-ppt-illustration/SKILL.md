@@ -67,11 +67,15 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 器皿口、前后壁、液面、内部电极、玻璃与刻度 | [glassware.md](references/glassware.md) |
 | 从显式前视截面参数生成可编辑玻璃、液体、液面、厚度和内部插入物层 | [optical-layers.md](references/optical-layers.md)，限开口圆柱/平板窗口；透明效果含外部视觉近似 |
 | 跨平面、圆柱侧带与球面生成参数化原生矢量材质层 | [material-compiler.md](references/material-compiler.md)，固定视图着色近似，不是 PBR 或任意三维材质引擎 |
+| 在六类已声明解析面上放置功能点、求外法线/切向与世界反解 | [surface-coordinates.md](references/surface-coordinates.md)，参数坐标不等于纹理映射、遮挡可见性或任意网格 UV |
 | 以解析轮廓与有界渐变表达侧视变径管体/弯曲薄带，或斜视直轴锥台管体 | [smooth-surfaces.md](references/smooth-surfaces.md)，各入口有独立的几何合同、相机限制及验收证据 |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |
+| 将显式晶格、基元和超胞转换为晶胞边、Miller 面/切片与声明缺陷符号 | [crystal-geometry.md](references/crystal-geometry.md)，不推断真实晶相、空间群、键或缺陷 |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |
 | 材质与透明度，或标注与构图 | 按需选 [materials.md](references/materials.md) 或 [composition.md](references/composition.md) |
 | 在材料 PathRegion 的孔、凹边或多岛区域内生成可编辑拉丝/纤维纹理 | [procedural-textures.md](references/procedural-textures.md)，需可选 Shapely/GEOS；参数为概念标记 |
+| 在孔洞、凹域和多岛材料中裁剪有限宽 Voronoi 晶界纹理 | [grain-texture.md](references/grain-texture.md)，需可选几何环境；概念排布不代表实测晶粒统计 |
+| 查看可复现的原生作品、真实 PowerPoint 预览及编辑说明 | [figure-gallery.md](references/figure-gallery.md)，按列出的案例资格选用，不外推为通用视觉质量证明 |
 | 需要判断原生、混合与完整三维模型的交付边界 | [export-policy.md](references/export-policy.md) |
 | 要直接编写或修复高级 DrawingML/XML | [drawingml.md](references/drawingml.md) |
 | 要执行生成、审计、PowerPoint 导出或排查环境 | [runtime.md](references/runtime.md) |

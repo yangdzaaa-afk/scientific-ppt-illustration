@@ -117,7 +117,10 @@ ObliqueTube 的声明参数方向导致 `du × dv` 向内，因此它的 `frame_
 每份原 PPTX 和 Python 保存重开副本均执行 strict native audit、ZIP CRC、XML/rels 解析及 Python 重读，
 两次的锚点证据必须相等。`benchmark-manifest.json` 记录各类最大误差、对象/命令成本、源码与产物 SHA。
 `powerpoint-targets.json` 列出各图根组、`site-01`、`adsorbate-01` 与 `functional-label-01`，供主会话串行实机查看、
-移动/改色及保存重开。worker **未执行 PowerPoint**；Python 重开不会被标为 PowerPoint 验收。
+移动/改色及保存重开。worker 未操作 PowerPoint；主会话随后在 PowerPoint 16.115.2 实际导出、查看、保存并独立重开六图，
+并对催化颗粒、斜视管体和弯曲基底三例执行根移动及独立点移动/RGB修改。
+详见[验收记录](../assets/validation/round8-surface-coordinates-macos.json)和[原生文件与真实预览图册](figure-gallery.md)。
+这些检查确认所列静态附着案例；斜视管体的既有渐变条带仍可见，没有由此扩大着色或可见性资格。
 
 定向测试覆盖解析点/导数、独立有限差分、外向法线、pose 共变性、三个 Camera 的世界往返、经纬 wrap/seam、
 球极点、圆柱剪影、BentRibbon 端域、离面与预算拒绝、离散反解歧义和实际原生坐标。

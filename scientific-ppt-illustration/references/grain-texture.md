@@ -112,8 +112,11 @@ paths and EMU placement for area/width/absence checks. Case-level quantization
 allowances do not certify PowerPoint display. Readback repeats the oracle; strict
 native audit, ZIP CRC and XML parsing cover every PPTX.
 
-Workers do not operate PowerPoint. The manifest lists a root group and leaf per
-file for serial actual render, root move, independent leaf recolor, save to a new
-copy and reopen. Check holes/notches/separated islands, finite line width,
-junctions and editability. Python readback and XML equivalence are separate from
-PowerPoint rendering and remain marked `not run` until the main session checks.
+The main session rendered, inspected, saved and independently reopened all six
+concepts in PowerPoint 16.115.2. Alloy, ceramic and active-island representatives
+also passed root moves and independent boundary move/RGB edits in disposable
+copies. The open holes/notches/island gaps and finite-width junctions remain
+visible. See the [acceptance record](../assets/validation/round8-grain-texture-macos.json)
+and [paired native PPTX / PowerPoint gallery](figure-gallery.md). Worker benchmark
+manifests preserve their original `not run` state; the main record adds actual
+Office evidence without rewriting historical results. Edits remain static.

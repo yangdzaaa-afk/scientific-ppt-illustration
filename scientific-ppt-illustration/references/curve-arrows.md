@@ -43,4 +43,4 @@ The final benchmark was rendered, visually inspected, saved and reopened in Powe
 - No automatic layout update occurs after moving/editing native shapes. A changed route or obstacle requires a fresh plan.
 - No C2 continuity, true round cap at the start in DrawingML semantics, cross-platform pixel equivalence, or PowerPoint display certificate is claimed.
 
-The authored, native-tested outputs for round seven are kept under the isolated worker clone's `work/curve-arrow-r7-verified-final4/`. PowerPoint rendering, editing, and save/reopen remain pending for the main session.
+The authored outputs remain in the task `work/` directories. The main session completed the PowerPoint checks described above; the [acceptance record](../assets/validation/round7-curve-arrows-macos-20261204.json) and its packaged previews are authoritative for that limited case set. Further arrow forms still require their own acceptance.
