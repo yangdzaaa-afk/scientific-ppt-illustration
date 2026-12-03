@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: MIT
+"""Opt-in encoded fields: source/OOXML oracle, legacy bytes, costs and rollback."""
+from dataclasses import asdict,replace
+from copy import deepcopy
+from pathlib import Path
+from types import ModuleType
+from unittest.mock import patch
+from zipfile import ZipFile
+import json,os,subprocess,sys,tempfile,unittest
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'scripts'),str(ROOT/'examples')]
+import oblique_tube_surface as oblique
+from oblique_tube_surface import (prepare_oblique_tube,emit_oblique_tube,SharedTubeOptions,
+    ObliqueTubeBudget,ObliqueTubeTolerance,ObliqueTubeBudgetError,ObliqueTubeError)
+from shared_color_cases import cases,xml_oracle
+from build_shared_color_benchmark import draw
+from pptx_primitives import Canvas
+from pptx import Presentation
+from audit_pptx import audit
+
+
+BASE='b6666aa152de8c8970f221e97b54f4c7cfef3f2d'
+
+
+class ObliqueColorFieldTests(unittest.TestCase):
+    def test_existing_figures_and_diagnostics_actual_XML_and_python_reopen(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for case in cases():
+                for scale in (1.,.45):
+                    canvas,components=draw(case,'shared',scale=scale,background='DCE7EF')
+                    target=Path(temp)/(case['name']+str(scale)+'.pptx');canvas.save(target)
+                    report=audit(target,require_native=True)
+                    self.assertEqual((report['errors'],report['warnings'],report['media_files']),([],[],[]))
+                    with ZipFile(target) as archive:result=xml_oracle(archive.read('ppt/slides/slide1.xml'),case['tubes'],scale=scale)
+                    for row,(name,plan,_) in zip(result,components):
+                        self.assertLessEqual(row['max_RGB'],12);self.assertLessEqual(row['RMS_RGB'],3);self.assertLessEqual(row['shared_boundary_RGB'],2)
+                        self.assertEqual(row['costs']['shapes_including_group'],plan.shape_count)
+                        self.assertEqual(row['costs']['path_commands'],plan.path_commands)
+                        self.assertEqual(row['costs']['gradient_stops'],plan.gradient_stops)
+                        old=prepare_oblique_tube(plan.tube,plan.camera,style=plan.style)
+                        self.assertLessEqual(plan.shape_count,len(old.layers)+3)
+                    reopened=Presentation(target);copy=Path(temp)/('reopen-'+target.name);reopened.save(copy)
+                    with ZipFile(copy) as archive:self.assertEqual(xml_oracle(archive.read('ppt/slides/slide1.xml'),case['tubes'],scale=scale),result)
+
+    def test_default_plan_and_emitted_XML_equal_untouched_exact_base_implementation(self):
+        source=subprocess.check_output(['git','show',BASE+':scientific-ppt-illustration/scripts/oblique_tube_surface.py'],cwd=ROOT.parent,text=True)
+        module=ModuleType('round9_frozen_oblique');sys.modules[module.__name__]=module
+        exec(compile(source,'frozen:'+BASE,'exec'),module.__dict__)
+        for case in cases()[:3]:
+            for name,tube,camera,style in case['tubes']:
+                old=module.prepare_oblique_tube(module.ObliqueTube(**asdict(tube)),camera,style=style)
+                new=prepare_oblique_tube(tube,camera,style=style)
+                self.assertEqual(old.record(),new.record())
+                a,b=Canvas(),Canvas();module.emit_oblique_tube(a,name,old);emit_oblique_tube(b,name,new)
+                self.assertEqual(a.slide._element.xml,b.slide._element.xml)
+
+    def test_shared_source_boundary_color_and_scalar_are_not_only_endpoint_labels(self):
+        case=cases()[0];name,tube,camera,style=case['tubes'][0]
+        p=prepare_oblique_tube(tube,camera,style=style,color_mode='shared');self.assertGreater(len(p.color_fields),2)
+        self.assertEqual(len(p.shared_knots),len(set(u for u,c in p.shared_knots)))
+        left,right=p.color_fields[:2];a=left.frame.control_box
+        from shared_color_cases import projection
+        lo,hi=p.layers[1].interval[:2];v0,v1=projection(tube,camera,0,lo),projection(tube,camera,1,hi)
+        for i in range(129):
+            t=i/128;point=tuple(x+t*(y-x) for x,y in zip(v0,v1));u=lo+t*(hi-lo)
+            for fill in (left,right):self.assertAlmostEqual(sum(x*y for x,y in zip(fill.field[:2],point))+fill.field[2],u,places=11)
+            self.assertLess(max(abs(x-y) for x,y in zip(left.color(point),right.color(point))),2)
+        self.assertNotEqual(left.angle_units,right.angle_units)
+
+    def test_cylinder_has_one_whole_side_field_arc_tolerance_does_not_force_strips(self):
+        name,tube,camera,style=cases()[1]['tubes'][0]
+        for arc in (8,2,1):
+            p=prepare_oblique_tube(tube,camera,style=style,color_mode='shared',tolerance=ObliqueTubeTolerance(arc))
+            self.assertEqual(len(p.color_fields),1);self.assertEqual(p.shape_count,4)
+            exact=ObliqueTubeBudget(max_shapes=4,max_commands=p.path_commands,max_strips=4)
+            q=prepare_oblique_tube(tube,camera,style=style,color_mode='shared',tolerance=p.tolerance,budget=exact)
+            emit_oblique_tube(Canvas(),'exact cylinder',q)
+
+    def test_budget_failures_are_explicit_and_targets_do_not_relax(self):
+        name,tube,camera,style=cases()[0]['tubes'][0]
+        p=prepare_oblique_tube(tube,camera,style=style,color_mode='shared')
+        for options in (SharedTubeOptions(max_patches=2),SharedTubeOptions(max_stops=4,max_patches=2),SharedTubeOptions(max_samples=1),SharedTubeOptions(max_total_stops=8)):
+            with self.subTest(options=options),self.assertRaises(ValueError):prepare_oblique_tube(tube,camera,style=style,color_mode='shared',shared_options=options)
+        for budget in (replace(p.budget,max_shapes=p.shape_count-1),replace(p.budget,max_commands=p.path_commands-1)):
+            with self.assertRaises(ObliqueTubeBudgetError):prepare_oblique_tube(tube,camera,style=style,color_mode='shared',budget=budget)
+        for key in asdict(SharedTubeOptions()):
+            for value in (True,float('nan')):
+                with self.assertRaises(ValueError):SharedTubeOptions(**{key:value})
+        with self.assertRaises(ValueError):prepare_oblique_tube(tube,camera,color_mode='other')
+        with self.assertRaises(ValueError):prepare_oblique_tube(tube,camera,shared_options=SharedTubeOptions())
+
+    def test_stop_exhaustion_refines_space_within_the_same_explicit_caps(self):
+        name,tube,camera,style=cases()[0]['tubes'][0]
+        p=prepare_oblique_tube(tube,camera,style=style,color_mode='shared',shared_options=SharedTubeOptions(max_stops=4))
+        self.assertTrue(all(len(l.fill.stops)<=4 for l in p.layers))
+        self.assertGreater(dict(p.evidence)['stop_cap_spatial_refinements'],0)
+        self.assertLessEqual(len(p.color_fields),48)
+
+    def test_prepared_plan_tampering_rejects_before_any_Canvas_call(self):
+        name,tube,camera,style=cases()[0]['tubes'][0];p=prepare_oblique_tube(tube,camera,style=style,color_mode='shared')
+        variants=(replace(p,layers=p.layers*20),replace(p,color_fields=p.color_fields[::-1]),replace(p,shared_knots=p.shared_knots[:-1]),
+            replace(p,layers=list(p.layers)),replace(p,sample_work=False),replace(p,evidence=()),
+            replace(p,layers=(p.layers[0],replace(p.layers[1],commands=p.layers[1].commands*500),*p.layers[2:])),
+            replace(p,color_fields=(replace(p.color_fields[0],angle_units=0),*p.color_fields[1:])))
+        canvas=Canvas();prior=canvas.rect('user',10,10,20,20,'123456');before=canvas.slide._element.xml
+        for v in variants:
+            with patch.object(canvas,'path') as path,patch.object(canvas,'group') as group:
+                with self.assertRaises(ValueError):emit_oblique_tube(canvas,'forged',v)
+                path.assert_not_called();group.assert_not_called()
+            self.assertEqual(canvas.slide._element.xml,before);self.assertIs(canvas.slide.shapes[0]._element,prior._element)
+
+    def test_path_and_group_failures_after_mutation_roll_back_user_XML_identity(self):
+        name,tube,camera,style=cases()[0]['tubes'][0];p=prepare_oblique_tube(tube,camera,style=style,color_mode='shared')
+        for method in ('path','group'):
+            canvas=Canvas();prior=canvas.rect('user',10,10,20,20,'123456');before=canvas.slide._element.xml
+            original=getattr(canvas,method)
+            def fail(*a,**k):original(*a,**k);raise RuntimeError('after mutation')
+            with patch.object(canvas,method,side_effect=fail),self.assertRaises(RuntimeError):emit_oblique_tube(canvas,'rollback',p)
+            self.assertEqual(canvas.slide._element.xml,before);self.assertIs(canvas.slide.shapes[0]._element,prior._element)
+
+    def test_hash_seed_determinism(self):
+        code='from oblique_tube_cases import cases;from oblique_tube_surface import prepare_oblique_tube;import hashlib;_,t,c,s=cases()[0]["tubes"][0];print(hashlib.sha256(repr(prepare_oblique_tube(t,c,style=s,color_mode="shared").record()).encode()).hexdigest())'
+        values=[]
+        for seed in ('1','227','92817'):
+            env=dict(os.environ,PYTHONHASHSEED=seed,PYTHONPATH=os.pathsep.join(map(str,(ROOT/'scripts',ROOT/'examples'))))
+            values.append(subprocess.check_output([sys.executable,'-B','-c',code],env=env,text=True))
+        self.assertEqual(len(set(values)),1)
+
+
+if __name__=='__main__':unittest.main()
