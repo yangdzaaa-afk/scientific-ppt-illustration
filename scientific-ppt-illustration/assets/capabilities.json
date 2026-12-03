@@ -1,0 +1,3572 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-03",
+  "scope": "110项需求映射；数量不是已实现或已验证功能数。状态分开记录实现、实机显示和编辑。",
+  "provenance": {
+    "source_type": "用户提供的另一位agent建议文本",
+    "numbering": "本目录将建议中的核心模块和细项拆分、归并为110条维护记录；source_number是目录内部对照编号，不表示原文存在110个同名编号，也不是官方PowerPoint功能编号。",
+    "authority": "建议文本提供需求和候选方法，不构成Microsoft、ECMA或其他官方规范背书；具体格式合法性、平台支持和实机行为须分别核对官方资料及本目录列出的实际证据。"
+  },
+  "capabilities": [
+    {
+      "id": "C001",
+      "source_number": 1,
+      "name": "原生形状建模",
+      "category": "geometry",
+      "description": "处理原生形状建模相关的科研插图任务。",
+      "trigger": "任务需要原生形状建模时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/pptx_primitives.py",
+        "references/geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅提供常用形状 helper，未穷举全部 AutoShape 或调整参数。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C002",
+      "source_number": 2,
+      "name": "自由路径与贝塞尔曲线",
+      "category": "geometry",
+      "description": "处理自由路径与贝塞尔曲线相关的科研插图任务。",
+      "trigger": "任务需要自由路径与贝塞尔曲线时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/pptx_primitives.py",
+        "scripts/contour_geometry.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "M/L/Q/C/Z 与连续轮廓；未提供通用 SVG arc 解析。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C003",
+      "source_number": 3,
+      "name": "二维布尔几何",
+      "category": "geometry",
+      "description": "处理二维布尔几何相关的科研插图任务。",
+      "trigger": "任务需要二维布尔几何时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/planar_geometry.py",
+        "references/planar-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "按模块说明；planar_geometry使用可选Shapely隔离环境。"
+      ],
+      "examples": [
+        "examples/build_general_geometry_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "Shapely平面有效多边形 union/intersection/difference/xor、offset 与 stroke outline；不做任意无效轮廓修复、3D CSG 或降维结果丢弃。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "planar_boolean",
+          "offset_and_stroke"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C004",
+      "source_number": 4,
+      "name": "原生三维旋转",
+      "category": "spatial",
+      "description": "处理原生三维旋转相关的科研插图任务。",
+      "trigger": "任务需要原生三维旋转时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/native3d.py",
+        "references/native-3d.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C005",
+      "source_number": 5,
+      "name": "三维拉伸与独立倒角",
+      "category": "spatial",
+      "description": "处理三维拉伸与独立倒角相关的科研插图任务。",
+      "trigger": "任务需要三维拉伸与独立倒角时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/native3d.py",
+        "references/native-3d.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C006",
+      "source_number": 6,
+      "name": "统一空间投影",
+      "category": "spatial",
+      "description": "处理统一空间投影相关的科研插图任务。",
+      "trigger": "任务需要统一空间投影时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/spatial_geometry.py",
+        "references/advanced-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "统一数学相机与普通不透明网格；没有BSP或相交透明体的精确可见性求解。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "shared_camera_revolve"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C007",
+      "source_number": 7,
+      "name": "填充与渐变",
+      "category": "material",
+      "description": "处理填充与渐变相关的科研插图任务。",
+      "trigger": "任务需要填充与渐变时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/pptx_primitives.py",
+        "references/materials.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C008",
+      "source_number": 8,
+      "name": "原生三维材质",
+      "category": "material",
+      "description": "处理原生三维材质相关的科研插图任务。",
+      "trigger": "任务需要原生三维材质时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/native3d.py",
+        "references/materials.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C009",
+      "source_number": 9,
+      "name": "光照",
+      "category": "material",
+      "description": "处理光照相关的科研插图任务。",
+      "trigger": "任务需要光照时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/native3d.py",
+        "references/materials.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C010",
+      "source_number": 10,
+      "name": "阴影",
+      "category": "material",
+      "description": "处理阴影相关的科研插图任务。",
+      "trigger": "任务需要阴影时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/advanced_drawingml.py",
+        "references/advanced-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "simple_effects"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C011",
+      "source_number": 11,
+      "name": "高级视觉效果",
+      "category": "material",
+      "description": "处理高级视觉效果相关的科研插图任务。",
+      "trigger": "任务需要高级视觉效果时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/advanced_drawingml.py",
+        "references/advanced-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "simple_effects"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C012",
+      "source_number": 12,
+      "name": "描边与端点",
+      "category": "geometry",
+      "description": "处理描边与端点相关的科研插图任务。",
+      "trigger": "任务需要描边与端点时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/advanced_drawingml.py",
+        "references/advanced-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "有限描边、虚线、端点和复合线；不承诺任意渐变描边。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "stroke"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C013",
+      "source_number": 13,
+      "name": "科研箭头",
+      "category": "information",
+      "description": "处理科研箭头相关的科研插图任务。",
+      "trigger": "任务需要科研箭头时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/scientific_components.py",
+        "scripts/projected_illustration.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "锚点引线和曲线宽带；未实现通用语义避障、鱼钩箭头和网络求解。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C014",
+      "source_number": 14,
+      "name": "对象树与分组",
+      "category": "scene",
+      "description": "处理对象树与分组相关的科研插图任务。",
+      "trigger": "任务需要对象树与分组时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/pptx_primitives.py",
+        "references/components.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C015",
+      "source_number": 15,
+      "name": "裁剪与遮挡",
+      "category": "geometry",
+      "description": "处理裁剪与遮挡相关的科研插图任务。",
+      "trigger": "任务需要裁剪与遮挡时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/scientific_components.py",
+        "references/geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "分层与显式孔洞；不是任意clipPath/mask接口。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C016",
+      "source_number": 16,
+      "name": "科研文字与化学式",
+      "category": "typography",
+      "description": "处理科研文字与化学式相关的科研插图任务。",
+      "trigger": "任务需要科研文字与化学式时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/chemistry.py",
+        "references/chemistry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "化学式runs不推导分子结构，也不等于完整Office Math或ChemDraw。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C017",
+      "source_number": 17,
+      "name": "科研数据图表",
+      "category": "science",
+      "description": "处理科研数据图表相关的科研插图任务。",
+      "trigger": "任务需要科研数据图表时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C018",
+      "source_number": 18,
+      "name": "外部资源导入",
+      "category": "import",
+      "description": "处理外部资源导入相关的科研插图任务。",
+      "trigger": "任务需要外部资源导入时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "references/export-policy.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "坐标JSON/RDKit准备路径与参考解析；没有通用SVG/CDXML/GLB转换器。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C019",
+      "source_number": 19,
+      "name": "科研参数化对象",
+      "category": "science",
+      "description": "处理科研参数化对象相关的科研插图任务。",
+      "trigger": "任务需要科研参数化对象时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/scientific_components.py",
+        "scripts/material_architectures.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "有限原创组件；没有穷举所有仪器、晶体和细胞。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C020",
+      "source_number": 20,
+      "name": "布局与排版",
+      "category": "information",
+      "description": "按构图与可读性规则规划科研插图的布局与排版。",
+      "trigger": "任务需要选择布局或检查排版时读取设计指导。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/composition.md"
+      ],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "仅提供构图、标注与最终尺寸可读性的设计指导；没有通用自动排版、碰撞检测或标签定位求解器。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C021",
+      "source_number": 21,
+      "name": "参数化几何与动态控制柄",
+      "category": "geometry",
+      "description": "处理参数化几何与动态控制柄相关的科研插图任务。",
+      "trigger": "任务需要参数化几何与动态控制柄时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/advanced_drawingml.py",
+        "references/advanced-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "提供可调壁厚矩形框；不承诺所有曲线/圆管/极坐标控制柄。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "adjustable_frame"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C022",
+      "source_number": 22,
+      "name": "曲面放样与旋转体扫掠",
+      "category": "spatial",
+      "description": "处理曲面放样与旋转体扫掠相关的科研插图任务。",
+      "trigger": "任务需要曲面放样与旋转体扫掠时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/sweep_geometry.py",
+        "scripts/spatial_geometry.py",
+        "references/sweep-geometry.md",
+        "references/advanced-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "仅使用已声明绘图与标准库接口。"
+      ],
+      "examples": [
+        "examples/build_general_geometry_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "基准只覆盖旋转体、对应截面放样及一类开放路径圆/凸截面扫掠；非闭环CAD、厚壁空腔、远距离自交修复或全参数枚举。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "spatial_sweep",
+          "composed_new_object"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C023",
+      "source_number": 23,
+      "name": "非线性形变",
+      "category": "spatial",
+      "description": "处理非线性形变相关的科研插图任务。",
+      "trigger": "任务需要非线性形变时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C024",
+      "source_number": 24,
+      "name": "程序化纹理",
+      "category": "material",
+      "description": "处理程序化纹理相关的科研插图任务。",
+      "trigger": "任务需要程序化纹理时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/projected_illustration.py",
+        "references/materials.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "带seed的球体堆积和波纹；没有完整Voronoi或织物纹理生成器。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C025",
+      "source_number": 25,
+      "name": "阵列与实例化",
+      "category": "geometry",
+      "description": "处理阵列与实例化相关的科研插图任务。",
+      "trigger": "任务需要阵列与实例化时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/instance_arrays.py",
+        "references/arrays.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "仅使用已声明绘图与标准库接口。"
+      ],
+      "examples": [
+        "examples/build_general_geometry_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "覆盖矩形、交错点、径向与沿折线姿态，以及有界矩形域内 seeded disk rejection packing；不推断真实晶格、粒径分布或统计负载。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "instance_arrays",
+          "seeded_packing"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C026",
+      "source_number": 26,
+      "name": "高级路径操作",
+      "category": "geometry",
+      "description": "处理高级路径操作相关的科研插图任务。",
+      "trigger": "任务需要高级路径操作时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/path_algorithms.py",
+        "scripts/planar_geometry.py",
+        "references/advanced-geometry.md",
+        "references/planar-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "仅使用已声明绘图与标准库接口。"
+      ],
+      "examples": [
+        "examples/build_general_geometry_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "折线重采样/简化/变宽轮廓及有效平面区域偏移、描边展开；不是通用自交修复、任意B样条或路径形态匹配。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "offset_and_stroke"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C027",
+      "source_number": 27,
+      "name": "多层材质",
+      "category": "material",
+      "description": "处理多层材质相关的科研插图任务。",
+      "trigger": "任务需要多层材质时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "references/materials.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C028",
+      "source_number": 28,
+      "name": "环境遮蔽近似",
+      "category": "material",
+      "description": "处理环境遮蔽近似相关的科研插图任务。",
+      "trigger": "任务需要环境遮蔽近似时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/projected_illustration.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "单独接触阴影的视觉近似；不是全局环境遮蔽求解。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C029",
+      "source_number": 29,
+      "name": "透明介质光学近似",
+      "category": "material",
+      "description": "处理透明介质光学近似相关的科研插图任务。",
+      "trigger": "任务需要透明介质光学近似时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "references/glassware.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "壁面分层与alpha模拟；不是折射、菲涅尔或光线追踪计算。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C030",
+      "source_number": 30,
+      "name": "科学场可视化",
+      "category": "science",
+      "description": "处理科学场可视化相关的科研插图任务。",
+      "trigger": "任务需要科学场可视化时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/scalar_fields.py",
+        "references/scalar-fields.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "仅使用已声明绘图与标准库接口。"
+      ],
+      "examples": [
+        "examples/build_scientific_data_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "原生二维标量热图、明确单元均值/节点着色、离散色标和Marching Squares轮廓；只绘输入数据，不求解物理场。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/scientific-data-macos-20261203.json",
+        "cases": [
+          "scalar_heatmap",
+          "contour_topology"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C031",
+      "source_number": 31,
+      "name": "等值面与体数据",
+      "category": "science",
+      "description": "处理等值面与体数据相关的科研插图任务。",
+      "trigger": "任务需要等值面与体数据时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/cube_data.py",
+        "scripts/volume_geometry.py",
+        "references/cube-data.md",
+        "references/volume-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "仅使用已声明绘图与标准库接口。"
+      ],
+      "examples": [
+        "examples/build_general_geometry_benchmark.py",
+        "examples/build_scientific_data_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E4 semantic group of native paths after fixed-view projection",
+      "limitations": "有界单标量Gaussian Cube读取及Freudenthal四面体等值面；固定视角投影为语义分组的原生三角面。拒绝精确层级样点并报告采样边界开口；不支持多dataset、网格修复或完整交互式三维编辑。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "volume_isosurface"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C032",
+      "source_number": 32,
+      "name": "智能组件",
+      "category": "scene",
+      "description": "处理智能组件相关的科研插图任务。",
+      "trigger": "任务需要智能组件时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/scientific_components.py",
+        "references/components.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C033",
+      "source_number": 33,
+      "name": "装配约束",
+      "category": "scene",
+      "description": "处理装配约束相关的科研插图任务。",
+      "trigger": "任务需要装配约束时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "references/geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "锚点对齐与场景约束校验；没有通用CAD约束求解器。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C034",
+      "source_number": 34,
+      "name": "工程尺寸标注",
+      "category": "information",
+      "description": "处理工程尺寸标注相关的科研插图任务。",
+      "trigger": "任务需要工程尺寸标注时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C035",
+      "source_number": 35,
+      "name": "多尺度放大",
+      "category": "information",
+      "description": "处理多尺度放大相关的科研插图任务。",
+      "trigger": "任务需要多尺度放大时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C036",
+      "source_number": 36,
+      "name": "原生连接与动态跟随",
+      "category": "scene",
+      "description": "处理原生连接与动态跟随相关的科研插图任务。",
+      "trigger": "任务需要原生连接与动态跟随时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/native_connections.py",
+        "references/native-connections.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "仅使用已声明绘图与标准库接口。"
+      ],
+      "examples": [
+        "examples/build_general_geometry_benchmark.py",
+        "examples/verify_general_geometry.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "限定顶层二维目标上的原生直线/肘形附着；经PowerPoint macOS目标移动案例验证。无全局避障路由、组级/原生3D投影，未经Windows/Web/WPS实测。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "native_connectors"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C037",
+      "source_number": 37,
+      "name": "颜色变换",
+      "category": "material",
+      "description": "处理颜色变换相关的科研插图任务。",
+      "trigger": "任务需要颜色变换时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/native3d.py",
+        "references/drawingml.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C038",
+      "source_number": 38,
+      "name": "样式与主题",
+      "category": "material",
+      "description": "处理样式与主题相关的科研插图任务。",
+      "trigger": "任务需要样式与主题时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/pptx_primitives.py",
+        "references/materials.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C039",
+      "source_number": 39,
+      "name": "语义元数据与编辑保护",
+      "category": "scene",
+      "description": "处理语义元数据与编辑保护相关的科研插图任务。",
+      "trigger": "任务需要语义元数据与编辑保护时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/edit_native.py",
+        "references/local-editing.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "自有语义元数据与对象映射；未承诺跨平台锁定、防删除。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "targeted_editing"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C040",
+      "source_number": 40,
+      "name": "SmartArt与其他原生对象",
+      "category": "import",
+      "description": "处理SmartArt与其他原生对象相关的科研插图任务。",
+      "trigger": "任务需要SmartArt与其他原生对象时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C041",
+      "source_number": 41,
+      "name": "参考图解析与重建",
+      "category": "design",
+      "description": "处理参考图解析与重建相关的科研插图任务。",
+      "trigger": "任务需要参考图解析与重建时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "scripts/catalog_native3d.py",
+        "references/reference-reproduction.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C042",
+      "source_number": 42,
+      "name": "多方案构图",
+      "category": "design",
+      "description": "处理多方案构图相关的科研插图任务。",
+      "trigger": "任务需要多方案构图时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/composition.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C043",
+      "source_number": 43,
+      "name": "科研语义关系",
+      "category": "science",
+      "description": "处理科研语义关系相关的科研插图任务。",
+      "trigger": "任务需要科研语义关系时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C044",
+      "source_number": 44,
+      "name": "审美评价与迭代",
+      "category": "quality",
+      "description": "处理审美评价与迭代相关的科研插图任务。",
+      "trigger": "任务需要审美评价与迭代时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/quality-gates.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C045",
+      "source_number": 45,
+      "name": "按科学内容设计",
+      "category": "design",
+      "description": "处理按科学内容设计相关的科研插图任务。",
+      "trigger": "任务需要按科学内容设计时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C046",
+      "source_number": 46,
+      "name": "可编辑性等级",
+      "category": "quality",
+      "description": "处理可编辑性等级相关的科研插图任务。",
+      "trigger": "任务需要可编辑性等级时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/capabilities.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C047",
+      "source_number": 47,
+      "name": "保留人工修改的往返编辑",
+      "category": "editing",
+      "description": "处理保留人工修改的往返编辑相关的科研插图任务。",
+      "trigger": "任务需要保留人工修改的往返编辑时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/edit_native.py",
+        "examples/verify_native_scenes.py",
+        "references/local-editing.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "定点修改与哈希保护，保留未改包成员；没有通用人工修改回写到原始生成参数的双向同步。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "targeted_editing"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C048",
+      "source_number": 48,
+      "name": "文件体积与性能",
+      "category": "quality",
+      "description": "处理文件体积与性能相关的科研插图任务。",
+      "trigger": "任务需要文件体积与性能时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C049",
+      "source_number": 49,
+      "name": "跨平台兼容性",
+      "category": "quality",
+      "description": "处理跨平台兼容性相关的科研插图任务。",
+      "trigger": "任务需要跨平台兼容性时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/capabilities.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "仅记录实际软件版本与案例；Windows/Web/WPS未验证。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C050",
+      "source_number": 50,
+      "name": "绘图能力基准",
+      "category": "quality",
+      "description": "处理绘图能力基准相关的科研插图任务。",
+      "trigger": "任务需要绘图能力基准时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "examples/build_capability_benchmark.py",
+        "references/capabilities.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "基础案例和新增功能探针；没有完成全部110项或所有参数笛卡尔积。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "adjustable_frame",
+          "stroke",
+          "simple_effects",
+          "shared_camera_revolve",
+          "loft_pivot",
+          "variable_width",
+          "native_bead",
+          "targeted_editing"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C051",
+      "source_number": 51,
+      "name": "渐变网格近似",
+      "category": "material",
+      "description": "处理渐变网格近似相关的科研插图任务。",
+      "trigger": "任务需要渐变网格近似时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C052",
+      "source_number": 52,
+      "name": "矢量混合与形态插值",
+      "category": "geometry",
+      "description": "处理矢量混合与形态插值相关的科研插图任务。",
+      "trigger": "任务需要矢量混合与形态插值时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C053",
+      "source_number": 53,
+      "name": "可变宽度路径",
+      "category": "geometry",
+      "description": "处理可变宽度路径相关的科研插图任务。",
+      "trigger": "任务需要可变宽度路径时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/path_algorithms.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "二维折线变宽闭合轮廓；不是空间圆管或通用笔刷引擎。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "variable_width"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C054",
+      "source_number": 54,
+      "name": "曲线连续性",
+      "category": "geometry",
+      "description": "处理曲线连续性相关的科研插图任务。",
+      "trigger": "任务需要曲线连续性时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "references/glassware.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "已有器皿共享曲线和切向检查；未提供一般G2/NURBS求解。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C055",
+      "source_number": 55,
+      "name": "自动轮廓追踪",
+      "category": "import",
+      "description": "处理自动轮廓追踪相关的科研插图任务。",
+      "trigger": "任务需要自动轮廓追踪时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C056",
+      "source_number": 56,
+      "name": "多路径填充与拓扑",
+      "category": "geometry",
+      "description": "处理多路径填充与拓扑相关的科研插图任务。",
+      "trigger": "任务需要多路径填充与拓扑时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/planar_geometry.py",
+        "references/planar-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "按模块说明；planar_geometry使用可选Shapely隔离环境。"
+      ],
+      "examples": [
+        "examples/build_general_geometry_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "Shapely平面多岛、多孔有效区域与原生复合路径，拒绝降维/集合混合结果；不是DrawingML通用拓扑布尔或三维实体。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "planar_boolean",
+          "offset_and_stroke"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C057",
+      "source_number": 57,
+      "name": "沿路径文字",
+      "category": "typography",
+      "description": "处理沿路径文字相关的科研插图任务。",
+      "trigger": "任务需要沿路径文字时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C058",
+      "source_number": 58,
+      "name": "高级效果树",
+      "category": "material",
+      "description": "处理高级效果树相关的科研插图任务。",
+      "trigger": "任务需要高级效果树时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C059",
+      "source_number": 59,
+      "name": "图片填充变换",
+      "category": "import",
+      "description": "处理图片填充变换相关的科研插图任务。",
+      "trigger": "任务需要图片填充变换时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C060",
+      "source_number": 60,
+      "name": "非破坏性图片处理",
+      "category": "import",
+      "description": "处理非破坏性图片处理相关的科研插图任务。",
+      "trigger": "任务需要非破坏性图片处理时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C061",
+      "source_number": 61,
+      "name": "组合坐标系",
+      "category": "scene",
+      "description": "处理组合坐标系相关的科研插图任务。",
+      "trigger": "任务需要组合坐标系时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/native3d.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "写入组映射；没有完整嵌套坐标反解系统。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C062",
+      "source_number": 62,
+      "name": "旋转中心与基准",
+      "category": "spatial",
+      "description": "处理旋转中心与基准相关的科研插图任务。",
+      "trigger": "任务需要旋转中心与基准时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/spatial_geometry.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "数学坐标绕指定pivot旋转；不改变PowerPoint UI默认旋转中心。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "loft_pivot"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C063",
+      "source_number": 63,
+      "name": "文本边界与度量",
+      "category": "typography",
+      "description": "处理文本边界与度量相关的科研插图任务。",
+      "trigger": "任务需要文本边界与度量时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C064",
+      "source_number": 64,
+      "name": "精确隐线与遮挡",
+      "category": "spatial",
+      "description": "处理精确隐线与遮挡相关的科研插图任务。",
+      "trigger": "任务需要精确隐线与遮挡时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C065",
+      "source_number": 65,
+      "name": "轮廓边界提取",
+      "category": "spatial",
+      "description": "处理轮廓边界提取相关的科研插图任务。",
+      "trigger": "任务需要轮廓边界提取时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C066",
+      "source_number": 66,
+      "name": "曲面UV映射",
+      "category": "spatial",
+      "description": "处理曲面UV映射相关的科研插图任务。",
+      "trigger": "任务需要曲面UV映射时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C067",
+      "source_number": 67,
+      "name": "程序化形态",
+      "category": "science",
+      "description": "处理程序化形态相关的科研插图任务。",
+      "trigger": "任务需要程序化形态时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C068",
+      "source_number": 68,
+      "name": "自适应曲面细分",
+      "category": "spatial",
+      "description": "处理自适应曲面细分相关的科研插图任务。",
+      "trigger": "任务需要自适应曲面细分时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C069",
+      "source_number": 69,
+      "name": "二维化学结构",
+      "category": "science",
+      "description": "处理二维化学结构相关的科研插图任务。",
+      "trigger": "任务需要二维化学结构时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C070",
+      "source_number": 70,
+      "name": "晶体学表达",
+      "category": "science",
+      "description": "处理晶体学表达相关的科研插图任务。",
+      "trigger": "任务需要晶体学表达时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C071",
+      "source_number": 71,
+      "name": "科研网络布局",
+      "category": "information",
+      "description": "处理科研网络布局相关的科研插图任务。",
+      "trigger": "任务需要科研网络布局时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C072",
+      "source_number": 72,
+      "name": "数据到视觉映射",
+      "category": "science",
+      "description": "处理数据到视觉映射相关的科研插图任务。",
+      "trigger": "任务需要数据到视觉映射时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/scalar_fields.py",
+        "scripts/cube_data.py",
+        "references/scalar-fields.md",
+        "references/cube-data.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "仅使用已声明绘图与标准库接口。"
+      ],
+      "examples": [
+        "examples/build_scientific_data_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "保留来源、坐标和数值单位标注的二维映射与单标量Cube切片；坐标单位转换不改变标量值，不自动解释量纲或验证科研来源。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/scientific-data-macos-20261203.json",
+        "cases": [
+          "scalar_heatmap",
+          "contour_topology",
+          "cube_slice"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C073",
+      "source_number": 73,
+      "name": "最终尺寸可读性",
+      "category": "publication",
+      "description": "处理最终尺寸可读性相关的科研插图任务。",
+      "trigger": "任务需要最终尺寸可读性时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/composition.md",
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C074",
+      "source_number": 74,
+      "name": "出版色彩管理",
+      "category": "publication",
+      "description": "处理出版色彩管理相关的科研插图任务。",
+      "trigger": "任务需要出版色彩管理时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "按色义、对比、非颜色冗余编码；没有ICC/CMYK印前认证。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C075",
+      "source_number": 75,
+      "name": "出版导出检查",
+      "category": "publication",
+      "description": "处理出版导出检查相关的科研插图任务。",
+      "trigger": "任务需要出版导出检查时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "scripts/render_powerpoint.py",
+        "references/export-policy.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "PowerPoint PDF/PNG与PPTX往返；不保证所有效果PDF纯矢量或SVG/TIFF/EPS导出。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C076",
+      "source_number": 76,
+      "name": "科学来源追踪",
+      "category": "science",
+      "description": "处理科学来源追踪相关的科研插图任务。",
+      "trigger": "任务需要科学来源追踪时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C077",
+      "source_number": 77,
+      "name": "通用图形DSL",
+      "category": "scene",
+      "description": "处理通用图形DSL相关的科研插图任务。",
+      "trigger": "任务需要通用图形DSL时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "scene-plan仅规划示例；没有通用场景DSL解释器。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C078",
+      "source_number": 78,
+      "name": "技法探索",
+      "category": "quality",
+      "description": "处理技法探索相关的科研插图任务。",
+      "trigger": "任务需要技法探索时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C079",
+      "source_number": 79,
+      "name": "语义选择与局部重绘",
+      "category": "editing",
+      "description": "处理语义选择与局部重绘相关的科研插图任务。",
+      "trigger": "任务需要语义选择与局部重绘时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/edit_native.py",
+        "references/local-editing.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "按slide与唯一ID/名称/自有semantic ID定点编辑；不支持模糊自然语言自动定位所有关系。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "targeted_editing"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C080",
+      "source_number": 80,
+      "name": "渐进加载与调度",
+      "category": "quality",
+      "description": "处理渐进加载与调度相关的科研插图任务。",
+      "trigger": "任务需要渐进加载与调度时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "SKILL.md",
+        "scripts/query_capabilities.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C081",
+      "source_number": 81,
+      "name": "混合模式近似",
+      "category": "material",
+      "description": "处理混合模式近似相关的科研插图任务。",
+      "trigger": "任务需要混合模式近似时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C082",
+      "source_number": 82,
+      "name": "高光形状建模",
+      "category": "material",
+      "description": "处理高光形状建模相关的科研插图任务。",
+      "trigger": "任务需要高光形状建模时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/projected_illustration.py",
+        "references/materials.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C083",
+      "source_number": 83,
+      "name": "接触面与相交边界",
+      "category": "spatial",
+      "description": "处理接触面与相交边界相关的科研插图任务。",
+      "trigger": "任务需要接触面与相交边界时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/projected_illustration.py",
+        "references/geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C084",
+      "source_number": 84,
+      "name": "视觉深度提示",
+      "category": "design",
+      "description": "处理视觉深度提示相关的科研插图任务。",
+      "trigger": "任务需要视觉深度提示时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "references/materials.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C085",
+      "source_number": 85,
+      "name": "渐变坐标空间",
+      "category": "material",
+      "description": "处理渐变坐标空间相关的科研插图任务。",
+      "trigger": "任务需要渐变坐标空间时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/pptx_primitives.py",
+        "references/materials.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "线性角度和圆形焦点；未实现完整world-gradient坐标映射。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C086",
+      "source_number": 86,
+      "name": "面片接缝处理",
+      "category": "geometry",
+      "description": "处理面片接缝处理相关的科研插图任务。",
+      "trigger": "任务需要面片接缝处理时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/spatial_geometry.py",
+        "references/advanced-geometry.md"
+      ],
+      "parameters": [
+        "draw_mesh seam_width: 0..0.5 Canvas logical px; default .4"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅不透明原生面片同色细描边，外轮廓最多扩展半个线宽；不处理半透明接缝或所有抗锯齿问题。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "shared_camera_revolve",
+          "loft_pivot"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C087",
+      "source_number": 87,
+      "name": "内外与多重描边",
+      "category": "geometry",
+      "description": "处理内外与多重描边相关的科研插图任务。",
+      "trigger": "任务需要内外与多重描边时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/planar_geometry.py",
+        "references/planar-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+      ],
+      "dependencies": [
+        "按模块说明；planar_geometry使用可选Shapely隔离环境。"
+      ],
+      "examples": [
+        "examples/build_general_geometry_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "外部算法把中心线扩展为有效的平面填充轮廓；不表示PPT原生支持内对齐/外对齐多重stroke效果。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "offset_and_stroke"
+        ],
+        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+      }
+    },
+    {
+      "id": "C088",
+      "source_number": 88,
+      "name": "解析曲面",
+      "category": "spatial",
+      "description": "处理解析曲面相关的科研插图任务。",
+      "trigger": "任务需要解析曲面时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/spatial_geometry.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "examples/build_capability_benchmark.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "基础旋转体与放样；没有所有隐式/超二次曲面。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "shared_camera_revolve"
+        ],
+        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
+      }
+    },
+    {
+      "id": "C089",
+      "source_number": 89,
+      "name": "三维实体布尔",
+      "category": "spatial",
+      "description": "处理三维实体布尔相关的科研插图任务。",
+      "trigger": "任务需要三维实体布尔时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "未集成空间实体布尔后端。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C090",
+      "source_number": 90,
+      "name": "多相界面",
+      "category": "science",
+      "description": "处理多相界面相关的科研插图任务。",
+      "trigger": "任务需要多相界面时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/material_architectures.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "独立核壳剖面区域示意；不是体积分数或润湿求解。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C091",
+      "source_number": 91,
+      "name": "液体液滴气泡",
+      "category": "science",
+      "description": "处理液体液滴气泡相关的科研插图任务。",
+      "trigger": "任务需要液体液滴气泡时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/scientific_components.py",
+        "references/glassware.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [
+        "references/examples.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "historical-representative",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "分层液体和液面；接触角/气泡脱附需要专门模型。",
+      "validation": "historical-case-only",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C092",
+      "source_number": 92,
+      "name": "轨迹与时序",
+      "category": "science",
+      "description": "处理轨迹与时序相关的科研插图任务。",
+      "trigger": "任务需要轨迹与时序时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "planned",
+      "implementation": [],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "unspecified",
+      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C093",
+      "source_number": 93,
+      "name": "科学视觉语法",
+      "category": "information",
+      "description": "处理科学视觉语法相关的科研插图任务。",
+      "trigger": "任务需要科学视觉语法时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C094",
+      "source_number": 94,
+      "name": "图例同步",
+      "category": "information",
+      "description": "按统一样式与数据来源核对图例和正文的一致性。",
+      "trigger": "任务需要设计或更新图例时读取一致性检查规则。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是图例与正文共用样式/数据并人工核对的工作流；没有自动图例生成或动态同步功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C095",
+      "source_number": 95,
+      "name": "跨学科科学符号",
+      "category": "science",
+      "description": "按当前学科语境和图例约定选择科学符号及视觉含义。",
+      "trigger": "任务需要确定箭头、虚线、颜色或符号含义时读取科学视觉语法指导。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "仅提供符号、图例和上下文含义的设计指导；没有跨学科符号库、自动语义识别或科学正确性求解器。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C096",
+      "source_number": 96,
+      "name": "文章级视觉一致性",
+      "category": "design",
+      "description": "处理文章级视觉一致性相关的科研插图任务。",
+      "trigger": "任务需要文章级视觉一致性时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C097",
+      "source_number": 97,
+      "name": "真实尺度与显示尺度",
+      "category": "science",
+      "description": "处理真实尺度与显示尺度相关的科研插图任务。",
+      "trigger": "任务需要真实尺度与显示尺度时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C098",
+      "source_number": 98,
+      "name": "光学对齐",
+      "category": "design",
+      "description": "处理光学对齐相关的科研插图任务。",
+      "trigger": "任务需要光学对齐时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/composition.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C099",
+      "source_number": 99,
+      "name": "视觉细节预算",
+      "category": "design",
+      "description": "处理视觉细节预算相关的科研插图任务。",
+      "trigger": "任务需要视觉细节预算时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C100",
+      "source_number": 100,
+      "name": "多种表现方式协调",
+      "category": "design",
+      "description": "处理多种表现方式协调相关的科研插图任务。",
+      "trigger": "任务需要多种表现方式协调时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/scientific-design.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C101",
+      "source_number": 101,
+      "name": "原生属性枚举",
+      "category": "quality",
+      "description": "处理原生属性枚举相关的科研插图任务。",
+      "trigger": "任务需要原生属性枚举时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/drawingml.py",
+        "scripts/query_capabilities.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "维护相机、材质、倒角、光照允许枚举；未完整枚举规范中的全部对象。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C102",
+      "source_number": 102,
+      "name": "原生样式采样",
+      "category": "quality",
+      "description": "处理原生样式采样相关的科研插图任务。",
+      "trigger": "任务需要原生样式采样时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "examples/build_3d_learning_atlas.py",
+        "examples/build_capability_benchmark.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C103",
+      "source_number": 103,
+      "name": "属性差分学习",
+      "category": "quality",
+      "description": "处理属性差分学习相关的科研插图任务。",
+      "trigger": "任务需要属性差分学习时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "scripts/catalog_native3d.py",
+        "references/local-editing.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C104",
+      "source_number": 104,
+      "name": "原生组件移植",
+      "category": "editing",
+      "description": "按资源关系、对象ID和主题依赖规则规划跨文件原生组件移植。",
+      "trigger": "任务需要跨文件复用组件时读取迁移检查规范。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/drawingml.md"
+      ],
+      "parameters": [],
+      "dependencies": [],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是迁移资源、关系ID和主题依赖的检查规范；尚无通用无损跨文件组件移植工具，不能仅复制shape XML后宣称移植完成。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C105",
+      "source_number": 105,
+      "name": "人工编辑辅助",
+      "category": "editing",
+      "description": "处理人工编辑辅助相关的科研插图任务。",
+      "trigger": "任务需要人工编辑辅助时按本条定位实现与限制。",
+      "native_support": "native-or-format",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/components.md",
+        "scripts/edit_native.py"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C106",
+      "source_number": 106,
+      "name": "单对象调试",
+      "category": "quality",
+      "description": "处理单对象调试相关的科研插图任务。",
+      "trigger": "任务需要单对象调试时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "examples/build_native_probes.py",
+        "references/capabilities.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C107",
+      "source_number": 107,
+      "name": "渲染能力与替代策略",
+      "category": "quality",
+      "description": "处理渲染能力与替代策略相关的科研插图任务。",
+      "trigger": "任务需要渲染能力与替代策略时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/capabilities.md",
+        "references/export-policy.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C108",
+      "source_number": 108,
+      "name": "技法检索",
+      "category": "quality",
+      "description": "处理技法检索相关的科研插图任务。",
+      "trigger": "任务需要技法检索时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/query_capabilities.py",
+        "assets/techniques.json"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "CLI tested on macOS; no PowerPoint renderer dependency",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "not applicable (catalog)",
+      "limitations": "维护的12条技法记录；支持关键字和目录筛选，没有图像相似度检索或完整语义索引。",
+      "validation": "automated-tests-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C109",
+      "source_number": 109,
+      "name": "开放绘图接口",
+      "category": "geometry",
+      "description": "处理开放绘图接口相关的科研插图任务。",
+      "trigger": "任务需要开放绘图接口时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/pptx_primitives.py",
+        "scripts/spatial_geometry.py",
+        "references/advanced-geometry.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "E3-E4 depending on grouping",
+      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+      "id": "C110",
+      "source_number": 110,
+      "name": "技法版本管理",
+      "category": "quality",
+      "description": "处理技法版本管理相关的科研插图任务。",
+      "trigger": "任务需要技法版本管理时按本条定位实现与限制。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "workflow",
+      "implementation": [
+        "references/capabilities.md"
+      ],
+      "parameters": [
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+      ],
+      "dependencies": [
+        "按需使用现有依赖；不自动安装提案中的候选库"
+      ],
+      "examples": [],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "task-dependent",
+      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "validation": "not-qualified",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    }
+  ]
+}

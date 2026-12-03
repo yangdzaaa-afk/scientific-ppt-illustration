@@ -6,7 +6,7 @@
 
 先核对本机 Office / Codex bundled Python 和渲染工具；有 Python 环境清单时遵循清单。仅当所选环境确实缺依赖且任务允许时，在隔离环境安装 `requirements.txt`，不自动升级共享环境或安装可选工具。
 
-`SKILL_PYTHON` 表示已核验且包含 `python-pptx`、`lxml` 的解释器，`TASK_OUTPUT` 表示任务输出目录。以下命令从 skill 根目录运行；先设置这两个变量并创建输出目录，确保文件名尚未使用。不把运行产物写回 skill。
+`SKILL_PYTHON` 表示已核验且包含 `python-pptx`、`lxml` 的解释器，`TASK_OUTPUT` 表示任务输出目录。以下命令从 skill 根目录运行；先设置这些变量并创建输出目录，确保文件名尚未使用。不把运行产物写回 skill。macOS 的 PowerPoint 输入副本和输出使用应用自有沙盒中的固定目录，由 Python 将完成的结果复制回任务目录。
 
 ```bash
 "$SKILL_PYTHON" -B examples/build_native_scenes.py --parameters examples/native-scene-parameters.json --out "$TASK_OUTPUT/native-scenes.pptx"
@@ -23,6 +23,11 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 要完成的操作 | 入口 |
 | --- | --- |
 | 路径、圆柱、投影、渐变和分组 | `scripts/pptx_primitives.py` |
+| 能力状态、参数入口、技法查询和已维护枚举 | `scripts/query_capabilities.py` |
+| 原生壁厚控制柄、描边/端点与简单效果 | `scripts/advanced_drawingml.py` |
+| 数学相机、绕基点变换、旋转体、截面放样和原生面片 | `scripts/spatial_geometry.py` |
+| 等弧长折线采样、简化、变宽闭合带 | `scripts/path_algorithms.py` |
+| PPTX 对象盘点、哈希保护、定点属性修改 | `scripts/edit_native.py` |
 | 复合开孔板、锚点对齐、阵列、分层容器、梳齿电极和连接符 | `scripts/scientific_components.py` |
 | 形状三维、组级场景与二维组变换 | `scripts/native3d.py` |
 | 连续自由轮廓与配方几何 | `scripts/contour_geometry.py` |
@@ -34,10 +39,24 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 
 ## PowerPoint 导出与编辑
 
-`render_powerpoint.py` 通过 macOS PowerPoint 原生文档接口打开隔离副本，导出 PDF，再由 `pdftoppm` 生成 PNG；`--roundtrip` 另存往返 PPTX。需要现有 Microsoft PowerPoint 与 `pdftoppm`，不执行点击、键盘或 computer use，不关闭用户已有文档。
+`render_powerpoint.py` 通过 macOS PowerPoint 原生文档接口打开隔离副本，导出 PDF，再由 `pdftoppm` 生成 PNG；`--roundtrip` 另存往返 PPTX。默认将任务副本、PDF 和往返文件放在 `~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/Codex-PowerPoint-Render/pages`，使用 UUID 文件名隔离各次运行。PowerPoint 只读写自身容器，Python 负责复制发布到 `--out-dir`，PDF 转 PNG 的打包目录也不交给 PowerPoint。成功后仅清理本次 UUID 文件，固定目录和其他运行的文件保留；失败时列出并保留副本、PDF、往返文件及预览路径。不修改应用沙盒或系统权限。
+
+`--stage-root` 仅用于显式指定另一个已授予 PowerPoint 访问权的固定目录，PowerPoint 会使用其中的 `pages` 子目录；新建项目目录不等于已授权，仍可能触发访问弹窗。默认容器不存在时先检查 PowerPoint 安装或报告缺失，不回退到随机外部目录。输出与暂存目录不得互相包含。需要现有 Microsoft PowerPoint 与 `pdftoppm`，渲染脚本不执行点击、键盘或 computer use，不关闭用户已有文档。
 
 逐页查看导出预览，再单独验证任务需要的编辑动作，并对往返副本重新审计。导出成功不能证明视觉或编辑已通过。结构审计、显示、编辑与保存重开分别按 [quality-gates.md](quality-gates.md) 留证。PowerPoint 或接口不可用时记录具体未验证项，不切换替代引擎冒充验收。
 
 `render_pptx.py` 是保留的 LibreOffice 兼容性诊断工具，仅在用户明确允许时使用，输出不作为 PowerPoint 验收。用户未要求兼容性诊断时不读取或执行它。
 
 维护 helpers 或审计/渲染脚本后，按改动运行相关测试；需要完整回归时从 skill 根运行 `"$SKILL_PYTHON" -B -m unittest discover -s tests -v`。改几何、分组或材质后还需重建受影响示例并在 PowerPoint 检查；纯文字修订不扩大成绘图验收。
+
+本轮新增能力探针：`"$SKILL_PYTHON" -B examples/build_capability_benchmark.py --out-dir <不存在的新目录>`，再用默认沙盒路径的 `render_powerpoint.py` 导出，实际看图、往返审计并单独记录编辑动作。生成器不自动把检索目录中的验证状态改成通过。
+
+## 可选平面几何环境
+
+核心绘图、空间扫掠、阵列和连接符沿用现有 Office Python。只有二维布尔/offset/stroke展开依赖 Shapely；首次环境配置按 `requirements-geometry.txt` 在独立虚拟环境中安装，不修改共享 Office 或科学计算环境。本机已经登记的入口为 `/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python`，验证版本 Shapely 2.1.2 / GEOS 3.13.1；其他机器按其实际环境选择，不把本机绝对路径视为可移植依赖。
+
+使用几何环境运行 `examples/build_general_geometry_benchmark.py --out-dir <新目录>`；PowerPoint 导出仍可由原 Office 环境执行。`examples/verify_general_geometry.py` 只验证这一专用八页基准中的目标移动、连接符自动跟随和独立保存重开，保护原文件及其他窗口。结构与显示、动态跟随分别记录。
+
+单标量 Cube 三角面提取见 [volume-geometry.md](volume-geometry.md)；`build_general_geometry_benchmark.py` 同时含 analytic isosurface fixture。检查提取面预算、截断/闭合状态和原生投影形状预算；三角网格导出不是计算结果认证。
+
+数据模块 `scalar_fields.py` 与 `cube_data.py` 使用标准库，无需 Shapely。`examples/build_scientific_data_benchmark.py --out-dir <新目录>` 创建解析函数和解析 Cube 测试文件，再输出原生热图、等值线和色标；这些测试数据不代表实验或电子结构结果。真实数据任务必须保留来源、坐标单位、标量单位和显示聚合方式。

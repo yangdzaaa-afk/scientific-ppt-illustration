@@ -90,7 +90,17 @@ def _open_task_copy(osascript, task_copy):
     _wait_for_task_copy(osascript, task_copy)
 
 
-def render(pptx, out_dir, dpi=160, pdftoppm=None, roundtrip=False):
+def _default_stage_root():
+    """Use PowerPoint's own sandbox for its document reads and writes."""
+    documents = (Path.home() / "Library/Containers/com.microsoft.Powerpoint"
+                 / "Data/Documents")
+    if not documents.is_dir():
+        raise ValueError("未找到 PowerPoint 自有 Documents 目录；请检查本机安装，"
+                         "或用 --stage-root 指定已授予 PowerPoint 访问权的目录")
+    return documents / "Codex-PowerPoint-Render"
+
+
+def render(pptx, out_dir, dpi=160, pdftoppm=None, roundtrip=False, stage_root=None):
     source = Path(pptx).expanduser().resolve()
     destination = Path(out_dir).expanduser().resolve()
     if not source.is_file() or source.suffix.lower() != ".pptx":
@@ -102,16 +112,29 @@ def render(pptx, out_dir, dpi=160, pdftoppm=None, roundtrip=False):
     ppm = _executable(pdftoppm, ("pdftoppm",))
     source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = Path(tempfile.mkdtemp(prefix=".powerpoint-preview-", dir=destination.parent))
-    staged = temporary / "pages"
+    # PowerPoint's sandbox can read/write its own container without a folder
+    # grant. Never send it random external export folders. Packaging happens
+    # outside Office, and only Python copies the finished files to the user.
+    stable_root = (Path(stage_root).expanduser().resolve() if stage_root else
+                   _default_stage_root().resolve())
+    if (stable_root == destination or stable_root.is_relative_to(destination)
+            or destination.is_relative_to(stable_root)):
+        raise ValueError("预览输出目录与 PowerPoint 暂存目录不得互相包含")
+    stage_pages = stable_root / "pages"
+    stage_pages.mkdir(parents=True, exist_ok=True)
+    run_id = uuid.uuid4().hex
+    package_root = Path(tempfile.mkdtemp(prefix=".powerpoint-package-",
+                                         dir=destination.parent))
+    staged = package_root / "pages"
+    staged.mkdir()
     native_complete = False
     published = False
+    task_copy = stage_pages / ("native-task-" + run_id + ".pptx")
+    pdf = stage_pages / ("powerpoint-export-" + run_id + ".pdf")
+    saved = (stage_pages / ("powerpoint-roundtrip-" + run_id + ".pptx")
+             if roundtrip else None)
     try:
-        task_copy = temporary / ("native-task-" + uuid.uuid4().hex + ".pptx")
         shutil.copy2(source, task_copy)
-        staged.mkdir()
-        pdf = staged / "powerpoint-export.pdf"
-        saved = staged / "powerpoint-roundtrip.pptx" if roundtrip else None
         # Open only this disposable copy through PowerPoint's native API.
         # The user's source and unrelated documents are never targeted.
         _open_task_copy(osascript, task_copy)
@@ -125,6 +148,11 @@ def render(pptx, out_dir, dpi=160, pdftoppm=None, roundtrip=False):
         if len(lines) != 2 or not lines[0].isdigit() or not pdf.is_file():
             raise RuntimeError("PowerPoint 没有返回完整导出结果")
         expected = int(lines[0])
+        shutil.copy2(pdf, staged / "powerpoint-export.pdf")
+        if saved is not None:
+            if not saved.is_file():
+                raise RuntimeError("PowerPoint 没有生成往返保存副本")
+            shutil.copy2(saved, staged / "powerpoint-roundtrip.pptx")
         subprocess.run([ppm, "-r", str(dpi), "-png", str(pdf), str(staged / "slide")],
                        check=True, timeout=120, capture_output=True, text=True)
         pages = sorted((int(match[1]), path.name) for path in staged.iterdir()
@@ -141,6 +169,7 @@ def render(pptx, out_dir, dpi=160, pdftoppm=None, roundtrip=False):
             "pages": [name for _, name in pages],
             "powerpoint_opened_and_exported": True,
             "powerpoint_saved_roundtrip": bool(roundtrip),
+            "powerpoint_staging": "explicit-stage-root" if stage_root else "app-container",
             "visual_inspection": "pending",
             "interactive_editing": "not performed by this export helper",
         }
@@ -157,25 +186,34 @@ def render(pptx, out_dir, dpi=160, pdftoppm=None, roundtrip=False):
             detail = detail.decode("utf-8", errors="replace")
         raise RuntimeError(
             phase + "未切换渲染器，也未关闭其他文档。"
-            "任务副本保留在：" + str(temporary)
+            "任务副本保留在：" + str(task_copy)
+            + "\nPowerPoint 固定暂存目录：" + str(stage_pages)
+            + "\nPowerPoint PDF：" + str(pdf)
+            + ("\nPowerPoint 往返副本：" + str(saved) if saved else "")
             + "\n已生成的 PDF、PPTX 和预览（如有）保留在：" + str(staged)
             + "\n" + detail.strip()
         ) from error
     finally:
         if published:
-            shutil.rmtree(temporary)
+            shutil.rmtree(package_root)
+            for artifact in (task_copy, pdf, saved):
+                if artifact is not None:
+                    artifact.unlink(missing_ok=True)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pptx")
     parser.add_argument("--out-dir", required=True)
+    parser.add_argument("--stage-root",
+                        help="可选：已授权的固定暂存根目录；默认使用 PowerPoint 自有沙盒 Documents")
     parser.add_argument("--dpi", type=int, default=160)
     parser.add_argument("--pdftoppm")
     parser.add_argument("--roundtrip", action="store_true", help="同时保存 PowerPoint 重写后的副本")
     args = parser.parse_args(argv)
     try:
-        manifest = render(args.pptx, args.out_dir, args.dpi, args.pdftoppm, args.roundtrip)
+        manifest = render(args.pptx, args.out_dir, args.dpi, args.pdftoppm,
+                          args.roundtrip, args.stage_root)
     except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, str(error) + "\n")
     print(f"PowerPoint {manifest['powerpoint_version']}: {manifest['page_count']} pages -> {args.out_dir}")

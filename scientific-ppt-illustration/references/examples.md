@@ -8,6 +8,7 @@
 
 | 任务 | 示例或检查器 |
 | --- | --- |
+| 新增控制柄、描边效果、统一相机、旋转体/放样、变宽带、局部编辑的八页独立探针 | `examples/build_capability_benchmark.py --out-dir <新目录>`；全部新参数组合仍需按实际PowerPoint结果核对 |
 | 记录部件、关系与锚点 | `examples/scene-plan.json`，仅为规划示例 |
 | 化学式原生上下标与坐标驱动球棍模型 | `scripts/chemistry.py`、`scripts/molecules.py` 与 `examples/build_chemistry_demo.py` |
 | 原图屏幕坐标分子、原子选择性吸附、球面光照及可复现表面纹理 | `scripts/projected_illustration.py` 与 `examples/build_cn_coupling_redrawn.py`；构象/晶格均明确为示意时才使用 |
@@ -21,6 +22,9 @@
 | 蜂窝孔阵列、帽状阵列、固定视图核壳剖面 | `examples/build_material_architectures.py` |
 | 同一开孔板的旋转/背景探针、非对称顶底倒角的斜视/侧视对照 | `examples/build_native_probes.py --out-dir <新目录>`，生成 PPTX、参数和审计，不启动 PowerPoint |
 | 六页 native scenes 的 PowerPoint 编辑、恢复、保存、独立重开及结构比对 | `examples/verify_native_scenes.py` 与 `examples/verify_native_scene_edits.applescript`，输出目录必须不存在，视觉检查另行记录 |
+| 二维布尔/offset、空间扫掠、阵列、最小间隙颗粒、附着连接符及解析 Cube 等值面 | `examples/build_general_geometry_benchmark.py --out-dir <新目录>`；平面运算使用可选几何环境 |
+| 八页通用几何中的原生目标移动、连接符自动跟随和保存重开 | `examples/verify_general_geometry.py <基准.pptx> --out-dir <新目录>`，只接受指定基准对象，不调用 UI 或重新路由 |
+| 解析标量网格、鞍点/闭合等值线和有来源的 Cube 物理切片 | `examples/build_scientific_data_benchmark.py --out-dir <新目录>`；测试文件明确为解析数据，不能作为真实计算结果 |
 
 不依赖参考图也能构造新场景；按科学含义组织部件、几何母本、样式、连接和文字，而不是复制示例整机。只在当前任务需要时查看所选示例源码。
 

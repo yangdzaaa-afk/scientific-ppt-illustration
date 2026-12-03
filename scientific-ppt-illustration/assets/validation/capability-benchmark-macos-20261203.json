@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "scope": "Eight bounded conceptual probes; not qualification of all 110 requirements or all parameter combinations.",
+  "generator": "examples/build_capability_benchmark.py",
+  "generator_sha256": "074de55faf6f8352fffe3ad25974157bd7ca9313f64d8e65dbe2f49b69f79bc8",
+  "runtime_source_sha256": {
+    "scripts/advanced_drawingml.py": "cdf72c0b040c782b9efbeb93f88195373b057610b8a13cd2a4c1bdc6bdcb4b30",
+    "scripts/audit_pptx.py": "63f33c98a84f8816447ce62e10208ad492cc4da62fc32bbd4e7de065104d045f",
+    "scripts/catalog_native3d.py": "730c3b2df8a45b045250b8d57dda2c13d2e3c348844757f31e6764e3cdd422cd",
+    "scripts/chemistry.py": "e71529114afc275b741245450d895fc282d3b2728e695caa39596ffd4df1ec3c",
+    "scripts/compare_reference.py": "678fbfda9f184814c642047fe53355314f19d17842be26a5560dfbe2eaa80aa3",
+    "scripts/contour_geometry.py": "5cfc1939d54f4bd475a875637a3c20ea2926cc275e65d471dde42888a0f2f795",
+    "scripts/drawingml.py": "473ea048c9e7361e68cadeec6094cad9bd5a86915a30f0df89e6e10cfb24a712",
+    "scripts/edit_native.py": "20d33de8dfc05eaa4741896ea391852ef7bfc4743ff4f15b0eb36aa80af67d16",
+    "scripts/material_architectures.py": "e8e2adebdbecfac64c3a3340129403111dbd3c6a862c58ee05ceb3780fb8ee36",
+    "scripts/molecules.py": "bfaf87d328eb555e82d109d55fa05a80652e7c4d030078e04bbfb6a3832c5a63",
+    "scripts/native3d.py": "734a9c5f02eacde23ca5092928a195144bb788dddcce41072e19ce5eeb9ff8fa",
+    "scripts/path_algorithms.py": "cd6cf42b1d34da0e860bcb02e3bcd10ba1d5040a8cedefcad8ef0369f570e66a",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/projected_illustration.py": "761a2b28aa60d484bddf0e5bede7efdd87f3fb8232dcdd06cad883a214d2c1f4",
+    "scripts/query_capabilities.py": "e8c747e92b7a4e67f4b848fe45cb8fbdb6f45cda8f960085f172c4598db6c1ef",
+    "scripts/render_powerpoint.py": "a8bb2cbfe4d104f843b5dfd321cafff1ccf0830d745433e7b953c9ae84d51a94",
+    "scripts/render_pptx.py": "017302e771c0684c8010a6bdd60d1e97d32102b4e18ada79d8ececda9e3081f7",
+    "scripts/scientific_components.py": "a5d9f3e13af3bce70e6f08c28c3681761e9364bb1dcc58de019062f6ad262061",
+    "scripts/spatial_geometry.py": "0142e97a74678095489b66805dab435cdc8df5df22dded1a3e0abc6c8b104529"
+  },
+  "project_artifact_directory": "outputs/capability-benchmark-20261203-release",
+  "native_render": {
+    "renderer": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+    "dpi": 160,
+    "pages": 8,
+    "stage": "PowerPoint own app container"
+  },
+  "audits": {
+    "generated": {
+      "errors": 0,
+      "warnings": 0,
+      "pictures": {
+        "pictures": 0,
+        "picture_fills": 0,
+        "blips": 0
+      },
+      "sha256": "8f15e18d29a2593aa36a27ea466cc286caf74b8baaba2ebef1052169b0510ea8"
+    },
+    "roundtrip": {
+      "errors": 0,
+      "warnings": 0,
+      "pictures": {
+        "pictures": 0,
+        "picture_fills": 0,
+        "blips": 0
+      },
+      "sha256": "4844942017e7dc2cb45582eb787ced416bfabcd441c6f1d0a27a3878902241c0"
+    }
+  },
+  "structural_roundtrip_normalizations": [],
+  "independent_native_reopen": {
+    "method": "PowerPoint native API independent reopen/read/close",
+    "records": [
+      {
+        "source": "outputs/capability-benchmark-20261203-release/powerpoint/powerpoint-roundtrip.pptx",
+        "sha256": "4844942017e7dc2cb45582eb787ced416bfabcd441c6f1d0a27a3878902241c0",
+        "status": "pass",
+        "slides": 8,
+        "top_level_shape_counts": [
+          12,
+          12,
+          10,
+          6,
+          6,
+          8,
+          9,
+          7
+        ],
+        "frame_wall": 0.15000000596,
+        "electrode_position_pt": [
+          396.0,
+          148.0
+        ],
+        "electrode_color_check": "Persisted OOXML and exported preview; native read API color not queried",
+        "source_unchanged": true
+      },
+      {
+        "source": "outputs/capability-local-edit-20261203-release/powerpoint/powerpoint-roundtrip.pptx",
+        "sha256": "6310c80ac3103d2fec6a4d083a6b3b0dfb29b369bb20c1a1022462b0443b0444",
+        "status": "pass",
+        "slides": 8,
+        "top_level_shape_counts": [
+          12,
+          12,
+          10,
+          6,
+          6,
+          8,
+          9,
+          7
+        ],
+        "frame_wall": 0.15000000596,
+        "electrode_position_pt": [
+          396.0,
+          153.669296264648
+        ],
+        "electrode_color_check": "Persisted OOXML and exported preview; native read API color not queried",
+        "source_unchanged": true
+      },
+      {
+        "source": "outputs/capability-adjustment-20261203/powerpoint/powerpoint-roundtrip.pptx",
+        "sha256": "d3c5b0e239cbcd0dba30c9341df93b1a0c2897fd2b43e1a0df534d6bd360cd4f",
+        "status": "pass",
+        "slides": 8,
+        "top_level_shape_counts": [
+          12,
+          12,
+          10,
+          6,
+          6,
+          8,
+          9,
+          7
+        ],
+        "frame_wall": 0.300000011921,
+        "electrode_position_pt": [
+          396.0,
+          148.0
+        ],
+        "electrode_color_check": "Persisted OOXML and exported preview; native read API color not queried",
+        "source_unchanged": true
+      }
+    ]
+  },
+  "cases": {
+    "adjustable_frame": {
+      "slide": 1,
+      "scope": "Three wall fractions .08/.15/.28; true aperture shows background. Native API changes middle frame .15 to .30, saves and independently reopens.",
+      "native_edit": "pass",
+      "native_api_values": [
+        "1",
+        "0.15000000596",
+        "0.300000011921"
+      ],
+      "reopened_values": [
+        "1",
+        "0.300000011921"
+      ],
+      "ui_handle_drag": "not performed",
+      "edited_preview": "outputs/capability-adjustment-20261203/powerpoint/slide-1.png",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "stroke": {
+      "slide": 2,
+      "scope": "Five tested dash/endpoint/compound combinations; not every allowed combination.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "simple_effects": {
+      "slide": 3,
+      "scope": "Baseline, outside shadow, glow, soft edge; not general effectDAG.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "shared_camera_revolve": {
+      "slide": 4,
+      "scope": "Same opaque profile mesh under orthographic and perspective camera; flat lighting and same-color .4px edge seam treatment. Fixed view native faces, no exact hidden-surface solver.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "loft_pivot": {
+      "slide": 5,
+      "scope": "Corresponding six-point rings, convex end caps and 22-degree local pivot rotation; fixed view native faces.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "variable_width": {
+      "slide": 6,
+      "scope": "Constant, tapered-end and wide-center planar bands; no circular 3D tube.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "native_bead": {
+      "slide": 7,
+      "scope": "Zero-extrusion native bevel beads with metal/softmetal/matte; appearance recipes, not measured optics.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "targeted_editing": {
+      "slide": 8,
+      "scope": "Solid RGB electrode recolored and moved down 2mm in actual PowerPoint roundtrip source. Unselected shapes and all other package members retained by patcher.",
+      "patch_changed_parts": [
+        "ppt/slides/slide8.xml"
+      ],
+      "patch_untouched_parts": 50,
+      "metadata_persisted": true,
+      "source_unchanged": true,
+      "rich_formula_and_manual_rotation_preserved": true,
+      "edited_pptx_sha256": "eb6ab51ee63ad089c83c6c2e7d77a38771b2accde29ad20920c56e07982ca580",
+      "edited_roundtrip_sha256": "6310c80ac3103d2fec6a4d083a6b3b0dfb29b369bb20c1a1022462b0443b0444",
+      "edited_preview": "outputs/capability-local-edit-20261203-release/powerpoint/slide-8.png",
+      "native_editor_action": "Programmatic ZIP/XML edit followed by native PowerPoint export/save/reopen; no mouse action.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    }
+  },
+  "other_platforms": {
+    "windows": "not tested",
+    "web": "not tested",
+    "wps": "not tested",
+    "libreoffice": "not PowerPoint qualification"
+  },
+  "limitations": [
+    "No UI dragging or exhaustive property combinations tested.",
+    "Mesh faces use opaque centroid sorting and flat light; no arbitrary CSG, transparent depth solver or ray tracing.",
+    "Local editor only supports its documented conservative attributes; no full scene regeneration reconciliation."
+  ]
+}

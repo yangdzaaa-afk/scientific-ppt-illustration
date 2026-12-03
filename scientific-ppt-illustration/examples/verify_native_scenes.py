@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from audit_pptx import audit
-from render_powerpoint import _open_task_copy
+from render_powerpoint import _default_stage_root, _open_task_copy
 from render_pptx import _executable
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
@@ -163,10 +163,20 @@ def verify(pptx, out_dir, dpi=130, pdftoppm=None):
         if not any(key.startswith(f"slide{slide}/") and value["name"] == name
                    for key, value in original.items()):
             raise ValueError("Missing required native example component: " + name)
+    # PowerPoint reads and writes only its own sandbox. Python publishes the
+    # finished artifacts to the requested output after the native probes pass.
+    stage_pages = _default_stage_root().resolve() / "pages"
+    if (stage_pages == destination or stage_pages.is_relative_to(destination)
+            or destination.is_relative_to(stage_pages)):
+        raise ValueError("Verification output and PowerPoint staging must not overlap")
+    stage_pages.mkdir(parents=True, exist_ok=True)
     destination.mkdir(parents=True, exist_ok=False)
-    task_copy = destination / ("edit-task-" + uuid.uuid4().hex + ".pptx")
-    local_copy = destination / ("local-task-" + uuid.uuid4().hex + ".pptx")
-    saved = destination / ("native-edits-restored-" + uuid.uuid4().hex + ".pptx")
+    run_id = uuid.uuid4().hex
+    task_copy = stage_pages / ("edit-task-" + run_id + ".pptx")
+    local_copy = stage_pages / ("local-task-" + run_id + ".pptx")
+    saved = stage_pages / ("native-edits-restored-" + run_id + ".pptx")
+    pdf = stage_pages / ("verification-export-" + run_id + ".pdf")
+    published = False
 
     def open_copy(path):
         _open_task_copy(osascript, path)
@@ -187,7 +197,6 @@ def verify(pptx, out_dir, dpi=130, pdftoppm=None):
         open_copy(saved)
         reopened = _read_state(probe("read", saved))
         _compare_state(baseline, reopened)
-        pdf = destination / "powerpoint-export.pdf"
         export = subprocess.run([osascript, str(SCRIPTS / "export_powerpoint.applescript"),
             str(saved), str(pdf), "", saved.name], check=True, timeout=190,
             capture_output=True, text=True).stdout.strip().splitlines()
@@ -215,6 +224,9 @@ def verify(pptx, out_dir, dpi=130, pdftoppm=None):
             raise RuntimeError("PowerPoint preview page count differs from native document")
         if _digest(source) != source_hash:
             raise RuntimeError("Source SHA256 changed during verification")
+        for artifact in (task_copy, local_copy, saved):
+            shutil.copy2(artifact, destination / artifact.name)
+        shutil.copy2(pdf, destination / "powerpoint-export.pdf")
         report = {"source": str(source), "source_sha256": source_hash,
             "source_unchanged": True, "saved_pptx": saved.name,
             "powerpoint_version": baseline["powerpoint_version"],
@@ -232,14 +244,21 @@ def verify(pptx, out_dir, dpi=130, pdftoppm=None):
             with (destination / name).open("x", encoding="utf-8") as handle:
                 json.dump(data, handle, ensure_ascii=False, indent=2)
                 handle.write("\n")
+        published = True
         return report
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         detail = getattr(error, "stderr", None) or str(error)
-        raise RuntimeError("PowerPoint verification incomplete. Task copies retained at "
+        raise RuntimeError("PowerPoint verification incomplete. Native task files retained in "
+                           + str(stage_pages) + "\nTask copy: " + str(task_copy)
+                           + "\nLocal copy: " + str(local_copy) + "\nSaved copy: " + str(saved)
+                           + "\nPDF: " + str(pdf) + "\nOther verification evidence: "
                            + str(destination) + "\n" + str(detail).strip()) from error
     finally:
         if _digest(source) != source_hash:
             raise RuntimeError("Source SHA256 changed; inspect retained verification files")
+        if published:
+            for artifact in (task_copy, local_copy, saved, pdf):
+                artifact.unlink(missing_ok=True)
 
 
 def main(argv=None):

@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "scope": "Eight bounded general-geometry probes plus one native target-move/reopen; not all parameter combinations or all platforms.",
+  "generator": "examples/build_general_geometry_benchmark.py",
+  "verification_artifacts_packaged": false,
+  "generator_sha256": "b0771b91b556cab6c35e52627ded14e3ecfdeb3107a3cc2c7f433594f727c994",
+  "runtime_source_sha256": {
+    "scripts/advanced_drawingml.py": "cdf72c0b040c782b9efbeb93f88195373b057610b8a13cd2a4c1bdc6bdcb4b30",
+    "scripts/audit_pptx.py": "63f33c98a84f8816447ce62e10208ad492cc4da62fc32bbd4e7de065104d045f",
+    "scripts/catalog_native3d.py": "730c3b2df8a45b045250b8d57dda2c13d2e3c348844757f31e6764e3cdd422cd",
+    "scripts/chemistry.py": "e71529114afc275b741245450d895fc282d3b2728e695caa39596ffd4df1ec3c",
+    "scripts/compare_reference.py": "678fbfda9f184814c642047fe53355314f19d17842be26a5560dfbe2eaa80aa3",
+    "scripts/contour_geometry.py": "5cfc1939d54f4bd475a875637a3c20ea2926cc275e65d471dde42888a0f2f795",
+    "scripts/cube_data.py": "3decf85f572f653266f67a882bd627d09e3fa98d0575b7de6655a82b50115547",
+    "scripts/drawingml.py": "473ea048c9e7361e68cadeec6094cad9bd5a86915a30f0df89e6e10cfb24a712",
+    "scripts/edit_native.py": "20d33de8dfc05eaa4741896ea391852ef7bfc4743ff4f15b0eb36aa80af67d16",
+    "scripts/instance_arrays.py": "82bdce1d7728b1e16f8e0bafc133b36bb52db5adb9d3999d20ef2b92c1d19406",
+    "scripts/material_architectures.py": "e8e2adebdbecfac64c3a3340129403111dbd3c6a862c58ee05ceb3780fb8ee36",
+    "scripts/molecules.py": "bfaf87d328eb555e82d109d55fa05a80652e7c4d030078e04bbfb6a3832c5a63",
+    "scripts/native3d.py": "734a9c5f02eacde23ca5092928a195144bb788dddcce41072e19ce5eeb9ff8fa",
+    "scripts/native_connections.py": "867025f900a13fedffa377898c0d975dd5359a09c6eb04608acd1778f67838fa",
+    "scripts/path_algorithms.py": "cd6cf42b1d34da0e860bcb02e3bcd10ba1d5040a8cedefcad8ef0369f570e66a",
+    "scripts/planar_geometry.py": "0d65e7ec543e2b68d4017d1150c9eab0c00b8a8f61f1d38cda26e7d5f0d42e54",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/projected_illustration.py": "761a2b28aa60d484bddf0e5bede7efdd87f3fb8232dcdd06cad883a214d2c1f4",
+    "scripts/query_capabilities.py": "7bd1ea4ccd14f44141ff423c9c408597fdec5caaf2d5c5b2c09432cbfd2cf4a5",
+    "scripts/render_powerpoint.py": "a8bb2cbfe4d104f843b5dfd321cafff1ccf0830d745433e7b953c9ae84d51a94",
+    "scripts/render_pptx.py": "017302e771c0684c8010a6bdd60d1e97d32102b4e18ada79d8ececda9e3081f7",
+    "scripts/scalar_fields.py": "84ab5c89473c59e601bb9feefc4909d1cae6341cab1db74d64c9dc11f77dbac1",
+    "scripts/scientific_components.py": "a5d9f3e13af3bce70e6f08c28c3681761e9364bb1dcc58de019062f6ad262061",
+    "scripts/spatial_geometry.py": "0142e97a74678095489b66805dab435cdc8df5df22dded1a3e0abc6c8b104529",
+    "scripts/sweep_geometry.py": "babb9beebec08fa2ca7ab23cee26b4f9c0cbaea49adc55b872f58de5127ed286",
+    "scripts/volume_geometry.py": "38da7041b848dd266803502cc617bb1769537bb87f7ca65f2cd23d5bf08a6469"
+  },
+  "optional_geometry_runtime": {
+    "Shapely": "2.1.2",
+    "GEOS": "3.13.1"
+  },
+  "source_pptx_sha256": "d0bd767927af2b12b6b399beeabc78bcdac20f127ef5f9ba87012f1bb795ae2f",
+  "previews": {
+    "slide-1.png": "a0632e7749d67dfa05fc18bedd343bcce32f72af1b6a739c99872bbc5eb323e8",
+    "slide-2.png": "d3f41d5ed3ff7fcc839c1e5bb9a11101919d7c4d03ee549ff34f5bb9ae1d54ac",
+    "slide-3.png": "660e2bbb5bbfafef40ea2aba7ca44f8c7bef98bfb5da26c53d7c7c3e62c72e91",
+    "slide-4.png": "28baf7ae19a54f77e279d0fa0194044ea3b4cc9bb5bc47c57eb8195f834dd1f6",
+    "slide-5.png": "e8313920e6d81d464b7fd29297b5397cc2d40d407864bcbaaea77a75066d5fb2",
+    "slide-6.png": "cbb300609ecb63737392ffa7bfdd2b9bba6efa532b8d57dbb31200a43162238d",
+    "slide-7.png": "846b1ee625c647d78790c04855fd0834345238bc6aa98150cab11c5f9a828869",
+    "slide-8.png": "becfe2b7fcd2bedc2489371d5b5364dd57302e48149e27ef337705302d568d32"
+  },
+  "audits": {
+    "generated": {
+      "sha256": "d0bd767927af2b12b6b399beeabc78bcdac20f127ef5f9ba87012f1bb795ae2f",
+      "errors": 0,
+      "warnings": 0,
+      "images": {
+        "pictures": 0,
+        "picture_fills": 0,
+        "blips": 0
+      }
+    },
+    "roundtrip": {
+      "sha256": "9686f046e64ded7c5229bc6221722a69f7a1b003fc7f126f7ca1e4659835f8b3",
+      "errors": 0,
+      "warnings": 0,
+      "images": {
+        "pictures": 0,
+        "picture_fills": 0,
+        "blips": 0
+      }
+    },
+    "native_moved": {
+      "sha256": "63cecfc4d07f045fdd351e8e2980a75395241b1b9b1912473003895d3c80e3dc",
+      "errors": 0,
+      "warnings": 0,
+      "images": {
+        "pictures": 0,
+        "picture_fills": 0,
+        "blips": 0
+      }
+    }
+  },
+  "metrics": {
+    "Union": {
+      "area": 30811.036711116052,
+      "islands": 1,
+      "holes": 0
+    },
+    "Intersection": {
+      "area": 10533.026159196379,
+      "islands": 1,
+      "holes": 0
+    },
+    "Difference": {
+      "area": 12716.973840803621,
+      "islands": 1,
+      "holes": 0
+    },
+    "Exclusive OR": {
+      "area": 20278.010551919677,
+      "islands": 2,
+      "holes": 0
+    },
+    "offset_shell": {
+      "area": 14904.0,
+      "holes": 1
+    },
+    "sweep": {
+      "tube_vertices": 494,
+      "tube_faces": 984,
+      "ribbon_vertices": 166,
+      "ribbon_faces": 328
+    },
+    "packing_42": {
+      "count": 35,
+      "seed": 42,
+      "minimum_gap": 10.08156239966791,
+      "required_gap": 10
+    },
+    "packing_43": {
+      "count": 35,
+      "seed": 43,
+      "minimum_gap": 10.52975323361775,
+      "required_gap": 10
+    },
+    "composed_object": {
+      "holes": 4,
+      "islands": 1,
+      "source": "Conceptual geometry; no physical apparatus claim"
+    },
+    "volume_isosurface": {
+      "vertices": 1166,
+      "faces": 2328,
+      "boundary_status": "closed_within_sampled_volume",
+      "level": 0,
+      "cube_sha256": "a217840f0360dd4f3d47719fd98beb392c4ba343eed230ef8bbd743b8c65b81d",
+      "winding": "outward_verified",
+      "source_scope": "analytic fixture only; not a calculation or experiment"
+    }
+  },
+  "cases": {
+    "planar_boolean": {
+      "slide": 1,
+      "scope": "Union/intersection/difference/xor of bounded polygonal regions; no automatic invalid-input repair or 3D Boolean.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "offset_and_stroke": {
+      "slide": 2,
+      "scope": "Negative offset creates a real hole; round/flat cap buffers emit native outlines. Other cap/join combinations have numerical tests.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "spatial_sweep": {
+      "slide": 3,
+      "scope": "41-section tapered circular sweep and 135-degree convex-section twist; opaque triangulated native faces, fixed projection.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "instance_arrays": {
+      "slide": 4,
+      "scope": "Rectangular24/staggered24/radial16/path13 grouped native units. Array positions are conceptual geometry, not atomic lattice coordinates.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "seeded_packing": {
+      "slide": 5,
+      "scope": "35 disks at each seed42/43 with radius9..23 and minimum circumference gap10 inside rectangular bounds; conceptual rejection sampling.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "native_connectors": {
+      "slide": 6,
+      "scope": "Native attached straight preset rectangles automatically follow target native move; custom frame to circle connection renders and persists. No UI dragging, obstacle avoidance or native 3D anchors.",
+      "native_move": "pass",
+      "move_delta_pt": [
+        24,
+        30
+      ],
+      "reroute_connections_called": false,
+      "native_state": {
+        "source_sha256": "d0bd767927af2b12b6b399beeabc78bcdac20f127ef5f9ba87012f1bb795ae2f",
+        "source": "general-geometry-benchmark.pptx",
+        "ui_operation": "not performed",
+        "method": "native AppleScript target move, automatic attachment follow, save and independent reopen",
+        "status": "pass",
+        "before": {
+          "powerpoint_version": "16.115.2",
+          "slides": 8,
+          "target_position_pt": [
+            640.0,
+            224.0
+          ],
+          "connector_bounds_pt": [
+            264.0,
+            264.0,
+            376.0,
+            0.0
+          ]
+        },
+        "after": {
+          "powerpoint_version": "16.115.2",
+          "slides": 8,
+          "target_position_pt": [
+            664.0,
+            254.0
+          ],
+          "connector_bounds_pt": [
+            264.0,
+            264.0,
+            400.0,
+            30.0
+          ]
+        },
+        "reopened": {
+          "powerpoint_version": "16.115.2",
+          "slides": 8,
+          "target_position_pt": [
+            664.0,
+            254.0
+          ],
+          "connector_bounds_pt": [
+            264.0,
+            264.0,
+            400.0,
+            30.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "63cecfc4d07f045fdd351e8e2980a75395241b1b9b1912473003895d3c80e3dc",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "saved_endpoint_references": "pass",
+        "native_connector_format_read": "not available for this straight line through Mac AppleScript; relationship checked in saved OOXML"
+      },
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "composed_new_object": {
+      "slide": 7,
+      "scope": "New conceptual perforated manifold composed from Boolean contours, five repeated fasteners and a sampled swept lead; no real equipment specification or general CAD assembly solver.",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    },
+    "volume_isosurface": {
+      "slide": 8,
+      "scope": "Analytic sphere from an explicit single-scalar Cube fixture; sampled closed surface with outward winding, projected as grouped native 2D triangle paths at one fixed view. No DFT or experimental data claim.",
+      "mesh": {
+        "vertices": 1166,
+        "faces": 2328,
+        "boundary_status": "closed_within_sampled_volume",
+        "level": 0,
+        "cube_sha256": "a217840f0360dd4f3d47719fd98beb392c4ba343eed230ef8bbd743b8c65b81d",
+        "winding": "outward_verified",
+        "source_scope": "analytic fixture only; not a calculation or experiment"
+      },
+      "manual_face_edit": "not tested",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass"
+    }
+  },
+  "visual_review": "All eight PowerPoint exports reviewed. Pages 1–7 match the previously inspected previews byte-for-byte. Page 8 was inspected after correcting the analytic sphere to use low-inside outward winding; the closed faceted surface is inside the canvas with its labels readable.",
+  "other_platforms": {
+    "windows": "not tested",
+    "web": "not tested",
+    "wps": "not tested"
+  },
+  "limitations": [
+    "Closed 3D sweep, full 3D CSG, hollow wall thickness and global self-intersection repair are not implemented.",
+    "The Cube isosurface case uses an analytic fixture and fixed-view 2D projection; it is not a calculation, an interactive 3D model, or a general mesh-repair workflow.",
+    "Mac AppleScript reports straight attached edge as line shape; ConnectorFormat read is unavailable for this fixture. Actual following was verified by native geometry and saved endpoint relations."
+  ]
+}

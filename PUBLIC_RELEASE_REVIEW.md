@@ -94,3 +94,110 @@ Use this repository for the current skill. The previously generated
 later instruction updates are recorded in Git. Do not publish the internal v1.5 ZIP
 or the parent `outputs/` directory, which contain development material outside this
 release boundary.
+
+## Instruction usability update (2026-12-02)
+
+The skill entry now routes analysis, new illustration, and local-edit tasks separately
+and scales source/preview/record attachments to task size. Quality gates retain
+structural audit and actual PowerPoint display as the baseline, with additional edit
+and parameter checks scaled by complexity. A compact optional delivery record, a
+PowerPoint-unavailable delivery path, optional evidence for high-fidelity comparison,
+and publication-size typography starting points were added. The UI description now
+includes analysis, and the export policy is in Chinese. This documentation-only update
+does not change the historical rendering or unit-test evidence above. `SHA256SUMS`
+records the updated repository snapshot.
+
+## macOS PowerPoint staging fix (2026-12-03)
+
+The PowerPoint renderer now stages its input copy, PDF export and roundtrip PPTX
+inside PowerPoint's own application-container Documents directory. Python copies
+the finished artifacts to the requested output directory. Each run uses unique
+file names; successful cleanup removes only its own files. An external fixed
+directory remains an explicit option and may still require a macOS folder grant.
+
+Two consecutive one-slide exports with roundtrip save completed in PowerPoint
+16.115.2 without another file-access approval action. Both resulting PPTX files
+passed the native audit with zero errors and warnings; the source hash was
+unchanged. These checks qualify the staging workflow on this Mac, not every
+PowerPoint installation or every illustration capability.
+
+## Capability expansion and native verification (2026-12-03)
+
+The skill now has a searchable inventory of 110 requirements and 12 reusable
+technique entries. Implementation status remains separate from native display
+and editing evidence: 2 bounded implementations, 49 partial capabilities,
+30 workflow entries and 29 planned capabilities. These counts do not claim
+110 completed functions. The short skill entry loads only task-relevant guidance.
+
+New executable helpers cover a custom-geometry adjustable frame, constrained
+stroke/effect properties, a shared mathematical camera, profile revolution,
+corresponding-section lofts, pivot transforms, variable-width planar paths,
+and conservative edits of existing native objects. Opaque mesh seams were
+corrected using bounded same-color outlines and rechecked in PowerPoint.
+
+Eight benchmark pages passed native structural audits, PowerPoint 16.115.2
+export, visual inspection, saved-file readback and independent native reopen.
+The frame adjustment was changed through the native API from .15 to .30 and
+retained after reopening; mouse handle dragging was not tested. A targeted
+edit of a PowerPoint-saved source changed only one electrode and one slide
+part, preserving all other package members, neighboring manual rotation and
+rich chemical text. RGB edits preserve existing color transforms and reject
+gradient, theme, inherited or other non-RGB-solid fills rather than flattening
+them. Independent review prompted this safeguard.
+
+The versioned record is
+`scientific-ppt-illustration/assets/validation/capability-benchmark-macos-20261203.json`.
+Fifteen capability records and eight technique records reference those same
+eight bounded probes; they are not additional independent test cases.
+Windows, Web and WPS remain untested. General CSG, exact transparent visibility,
+physical optics, full scientific-data import and complete scene reconciliation
+are not implemented by this expansion. Existing historical evidence is retained.
+
+The final source suite passes 165 tests. The maintained skill passes the skill
+format validator and all local Markdown reference links resolve. Test evidence
+is retained in `evidence/unittest-capability-expansion-165.log`.
+
+## General geometry and scientific-data continuation (2026-12-03)
+
+Added bounded planar Boolean/offset/stroke outlines using optional Shapely in
+a dedicated geometry environment, open sampled parallel-transport sweeps,
+semantic procedural arrays and conceptual seeded disk packing, qualified
+native 2D attached connectors, source-preserving 2D scalar heatmaps and
+Marching Squares contours, a bounded single-scalar Gaussian Cube reader
+with affine transforms/interpolation/physical slices, and Freudenthal-tetrahedra
+isosurface extraction into a fixed-view native PowerPoint shape group. Cube unit conventions
+that disagree across producers require explicit interpretation for negative
+counts. Scalar units are caller-provided labels and remain unconverted.
+
+Independent review prompted additional protections and tests for unbounded
+iterables, transaction rollback that preserves user objects, duplicate shape
+IDs/connector sites, unsupported connector 3D/rotation, large-world-coordinate
+polygon winding, non-resolvable Cube samples, and extreme display-coordinate
+overflow before drawing. No existing shared Office or scientific-ML
+environment was modified for Shapely.
+
+The eight-page general-geometry benchmark and three-page analytic-data
+benchmark were inspected in PowerPoint 16.115.2 and passed saved-file,
+reopen, and native-audit checks. Moving the test fixture's target rectangle
+24 pt right and 30 pt down in PowerPoint automatically moved its attached
+connector endpoint by the same amount; the native relationship persisted on
+save/reopen. An additional three-page field group move/restore/reopen kept the
+source and analytical Cube fixture hashes unchanged. These analytical inputs
+are test cases, not experimental or real DFT/CFD results. The isosurface uses
+an analytic sphere fixture and was re-rendered after correcting its outward
+triangle winding. No mouse/visual-editor action was performed.
+
+Evidence: `scientific-ppt-illustration/assets/validation/general-geometry-macos-20261203.json`
+and `scientific-ppt-illustration/assets/validation/scientific-data-macos-20261203.json`.
+The 110-item requirement inventory now has 2 implemented, 54 partial,
+30 workflow and 24 planned entries; the added validation supports only named
+cases. Closed-solid CAD, full 3D CSG, Cube orbital/multi-dataset input, mesh
+repair and interactive 3D isosurface editing, global obstacle routing and
+other-platform support remain outside this scope.
+Both Python environments ran 234 tests; the geometry environment passed all,
+and nine optional-Shapely tests skipped in the shared Office environment.
+Skill validation and local
+Markdown links also pass.
+
+The Shapely 2.1.2 geometry-only environment is listed in the user's local
+Python inventory; the shared Office environment remains unchanged.

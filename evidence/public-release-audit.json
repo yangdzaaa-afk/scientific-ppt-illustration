@@ -18,7 +18,11 @@
     "machine-local absolute paths"
   ],
   "checks": {
-    "unit_tests": {"count": 106, "status": "passed"},
+    "unit_tests": {
+      "count": 234,
+      "geometry_environment": {"passed": 234},
+      "office_environment": {"total": 234, "passed": 225, "skipped": 9, "skip_reason": "optional Shapely tests"}
+    },
     "skill_quick_validate": "passed",
     "cache_hits": [],
     "absolute_path_hits": [],
@@ -46,8 +50,30 @@
     "cleanup_pass_repeated_interactive_editing": false,
     "libreoffice_used_as_powerpoint_validation": false
   },
+  "continued_capability_validation": {
+    "date": "2026-12-03",
+    "powerpoint_version": "16.115.2",
+    "general_geometry": {
+      "evidence": "scientific-ppt-illustration/assets/validation/general-geometry-macos-20261203.json",
+      "bounded_cases": 8,
+      "native_audits_without_warnings": 3,
+      "isosurface_mesh": {"vertices": 1166, "triangles": 2328, "boundary_status": "closed_within_sampled_volume", "winding": "outward_verified"},
+      "fixture": "analytic sphere only; not experimental or DFT data",
+      "native_connector_move_and_reopen": "passed"
+    },
+    "scientific_data": {
+      "evidence": "scientific-ppt-illustration/assets/validation/scientific-data-macos-20261203.json",
+      "bounded_cases": 3
+    },
+    "capability_catalog": {"valid": true, "requirements": 110},
+    "skill_quick_validate": "passed",
+    "local_markdown_links": "passed"
+  },
   "hash_manifest": {
     "file": "SHA256SUMS",
-    "excludes_self": true
+    "excludes_self": true,
+    "file_count": 186,
+    "includes": ["existing public-candidate entries", "all package files", "all evidence files"],
+    "excludes_development_directories": ["work/", "outputs/"]
   }
 }

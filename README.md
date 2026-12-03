@@ -1,6 +1,6 @@
 # scientific-ppt-illustration
 
-`scientific-ppt-illustration/` is a Codex skill for building editable scientific illustrations as native Microsoft PowerPoint objects. It includes reusable DrawingML geometry, native 3D formatting, semantic grouping, assembly anchors, and original examples.
+`scientific-ppt-illustration/` is a Codex skill for building editable scientific illustrations as native Microsoft PowerPoint objects. It includes reusable DrawingML geometry, planar Boolean/offset tools, spatial sweeps, semantic arrays, source-preserving scalar plots and Cube slices/isosurfaces, qualified native connectors, native 3D formatting, assembly anchors, and original examples.
 
 The examples are generated from original geometry and do not load or embed third-party reference decks. The package contains no reference-deck exports, thumbnails, source artwork, or reference PPTX files. Reference observations used during development were reduced to general construction principles and are not included as redistributable artwork.
 
@@ -8,6 +8,7 @@ The examples are generated from original geometry and do not load or embed third
 
 - `scientific-ppt-illustration/SKILL.md`: skill entry point.
 - `scientific-ppt-illustration/scripts/`: native geometry, 3D, assembly, audit, and PowerPoint export helpers.
+- `scientific-ppt-illustration/assets/capabilities.json` and `assets/techniques.json`: searchable requirement/evidence inventory and a smaller reusable technique library; counts are not claims that every requested capability is complete.
 - `scientific-ppt-illustration/examples/`: source builders, parameters, original PPTX examples, and local previews.
 - `scientific-ppt-illustration/references/`: method notes and quality gates.
 - `examples/`: packaged original examples and PowerPoint round-trip evidence.
@@ -18,7 +19,7 @@ Install the `scientific-ppt-illustration/` subdirectory as the skill. Related il
 
 The skill uses progressive disclosure: its name and short description support discovery, `SKILL.md` contains shared constraints and task routing, and only the references needed for the current operation are read. Running examples, detailed parameters, validation history, tests, and helper implementations are not loaded as routine instructions. Runtime commands are in `scientific-ppt-illustration/references/runtime.md`; the optional example index is in `scientific-ppt-illustration/references/examples.md`.
 
-Read `scientific-ppt-illustration/SKILL.md` first. Choose an already verified Python environment with `python-pptx` and `lxml`; do not install into a shared environment merely to run an example. PowerPoint rendering and editing checks require Microsoft PowerPoint on macOS. The included audit is structural and does not replace PowerPoint visual inspection.
+Read `scientific-ppt-illustration/SKILL.md` first. Choose an already verified Python environment with `python-pptx` and `lxml`; planar Boolean operations additionally require the optional Shapely environment listed in `requirements-geometry.txt`. Do not install into a shared environment merely to run an example. PowerPoint rendering and editing checks require Microsoft PowerPoint on macOS. The included audit is structural and does not replace PowerPoint visual inspection.
 
 ## License and third-party notices
 

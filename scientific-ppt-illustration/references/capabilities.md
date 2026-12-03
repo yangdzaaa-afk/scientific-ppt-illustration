@@ -1,0 +1,42 @@
+# 能力检索与验证范围
+
+当前包的 110 条能力记录对应用户提出的需求范围，不能作为“已实现 110 项功能”的完成声明。先用 `scripts/query_capabilities.py` 查当前任务，再只读命中的参考和必要函数。完整数据在 `assets/capabilities.json`，可复用技法在 `assets/techniques.json`；无需把整个 JSON 读进上下文。
+
+```bash
+"$SKILL_PYTHON" -B scripts/query_capabilities.py --query 控制柄 --full
+"$SKILL_PYTHON" -B scripts/query_capabilities.py --category editing
+"$SKILL_PYTHON" -B scripts/query_capabilities.py --techniques --query glass
+"$SKILL_PYTHON" -B scripts/query_capabilities.py --enumerate-native
+"$SKILL_PYTHON" -B scripts/query_capabilities.py --validate
+```
+
+每条记录区分原生/算法/工作流，实现入口、参数来源、可编辑粒度、示例、平台和限制。`implemented` 只表示该条限定范围内有实现；`partial` 表示仅实现标题中的一部分；`workflow` 是决策和操作规范；`planned` 没有专用实现；`experimental` 是尚未形成稳定方法的试验。参数以函数签名和关联文档为准，提案里的伪代码不是 API。
+
+实机状态另行记录：`powerpoint-case-passed` 仅覆盖指定案例的生成、PowerPoint 导出和往返；`historical-case-only` 是保留的历史代表案例；`new-probe-pending` 尚待实机确认；`not-qualified` 不支持实机结论。Windows、Web、WPS 默认均为未验证，不能从 Mac 结果推断。OOXML 可表达、PowerPoint 可渲染和用户可直接编辑是不同的证据层。
+
+本轮 8 个有界案例已在 macOS PowerPoint 16.115.2 导出、逐页查看、保存并独立重开；原生审计无错误或警告。记录见 [验证数据](../assets/validation/capability-benchmark-macos-20261203.json)。其中控制柄经原生 `adjustment_value` 接口从 .15 改到 .30，并验证重开后保留；没有做鼠标拖柄。局部编辑只改变指定 RGB 纯色电极的颜色和位置，保留邻近容器旋转、化学式、其他对象及非目标包成员。多条能力可引用同一案例，不能把引用条目数当成独立测试数。
+
+`--validate` 会拒绝缺失证据、越界路径、未知案例或未通过显示/视觉检查/保存重开的实机声明。`automated-tests-passed` 用于目录检索等纯程序行为，不表示完成了 PowerPoint 渲染。证据中的生成器及运行时代码哈希记录当次构建版本；后续修改后按受影响能力重新验证。
+
+本轮又补入二维布尔/偏移、开放截面扫掠、程序化阵列、二维原生连接符、二维标量热图与等值线、Gaussian Cube 单标量读取/切片/等值面。当前 110 条维护记录分为 **2 项 implemented、54 项 partial、30 项 workflow、24 项 planned**。目录条目引用的是有界案例；引用条目数不能当作独立测试数。相应 PowerPoint 16.115.2 证据分别见 `assets/validation/general-geometry-macos-20261203.json` 与 `assets/validation/scientific-data-macos-20261203.json`。
+
+一般几何案例涵盖多岛/真实孔洞、开放样条扫掠、语义实例组、带间隙概念粒子、顶层二维附着连接符及解析单标量 Cube 等值面。连接符在 Mac PowerPoint 内实际移动目标并保存重开后端点跟随，尚不外推到分组、三维或复杂避障。等值面案例把已提取三角网格投影为固定视角的原生形状组；仅用解析球体夹具，不表示真实 DFT 或实验数据，亦不支持交互式三维编辑或网格修复。数据案例不是实验或真实 DFT/CFD 结果。Cube 单位约定冲突、非正交局部切片、标量数值不随长度单位转换及轨道/多数据集限制见 `cube-data.md` 和 `volume-geometry.md`。
+
+## 可编辑粒度
+
+- E0：整图位图。
+- E1：局部位图与可编辑文字。
+- E2：SVG 等整体矢量对象，内部未必可编辑。
+- E3：原生形状和文本，局部对象可编辑。
+- E4：E3 加按实际操作组织的语义命名与分组，默认目标。
+- E5：E4 加可重新生成的参数、明确关系和任务相关约束。生成器参数、PPT 内控制柄与动态连接符分别说明；不把保存了 JSON 等同于所有关系都会在 PPT 内自动联动。
+
+## 能力探针与技法沉淀
+
+新增功能先建立一个能独立生成的最小对象，固定其他变量，对照改变一个参数族。运行结构检查，使用 PowerPoint 自有容器导出，查看结果，按需要编辑、保存重开并重审计。保存源代码、参数、原生文件、渲染器版本、实际检查与问题记录，再把相应案例标为通过。失败的组合也保留限制，不能仅因 XML 数值存在就升级状态。
+
+`examples/build_capability_benchmark.py` 展示本轮新增构造，与已有 atlas、recipes、material architectures 互补。每页探针有明确任务，不生成全部参数的笛卡尔积，也不将所有枚举项标成已实测。原生枚举来自已安装库和包内允许值，不等于已穷举规范。
+
+技法版本以案例生成器哈希和验证清单追踪。只有可迁移、重复有用且经过验证的技巧才回写资源；单次成功不自动变成通用支持。几何、材质、科学依据与验证证据分别管理，沿用现有模块，不为 110 个标题建立 110 个空文件。
+
+遇到缺少高层接口的需求，先核对官方 DrawingML 和平台接口，组合已有原生路径或建立小探针。外部算法可计算几何，再输出原生形状；只有用户接受时才改成位图或混合。替代表示必须重验并说明编辑边界，渲染器失败不自动切换其他 Office 引擎。

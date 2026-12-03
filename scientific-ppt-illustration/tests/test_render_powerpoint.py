@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import render_powerpoint as renderer
+_REAL_DEFAULT_STAGE_ROOT = renderer._default_stage_root
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'examples'))
 import verify_native_scenes as verifier
 
@@ -30,6 +31,28 @@ class PowerPointQueryTests(unittest.TestCase):
         self.time_patch=patch.multiple(renderer.time,monotonic=self.clock.monotonic,sleep=self.clock.sleep)
         self.time_patch.start();self.addCleanup(self.time_patch.stop)
         self.task=Path('/isolated/native-task-123.pptx')
+        stage_directory=tempfile.TemporaryDirectory()
+        self.addCleanup(stage_directory.cleanup)
+        default_stage=patch.object(renderer,'_default_stage_root',return_value=Path(stage_directory.name))
+        self.default_stage=default_stage.start();self.addCleanup(default_stage.stop)
+
+    def test_default_stage_uses_existing_powerpoint_sandbox_documents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home=Path(directory)
+            documents=home/'Library/Containers/com.microsoft.Powerpoint/Data/Documents'
+            documents.mkdir(parents=True)
+            with patch.object(renderer.Path,'home',return_value=home):
+                expected=documents/'Codex-PowerPoint-Render'
+                self.assertEqual(_REAL_DEFAULT_STAGE_ROOT(),expected)
+
+    def test_stage_and_destination_must_not_overlap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory);source=base/'source.pptx';source.write_bytes(b'original')
+            with patch.object(renderer,'_executable',side_effect=lambda explicit,names:explicit or names[0]), \
+                 patch.object(renderer.subprocess,'run') as run:
+                with self.assertRaisesRegex(ValueError,'互相包含'):
+                    renderer.render(source,base/'preview',stage_root=base/'preview'/'stage')
+                run.assert_not_called()
 
     def test_subprocess_timeout_then_notfound_then_found_retries_only_query(self):
         calls=[]
@@ -117,6 +140,7 @@ class PowerPointQueryTests(unittest.TestCase):
             base=Path(directory);source=base/'source.pptx';source.write_bytes(b'original source')
             output=base/'verify'
             with patch.object(verifier,'_executable',side_effect=lambda explicit,names:explicit or names[0]), \
+                 patch.object(verifier,'_default_stage_root',return_value=base/'sandbox-stage'), \
                  patch.object(verifier,'audit',return_value={'errors':[],'slides':[{}]*6}), \
                  patch.object(verifier,'structural_snapshot',return_value=snapshot), \
                  patch.object(verifier,'_open_task_copy',side_effect=RuntimeError('open unavailable')) as opened, \
@@ -126,10 +150,60 @@ class PowerPointQueryTests(unittest.TestCase):
             opened.assert_called_once()
             task=opened.call_args.args[1]
             self.assertNotEqual(task,source)
-            self.assertEqual(task.parent,output.resolve())
+            self.assertEqual(task.parent,(base/'sandbox-stage'/'pages').resolve())
             self.assertEqual(task.read_bytes(),b'original source')
             self.assertEqual(source.read_bytes(),b'original source')
             run.assert_not_called()
+
+    def test_native_scene_verifier_keeps_powerpoint_io_in_container_and_publishes_copies(self):
+        required=[(1,'Base / machined plate'),(3,'Three-electrode cell'),
+                  (3,'Potentiostat'),(3,'Potentiostat label')]
+        snapshot={f'slide{slide}/{index}':{'name':name}
+                  for index,(slide,name) in enumerate(required)}
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory);source=base/'source.pptx';source.write_bytes(b'original source')
+            output=base/'verify';stage=base/'sandbox-stage';pages=stage/'pages'
+            pages.mkdir(parents=True);sentinel=pages/'unrelated.txt';sentinel.write_text('keep')
+            calls=[]
+            def run(command,**options):
+                calls.append(command)
+                if Path(command[1]).name=='verify_native_scene_edits.applescript':
+                    mode=command[2]
+                    self.assertEqual(Path(command[3]).parent,pages.resolve())
+                    if mode=='read':return result('native state')
+                    if mode=='edit':
+                        self.assertEqual(Path(command[4]).parent,pages.resolve())
+                        Path(command[4]).write_bytes(b'saved native copy')
+                    return result('PASS: reversible probe')
+                if Path(command[1]).name=='export_powerpoint.applescript':
+                    self.assertEqual(Path(command[2]).parent,pages.resolve())
+                    self.assertEqual(Path(command[3]).parent,pages.resolve())
+                    Path(command[3]).write_bytes(b'PDF');return result('6\n16.115.2\n')
+                if command[0]=='pdftoppm':
+                    for index in range(1,7):
+                        Path(command[-1]+f'-{index}.png').write_bytes(b'PNG')
+                    return result()
+                self.fail(f'Unexpected command: {command}')
+            with patch.object(verifier,'_executable',side_effect=lambda explicit,names:explicit or names[0]), \
+                 patch.object(verifier,'_default_stage_root',return_value=stage), \
+                 patch.object(verifier,'audit',return_value={'errors':[],'slides':[{}]*6}), \
+                 patch.object(verifier,'structural_snapshot',return_value=snapshot), \
+                 patch.object(verifier,'compare_structure',return_value=[]), \
+                 patch.object(verifier,'_read_state',return_value={'powerpoint_version':'16.115.2'}), \
+                 patch.object(verifier,'_open_task_copy') as opened, \
+                 patch.object(verifier.subprocess,'run',side_effect=run):
+                report=verifier.verify(source,output)
+            self.assertEqual(opened.call_count,3)
+            self.assertTrue(all(call.args[1].parent==pages.resolve()
+                                for call in opened.call_args_list))
+            self.assertEqual((output/report['saved_pptx']).read_bytes(),b'saved native copy')
+            self.assertEqual((output/'powerpoint-export.pdf').read_bytes(),b'PDF')
+            self.assertEqual(len(list(output.glob('edit-task-*.pptx'))),1)
+            self.assertEqual(len(list(output.glob('local-task-*.pptx'))),1)
+            self.assertEqual(len(list(output.glob('slide-*.png'))),6)
+            self.assertEqual(list(pages.iterdir()),[sentinel])
+            self.assertEqual(sentinel.read_text(),'keep')
+            self.assertEqual(source.read_bytes(),b'original source')
 
     def test_render_export_occurs_once_after_query_timeout(self):
         calls=[];query_count=0
@@ -193,9 +267,52 @@ class PowerPointQueryTests(unittest.TestCase):
             self.assertEqual(len(exports),1)
             message=str(raised.exception)
             retained=Path(message.split('任务副本保留在：',1)[1].splitlines()[0])
-            self.assertTrue(retained.is_dir())
-            self.assertTrue(any(retained.glob('native-task-*.pptx')))
+            stage=Path(message.split('PowerPoint 固定暂存目录：',1)[1].splitlines()[0])
+            self.assertTrue(retained.is_file())
+            self.assertEqual(retained.parent,stage)
+            self.assertTrue(stage.is_dir())
             self.assertFalse(output.exists())
+            self.assertEqual(source.read_bytes(),b'original source')
+
+    def test_powerpoint_writes_to_one_stable_folder_across_output_directories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory);source=base/'source.pptx';source.write_bytes(b'original source')
+            stage_root=base/'approved-powerpoint-folder'
+            (stage_root/'pages').mkdir(parents=True)
+            sentinel=stage_root/'pages'/'unrelated.txt';sentinel.write_text('keep me')
+            calls=[]
+            def run(command,**options):
+                calls.append(command)
+                script=Path(command[1]).name if len(command)>1 else ''
+                if script=='open_powerpoint.applescript':return result()
+                if script=='find_powerpoint_presentation.applescript':return result('FOUND')
+                if script=='export_powerpoint.applescript':
+                    Path(command[3]).write_bytes(b'PDF')
+                    return result('1\n16.115.2\n')
+                if command[0]=='pdftoppm':
+                    Path(command[-1]+'-1.png').write_bytes(b'PNG')
+                    return result()
+                self.fail(f'Unexpected command: {command}')
+            with patch.object(renderer,'_executable',side_effect=lambda explicit,names:explicit or names[0]), \
+                 patch.object(renderer.subprocess,'run',side_effect=run):
+                first=renderer.render(source,base/'preview-a',stage_root=stage_root)
+                second=renderer.render(source,base/'preview-b',stage_root=stage_root)
+            exports=[command for command in calls
+                     if len(command)>1 and Path(command[1]).name=='export_powerpoint.applescript']
+            opens=[command for command in calls
+                   if len(command)>1 and Path(command[1]).name=='open_powerpoint.applescript']
+            self.assertEqual(len(exports),2)
+            self.assertEqual(len(opens),2)
+            self.assertTrue(all(Path(command[2]).parent.resolve()==stage_root.resolve()/'pages'
+                                for command in opens))
+            self.assertTrue(all(Path(command[3]).parent.resolve()==stage_root.resolve()/'pages'
+                                for command in exports))
+            self.assertTrue((base/'preview-a'/'slide-1.png').is_file())
+            self.assertTrue((base/'preview-b'/'slide-1.png').is_file())
+            self.assertEqual(first['powerpoint_version'],'16.115.2')
+            self.assertEqual(second['powerpoint_version'],'16.115.2')
+            self.assertEqual(list((stage_root/'pages').iterdir()),[sentinel])
+            self.assertEqual(sentinel.read_text(),'keep me')
             self.assertEqual(source.read_bytes(),b'original source')
 
     def test_post_export_failures_retain_pdf_roundtrip_and_report_paths(self):

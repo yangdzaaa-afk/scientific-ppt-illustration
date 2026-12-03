@@ -1,0 +1,508 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-03",
+  "techniques": [
+    {
+      "id": "layered-glass-vessel",
+      "name": "分层透明器皿",
+      "category": "material",
+      "tags": [
+        "glass",
+        "vessel",
+        "container",
+        "玻璃",
+        "透明",
+        "容器"
+      ],
+      "entry": "scripts/scientific_components.py:transparent_vessel",
+      "parameters": {
+        "level": "0..1",
+        "electrodes": "显式部件与浸入深度"
+      },
+      "editability": "E4",
+      "validation": "historical-case-only",
+      "example": "examples/build_native_scenes.py",
+      "limitations": "分层与alpha视觉近似，无折射或容量标定。"
+    },
+    {
+      "id": "metal-cylinder",
+      "name": "多节点渐变金属圆柱",
+      "category": "material",
+      "tags": [
+        "metal",
+        "cylinder",
+        "steel",
+        "copper",
+        "金属",
+        "圆柱"
+      ],
+      "entry": "scripts/pptx_primitives.py:Canvas.cylinder",
+      "parameters": {
+        "side": "MATERIALS steel/copper",
+        "ellipse_height": "同一视图轴比"
+      },
+      "editability": "E4 with semantic group",
+      "validation": "historical-case-only",
+      "example": "examples/build_primitives.py",
+      "limitations": "固定正立面，不是任意旋转圆柱实体。"
+    },
+    {
+      "id": "native-bead",
+      "name": "零挤出原生金属颗粒",
+      "category": "material",
+      "tags": [
+        "metal",
+        "particle",
+        "bevel",
+        "颗粒",
+        "倒角"
+      ],
+      "entry": "scripts/projected_illustration.py:native_metal_sphere",
+      "parameters": {
+        "r": ">0",
+        "bevel_fraction": "(0,1]"
+      },
+      "editability": "E4",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_capability_benchmark.py",
+      "limitations": "倒角比例是绘图参数，不代表真实曲率或PBR物性。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "native_bead"
+        ]
+      }
+    },
+    {
+      "id": "perforated-plate",
+      "name": "带真实开孔的复合轮廓板",
+      "category": "geometry",
+      "tags": [
+        "hole",
+        "plate",
+        "aperture",
+        "孔",
+        "板"
+      ],
+      "entry": "scripts/scientific_components.py:plate_profile",
+      "parameters": {
+        "round_holes": "位置半径",
+        "window": "可选窗口"
+      },
+      "editability": "E3",
+      "validation": "historical-case-only",
+      "example": "examples/build_native_probes.py",
+      "limitations": "有限孔型，拒绝孔相交，不是通用布尔。"
+    },
+    {
+      "id": "adjustable-frame",
+      "name": "可在PPT内调整壁厚的框",
+      "category": "geometry",
+      "tags": [
+        "handle",
+        "parametric",
+        "frame",
+        "壁厚",
+        "控制柄"
+      ],
+      "entry": "scripts/advanced_drawingml.py:adjustable_frame",
+      "parameters": {
+        "wall_fraction": ".03..45 of short side",
+        "wallAdj": "3000..45000"
+      },
+      "editability": "E3",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_capability_benchmark.py",
+      "limitations": "矩形框的单个归一化控制柄；不代表任意参数化CAD。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "adjustable_frame"
+        ]
+      }
+    },
+    {
+      "id": "stroke-format",
+      "name": "受约束的描边端点与复合线",
+      "category": "geometry",
+      "tags": [
+        "stroke",
+        "arrow",
+        "dash",
+        "描边",
+        "端点",
+        "虚线"
+      ],
+      "entry": "scripts/advanced_drawingml.py:set_stroke",
+      "parameters": {
+        "width": "pt",
+        "cap": "flat/rnd/sq 对应公开参数",
+        "dash": "合法预设",
+        "head": "合法端点",
+        "tail": "合法端点"
+      },
+      "editability": "E3",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_capability_benchmark.py",
+      "limitations": "不是任意渐变描边或科研自动箭头路由。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "stroke"
+        ]
+      }
+    },
+    {
+      "id": "simple-effects",
+      "name": "原生阴影发光与柔边",
+      "category": "material",
+      "tags": [
+        "shadow",
+        "glow",
+        "soft",
+        "阴影",
+        "柔边"
+      ],
+      "entry": "scripts/advanced_drawingml.py:set_effects",
+      "parameters": {
+        "shadow": "opacity/blur/distance/angle",
+        "glow": "color/opacity/radius",
+        "soft_edge": "pt"
+      },
+      "editability": "E3",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_capability_benchmark.py",
+      "limitations": "有限effectLst配方；未实现通用effectDAG或光学求解。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "simple_effects"
+        ]
+      }
+    },
+    {
+      "id": "surface-of-revolution",
+      "name": "轮廓旋转成可投影曲面",
+      "category": "spatial",
+      "tags": [
+        "revolve",
+        "vessel",
+        "surface",
+        "旋转体",
+        "曲面"
+      ],
+      "entry": "scripts/spatial_geometry.py:revolve_profile",
+      "parameters": {
+        "profile": "(radius,height)",
+        "segments": "受预算约束"
+      },
+      "editability": "E4 after draw_mesh",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_capability_benchmark.py",
+      "limitations": "原生面片固定视图；非CAD实体。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "shared_camera_revolve"
+        ]
+      }
+    },
+    {
+      "id": "section-loft",
+      "name": "等点数截面放样",
+      "category": "spatial",
+      "tags": [
+        "loft",
+        "surface",
+        "放样",
+        "截面"
+      ],
+      "entry": "scripts/spatial_geometry.py:loft_sections",
+      "parameters": {
+        "sections": "对应顶点次序一致的3D截面"
+      },
+      "editability": "E4 after draw_mesh",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_capability_benchmark.py",
+      "limitations": "输入负责截面对应，不自动解决扭结、自交和三维布尔。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "loft_pivot"
+        ]
+      }
+    },
+    {
+      "id": "variable-width-band",
+      "name": "中心线转变宽闭合带",
+      "category": "geometry",
+      "tags": [
+        "ribbon",
+        "stroke",
+        "taper",
+        "变宽",
+        "笔刷",
+        "路径"
+      ],
+      "entry": "scripts/path_algorithms.py:variable_width_outline",
+      "parameters": {
+        "points": "折线中心线",
+        "widths": "序列或函数",
+        "samples": "采样预算"
+      },
+      "editability": "E3",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_capability_benchmark.py",
+      "limitations": "二维宽带，不是圆管，不承诺尖弯下所有自交可修复。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "variable_width"
+        ]
+      }
+    },
+    {
+      "id": "native-local-edit",
+      "name": "保留人工修改的定点编辑",
+      "category": "editing",
+      "tags": [
+        "edit",
+        "roundtrip",
+        "semantic",
+        "局部",
+        "人工修改",
+        "语义"
+      ],
+      "entry": "scripts/edit_native.py:patch_pptx",
+      "parameters": {
+        "operations": "指定页和唯一对象",
+        "expected_sha256": "可选并发保护"
+      },
+      "editability": "target-dependent",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_capability_benchmark.py",
+      "limitations": "保守属性修改；不自动回写整个原始生成场景。",
+      "evidence": {
+        "path": "assets/validation/capability-benchmark-macos-20261203.json",
+        "cases": [
+          "targeted_editing"
+        ]
+      }
+    },
+    {
+      "id": "explicit-molecule",
+      "name": "显式坐标与键级球棍模型",
+      "category": "science",
+      "tags": [
+        "molecule",
+        "bond",
+        "分子",
+        "键级"
+      ],
+      "entry": "scripts/molecules.py:draw_ball_stick",
+      "parameters": {
+        "model": "元素/坐标/显式键表"
+      },
+      "editability": "E3; E4 after caller groups named shapes",
+      "validation": "historical-case-only",
+      "example": "examples/build_chemistry_demo.py",
+      "limitations": "分子式和XYZ距离不唯一决定键级或机理。"
+    },
+    {
+      "id": "planar-region",
+      "name": "有效多边形布尔与真实孔洞",
+      "category": "geometry",
+      "tags": [
+        "boolean",
+        "offset",
+        "hole",
+        "多边形布尔",
+        "偏移",
+        "孔洞"
+      ],
+      "entry": "scripts/planar_geometry.py:PolygonRegion",
+      "parameters": {
+        "max_vertices": "default 10000; bounded",
+        "operations": "union/intersection/difference/xor"
+      },
+      "editability": "E3 custom compound path",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "planar_boolean",
+          "offset_and_stroke"
+        ]
+      },
+      "example": "examples/build_general_geometry_benchmark.py",
+      "limitations": "optional Shapely 2D backend; invalid/self-intersecting geometry and lower-dimensional results are rejected."
+    },
+    {
+      "id": "open-sweep",
+      "name": "开放路径平行运输截面扫掠",
+      "category": "spatial",
+      "tags": [
+        "sweep",
+        "tube",
+        "transported frame",
+        "扫掠",
+        "管线"
+      ],
+      "entry": "scripts/sweep_geometry.py:sweep_tube",
+      "parameters": {
+        "radius": "scalar/per node/callable; positive",
+        "section": "circle or convex polygon containing origin",
+        "twist": "degrees distributed by path arc length"
+      },
+      "editability": "E4 after draw_mesh",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "spatial_sweep",
+          "composed_new_object"
+        ]
+      },
+      "example": "examples/build_general_geometry_benchmark.py",
+      "limitations": "open sampled paths only; no hollow wall or global intersection solver."
+    },
+    {
+      "id": "bounded-instance-arrays",
+      "name": "种子阵列与受限随机圆盘排布",
+      "category": "geometry",
+      "tags": [
+        "array",
+        "hex lattice",
+        "packing",
+        "阵列",
+        "蜂窝",
+        "最小间隙"
+      ],
+      "entry": "scripts/instance_arrays.py:instantiate",
+      "parameters": {
+        "max_instances": "default 2000",
+        "packing": "seeded, explicit attempts, no partial packing"
+      },
+      "editability": "E4 semantic groups",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "instance_arrays",
+          "seeded_packing"
+        ]
+      },
+      "example": "examples/build_general_geometry_benchmark.py",
+      "limitations": "random disk packing is conceptual rejection sampling, not a measured or atomistic distribution."
+    },
+    {
+      "id": "attached-connector-2d",
+      "name": "二维原生形状附着连接符",
+      "category": "scene",
+      "tags": [
+        "connector",
+        "dynamic follow",
+        "连接符",
+        "附着"
+      ],
+      "entry": "scripts/native_connections.py:connect_shapes",
+      "parameters": {
+        "targets": "qualified 2D top-level native shapes",
+        "refresh": "refresh_connections after Python-side target movement"
+      },
+      "editability": "E4 with native stCxn/endCxn",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "native_connectors"
+        ]
+      },
+      "example": "examples/verify_general_geometry.py",
+      "limitations": "macOS 16.115.2 only, no global obstacle routing, groups or native 3D projection."
+    },
+    {
+      "id": "native-scalar-field",
+      "name": "原生二维热图与等值线",
+      "category": "science",
+      "tags": [
+        "scalar field",
+        "heatmap",
+        "contour",
+        "标量场",
+        "热图",
+        "等值线"
+      ],
+      "entry": "scripts/scalar_fields.py:draw_heatmap",
+      "parameters": {
+        "mode": "cell_mean or node",
+        "levels": "strictly increasing explicit contours",
+        "ColorScale": "explicit range; no clipping"
+      },
+      "editability": "E3 native shapes and paths",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/scientific-data-macos-20261203.json",
+        "cases": [
+          "scalar_heatmap",
+          "contour_topology"
+        ]
+      },
+      "example": "examples/build_scientific_data_benchmark.py",
+      "limitations": "maps supplied data; it is not a physical solver, and data are not embedded as a reconstructable table."
+    },
+    {
+      "id": "single-scalar-cube-slice",
+      "name": "有来源的Gaussian Cube标量切片",
+      "category": "science",
+      "tags": [
+        "Gaussian Cube",
+        "volume slice",
+        "Cube文件",
+        "体数据切片"
+      ],
+      "entry": "scripts/cube_data.py:read_cube",
+      "parameters": {
+        "max_voxels": "default 2,000,000",
+        "length_unit": "explicit for negative grid counts",
+        "scalar_unit": "caller-provided label only"
+      },
+      "editability": "E3 native field shapes",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/scientific-data-macos-20261203.json",
+        "cases": [
+          "cube_slice"
+        ]
+      },
+      "example": "examples/build_scientific_data_benchmark.py",
+      "limitations": "one scalar per voxel; no orbital datasets, VTK/CHGCAR importer or isosurface extraction."
+    },
+    {
+      "id": "cube-isosurface",
+      "name": "单标量 Cube 三角等值面",
+      "category": "science",
+      "tags": [
+        "isosurface",
+        "marching tetrahedra",
+        "等值面"
+      ],
+      "entry": "scripts/volume_geometry.py:extract_isosurface",
+      "parameters": {
+        "max_faces": "default 100000",
+        "max_vertices": "default 100000",
+        "high_inside": "superlevel or sublevel set"
+      },
+      "editability": "E4 semantic group of native paths after fixed-view projection",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "cases": [
+          "volume_isosurface"
+        ]
+      },
+      "example": "examples/build_general_geometry_benchmark.py",
+      "limitations": "single-scalar bounded Cube; six Freudenthal tetrahedra per cell; sampled boundary status is reported; fixed-view 2D native projection; no multi-dataset import, exact-level samples, mesh repair, hole filling, interactive 3D editing or physical solver. PowerPoint case uses an analytic fixture only."
+    }
+  ]
+}

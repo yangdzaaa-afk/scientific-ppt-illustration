@@ -7,10 +7,10 @@ Keep molecular topology, projected geometry and visual material separate.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import atan2, degrees, hypot, isfinite, sin
+from math import atan2, degrees, hypot, isfinite, sin, sqrt
 import random
 
-from pptx_primitives import U, color, el, gradient, radial_gradient
+from pptx_primitives import U, color, el, gradient, native3d, radial_gradient
 
 
 def blend(a,b,t):
@@ -75,6 +75,116 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
         canvas.ellipse(name+' / reflection',x-r*.46,y-r*.58,r*highlight,r*highlight*.69,
                        radial_gradient([(0,'FFFFFF',opacity*specular),(25,'FFFFFF',opacity*.55*specular),
                                         (100,'FFFFFF',0)],(.4,.36)))
+
+
+def native_metal_sphere(canvas,name,x,y,r,base,*,material='metal',
+                        bevel_fraction=.42,camera='orthographicFront',
+                        rotation=(15,330,0),light='threePt',direction='tl',
+                        light_rotation=(0,0,25),shadow=True,shadow_opacity=28):
+    """Editable PowerPoint 3D metal bead with a separate native contact shadow.
+
+    The ellipse remains the editable base geometry. A zero extrusion with a
+    diameter-relative curved top bevel supplies the rounded surface; the
+    native material, camera and light rig remain independently inspectable in
+    PowerPoint. The bevel ratio is a drawing recipe, not a measured material
+    property. This is intended for isolated metal sites and packed particles,
+    not colored molecular atoms whose 2D appearance is already controlled by
+    ``sphere``.
+    """
+    if not (isfinite(r) and r>0):
+        raise ValueError('native metal sphere radius must be positive and finite')
+    if not (isfinite(bevel_fraction) and 0<bevel_fraction<=1):
+        raise ValueError('bevel_fraction must be in (0, 1]')
+    if not (0<=shadow_opacity<=100):
+        raise ValueError('shadow_opacity must be in [0, 100]')
+    children=[]
+    if shadow:
+        shadow_color=blend(base,'07101A',.74)
+        children.append(contact_shadow(canvas,name+' / contact shadow',x,y+r*.68,
+                                       r*.98,r*.38,shadow_color,shadow_opacity))
+    body=canvas.ellipse(name+' / 3D body',x-r,y-r,2*r,2*r,base)
+    # Canvas geometry is 90 logical px per inch, so 1 px maps to 0.8 pt.
+    bevel_pt=2*r*.8*bevel_fraction
+    native3d(body,depth=0,bevel_top=(bevel_pt,bevel_pt),bevel_bottom=(0,0),
+             bevel_type='circle',material=material,camera=camera,rotation=rotation,
+             light=light,direction=direction,light_rotation=light_rotation)
+    children.append(body)
+    return canvas.group(name,children)
+
+
+def native_metal_cluster(canvas,name,cx,cy,cluster_radius,*,bead_radius=13.0,
+                         base='AEBBC5',seed=611203,packing_ratio=1.52,
+                         jitter_fraction=.045,material='metal',
+                         camera='orthographicFront',rotation=(15,330,0),
+                         light='threePt',direction='tl',
+                         light_rotation=(0,0,25),contact_shadow_opacity=48):
+    """Build an editable, fixed-seed 3D close-packed metal bead cluster.
+
+    The packing is a lightly perturbed face-centred-cubic *illustration recipe*,
+    not a crystallographic model or measured arrangement. Its 3D coordinates
+    are orthographically projected into editable bead groups, which are painted
+    from rear to front. Native PowerPoint bevel/material/light settings supply
+    each sphere's surface appearance; screen projection and painter order supply
+    the cluster silhouette and occlusion. Each bead can be selected separately
+    inside the named cluster group.
+    """
+    values=(cx,cy,cluster_radius,bead_radius,packing_ratio,jitter_fraction,
+            contact_shadow_opacity)
+    if not all(isfinite(value) for value in values):
+        raise ValueError('cluster parameters must be finite')
+    if cluster_radius<=0 or bead_radius<=0 or packing_ratio<=0:
+        raise ValueError('cluster and bead dimensions must be positive')
+    if not 0<=jitter_fraction<=.12:
+        raise ValueError('jitter_fraction must be in [0, .12]')
+    if not 0<=contact_shadow_opacity<=100:
+        raise ValueError('contact_shadow_opacity must be in [0, 100]')
+    if len(base)!=6 or any(ch not in '0123456789abcdefABCDEF' for ch in base):
+        raise ValueError('base must be a six-digit RGB color')
+
+    start=len(canvas.slide.shapes)
+    contact_shadow(canvas,name+' / cluster contact shadow',cx,
+                   cy+cluster_radius*.90,cluster_radius*1.04,
+                   cluster_radius*.22,blend(base,'07101A',.74),
+                   contact_shadow_opacity)
+    rng=random.Random(seed)
+    lattice_step=bead_radius*packing_ratio
+    extent=int(cluster_radius/lattice_step)+1
+    atoms=[]
+    for ix in range(-extent,extent+1):
+        for iy in range(-extent,extent+1):
+            for iz in range(-extent,extent+1):
+                if (ix+iy+iz)%2:
+                    continue
+                jitter=lattice_step*jitter_fraction
+                x3=ix*lattice_step+rng.uniform(-jitter,jitter)
+                y3=iy*lattice_step+rng.uniform(-jitter,jitter)
+                z3=iz*lattice_step+rng.uniform(-jitter,jitter)
+                radial2=x3*x3+y3*y3+z3*z3
+                if radial2>(cluster_radius-bead_radius*.52)**2:
+                    continue
+                # Camera azimuth 30 degrees, elevation 20 degrees. This is a
+                # screen projection only; it does not encode measured XYZ.
+                depth_az=-.5*x3+.8660254037844386*z3
+                screen_x=.8660254037844386*x3+.5*z3
+                screen_y=.9396926207859084*y3-.3420201433256687*depth_az
+                camera_depth=.3420201433256687*y3+.9396926207859084*depth_az
+                atoms.append((camera_depth,screen_x,screen_y,sqrt(radial2)))
+    if not atoms:
+        raise ValueError('cluster dimensions produce no beads')
+
+    atoms.sort(key=lambda atom:atom[0])
+    for index,(depth,xoff,yoff,radial) in enumerate(atoms):
+        depth_fraction=(depth+cluster_radius)/(2*cluster_radius)
+        peripheral=min(1,radial/cluster_radius)
+        radius=bead_radius*rng.uniform(.97,1.03)
+        tint=max(-.18,min(.18,(depth_fraction-.5)*.22-peripheral*.12+rng.uniform(-.035,.035)))
+        shaded=blend(base,'FFFFFF',tint) if tint>=0 else blend(base,'18202C',-tint)
+        native_metal_sphere(canvas,f'{name} / bead {index+1:03d}',cx+xoff,cy+yoff,
+            radius,shaded,material=material,camera=camera,rotation=rotation,
+            light=light,direction=direction,light_rotation=light_rotation,
+            shadow=False)
+    members=list(canvas.slide.shapes)[start:]
+    return canvas.group(name,members)
 
 
 def rod(canvas,name,a,b,width,color='83858B',*,opacity=100):
