@@ -1,6 +1,6 @@
 # Curved fills, strokes and Boolean regions
 
-`scripts/path_regions.py` connects bounded absolute `M/L/C/Q/Z` curves to the existing optional-Shapely `PolygonRegion` and `Canvas.path()` APIs. Importing it does not import Shapely. Geometry calls load Shapely lazily; the geometry workspace is `/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python`. Do not add Shapely to Office's shared environment.
+`scripts/path_regions.py` connects bounded absolute `M/L/C/Q/Z` curves to the existing optional-Shapely `PolygonRegion` and `Canvas.path()` APIs. Importing it does not import Shapely. Geometry calls load Shapely lazily; set `GEOMETRY_PYTHON` to an already verified interpreter with Shapely. Do not add Shapely to Office's shared environment.
 
 ```python
 from path_regions import fill_path, stroke_path, region_boolean, prepare_native
@@ -44,8 +44,8 @@ An SVG adapter can implement clip-path conversion without changing this API: res
 ## Integrated verification
 
 ```bash
-"/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python" -B examples/build_curve_region_benchmark.py --out-dir <new-directory>
-"/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python" -B examples/probe_curve_region_benchmark.py <directory>/benchmark-manifest.json
+"$GEOMETRY_PYTHON" -B examples/build_curve_region_benchmark.py --out-dir <new-directory>
+"$GEOMETRY_PYTHON" -B examples/probe_curve_region_benchmark.py <directory>/benchmark-manifest.json
 ```
 
 The benchmark compares paired parameter variants of a channel cut into a curved path-buffer area, a curved membrane and annular electrode with a real aperture, and multi-island clipping plus curved-slot subtraction. It reports source and native path costs, sampled vertices, hole/island counts, sampled/native areas, Boolean area change, round and curve bounds, and an independently dense-sampled geometry probe. The cases are developer-authored geometric tests, not device layouts or experimental data. XML and the external probe do not replace PowerPoint display verification.

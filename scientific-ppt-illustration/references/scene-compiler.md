@@ -2,6 +2,8 @@
 
 需要从结构化场景组合已有绘图能力时，使用 `scripts/scene_compiler.py`。同一编译器将 JSON 转成新的原生 PPTX，支持矩形、椭圆、M/L/C/Q/Z 路径、文字、嵌套组，以及矩形/椭圆的有限原生三维格式。`region` 适配器接入多边形布尔、孔洞、偏移和描边转轮廓，详见 [scene-regions.md](scene-regions.md)；`mesh_scene` 适配器接入有界的显式顶点、面、层与相机，详见 [scene-mesh.md](scene-mesh.md)。它是现有 Canvas 的适配层，不替换几何、材质和文件引擎。
 
+曲线填充/描边面积与布尔预检使用独立的 [path-regions.md](path-regions.md) 管线；它接到 `PolygonRegion` / `Canvas.path()`，尚未把曲线输入或 SVG clipPath 自动注册为 `region`。显式网格层可选择 [mesh-processing.md](mesh-processing.md) 的清理、受控减面与共面合并，保留来源和处理报告；省略 `processing` 时使用原输入。
+
 ```bash
 "$SKILL_PYTHON" -B scripts/scene_compiler.py \
   --scene examples/scenes/microfluidic-splitter.json --validate-only
@@ -41,6 +43,8 @@
 
 受支持的 SVG 文档可先经 [svg_import](svg-documents.md) 转为本协议。基本几何对象还可显式设置 line_cap=flat/round/square、line_join=miter/round/bevel 和 miter_limit=1–1000；均可继承，miter_limit 可引用参数。未设置时保持原先输出，避免改变既有场景。线宽随场景均匀 scale 改变，miter比例不缩放；这些显式线条样式不适用于文字或未声明支持的扩展生成器。
 
+SVG RGB/RGBA 和渐变模式见 [svg-gradients.md](svg-gradients.md)。原生渐变可保存坐标、stop 与 alpha 等结构，但其实际颜色插值与 SVG sRGB 不保证等价；必须遵循该模式的显式近似选项及拒绝边界，不能将成功编译解释为忠实 SVG gradient 渲染。
+
 数值字段可以直接用数字或参数名/算术表达式字符串（可用 `=` 前缀）。只允许数字、参数名、括号、`+ - * /` 和正负号；禁止属性、调用、索引、乘方、动态导入与 `eval`。依赖按需计算，检测未知参数、循环、除零及非有限结果。最多 256 参数、32 层参数依赖、每表达式 256 字符/64 AST 节点/16 层。协议中未知字段会拒绝，不静默忽略。
 
 API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=5000, max_path_commands=20000)`；`prepare(scene)` 验证并求值整个场景，`compile(scene)` 返回 `CompiledScene`，其 `canvas` 为新建独立 Canvas、`objects` 为 ID 到原生对象的只读映射，`record()` 生成可保存的侧车记录。场景文件最多 2 MB，页面每边 90–5040 逻辑 px；坐标和正尺寸检查 DrawingML 范围及 EMU 精度。预算包括嵌套组；扩展生成器的实际输出也递归计数。
@@ -51,7 +55,15 @@ API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=500
 
 `emit(canvas,id,payload,style)` 必须返回一个新顶层原生对象；复杂对象先把自身所有新对象分组。不能改写、重组先前对象或添加额外幻灯片，也不能返回图片或 OLE。适配器是受信任的 Python 代码，调用者负责真实几何边界、科学语义、资源声明和自身计算预算；它不是隔离不可信代码的沙箱。
 
-目前三个基础 JSON 案例为微流控分流、折叠光路和层状传感器，锚点集成案例为概念流动测量链；区域、SVG 路径与显式网格案例进一步验证不同适配器组合。它们证明同一协议能够组合不同对象；它们不是独立盲测，亦不证明任意科研对象的自动创作能力。PowerPoint 实测仅覆盖证据中指定的显示、移动和保存重开。[场景差分](scene-diff.md) 已提供白名单内的版本、人工改动与重生成覆盖风险分析，不含 mesh_scene，也不执行写回。完整约束求解、科学数据适配、自动布局、完整SVG文档导入、局部编译和人工修改合并仍待实现。修改已有 PPTX 继续使用 [local-editing.md](local-editing.md)，不能用重新编译覆盖用户文件。
+目前三个基础 JSON 案例为微流控分流、折叠光路和层状传感器，锚点集成案例为概念流动测量链；区域、SVG 路径、显式网格及可选处理案例进一步验证适配器组合。它们证明同一协议能够组合不同对象；它们不是独立盲测，亦不证明任意科研对象的自动创作能力。PowerPoint 实测仅覆盖证据中指定的显示、移动和保存重开。完整约束求解、科学数据适配、自动布局、完整 SVG 文档导入、增量局部编译和任意人工修改合并仍待实现。
+
+## 版本比较与受限属性更新
+
+[scene-diff.md](scene-diff.md) 的 `diff_scenes` / `compare_pptx` / `analyze_regeneration` 分别比较场景、识别手改和分析重生成风险；内置 `mesh_scene` 通过 [scene-diff-mesh.md](scene-diff-mesh.md) 比较源模型/相机证据与实际准备后路径、顺序及样式。差分报告不能从 PPTX 面片恢复模型或使网格变成可应用更新的目标。
+
+将源修订应用到已有文件时，使用 [scene-update.md](scene-update.md) 的 `create_update_plan(base,revised,baseline,edited)`，核对逐属性三方决定，再用 `apply_update(plan,new_destination)` 写入**最新手改 PPTX 的新副本**。当前只支持根级二维 `rect/ellipse/text` 的显式位置、矩形/椭圆已有纯色的 RGB 值，以及现有单段单 run 一行文本；不改变尺寸、组/嵌套结构、路径、网格、三维或任意格式。未被源修订拥有的用户属性与包内容必须通过保留核对；同属性冲突、输入或运行时哈希变化、未知身份/上下文会阻止整批 apply。journal 记录结果，`revert_update` 仅在精确哈希匹配时向另一新路径恢复保留输入的原始字节。
+
+编译新场景仍创建独立 PPTX；受限 apply 不会触发局部重新编译、重生成整页或写回源参数。其他已有文件修改按 [local-editing.md](local-editing.md) 处理，保留用户原件与未涉及内容。
 
 ## 锚点定位与依赖传播
 

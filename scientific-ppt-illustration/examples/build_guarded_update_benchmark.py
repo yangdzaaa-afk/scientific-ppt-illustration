@@ -92,7 +92,7 @@ def _run_case(folder, base, revised, baseline, latest, *, expect):
 
 
 def _workflow(folder, baseline, latest, objects, *, accepted_fixture_root=None):
-    python = '/Users/yangz/Python/venvs/office/bin/python'
+    python = sys.executable
     updater = str(ROOT / 'scripts/scene_update.py')
     renderer = str(ROOT / 'scripts/render_powerpoint.py')
     result = {
@@ -135,9 +135,9 @@ def _accepted_fixture(out, supplied_root):
     _copy_new(saved, baseline)
     base = json.loads((supplied_root / 'baseline.scene.json').read_text())['source_scene']
     revised = deepcopy(base)
-    _objects(revised)['inlet-label']['geometry']['text'] = 'Feed from guarded source update'
+    _objects(revised)['inlet-label']['geometry']['text'] = 'Guarded feed'
     latest = folder / 'latest-simulated-edit-on-saved-file.pptx'
-    patch_pptx(baseline, latest, [{'slide': 1, 'name': 'outlet-label', 'text': 'User branch A annotation'}],
+    patch_pptx(baseline, latest, [{'slide': 1, 'name': 'outlet-label', 'text': 'User branch A'}],
                expected_sha256=expected)
     result = _run_case(folder, base, revised, baseline, latest, expect='ready')
     normalization = compare_pptx(original, saved)

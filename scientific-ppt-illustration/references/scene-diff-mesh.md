@@ -47,8 +47,8 @@
 从 skill 根目录执行：
 
 ```bash
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B -m unittest discover -s tests -p 'test_scene_diff_mesh.py' -v
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B -m unittest discover -s tests -p 'test_scene_diff.py' -v
+"$GEOMETRY_PYTHON" -B -m unittest discover -s tests -p 'test_scene_diff_mesh.py' -v
+"$GEOMETRY_PYTHON" -B -m unittest discover -s tests -p 'test_scene_diff.py' -v
 ```
 
 测试复用 `mesh-polyhedra.json`、`mesh-surface-patches.json`，还覆盖隐藏面、相机无效输出变化、层色覆盖、近裁剪后的成本变化、跨层面次序、父组变换和布局第二次准备。这些是文件/内存级检查；没有 PowerPoint 渲染、真实编辑或保存重开验收。

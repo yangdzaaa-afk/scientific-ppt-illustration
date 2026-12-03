@@ -406,3 +406,48 @@ gradients and clipping, exact visibility, mesh simplification, automatic update
 application and reverse parameter synchronization remain open. Scene diff
 explicitly refuses mesh_scene rather than reporting unsupported geometry as
 unchanged. Native face recoloring and control-point UI editing were not tested.
+
+## Second parallel integration acceptance (2026-12-03)
+
+Integrated mesh diagnostics, explicit cleanup and controlled simplification;
+curve fill/stroke/Boolean regions with quantized topology checks; processed mesh
+scene comparison; and guarded three-way property updates with journals and exact
+revert. The finite update policy covers root 2D positions, existing RGB values
+and plain single-run text. It preserves unrelated members and attributes rather
+than recompiling whole slides. Conflicting or unsupported changes remain blocked.
+
+Independent acceptance fixed source landmark remapping after vertex compaction,
+small-scale convexity tests, processed mesh payload/dependency/index comparison,
+native EMU extent validation and closing-point budget counting. Curve error
+records now distinguish pre-fill sampling from final fill topology. Actual
+PowerPoint inspection also prompted shorter benchmark annotations.
+
+The completed SVG paint delivery was received through the new user-authorized
+worker completion message. Native gradient display was tested and exposed a real
+color interpolation difference: the black/white horizontal midpoint rendered
+near 187 rather than SVG sRGB's 128 on this Mac. Gradient compilation therefore
+requires explicit native approximation mode; strict mode refuses gradients.
+The parameter encoding probes are not evidence of rendered color equivalence.
+Noncircular radial metrics are also rejected.
+
+PowerPoint checks include rendered before/after meshes, holes and thin rims,
+three curve-region pages with parameter variants, finite updates that preserve
+an earlier native group move, whole-object movement, and a child face recolor
+on a separately ungrouped disposable copy. Saved geometry and unrelated structure
+were compared after independent reopen. These are developer-authored integration
+cases on macOS, with visible simplification faceting explicitly retained as a
+quality/cost tradeoff. They are not unseen-object, exact-visibility, ideal-curve
+topology or cross-platform qualifications.
+
+Source-bound records, native checks, gradient calibration and complete test
+counts are in `scientific-ppt-illustration/assets/validation/round2-integration-macos-20261203.json`.
+`AGENTS.md` records the user's authorization for workers to send one completion
+or blocking handoff to the primary chat; actual SVG completion delivery was
+observed during this round. No periodic task-monitoring automation was created.
+
+The final combined suite passed 487 geometry tests. Office passed 450 and skipped
+37 optional-Shapely cases. Thirteen integration pages were inspected, plus two
+gradient calibration pages. Eight representative moves passed native save/reopen,
+and the separate ungrouped child-face recolor also persisted. Capability status
+counts remain unchanged; four reusable techniques were added without promoting
+whole requirements to mature completion.
