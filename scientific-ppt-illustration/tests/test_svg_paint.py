@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: MIT
-"""SVG paint grammar, native mapping, and scientific pointwise references."""
+"""Paint grammar and encoded parameter checks; no rendered equivalence claim."""
+from contextlib import redirect_stdout
+from functools import partial
+from io import StringIO
 from pathlib import Path
 from math import cos,radians,sin,sqrt
 import sys
@@ -12,8 +15,11 @@ from pptx import Presentation
 from pptx_primitives import U
 from compile_svg import main as compile_svg_main
 from scene_compiler import SceneCompiler
-from svg_import import import_svg
+from svg_import import import_svg as strict_import_svg
 from svg_paint import GradientRegistry,parse_color,sample_stops
+
+# Existing parameter tests exercise the explicit approximate encoding mode.
+import_svg=partial(strict_import_svg,gradient_mode='native-approximation')
 
 
 def document(content,attrs='width="400" height="200"'):
@@ -38,7 +44,11 @@ def field_value(evidence,point):
 
 
 def native_linear_rgba(shape,point):
-    """Evaluate emitted DrawingML independently of importer metadata/IR."""
+    """Evaluate encoded parameters under a hypothetical SVG sRGB model.
+
+    Actual PowerPoint rendering uses a different, uncalibrated interpolation.
+    This verifies parameter serialization only, never screen-space color.
+    """
     fill=shape._element.xpath('./p:spPr/a:gradFill')[0]
     linear=fill.xpath('./a:lin')[0]
     if linear.get('scaled')!='0':raise AssertionError('test expects absolute native angle')
@@ -62,6 +72,45 @@ def native_linear_rgba(shape,point):
 
 
 class SvgPaintTests(unittest.TestCase):
+    def test_strict_default_rejects_gradients_and_preserves_solid_import(self):
+        for definition,geometry in [
+            ('<linearGradient id="g"><stop/><stop offset="1" stop-color="white"/></linearGradient>',
+             '<rect width="100" height="50" fill="url(#g)"/>'),
+            ('<radialGradient id="g" r="70.71067811865475%"><stop/><stop offset="1" stop-color="white"/></radialGradient>',
+             '<circle cx="50" cy="50" r="50" fill="url(#g)"/>')]:
+            source=document('<defs>'+definition+'</defs>'+geometry)
+            with self.subTest(definition=definition),self.assertRaisesRegex(ValueError,'strict mode'):
+                strict_import_svg(source)
+            scene=import_svg(source);metadata=leaves(scene)[0]['metadata']['paint_gradient']
+            self.assertEqual(metadata['mode'],'native-approximation')
+            self.assertEqual(metadata['rendered_svg_equivalence'],'not established')
+            self.assertIsNone(metadata['rendered_error_bound'])
+            self.assertIn('not calibrated',metadata['native_interpolation'])
+        solid=document('<rect width="100" height="50" fill="rgba(10,20,30,.5)" fill-opacity=".4"/>')
+        self.assertEqual(leaves(strict_import_svg(solid)),leaves(import_svg(solid)))
+        self.assertEqual(leaves(strict_import_svg(solid))[0]['style']['fill'],['0A141E',20])
+        for mode in ('native','approximate',None,False):
+            with self.subTest(mode=mode),self.assertRaisesRegex(ValueError,'gradient_mode'):
+                strict_import_svg(solid,gradient_mode=mode)
+
+    def test_cli_requires_explicit_approximation_before_writing_gradient_output(self):
+        source_text=document('<defs><linearGradient id="g"><stop/><stop offset="1" stop-color="white"/>'
+            '</linearGradient></defs><rect width="100" height="50" fill="url(#g)"/>')
+        with tempfile.TemporaryDirectory() as directory:
+            source=Path(directory)/'gradient.svg';target=Path(directory)/'output.pptx'
+            source.write_text(source_text)
+            with self.assertRaisesRegex(ValueError,'strict mode'):
+                compile_svg_main(['--svg',str(source),'--output',str(target)])
+            self.assertFalse(target.exists());self.assertFalse(target.with_suffix('.scene.json').exists())
+            output=StringIO()
+            with redirect_stdout(output):
+                compile_svg_main(['--svg',str(source),'--output',str(target),
+                                  '--gradient-mode','native-approximation'])
+            self.assertTrue(target.exists())
+            self.assertIn('native-approximation',output.getvalue())
+            self.assertIn('not calibrated',output.getvalue())
+            self.assertIn('native-approximation',target.with_suffix('.scene.json').read_text())
+
     def test_color_grammar_and_composed_alpha_preserve_existing_values(self):
         for text,rgb in [('#369','336699'),('#123456','123456'),('red','FF0000'),
                          ('rgb(255, 0, 127)','FF007F'),('rgb(100%, 0%, 50%)','FF0080'),
@@ -213,7 +262,7 @@ class SvgPaintTests(unittest.TestCase):
                     '<stop/><stop offset="1"/></radialGradient></defs>'
                     '<circle cx="50" cy="50" r="40" fill="url(#g)"/>'))
 
-    def test_linear_native_stops_alpha_and_reflections_match_forward_coordinates(self):
+    def test_linear_encoded_stops_alpha_and_reflections_match_forward_coordinates(self):
         cases=[
             ('translate(200 15) scale(-1 1)','',lambda t:(200-100*t,35)),
             ('matrix(1.5 .2 .4 .8 30 10)','',lambda t:(150*t+38,20*t+26)),
@@ -238,7 +287,7 @@ class SvgPaintTests(unittest.TestCase):
                     for actual,wanted in zip(rgba[:3],expected[:3]):self.assertAlmostEqual(actual,wanted,delta=.003)
                     self.assertAlmostEqual(rgba[3],expected[3],delta=.00001)
 
-    def test_linear_clipped_stop_endpoints_preserve_color_and_alpha_under_reflection(self):
+    def test_linear_clipped_encoded_stops_preserve_source_model_under_reflection(self):
         # Source [0,100] occupies the middle half of the 200 px shape. Source
         # endpoint clipping therefore has two pad regions in native coordinates.
         source=document('<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="50" x2="150">'

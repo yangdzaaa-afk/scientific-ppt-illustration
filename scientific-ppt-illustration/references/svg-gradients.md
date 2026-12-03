@@ -1,36 +1,38 @@
-# SVG 颜色与原生渐变
+# SVG 颜色与原生渐变近似
 
-SVG 文档 importer 支持颜色与 paint server 的明确子集；几何仍是可编辑的 PowerPoint 路径，不插入 SVG/位图。实现位于 `scripts/svg_paint.py`，定义预检和实例化仍通过 `scripts/svg_import.py` 的 `import_svg`。
+`scripts/svg_paint.py` 解析受限 SVG 颜色与 paint server；`import_svg` 默认 `gradient_mode="strict"`。纯色、透明色、几何和组件引用保留原默认行为。默认严格模式拒绝实际使用的任何 SVG 渐变，因为 PowerPoint 的渲染插值已在黑白线性与径向 probe 中被证实不同于 SVG sRGB 插值。
 
-## 颜色语法
+## 显式选择原生近似
 
-- 保留原有 `#RGB`、`#RRGGBB`、基本颜色名、`none`、`currentColor` 和 `inherit` 行为；`transparent` 表示透明黑。
-- 增加逗号形式 `rgb(r,g,b)` / `rgba(r,g,b,a)`。RGB 三个通道必须全是 0–255 数值，或全是 0–100% 百分数；alpha 为 0–1 或 0–100%。混合通道单位、CSS4 空格/slash 形式、HSL、颜色配置文件和未知名称拒绝，不夹取越界值。
-- RGBA 自带 alpha 与 `fill-opacity`、`stop-opacity` 分别相乘。渐变 stop 的 sRGB 通道和 alpha 独立插值；透明色不会预乘。输出为 8-bit sRGB 时按最近整数半向上量化。
+只有主动接受显示差异时，使用 `import_svg(source, gradient_mode="native-approximation")`，或 CLI 的 `--gradient-mode native-approximation`。该模式仍生成可编辑的 PowerPoint 原生形状/渐变，不插入 SVG/位图，但颜色/透明度及径向参数在真实显示中的误差未认证、未给出误差上界。没有启用自动色标校正，也不把少量黑白 probe 拟合外推到任意颜色/alpha。
 
-## 渐变定义和继承
+```bash
+"$SKILL_PYTHON" -B scripts/compile_svg.py --svg source.svg --output new.pptx --gradient-mode native-approximation
+"$SKILL_PYTHON" -B examples/build_svg_gradient_benchmark.py --out-dir <新目录> --gradient-mode native-approximation
+```
 
-- 根 `<svg>` 的直接子级 `<defs>` 可以含 `linearGradient` / `radialGradient`。paint server 只接受直接的 `<stop>` 子级；每个渐变支持 2–30 个 source stops，offset 必须在 [0,1] 且非递减。
-- `href` 或 `xlink:href` 只接受一个 `#id`，且只能指向同类型本地渐变。渐变属性逐项从引用目标继承，本地属性覆盖；本地 stop 列表为空时从目标继承。外部、悬空、异类、循环链和重复 ID 拒绝；所有定义先验证，即使未被绘制。
-- `spreadMethod="pad"` 是唯一接受值；`color-interpolation="sRGB"` 是唯一接受值。渐变 fill 只支持形状的 `fill`，不支持 stroke、fallback paint、pattern、filter 或组 opacity 合成。
-- presentation `fill="url(#id)"` 与 `fill-opacity` 作为实例参数。stop 中的 `currentColor` 按渐变定义处继承的 `color` 解析；本子集不按每个引用形状重新计算 stop 颜色。
+Scene metadata 的 `gradient_policy` 及各渐变叶节点的 `paint_gradient` 都记录此模式、源插值、PowerPoint 插值未校准、显示等价性未建立、`rendered_error_bound=null`。CLI 会打印相同状态。渐变的默认拒绝在 PPTX 和 scene sidecar 落盘前发生；无效的模式值也会拒绝。
 
-## 坐标到 DrawingML
+## 颜色与 paint server 子集
 
-对线性渐变，以 SVG 起点 `S`、终点 `E` 定义标量场 `t(P)=dot(P-S,E-S)/|E-S|²`。`userSpaceOnUse` 先用定义坐标，再组合 `gradientTransform` 与绘制对象/页面矩阵；`objectBoundingBox` 先用 SVG 真几何包围框矩阵，再组合 `gradientTransform` 与对象矩阵。对最终路径的原生填充框四角计算 `t` 范围，把 source stops 与 pad 端点重参数化到该框的本地色标位置，再由变换后的梯度标量场推导 `a:lin` 方向。这样非方形曲线、viewBox 和组/use 变换共享同一仿射场；仅把 SVG 角度作为 DrawingML 角度会丢掉坐标关系。
+- 颜色保留原有 `#RGB`、`#RRGGBB`、基本颜色名、`none`、`currentColor` 和 `inherit`；`transparent` 为透明黑。增加逗号形式 `rgb(r,g,b)` / `rgba(r,g,b,a)`：RGB 通道全为 0–255 数值或全为 0–100%，alpha 为 0–1 或 0–100%。范围外、非有限值、混合单位、CSS4 空格/slash、HSL、颜色配置文件和未知名称拒绝。
+- RGBA、`stop-opacity` 与 `fill-opacity` 在源 paint IR 中相乘。源参考模型在非预乘 sRGB 中独立插值颜色与 alpha；这是源模型，不是 PowerPoint 实际插值公式。
+- 根级 `defs` 接受 `linearGradient` / `radialGradient` 及直接 `stop` 子级，2–30 个 source stops，offset 在 [0,1] 且非递减；同类型本地 `href` / `xlink:href` 可继承属性与缺省 stop 列表。循环、悬空、外部、异类和重复 ID 拒绝，所有定义先验证。只接受 `pad` 与 `sRGB` 源插值；渐变 stroke、paint fallback、pattern、CSS、filter/mask、非 unit 组 opacity 不扩展。
 
-SVG 对象包围框使用 `path_geometry.path_bounds` 的曲线真极值。PowerPoint 路径渐变铺在 `Canvas.path` 生成的原生局部填充框上（含控制点 hull）；两者不混作一个边界，输出会重新映射 stop 位置。DrawingML 的 stop 位置量化到 1/100000；若两个有效 source stops 量化后重合则拒绝。
+## 参数编码范围
 
-径向目前只接受可精确对应原生 `<a:path path="circle">` 的圆场：`r>0`、`fr=0`、焦点与中心重合、场中心落在原生填充框中心、变换后的场为轴对齐圆，而且 SVG 渐变半径必须等于该填充框的外接圆半径 `hypot(width,height)/2`。`cx/cy/r` 仍按 SVG `gradientUnits` 与 `gradientTransform` 计算；透明 stop alpha 保留。DrawingML `circle` 锚到包围原生填充框的圆，再按 `fillToRect` 收缩中心色区；所以正方形圆形路径若使用 objectBoundingBox 径向渐变，需将 SVG 半径设为约 `70.710678%` 才与外接圆半径匹配，默认 `50%` 并不等价。偏心焦点、旋转/椭圆场或半径不匹配都会报错，不近似成一个圆或线性角度。
+近似模式以 `t(P)=dot(P-S,E-S)/|E-S|²` 构造线性源参数场，组合 gradientUnits、gradientTransform、对象/use/viewBox 矩阵，再用原生路径填充框四角参数范围重映射色标位置和方向。SVG 曲线真 bbox 与 Canvas 路径控制点 hull 分别处理。编码 stop 位置量化到 1/100000，碰撞时拒绝。这些检查证明场和 XML 参数的构造关系，不证明 PowerPoint 像素颜色等于 SVG。
 
-每个渐变叶节点的 `metadata.paint_gradient` 保存源渐变 ID、单位模式、source object bbox、gradient-to-page 矩阵、native fill bbox、线性标量场或径向度量及 native parameter range，供独立坐标审计。
+径向近似保留已有限制：`r>0`、`fr=0`、焦点和中心重合；完整度量 `Q=A⁻ᵀA⁻¹/r²` 必须有限、正定且圆形（`Qxx≈Qyy`、`Qxy≈0`）；中心与原生填充框中心一致，源半径与该框半对角外接圆相符。它只约束编码坐标，不能保证实际径向插值。默认 objectBoundingBox 50% 圆半径与原生外接圆不等价，明确拒绝；非方形 bbox 与非均匀变换也不能只检查 x 半径。合法反射/补偿变换圆场仍可在显式近似模式输出。
 
-径向圆场校验使用完整二次型度量 `Q=A⁻ᵀA⁻¹/r²`：三个系数必须有限、对角项为正、归一化行列式为正，再检查 `Qxx≈Qyy` 且 `Qxy≈0`。仅检查一个方向半径和轴对齐不足以证明圆场；非正方形 objectBoundingBox 或非均匀几何变换会产生需拒绝的椭圆场。非方形路径、反射或非均匀几何变换本身并不禁用圆场，绘制坐标中的完整度量、中心和外接圆半径匹配时仍接受。
+## 实机证据与检查含义
 
-## 综合案例和裁剪扩展接口
+主会话于 2026-12-03 提供的 PowerPoint probe，Canvas 400×300、rect(50,50,300,200)、black0→white100、无 stroke：水平线性中心 x=200 的实际灰度为 187，SVG sRGB 参考为 128；径向距中心 50 px 的横/竖实际灰度均为 118，按外接圆半径的 SVG sRGB 参考约为 71。两者不等价。smoothstep 后 linear-light→sRGB 与部分黑白样点接近，但这只是候选解释，不作为支持任意颜色/alpha 的校准结果。数值与来源见 [svg-gradient-calibration.md](svg-gradient-calibration.md)。
 
-运行 `examples/build_svg_gradient_benchmark.py --out-dir <新目录>`，生成三个原创科学概念几何、每例两个独立 `<use>` 变体：浓度带、金属薄膜、透明微结构。构建器检查源 ID/实例映射、原生形状/组/渐变数、无图片 audit，并将源 SVG 数值与最终 DrawingML 色标在关键点逐项比较。SVG 不代表测量数据；PowerPoint 显示/编辑/保存重开需单独执行。
+综合案例包含浓度带、金属薄膜、透明微结构及各两个变换实例，明确标记概念示意与近似显示。构建器的 `encoded_parameter_checks` 仅检查坐标和 XML stop 在假设 SVG 插值下的数值关系；native audit 仅检查原生结构。两者都不能作为实际颜色一致性证据。PowerPoint 显示、编辑、保存重开继续单独记录。
 
-下一阶段接入 clipPath 时，几何 API 至少需要：同一最终坐标系下对 path 与闭合裁剪区域做预算受限的矢量相交；返回片段命令、孔洞/拓扑说明、误差上界、变换和片段数；保证绘制顺序。梯度应保留原 paint field，并为裁剪片段按其新的 native fill frame 重算 stop 位置；裁剪边界不能被当成 SVG 原始对象 bbox。
+## 后续接口
 
-规范依据：[W3C SVG 2 paint servers](https://www.w3.org/TR/SVG2/pservers.html)、[W3C SVG 2 painting](https://www.w3.org/TR/SVG2/painting.html)、[SVG 2 coordinate systems](https://www.w3.org/TR/SVG2/coords.html)；native 方向与 path fill 参考 [DrawingML linear gradient](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.lineargradientfill?view=openxml-3.0.1)、[fillToRect](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.filltorectangle?view=openxml-3.0.1) 和 [Microsoft Q&A 对 circle path anchor circle 的说明](https://learn.microsoft.com/en-ie/answers/questions/2248059/non-preset-(a-tilerect)-behaves-strange-in-case-of)。
+clipPath 几何 API 需要同一最终坐标系的预算受限矢量相交、保序片段、孔洞/拓扑及误差字段；原 paint field 与原对象 bbox 不能被裁剪片段 bbox 替换。裁剪接入不改变当前渐变默认拒绝策略。要扩大可信渐变显示范围，需要跨颜色、alpha、形状与变换的实际渲染对照，找到可验证的原生控制或单独认证有界近似。
+
+依据：[SVG 2 paint servers](https://www.w3.org/TR/SVG2/pservers.html)、[DrawingML GradientFill 的属性与子元素](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.gradientfill?view=openxml-3.0.1)。后者列出的 `flip`、`rotWithShape`、`gsLst`、`lin`、`path`、`tileRect` 未提供直接指定 SVG sRGB 插值的字段。
