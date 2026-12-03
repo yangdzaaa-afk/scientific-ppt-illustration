@@ -876,6 +876,26 @@
       "limitations": "Explicit opt-in orthographic opaque convex planar faces only. No perspective, transparency, general CSG, same-layer intersection repair, exact predicates or finite-width stroke-envelope visibility. Per-face native quantization can retain microseams. Exact known payload checks replay trusted processing/visibility with extra bounded analysis cost; detailed evidence is an explicit sidecar, standard CompiledScene.record schema is unchanged. Hidden source changes can be declared without affected visible geometry. Guarded updates continue to refuse mesh reconstruction. PowerPoint qualification covers only the four recorded authored variants and listed edits."
     },
     {
+      "id": "scene-label-layout-adapter",
+      "name": "显式注册的轮廓感知 Scene IR 标签与路线适配器",
+      "category": "scene",
+      "tags": ["Scene IR", "labels", "routing", "PolygonRegion", "holes", "explicit registry", "标注", "路由"],
+      "entry": "scripts/scene_label.py:register_label_scene",
+      "parameters": {
+        "registration": "register_label_scene(registry, PreparedGeometry, font_faces=...); no default_registry mutation",
+        "geometry": "named polygonal obstacles/forbidden regions with true holes and multipart pieces; finite page/transform expressions",
+        "layout": "explicit text/anchor/preferred or pinned frame; conservative measured frame, finite candidate and obstacle checks",
+        "routes": "caller-declared ports, targets, clearance and route requests; budget exhaustion yields explicit unplaced/refusal",
+        "identity": "nested native text/leader/route leaves preserve source IDs and stable role names",
+        "fonts": "registered files are reparsed for actual family/style at TTC index, then file digest is checked on preparation/emission"
+      },
+      "editability": "E3-E4 native text boxes and editable leader/route paths within compiler-owned semantic groups",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Three concept families × two variants; six pages inspected, saved and independently reopened. One root group and one pore-label leaf were moved in disposable copies; no general automatic layout claim."},
+      "example": "examples/build_label_scene_benchmark.py",
+      "limitations": "Static deterministic placements; no dynamic reflow, spline routing, automatic shared trunks, chemical semantic solver or universal typography calibration. Text uses local FreeType/RAQM estimates, not PowerPoint glyph bounds. Explicit registry adapter does not change the default compiler registry. Only listed macOS cases are qualified."
+    },
+    {
       "id": "indexed-opaque-visibility",
       "name": "保守候选与确定性顺序的有界可见性索引",
       "category": "spatial",

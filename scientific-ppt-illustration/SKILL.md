@@ -47,6 +47,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 已知二维网格的热图、等值线、数值色标与坐标轴 | [scalar-fields.md](references/scalar-fields.md) |
 | 读取本机字体文件、测量 FreeType/RAQM 字形范围，或给标签在真实轮廓/孔洞周围寻找候选位置 | [label-layout-routing.md](references/label-layout-routing.md)；度量是布局估算，不是 PowerPoint 字形边界，需分别检验文本渲染 |
 | 为标注引线、流程图箭头或科研网络规划带端口和净空的避障折线路径 | [label-layout-routing.md](references/label-layout-routing.md)，需可选几何环境；显式预算失败时返回未安放/路由失败，不暗中使用直线替代 |
+| 从 Scene IR 显式注册轮廓感知标签/引线/路线适配器 | [label-scene.md](references/label-scene.md)，不修改 default_registry，需调用方注册 |
 | 读取单标量 Cube、保留单位/来源、仿射坐标或物理切片 | [cube-data.md](references/cube-data.md) |
 | 单标量 Cube 等值面、面片预算、开放采样边界或网格方向 | [volume-geometry.md](references/volume-geometry.md) |
 | 多个不透明网格共享相机、光源与面片排序 | [mesh-scenes.md](references/mesh-scenes.md) |
