@@ -876,6 +876,25 @@
       "limitations": "Explicit opt-in orthographic opaque convex planar faces only. No perspective, transparency, general CSG, same-layer intersection repair, exact predicates or finite-width stroke-envelope visibility. Per-face native quantization can retain microseams. Exact known payload checks replay trusted processing/visibility with extra bounded analysis cost; detailed evidence is an explicit sidecar, standard CompiledScene.record schema is unchanged. Hidden source changes can be declared without affected visible geometry. Guarded updates continue to refuse mesh reconstruction. PowerPoint qualification covers only the four recorded authored variants and listed edits."
     },
     {
+      "id": "indexed-opaque-visibility",
+      "name": "保守候选与确定性顺序的有界可见性索引",
+      "category": "spatial",
+      "tags": ["AABB", "index", "opaque", "brute_force", "visibility", "空间索引", "隐线", "确定性"],
+      "entry": "scripts/mesh_visibility.py:prepare_opaque_scene",
+      "parameters": {
+        "execution": "indexed default; explicit brute_force independently enumerates the original reference loops",
+        "frames": "world triangle AABBs expanded conservatively; clipped/snapped local-screen face and source-edge boxes",
+        "ordering": "inclusive queries restore canonical source/fan/face/edge order before unchanged narrow phase",
+        "budgets": "original full logical pair/collision/edge-face costs precharged; separate lower-only VisibilityIndexBudget; exhaustion refuses without fallback",
+        "evidence": "only statistics/execution adds mode and bounded counters; all remaining payload/record/native XML equal reference"
+      },
+      "editability": "Same native compound faces and edge paths as the brute-force result; index does not change object topology",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round5-mesh-index-macos-20261203.json", "cases": ["mesh-visibility-index"], "scope": "Six indexed/reference/parent comparisons and independent finite ray/edge probes; three authored indexed pages actually rendered/saved/reopened, one root moved and one compound rear face moved/recolored in disposable PowerPoint copies."},
+      "example": "examples/build_mesh_index_benchmark.py",
+      "limitations": "Does not expand the orthographic opaque convex planar domain. Sparse scans decrease, while dense GEOS/quantization work may show no speedup or be slower. Storage slots are structural reservations, not RSS; tracemalloc omits GEOS/native allocations. No shared quantization, microseam repair, perspective, transparency, exact predicates, general CSG or finite-width stroke-envelope visibility. Sampling is not a global Hausdorff certificate. Runtime changes intentionally stale prior plans/bundles."
+    },
+    {
       "id": "accepted-scene-baselines",
       "name": "逐项接受的连续场景基线与有限源值写回",
       "category": "editing",

@@ -602,3 +602,29 @@ fixture: geometry passed 645 with one optional skip; Office passed 533 with 113
 optional geometry skips. The 110-item requirements catalog retains 2 implemented,
 59 partial, 30 workflow and 19 planned entries. New technique records describe
 bounded verified slices rather than promote complete capability families.
+
+## Fifth-round deterministic visibility index (2026-12-03)
+
+The orthographic opaque pipeline now defaults to a bounded deterministic AABB
+broad phase, with an explicit independent brute-force reference. Original full
+logical budgets remain charged before filtering, and separate lower-only index
+budgets reject exhaustion without fallback. Only execution statistics differ;
+six authored workloads match the brute-force and untouched-parent payloads,
+records and native XML. Four legacy centroid variants remain unchanged.
+
+Independent review found no blocking issue, including finite randomized
+conservative-candidate and three-way equivalence probes. Main suites ran 659
+tests each with an actual save fixture: geometry passed 658 with one skip;
+Office passed 538 with 121 optional skips. PowerPoint 16.115.2 rendered and
+saved/reopened sparse-96, ribbons-6x6 and dense-aperture pages; one root group
+move and one compound rear-face move/recolor also passed. [The acceptance record](scientific-ppt-illustration/assets/validation/round5-mesh-index-macos-20261203.json)
+scopes these checks and performance measurements. Sparse scans decreased;
+dense work has no consistent acceleration, and GEOS/native allocations are
+outside tracemalloc. Visibility domain, quantization microseams and finite-width
+stroke-envelope limitations remain unchanged.
+
+C013 and C020 descriptions were reconciled with existing contour-label and
+clearance-route helpers and their third-round evidence. C020 is partial rather
+than workflow; the 110 requirements now comprise 2 implemented, 60 partial,
+29 workflow and 19 planned. This catalog correction adds no claim of general
+automatic composition or live rerouting.

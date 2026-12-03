@@ -1,6 +1,6 @@
 # 固定正交视图的不透明表面可见区域与隐线
 
-`scripts/mesh_visibility.py` 是显式可选的局部深度管线。它复用已有 `MeshLayer / Camera / PreparedMeshScene`，在交叠区域内比较面深度并切分区域，适用于相互遮挡或跨层相交的明确不透明科研示意曲面。默认 `draw_mesh_scene()` 的 centroid 排序和所有既有 JSON 行为均未改变，`spatial_geometry.py / scene_mesh.py / mesh_processing.py / scene_compiler.py` 均未修改。
+`scripts/mesh_visibility.py` 是显式可选的局部深度管线。它复用已有 `MeshLayer / Camera / PreparedMeshScene`，在交叠区域内比较面深度并切分区域，适用于相互遮挡或跨层相交的明确不透明科研示意曲面。默认 `draw_mesh_scene()` 继续采用 centroid 排序。第四轮已在 `scene_mesh.py` 接入显式 `opaque_visibility.mode="local_depth"`，接口见 [scene-mesh.md](scene-mesh.md)；省略该字段时保留原 centroid 路径和输出。第三轮独立模块初版的文件改动范围不代表当前 Scene IR 接入状态。
 
 ```python
 from mesh_visibility import prepare_opaque_scene, emit_opaque_scene
@@ -14,6 +14,8 @@ record = prepared.record()
 ```
 
 `draw_opaque_scene(canvas,name,layers,camera,**options)` 是上述两步的便利入口。输入及全部输出预检在添加形状前完成；发射失败只回滚本次新建顶层 XML，不修改已有对象、窗口或文件。输出一个原生语义组，内部仍是可独立选择、改色和编辑的自由路径。
+
+第五轮为此局部深度路径增加 [确定性 AABB 索引](mesh-visibility-index.md)。`prepare_opaque_scene()` 默认使用 `execution_mode='indexed'`，Scene IR 显式选择 local_depth 后也采用该策略；低层 Python 可显式选择 `execution_mode='brute_force'` 进行独立枚举对照。索引筛选同层三角形碰撞、投影面配对和源边/面候选，窄相位、深度切分与原生量化沿用原内核；不会启用或替换默认 centroid 路径。
 
 ## 适用域与明确拒绝
 
@@ -71,6 +73,8 @@ record = prepared.record()
 
 默认预算为32层、512输入面、10000输入顶点、20000索引、每面128索引、200000面配对、200000同层三角形相交配对、500000边面配对、500000中间访问顶点、20000输出顶点、5000形状和20000路径命令。输入读取、所有中间结果、输出和实际准备成本分别检查。预算是有界算法访问/输出计数，不是墙钟时限；失败不静默画半个场景。
 
+索引筛选前仍全量预扣原 `pair_tests / collision_tests / edge_face_tests` 逻辑成本，稀疏候选不放宽旧预算。低层 Python 的 `VisibilityIndexBudget` 另限 entries、build/query work、candidates 和 live structural storage slots；只允许降低默认上限，耗尽明确拒绝，不 fallback 到暴力枚举。新增策略统计位于 `/statistics/execution`，其余完整准备结果、record 和原生输出按对照要求保持相等。storage slots 是结构预留单位，不是字节或进程 RSS；细则和默认值见 [mesh-visibility-index.md](mesh-visibility-index.md)。
+
 复杂源面被多个物体遮挡后仍只产生一个复合填充形状，减少小面片爆炸。每条源边最多一个多段路径，生成切分边按类别合并；细节编辑成本高于只排序原面，但增加的对象对应可解释的来源。处理后的网格可直接作为 MeshLayer 输入，源面索引对应处理后的网格；需要追溯更早的科学输入时沿用处理器的 face_map，不猜测索引含义。
 
 ## 六组集成与独立 oracle
@@ -88,4 +92,6 @@ record = prepared.record()
 
 保留了一项可复现的精度拒绝：某相交棱柱视图缩放至原scale的0.94时，局部切分点在原生网格中重合，prepare 明确拒绝并保留已有内容。输出目标尺寸会影响可表示性；不能为追求通过而删点或改拓扑。基准用固定目标尺寸通过预检。
 
-`assets/validation/round3-geometry-macos-20261203.json` 记录六组概念案例通过 PowerPoint 16.115.2 渲染、视觉检查和保存重开。代表性场景整体移动及 Rear panel 叶路径移动/改色在独立副本中完成；叶编辑前解除了父组，原包保持不变。资格只覆盖所列示例与代表性编辑，不扩展到所有面片配置或预算/尺度组合。后续瓶颈是跨原生面 viewport 的共同量化/微缝控制，以及大网格的面片配对空间索引。透视、精确谓词、有限宽描边实体遮挡、透明合成和一般实体几何仍不支持。
+[第三轮证据](../assets/validation/round3-geometry-macos-20261203.json) 保留独立入口六组概念案例通过 PowerPoint 16.115.2 渲染、视觉检查和保存重开的历史记录。代表性场景整体移动及 Rear panel 叶路径移动/改色在独立副本中完成；叶编辑前解除了父组，原包保持不变。[第四轮证据](../assets/validation/round4-mesh-scene-macos-20261203.json) 单独记录 Scene IR opaque/centroid 四个变体及代表性根组、叶路径编辑的实机范围。
+
+[第五轮索引证据](../assets/validation/round5-mesh-index-macos-20261203.json) 记录 sparse-96、ribbons-6x6、apertures-dense 三个 indexed 案例在 PowerPoint 16.115.2 中渲染、视检、保存重开，以及 sparse-96 根组移动和 apertures-dense 后板叶路径移动/改色后的独立重开。资格限定于这些页面和代表性原生 API 编辑；未执行鼠标控制点编辑。索引减少了所测稀疏场景的候选扫描，密集交叠未表现出稳定加速，可能更慢，具体比值见索引文档。后续瓶颈包括复杂交叠的 GEOS 区域计算和跨原生面 viewport 的共同量化/微缝控制；透视、精确谓词、有限宽描边实体遮挡、透明合成和一般实体几何仍不支持。

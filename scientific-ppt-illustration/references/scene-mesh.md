@@ -35,7 +35,7 @@ prepare 不创建 Canvas；先检查全部输入数组预算，复用内核的�
 
 布局 bounds 是所有可见投影面的 left/top/right/bottom，不含缝线的半线宽，也不描述三维体积。根对象 layout 引用网格或网格根绑定其他对象时，编译器会在平移后的 context 中第二次 prepare；顶点和相机模型参数不变，路径及 bounds 同量平移。固定输入和上下文确定性地产生相同 payload，不缓存或改写原始 JSON。
 
-排序为各面相机坐标的平均深度，沿用 centroid painter order。它不切分相交多边形，不解决循环遮挡、透明体精确可见性、投影阴影或精确隐藏面消除。适合深度关系明确的不相交不透明曲面；不是可在 PowerPoint 中旋转的三维模型。
+未提供 `opaque_visibility` 时，排序为各面相机坐标的平均深度，沿用 centroid painter order。该默认路径不切分相交多边形，不解决循环遮挡、透明体精确可见性、投影阴影或精确隐藏面消除，适合深度关系明确的不相交不透明曲面。需要受限不透明局部深度切分时使用下文的显式入口；两种输出均不是可在 PowerPoint 中旋转的三维模型。
 
 ## 可选网格处理与来源
 
@@ -86,11 +86,15 @@ prepare 不创建 Canvas；先检查全部输入数组预算，复用内核的�
 
 选项仅接受 mode、edge_mode、edge_color、edge_width、depth_clip、sharp_angle_degrees、tolerance 和 budget。mode 必须是字面值 local_depth；edge_mode 为 none/features/all；edge_color 为六位RGB，可带一个#。枚举、RGB、索引和标签不解析表达式；数值包括深度区间、线宽、角度、容差和预算均通过 PreparationContext.numeric。布尔不能代替数字/整数；unknown字段和不完整/畸形嵌套对象在绘制前拒绝。
 
+第五轮为 local_depth 内核增加 [确定性 AABB 候选索引](mesh-visibility-index.md)，此显式路径默认调用 `prepare_opaque_scene(..., execution_mode='indexed')`。JSON 白名单没有扩展，不接受 `execution_mode / index_budget`；低层 Python 可使用 `execution_mode='brute_force'` 独立枚举对照，或以只可降低的 `VisibilityIndexBudget` 限制索引成本。索引预算耗尽直接拒绝，无 fallback。未选择 local_depth 的 centroid 准备/发射路径不使用此索引。
+
 默认值与独立 Visibility API 一致：edge_mode=features、edge_color=344B58、edge_width=0.6、sharp_angle_degrees=30、无 depth_clip。只接受正交相机、不透明RGB以及原独立接口支持的凸平面曲面；透视、透明/渐变层填充、正面积近共面歧义和同层自交仍拒绝。`seam_width` 在此模式中必须缺省或为0，不能把 centroid 的同色接缝描边隐式叠加到真实切分边上。
 
 页面累计均匀 scale 作用于相机投影大小、origin 和 edge_width，平移只作用于投影origin。depth_clip、depth容差、顶点和法向保留模型/相机单位；overlay_grid_px、min_feature_px 和面积容差保持明确的页面单位，不随模型缩放。父组变换和根layout第二次prepare重新求值，不修改已有payload或原始JSON。
 
 tolerance允许且仅允许 VisibilityTolerance 的 depth、area_px2、normal、min_feature_px、overlay_grid_px；正数及网格/特征关系沿用原内核检查。budget允许 VisibilityBudget 的 max_layers、max_faces、max_vertices、max_indices、max_face_vertices、max_pair_tests、max_collision_tests、max_edge_face_tests、max_work_vertices、max_output_vertices、max_shapes、max_path_commands。每项为正整数且只能降低独立接口默认上限，原 mesh_scene 的输入层/顶点/面预算在处理前仍检查；最终可见性预算进一步受 mesh_scene 和编译器的 shape/path 全局预算限制。配对等工作计数是每网格场景有界计数，整个 Scene IR 的节点/形状/路径预算仍由编译器合计。
+
+索引筛选前全量预扣原面配对、同层 triangle 配对及每条实际处理源边的非 incident 面逻辑成本，不因候选稀疏放宽旧预算。新增执行统计只位于完整可见性 record 的 `/statistics/execution`，包含稳定策略、预算和计数；同一运行时的 prepare/重放/比较核验包括该字段。已有 runtime 指纹会使旧计划和 bundle 过期，须按原迁移或重生成流程处理。
 
 新增冻结 `PreparedOpaqueMeshScene(PreparedOpaqueScene)` 是已知的内置包装类型，保存 processing_reports、规范化 visibility_options_json 和最终 page_transform。`scene_evidence()` 返回已求值选项、完整 PreparedOpaqueScene.record() 和处理报告。证据在prepare时检查为有限JSON并限制16MB；原始source JSON仍受现有2MB上限。比较适配器另将原始/求值模型/处理后模型/可见输出分开，详见 [scene-diff-mesh](scene-diff-mesh.md)。标准 `.scene.json` 保留原source与参数；需要完整证据时保存 scene_evidence 或比较快照，不能把PPT内的小型身份元数据当作完整模型存储。
 
@@ -104,4 +108,6 @@ tolerance允许且仅允许 VisibilityTolerance 的 depth、area_px2、normal、
 "$SKILL_GEOMETRY_PYTHON" -B examples/build_scene_mesh_visibility.py --out-dir <新目录> --grid 81
 ```
 
-生成器提供 opaque/centroid 各两参数变体共四个PPTX，保留标准场景侧车、完整比较/可见性证据、参数差分、独立世界射线核验、逐文件审计和成本。实际PowerPoint显示、编辑和保存重开由主会话串行执行，worker标记not run。原独立接口关于量化微缝、数值容差、有限描边宽度、透视/透明和非精确谓词的边界完全沿用。
+生成器提供 opaque/centroid 各两参数变体共四个PPTX，保留标准场景侧车、完整比较/可见性证据、参数差分、独立世界射线核验、逐文件审计和成本。worker 初交接的 not run 为当时状态；[第四轮实机证据](../assets/validation/round4-mesh-scene-macos-20261203.json) 已记录这四个变体在 PowerPoint 16.115.2 的显示、视检和保存重开，以及代表性根组和叶路径编辑。
+
+[第五轮索引证据](../assets/validation/round5-mesh-index-macos-20261203.json) 另覆盖 sparse-96、ribbons-6x6、apertures-dense 三个 indexed 页面的渲染、视检与保存重开，以及 sparse-96 根组移动和 apertures-dense 后板叶路径移动/改色。这是索引独立入口的实机范围，不能替代其他 Scene IR 场景的逐例验收。所测稀疏案例候选扫描明显减少，密集交叠无稳定耗时收益且可能更慢；具体测量和预算见索引文档。原独立接口关于量化微缝、数值容差、有限描边宽度、透视/透明和非精确谓词的边界完全沿用。

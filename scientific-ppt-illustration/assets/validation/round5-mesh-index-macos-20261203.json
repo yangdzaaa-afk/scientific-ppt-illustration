@@ -1,0 +1,328 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "mesh-visibility-index": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "execution_policy": "bounded deterministic indexed AABB broad phase is the default; explicit brute_force independently enumerates the reference; no budget fallback",
+      "accepted_artifacts": {
+        "benchmark_manifest_sha256": "82f8747befdb2a044a4c7a005dab979b6bf336127f4e8c983fd87c6249d9039f",
+        "equivalence_sha256": "ec5110cb44c600b81c79d22235cd4fba595e9dd1b03ae67feeb5b6034b790b39",
+        "performance_sha256": "ae734d6340d5ff696a62af4f4127220bf1a244c84575833030ee95c39f1fdcb6",
+        "rejection_matrix_sha256": "d07e4c23a45184cf4d12f732c1fa9f08caefb4c8905186d38e13d88fda87ccb2",
+        "legacy_equivalence_sha256": "a96cd4693c2632e3ca3f6cb1ee39104843b6ed149a48eebdb8781460d303f2be"
+      },
+      "powerpoint_cases": {
+        "sparse-96": {
+          "source": {
+            "sha256": "f44e2e2a01da7669a957be5fa037cac6a8d39e9e79922c8512c25aa916712acf",
+            "bytes": 45930,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "75173acf949dce5851052fe9cf4e318f724e5d418db33a0b5ec491fa84869b77",
+            "bytes": 50446,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": "9b04886bea8c3acea2ac0c30a384f22540d647276d95e4a6a4a84c6bd7191056",
+          "powerpoint_opened_exported_saved_and_reopened": true,
+          "native_structure_retained": true,
+          "root_edit": {
+            "record": {
+              "source_sha256": "f44e2e2a01da7669a957be5fa037cac6a8d39e9e79922c8512c25aa916712acf",
+              "shape": "Indexed visibility",
+              "slide": 1,
+              "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+              "ui_dragging": "not performed",
+              "status": "pass",
+              "before": {
+                "version": "16.115.2",
+                "slides": 1,
+                "top_level_shapes": 1,
+                "bounds_pt": [
+                  240.0,
+                  116.0,
+                  456.079986572266,
+                  296.079986572266
+                ]
+              },
+              "after": {
+                "version": "16.115.2",
+                "slides": 1,
+                "top_level_shapes": 1,
+                "bounds_pt": [
+                  252.0,
+                  124.0,
+                  456.079986572266,
+                  296.079986572266
+                ]
+              },
+              "reopened": {
+                "version": "16.115.2",
+                "slides": 1,
+                "top_level_shapes": 1,
+                "bounds_pt": [
+                  252.0,
+                  124.0,
+                  456.079986572266,
+                  296.079986572266
+                ]
+              },
+              "source_unchanged": true,
+              "output_sha256": "8726281a8af918f646967cb5a1747354d8cb0c121e63989ac6ee1145b2874b0c",
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "native_attached_connectors_checked": 0
+            },
+            "output": {
+              "sha256": "8726281a8af918f646967cb5a1747354d8cb0c121e63989ac6ee1145b2874b0c",
+              "bytes": 54096,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "saved_reopened": {
+              "source": {
+                "sha256": "8726281a8af918f646967cb5a1747354d8cb0c121e63989ac6ee1145b2874b0c",
+                "bytes": 54096,
+                "native_errors": 0,
+                "native_warnings": 0,
+                "images": 0,
+                "media": 0
+              },
+              "saved_reopened": {
+                "sha256": "9dcd4fd6c35d71b3ea6308c0c4c006f7de1803cd5466feb6ab09aff1ddd70aa4",
+                "bytes": 54076,
+                "native_errors": 0,
+                "native_warnings": 0,
+                "images": 0,
+                "media": 0
+              },
+              "preview_sha256": "f3ddbef7a7eda7da3bfa0a180cf9a3c91480c9562b26f58689b436c572cce69d",
+              "powerpoint_opened_exported_saved_and_reopened": true,
+              "native_structure_retained": true
+            }
+          }
+        },
+        "ribbons-6x6": {
+          "source": {
+            "sha256": "c8d9f92c9908b388720b9499f055a97ac7f15399d8877770fbd256053d7696b6",
+            "bytes": 33247,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "0a7e0b56ef07ffe783ee3fff149f8bc4f65502561c22ccfbd9122f65b809c3e4",
+            "bytes": 37613,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": "bc5a31ad37bf14c8442161283d1a77eed3fcee5f846df584b4a79406c1418657",
+          "powerpoint_opened_exported_saved_and_reopened": true,
+          "native_structure_retained": true
+        },
+        "apertures-dense": {
+          "source": {
+            "sha256": "7cb431828f473e4c48d8cb862d48d01320266921d94a0f314806732bef7d0563",
+            "bytes": 31942,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "762da38dc853319bd33066d614b79edd9a9d33cc5d7dae72224aeea01ec8e63b",
+            "bytes": 36294,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": "022f51d291489d08b77ec64b516ca0ee6e50a012885a03c53a5c7d65bfed404c",
+          "powerpoint_opened_exported_saved_and_reopened": true,
+          "native_structure_retained": true,
+          "face_edit": {
+            "record": {
+              "status": "pass",
+              "source_sha256": "7cb431828f473e4c48d8cb862d48d01320266921d94a0f314806732bef7d0563",
+              "output_sha256": "97c05f5ed1465ddc1f3eb454ce6bf549baf201f3cee60473dd6afa5e0cfba4ce",
+              "source_unchanged": true,
+              "shape": "Indexed visibility / Rear panel / face 0",
+              "ungrouped_ancestors": [
+                "Indexed visibility"
+              ],
+              "before_pt": [
+                284.799987792969,
+                105.599998474121
+              ],
+              "after_pt": [
+                290.799987792969,
+                109.599998474121
+              ],
+              "reopened_pt": [
+                290.799987792969,
+                109.599998474121
+              ],
+              "rgb": "2878B4",
+              "compound_path_count_retained": 1,
+              "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+              "grouping_changed_in_disposable_copy": true,
+              "mouse_control_point_edit": "not performed"
+            },
+            "output": {
+              "sha256": "97c05f5ed1465ddc1f3eb454ce6bf549baf201f3cee60473dd6afa5e0cfba4ce",
+              "bytes": 37317,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "saved_reopened": {
+              "source": {
+                "sha256": "97c05f5ed1465ddc1f3eb454ce6bf549baf201f3cee60473dd6afa5e0cfba4ce",
+                "bytes": 37317,
+                "native_errors": 0,
+                "native_warnings": 0,
+                "images": 0,
+                "media": 0
+              },
+              "saved_reopened": {
+                "sha256": "1355478118d26cab17e921796d338043b83856be5c8328bfc121dce7e4d0f390",
+                "bytes": 37314,
+                "native_errors": 0,
+                "native_warnings": 0,
+                "images": 0,
+                "media": 0
+              },
+              "preview_sha256": "75246e3f8766c2b4ce04bcf27e7d756e2d7b4d98aeede597dd401d1bcc8a00fc",
+              "powerpoint_opened_exported_saved_and_reopened": true,
+              "native_structure_retained": true
+            }
+          }
+        }
+      },
+      "measured_performance": {
+        "sparse-48": {
+          "indexed_over_brute_median": 0.46301166864033794,
+          "candidate_visit_ratios": {
+            "collision_candidate_visits": 0.0,
+            "face_candidate_visits": 0.0,
+            "edge_candidate_visits": 0.0
+          }
+        },
+        "sparse-96": {
+          "indexed_over_brute_median": 0.3017808017921898,
+          "candidate_visit_ratios": {
+            "collision_candidate_visits": 0.0,
+            "face_candidate_visits": 0.0,
+            "edge_candidate_visits": 0.0
+          }
+        },
+        "ribbons-3x3": {
+          "indexed_over_brute_median": 1.0222646645745108,
+          "candidate_visit_ratios": {
+            "collision_candidate_visits": 0.0,
+            "face_candidate_visits": 0.6,
+            "edge_candidate_visits": 0.3
+          }
+        },
+        "ribbons-6x6": {
+          "indexed_over_brute_median": 0.9795350854208789,
+          "candidate_visit_ratios": {
+            "collision_candidate_visits": 0.0,
+            "face_candidate_visits": 0.5454545454545454,
+            "edge_candidate_visits": 0.2727272727272727
+          }
+        },
+        "apertures-open": {
+          "indexed_over_brute_median": 0.9878814264013956,
+          "candidate_visit_ratios": {
+            "collision_candidate_visits": 0.0,
+            "face_candidate_visits": 0.38181818181818183,
+            "edge_candidate_visits": 0.2
+          }
+        },
+        "apertures-dense": {
+          "indexed_over_brute_median": 0.96793542821915,
+          "candidate_visit_ratios": {
+            "collision_candidate_visits": 0.0,
+            "face_candidate_visits": 0.8768115942028986,
+            "edge_candidate_visits": 0.6281221091581869
+          }
+        }
+      },
+      "oracle": "Six indexed/reference cases: world-ray source and native assignments plus hidden source-edge intervals all had zero sampled mismatches. Samples and boundary distances are measured probes, not global Hausdorff guarantees.",
+      "independent_review": {
+        "blocking_findings": 0,
+        "randomized_triangle_pairs": 18360,
+        "missing_conservative_candidates": 0,
+        "three_way_full_result_matches": 51,
+        "matched_rejection_categories_and_messages": 21,
+        "scope": "Independent review probes; finite tests, not proof for every floating-point input."
+      },
+      "source_regressions": {
+        "geometry": {
+          "total": 659,
+          "passed": 658,
+          "optional_skips": 1,
+          "actual_powerpoint_save_fixture_enabled": true,
+          "log_sha256": "53817c8ebc266d6ede8cc136f9252a61b111fad16b25346a462cefcb9a029067"
+        },
+        "office": {
+          "total": 659,
+          "passed": 538,
+          "optional_skips": 121,
+          "actual_powerpoint_save_fixture_enabled": true,
+          "log_sha256": "8641bd240808eaf4442edbb0db74ae14e81683d49c1df3936094f31efe8b324f"
+        }
+      },
+      "installed_skill_regressions": {
+        "geometry": {
+          "total": 659,
+          "passed": 658,
+          "optional_skips": 1,
+          "actual_powerpoint_save_fixture_enabled": true,
+          "installed_skill_root": true,
+          "log_sha256": "bd5fedd0ad24d7cea7cadd1611c76cf424705c25d19be5421427bb44aba12ef7"
+        },
+        "office": {
+          "total": 659,
+          "passed": 538,
+          "optional_skips": 121,
+          "actual_powerpoint_save_fixture_enabled": true,
+          "installed_skill_root": true,
+          "log_sha256": "dfe45da656dd6ec83ec6070f008f87468ed364c56a8d33c53c775c00e1225c82"
+        }
+      },
+      "focused_tests": {
+        "geometry_passed": 13,
+        "office_centroid_import_passed": true,
+        "office_indexed_prepare_refuses_missing_optional_shapely": true
+      },
+      "limitations": [
+        "Only fixed orthographic opaque reliably convex planar faces; perspective, transparency, general CSG, same-layer contact/ambiguous coplanarity and finite-width stroke-envelope visibility remain unsupported.",
+        "Index storage slots are structural reservations, not bytes or process RSS; tracemalloc omits GEOS/native memory.",
+        "Sparse candidate scans decreased substantially in these cases; dense workload did not show consistent speedup and may be slower.",
+        "Measured boundary samples are not a global Hausdorff/error certificate; per-face native viewport microseams remain an existing limitation.",
+        "PowerPoint qualifications cover the three listed indexed examples and selected root/face edits on macOS 16.115.2 only."
+      ]
+    }
+  },
+  "verification_artifacts_packaged": false
+}

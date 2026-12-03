@@ -1,9 +1,9 @@
 # 正交不透明可见性：确定性空间索引
 
-`mesh_visibility.prepare_opaque_scene()` 默认以 `execution_mode='indexed'` 执行。
+显式选择不透明局部深度管线后，`mesh_visibility.prepare_opaque_scene()` 默认以 `execution_mode='indexed'` 执行。
 低层 Python 调用可显式选择 `execution_mode='brute_force'`，用于独立枚举对照。
 两者调用相同的碰撞、GEOS intersection、局部深度切分、隐线求根和原生量化内核。
-Scene IR JSON 协议没有增加选项；现有 `opaque_visibility` 入口自动采用默认策略。
+Scene IR JSON 协议没有增加选项；现有 `opaque_visibility.mode="local_depth"` 入口采用该默认策略，省略 `opaque_visibility` 时继续使用原 centroid 路径。
 可选 Shapely 仍到实际 prepare 时才加载；普通导入及默认 centroid 路径无需它。
 
 ```python
@@ -104,7 +104,28 @@ GEOMETRY=/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python
 采样边界距离属于 measured，不能称严格 Hausdorff 界。精确 payload/native 等价性
 独立于采样验证。每份文件执行 native audit、ZIP CRC、所有 XML parse 和 Python 重读。
 
-PowerPoint 渲染、原生移动/改色、保存重开由主会话串行执行。本轮生成成功或 XML 相等
-不代表新页面已经实机验证。边界仍是固定正交、不透明、可靠凸平面面；透视、透明合成、
-共面来源歧义、一般 CSG、有限宽描边实体遮挡及原生面间微缝控制没有新增支持。
+## 集成验收与性能范围
+
+[第五轮验收证据](../assets/validation/round5-mesh-index-macos-20261203.json) 记录最终集成源码的
+659 项回归：geometry 658 通过、1 项条件 skip；Office 538 通过、121 项可选 skip，
+两套均启用了真实 PowerPoint 保存 fixture。13 项索引聚焦测试通过；Office 环境普通导入和
+centroid 可用，缺少可选 Shapely 时 indexed prepare 明确拒绝。
+
+PowerPoint 16.115.2 已对 sparse-96、ribbons-6x6、apertures-dense 三个 indexed 页面
+完成渲染、视觉检查、保存和独立重开。sparse-96 的 `Indexed visibility` 根组通过原生 API
+移动后保存重开；apertures-dense 的 `Indexed visibility / Rear panel / face 0` 在独立副本
+解除父组后移动并改为 RGB 2878B4，再保存重开，保留原生复合路径。源包、保存包和编辑包
+均为零 native audit errors/warnings、零图片/媒体。资格覆盖这些页面及所列编辑；未执行
+鼠标拖动或控制点编辑，不外推为所有输入、尺度或预算组合的显示认证。
+
+最终集成基准的 indexed/brute 中位耗时比为 sparse-48 0.463、sparse-96 0.302、
+ribbons-3x3 1.022、ribbons-6x6 0.980、apertures-open 0.988、apertures-dense 0.968。
+两项稀疏例经过来源/incident 排除后的三类候选访问均为零，索引构建和查询访问仍单列计费。
+worker 先前同方法测得 apertures-dense 比值约 1.174；这两次有限测量说明密集负载没有
+稳定加速，可能更慢，不是性能上下界。face/edge 的 GEOS intersection 次数保持与参考相同。
+结构 storage slots 和独立 tracemalloc 结果均不能解释为包含 GEOS 的进程 RSS。
+
+边界仍是固定正交、不透明、可靠凸平面面；透视、透明合成、共面来源歧义、一般 CSG、
+有限宽描边实体遮挡及原生面间微缝控制没有新增支持。采样误差和独立随机复核是有限探针，
+不构成所有浮点输入的保守性证明或全局 Hausdorff 证书。
 下一瓶颈是复杂交叠中的 GEOS 区域处理与跨面 viewport 量化；本索引不会解决这些成本和表示边界。
