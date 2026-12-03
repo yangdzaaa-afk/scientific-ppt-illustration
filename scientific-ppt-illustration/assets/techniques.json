@@ -565,7 +565,7 @@
         ]
       },
       "example": "examples/build_signed_surface_benchmark.py",
-      "limitations": "Single scalar; both levels must exist; exact-level samples rejected. Shared opaque centroid order cannot solve intersections, depth cycles or transparency."
+      "limitations": "Single scalar; both levels must exist; exact-level samples rejected. This technique's existing centroid projection cannot solve intersections, depth cycles or transparency. The separate opaque-visibility entry is opt-in, orthographic and restricted to validated convex opaque faces; it does not automatically replace signed-surface emission."
     },
     {
       "id": "root-anchor-layout",
@@ -641,7 +641,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/svg-document-macos-20261203.json", "cases": ["microchannel", "annular-sensor", "curved-interface"]},
       "example": "examples/build_svg_document_benchmark.py",
-      "limitations": "Strict geometry subset only; bounded local defs/use expansion is covered by the separate svg-local-components technique. No CSS stylesheets/external references/gradients/clip/text/images/nonunit group opacity; visible strokes require similarity transforms. No fallback rasterization."
+      "limitations": "Strict geometry subset only; bounded local defs/use and solid-fill clipPath contours have separate svg-local-components and svg-clipping techniques. Gradients require the explicit native-approximation policy; clipped gradients and visible clipped strokes remain refused. No CSS stylesheets/external references/text/images/nonunit group opacity; visible unclipped strokes require similarity transforms. Historical evidence here covers the listed unclipped solid fixtures; no fallback rasterization."
     },
     {
       "id": "svg-local-components",
@@ -660,7 +660,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["svg-local-components"]},
       "example": "examples/build_svg_reference_benchmark.py",
-      "limitations": "Definitions are inert until local use expansion; source and expanded work share bounded budgets. Duplicate IDs, dangling/cyclic references, external references and unsupported targets are rejected. Instances are independent native geometry, without a live symbol link; CSS, symbol/svg viewport instances, gradients, clipping, text, images and nonunit group opacity remain unsupported. The case uses examples/svg/local-components.svg on macOS only."
+      "limitations": "Definitions are inert until local use expansion; source and expanded work share bounded budgets. Duplicate IDs, dangling/cyclic references, external references and unsupported targets are rejected. Instances are independent native geometry, without a live symbol link. Local solid-fill clipPath uses the separate svg-clipping technique; native gradient approximation uses its own explicit policy. CSS, symbol/svg viewport instances, clipped visible strokes/gradients, text, images and nonunit group opacity remain unsupported. Historical evidence here uses the unclipped local-components.svg fixture on macOS only."
     },
     {
       "id": "scene-mesh-explicit",
@@ -681,7 +681,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["mesh-polyhedra", "mesh-surface-patches"]},
       "example": "examples/build_mesh_scene_benchmark.py",
-      "limitations": "Explicit bounded JSON only; examples/scenes/mesh-polyhedra.json and mesh-surface-patches.json are conceptual fixtures. Optional per-layer processing uses the separate mesh-processing technique; built-in scene_diff can compare its prepared paths and processing evidence. Shared opaque centroid sorting does not resolve intersecting faces, cyclic visibility or transparency. No mesh file importer, self-intersection repair, hole filling, adaptive tessellation, physical solver or interactive native 3D solid. Same-color seams require null style.stroke; guarded updates refuse mesh reconstruction."
+      "limitations": "Explicit bounded JSON only; examples/scenes/mesh-polyhedra.json and mesh-surface-patches.json are conceptual fixtures. Optional processing uses the mesh-processing technique; built-in scene_diff compares its prepared paths and processing evidence. This JSON entry keeps centroid sorting and cannot resolve intersections, cyclic visibility or transparency. Separate opt-in opaque-visibility handles bounded orthographic convex opaque overlaps; it is not yet a Scene IR/diff adapter. No mesh file importer, self-intersection repair, hole filling, adaptive tessellation, physical solver or interactive native 3D solid. Same-color seams require null style.stroke; guarded updates refuse mesh reconstruction."
     },
     {
       "id": "path-geometry-analysis",
@@ -758,7 +758,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round2-integration-macos-20261203.json", "cases": ["curve-regions"]},
       "example": "examples/build_curve_region_benchmark.py",
-      "limitations": "Optional Shapely backend; curves are explicitly flattened before polygon operations, with no exact curve-intersection solver or automatic Scene IR expression. Sampling, circular approximation, GEOS and native quantization are separate. Boolean output does not inherit a continuous-curve error bound; non-round cap/join styles are defined on the sampled polyline. No implicit closure, snapping, make_valid or silent removal of nonempty lower-dimensional results. macOS evidence covers three paired conceptual fixtures only."
+      "limitations": "Optional Shapely backend; curves are explicitly flattened before polygon operations, with no exact curve-intersection solver or automatic Scene IR expression. The separate svg-clipping adapter reuses filled contours; it does not enable clipped visible strokes or gradients. Sampling, SVG arc-to-cubic approximation, circular approximation, GEOS and native quantization are separate. Boolean output does not inherit a continuous-curve error bound; non-round cap/join styles are defined on the sampled polyline. No implicit closure, snapping, make_valid or silent removal of nonempty lower-dimensional results. macOS evidence here covers three paired curve-region fixtures only."
     },
     {
       "id": "guarded-scene-update",
@@ -795,7 +795,120 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round2-integration-macos-20261203.json", "cases": ["svg-gradients"]},
       "example": "examples/build_svg_gradient_benchmark.py",
-      "limitations": "Actual macOS rendering, movement and save/reopen only qualify editable approximation output. Native color/alpha interpolation is not equivalent to SVG sRGB and has no established rendered error bound; strict mode refuses gradients. XML/field sample checks prove parameter encoding only. No off-center/elliptical radial fields, gradient strokes, non-pad spread, clip/mask/filter or full CSS. The retained black-white calibration is a measured counterexample, not a general correction formula."
+      "limitations": "Actual macOS rendering, movement and save/reopen only qualify editable approximation output. Native color/alpha interpolation is not equivalent to SVG sRGB and has no established rendered error bound; strict mode refuses gradients. XML/field sample checks prove parameter encoding only. No off-center/elliptical radial fields, gradient strokes, non-pad spread, clipped gradients, mask/filter or full CSS. Solid-fill clipping has a separate svg-clipping technique and does not preserve a gradient paint frame. The retained black-white calibration is a measured counterexample, not a general correction formula."
+    },
+    {
+      "id": "svg-clipping",
+      "name": "本地SVG裁剪与原生孔岛轮廓",
+      "category": "import",
+      "tags": ["SVG", "clipPath", "clipping", "孔洞", "岛", "裁剪", "来源映射"],
+      "entry": "scripts/svg_import.py:import_svg",
+      "parameters": {
+        "clip_options": "svg_clip.ClipOptions; optional Shapely is needed only for evaluated clipping",
+        "semantics": "root defs/local clipPath; direct basic geometry/use child union; nested intersections; userSpaceOnUse/objectBoundingBox",
+        "paint": "solid fill and alpha only; clipped visible strokes and gradients refused",
+        "tolerance": "default .05 final-page logical px on parsed C/Q flattening; earlier SVG arc-to-cubic error separate",
+        "budgets": "document-wide sampled points, subdivisions, evaluated instances, Boolean work and native output commands"
+      },
+      "editability": "E3 native compound paths with real holes/islands; E4 source/use groups and clip provenance; no live clip relation",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round3-geometry-macos-20261203.json", "cases": ["svg-clipping"], "scope": "PowerPoint render, visual inspection and save/reopen passed for the listed six conceptual variants. Representative film and particle compound-path leaves were moved and recolored in isolated task copies after ungrouping their ancestors; original packages remain unchanged. No mouse control-point edit or live clip recomputation is claimed."},
+      "example": "examples/build_svg_clip_benchmark.py",
+      "limitations": "Restricted simple explicitly closed nontouching rings and solid fills. No visible clipped strokes, clipped gradients, arbitrary crossing fill contours, masks, filters, CSS stylesheets, text or symbol viewports. Original geometric bbox precedes clipping; arc conversion, flattening, Boolean topology and native quantization have separate scopes. Empty leaves retain omission provenance; wholly empty final scenes refuse. Sampled clearance is not a scientific wall-thickness certificate. PowerPoint evidence covers only the listed concepts and representative ungrouped leaf move/recolor in disposable copies."
+    },
+    {
+      "id": "opaque-visibility",
+      "name": "正交不透明凸面局部深度切分与隐线",
+      "category": "spatial",
+      "tags": ["mesh", "opaque", "visibility", "hidden line", "遮挡", "隐线", "局部深度"],
+      "entry": "scripts/mesh_visibility.py:prepare_opaque_scene",
+      "parameters": {
+        "emit": "emit_opaque_scene(canvas,name,prepared); draw_opaque_scene convenience API",
+        "inputs": "explicit MeshLayer arrays and orthographic Camera; opaque RGB convex planar faces/triangles",
+        "edge_mode": "none/features/all; default features; visible source-edge intervals and depth/slab boundary provenance",
+        "depth_clip": "optional camera-depth slab (far,near) in model units; far < near",
+        "controls": "VisibilityBudget and VisibilityTolerance bound pair tests, work, depth ambiguity, overlay grid and native output"
+      },
+      "editability": "E3 visible fill regions and line paths within a semantic native group; source face/edge provenance retained",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round3-geometry-macos-20261203.json", "cases": ["opaque-visibility"], "scope": "PowerPoint render, visual inspection and save/reopen passed for six listed orthographic opaque conceptual pairs. Representative grouped-scene move and Rear panel leaf move/recolor were made in isolated task copies, with ungrouping for the leaf edit; source packages remained unchanged. Independent ray measurements remain sampled checks, not a universal visibility proof."},
+      "example": "examples/build_mesh_visibility_benchmark.py",
+      "limitations": "Independent opt-in entry; existing draw_mesh_scene centroid sorting and JSON mesh_scene remain available and unchanged. No Scene IR/diff adapter or guarded reconstruction. Orthographic opaque convex surfaces only; perspective, transparency, same-layer self-intersections and coplanar ownership ambiguity refuse. Floating overlay/depth predicates and per-face native quantization can retain measured microseams; hidden-line output concerns geometric centerlines, not finite-width stroke envelopes. No exact predicate/solid Boolean/physical solver. PowerPoint evidence is limited to the listed six pairs and representative scene/leaf edits in disposable copies."
+    },
+    {
+      "id": "accepted-scene-baselines",
+      "name": "逐项接受的连续场景基线与有限源值写回",
+      "category": "editing",
+      "tags": ["accepted baseline", "scene lineage", "local override", "writeback", "migration", "接受基线", "历史", "有限写回"],
+      "entry": "scripts/scene_baseline.py:seed_bundle",
+      "parameters": {
+        "bundle": "new directory with current/origin Scene IR and PPTX, acceptance and source comparison, lineage and complete bounded history, all member hashes",
+        "acceptance": "inspect candidate, review every concrete content-bound field/package token, optionally write back supported scene_id/property pairs, then accept to a new bundle",
+        "writeback": "root rect/ellipse/text direct position without transform/layout/dependents; opaque direct source RGB; simple single-run one-line text; no expression or arbitrary parameter inversion",
+        "full_regeneration": "local override or package/context override sets full_regeneration_allowed=false; require_regeneration_safe refuses until explicitly resolved and reaccepted",
+        "versions": "runtime/source/dependency manifest bound to bundle; migration-report and explicit migration create a new lineage-linked bundle",
+        "limits": "32 accepted revisions, 256 MB bundle, 2048 listed members; history is retained"
+      },
+      "editability": "Existing native objects preserved in the accepted PPTX; only separately selected finite source properties may advance into Scene IR",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round3-baseline-macos-20261203.json", "cases": ["accepted-baselines"], "scope": "Two single-slide variants completed three accepted revisions each with PowerPoint 16.115.2 render/save/reopen, two report-token reviews per variant, and a later title source update preserving accepted cell-position and note-text overrides. Full regeneration stayed disabled. Exact printer settings and generated core metadata were restored from each source before the final acceptance because PowerPoint removes that printer-settings member on save. This is not arbitrary parameter recovery or a generic save normalizer."},
+      "example": "examples/build_baseline_benchmark.py",
+      "limitations": "Acceptance records declared provenance and reviewed evidence, not identity authentication or scientific validity. Unknown/duplicate/missing identities, invalid package resources and unreviewed tokens refuse. Saved/manual overrides preserve actual PPTX state but block full regeneration; only qualifying direct scalar values can be explicitly written back. No reverse solution for arbitrary formulas, dependencies, groups, paths, 3D, mesh, themes or scientific parameters; no automatic arbitrary merge. Migration requires a new bundle and explicit report review; it never rewrites prior history or user files. The task-local print-setting preservation step in the evidence is not a built-in automatic repair."
+    },
+    {
+      "id": "font-metric-estimates",
+      "name": "带字体来源记录的 FreeType/RAQM 文本度量估算",
+      "category": "typography",
+      "tags": ["font", "text metrics", "FreeType", "RAQM", "fallback", "ink bounds", "字体", "字形度量", "阿拉伯语"],
+      "entry": "scripts/font_metrics.py:measure_text",
+      "parameters": {
+        "units": "PowerPoint point input and Canvas logical-pixel measurements; caller maps final page transforms explicitly",
+        "font_identity": "resolved file, collection face index, family/style, requested/fallback record and SHA-256",
+        "scripts": "complex scripts require RAQM plus explicit direction and BCP-47 language; fallback is recorded per run",
+        "bounds": "advance, typographic ascent/descent, ink bounds, line breaks, explicit padding and separate layout-margin policy"
+      },
+      "editability": "Used to size editable native PowerPoint text; metrics do not replace native text",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round3-label-layout-macos-20261203.json", "cases": ["scientific-text-layout"], "scope": "PowerPoint 16.115.2 rendered the 14 named ASCII, mixed English/Chinese, notation, multiline and Arabic RTL samples; no quantitative native glyph-bound or baseline calibration is claimed."},
+      "example": "examples/build_labels_routing_benchmark.py",
+      "limitations": "Metrics are local FreeType/RAQM estimates, not PowerPoint glyph bounds. Substitution, line spacing, textbox auto-fit, cross-run kerning, wrapping, vertical scripts and emoji are not modeled. `glyph_advances` are isolated character advances and do not represent contextual script shaping; use the shaped whole-run advance for RAQM text."
+    },
+    {
+      "id": "contour-aware-label-layout",
+      "name": "保留孔洞的轮廓感知标签布局",
+      "category": "layout",
+      "tags": ["label placement", "PolygonRegion", "PathRegion", "holes", "collision", "标注布局", "孔洞", "避让"],
+      "entry": "scripts/label_layout.py:layout_labels",
+      "parameters": {
+        "obstacles": "valid PolygonRegion/PathRegion contours and holes, not only bounding boxes",
+        "candidates": "deterministic compass positions with page, forbidden-zone, label, leader and budget costs",
+        "preservation": "pinned/manual frames remain fixed and violations are returned",
+        "result": "placements, unplaced IDs, scores, violations and candidate-budget state"
+      },
+      "editability": "E4 independent native text boxes and native leader paths; static placement snapshot",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round3-label-layout-macos-20261203.json", "cases": ["scientific-text-layout"], "scope": "Six schematic layouts were rendered, visually checked and saved/reopened; independent polygon probes reported zero label-contour hits. A representative native device label was moved, saved and independently reopened."},
+      "example": "examples/build_labels_routing_benchmark.py",
+      "limitations": "Labels are conservative text-frame rectangles rather than glyph outlines. Layout does not reflow after PowerPoint edits and can return unplaced labels at current budgets. Only the listed conceptual devices/material islands are qualified; no scientific meaning is inferred."
+    },
+    {
+      "id": "clearance-aware-route-paths",
+      "name": "带端口、目标箭头末段和净空预算的引线路由",
+      "category": "routing",
+      "tags": ["visibility graph", "A*", "ports", "clearance", "arrow routing", "避障路由", "端口", "净空", "箭头"],
+      "entry": "scripts/route_paths.py:route_requests",
+      "parameters": {
+        "ports": "caller-declared source and target ports/alternatives with a named target object",
+        "obstacles": "named polygonal obstacles, including hole boundaries",
+        "clearance": "net shaft clearance and a bounded round-buffer approximation tolerance",
+        "budgets": "visibility nodes, edges and A* states; returns a refusal/unplaced result when exhausted",
+        "batch": "existing route crossings are checked; shared trunks require explicit opt-in"
+      },
+      "editability": "E3 native editable polyline paths with arrow tips and semantic names",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round3-label-layout-macos-20261203.json", "cases": ["scientific-network-layout"], "scope": "Four conceptual network links routed in both variants with zero independent obstacle hits and 5 logical-pixel measured main-shaft clearance; a representative route object was moved, saved and independently reopened."},
+      "example": "examples/build_labels_routing_benchmark.py",
+      "limitations": "Straight polygonal paths only; no spline smoothing or live rerouting. Target arrow terminal is separately checked and is not included in RouteResult.net_clearance. No automatic chemical mechanism layout or interpretation is implied."
     }
   ]
 }

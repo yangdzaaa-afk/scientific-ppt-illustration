@@ -36,6 +36,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 对最终页面坐标的 M/L/C/Q/Z 路径估计曲线边界，或按有界误差自适应转为折线 | [path-geometry.md](references/path-geometry.md) |
 | 从闭合曲线填充或描边生成面积、按 nonzero/evenodd 保留孔与岛，再做布尔及原生量化预检 | [path-regions.md](references/path-regions.md)，使用可选几何环境 |
 | 将受支持的 SVG 文档、viewBox、嵌套组、基本几何和继承样式导入原生图形 | [svg-documents.md](references/svg-documents.md) |
+| 将受限本地 SVG clipPath 的纯色填充裁剪成原生复合轮廓、孔与岛 | [svg-clipping.md](references/svg-clipping.md)，需可选几何环境；可见被裁描边和被裁渐变仍拒绝，SVG 弧转 cubic 误差另计 |
 | 展开 SVG 文档内受限的 defs/use 本地组件引用 | [svg-local-references.md](references/svg-local-references.md) |
 | 解析 SVG RGB/RGBA 或将受限渐变转换为原生填充 | [svg-gradients.md](references/svg-gradients.md)，渐变按模式限制显式选择近似转换，不能据原生结构认定 SVG 颜色忠实 |
 | 动态控制柄、描边/简单效果、统一数学相机、旋转体、放样或变宽路径 | [advanced-geometry.md](references/advanced-geometry.md) |
@@ -44,15 +45,20 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 矩形/交错/径向/沿路径阵列，或具有种子与最小间隙的概念颗粒 | [arrays.md](references/arrays.md) |
 | 真实附着连接符、连接点次序或二维对象移动后的端点刷新 | [native-connections.md](references/native-connections.md) |
 | 已知二维网格的热图、等值线、数值色标与坐标轴 | [scalar-fields.md](references/scalar-fields.md) |
+| 读取本机字体文件、测量 FreeType/RAQM 字形范围，或给标签在真实轮廓/孔洞周围寻找候选位置 | [label-layout-routing.md](references/label-layout-routing.md)；度量是布局估算，不是 PowerPoint 字形边界，需分别检验文本渲染 |
+| 为标注引线、流程图箭头或科研网络规划带端口和净空的避障折线路径 | [label-layout-routing.md](references/label-layout-routing.md)，需可选几何环境；显式预算失败时返回未安放/路由失败，不暗中使用直线替代 |
 | 读取单标量 Cube、保留单位/来源、仿射坐标或物理切片 | [cube-data.md](references/cube-data.md) |
 | 单标量 Cube 等值面、面片预算、开放采样边界或网格方向 | [volume-geometry.md](references/volume-geometry.md) |
 | 多个不透明网格共享相机、光源与面片排序 | [mesh-scenes.md](references/mesh-scenes.md) |
+| 在固定正交视图中按局部深度切分不透明凸面、计算可见边和遮挡边界 | [mesh-visibility.md](references/mesh-visibility.md)，独立显式入口，需可选几何环境；尚无 Scene IR/差分适配，原 centroid 路径继续保留 |
 | 在 Scene IR 中用显式顶点/面、参数与相机编译原生网格场景 | [scene-mesh.md](references/scene-mesh.md) |
 | 诊断索引网格、显式清理、受控端点减面或合并凸共面邻面，并保留来源与误差记录 | [mesh-processing.md](references/mesh-processing.md) |
 | 科学关系与来源、多方案构图、多尺度、图例、文章一致性或细节预算 | [scientific-design.md](references/scientific-design.md) |
 | 继续编辑人工修改过的 PPTX、按对象定位或检查变更范围 | [local-editing.md](references/local-editing.md) |
 | 比较场景版本、识别 PPTX 人工改动，或分析重新生成的覆盖风险 | [scene-diff.md](references/scene-diff.md)；内置显式网格的比较协议见 [scene-diff-mesh.md](references/scene-diff-mesh.md) |
 | 将源修订中的根级二维位置、已有纯色 RGB 或单 run 文本应用到最新手改 PPTX 的新副本 | [scene-update.md](references/scene-update.md)，先生成三方计划；冲突或超出白名单时拒绝，保留其他用户内容 |
+| 逐项接受保存差异、保留 local override、有限写回直接源值，或连续前移接受基线 | [scene-baseline.md](references/scene-baseline.md)，新 bundle 绑定源/PPTX/历史与哈希；有覆盖时阻止全量再生，不反解任意参数 |
+| 检查 PowerPoint 保存字段与包资源差异、review token、运行时指纹及版本迁移 dry-run | [scene-versions.md](references/scene-versions.md)，具体变化逐项接受，已知正常化也不自动忽略 |
 | 自由曲线、语义分组、组件复用、阵列、机理连接或吸收新实例 | [components.md](references/components.md) |
 | 器皿口、前后壁、液面、内部电极、玻璃与刻度 | [glassware.md](references/glassware.md) |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |

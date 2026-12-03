@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "runtime_source_sha256": {
+    "scripts/font_metrics.py": "244692eef28f5dc2615e5403f96bf3df7254e06724695dddc300567d4c1e24ea",
+    "scripts/label_layout.py": "6d469ed54a51e094da19b93998b2125efdecba4ee303b9b897a1f19eacdfb92f",
+    "scripts/route_paths.py": "c52ef1a56d9b1de19c9047b509e3990f67baf1f5ab960f071275cfef3fb6a3a9",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "examples/build_labels_routing_benchmark.py": "8c836f73cd387e7e268c4d31fe6d0cc6ac97e4899b8cfc55cf55e6b5f1ff4d87"
+  },
+  "generator_sha256": {
+    "examples/label_routing_cases.py": "b5de924f0099a3f06288729d0c3835237d3c978acef2d91bd7f99a3d4599202e",
+    "examples/build_labels_routing_benchmark.py": "8c836f73cd387e7e268c4d31fe6d0cc6ac97e4899b8cfc55cf55e6b5f1ff4d87"
+  },
+  "artifacts": {
+    "label_routing_benchmark_sha256": "4d5f75ac5734495710073dbaaf0351d7e22f2866f3247740c3fc628bb32d96c0",
+    "font_calibration_probe_sha256": "fac2186a3d256fdb2ef192bf00fe915942ab77b6e2e5d0debd193c57fb0bdc1f",
+    "label_routing_report_sha256": "866b8c0efd23ab55f063ca9741112a6df3713ba232866014159e179a154f971f",
+    "font_metrics_record_sha256": "da939378a941d3e390dd14a5ae269ee51fe0d975ebeedbc37516fb020bcdcabc",
+    "structure_audit_sha256": "0dad15c1b27ba729c0cb91393f3292586924e26a5f263496e70a6ded3f2d65fa"
+  },
+  "cases": {
+    "scientific-text-layout": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": 3,
+      "variants": 6,
+      "native_objects": 94,
+      "pictures": 0,
+      "structure_errors": 0,
+      "structure_warnings": 0,
+      "independent_label_contour_hits": 0,
+      "font_probe": {
+        "render": "pass",
+        "visual_inspection": "pass",
+        "save_reopen": "pass",
+        "pages": 4,
+        "samples": 14,
+        "observed": [
+          "Arial samples from 8 to 24 pt are visible and ordered by size.",
+          "English and Chinese fallback renders in the mixed sample.",
+          "Scientific symbol and Unicode subscript/superscript samples render.",
+          "Multiline and formula text render within their displayed calibration frames.",
+          "Arabic text shows connected glyph forms and right-to-left visual ordering in the probe."
+        ],
+        "quantitative_powerpoint_glyph_bounds_calibration": "not performed"
+      },
+      "scope": "FreeType font-file hashes, fallback records and RAQM metrics were used to construct bounded label frames; these measurements remain estimates. PowerPoint display was visually checked for these listed samples only, without pixel-level glyph-bound, baseline or line-spacing calibration."
+    },
+    "scientific-network-layout": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": 1,
+      "variants": 2,
+      "relaxed_labels": {"placed": 3, "total": 4, "unplaced": 1},
+      "tight_labels": {"placed": 4, "total": 4, "unplaced": 0},
+      "routes": 4,
+      "route_failures": 0,
+      "independent_route_obstacle_hits": 0,
+      "measured_minimum_route_clearance_logical_px": 5.0,
+      "native_moves": {
+        "device_label": {
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "status": "pass",
+          "shape": "Hollow-device annotation / Hollow device / aperture 35 / 11 pt / ring | device:ring | W",
+          "source_sha256": "4d5f75ac5734495710073dbaaf0351d7e22f2866f3247740c3fc628bb32d96c0",
+          "output_sha256": "455251dddd77382febc87e6e0831677bd64f1909177e1ee6f474a39c3d943e89",
+          "source_unchanged": true,
+          "unrelated_structure_retained": true,
+          "audit_errors": 0,
+          "audit_warnings": 0
+        },
+        "network_route": {
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "status": "pass",
+          "shape": "Scientific process/network links / Concept graph / spacing 0.86 / tight / flow-1 | network:source -> network:mix",
+          "source_sha256": "4d5f75ac5734495710073dbaaf0351d7e22f2866f3247740c3fc628bb32d96c0",
+          "output_sha256": "d01e4f5351addd0b3dc59a6641bb8d67ff155b6d50df148c63d3181d7f3525e9",
+          "source_unchanged": true,
+          "unrelated_structure_retained": true,
+          "audit_errors": 0,
+          "audit_warnings": 0
+        }
+      },
+      "scope": "Six developer-authored conceptual layouts. Movement tests qualify selected native label and route objects only; labels/routes are static snapshots and do not recompute after PowerPoint movement. RouteResult clearance describes the main route shaft; the arrow terminal segment is assessed separately by the independent benchmark probe."
+    }
+  },
+  "limitations": [
+    "Font measurements use local FreeType files and file hashes; they are not PowerPoint text metrics or calibrated pixel bounds.",
+    "Complex-script shaping requires explicit RAQM direction and BCP-47 language. Fallback is per run; wrapping, vertical scripts, emoji clusters and cross-run kerning are not modeled.",
+    "Labels are conservative rectangles tested against polygon contours and holes; they are not glyph-outline collision regions.",
+    "Routes are finite polygonal visibility-graph polylines with explicit ports and bounded work. No route smoothing, automatic shared trunks or live layout recomputation is claimed.",
+    "Cases are schematic and do not encode measured science, reaction mechanisms or material composition. No other-platform validation is claimed."
+  ]
+}

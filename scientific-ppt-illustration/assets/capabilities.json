@@ -203,7 +203,9 @@
         "scripts/spatial_geometry.py",
         "references/advanced-geometry.md",
         "references/mesh-scenes.md",
-        "scripts/scene_mesh.py"
+        "scripts/scene_mesh.py",
+        "scripts/mesh_visibility.py",
+        "references/mesh-visibility.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -215,6 +217,7 @@
         "examples/build_capability_benchmark.py",
         "examples/build_signed_surface_benchmark.py",
         "examples/build_mesh_scene_benchmark.py",
+        "examples/build_mesh_visibility_benchmark.py",
         "examples/scenes/mesh-polyhedra.json",
         "examples/scenes/mesh-surface-patches.json"
       ],
@@ -226,7 +229,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "Shared mathematical camera and bounded opaque multi-mesh face sorting, including explicit JSON mesh_scene layers; scene translation/scale affect projected origin/scale and seam width, not model depth. Optional mesh_processing is a separate explicit surface-processing stage, not a visibility solver. No intersecting-polygon splitting, cyclic visibility, transparent hidden surfaces or mesh file import. Fixed-view 2D paths are not interactive 3D solids; built-in mesh comparison does not permit guarded mesh replacement.",
+      "limitations": "Existing draw_mesh_scene and JSON mesh_scene keep centroid sorting; scene transforms affect projected origin/scale and seam width, not model depth. Separate opt-in mesh_visibility.prepare_opaque_scene/emit_opaque_scene splits orthographic opaque convex-face overlaps by local depth and computes visible-edge intervals, using optional Shapely with explicit numeric/quantization budgets. It has no Scene IR/diff adapter; perspective, transparency, coplanar ownership ambiguity and invalid same-layer intersections are refused. Per-face native viewports may retain measured microseams. Mesh processing is separate from visibility. No mesh file import or interactive native 3D solid; guarded updates refuse mesh replacement. Historical evidence below covers the centroid fixtures only; the separate opaque-visibility technique records PowerPoint evidence for six bounded orthographic examples and representative disposable-copy edits, not universal visibility or every option.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -635,6 +638,8 @@
         "scripts/svg_import.py",
         "scripts/svg_transforms.py",
         "scripts/svg_paint.py",
+        "scripts/svg_clip.py",
+        "references/svg-clipping.md",
         "scripts/compile_svg.py",
         "references/svg-documents.md"
       ],
@@ -644,7 +649,7 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": ["examples/build_svg_path_benchmark.py", "examples/build_svg_document_benchmark.py", "examples/build_svg_reference_benchmark.py", "examples/svg/local-components.svg"],
+      "examples": ["examples/build_svg_path_benchmark.py", "examples/build_svg_document_benchmark.py", "examples/build_svg_reference_benchmark.py", "examples/svg/local-components.svg", "examples/build_svg_clip_benchmark.py", "examples/svg/clip-science.svg"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: strict SVG document, path-data and local-reference cases only",
         "powerpoint_windows": "not-tested",
@@ -653,7 +658,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "SVG有限几何、viewBox、继承纯色/RGB/RGBA/透明度/描边与有界defs/use已接入；实例独立且保留来源。默认strict拒绝使用渐变；显式native-approximation可映射受限线性/同心圆渐变，但实际PowerPoint插值与SVG sRGB不等价，颜色/alpha显示误差未校准。拒绝不匹配径向场、外部/循环引用、CSS样式表、symbol视口、裁剪、文字、图片、非1组opacity及非均匀/剪切可见描边。不是完整SVG转换器。",
+      "limitations": "SVG有限几何、viewBox、继承纯色/RGB/RGBA/透明度/描边、有界defs/use及本地clipPath已接入；实例独立且保留来源。裁剪需可选几何环境，限纯色填充、受限nonzero/evenodd与userSpaceOnUse/objectBoundingBox，输出可编辑孔岛轮廓；被裁可见描边/渐变、任意交叉或相接填充环仍拒绝。展平容限不包含较早SVG弧转cubic误差。默认strict拒绝使用渐变；显式native-approximation映射受限渐变但PowerPoint插值不等价于SVG sRGB，显示误差未校准。外部/循环引用、CSS样式表、symbol视口、文字、图片、非1组opacity及非均匀/剪切可见描边仍拒绝。不是完整SVG转换器。下列历史证据不包含新增裁剪，裁剪实机资格由独立技法记录。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["svg-local-components"], "scope": "Original local-reference SVG fixture expands three independent native component groups; macOS display and save/reopen only. Earlier document/path cases remain in their technique records; no complete SVG renderer claim."}
@@ -1650,7 +1655,11 @@
         "references/local-editing.md",
         "scripts/scene_diff.py",
         "scripts/scene_diff_mesh.py",
-        "scripts/scene_update.py"
+        "scripts/scene_update.py",
+        "scripts/scene_baseline.py",
+        "scripts/scene_versions.py",
+        "references/scene-baseline.md",
+        "references/scene-versions.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -1661,7 +1670,8 @@
       "examples": [
         "examples/build_capability_benchmark.py",
         "examples/build_scene_diff_example.py",
-        "examples/build_guarded_update_benchmark.py"
+        "examples/build_guarded_update_benchmark.py",
+        "examples/build_baseline_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -1671,7 +1681,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "保留baseline并以源场景哈希和scene_id分析三方差异；内置mesh_scene含处理报告可参与比较，但不能据此自动替换网格。scene_update仅对根层rect/ellipse/text的二维位置、既有显式RGB填充和单段单run文字生成有哈希保护的有限更新计划；同属性冲突或未知包上下文拒绝，非目标手改保留。apply只写新文件并记journal，revert仅接受精确工具输出。无添加删除、尺寸/层序/分组/旋转/路径/3D/mesh重建、富文本恢复、主题外观逆解、通用增量编译或参数回写。",
+      "limitations": "保留baseline并以源场景哈希和scene_id分析三方差异；scene_baseline/scene_versions提供显式seed、逐项接受token、local override、受限writeback、历史/lineage哈希及runtime/dependency迁移dry-run。仅根级二维直接位置、独立且无依赖的简单不透明RGB或单run单行文本在满足各自条件时可写回；不反解表达式、布局依赖、组、路径/mesh/3D或任意科研参数。任何local override或包上下文变化使full_regeneration_allowed=false并阻止全量再生，除非后续有证据地消除覆盖并重新接受。C047整体保持partial；accepted-scene-baselines尚待本轮PowerPoint证据，不由旧guarded-updates记录自动通过。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -2164,22 +2174,39 @@
       "description": "处理文本边界与度量相关的科研插图任务。",
       "trigger": "任务需要文本边界与度量时按本条定位实现与限制。",
       "native_support": "native-or-format",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/font_metrics.py",
+        "references/label-layout-routing.md"
+      ],
+      "parameters": [
+        "字体大小使用 PowerPoint pt，页面度量使用 Canvas logical px；报告字体文件哈希、fallback 与 ink bounds",
+        "阿拉伯语等复杂脚本需要 RAQM 与显式 direction/BCP-47 language；文本换行和PowerPoint字形边界仍需实机校准"
+      ],
+      "dependencies": [
+        "Pillow/FreeType；复杂脚本可用 RAQM；Office 解释器不提供几何布局时仍可使用度量并明确拒绝依赖 Shapely 的操作"
+      ],
+      "examples": [
+        "examples/build_labels_routing_benchmark.py"
+      ],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed font samples and native labels only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E4 native text; FreeType measurements are estimates, not PowerPoint measurements",
+      "limitations": "PowerPoint macOS cases visually rendered and saved/reopened, but measured glyph bounds, text baselines, line spacing and font substitution are not quantitatively calibrated. Font advances depend on identified local files. Wrapping, vertical scripts, emoji clusters and cross-run kerning are unsupported.",
+      "validation": "powerpoint-case-passed",
+      "fallback": "Treat FreeType/RAQM bounds as layout estimates, preserve editable native text, and inspect PowerPoint output for critical typography.",
+      "evidence": {
+        "path": "assets/validation/round3-label-layout-macos-20261203.json",
+        "cases": [
+          "scientific-text-layout"
+        ],
+        "scope": "Four-page probe visually checked Arial size samples, mixed English/Chinese fallback, scientific symbols, multiline and Arabic RTL; no quantitative PowerPoint glyph-bound calibration is claimed."
+      }
     },
     {
       "id": "C064",
@@ -2364,22 +2391,41 @@
       "description": "处理科研网络布局相关的科研插图任务。",
       "trigger": "任务需要科研网络布局时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/label_layout.py",
+        "scripts/route_paths.py",
+        "references/label-layout-routing.md"
+      ],
+      "parameters": [
+        "标签候选按 PolygonRegion/PathRegion 真轮廓与孔洞求解，返回放置/未放置、评分、违规项与预算状态",
+        "路由要求显式 source/target ports、命名障碍、净空、缓冲近似误差和节点/边/搜索预算；只允许命名目标的箭头末段进入目标"
+      ],
+      "dependencies": [
+        "可选 Shapely 几何环境；不依赖该项的字体度量可单独使用"
+      ],
+      "examples": [
+        "examples/build_labels_routing_benchmark.py",
+        "examples/label_routing_cases.py"
+      ],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: six listed schematic layouts; selected label/route moves only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E3-E4 editable native text and path objects; placements/routes are static snapshots",
+      "limitations": "PowerPoint evidence covers developer-authored conceptual cases only. Label frames are conservative rectangles rather than glyph polygons; layout does not reflow after PowerPoint edits. Routing is bounded polyline visibility-graph search with explicit ports, not spline smoothing or automatic shared-trunk routing. One relaxed benchmark parameter intentionally reports one unplaced label.",
+      "validation": "powerpoint-case-passed",
+      "fallback": "When geometry or search budgets fail, retain explicit unplaced labels/route failures and use a reviewed manual placement rather than hiding the limitation.",
+      "evidence": {
+        "path": "assets/validation/round3-label-layout-macos-20261203.json",
+        "cases": [
+          "scientific-network-layout"
+        ],
+        "scope": "Six listed schematic variants have independent contour/route probes; a representative device label and network route were moved in disposable copies and saved/reopened. No live reflow or scientific layout truth is claimed."
+      }
     },
     {
       "id": "C072",
@@ -2571,12 +2617,18 @@
         "references/svg-paths.md",
         "scripts/svg_import.py",
         "references/svg-documents.md",
+        "scripts/svg_clip.py",
+        "references/svg-clipping.md",
         "scripts/scene_mesh.py",
         "scripts/mesh_processing.py",
         "references/mesh-processing.md",
         "scripts/scene_diff.py",
         "scripts/scene_diff_mesh.py",
-        "scripts/scene_update.py"
+        "scripts/scene_update.py",
+        "scripts/scene_baseline.py",
+        "scripts/scene_versions.py",
+        "references/scene-baseline.md",
+        "references/scene-versions.md"
       ],
       "parameters": [
         "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles."
@@ -2594,13 +2646,15 @@
         "examples/build_svg_path_benchmark.py",
         "examples/build_svg_document_benchmark.py",
         "examples/build_svg_reference_benchmark.py",
+        "examples/build_svg_clip_benchmark.py",
         "examples/build_mesh_scene_benchmark.py",
         "examples/scenes/mesh-polyhedra.json",
         "examples/scenes/mesh-surface-patches.json",
         "examples/build_scene_diff_example.py",
         "examples/build_mesh_processing_benchmark.py",
         "examples/scenes/mesh-processing.json",
-        "examples/build_guarded_update_benchmark.py"
+        "examples/build_guarded_update_benchmark.py",
+        "examples/build_baseline_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed bounded composition, anchor, region, SVG/document/local-reference, explicit processed mesh and guarded-update fixtures only",
@@ -2610,7 +2664,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 native shapes and semantic groups plus JSON identity mapping",
-      "limitations": "Finite JSON v1 plus strict SVG geometry/local-reference import, explicit caps/joins/miter, root declared-bounds anchors, native connectors and bounded explicit mesh_scene layers with opt-in model-space processing and fixed-view opaque sorting. Companion scene_diff compares the built-in mesh payload and processing evidence; unknown adapters remain refused. Separate scene_update applies only guarded root rect/ellipse/text position, explicit RGB and simple text changes, and refuses mesh reconstruction. No full scientific scene graph, general constraint solver, automatic data/file adapters, complete SVG/CSS/clip/text importer, visibility/collision solver, arbitrary incremental reconstruction, automatic conflict resolution or reverse edit sync. Standalone path_regions does not add a new JSON expression type.",
+      "limitations": "Finite JSON v1 plus bounded SVG geometry/local-reference import and solid-fill clipPath contours, explicit caps/joins/miter, root declared-bounds anchors, native connectors and explicit mesh_scene layers with opt-in model-space processing and default centroid sorting. Companion scene_diff compares the built-in mesh payload and processing evidence; unknown adapters remain refused. Separate mesh_visibility offers opt-in orthographic opaque convex-face splitting and hidden-line intervals but has no Scene IR/diff adapter. scene_baseline/scene_versions add an explicit accepted-bundle and version-review lifecycle around scene_update; baseline local overrides or package-context changes block full regeneration. Finite writeback only uses qualifying direct root position, opaque RGB or one-run text values; no arbitrary equation/constraint/3D or scientific-parameter inversion. No full scientific graph, general constraint/collision solver, automatic data/file adapters, complete SVG/CSS/text importer, clipped visible strokes/gradients, arbitrary incremental reconstruction, automatic conflict resolution or general reverse edit sync. Standalone path_regions does not add a new JSON expression type; clipping arc conversion and flattening errors remain separate. Accepted-baseline qualification is pending its own listed PowerPoint case; prior capability evidence does not qualify it.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -2667,7 +2721,11 @@
         "references/local-editing.md",
         "scripts/scene_diff.py",
         "scripts/scene_diff_mesh.py",
-        "scripts/scene_update.py"
+        "scripts/scene_update.py",
+        "scripts/scene_baseline.py",
+        "scripts/scene_versions.py",
+        "references/scene-baseline.md",
+        "references/scene-versions.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -2678,7 +2736,8 @@
       "examples": [
         "examples/build_capability_benchmark.py",
         "examples/build_scene_diff_example.py",
-        "examples/build_guarded_update_benchmark.py"
+        "examples/build_guarded_update_benchmark.py",
+        "examples/build_baseline_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -2688,7 +2747,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "按slide、唯一名称或scene_id定点定位；scene_diff分析依赖、手改与内置mesh_scene差异。scene_update仅对根层rect/ellipse/text的二维位置、既有显式RGB填充及单段单run文字执行三方守卫更新；冲突和未知身份/包上下文拒绝，apply/revert均写新文件并保留journal，revert要求工具输出哈希未变化。无任意局部重绘、对象增删/尺寸/层序变化、分组/路径/3D/mesh重建、参数回写或模糊自然语言定位全部关系。",
+      "limitations": "按slide、唯一名称或scene_id定点定位；scene_diff分析依赖、手改与内置mesh_scene差异。scene_update仅对根层rect/ellipse/text的二维位置、既有显式RGB填充及单段单run文字执行三方守卫更新。scene_baseline/scene_versions以逐字段和包成员token接受保存状态，保留local override及历史/runtime哈希；只有满足依赖与源表示条件的直接位置/不透明RGB/单run文本允许有限writeback。任何仍在的local override或包上下文覆盖阻止full regeneration。无任意局部重绘、对象增删/尺寸/层序变化、分组/路径/3D/mesh重建、富文本恢复、自动参数逆解或模糊自然语言定位全部关系。C079与C047保持partial；接受基线本身需通过单独PowerPoint证据。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {

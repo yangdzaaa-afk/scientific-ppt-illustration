@@ -65,7 +65,11 @@
       "evidence": "scientific-ppt-illustration/assets/validation/scientific-data-macos-20261203.json",
       "bounded_cases": 3
     },
-    "capability_catalog": {"valid": true, "requirements": 110},
+    "capability_catalog": {
+      "valid": true,
+      "requirements": 110,
+      "implementation_status": {"implemented": 2, "partial": 57, "workflow": 30, "planned": 21}
+    },
     "round2_integration": {
       "evidence": "scientific-ppt-illustration/assets/validation/round2-integration-macos-20261203.json",
       "rendered_and_inspected_integration_pages": 13,
@@ -127,13 +131,49 @@
       "native_surface_and_metal_group_move_save_reopen": "passed",
       "scope": "Analytic Gaussian lobes and conceptual metal groups; no physical solver or exact intersecting visibility"
     },
+    "third_round_final": {
+      "powerpoint_version": "16.115.2",
+      "accepted_baselines": {
+        "evidence": "scientific-ppt-illustration/assets/validation/round3-baseline-macos-20261203.json",
+        "variants": 2,
+        "accepted_revisions_per_variant": 3,
+        "retained_manual_cell_and_note_overrides": "passed",
+        "full_regeneration_blocked": true
+      },
+      "label_layout_and_font_metrics": {
+        "evidence": "scientific-ppt-illustration/assets/validation/round3-label-layout-macos-20261203.json",
+        "conceptual_layouts": 6,
+        "font_probe_pages": 4,
+        "font_probe_samples": 14,
+        "native_label_and_route_move_save_reopen": 2,
+        "quantitative_powerpoint_glyph_bounds_calibration": "not performed"
+      },
+      "runtime": {
+        "main_pillow": "12.3.0; RAQM 0.11.0 available",
+        "geometry_pillow": "13.0.0; RAQM 0.11.0 available",
+        "office_environment": "unchanged",
+        "main_environment_dependency_check": "386 packages compatible"
+      },
+      "final_tests": {
+        "geometry": {"total": 583, "passed": 582, "skipped": 1},
+        "office": {"total": 583, "passed": 497, "skipped": 86}
+      },
+      "installed_skill_sync": {
+        "backup": "local before-copy records retained in task work directories",
+        "updated_files": 43,
+        "backups": 14,
+        "deleted_files": 0,
+        "installed_geometry_tests": {"total": 583, "passed": 581, "skipped": 2},
+        "installed_office_tests": {"total": 583, "passed": 497, "skipped": 86}
+      }
+    },
     "skill_quick_validate": "passed",
     "local_markdown_links": "passed"
   },
   "hash_manifest": {
     "file": "SHA256SUMS",
     "excludes_self": true,
-    "file_count": 293,
+    "file_count": 327,
     "includes": ["existing public-candidate entries", "all package files", "all evidence files"],
     "excludes_development_directories": ["work/", "outputs/"]
   }

@@ -7,7 +7,7 @@
 "$SKILL_PYTHON" -B scripts/compile_svg.py --svg source.svg --output new-figure.pptx
 ```
 
-CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；任一目标已存在即拒绝。可用 --width/--height 覆盖页面大小。API `import_svg(source,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,gradient_mode="strict")` 只接收 XML 字符串或字节内容，不读取文件、URL或外部资源。默认严格模式拒绝 SVG 渐变；`gradient_mode="native-approximation"` 或 CLI `--gradient-mode native-approximation` 显式接受未校准的原生显示近似。返回值是标准 Scene IR，可另存、加入原生标注，或与其他场景对象组合。
+CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；任一目标已存在即拒绝。可用 --width/--height 覆盖页面大小。API `import_svg(source,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,gradient_mode="strict",clip_options=None)` 只接收 XML 字符串或字节内容，不读取文件、URL或外部资源。默认严格模式拒绝 SVG 渐变；`gradient_mode="native-approximation"` 或 CLI `--gradient-mode native-approximation` 显式接受未校准的原生显示近似。`clip_options=ClipOptions(...)` 控制受限本地裁剪；仅求裁剪时需要可选几何环境。返回值是标准 Scene IR，可另存、加入原生标注，或与其他场景对象组合。
 
 ## 支持的文档子集
 
@@ -15,18 +15,21 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 | --- | --- | --- |
 | 文档 | 外层 svg、title/desc 元数据 | 嵌套 svg、DOCTYPE、实体、处理指令、SVG 外的元素命名空间 |
 | 几何 | path、rect及圆角、circle、ellipse、line、polyline、polygon | text、image、滤镜、遮罩 |
-| 层级 | g 的实际层级、绘制顺序、原始 ID 元数据；根级 defs 与受限 use 本地引用 | symbol 视口、外部引用、悬空/循环引用 |
-| 坐标 | viewBox、九种 meet 对齐、none；线性/径向 paint-server 坐标和 transform 的受限映射 | slice、内部裁剪、几何百分比/物理长度 |
+| 层级 | g 的实际层级、绘制顺序、原始 ID 元数据；根级 defs、受限 use 与 clipPath 本地引用 | symbol 视口、外部引用、悬空/循环引用 |
+| 坐标 | viewBox、九种 meet 对齐、none；受限 paint-server 映射及 clipPath 的 userSpaceOnUse/objectBoundingBox | slice、子视口裁剪、几何百分比/物理长度 |
 | 变换 | matrix/translate/scale/rotate/skewX/skewY | 完整 CSS transform 语法、奇异矩阵 |
 | 颜色 | #RGB/#RRGGBB、原有基本色、currentColor/inherit、受限逗号 rgb()/rgba() 数值/百分数；独立 alpha 与 fill-opacity 合成 | CSS4 空格/slash 语法、HSL/颜色配置文件、未知颜色 token |
 | 渐变 | 默认 strict 拒绝；显式 native-approximation 可解析本地线性/受限径向渐变与 stop/href 并编码原生填充，显示误差未认证 | SVG 显示等价性、外部 paint server、重复/循环/悬空引用、渐变描边、pad 以外扩展、不合几何约束的径向场 |
-| 样式 | presentation 属性继承、局部 inline style 覆盖、stop-opacity/fill-opacity 合成、描边宽度/端帽/连接/miter limit | CSS 样式表、class、evenodd、dash、vector-effect、非1对象/组 opacity |
+| 样式 | presentation 属性继承、局部 inline style 覆盖、stop-opacity/fill-opacity 合成、描边宽度/端帽/连接/miter limit；裁剪适配器中的 nonzero/evenodd 填充与 clip-rule | CSS 样式表、class、未走裁剪适配器的 evenodd、dash、vector-effect、非1对象/组 opacity |
+| 裁剪 | 根级 defs 中的本地 clipPath、直接基本几何/use 子项的并集、嵌套交集、纯色填充的孔岛轮廓 | 可见被裁描边、被裁渐变、mask/filter、任意交叉/相接填充环、live clip 关系 |
 
 未知元素、属性和样式字段均拒绝。空组、零尺寸几何和无可绘制路径也拒绝。SVG 内的 title/desc 保存为元数据，不会变成页面可见文字；非空白文本不会被静默丢弃。要加标注，使用已有原生文本对象。
 
 仅在涉及组件复用时读取 [svg-local-references.md](svg-local-references.md)：根级 `defs` 保存定义，`use` 通过一个 `href="#id"` 或 `xlink:href="#id"` 引用同文档的 `g` 或基本几何，每次展开为独立原生实例。use 的 unitless/px x/y、变换和继承样式参与计算；`symbol`、其他 use 或 svg 不能作为引用目标。所有定义也先验证，未显示的循环或未知语义不会被跳过。
 
 需要颜色解析、渐变模式、paint-server 继承和实机插值差异时，读取 [svg-gradients.md](svg-gradients.md)。渐变矩阵与色标参数编码不代表真实 PowerPoint 插值和 SVG 相同；黑白线性/径向 probe 已证实显示不等价，因此默认拒绝，近似输出必须显式选择。
+
+需要本地裁剪时读取 [svg-clipping.md](svg-clipping.md)：调用 `import_svg(...,clip_options=ClipOptions(...))` 或 CLI 的 `--clip-*` 预算参数。裁剪生成可编辑原生复合路径，保留孔、岛、原始边界与 clip 来源；空交集叶节点会记录省略原因。填充轮廓先变换到最终页面坐标，再按选定容限展平和做区域布尔/原生量化预检。椭圆弧较早转成 cubic 的误差不属于该展平容限，不宣称完整源弧、理想拓扑或渲染像素误差界。可见被裁描边与被裁渐变仍明确拒绝。
 
 组 opacity 需要整组合成，与每个子对象独立透明不同；当前不作替代。fill-opacity/stroke-opacity 则正确继承并分别映射到原生颜色 alpha。fill 默认 black，stroke 默认 none。颜色解析及声明优先级仅覆盖表内子集，不构成通用 CSS 级联实现。
 
@@ -40,12 +43,14 @@ transform 列表按 SVG 属性矩阵顺序累计，包含嵌套组和旋转中�
 
 填充轮廓可用一般可逆仿射变换。可见描边当前只接受旋转、反射和平移加均匀缩放；剪切/非均匀缩放需要展开描边实体或更完整的描边变换，当前明确拒绝。可接受的描边宽度按累计缩放映射到原生线宽；butt 对应 flat，miter 比例映射到 DrawingML 的 lim。没有将一条非均匀变形线错误地处理成单一等宽描边。
 
-根、g 和 use 实例层级保留为原生组合，叶几何转为原生自由路径。生成 ID 为确定的 svg_N，原 ID 保存在 metadata.source_id；根为 svg_root。use 另记录 reference_source_id、instance_id，实例后代带 instance_path，以区分同一来源的多次展开。渐变叶节点还带 `metadata.paint_gradient` 数值证据。不要根据生成序号猜原对象身份，遍历元数据建立映射。裁剪和文字尚需后续实现，不通过栅格化降级。
+根、g 和 use 实例层级保留为原生组合，叶几何转为原生自由路径。生成 ID 为确定的 svg_N，原 ID 保存在 metadata.source_id；根为 svg_root。use 另记录 reference_source_id、instance_id，实例后代带 instance_path，以区分同一来源的多次展开。渐变叶节点还带 `metadata.paint_gradient` 数值证据；被裁叶节点另保留 clip chain、原始几何边界及量化记录，场景记录省略映射。不要根据生成序号猜原对象身份，遍历元数据建立映射。输出裁剪为已展开轮廓，后续编辑不会重新执行 live clip；文字仍需后续实现，不通过栅格化降级。
 
 ## 输入边界与验证
 
 最大源文件1 MB、2000源元素、16层、20000源路径命令；引用展开后再限制2000场景节点、16层（包含生成根组）及20000输出路径命令。每次实例展开均重新计入输出成本，源定义不会因未显示而免于源预算和验证。路径、元素及场景预算共同生效；输入超过范围会在生成 PPTX 前拒绝。XML 解析不加载网络或外部实体。字符串仅接受无编码声明或UTF-8声明；实际字节输入遵循其真实编码声明，避免重复编码破坏非ASCII标识。源 SHA-256、尺寸策略和 title/desc 均保存在场景元数据。
 
 `examples/build_svg_document_benchmark.py --out-dir <新目录>` 通过同一导入器处理微流道、环形传感器和曲面界面三份原创 SVG。它们是开发者构造的集成案例，不是陌生对象盲测或真实科研数据。实际 PowerPoint 显示、移动和保存重开范围见 assets/validation/svg-document-macos-20261203.json。只有移动/保存检查时，不宣称已验证手工拖动控制点。
+
+裁剪另运行 `examples/build_svg_clip_benchmark.py --out-dir <新目录>`；它包含六个概念组件实例与独立几何比较。`assets/validation/round3-geometry-macos-20261203.json` 的 `svg-clipping` 已记录 PowerPoint 显示、视觉检查和保存重开通过；代表性 film 与 particle 叶路径是在独立副本解除祖先分组后移动/改色，原包未改。此证据不覆盖鼠标控制点编辑、live clip 重算或未列出的 SVG 语义。
 
 算法依据：[SVG2 视口变换](https://www.w3.org/TR/SVG2/coords.html#ComputingAViewportsTransform)、[SVG1.1 transform 属性语法](https://www.w3.org/TR/SVG11/coords.html#TransformAttribute)、[SVG2 填充与描边](https://www.w3.org/TR/SVG2/painting.html)。
