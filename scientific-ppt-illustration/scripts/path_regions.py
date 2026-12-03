@@ -13,7 +13,8 @@ from math import copysign, fsum, hypot, isfinite, pi, sin, cos
 import planar_geometry as planar
 from path_geometry import flatten_path, _commands
 
-COORDINATE_LIMIT = 27273042316900 / 10160
+EMU_COORDINATE_LIMIT = 27273042316900
+COORDINATE_LIMIT = EMU_COORDINATE_LIMIT / 10160
 
 
 @dataclass(frozen=True)
@@ -184,13 +185,17 @@ def _parts(geometry, budget, *, work_vertices=0):
         raise ValueError('Non-polygonal result '+geometry.geom_type+
                          '; lower-dimensional components are not silently discarded')
     polygons = (geometry,) if isinstance(geometry, Polygon) else geometry.geoms
-    count = 0
+    count, geometry_vertices = 0, 0
     for polygon in polygons:
-        count += len(polygon.exterior.coords)
-        count += sum(len(hole.coords) for hole in polygon.interiors)
+        # Snapshot rings omit GEOS's repeated closing coordinate. The public
+        # returned-vertex budget uses the same convention as vertex_count.
+        count += len(polygon.exterior.coords)-1
+        count += sum(len(hole.coords)-1 for hole in polygon.interiors)
+        geometry_vertices += len(polygon.exterior.coords)
+        geometry_vertices += sum(len(hole.coords) for hole in polygon.interiors)
         if count > budget.max_vertices:
             raise ValueError('vertex budget exceeded by operation result')
-        if work_vertices+count > budget.max_work_vertices:
+        if work_vertices+geometry_vertices > budget.max_work_vertices:
             raise ValueError('geometry intermediate vertex budget exceeded')
     region = planar.PolygonRegion.from_geometry(geometry,max_vertices=budget.max_vertices)
     for shell, holes in region.polygons:
@@ -294,7 +299,7 @@ def fill_path(commands, *, tolerance, fill_rule='nonzero', budget=None):
     geometry = unary_union(bands) if bands else GeometryCollection()
     record = _record(flat, 'fill', (('fill_rule', fill_rule),), source_commands=source_commands,
                      combined_error_bound=flat.max_error_bound,
-                     bound_scope='source curve to sampled boundary only, not topology or Boolean result')
+                     bound_scope='source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result')
     return PathRegion(_parts(geometry, budget, work_vertices=work), (record,), budget.max_vertices)
 
 
@@ -508,8 +513,13 @@ def prepare_native(region, *, min_feature=.001, max_path_commands=20000, budget=
     Polygon, MultiPolygon, _, _, _ = planar._backend()
     quantized, commands, displacement = [], [], 0.0
     local_w, local_h = round(width*1000), round(height*1000)
-    extent_x, extent_y = round(width*10160)/10160, round(height*10160)/10160
-    origin_x, origin_y = round(left*10160)/10160, round(top*10160)/10160
+    extent_emu = (round(width*10160), round(height*10160))
+    origin_emu = (round(left*10160), round(top*10160))
+    if (any(not 0 < value <= EMU_COORDINATE_LIMIT for value in extent_emu) or
+            any(abs(value) > EMU_COORDINATE_LIMIT for value in origin_emu)):
+        raise ValueError('native shape origin or extent exceeds DrawingML range')
+    extent_x, extent_y = (value/10160 for value in extent_emu)
+    origin_x, origin_y = (value/10160 for value in origin_emu)
     for shell, holes in parts:
         native_rings = []
         for index, ring in enumerate((shell, *holes)):
