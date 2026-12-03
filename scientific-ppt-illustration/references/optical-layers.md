@@ -1,0 +1,105 @@
+# Editable glass and liquid layer plans
+
+`scripts/optical_layers.py` prepares a frozen static layer plan from an explicit outer/inner section, liquid height, optical illustration parameters, light direction and view frame. It supports two geometries with the same glass recipe: an open cylindrical vessel and a flat observation window with a true frame aperture. Layers become ordinary native PowerPoint paths, gradients and semantic groups. The caller composes scientific annotations and relation arrows using existing text/path tools.
+
+This is a visual approximation for a declared fixed view. Fresnel/grazing reflection, absorption/depth color and meniscus are bounded external drawing rules; they are not measured material properties, physical ray tracing, refraction or a PowerPoint shader. Native gradient interpolation is uncalibrated. XML alpha and stop agreement do not establish rendered-pixel/color agreement.
+
+## Input and reuse
+
+```python
+from optical_layers import Section, Glass, Liquid, View, Light, Insert
+from optical_layers import prepare_optical, emit_optical, rectangle
+from scene_optical import plan_node
+from scene_compiler import SceneCompiler
+
+section = Section('cylinder', outer=(0, 0, 160, 240),
+                  inner=(8, 0, 152, 228), depth_ratio=.22)
+electrode = Insert('working', rectangle((60, -30, 70, 190)),
+                   fill='8A9DA5', stroke='536F7C', width=.8,
+                   slot='interior', above_mouth=True)
+plan = prepare_optical(section,
+    glass=Glass(tint='A7D3DF', edge='507786'),
+    liquid=Liquid(level=.60, color='55B7C1', opacity=.28,
+                  optical_depth=.7, meniscus=.025),
+    view=View(origin=(100, 160), scale=1),
+    light=Light(direction=(-.6, -.8)), inserts=(electrode,))
+
+# Either emit into an existing Canvas:
+component = emit_optical(canvas, 'Cell', plan)
+anchors = dict(component.anchors)
+
+# Or compose standard Scene nodes, without registering a new core adapter:
+node = plan_node(plan, 'Cell')
+scene = {'schema_version': 1, 'page': {'width': 800, 'height': 700},
+         'objects': [node]}
+compiled = SceneCompiler().compile(scene)
+```
+
+The explicit boxes are `(left, top, right, bottom)` in local Canvas pixels. A cylinder requires concentric side walls, an aligned open top and a positive bottom gap. `depth_ratio` is the projected ellipse's vertical-radius/horizontal-radius ratio, .04–.35. It stays constant when liquid height changes. It is a fixed front view, not an arbitrary camera. A window uses `depth_ratio=0`, an inner aperture strictly inside all four outer sides and no geometric perspective/extrusion claim; its section represents the projected flat frame. Asymmetric apertures are accepted and their anchors use the cavity center.
+
+Both section rectangles must have width 12–2000 and height 20–2500. Side/bottom thickness must be at least .5 local px; the window top frame also needs .5 px. Cylinder cap projection cannot exceed .65 of body height. These are finite drawing bounds, not equipment dimensions or wall-strength rules. Section coordinates and view origin are finite within ±100000; scale is .1–5. Final prepared coordinates stay within ±100000. Tiny filled-layer bounds below Canvas's .1 px viewport refuse instead of being silently enlarged. Stroked horizontal/vertical lines remain supported.
+
+Every input is a frozen dataclass; nested geometry/commands use tuples. Unknown geometry kinds, mutable coordinate lists, booleans used as numbers, nonfinite or out-of-range values reject. `Glass` constrains rear/front alpha to 0–.25, edge alpha to 0–.85, highlight alpha to 0–.8 and index_proxy to 1–2.5. `Liquid` constrains level to 0–1, opacity to 0–.75, dimensionless optical_depth to 0–3 and meniscus sag to 0–.05 of cavity width. The light's nonzero projected direction is normalized; its input length is .01–2. There is no unsupported-CSS/property fallback or arbitrary transparent-mesh interpretation.
+
+The existing `scientific_components.transparent_vessel` supplies a useful layer-order baseline and already keeps its liquid ellipse ratio independent of fill height. Its current recipe has a fixed five-pixel liquid inset, fixed rear/front alpha and one narrow highlight; it does not express caller-supplied inner/outer sections or a flat frame. The new planner reuses its shared cubic ellipse geometry and existing Canvas/native paths/gradients/grouping, without changing the helper or its callers. No old helper defect or PowerPoint appearance failure is claimed here; its limited parameterization motivated the extension.
+
+## Layer protocol and opaque inserts
+
+For a nonempty cylinder the optical roles are contact shadow, rear wall, rear rim, liquid bulk, liquid surface, front liquid tint, front wall, left/right/bottom thickness, mouth ring, front rim, light highlight, edge reflection, front meniscus and surface glint. An empty cylinder omits the liquid/surface roles. A window uses the same glass/liquid protocol, a compound frame ring instead of cylindrical rims, a flat liquid body and a bounded curved meniscus; it has no fictitious elliptical surface.
+
+The stable order is:
+
+1. Contact shadow and rear glass; optional `behind_liquid` inserts.
+2. Liquid bulk and (for cylinders) surface; optional `interior` inserts.
+3. Low-alpha front liquid tint, front glass, thickness, reflection and meniscus.
+4. Optional `in_front` inserts.
+
+This lets an electrode cross the mouth while remaining behind the front pane and tint. It is a caller-selected static occlusion protocol. It does not split an interpenetrating 3D object, infer optical depth from object centers, or solve exact transparent visibility. A tube/electrode behind the liquid body receives different attenuation from one in the interior slot by design. The choice belongs to the scientific diagram's author.
+
+Inserts carry bounded names, opaque RGB fill/stroke, width 0–10 and a slot. Opaque filled inserts are one explicitly closed strictly convex polygon; open/curved paths may be used as opaque strokes. Self-crossing/star/degenerate fill inserts refuse. Behind/interior insert geometry plus half the stroke width must fit within the cavity's horizontal and lower limits. `above_mouth=True` permits its upper end up to one body height above the cavity. This is a conservative projected bounding check, not a volume-intersection solver or automatic crop. `in_front` is an explicit exterior slot and does not assert cavity containment.
+
+Anchors include mouth, bottom, left/right port, liquid-left/right contact, surface-axis center and interior center, all in final page coordinates. Window meniscus contact points sit exactly on the waterline and inner wall; its visual sag extends inward below that axis. Cylinder side/surface/meniscus endpoints share the same centerline/radius parameters. Liquid axis height is `level * inner_height`; no volume fraction or calibrated meniscus/contact angle is inferred.
+
+## Geometry and optical proxy details
+
+The projected cylindrical body consists of its rectangular axial section plus a rear upper and front lower half ellipse. A liquid slab uses the inner radius, unchanged cap ratio, original inner bottom and the declared liquid-axis height. This keeps it inside the same inner silhouette, including at low positive levels. A vanishingly thin projected disk still has nonzero projected surface area; level exactly zero omits liquid roles. A window liquid is an inner rectangle below the axis. Its frame is one compound path with oppositely wound aperture; the cylinder mouth ring likewise has a real hole, while the transparent rear/front layers behind the hole remain separate shapes.
+
+Ellipses use the existing four-cubic circle approximation. This is not an analytic ellipse or a screen-space error certificate. Tests compare independent analytic area/ellipse conditions at sampled decoded points with stated case tolerances, including grid/EMU rounding. Fixed simple sections avoid arbitrary polygon Boolean/topology promises. The planner does not claim a universal source-curve error bound or native-safe arbitrary topology conversion.
+
+The normal-incidence scalar `F0=((index_proxy-1)/(index_proxy+1))²` and a fixed grazing proxy `F0+(1-F0)*.68⁵` modulate bounded edge alpha. These are explanatory visual proxies; they do not evaluate actual surface normals or refracted rays. Projected light controls the lit side consistently across geometry and changes the gradient direction/highlight intensity. Changing liquid height leaves that lighting direction unchanged.
+
+Liquid opacity uses a depth-color proxy: `bottom_alpha = 1 - (1-opacity)*exp(-optical_depth*level)`. The bulk native linear gradient has top, intermediate and bottom stops; a separate low-alpha front-liquid layer tints interior inserts. Vertical liquid depth is a drawing proxy for the impression of absorption, not the true view-ray path length or a calibrated Beer–Lambert concentration law. A deeper stop also mixes the source hue toward a muted dark color. Front liquid tint is capped at .25, and glass highlights stay narrow and bounded. No displaced/refracted background paths are generated because this limited geometry does not justify such a mapping.
+
+`opacity_stack` implements independent source-over opacity `1-Π(1-alpha)`. It is a numerical compositing reference, not an emulator of PowerPoint gradient interpolation. [Microsoft's GradientFill documentation](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.gradientfill?view=openxml-3.0.1) describes gradient stops, linear/path fill styles and rotation behavior. [Alpha documentation](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.alpha?view=openxml-3.0.1) describes an opacity transform on a color; neither description turns these editable fills into an optical shader. Native rendering and alpha interactions must be checked independently in PowerPoint.
+
+## Costs, emission and editing
+
+Preparation is pure and dependency-free apart from the repository's existing Office/path utilities; it never creates a Canvas, opens a file or loads an optional geometry backend. `Budget` defaults to 64 layers, 2000 path commands and 32 inserts; validated hard caps are 256, 20000 and 128. Every generated role and insert counts. The plan records exact layer count, shapes including its outer group, command count and gradient-stop count. Inputs/parameters and the derived plan have separate SHA-256 digests. The plan is immutable; emission verifies its integrity before creating shapes.
+
+`emit_optical` draws contiguous new shapes and groups them once; on an exception it removes only shapes created by that call and preserves prior slide objects. Tests inject a failure after a path is created, compare prior object XML and verify no partial component survives. `scene_optical.plan_node` instead returns a normal Scene group of existing path nodes with role metadata and costs, requiring no changes to a shared registry/compiler. SceneCompiler adds its normal node/shape/command checks before output.
+
+The native group and role paths can be moved or recolored independently. Editing one native path does not regenerate optical relationships, recompute a meniscus or retune lighting; parameter changes should regenerate the plan. The caller must keep role order when regrouping, moving internal inserts across front/back layers or composing two components. No arbitrary multi-body transparency depth sort is provided.
+
+## Three complete scientific figures and evidence
+
+```bash
+"$GEOMETRY_PYTHON" -B examples/build_optical_benchmark.py --out-dir <new-directory>
+"$GEOMETRY_PYTHON" -m unittest discover -s tests -p test_optical_layers.py -q
+"$OFFICE_PYTHON" -m unittest discover -s tests -p test_optical_layers.py -q
+```
+
+The benchmark builds complete, labeled figures with arrows and conceptual scientific relationships:
+
+| Figure | Variant A | Variant B |
+| --- | --- | --- |
+| Transparent reaction interface | Thinner cylindrical wall, lower liquid, feed tube and catalyst zone | Thicker wall, higher liquid; same glass/liquid/light recipe |
+| Electrochemical observation window | Flat frame aperture, working/counter electrodes and flow paths on white | Thicker frame and higher liquid on a blue-gray background |
+| Coupled compartments | Two independently prepared cylinders, probes and bridge; donor-to-receiver arrow | Reversed transfer state and different liquid/wall parameters |
+
+All dimensions, colors, levels and material proxies are original conceptual choices, not measured apparatus specifications, calibrated capacities, electrochemical predictions or conservation-time data. The bridge is ordinary composed geometry and does not create an H-cell-specific generator. Backgrounds include white and multiple color panels so glass does not rely on white-page camouflage.
+
+Outputs include a three-page `optical-science.pptx`, individual figure PPTX and Scene sidecars, three source-plan diagnostic PNGs and a manifest. The manifest records per-plan parameters/hashes, exact layer/command/shape/stop counts, selected native names, independently decoded grid/EMU displacement, winding/area, gradient colors/alphas/order, source hashes and generation time. Saved packages reopen and reproduce those native checks; native-only audit requires zero pictures, blips, picture fills and media.
+
+The diagnostic PNGs use Pillow to inspect source composition and approximate alpha/gradients. They are explicitly labeled **not PowerPoint** and are not PPT previews or evidence of native displayed colors. Actual PowerPoint rendering, visual acceptance, representative role movement/recoloring and save/reopen remain `not run` for this worker. Main should inspect each page on its white/color background, move one liquid/front-wall or insert path in a disposable copy, recolor one independent role, and check aperture/meniscus/level relations after saving and reopening. A native alpha/XML pass must not be recorded as physical optics or actual PowerPoint acceptance.
+
+The next interfaces are additional explicitly defined vessel profiles with proven liquid/inner-wall relations, generic opaque geometry clipping at internal slots, and actual native-render calibration over different backgrounds. Arbitrary transparent meshes, optical refraction/background displacement, Fresnel fields from true normals and physically correct multi-body transparency remain outside this slice.
