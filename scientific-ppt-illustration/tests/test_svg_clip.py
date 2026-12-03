@@ -224,6 +224,44 @@ class SvgClipTests(unittest.TestCase):
             main(['--svg',str(source),'--output',str(output),'--clip-tolerance','.02'])
             self.assertTrue(output.is_file());self.assertTrue(output.with_suffix('.scene.json').is_file())
 
+    def test_cli_rollback_preserves_concurrent_published_sidecar_changes(self):
+        source_text=svg('<defs><clipPath id="c"><rect width="50" height="50"/></clipPath></defs>'
+            '<rect width="100" height="100" clip-path="url(#c)"/>')
+        for replacement in (False,True):
+            with self.subTest(replacement=replacement),tempfile.TemporaryDirectory() as directory:
+                directory=Path(directory);source=directory/'in.svg';output=directory/'out.pptx'
+                source.write_text(source_text);sidecar=output.with_suffix('.scene.json')
+                real_link=os.link;published=[]
+                def racing_link(first,second):
+                    if not published:
+                        real_link(first,second);published.append(second)
+                        return
+                    if replacement:sidecar.unlink()
+                    sidecar.write_text('USER CONCURRENT CONTENT')
+                    raise OSError('forced second publication failure')
+                with patch('compile_svg.os.link',side_effect=racing_link):
+                    with self.assertRaises(OSError):main(['--svg',str(source),'--output',str(output)])
+                self.assertEqual(sidecar.read_text(),'USER CONCURRENT CONTENT')
+                self.assertEqual(source.read_text(),source_text)
+                self.assertFalse(output.exists())
+                self.assertEqual(set(directory.iterdir()),{source,sidecar})
+
+    def test_cli_detects_changed_sidecar_after_successful_publication_links(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory=Path(directory);source=directory/'in.svg';output=directory/'out.pptx'
+            source.write_text(svg('<defs><clipPath id="c"><rect width="50" height="50"/></clipPath></defs>'
+                '<rect width="100" height="100" clip-path="url(#c)"/>'))
+            sidecar=output.with_suffix('.scene.json');real_link=os.link
+            def racing_link(first,second):
+                real_link(first,second)
+                if Path(second)==output:sidecar.write_text('USER CONCURRENT CONTENT')
+            with patch('compile_svg.os.link',side_effect=racing_link):
+                with self.assertRaisesRegex(ValueError,'changed during publication'):
+                    main(['--svg',str(source),'--output',str(output)])
+            self.assertEqual(sidecar.read_text(),'USER CONCURRENT CONTENT')
+            self.assertFalse(output.exists())
+            self.assertEqual(set(directory.iterdir()),{source,sidecar})
+
     def test_three_scientific_cases_two_variants_and_independent_native_oracle(self):
         root=Path(__file__).resolve().parents[1]
         sys.path.insert(0,str(root/'examples'))

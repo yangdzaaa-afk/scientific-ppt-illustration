@@ -57,7 +57,7 @@ Existing source/expanded limits remain 1 MB, 2000 elements/nodes, 16 levels and 
 
 Scene metadata records the options, measured aggregate costs, clip definition frames/child sources, omission mappings, arc/bbox policies and error scope. Each output leaf records original bounds, clip chain, fill rule, area before/after quantization, island/hole/vertex counts, measured native displacement/clearance and original region provenance. Output is flattened editable geometry; changing an output contour does not rerun a live clip or preserve a Boolean construction history.
 
-`compile_svg.py` completes import/preparation/compilation first, saves temporary PPTX and sidecar files in the destination directory, then publishes both exclusively. It rejects existing targets, removes task-created outputs on publication failure and leaves the input SVG intact. Failures from optional backend availability, unsupported semantics, budgets and geometry therefore produce no partial CLI delivery.
+`compile_svg.py` completes import/preparation/compilation first, saves temporary PPTX and sidecar files in the destination directory, then publishes both exclusively. It rejects existing targets and verifies the published files against their staged inode and SHA-256. Rollback removes only links that still match this transaction's identity and bytes; a concurrent replacement or edit is preserved and the command reports failure. The input SVG stays intact. Ordinary failures from optional backend availability, unsupported semantics, budgets and geometry produce no partial CLI delivery. The two publications are separate filesystem operations, not a single crash-atomic pair.
 
 ## Scientific integration and verification
 
