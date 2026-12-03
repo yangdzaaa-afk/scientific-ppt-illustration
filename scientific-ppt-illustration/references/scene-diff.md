@@ -2,6 +2,8 @@
 
 `scripts/scene_diff.py` 在重新生成前报告会涉及哪些对象、哪些人工修改会被覆盖。它只读 Scene IR、`CompiledScene.record()` 侧车和两份 PPTX，输出新的 JSON 分析报告；不会改 PPTX、合并人工修改或回写源场景。
 
+受限三方更新另见 [scene-update.md](scene-update.md)：先产生不可变计划，再把支持的少量二维属性应用到手改文件的新副本，并保留 journal 与显式撤回入口。场景差分支持范围不等于局部更新支持范围。
+
 应保留三份独立输入：原始源场景/侧车、与之对应且未手改的原始 PPTX、用户修改后的最新 PPTX。原始 PPTX 是属性比较基线，不能用最新的手改文件冒充。可用已记录的 PPTX SHA-256 绑定基线。形状中的源哈希是来源声明，不是内容签名，也不能证明基线从未被修改。
 
 ## CLI
@@ -41,7 +43,7 @@
 
 `replacement_ids` 在 `affected_ids` 上再展开受影响组的旧/新后代。若某个子对象改变组边界，整个组可能需要替换；另一个几何未变的子对象也会被列入替换范围。数值比较采用已准备场景数据，不以实际 PowerPoint 渲染结果或像素相等作为判断依据。
 
-侧车必须含可验证的 `source_scene`、匹配的 `source_sha256`，且 `objects` 的键必须覆盖相同场景 ID；侧车缓存的参数、布局和名称不被直接信任。当前类型白名单仅含 `group/rect/ellipse/text/path/svg_path/region` 及顶层连接符。编译器已注册的 `mesh_scene` 也不在差分白名单中；它与其他扩展适配器均被明确拒绝，不猜测其不透明 payload。场景继续使用编译器现有节点、嵌套、路径与 2 MB 源场景预算；CLI 侧车文件上限为 8 MB。
+侧车必须含可验证的 `source_scene`、匹配的 `source_sha256`，且 `objects` 的键必须覆盖相同场景 ID；侧车缓存的参数、布局和名称不被直接信任。当前类型白名单含 `group/rect/ellipse/text/path/svg_path/region/mesh_scene` 及顶层连接符。内置网格通过明确的 [mesh 比较协议](scene-diff-mesh.md) 检查原始/求值/准备后几何、相机、层色、预算和实际输出成本；未知第三方扩展仍明确拒绝，不猜测不透明 payload。场景继续使用编译器现有节点、嵌套、路径与 2 MB 源场景预算；CLI 侧车文件上限为 8 MB。
 
 ## PPTX 比较与身份
 
@@ -63,6 +65,8 @@ PPTX 侧复用 `edit_native.read_inventory()` 和现有加载、形状及元数�
 | `unresolved_hierarchy` | 已识别子对象的祖先身份缺失或有歧义，无法确认层级变换 |
 
 `fields` 区分移动 `move`、尺寸 `size`、文字内容 `text`、文字编码/格式、显式填充、变换、层级/幻灯片、绘制次序、连接符附着、名称/替代文字和其他显式属性。原生局部路径改变记录为 `local_geometry_override`，三维 XML 改变记录为 `native3d_override`；这些变化不能反解为原始几何或三维参数，`inverse_geometry` 明确为 `unsupported`。简单位置变化也不自动写回参数。
+
+`field_classification` 对严格差异附加分类，保留原始 `fields` 和 `status`。只有已核对的狭窄规则才标为 `known_normalization`：空段落中无属性、无子项、无内容的 `a:endParaRPr` 增删，已在 PowerPoint 16.115.2 验收保存文件中实际观察。文字值或 off 坐标是唯一变化时，其文本/变换编码差异为 `coupled_encoding`；其他未知差异为 `override_or_refuse`。增加带字号的段末格式、旋转等不会被这条规则吞掉。整个包和幻灯片上下文没有全局正常化忽略规则。
 
 包成员与 XML 命名空间都按实际结构读取；属性顺序、前缀和纯格式空白不会构成形状属性差异。包成员字节变化仍会出现在 `changed_package_parts`。文字 run、填充编码、几何等用结构哈希比较，前后快照保留文本、显式填充摘要和父坐标系 EMU 边界。组自身变换变化时，子对象即使局部边界未变也会标记 `ancestor_transform`。
 

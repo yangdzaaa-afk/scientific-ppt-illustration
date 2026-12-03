@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: MIT
+"""Explicit comparison adapter for the built-in ``mesh_scene`` payload.
+
+The adapter consumes every PreparedMeshScene field and the complete JSON
+geometry. Model-space declarations are kept separate from the paths/styles
+actually emitted. It does not recover a 3-D model from PowerPoint geometry.
+"""
+from copy import deepcopy
+from math import isfinite
+
+from scene_mesh import MAX_LAYERS, MAX_VERTICES, MAX_FACES, MAX_SHAPES, MAX_PATH_COMMANDS
+from spatial_geometry import Camera, Mesh, MeshLayer, PreparedMeshScene
+
+
+class MeshSceneComparisonAdapter:
+    """Built-in comparison protocol: numeric_slots() and snapshot().
+
+    snapshot() returns JSON-ready ``geometry`` and ``style`` describing emitted
+    output, and ``details`` containing source/resolved/prepared evidence. The
+    compiler remains responsible for prepare_mesh_scene validation/projection;
+    this adapter refuses other payload classes rather than guessing at them.
+    Only adapters explicitly selected by scene_diff are accepted.
+    """
+    protocol = 'builtin.mesh_scene/v1'
+
+    @staticmethod
+    def numeric_slots(geometry):
+        """Enumerate validated expression slots; names/RGB/enums/indices are literal."""
+        camera = geometry.get('camera', {})
+        return [
+            [layer['vertices'] for layer in geometry['layers']],
+            {key: value for key, value in camera.items() if key != 'projection'},
+            {key: geometry[key] for key in ('light', 'ambient', 'seam_width',
+             'max_layers', 'max_vertices', 'max_faces', 'max_shapes', 'max_path_commands')
+             if key in geometry},
+        ]
+
+    def snapshot(self, raw_geometry, node, parameters, compiler):
+        payload = node.geometry.payload
+        if type(payload) is not PreparedMeshScene:
+            raise ValueError('mesh_scene comparison requires the built-in PreparedMeshScene payload')
+        if (type(payload.faces) is not tuple or type(payload.bounds) is not tuple
+                or len(payload.bounds) != 4 or not payload.faces):
+            raise ValueError('invalid built-in mesh_scene prepared payload')
+        if tuple(node.geometry.bounds) != payload.bounds:
+            raise ValueError('mesh_scene prepared bounds do not match payload')
+
+        model_layers, layer_styles = [], []
+        for raw in raw_geometry['layers']:
+            mesh = Mesh(tuple(tuple(parameters.numeric(v) for v in point)
+                              for point in raw['vertices']), tuple(map(tuple, raw['faces'])))
+            layer = MeshLayer(raw['name'], mesh, raw.get('fill', node.style['fill']))
+            model_layers.append({'name': layer.name, 'vertices': [list(p) for p in mesh.vertices],
+                                 'faces': [list(face) for face in mesh.faces]})
+            layer_styles.append({'name': layer.name, 'fill': layer.fill})
+
+        raw_camera = raw_geometry.get('camera', {})
+        camera = Camera(**{key: (raw_camera[key] if key == 'projection' else
+                                 tuple(parameters.numeric(v) for v in raw_camera[key]) if key == 'origin'
+                                 else parameters.numeric(raw_camera[key])) for key in raw_camera})
+        camera_record = {key: getattr(camera, key) for key in
+                         ('projection', 'azimuth', 'elevation', 'origin', 'scale', 'focal_distance', 'near')}
+        camera_record['origin'] = list(camera.origin)
+        options = {'light': [parameters.numeric(v) for v in raw_geometry.get('light', [-1, 1, 2])],
+                   'ambient': parameters.numeric(raw_geometry.get('ambient', .35)),
+                   'cull_backfaces': raw_geometry.get('cull_backfaces', True),
+                   'seam_width': parameters.numeric(raw_geometry.get('seam_width', .4))}
+        budgets = {key: int(parameters.numeric(raw_geometry.get(key, value))) for key, value in (
+            ('max_layers', MAX_LAYERS), ('max_vertices', MAX_VERTICES), ('max_faces', MAX_FACES),
+            ('max_shapes', MAX_SHAPES), ('max_path_commands', MAX_PATH_COMMANDS))}
+        budgets['max_shapes'] = min(budgets['max_shapes'], compiler.max_shapes)
+        budgets['max_path_commands'] = min(budgets['max_path_commands'], compiler.max_path_commands)
+
+        projected, styles, prepared_faces = [], [], []
+        layer_sizes = {layer['name']: len(layer['faces']) for layer in model_layers}
+        for face in payload.faces:
+            if type(face) is not tuple or len(face) != 5:
+                raise ValueError('invalid built-in mesh_scene prepared face')
+            depth, layer, index, commands, fill = face
+            if (type(depth) not in (int, float) or not isfinite(depth)
+                    or layer not in layer_sizes or type(index) is not int
+                    or not 0 <= index < layer_sizes[layer] or type(commands) is not tuple
+                    or len(commands) < 4):
+                raise ValueError('invalid built-in mesh_scene prepared face fields')
+            for position, command in enumerate(commands):
+                expected = 'M' if position == 0 else 'Z' if position == len(commands) - 1 else 'L'
+                if (type(command) is not tuple or not command or command[0] != expected
+                        or len(command) != (1 if expected == 'Z' else 3)
+                        or any(type(v) not in (int, float) or not isfinite(v) for v in command[1:])):
+                    raise ValueError('invalid built-in mesh_scene prepared path')
+            if (type(fill) is not str or len(fill) != 6
+                    or any(character not in '0123456789ABCDEF' for character in fill)):
+                raise ValueError('mesh_scene prepared fill is not canonical RGB')
+            projected.append({'layer': layer, 'face_index': index,
+                              'commands': [list(command) for command in commands]})
+            styles.append({'layer': layer, 'face_index': index, 'fill': fill})
+            prepared_faces.append({'depth': depth, **deepcopy(projected[-1]), 'shaded_rgb': fill})
+        if (node.geometry.shape_count != payload.shape_count
+                or node.geometry.path_commands != payload.path_commands):
+            raise ValueError('mesh_scene declared preparation cost does not match payload')
+        if (type(payload.seam_width) not in (int, float) or not isfinite(payload.seam_width)
+                or not 0 <= payload.seam_width <= .5):
+            raise ValueError('invalid built-in mesh_scene prepared seam width')
+
+        return {'geometry': projected, 'style': {'faces': styles, 'seam_width': payload.seam_width},
+                'details': {'protocol': self.protocol, 'raw_geometry': deepcopy(raw_geometry),
+                            'resolved_geometry': model_layers, 'camera': camera_record,
+                            'layer_styles': layer_styles, 'options': options, 'budgets': budgets,
+                            'prepared_faces': prepared_faces,
+                            'preparation_cost': {'shape_count': payload.shape_count,
+                                                 'path_commands': payload.path_commands}}}
+
+
+MESH_SCENE_COMPARISON = MeshSceneComparisonAdapter()
