@@ -1,0 +1,378 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "generator": "examples/build_svg_document_benchmark.py",
+  "generator_sha256": "534104c0ec5b2e0c02f228c76291b689571c7dd0cd3f32af1011c3c3e923d4e0",
+  "runtime_source_sha256": {
+    "scripts/svg_import.py": "3d934f114e69f342a86b4ce620d28c56e5068adfc6e74aa869a0dab903992a4c",
+    "scripts/svg_transforms.py": "e9abe85fdc404ed9916532277b5c15b0d5a8eb334f12108101b23c2aca80ce09",
+    "scripts/scene_compiler.py": "4709ee09a383ffde2f625320d3ebd6872df7379c6dd77536076ebcb2f9dc0fda"
+  },
+  "verification_artifacts_packaged": false,
+  "cases": {
+    "microchannel": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "Original SVG document subset; native geometry/groups, source mapping, inherited paint and explicit stroke; group move/save/reopen.",
+      "audits": {
+        "generated": {
+          "sha256": "18ef54de5a6480ab132c736c43a7f86e92f326396c5455ba66a42de74ab640f0",
+          "bytes": 30053,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 9,
+          "groups": 4,
+          "image_objects": 0
+        },
+        "roundtrip": {
+          "sha256": "87b3534967de10862c27a27bed1f6314a57e0b920c1e0c0b781d2a2ce7aa7c17",
+          "bytes": 34393,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 9,
+          "groups": 4,
+          "image_objects": 0
+        },
+        "native_moved": {
+          "sha256": "92111fe6a823f16bde35650d5f5b25d82c70ff81374ff812e80cf9e4ecbfb761",
+          "bytes": 36761,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 9,
+          "groups": 4,
+          "image_objects": 0
+        }
+      },
+      "svg_sha256": "b61325458240388c254ee256295fc91a04920f1c27473d5e5f0e64d08ec06659",
+      "native_edit": {
+        "source_sha256": "18ef54de5a6480ab132c736c43a7f86e92f326396c5455ba66a42de74ab640f0",
+        "shape": "svg_root",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 4,
+          "bounds_pt": [
+            160.0,
+            144.0,
+            640.0,
+            240.0
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 4,
+          "bounds_pt": [
+            172.0,
+            152.0,
+            640.0,
+            240.0
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 4,
+          "bounds_pt": [
+            172.0,
+            152.0,
+            640.0,
+            240.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "92111fe6a823f16bde35650d5f5b25d82c70ff81374ff812e80cf9e4ecbfb761",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 0
+      },
+      "preview_sha256": "7ad5844dc76df308273becc164ad5665bbaac67461f961b1da40484944d05c45",
+      "source_id_map": {
+        "chip": "svg_4",
+        "substrate": "svg_5",
+        "network": "svg_6",
+        "upper-channel": "svg_7",
+        "lower-channel": "svg_8",
+        "ports": "svg_9",
+        "inlet": "svg_10",
+        "outlet-upper": "svg_11",
+        "outlet-lower": "svg_12"
+      },
+      "stroke_width_caps_joins_retained": true,
+      "path_and_unrelated_structure_preserved_on_move": true
+    },
+    "annular-sensor": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "Original SVG document subset; native geometry/groups, source mapping, inherited paint and explicit stroke; group move/save/reopen.",
+      "audits": {
+        "generated": {
+          "sha256": "a6c822fd2bac040425e7d416e3433843ea31187124c463e298a4091ed34ced73",
+          "bytes": 30429,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 8,
+          "groups": 3,
+          "image_objects": 0
+        },
+        "roundtrip": {
+          "sha256": "e9b5eb8d529a2e9518ab15c20bfd262ac1a16efa440e3ae3f2bb76efb9ea27a2",
+          "bytes": 34795,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 8,
+          "groups": 3,
+          "image_objects": 0
+        },
+        "native_moved": {
+          "sha256": "7930106e8e3c7f480d8754aecc0c70623b38b3be7e593f98457c04f7227284c1",
+          "bytes": 37577,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 8,
+          "groups": 3,
+          "image_objects": 0
+        }
+      },
+      "svg_sha256": "35072d1875d4969bac249cf4bdab2ec19b2f9e1e1d9874af2ee44925bad40b03",
+      "native_edit": {
+        "source_sha256": "a6c822fd2bac040425e7d416e3433843ea31187124c463e298a4091ed34ced73",
+        "shape": "svg_root",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 4,
+          "bounds_pt": [
+            243.366851806641,
+            140.200714111328,
+            473.266296386719,
+            307.598571777344
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 4,
+          "bounds_pt": [
+            255.366851806641,
+            148.200714111328,
+            473.266296386719,
+            307.598571777344
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 4,
+          "bounds_pt": [
+            255.366851806641,
+            148.200714111328,
+            473.266296386719,
+            307.598571777344
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "7930106e8e3c7f480d8754aecc0c70623b38b3be7e593f98457c04f7227284c1",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 0
+      },
+      "preview_sha256": "27a6d008c95dfeec4c52bab96252aafaebd1c61138728e158653bf78f2791792",
+      "source_id_map": {
+        "sensor": "svg_4",
+        "backing-trace": "svg_5",
+        "annulus": "svg_6",
+        "support": "svg_7",
+        "contacts": "svg_8",
+        "contact-left": "svg_9",
+        "contact-right": "svg_10"
+      },
+      "stroke_width_caps_joins_retained": true,
+      "path_and_unrelated_structure_preserved_on_move": true
+    },
+    "curved-interface": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "Original SVG document subset; native geometry/groups, source mapping, inherited paint and explicit stroke; group move/save/reopen.",
+      "audits": {
+        "generated": {
+          "sha256": "ee5bff4c602687ab6c1a829e767bebf61437f5260fe08cf55f74079d27604b13",
+          "bytes": 30576,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 11,
+          "groups": 4,
+          "image_objects": 0
+        },
+        "roundtrip": {
+          "sha256": "7b37a5f013a748ef5bf0dab885e8190897f699e72115c1549858db8e0f431858",
+          "bytes": 34954,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 11,
+          "groups": 4,
+          "image_objects": 0
+        },
+        "native_moved": {
+          "sha256": "a88e2a334fd7711a03beaf29ed4525aeea2c1d777f4f08669d79af28fadde256",
+          "bytes": 37867,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 11,
+          "groups": 4,
+          "image_objects": 0
+        }
+      },
+      "svg_sha256": "ded759e9953191f4b9526e896ad62c9f855af9ffcdee1cfa68de1258e9110728",
+      "native_edit": {
+        "source_sha256": "ee5bff4c602687ab6c1a829e767bebf61437f5260fe08cf55f74079d27604b13",
+        "shape": "svg_root",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 4,
+          "bounds_pt": [
+            125.990943908691,
+            128.0,
+            674.009033203125,
+            312.0
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 4,
+          "bounds_pt": [
+            137.990951538086,
+            136.0,
+            674.009033203125,
+            312.0
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 4,
+          "bounds_pt": [
+            137.990951538086,
+            136.0,
+            674.009033203125,
+            312.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "a88e2a334fd7711a03beaf29ed4525aeea2c1d777f4f08669d79af28fadde256",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 0
+      },
+      "preview_sha256": "b47baa243b5ec70236d67df26389e194f67f729459e0d106749feb875de05c58",
+      "source_id_map": {
+        "assembly": "svg_4",
+        "film": "svg_5",
+        "film-upper": "svg_6",
+        "film-lower": "svg_7",
+        "particles": "svg_8",
+        "particle-a": "svg_9",
+        "particle-b": "svg_10",
+        "particle-c": "svg_11",
+        "particle-d": "svg_12",
+        "particle-e": "svg_13",
+        "guide": "svg_14"
+      },
+      "stroke_width_caps_joins_retained": true,
+      "path_and_unrelated_structure_preserved_on_move": true
+    }
+  },
+  "independent_native_coordinate_probe": {
+    "cases": 120,
+    "maximum_native_coordinate_error_logical_px": 0.0008745242379291085,
+    "method": "Independent trigonometry and viewBox formula versus coordinates decoded from native path XML",
+    "checks": [
+      "nested uniform scale/rotation/translation",
+      "default centered meet",
+      "negative viewBox origins",
+      "source alpha",
+      "stroke width scaling",
+      "square cap and miter limit"
+    ],
+    "scope": "Numerical/OOXML only; no PowerPoint rendering claim",
+    "source_sha256": {
+      "svg_import.py": "3d934f114e69f342a86b4ce620d28c56e5068adfc6e74aa869a0dab903992a4c",
+      "svg_transforms.py": "e9abe85fdc404ed9916532277b5c15b0d5a8eb334f12108101b23c2aca80ce09",
+      "scene_compiler.py": "4709ee09a383ffde2f625320d3ebd6872df7379c6dd77536076ebcb2f9dc0fda"
+    }
+  },
+  "previous_scene_regression": {
+    "microfluidic-splitter": {
+      "structure_and_lines_equal_to_previous_rendered_source": true,
+      "previous_sha256": "180651533dd6b2ed320e2614eeac5121feac67d7e29e71b4804589427e490935",
+      "new_audit": {
+        "sha256": "83148c53fdce4a196f8e2e7963dba1bf684c381ac839a6042f7ef607c3db167c",
+        "bytes": 29743,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 13,
+        "groups": 1,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    },
+    "region-geometry": {
+      "structure_and_lines_equal_to_previous_rendered_source": true,
+      "previous_sha256": "3ba78cf5c3385fcf1ddd805855002207ec6ea1c17f4674b01037d6067d42fb5b",
+      "new_audit": {
+        "sha256": "0e77f125dcb330a4192e56510ae860ac763ce2c365a5516b716bdfa38370ff62",
+        "bytes": 30736,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 14,
+        "groups": 1,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    },
+    "svg-path-geometry": {
+      "structure_and_lines_equal_to_previous_rendered_source": true,
+      "previous_sha256": "3817a28944b0048862d9f951a547e73376c24804b0f0696b8746e6e7af284f56",
+      "new_audit": {
+        "sha256": "c1a78d0514c3aed986ada6e2ace84aa9e6d0b78b6ca16a4f7783238f3933d8a3",
+        "bytes": 30557,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 14,
+        "groups": 1,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    }
+  },
+  "sources": [
+    "https://www.w3.org/TR/SVG2/coords.html#ComputingAViewportsTransform",
+    "https://www.w3.org/TR/SVG11/coords.html#TransformAttribute",
+    "https://www.w3.org/TR/SVG2/painting.html"
+  ],
+  "limitations": [
+    "Strict SVG geometry subset; no CSS stylesheets, text, gradients, defs/use, clipping, masks, filters, images or nonunit object/group opacity.",
+    "Unitless/px dimensions are Canvas logical pixels at90/in; root viewport is the slide and off-page geometry remains editable.",
+    "Visible strokes require a similarity matrix; nonuniform/sheared strokes explicitly rejected.",
+    "Developer-authored examples, not independent unseen-object benchmark; native movement/save/reopen, no control-point UI editing or Windows/Web/WPS validation."
+  ]
+}

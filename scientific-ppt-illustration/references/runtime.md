@@ -68,3 +68,5 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 `examples/build_region_benchmark.py --out-dir <新目录>` 需使用可选 Shapely 几何环境，将板件真实孔洞、分流实体和多岛电极通过同一编译器生成两版。协议见 [scene-regions.md](scene-regions.md)。基础场景仍可在没有 Shapely 的 Office 环境运行；区域 prepare 会明确提示可选依赖，不自动安装或替换共享环境。
 
 `examples/build_svg_path_benchmark.py --out-dir <新目录>` 在已有 Office 环境即可运行，将 SVG path d、椭圆弧、相对平滑曲线和几何矩阵通过同一协议生成两版。见 [svg-paths.md](svg-paths.md)。路径解析仅依赖标准库，不读取外部文件、网络资源或 SVG XML。
+
+`scripts/compile_svg.py --svg <本地文件> --output <新PPTX>` 读取受支持的 SVG 文档，保留分组/坐标/样式并生成原生路径；API与拒绝范围见 [svg-documents.md](svg-documents.md)。`examples/build_svg_document_benchmark.py --out-dir <新目录>` 提供三份原创输入及编译验证入口。均复用现有 Office 环境，不另装 SVG 渲染器。

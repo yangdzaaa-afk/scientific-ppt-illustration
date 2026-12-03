@@ -625,7 +625,11 @@
         "references/export-policy.md",
         "scripts/svg_paths.py",
         "scripts/scene_svg_paths.py",
-        "references/svg-paths.md"
+        "references/svg-paths.md",
+        "scripts/svg_import.py",
+        "scripts/svg_transforms.py",
+        "scripts/compile_svg.py",
+        "references/svg-documents.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -633,19 +637,19 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": ["examples/build_svg_path_benchmark.py"],
+      "examples": ["examples/build_svg_path_benchmark.py", "examples/build_svg_document_benchmark.py"],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: path-data geometry only",
+        "powerpoint_macos": "PowerPoint 16.115.2: strict SVG document geometry subset and path-data cases",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "坐标JSON/RDKit准备路径与参考解析；已支持SVG path d几何及六值矩阵到原生路径。尚无完整SVG文档、CSS、裁剪、文字、CDXML或GLB转换器。",
+      "limitations": "SVG文档有限子集已接入Scene IR：根viewBox、g层级、基本几何、变换和继承纯色/透明度/描边。无CSS样式表、defs/use、渐变、裁剪、文字、图片或非1组opacity；非均匀/剪切可见描边拒绝。不是完整SVG/CDXML/GLB转换器。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {"path": "assets/validation/svg-path-scene-macos-20261203.json", "cases": ["svg_baseline", "svg_transformed"], "scope": "Path-data subset only; no external SVG document importer claim."}
+      "evidence": {"path": "assets/validation/svg-document-macos-20261203.json", "cases": ["microchannel", "annular-sensor", "curved-interface"], "scope": "Three original strict-subset documents, native display and group move/save/reopen; no complete SVG renderer claim."}
     },
     {
       "id": "C019",
@@ -2543,7 +2547,9 @@
         "scripts/scene_regions.py",
         "references/scene-regions.md",
         "scripts/scene_svg_paths.py",
-        "references/svg-paths.md"
+        "references/svg-paths.md",
+        "scripts/svg_import.py",
+        "references/svg-documents.md"
       ],
       "parameters": [
         "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles."
@@ -2558,17 +2564,18 @@
         "examples/scenes/laminate-sensor.json",
         "examples/build_anchor_benchmark.py",
         "examples/build_region_benchmark.py",
-        "examples/build_svg_path_benchmark.py"
+        "examples/build_svg_path_benchmark.py",
+        "examples/build_svg_document_benchmark.py"
       ],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: bounded composition, anchor, region and SVG-path cases only",
+        "powerpoint_macos": "PowerPoint 16.115.2: bounded composition, anchor, region, SVG-path and document cases only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 native shapes and semantic groups plus JSON identity mapping",
-      "limitations": "Finite JSON v1 with primitive/native3d/region/svg_path adapters, root declared-bounds anchors, dependency translation, shared declared path budget and attached 2D connectors. No full scientific scene graph, general constraint solver, Mesh/data adapters, SVG document/CSS/clip importer, automatic collision layout, incremental compile or manual-edit reverse sync.",
+      "limitations": "Finite JSON v1 plus strict SVG geometry document import, explicit caps/joins/miter, root declared-bounds anchors and native connectors. No full scientific scene graph, general constraint solver, Mesh/data adapters, complete SVG/CSS/clip/text importer, automatic collision layout, incremental compile or reverse edit sync.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {

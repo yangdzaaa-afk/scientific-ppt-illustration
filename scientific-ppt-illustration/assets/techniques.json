@@ -628,7 +628,20 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/svg-path-scene-macos-20261203.json", "cases": ["svg_baseline", "svg_transformed"]},
       "example": "examples/build_svg_path_benchmark.py",
-      "limitations": "Path d only, no XML/CSS/clip/text importer. Cubic arcs are angular approximations, not guaranteed screen-error bounds. Geometry matrix does not transform style semantics."
+      "limitations": "Path d only; document subset uses separate svg_import entry. Cubic arcs are angular approximations, not guaranteed screen-error bounds. Geometry matrix does not transform style semantics."
+    },
+    {
+      "id": "svg-document-native",
+      "name": "SVG文档几何与继承样式原生导入",
+      "category": "import",
+      "tags": ["SVG", "viewBox", "transform", "group", "样式继承", "端帽", "文档导入"],
+      "entry": "scripts/svg_import.py:import_svg",
+      "parameters": {"max_elements": 2000, "max_depth": 16, "max_path_commands": 20000, "max_input_bytes": 1000000, "width_height": "90..5040 logical px; unitless/px"},
+      "editability": "E4 named native groups and editable path geometry; source IDs in semantic metadata",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/svg-document-macos-20261203.json", "cases": ["microchannel", "annular-sensor", "curved-interface"]},
+      "example": "examples/build_svg_document_benchmark.py",
+      "limitations": "Strict geometry subset only. No CSS stylesheets/references/gradients/clip/text/images/nonunit group opacity; visible strokes require similarity transforms. No fallback rasterization."
     }
   ]
 }

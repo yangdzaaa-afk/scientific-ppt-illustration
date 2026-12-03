@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 600 337.5" preserveAspectRatio="xMidYMid meet">
+  <title>Conceptual curved material interface</title>
+  <desc>Original geometric construction; deformation is illustrative rather than calculated.</desc>
+  <g id="assembly" transform="translate(100 110)">
+    <g id="film" transform="skewX(-12)">
+      <path id="film-upper" d="M0 25C65-30 135-30 200 25S335 80 400 25L400 75C335 130 265 130 200 75S65 20 0 75Z" fill="#8cbdba"/>
+      <path id="film-lower" d="M0 75C65 20 135 20 200 75S335 130 400 75L400 100C335 155 265 155 200 100S65 45 0 100Z" fill="#507f8c"/>
+    </g>
+    <g id="particles" fill="#c5a27c">
+      <circle id="particle-a" cx="45" cy="0" r="12"/>
+      <circle id="particle-b" cx="120" cy="-2" r="9"/>
+      <circle id="particle-c" cx="210" cy="23" r="14"/>
+      <circle id="particle-d" cx="300" cy="58" r="10"/>
+      <circle id="particle-e" cx="375" cy="43" r="12"/>
+    </g>
+    <polyline id="guide" points="15,135 115,155 225,165 330,150 400,130" fill="none" stroke="#9cb0b9" stroke-width="1.5" stroke-linejoin="bevel" stroke-linecap="round"/>
+  </g>
+</svg>

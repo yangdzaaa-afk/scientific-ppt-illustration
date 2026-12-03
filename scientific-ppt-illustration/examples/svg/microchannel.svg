@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 600 337.5">
+  <title>Conceptual microchannel mask</title>
+  <desc>Original geometry fixture; no fabricated device dimensions or flow simulation.</desc>
+  <g id="chip" transform="translate(100 90)">
+    <rect id="substrate" x="0" y="0" width="400" height="150" rx="15" fill="#e2ecef" stroke="#8eaab7" stroke-width="1"/>
+    <g id="network" fill="none" stroke="#538a9a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <path id="upper-channel" d="M30 75H155C210 75 210 35 260 35H365"/>
+      <path id="lower-channel" d="M155 75C210 75 210 115 260 115H365"/>
+    </g>
+    <g id="ports" color="#346273" fill="currentColor" stroke="#e9f4f4" stroke-width="2">
+      <circle id="inlet" cx="30" cy="75" r="13"/>
+      <circle id="outlet-upper" cx="365" cy="35" r="13"/>
+      <circle id="outlet-lower" cx="365" cy="115" r="13"/>
+    </g>
+  </g>
+</svg>

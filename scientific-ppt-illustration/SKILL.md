@@ -33,6 +33,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 从 JSON 参数、嵌套局部坐标、锚点依赖、连接符与样式继承编译原生对象，或注册扩展生成器 | [scene-compiler.md](references/scene-compiler.md) |
 | 在 JSON 场景中组合区域布尔、孔洞、偏移和描边实体，并保持参数/锚点联动 | [scene-regions.md](references/scene-regions.md) |
 | 从 SVG path d 接入完整路径命令、椭圆弧、相对/平滑曲线和几何矩阵 | [svg-paths.md](references/svg-paths.md) |
+| 将受支持的 SVG 文档、viewBox、嵌套组、基本几何和继承样式导入原生图形 | [svg-documents.md](references/svg-documents.md) |
 | 动态控制柄、描边/简单效果、统一数学相机、旋转体、放样或变宽路径 | [advanced-geometry.md](references/advanced-geometry.md) |
 | 二维布尔、带孔轮廓、偏移、描边转轮廓或保持拓扑的简化 | [planar-geometry.md](references/planar-geometry.md) |
 | 沿三维路径生成管线、变径截面或扭转凸截面 | [sweep-geometry.md](references/sweep-geometry.md) |
