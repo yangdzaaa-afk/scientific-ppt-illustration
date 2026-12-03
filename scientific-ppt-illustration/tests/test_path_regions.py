@@ -79,7 +79,8 @@ class FillPathTests(unittest.TestCase):
         self.assertEqual(record.input_commands,len(commands))
         self.assertEqual(record.sampled_points,20)
         self.assertEqual(record.closed_subpaths,(True,True,True,True))
-        self.assertEqual(record.bound_scope,'source curve to sampled boundary only, not topology or Boolean result')
+        self.assertEqual(record.bound_scope,
+                         'source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result')
         with self.assertRaises(TypeError):
             region.polygons[0][0][0]=(-1,-1)
         shell=((0,0),(10,0),(10,10),(0,10))
@@ -237,6 +238,38 @@ class BooleanAndNativeTests(unittest.TestCase):
         self.assertTrue(isclose(result.area_after,result.area_before,abs_tol=.2))
         self.assertGreaterEqual(result.minimum_clearance,.01)
         self.assertEqual(sum(row[0]=='Z' for row in result.commands),2)
+
+    def test_native_extent_overflow_refuses_before_creating_shape(self):
+        # All coordinates pass the absolute input limit, but the bbox width
+        # cannot fit a DrawingML shape extent after the actual EMU rounding.
+        wide=rect(-2e9,0,4e9,100)
+        tall=rect(0,-2e9,100,4e9)
+        from pptx_primitives import Canvas
+        canvas=Canvas()
+        for region in (wide,tall):
+            with self.subTest(polygons=region.polygons),self.assertRaisesRegex(ValueError,'DrawingML'):
+                pr.draw_path_region(canvas,'oversize',region,'336699')
+        self.assertEqual(len(canvas.slide.shapes),0)
+
+    def test_returned_vertex_budget_does_not_count_closing_coordinate(self):
+        budget=pr.RegionBudget(max_vertices=4)
+        square=rect(0,0,10,10)
+        native=pr.prepare_native(square,budget=budget)
+        self.assertEqual(native.vertex_count,4)
+        filled=pr.fill_path([('M',0,0),('L',10,0),('L',10,10),('L',0,10),('Z',)],
+                            tolerance=.01,budget=budget)
+        self.assertEqual(filled.vertex_count,4)
+
+    def test_fill_bound_describes_prefill_contours_when_winding_removes_boundary(self):
+        source=[('M',0,0),('L',100,0),('L',100,100),('L',0,100),('Z',),
+                ('M',10,10),('L',90,10),('L',90,90),('L',10,90),('Z',)]
+        filled=pr.fill_path(source,tolerance=.01,fill_rule='nonzero')
+        from shapely.geometry import LineString
+        removed=LineString(((10,10),(90,10),(90,90),(10,90),(10,10)))
+        self.assertGreater(removed.distance(filled.as_polygon_region().to_geometry().boundary),
+                           filled.records[0].combined_error_bound)
+        self.assertIn('pre-fill sampled contours only',filled.records[0].bound_scope)
+        self.assertIn('not resulting fill boundary',filled.records[0].bound_scope)
 
     def test_native_grid_collapse_feature_and_command_budget_refuse(self):
         collapsed=rect(0,0,20,20)
