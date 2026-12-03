@@ -136,7 +136,7 @@ def native_oracle(slide_xml, case):
         assert b.element+':'+b.label+' ['+','.join(map(str,ijk))+']' in text
     planes=list(case['planes'])
     for s in case['slices']:
-        planes.extend((MillerPlane(s.hkl,s.lower,s.label+' lower',s.color,14),MillerPlane(s.hkl,s.upper,s.label+' upper',s.color,14)))
+        planes.extend((MillerPlane(s.hkl,s.lower,s.label,s.color,14),MillerPlane(s.hkl,s.upper,s.label,s.color,14)))
     for i,p in enumerate(planes):
         expected=tuple(projection(case['camera'],world(case['lattice'],f))[:2] for f in analytic_intersection(case['supercell'],p))
         actual=native_points(own['miller_section '+str(i)])

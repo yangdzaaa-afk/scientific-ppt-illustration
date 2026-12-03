@@ -5,7 +5,7 @@ No CIF parsing, symmetry, chemistry, bonding or crystallographic inference.
 Direct vectors are world-space columns; f maps to origin + a*f0+b*f1+c*f2.
 Miller sections mean h*f0+k*f1+l*f2=offset, without reducing hkl.
 """
-from dataclasses import asdict, dataclass, fields, is_dataclass
+from dataclasses import asdict, dataclass, fields, is_dataclass, replace
 from itertools import islice, product
 from math import atan2, hypot, isfinite, pi
 from numbers import Real
@@ -272,6 +272,7 @@ class SectionPolygon:
     screen: tuple
     normal: tuple
     reciprocal_two_pi: bool
+    boundary_role: str=''
 
 
 @dataclass(frozen=True)
@@ -427,7 +428,8 @@ def prepare_crystal(lattice, basis, supercell, camera, *, reciprocal_two_pi,
     for p in planes:sections.append(plane_section(lattice,supercell,p,camera,reciprocal_two_pi=reciprocal_two_pi))
     for s in slices:
         for level,suffix in ((s.lower,'lower'),(s.upper,'upper')):
-            sections.append(plane_section(lattice,supercell,MillerPlane(s.hkl,level,s.label+' '+suffix,s.color,14),camera,reciprocal_two_pi=reciprocal_two_pi))
+            section=plane_section(lattice,supercell,MillerPlane(s.hkl,level,s.label,s.color,14),camera,reciprocal_two_pi=reciprocal_two_pi)
+            sections.append(replace(section,boundary_role=suffix))
     primitives=[];command_count=0
     def push(p):
         nonlocal command_count
@@ -442,7 +444,8 @@ def prepare_crystal(lattice, basis, supercell, camera, *, reciprocal_two_pi,
         commands=(('M',*xy[0]),*(('L',*v) for v in xy[1:]),('Z',))
         push(Primitive('miller_section',str(i),commands,color=p.color,opacity=p.opacity,stroke=p.color,width=.8))
         center=tuple(sum(p[k] for p in xy)/len(xy) for k in range(2))
-        text=f'{p.label}: {p.hkl} . f = {p.offset:g}'
+        display_label=p.label+(' '+section.boundary_role if section.boundary_role else '')
+        text=f'{display_label}: {p.hkl} . f = {p.offset:g}'
         tx,ty=style.annotation_origin if style.annotation_origin is not None else (center[0]+8,center[1]+8)
         if style.annotation_origin is not None:ty+=24*i
         push(Primitive('plane_label',str(i),box=(tx,ty,min(360,8*len(text)),22),text=text,color=p.color))
