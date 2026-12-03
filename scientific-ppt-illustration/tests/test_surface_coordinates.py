@@ -144,6 +144,26 @@ class SurfaceCoordinateTests(unittest.TestCase):
                     self.assertAlmostEqual(recovered.u,u,delta=1e-8)
                     self.assertAlmostEqual(recovered.v,v,delta=1e-8)
 
+    def test_plane_normal_translation_does_not_widen_uv_roundoff(self):
+        camera = Camera(azimuth=0,elevation=0,scale=1e9,origin=(600,325))
+        for roll in (0.,27.,-38.):
+            geometry = GeometryFrame('plane',(0,0),(.1,.1),rotation_deg=roll)
+            reference = SurfaceMap(geometry,camera,CoordinatePose(scale=1e-6))
+            for z in (0.,1e8,-1e8):
+                mapping = SurfaceMap(geometry,camera,CoordinatePose((0,0,z),scale=1e-6))
+                for u,v in ((0.,.5),(1.,.5),(.3,0.),(.7,1.)):
+                    sample = mapping.evaluate(u,v)
+                    self.assertEqual(sample.projected,reference.evaluate(u,v).projected)
+                    recovered = mapping.inverse_world(sample.world)
+                    self.assertAlmostEqual(recovered.u,u,delta=1e-12)
+                    self.assertAlmostEqual(recovered.v,v,delta=1e-12)
+                    self.assertVector(mapping.point(recovered.u,recovered.v),sample.world,1e-18)
+                    if roll == 0. and u == 0.:
+                        self.assertEqual(sample.projected,(550.,325.))
+                boundary = mapping.evaluate(0.,.5)
+                outside = tuple(p-1e-3*d for p,d in zip(boundary.world,boundary.du))
+                with self.assertRaises(CoordinateError):mapping.inverse_world(outside,world_tolerance=1e-2)
+
     def test_ribbon_domain_is_invariant_under_compensated_source_translation(self):
         camera = Camera(scale=5e8,origin=(600,325))
         for shift in (0.,1000.,-1000.):

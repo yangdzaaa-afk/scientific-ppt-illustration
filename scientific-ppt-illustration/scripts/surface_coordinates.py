@@ -73,6 +73,26 @@ def _roundoff(*values):
     return 8*sum(ulp(value) for value in values)
 
 
+def _turn_with_tail(values, tails, i, j, cosine, sine):
+    """Propagate each coordinate's radius through one actual rotation pair."""
+    values, tails = list(values), list(tails)
+    a, b, ea, eb = values[i], values[j], tails[i], tails[j]
+    pa, pb, qa, qb = a*cosine, b*sine, -a*sine, b*cosine
+    values[i], values[j] = pa+pb, qa+qb
+    tails[i] = abs(cosine)*ea+abs(sine)*eb+_roundoff(pa,pb,values[i])
+    tails[j] = abs(sine)*ea+abs(cosine)*eb+_roundoff(qa,qb,values[j])
+    return tuple(values), tuple(tails)
+
+
+def _inverse_pose_tail(pose, point, local):
+    values = _sub(point,pose.translation)
+    tails = tuple(_roundoff(p,t,d) for p,t,d in zip(point,pose.translation,values))
+    rx, ry, rz = map(radians,pose.rotation)
+    for i,j,angle in ((0,1,rz),(0,2,-ry),(1,2,rx)):
+        values,tails = _turn_with_tail(values,tails,i,j,cos(angle),sin(angle))
+    return tuple(e/pose.scale+_roundoff(v/pose.scale,p) for e,v,p in zip(tails,values,local))
+
+
 def _unit(a):
     length = _norm(a)
     if not isfinite(length) or length <= 1e-14:
@@ -373,32 +393,33 @@ class SurfaceMap:
         point = _vector(point, 3, 'inverse world point')
         tolerance = _number(world_tolerance, 'world tolerance', 1e-12, 1e-2)
         p, g, iterations = self.pose.inverse_point(point), self.geometry, 0
-        delta = _sub(point, self.pose.translation)
-        local_tail = (_roundoff(*point, *self.pose.translation, *delta)/self.pose.scale
-                      + _roundoff(*p))
+        local_tails = _inverse_pose_tail(self.pose,point,p)
         if type(g) is GeometryFrame:
-            x, y, z = _sub(p, (*g.center, 0.))
+            centered = _sub(p, (*g.center, 0.))
+            tails = tuple(e+_roundoff(a,b,c) for e,a,b,c in zip(local_tails,p,(*g.center,0.),centered))
             a = radians(g.rotation_deg)
-            x, y = x*cos(a)+y*sin(a), -x*sin(a)+y*cos(a)
+            (x,y,z),tails = _turn_with_tail(centered,tails,0,1,cos(a),sin(a))
             width, height = g.size
-            local_tail += _roundoff(*p, *g.center, x, y, z)
             if g.kind == 'plane':
                 u, v = x/width+.5, y/height+.5
                 u_span, v_span = width, height
+                parameter_tails = tails[:2]
             elif g.kind == 'cylinder_side':
                 u, v = atan2(x, z)/pi+.5, y/height+.5
                 u_span, v_span = pi*width/2, height
+                parameter_tails = tails[0]+tails[2], tails[1]
             else:
                 radial = hypot(x, z)
                 if radial <= 1e-12*max(1., width):
                     raise CoordinateSingularity('sphere pole has no unique longitude inverse')
                 u, v = (atan2(x, z)/(2*pi)+.5) % 1., atan2(y, radial)/pi+.5
                 u_span, v_span = 2*pi*radial, pi*width/2
+                parameter_tails = tails[0]+tails[2], sum(tails)
         elif type(g) is BentRibbon:
             lower, upper = g.controls[0][0], g.controls[-1][0]
             u_span, v_span = upper-lower, g.width
-            local_tail += _roundoff(*g.controls[0], *g.controls[-1])
-            if not lower-local_tail <= p[0] <= upper+local_tail:
+            axial_tail = local_tails[0]+_roundoff(lower,upper,p[0])
+            if not lower-axial_tail <= p[0] <= upper+axial_tail:
                 raise CoordinateError('point outside ribbon axial domain')
             axial = min(upper, max(lower, p[0]))
             axial_excursion = ((p[0]-lower)/u_span if p[0]<lower else
@@ -422,19 +443,21 @@ class SurfaceMap:
                 u = (lo+hi)/2
             center = _cubic(g.controls, u)
             v = (p[1]-center[1])/g.width+.5
+            parameter_tails = axial_tail, local_tails[1]+_roundoff(p[1],center[1],g.width)
             if axial_excursion is not None:
                 u = axial_excursion
         else:
             x, y, z = _sub(p, g.center)
-            local_tail += _roundoff(*p, *g.center, x, y, z)
+            tails = tuple(e+_roundoff(a,b,c) for e,a,b,c in zip(local_tails,p,g.center,(x,y,z)))
             u = x/g.length+.5
             v = atan2(y, z)/pi+.5 if type(g) is RadiusTube else (atan2(z, y)/(2*pi)) % 1.
             u_span = g.length
             v_span = pi*min(g.radii) if type(g) is RadiusTube else 2*pi*min(g.radius_start,g.radius_end)
+            parameter_tails = tails[0], tails[1]+tails[2]
         raw = (u,v)
         sample = self.evaluate(min(1.,max(0.,u)), min(1.,max(0.,v)))
-        for axis, value, span, tangent in zip(('u','v'),raw,(u_span,v_span),(sample.du,sample.dv)):
-            parameter_tail = 2*local_tail/span + _roundoff(value,.5,1.)
+        for axis, value, span, tail, tangent in zip(('u','v'),raw,(u_span,v_span),parameter_tails,(sample.du,sample.dv)):
+            parameter_tail = 2*tail/span + _roundoff(value,.5,1.)
             if axis != self.periodic_axis and parameter_tail >= .5:
                 raise CoordinateSingularity('floating arithmetic cannot distinguish chart endpoints')
             if 0 < value < 1 or axis == self.periodic_axis:
