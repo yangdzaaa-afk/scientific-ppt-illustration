@@ -45,6 +45,8 @@
 
 受支持的 SVG 文档可先经 [svg_import](svg-documents.md) 转为本协议。基本几何对象还可显式设置 line_cap=flat/round/square、line_join=miter/round/bevel 和 miter_limit=1–1000；均可继承，miter_limit 可引用参数。未设置时保持原先输出，避免改变既有场景。线宽随场景均匀 scale 改变，miter比例不缩放；这些显式线条样式不适用于文字或未声明支持的扩展生成器。
 
+SVG 导入器的 [描边裁剪适配](svg-stroke-clipping.md) 先在原局部坐标展开纯色描边面积，再应用完整仿射矩阵、clipPath 求交与原生量化预检，随后作为本协议的组和普通填充路径编译。原 svg_N 作为语义源组，存活的 svg_N_fill/svg_N_stroke 按 fill→stroke 顺序分别保留 alpha、来源和角色；原始 bbox 不含描边或裁剪结果。未裁描边保持 similarity 限制；被裁渐变、dash/markers/vector-effect/paint-order/context paint 和零长度点端帽仍拒绝。生成轮廓为静态编辑对象，没有 live clip 或线宽重算；中心线、圆盘、源弧、布尔和量化误差分别记录，不构成通用理想偏移界。[第四轮 `svg-clipped-strokes` 证据](../assets/validation/round4-svg-stroke-macos-20261203.json) 仅覆盖三类各两变体及四个代表性 paint 叶的实机编辑，不改变通用 Scene IR 变换或区域表达式边界。
+
 SVG RGB/RGBA 和渐变模式见 [svg-gradients.md](svg-gradients.md)。原生渐变可保存坐标、stop 与 alpha 等结构，但其实际颜色插值与 SVG sRGB 不保证等价；必须遵循该模式的显式近似选项及拒绝边界，不能将成功编译解释为忠实 SVG gradient 渲染。
 
 数值字段可以直接用数字或参数名/算术表达式字符串（可用 `=` 前缀）。只允许数字、参数名、括号、`+ - * /` 和正负号；禁止属性、调用、索引、乘方、动态导入与 `eval`。依赖按需计算，检测未知参数、循环、除零及非有限结果。最多 256 参数、32 层参数依赖、每表达式 256 字符/64 AST 节点/16 层。协议中未知字段会拒绝，不静默忽略。

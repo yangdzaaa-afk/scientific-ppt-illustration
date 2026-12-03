@@ -6,26 +6,32 @@
 
 第一版只支持根级二维 `rect/ellipse/text` 的显式位置、已有纯色 RGB 中的颜色值，以及现有单段单 run 的一行文本。只有源修订要求改变的有限属性才进入计划；其他人工修改按原 XML 保留。编辑器明确拒绝的操作不会通过重建形状绕过。
 
+本页描述默认 guarded update 协议。需要明确解决同属性冲突时，使用已验证 accepted bundle 进入 [scene-resolution.md](scene-resolution.md) 的独立 `preview → resolve → apply → inspect/accept` 流程；它不修改 blocked `UpdatePlan`，也不让旧 apply 跳过拒绝。
+
 ## 三方属性所有权
 
-每个候选属性具有三个值：源基线 B、修订源的目标 D、最新手改文件的当前值 C。首先要求基线 PPTX 的实际属性与 B 相符，再按以下规则处理：
+默认计划的每个候选属性具有三个值：源基线 B、修订源的目标 D、最新手改文件的当前值 C。首先要求基线 PPTX 的实际属性与 B 相符，再按以下规则处理：
 
 | 条件 | 计划决定 |
 | --- | --- |
 | C = B，D 有变化 | `apply`：只应用这个有限属性 |
 | C = D | `already_satisfied`：保留，不重复移动或重写 |
-| C 与 B、D 都不同 | `conflict`：同属性并发修改，拒绝整批应用 |
+| C 与 B、D 都不同 | `conflict`：默认 guarded apply 拒绝整批应用；可另建显式解析报告 |
 | 基线实际值与源值不相符 | `refused`：没有可信的三方属性基线 |
 
 位置以完整 `[x,y]` 作为一个属性，并采用已有 Canvas 的 EMU 舍入。源和用户分别修改不同坐标轴也会保守拒绝，不推断位移叠加意图。RGB 更新只拥有现有 `a:solidFill/a:srgbClr@val`；用户的 alpha、tint、shade 等变换保留。文本更新只拥有现有 `a:t` 的内容；同一个 run 的字号、字色、字体与其他属性保留。移动只拥有显式 `a:off@x/y`。
 
-允许的典型情况：源修改矩形 RGB，用户已将矩形移到别处并修改另一处标注，计划仅改 RGB；用户位置和其他标注继续保留。双方把同一 RGB 改为不同颜色时，整批计划为 `blocked`，即使另一个文字更新本来可以执行也不发布部分结果。
+允许的典型情况：源修改矩形 RGB，用户已将矩形移到别处并修改另一处标注，计划仅改 RGB；用户位置和其他标注继续保留。双方把同一 RGB 改为不同颜色时，默认整批计划为 `blocked`，即使另一个文字更新本来可以执行也不发布部分结果。
+
+独立 resolution 额外核对父 bundle 已接受 PPTX 的实际值 A；A≠B 时，必须由已接受覆盖准确证明该差异。通过完整资格核对后，有限根级二维 `position`、已有显式 RGB 或简单单 run 文字才可逐项选择 `keep_local`（保持 C）或 `take_source`（写为 D）。接受后 source 推进 D，仍保留的 D/C 差异继续成为 local override，并阻止不安全的全量再生。该选择不能取消本页的尺寸、组/路径/网格、身份、资源或其他硬拒绝，也不批准后续 PowerPoint 保存变化；后者仍用独立保存 review token 接受。
 
 ## 不可变计划
 
 `create_update_plan(base, revised, baseline, edited)` 返回冻结的 `UpdatePlan`。payload 存成规范化 JSON 字符串；`payload` 和 `record()` 每次返回独立副本。文件 envelope 包含 `plan_sha256`。输入场景、两份 PPTX 的绝对路径/哈希、源场景哈希、差分、逐属性决定、保留项、拒绝原因、操作清单与运行时源码指纹都进入计划。
 
 状态为 `ready`、`noop` 或 `blocked`。`noop` 仍可写一份字节完全相同的新副本并生成 journal；它不会重复施加位移。`blocked` 计划可供审阅，但 apply 会在创建输出前拒绝。非法场景、损坏的计划 envelope 或无法验证来源属于输入错误，不伪装为成功计划。
+
+resolution 使用独立的 report/plan/journal kind、逐项 token 与确定性重算，不是把本页计划改为 ready 的选项。两个协议的输入和运行时指纹都会过期；修改或重哈希旧计划不能替代新预览、明确选择或 bundle 迁移。
 
 应用时校验 plan 哈希、policy 和 runtime 源码指纹，核对所有输入哈希，重新计算完整三方计划并比较 plan 哈希。仅修改操作列表并重算外层哈希，也不能绕过三方重算。更换文件、改动源 JSON、改变基线或手改 PPTX、使用旧实现生成的计划，都需要重新生成计划。
 

@@ -641,7 +641,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/svg-document-macos-20261203.json", "cases": ["microchannel", "annular-sensor", "curved-interface"]},
       "example": "examples/build_svg_document_benchmark.py",
-      "limitations": "Strict geometry subset only; bounded local defs/use and solid-fill clipPath contours have separate svg-local-components and svg-clipping techniques. Gradients require the explicit native-approximation policy; clipped gradients and visible clipped strokes remain refused. No CSS stylesheets/external references/text/images/nonunit group opacity; visible unclipped strokes require similarity transforms. Historical evidence here covers the listed unclipped solid fixtures; no fallback rasterization."
+      "limitations": "Strict geometry subset only; bounded local defs/use and clipPath contours have separate svg-local-components/svg-clipping/svg-stroke-clipping techniques. Gradients require the explicit native-approximation policy; clipped gradients remain refused. No CSS stylesheets/external references/text/images/nonunit group opacity; visible unclipped strokes require similarity transforms. Historical evidence here covers the listed unclipped solid fixtures; no fallback rasterization."
     },
     {
       "id": "svg-local-components",
@@ -660,7 +660,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["svg-local-components"]},
       "example": "examples/build_svg_reference_benchmark.py",
-      "limitations": "Definitions are inert until local use expansion; source and expanded work share bounded budgets. Duplicate IDs, dangling/cyclic references, external references and unsupported targets are rejected. Instances are independent native geometry, without a live symbol link. Local solid-fill clipPath uses the separate svg-clipping technique; native gradient approximation uses its own explicit policy. CSS, symbol/svg viewport instances, clipped visible strokes/gradients, text, images and nonunit group opacity remain unsupported. Historical evidence here uses the unclipped local-components.svg fixture on macOS only."
+      "limitations": "Definitions are inert until local use expansion; source and expanded work share bounded budgets. Duplicate IDs, dangling/cyclic references, external references and unsupported targets are rejected. Instances are independent native geometry, without a live symbol link. Local solid fill and supported local-space solid stroke outlines use the separate svg-clipping/svg-stroke-clipping techniques; native gradient approximation uses its own explicit policy. CSS, symbol/svg viewport instances, clipped gradients, text, images and nonunit group opacity remain unsupported. Historical evidence here uses the unclipped local-components.svg fixture on macOS only."
     },
     {
       "id": "scene-mesh-explicit",
@@ -758,7 +758,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round2-integration-macos-20261203.json", "cases": ["curve-regions"]},
       "example": "examples/build_curve_region_benchmark.py",
-      "limitations": "Optional Shapely backend; curves are explicitly flattened before polygon operations, with no exact curve-intersection solver or automatic Scene IR expression. The separate svg-clipping adapter reuses filled contours; it does not enable clipped visible strokes or gradients. Sampling, SVG arc-to-cubic approximation, circular approximation, GEOS and native quantization are separate. Boolean output does not inherit a continuous-curve error bound; non-round cap/join styles are defined on the sampled polyline. No implicit closure, snapping, make_valid or silent removal of nonempty lower-dimensional results. macOS evidence here covers three paired curve-region fixtures only."
+      "limitations": "Optional Shapely backend; curves are explicitly flattened before polygon operations, with no exact curve-intersection solver or automatic Scene IR expression. Separate svg-clipping and svg-stroke-clipping adapters reuse the area API for solid SVG paint contours. Sampling, SVG arc-to-cubic approximation, circular approximation, GEOS and native quantization are separate. Boolean output does not inherit a continuous-curve error bound; non-round cap/join styles are defined on the sampled polyline. No implicit closure, snapping, make_valid or silent removal of nonempty lower-dimensional results. macOS evidence here covers three paired curve-region fixtures only."
     },
     {
       "id": "guarded-scene-update",
@@ -806,7 +806,7 @@
       "parameters": {
         "clip_options": "svg_clip.ClipOptions; optional Shapely is needed only for evaluated clipping",
         "semantics": "root defs/local clipPath; direct basic geometry/use child union; nested intersections; userSpaceOnUse/objectBoundingBox",
-        "paint": "solid fill and alpha only; clipped visible strokes and gradients refused",
+        "paint": "solid fill/alpha plus supported solid stroke outlines expanded in local space; clipped gradients refused; see svg-stroke-clipping",
         "tolerance": "default .05 final-page logical px on parsed C/Q flattening; earlier SVG arc-to-cubic error separate",
         "budgets": "document-wide sampled points, subdivisions, evaluated instances, Boolean work and native output commands"
       },
@@ -814,7 +814,27 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round3-geometry-macos-20261203.json", "cases": ["svg-clipping"], "scope": "PowerPoint render, visual inspection and save/reopen passed for the listed six conceptual variants. Representative film and particle compound-path leaves were moved and recolored in isolated task copies after ungrouping their ancestors; original packages remain unchanged. No mouse control-point edit or live clip recomputation is claimed."},
       "example": "examples/build_svg_clip_benchmark.py",
-      "limitations": "Restricted simple explicitly closed nontouching rings and solid fills. No visible clipped strokes, clipped gradients, arbitrary crossing fill contours, masks, filters, CSS stylesheets, text or symbol viewports. Original geometric bbox precedes clipping; arc conversion, flattening, Boolean topology and native quantization have separate scopes. Empty leaves retain omission provenance; wholly empty final scenes refuse. Sampled clearance is not a scientific wall-thickness certificate. PowerPoint evidence covers only the listed concepts and representative ungrouped leaf move/recolor in disposable copies."
+      "limitations": "Restricted simple explicitly closed nontouching rings and solid fills plus the supported solid-stroke-outline subset documented separately. Clipped gradients, arbitrary crossing fill contours, masks, filters, CSS stylesheets, text and symbol viewports reject. Original geometric bbox precedes stroke expansion/clipping; arc conversion, flattening, sampled stroke semantics, Boolean topology and native quantization have separate scopes. Empty leaves retain omission provenance; wholly empty scenes refuse. Sampled clearance is not a scientific wall-thickness certificate. Historical PowerPoint evidence in this entry covers only the listed pure-fill cases; stroke rendering/editing is separately qualified."
+    },
+    {
+      "id": "svg-stroke-clipping",
+      "name": "SVG纯色描边局部展开后仿射裁剪",
+      "category": "import",
+      "tags": ["SVG", "clipPath", "stroke area", "affine", "outline", "paint order", "描边轮廓", "非均匀变换"],
+      "entry": "scripts/svg_import.py:import_svg",
+      "parameters": {
+        "clip_options": "svg_clip.ClipOptions; optional Shapely is loaded only when clipping is evaluated",
+        "stroke_round_tolerance": "default 0.05 page logical px; local tolerance is conservatively divided by the full affine linear-map norm",
+        "max_round_vertices": 100000,
+        "max_transformed_vertices": 100000,
+        "max_paint_entities": 2000,
+        "paint_order": "SVG default fill then stroke; alpha and source roles remain separate"
+      },
+      "editability": "E3-E4 grouped native filled outlines with separate editable fill/stroke paint leaves and source/use identity",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round4-svg-stroke-macos-20261203.json", "cases": ["svg-clipped-strokes"], "scope": "PowerPoint 16.115.2 render/visual inspection/save-reopen of three conceptual classes × two variants; representative clipped tubing, independent film fill/stroke paint leaves and fiber stroke survived native move/recolor/save/reopen. Does not certify all supported SVG geometry or pixel equivalence."},
+      "example": "examples/build_svg_stroke_benchmark.py",
+      "limitations": "Pure clipped fills and unclipped stroke behavior retain existing interfaces. Clipped visible solid stroke areas expand in the original local frame, transform by the full object/use/viewBox affine map, then intersect with existing user/objectBoundingBox clips. Alpha and default fill-before-stroke painting remain separate; stroke leaves are native filled paths, not live editable stroke widths. Dash, markers, vector-effect, paint-order, context paint, zero-length point caps and clipped gradients refuse. Miter/bevel/square/butt follow sampled-polyline semantics without a universal ideal curve offset bound; source arc-to-cubic error, Boolean topology and native quantization have separate limits. The rollback transaction has a narrow pre-existing check-to-unlink TOCTOU window and does not provide crash-atomic paired publication. PowerPoint qualification covers only the listed six authored variants and four representative paint-leaf edits."
     },
     {
       "id": "opaque-visibility",
@@ -874,6 +894,25 @@
       "evidence": {"path": "assets/validation/round3-baseline-macos-20261203.json", "cases": ["accepted-baselines"], "scope": "Two single-slide variants completed three accepted revisions each with PowerPoint 16.115.2 render/save/reopen, two report-token reviews per variant, and a later title source update preserving accepted cell-position and note-text overrides. Full regeneration stayed disabled. Exact printer settings and generated core metadata were restored from each source before the final acceptance because PowerPoint removes that printer-settings member on save. This is not arbitrary parameter recovery or a generic save normalizer."},
       "example": "examples/build_baseline_benchmark.py",
       "limitations": "Acceptance records declared provenance and reviewed evidence, not identity authentication or scientific validity. Unknown/duplicate/missing identities, invalid package resources and unreviewed tokens refuse. Saved/manual overrides preserve actual PPTX state but block full regeneration; only qualifying direct scalar values can be explicitly written back. No reverse solution for arbitrary formulas, dependencies, groups, paths, 3D, mesh, themes or scientific parameters; no automatic arbitrary merge. Migration requires a new bundle and explicit report review; it never rewrites prior history or user files. The task-local print-setting preservation step in the evidence is not a built-in automatic repair."
+    },
+    {
+      "id": "finite-scene-conflict-resolution",
+      "name": "四值证据绑定的有限场景冲突解析",
+      "category": "editing",
+      "tags": ["conflict", "B/A/C/D", "keep_local", "take_source", "local override", "冲突", "人工修改"],
+      "entry": "scripts/scene_resolution.py:preview_resolution",
+      "parameters": {
+        "inputs": "verified accepted bundle B/A, current PPTX C and revised source D; source files, exact locators, runtime and input hashes bound",
+        "selection": "every eligible conflict token explicitly chooses keep_local (retain C) or take_source (finite leaf D); default guarded updater still refuses conflicts",
+        "properties": "root 2D complete position vector, existing explicit RGB value, existing simple single-run text; retain other XML",
+        "acceptance": "save/package review tokens remain separate; accept to a new bundle with history and source/local overrides",
+        "revert": "exact unchanged tool output and verified journal restore retained input bytes to a new path"
+      },
+      "editability": "Existing native objects and manual overrides retained; local overrides continue to block full regeneration",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round4-resolution-macos-20261203.json", "cases": ["finite-conflict-resolution"]},
+      "example": "examples/build_resolution_benchmark.py",
+      "limitations": "Bounded finite leaves only, not arbitrary merge, model inversion, group/path/mesh/theme or rich-text editing. Unknown package/container changes require independent acceptance before resolution. Target slide XML siblings outside the root refuse because the native editor cannot preserve them. Runtime changes stale plans and bundles. Actual evidence is limited to the listed authored macOS cases, two actual cell edit/save/accept/continue workflows and exact-output revert; task-local printer/core restoration is explicit and is not an automatic package repair."
     },
     {
       "id": "font-metric-estimates",

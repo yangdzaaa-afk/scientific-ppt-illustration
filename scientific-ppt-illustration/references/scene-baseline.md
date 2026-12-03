@@ -24,6 +24,7 @@ Scene IR 表达源意图，PPTX 保留实际接受内容。两者存在显式覆
 | `lineage.json` | 各 revision 的前项哈希、父 bundle 哈希、场景/PPTX/接受记录哈希 |
 | `history/NNNN/` | 旧 manifest 和该 revision 的全部非 history 成员，包含源、PPTX、接受记录、plan/journal 与覆盖证据原始副本 |
 | `update.plan.json` / `update.journal.json` / `update-reference.pptx` | 存在源更新时的本次计划、应用 journal 与保存前参考输出 |
+| `resolution.report.json` / `resolution.selection.json` / `resolution.base-plan.json` / `resolution.plan.json` | 使用独立显式冲突解析时归档的四值证据、逐项选择、原始 guarded 基础计划和解析计划 |
 
 load 会核对全部 manifest 成员、无清单外文件、当前源/属性覆盖证明、原始 seed、完整历史链及归档成员 SHA；再检查实际 package 资源和身份。bundle 可整体复制到新位置；接受后不依赖原始外部用户文件继续存在。生成 plan 的时候则把 bundle 的全部成员哈希纳入输入守卫。
 
@@ -40,13 +41,13 @@ load 会核对全部 manifest 成员、无清单外文件、当前源/属性覆�
 - **PPTX local override**：保留实际 XML。位置、RGB 或文本与源不同会记录 source/accepted 值；富文本、主题填充、组移动、路径控制点、尺寸和其他不支持内容保留原属性与指纹。背景、备注、主题、关系、注释、PI、扩展尾文本等包/上下文差异也会触发全量再生保护。
 - **明确有限 writeback**：只有调用者另外选择的根级二维、单一可反解属性写入 IR。位置要求源 x/y 是直接数值、没有 transform/layout、没有依赖对象；不回推参数表达式。RGB 要求不透明 source RGB 字符串；文本要保持单行与可支持的单 run 结构。组/路径/3D、未知几何、依赖传播或复杂填充的 writeback 拒绝。
 
-只有接受范围完整后才考虑 writeback，不能用 writeback 代替 token 审阅。接受了局部位置覆盖但未 writeback 时，下一轮源修改同一位置属性会拒绝；即使源目标恰好等于覆盖值，也要求明确解决覆盖。源修改不同的 RGB 或另一处文本可以继续。位置写回后成为明确源值，后续位置更新重新按普通三方规则执行。
+只有接受范围完整后才考虑 writeback，不能用 writeback 代替 token 审阅。接受了局部位置覆盖但未 writeback 时，默认 `plan_from_bundle` / `scene_update` 会拒绝下一轮同属性源更新；即使源目标恰好等于覆盖值，也要求明确解决覆盖。受支持的有限属性可进入 [scene-resolution.md](scene-resolution.md) 的独立四值解析流程。源修改不同的 RGB 或另一处文本可以按默认有限更新继续。位置写回后成为明确源值，后续位置更新重新按普通三方规则执行。
 
 ## 多轮有限更新与前移基线
 
 `plan_from_bundle(bundle, revised_scene, latest_pptx)` 使用 bundle 的源和接受 PPTX 建立三方计划，沿用原始身份 namespace，不批量重写现有对象元数据。新增兼容入口不会放宽旧 `create_update_plan()` 的行为；未提供 bundle 的计划仍按原规则校验源哈希、有限字段和全部上下文。
 
-已批准的覆盖继续限制目标操作：同属性 local override、复杂几何或变换覆盖会阻止相关源更新。其他覆盖按现有 `edit_native` 和逐成员/严格 C14N 保留证明留在最新文件中。更新不会回退到整页重生成。
+已批准的覆盖继续限制目标操作：同属性 local override 默认阻止相关源更新；复杂几何或变换覆盖仍按既有资格规则拒绝，不能由冲突选择绕过。对于已验证 bundle 中根级二维完整位置向量、已有显式 RGB 或现有单段单 run 文字，可显式调用独立的 `scene_resolution`，按 `preview → resolve → apply → inspect/accept` 逐项决定。它重新核对源基线 B、已接受实际值 A、最新实际值 C 和修订源目标 D；`keep_local` 保留 C，接受后 source 推进 D 并继续记录 D/C 覆盖，`take_source` 只将选定有限属性设为 D。其他覆盖按现有 `edit_native` 和逐成员/严格 C14N 保留证明留在最新文件中，local override 与包上下文的全量再生保护继续生效。
 
 当应用完成后，以 `plan` 和 `journal` 调用接受流程，工具验证：
 
@@ -56,11 +57,13 @@ load 会核对全部 manifest 成员、无清单外文件、当前源/属性覆�
 4. 保存前输出 SHA 相符，并独立复验其只修改授权属性。
 5. candidate 相对保存前输出的所有额外变化均明确接受。
 
+接受工具按计划 kind 分派 guarded update 或独立 resolution 验证；两者均需匹配父 bundle 和精确应用输入。冲突决策 token 只授权 keep/take，不能代替 candidate 相对工具输出的保存 review token。resolution 计划还会重新推导选择与有限操作，并确定性重放 journal 的原生编辑后核对输出字节和保留证明；旧 guarded plan/journal 不使用新规则放宽。
+
 因此可把支持的 source 修订前移为下一版 `scene.json`，同时保留 manual override 为下一版实际 PPTX。新 revision 记录两者的关系和 lineage；不是从任意 PPTX 恢复 source 真值。改变源 JSON 却不提供绑定的 apply plan/journal，不能通过这个入口无证据地推进源版本。
 
 ## 运行时版本与迁移
 
-bundle 绑定 schema、接受 policy、分类器版本、相关实现文件 SHA、Python 实现/版本、lxml 和 python-pptx 版本。普通 load/plan 对不匹配版本拒绝；旧 plan 和 journal 的 runtime 规则保持严格。
+bundle 绑定 schema、接受 policy、分类器版本、相关实现文件 SHA（包括独立 `scene_resolution.py`）、Python 实现/版本、lxml 和 python-pptx 版本。普通 load/plan 对不匹配版本拒绝；guarded 与 resolution 的 plan/journal 都保持严格 runtime 检查。实现或依赖变化后需显式迁移 bundle，或在最终源码下新建工作流；不能修改旧指纹来复用计划。
 
 `migration_report()` 不写文件，列出需要明确接受的源码或依赖版本变化。不支持的 schema、缺少运行文件等返回冲突；损坏 bundle 不能通过迁移洗白。`migrate_bundle(..., report_sha256, actor, reason)` 只迁移一个完整有效状态到新 bundle，重新验证几何/覆盖/资源，保留 PPTX 完整字节和所有 override，同时附加 migration lineage。改变实现导致原始几何证明不再成立时仍拒绝，不能只改版本号。
 
@@ -120,7 +123,7 @@ bundle 绑定 schema、接受 policy、分类器版本、相关实现文件 SHA�
 "$PYTHON" -B examples/build_baseline_benchmark.py --out-dir /absolute/new/baseline-output
 ```
 
-三个结构工作流各有矩形/椭圆两变体、至少两轮：source 改色加 user 位移再 source 改文字；模拟保存后明确接受再 source 更新；同属性冲突明确选择 local override 后继续其他更新，并确认覆盖目标仍拒绝。成功路径生成分步 bundle、plan、journal、preview、selection、lineage 与可编辑原生 PPTX；每步执行精确撤回检查。模拟保存均明确标为文件级模拟。
+三个结构工作流各有矩形/椭圆两变体、至少两轮：source 改色加 user 位移再 source 改文字；模拟保存后明确接受再 source 更新；同属性冲突明确选择 local override 后继续其他更新，并确认覆盖目标在默认 guarded 入口仍拒绝。该基线示例不替代 [独立 resolution 示例](scene-resolution.md) 的 keep/take 解析验收。成功路径生成分步 bundle、plan、journal、preview、selection、lineage 与可编辑原生 PPTX；每步执行精确撤回检查。模拟保存均明确标为文件级模拟。
 
 可用上一轮**与验收 SHA 一致**的 `updates-delivery` 目录追加真实已保存文件两变体：
 

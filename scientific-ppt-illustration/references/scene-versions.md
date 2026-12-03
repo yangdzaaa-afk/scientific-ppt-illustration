@@ -24,6 +24,8 @@ migration = migration_dry_run(recorded_versions, current_versions=None)
 
 默认会核对报告 SHA、当前实现/runtime，按报告中的精确输入 SHA重新读取和重算报告，再比较指纹。仅修改报告并重算外层 SHA不能伪造证据；文件并发变化、旧版本实现或未知 token 均拒绝。`recheck=False` 仅供内存分析，不能作为发布 bundle 的验证依据。报告哈希提供完整性与过期检查，不是身份签名。
 
+这些保存 review token 与 [scene-resolution.md](scene-resolution.md) 的冲突决策 token 独立。默认 [scene-update](scene-update.md) 仍拒绝同属性冲突；显式 resolution 只为已验证 bundle 的有限根级二维位置、已有 RGB 和简单单 run 文字核对 B/A/C/D，并选择保留当前 C 或采用修订源 D。该选择不批准包成员、容器元数据或 PowerPoint 保存差异。接受解析输出后若仍存在 D/C local override 或包上下文覆盖，[接受基线](scene-baseline.md) 会继续阻止从 IR 全量再生。
+
 ## 仅有的已知正常化
 
 `pptx-save-classifier-v1` 的 known 规则只针对空段落中无 attribute、child、text 或 tail 的 `a:endParaRPr` 增删。此具体现象来自仓库记录的 PowerPoint 16.115.2 验收。除去这些节点后，包含注释的 C14N 必须完全相同，才可标记 `known_normalization`。增加字号、字体、文本、尾空白或其他属性仍作为实际内容/未知内容接受项。已有 `scene_diff` 分类的 strict 字段及原分类原因同时保留，不因本层认识这个规则而删除差异。
@@ -62,6 +64,8 @@ migration = migration_dry_run(recorded_versions, current_versions=None)
 
 两种 manifest 均可增加 `dependencies` 映射，记录实际使用的 Python实现/版本、lxml、python-pptx等运行依赖。该映射的新增、版本变化或移除全部要求明确接受，不将缺项当作兼容。未使用可选几何扩展的流程不要求安装 Shapely；是否需要该依赖由调用方记录实际运行范围。
 
+保存分类器的 `runtime_manifest()` 与 bundle 的版本清单作用不同。bundle 及独立 resolution 还绑定 `scene_resolution.py` 和实际参与验证的更新、编译、编辑模块；实现或依赖变化会使相应报告、计划和 journal 失效。接受了保存差异不能消除这种 runtime 过期，需用当前实现重新形成计划，或按显式迁移流程建立新的 bundle，保留原始证据。
+
 ## CLI 与真实保存校准
 
 从 skill 根目录执行，所有输出路径必须不存在：
@@ -82,6 +86,8 @@ migration = migration_dry_run(recorded_versions, current_versions=None)
 ```
 
 真实保存流程由主会话串行在 PowerPoint 执行：先保留已应用输出及 SHA，另存为新的保存文件，然后运行上述 inspect，审阅所有字段与包 token，再由 bundle 接受工具创建新目录。这里的“正常化”分类不能代替查看实际保存差异。
+
+若参考输出来自 resolution，使用同一份经验证的 resolution plan/journal 调用 `scene_baseline.inspect_acceptance()` 与 `accept_bundle()`，以实际保存 candidate 相对工具输出生成新的保存报告。不得复用冲突 token、示例 token 或上一份保存报告的选择；新基线接受后再开始下一轮 source 更新。
 
 `tests/test_scene_versions.py` 默认生成原创文件级模拟副本。需检查真实 before/after 文件时，显式设置以下环境变量；测试只读文件并保留前后 SHA：
 

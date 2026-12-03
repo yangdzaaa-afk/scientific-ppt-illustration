@@ -1,0 +1,456 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "finite-conflict-resolution": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "authored_round2_variants": {
+        "fluid-rect": {
+          "source": {
+            "sha256": "086f4b53c3ef561a1285573d7acbcb6a6465aa165b61b08d8d2723bfc5a414f1",
+            "bytes": 29240,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_roundtrip": {
+            "sha256": "659b663311e9d77c7a96e3a3c845d29439219fb1fa915abd179f2f2001bf2322",
+            "bytes": 33570,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": "421228b43627fc64171682bb1b30860b008e37f8adb1eef8918457b9f3573d8e",
+          "powerpoint_opened_exported_saved_and_reopened": true,
+          "native_structure_snapshot_retained": true
+        },
+        "fluid-ellipse": {
+          "source": {
+            "sha256": "2ac5bda5f4b2bf95be279d9cc413f61260ee652f2673ed1c3c83a9146af8bb9b",
+            "bytes": 29240,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_roundtrip": {
+            "sha256": "008b3b3b8c7b5f3cc5d038aa80b9c16b41f228451b48c0ed008a5f684d2b9492",
+            "bytes": 33572,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": "612a2ecc06ef63cd7a5fcb2978a0be344f993de24e009708716ecc221561a8c9",
+          "powerpoint_opened_exported_saved_and_reopened": true,
+          "native_structure_snapshot_retained": true
+        },
+        "materials-rect": {
+          "source": {
+            "sha256": "de5a7fcf27c4bde9f92aab25a8c563a31344097b6b5bb2323a9d2cd78f55a9ec",
+            "bytes": 29287,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_roundtrip": {
+            "sha256": "6384d3dc2b459f71cbc0d1008189df37d9c95c61fd3b8ff5dc323f6291535ebf",
+            "bytes": 33577,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": "172e5455818157fadfeb606c2135ce0049391110b06d806e78a24788a2602daf",
+          "powerpoint_opened_exported_saved_and_reopened": true,
+          "native_structure_snapshot_retained": true
+        },
+        "materials-ellipse": {
+          "source": {
+            "sha256": "8b408771a0a31c2cbe3fd59840b6ee1b62ca03e2f9083d687ddbe68b08444027",
+            "bytes": 29287,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_roundtrip": {
+            "sha256": "9d7c28b7664e25da03d936f0bf0a0b5dc6df3d69ccb5ffcfdea17a495671cbc6",
+            "bytes": 33579,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": "537211fe0f92c02f4f264a8386f733b78c1a5015328e5c0305273b52e70f1dbb",
+          "powerpoint_opened_exported_saved_and_reopened": true,
+          "native_structure_snapshot_retained": true
+        },
+        "saved-context-roundtrip": {
+          "source": {
+            "sha256": "b9b1128c3ba5a7938e159b298b9aec0fa8baa6ae28a5f0b683abd7ce9fc624c7",
+            "bytes": 31742,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_roundtrip": {
+            "sha256": "ef4a5ad39cbfaf4094f7ef29c26743b5326004e54a486ba43570c14f98f3d11b",
+            "bytes": 34171,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": "a861e5423a9389ffbb444cc273495f8de18f003c0b39ec66d56619c9cbc03dd2",
+          "powerpoint_opened_exported_saved_and_reopened": true,
+          "native_structure_snapshot_retained": true
+        },
+        "saved-context-native-moved": {
+          "source": {
+            "sha256": "50b7529973dd980accfa236a859df54d69dffc53faa1161d6279facc96e88ba4",
+            "bytes": 33903,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_roundtrip": {
+            "sha256": "87308a14f9bfd5dd87d435f31ddda4482b20d9efc2c0bb4ebea6e64748ad5f01",
+            "bytes": 36331,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": "070f1d4f1d30c994f547918495fc9dbcc7c601a13dac0ffbe5cb8210d4fd2f2f",
+          "powerpoint_opened_exported_saved_and_reopened": true,
+          "native_structure_snapshot_retained": true
+        }
+      },
+      "actual_native_save_accept_continue": {
+        "fluid-rect": {
+          "native_cell_edit": {
+            "status": "pass",
+            "source_sha256": "27f650aab539fa688931413c275e2ff3c190218f2398d7e7dc6fccbf2864c8af",
+            "output_sha256": "4b381db9473148aad3503ca2e66ed3fb5b36bb95d40dbfe1e42e0e2de263015b",
+            "source_unchanged": true,
+            "shape": "cell",
+            "ungrouped_ancestors": [],
+            "before_pt": [
+              71.338584899902,
+              146.330703735352
+            ],
+            "after_pt": [
+              77.338584899902,
+              150.330703735352
+            ],
+            "reopened_pt": [
+              77.338584899902,
+              150.330703735352
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 0,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": false,
+            "mouse_control_point_edit": "not performed"
+          },
+          "raw_native_saved": {
+            "sha256": "4b381db9473148aad3503ca2e66ed3fb5b36bb95d40dbfe1e42e0e2de263015b",
+            "bytes": 35045,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "actual_save_candidate": {
+            "source": {
+              "sha256": "1fe189693be2acaa78b1d588b75449cd4f57d3c6603359e60221faa4300f2bfd",
+              "bytes": 33613,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "saved_roundtrip": {
+              "sha256": "4f6fecddbade219b6e08f20e7c13272205b2b39ed698fbc5a705345300d9fdc2",
+              "bytes": 35047,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "preview_sha256": "5506af6be25becae845aae59e0849d3603688d549eb41095bc1f80db5adf822a",
+            "powerpoint_opened_exported_saved_and_reopened": true,
+            "native_structure_snapshot_retained": true
+          },
+          "independent_exact_save_report_sha256": "f81a59f885e7cb96332fffc21d4f7243d04bee29b24472f6e60e467c1f720c4f",
+          "explicitly_reviewed_save_tokens": 42,
+          "reviewed_change_kinds": [
+            "package_metadata",
+            "package_part",
+            "shape_field"
+          ],
+          "accepted_initial_bundle_sha256": "cdd52b69dbda85206677c68b54ef386ec5738308135a51cf65612a3100e73fd0",
+          "accepted_final_bundle_sha256": "710d241666ae7a8badc54c8910e0b0e710df2322fa8c010a607ed8edbe1e5c78",
+          "source_revision_advanced_to_D": true,
+          "native_cell_and_user_note_retained": true,
+          "final_export": {
+            "source": {
+              "sha256": "be0c48d3098df02f77f9bec7e935268bf29ee13922d4fb481f378bf0bcf05f99",
+              "bytes": 33615,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "saved_roundtrip": {
+              "sha256": "b84cc4d8675a249e7ce6dab205f046840a2f28c1a71a494e33b097b8ff0cae67",
+              "bytes": 35046,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "preview_sha256": "d6665755017e2351dcef16e61dadd4dff24ec43dd37250c56d176e012b45ac41",
+            "powerpoint_opened_exported_saved_and_reopened": true,
+            "native_structure_snapshot_retained": true
+          },
+          "continuation": {
+            "accepted_bundle_sha256": "710d241666ae7a8badc54c8910e0b0e710df2322fa8c010a607ed8edbe1e5c78",
+            "accepted_revision": 2,
+            "case": "fluid-rect",
+            "cell_after": {
+              "fill_rgb": "2878B4",
+              "name": "cell",
+              "part": "ppt/slides/slide1.xml",
+              "position": [
+                982200,
+                1909200
+              ],
+              "shape_id": 3,
+              "text": ""
+            },
+            "cell_before": {
+              "fill_rgb": "2878B4",
+              "name": "cell",
+              "part": "ppt/slides/slide1.xml",
+              "position": [
+                982200,
+                1909200
+              ],
+              "shape_id": 3,
+              "text": ""
+            },
+            "exact_revert_sha256": "1fe189693be2acaa78b1d588b75449cd4f57d3c6603359e60221faa4300f2bfd",
+            "full_regeneration_allowed": false,
+            "label_after": "Source stage wording 2",
+            "note_unchanged": true,
+            "pptx_sha256": "be0c48d3098df02f77f9bec7e935268bf29ee13922d4fb481f378bf0bcf05f99",
+            "preservation": {
+              "identities": 8,
+              "new_media": [],
+              "unowned_entire_slide_xml_c14n_with_comments_exact": true,
+              "unowned_shape_xml_c14n_with_comments_exact": true,
+              "untouched_parts_exact": 37,
+              "zip_comment_exact": true
+            },
+            "regeneration_refused": true,
+            "retained_input_sha256": "1fe189693be2acaa78b1d588b75449cd4f57d3c6603359e60221faa4300f2bfd"
+          },
+          "saved_output_revert": {
+            "rejected": true,
+            "reason": "Input SHA-256 differs from the exact journal-bound tool output after PowerPoint save.",
+            "no_output": true
+          }
+        },
+        "fluid-ellipse": {
+          "native_cell_edit": {
+            "status": "pass",
+            "source_sha256": "23c5e8dc008381daa14cd433f0f308ce86460e0f337a252b14928fb488cf7d44",
+            "output_sha256": "6fe48b684e3187a26eecb92268557e09798fa482dddc34585528c964ebcf2dea",
+            "source_unchanged": true,
+            "shape": "cell",
+            "ungrouped_ancestors": [],
+            "before_pt": [
+              104.0,
+              167.199996948242
+            ],
+            "after_pt": [
+              110.0,
+              171.199996948242
+            ],
+            "reopened_pt": [
+              110.0,
+              171.199996948242
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 0,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": false,
+            "mouse_control_point_edit": "not performed"
+          },
+          "raw_native_saved": {
+            "sha256": "6fe48b684e3187a26eecb92268557e09798fa482dddc34585528c964ebcf2dea",
+            "bytes": 35128,
+            "native_errors": 0,
+            "native_warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "actual_save_candidate": {
+            "source": {
+              "sha256": "8b1c1c7c5381f795b9e30b44138434d63054267ec6e1de1c72ce005dbeb204dd",
+              "bytes": 33695,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "saved_roundtrip": {
+              "sha256": "44295435c19c1df8e18c4a530c72be64e3acd04015b6f0d20389f80eacbb3362",
+              "bytes": 35130,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "preview_sha256": "47ed0625f8568a95f838f5347d699c26f38ba67b39accec21c2c5a7c7e3d090e",
+            "powerpoint_opened_exported_saved_and_reopened": true,
+            "native_structure_snapshot_retained": true
+          },
+          "independent_exact_save_report_sha256": "24b9a6899b3e47f2eca9279f184d77bf08330831862c6d3408edf0776f006859",
+          "explicitly_reviewed_save_tokens": 42,
+          "reviewed_change_kinds": [
+            "package_metadata",
+            "package_part",
+            "shape_field"
+          ],
+          "accepted_initial_bundle_sha256": "e98111d46978552a012b7c20ac9e8ab499bc2ffd5d1f8887e81b11e17b308a23",
+          "accepted_final_bundle_sha256": "889cc9cfa22d9a1c5df5834f1b6c3936ddf72f87de338537cca7982f4556127b",
+          "source_revision_advanced_to_D": true,
+          "native_cell_and_user_note_retained": true,
+          "final_export": {
+            "source": {
+              "sha256": "93de0aade12fac4908bba3fc916806fb854175a2ab2cc87984a9d5ec03ead2e7",
+              "bytes": 33701,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "saved_roundtrip": {
+              "sha256": "332707bca3a071c44fedbdd91663c0564c9089b9e74e7ecaadaee641c436380e",
+              "bytes": 35133,
+              "native_errors": 0,
+              "native_warnings": 0,
+              "images": 0,
+              "media": 0
+            },
+            "preview_sha256": "a1cca3bee320640a1f82860e27f7f15f0f8efc67f93c754b425a7caaae8ffd63",
+            "powerpoint_opened_exported_saved_and_reopened": true,
+            "native_structure_snapshot_retained": true
+          },
+          "continuation": {
+            "accepted_bundle_sha256": "889cc9cfa22d9a1c5df5834f1b6c3936ddf72f87de338537cca7982f4556127b",
+            "accepted_revision": 2,
+            "case": "fluid-ellipse",
+            "cell_after": {
+              "fill_rgb": "2878B4",
+              "name": "cell",
+              "part": "ppt/slides/slide1.xml",
+              "position": [
+                1397000,
+                2174240
+              ],
+              "shape_id": 3,
+              "text": ""
+            },
+            "cell_before": {
+              "fill_rgb": "2878B4",
+              "name": "cell",
+              "part": "ppt/slides/slide1.xml",
+              "position": [
+                1397000,
+                2174240
+              ],
+              "shape_id": 3,
+              "text": ""
+            },
+            "exact_revert_sha256": "8b1c1c7c5381f795b9e30b44138434d63054267ec6e1de1c72ce005dbeb204dd",
+            "full_regeneration_allowed": false,
+            "label_after": "Source stage wording 2",
+            "note_unchanged": true,
+            "pptx_sha256": "93de0aade12fac4908bba3fc916806fb854175a2ab2cc87984a9d5ec03ead2e7",
+            "preservation": {
+              "identities": 8,
+              "new_media": [],
+              "unowned_entire_slide_xml_c14n_with_comments_exact": true,
+              "unowned_shape_xml_c14n_with_comments_exact": true,
+              "untouched_parts_exact": 37,
+              "zip_comment_exact": true
+            },
+            "regeneration_refused": true,
+            "retained_input_sha256": "8b1c1c7c5381f795b9e30b44138434d63054267ec6e1de1c72ce005dbeb204dd"
+          },
+          "saved_output_revert": {
+            "rejected": true,
+            "reason": "Input SHA-256 differs from the exact journal-bound tool output after PowerPoint save.",
+            "no_output": true
+          }
+        }
+      },
+      "independent_save_review_sha256": "219d4723a6aa702fe3905feed74131738702ca5c3f7473c542577646a7a8ffe0",
+      "scope": "Six authored variants were visually inspected after actual PowerPoint export/save/reopen. Two fluid variants additionally completed native cell move/recolor, explicit review of 42 save tokens each, accepted baseline advancement, a new source resolution preserving those cell and note overrides, exact-output revert, and a final rendered/save-reopened output. Final PowerPoint saves are visual verification copies, not silently accepted replacements of the exact tool outputs.",
+      "limitations": [
+        "Only eligible root 2D complete position, existing explicit RGB and simple single-run text; no arbitrary merge or geometric parameter inversion.",
+        "keep_local retains C while source advances to D. Conflict tokens and independent PowerPoint-save tokens have separate purposes.",
+        "Full regeneration remained disabled. Group/path/mesh/rich-text/theme and target slide root siblings retain explicit refusal boundaries.",
+        "PowerPoint removes the generated printer-settings member. In two explicit task-local new candidates only, source printer settings/core metadata were restored before token review; raw saves and original files were retained. This is not a built-in automatic repair.",
+        "Checks cover authored macOS 16.115.2 cases only. Other platforms, mouse control-point editing, dynamic re-layout and arbitrary scientific model recovery were not qualified."
+      ]
+    }
+  },
+  "source_regressions": {
+    "geometry": {
+      "total": 646,
+      "passed": 645,
+      "optional_skips": 1,
+      "real_powerpoint_save_fixture_enabled": true,
+      "log_sha256": "f90f8690c99539d4708dd5f4e11caeacf2479ed7dac4af47fd3a2f70ca4d9107"
+    },
+    "office": {
+      "total": 646,
+      "passed": 533,
+      "optional_skips": 113,
+      "real_powerpoint_save_fixture_enabled": true,
+      "log_sha256": "e528ffbcaf07f6aa4de3450ad6870f79baafeda41178e8cd0dfbdcf212c63cbd"
+    }
+  },
+  "installed_skill_regressions": {
+    "geometry": {
+      "total": 646,
+      "passed": 645,
+      "optional_skips": 1,
+      "installed_skill_root": true,
+      "log_sha256": "4297c70be4b77798b2f13f17322815ef14e30f8e83eecae13437f402797950b8"
+    },
+    "office": {
+      "total": 646,
+      "passed": 533,
+      "optional_skips": 113,
+      "installed_skill_root": true,
+      "log_sha256": "9d0251cf1a71788bcdfed5301be985311c131178791fe24990a18bd1b3ce8aae"
+    }
+  },
+  "verification_artifacts_packaged": false
+}

@@ -139,10 +139,16 @@ journal 校验还会从计划绑定的精确 retained input，在独立临时目
 | `materials-rect` / `materials-ellipse` | 同对象位置/RGB 混合选择；已明确接受的组移动、路径控制点和注释始终保留；触及组/路径仍硬拒绝 |
 | `saved-context-roundtrip` / `saved-context-native-moved` | 两份真实历史保存/原生移动文件按根证据 SHA 核对并重新 seed→accept；已接受文本覆盖再次与源冲突；模拟新的 core 保存差异独立审阅，第二轮继续更新 |
 
-saved-context 两种参数变体分别继承历史 roundtrip 与 native-moved 文件；原始真实 fixture 只读保留。新文本/core 修改明确标为文件级模拟；本轮输出的实际显示、原生编辑及保存重开标为未执行。
+saved-context 两种参数变体分别继承历史 roundtrip 与 native-moved 文件；原始真实 fixture 只读保留。开发会话交付时的新文本/core 修改明确标为文件级模拟，其当时的本轮输出实际显示、原生编辑及保存重开均未执行；后续主会话实机检查与这份历史状态分别记录。
 
 生成器保留各轮默认 blocked plan、preview、逐项 selection、resolved plan、journal、精确 revert、acceptance report/selection、bundle/history/lineage。独立 XML reader 从原生 provenance 找对象，核对最终 EMU/RGB/text，并对非目标成员与非授权形状 XML 比较。每个成功 PPTX 做 native audit、ZIP CRC、XML parse 和 python-pptx 只读加载；历史副本不计为独立实机页。
 
 根 `integration-manifest.json`、`verification-summary.json` 和每例 failure artifacts 记录源码/输入/产物 SHA、命令、解释器、决定与实际值、保留/撤回结果、成本和全部路径。`powerpoint-calibration.json` 指向各变体绝对校准命令，包含真实报告 selection 模板；模板需要主验根据实际报告填写，生成器不批准外部文件。
+
+## 主会话实机验收（2026-12-03）
+
+主会话已在 PowerPoint 16.115.2 对六个变体的 round2 输出完成实际渲染、保存和独立重开；fluid 矩形与椭圆两变体的 `cell` 还完成了真实原生移动、改色和保存。
+
+主会话已逐项审阅两份真实保存的共 84 个 token，分别接受到新基线；下一轮保持原生 cell 位置/颜色与 note，采用修订源标签，完成 apply、精确输出撤回和新 bundle 接受，并再次在 PowerPoint 渲染、保存重开。最终工具输出和 PowerPoint 重写副本分开保留，后者不能用于原 journal 的精确撤回。证据与限制见 [第四轮冲突解决验收记录](../assets/validation/round4-resolution-macos-20261203.json)。两次显式恢复原 printer settings/core 的任务候选均留有记录，不是自动保存修复规则。
 
 本轮实现的下一项边界是：将审阅者需要逐项理解的有限差异证据展示得更直接，同时保持内容绑定与完整拒绝。复杂几何、组变换和 path/mesh 参数仍保留为显式 local override；要允许它们成为 source 更新目标，需要独立、可验证的参数映射及更细的编辑资格协议，不能增加一个 force 选项替代这些证明。

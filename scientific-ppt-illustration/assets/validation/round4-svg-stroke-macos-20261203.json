@@ -1,0 +1,2166 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "svg-clipped-strokes": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "source": {
+        "sha256": "907605eb4c81bc2fe4d73071613526253131595d982e6c575226c40ba5db7319",
+        "bytes": 39432,
+        "errors": 0,
+        "warnings": 0,
+        "images": {
+          "pictures": 0,
+          "picture_fills": 0,
+          "blips": 0
+        },
+        "media_files": []
+      },
+      "roundtrip": {
+        "sha256": "4c9ccc5283769bd61b6e9ca66cb34dce5801b69eb3a04f2e7b47ec5e5f8e58ce",
+        "bytes": 44061,
+        "errors": 0,
+        "warnings": 0,
+        "images": {
+          "pictures": 0,
+          "picture_fills": 0,
+          "blips": 0
+        },
+        "media_files": []
+      },
+      "preview_sha256": "c3b4ce5cf04b2db343b9db007d4fabc667bb318a5e2cb319480c6fede2cdc022",
+      "render_manifest": {
+        "source": "local-acceptance-artifacts/svg-stroke-science.pptx",
+        "source_sha256": "907605eb4c81bc2fe4d73071613526253131595d982e6c575226c40ba5db7319",
+        "renderer": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+        "powerpoint_version": "16.115.2",
+        "dpi": 160,
+        "page_count": 1,
+        "pages": [
+          "slide-1.png"
+        ],
+        "powerpoint_opened_and_exported": true,
+        "powerpoint_saved_roundtrip": true,
+        "powerpoint_staging": "app-container",
+        "visual_inspection": "pending",
+        "interactive_editing": "not performed by this export helper"
+      },
+      "benchmark": {
+        "schema_version": 1,
+        "generator": "examples/build_svg_stroke_benchmark.py",
+        "source": "examples/svg/stroke-clip-science.svg",
+        "source_sha256": "8fdef77949ae928dd90aa6ceb689e0ff8ac2b9f95621db0f488e24eb7b9b142a",
+        "pptx": "svg-stroke-science.pptx",
+        "pptx_sha256": "907605eb4c81bc2fe4d73071613526253131595d982e6c575226c40ba5db7319",
+        "generation_seconds": 0.22628533400711603,
+        "native_paths": 8,
+        "source_paint_map": [
+          {
+            "scene_id": "svg_6_stroke",
+            "source_tag": "path",
+            "source_id": "tube-core",
+            "instance_path": [
+              "svg_5"
+            ],
+            "semantic_source_scene_id": "svg_6",
+            "paint_role": "stroke",
+            "source_paint_id": "svg_6_stroke",
+            "svg_clip": {
+              "references": [
+                "tube-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                140.0,
+                145.0,
+                300.0,
+                265.0
+              ],
+              "area_before_quantization": 4964.418340153779,
+              "area_after_quantization": 4964.428997000001,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 153,
+              "maximum_native_vertex_displacement": 0.0006205457208183201,
+              "minimum_clearance": 0.04777397765705748,
+              "curve_tolerance": 0.4,
+              "region_provenance": [
+                {
+                  "operation": "stroke",
+                  "source_digest": "7d03ee3c00d6354f8ff18fad02c0302fce6137aac6dc7082f4dcdb6c964725a5",
+                  "parameters": [
+                    [
+                      "width",
+                      8.0
+                    ],
+                    [
+                      "cap",
+                      "round"
+                    ],
+                    [
+                      "join",
+                      "round"
+                    ],
+                    [
+                      "miter_limit",
+                      4.0
+                    ],
+                    [
+                      "disk_segments",
+                      12
+                    ],
+                    [
+                      "work_vertices",
+                      524
+                    ],
+                    [
+                      "zero_edges_removed",
+                      0
+                    ],
+                    [
+                      "turnbacks",
+                      0
+                    ],
+                    [
+                      "bevel_fallbacks",
+                      0
+                    ]
+                  ],
+                  "input_commands": 2,
+                  "sampled_points": 33,
+                  "subdivisions": 31,
+                  "closed_subpaths": [
+                    false
+                  ],
+                  "curve_tolerance": 0.14142135623730945,
+                  "curve_error_bound": 0.10934060177023204,
+                  "round_tolerance": 0.14142135623730945,
+                  "round_error_bound": 0.1362966948437268,
+                  "combined_error_bound": 0.24563729661395883,
+                  "bound_scope": "round disk sweep set distance before GEOS/PPT arithmetic",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "transform",
+                  "source_digest": "844e5c660dbd0b39512ee621c8e923f1613adf8ae49c4ab0007fa0ec23b83ed3",
+                  "parameters": [
+                    [
+                      "matrix",
+                      [
+                        2.0,
+                        0.0,
+                        0.0,
+                        2.0,
+                        100.0,
+                        105.0
+                      ]
+                    ]
+                  ],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated affine-transformed sampled region",
+                  "notes": [
+                    "prior error bounds are in their original coordinate space"
+                  ]
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "72cea835e054841e353299f25e79b85e4387ca32d877e26e584d887b47175247",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "407375dfdee0a657c1a730db53aa8a6fc2c47a13c1f113cc89f28945f5bd18f7",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            },
+            "stroke_outline": {
+              "frame": "local stroke area then full affine transform",
+              "local_width": 8.0,
+              "matrix": [
+                2.0,
+                0.0,
+                0.0,
+                2.0,
+                100.0,
+                105.0
+              ],
+              "affine_norm_upper_bound": 2.8284271247461907,
+              "affine_condition_upper_bound": 2.000000000000001,
+              "local_centerline_tolerance": 0.14142135623730945,
+              "local_round_tolerance": 0.14142135623730945,
+              "final_centerline_tolerance": 0.4,
+              "final_round_tolerance": 0.4,
+              "measured_centerline_bound_after_affine": 0.30926192388299567,
+              "round_sagitta_bound_after_affine": 0.38550526870925117,
+              "pre_boolean_round_sweep_bound_after_affine": 0.6947671925922468,
+              "bound_scope": "round disk sweep set distance before GEOS/PPT arithmetic",
+              "offset_policy": "round disk sweeps have a pre-Boolean set-distance bound; other caps/joins are defined on sampled polylines; no universal ideal offset bound",
+              "source_arc_error": "existing SVG arc-to-cubic approximation is separate and not bounded by these tolerances"
+            }
+          },
+          {
+            "scene_id": "svg_9_stroke",
+            "source_tag": "path",
+            "source_id": "tube-core",
+            "instance_path": [
+              "svg_8"
+            ],
+            "semantic_source_scene_id": "svg_9",
+            "paint_role": "stroke",
+            "source_paint_id": "svg_9_stroke",
+            "svg_clip": {
+              "references": [
+                "tube-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                728.0,
+                140.0,
+                920.0,
+                230.0
+              ],
+              "area_before_quantization": 1674.1000208130179,
+              "area_after_quantization": 1674.0588181190685,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 53,
+              "maximum_native_vertex_displacement": 0.0008894986965320656,
+              "minimum_clearance": 0.1389246159355513,
+              "curve_tolerance": 0.4,
+              "region_provenance": [
+                {
+                  "operation": "stroke",
+                  "source_digest": "7d03ee3c00d6354f8ff18fad02c0302fce6137aac6dc7082f4dcdb6c964725a5",
+                  "parameters": [
+                    [
+                      "width",
+                      8.0
+                    ],
+                    [
+                      "cap",
+                      "round"
+                    ],
+                    [
+                      "join",
+                      "round"
+                    ],
+                    [
+                      "miter_limit",
+                      4.0
+                    ],
+                    [
+                      "disk_segments",
+                      12
+                    ],
+                    [
+                      "work_vertices",
+                      524
+                    ],
+                    [
+                      "zero_edges_removed",
+                      0
+                    ],
+                    [
+                      "turnbacks",
+                      0
+                    ],
+                    [
+                      "bevel_fallbacks",
+                      0
+                    ]
+                  ],
+                  "input_commands": 2,
+                  "sampled_points": 33,
+                  "subdivisions": 31,
+                  "closed_subpaths": [
+                    false
+                  ],
+                  "curve_tolerance": 0.14133305066751464,
+                  "curve_error_bound": 0.10934060177023204,
+                  "round_tolerance": 0.14133305066751464,
+                  "round_error_bound": 0.1362966948437268,
+                  "combined_error_bound": 0.24563729661395883,
+                  "bound_scope": "round disk sweep set distance before GEOS/PPT arithmetic",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "transform",
+                  "source_digest": "5af1970109435a02e1581d807d05a26e79c5b68b4364d12f1458c8f2e9f4f1f9",
+                  "parameters": [
+                    [
+                      "matrix",
+                      [
+                        2.4,
+                        0.0,
+                        0.0,
+                        1.5,
+                        680.0,
+                        110.0
+                      ]
+                    ]
+                  ],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated affine-transformed sampled region",
+                  "notes": [
+                    "prior error bounds are in their original coordinate space"
+                  ]
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "ca33bafe54956905f6c96c5fb40ec91736f99f41ff877d2429e0ade28e9dd152",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "5ecd5430e5f209fb4b9d461b6973be82442563b413307556bd78cd8c6273e3e6",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            },
+            "stroke_outline": {
+              "frame": "local stroke area then full affine transform",
+              "local_width": 8.0,
+              "matrix": [
+                2.4,
+                0.0,
+                0.0,
+                1.5,
+                680.0,
+                110.0
+              ],
+              "affine_norm_upper_bound": 2.8301943396169813,
+              "affine_condition_upper_bound": 2.2250000000000005,
+              "local_centerline_tolerance": 0.14133305066751464,
+              "local_round_tolerance": 0.14133305066751464,
+              "final_centerline_tolerance": 0.4,
+              "final_round_tolerance": 0.4,
+              "measured_centerline_bound_after_affine": 0.3094551522204252,
+              "round_sagitta_bound_after_affine": 0.3857461342552186,
+              "pre_boolean_round_sweep_bound_after_affine": 0.6952012864756438,
+              "bound_scope": "round disk sweep set distance before GEOS/PPT arithmetic",
+              "offset_policy": "round disk sweeps have a pre-Boolean set-distance bound; other caps/joins are defined on sampled polylines; no universal ideal offset bound",
+              "source_arc_error": "existing SVG arc-to-cubic approximation is separate and not bounded by these tolerances"
+            }
+          },
+          {
+            "scene_id": "svg_12_fill",
+            "source_tag": "rect",
+            "source_id": "trace-body",
+            "instance_path": [
+              "svg_11"
+            ],
+            "semantic_source_scene_id": "svg_12",
+            "paint_role": "fill",
+            "source_paint_id": "svg_12_fill",
+            "svg_clip": {
+              "references": [
+                "perforated-film"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                95.0,
+                390.0,
+                455.0,
+                550.0
+              ],
+              "area_before_quantization": 48000.0,
+              "area_after_quantization": 48000.0,
+              "islands": 1,
+              "holes": 1,
+              "vertices": 8,
+              "maximum_native_vertex_displacement": 0.0,
+              "minimum_clearance": 40.0,
+              "curve_tolerance": 0.4,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "fbc8b8674242b414a6c888a5e613604cb25a76364d3ddcf3deb282feed2dc5e7",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2dc3905b0b011387e9346fb542232a2ed3b476cfa630536c10966f9922c9a3a6",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "f78cc5e825cc0847481078ef5329250c10c05f1d56fb4e1b4323bddfd0230796",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_12_stroke",
+            "source_tag": "rect",
+            "source_id": "trace-body",
+            "instance_path": [
+              "svg_11"
+            ],
+            "semantic_source_scene_id": "svg_12",
+            "paint_role": "stroke",
+            "source_paint_id": "svg_12_stroke",
+            "svg_clip": {
+              "references": [
+                "perforated-film"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                95.0,
+                390.0,
+                455.0,
+                550.0
+              ],
+              "area_before_quantization": 24960.0,
+              "area_after_quantization": 24960.0,
+              "islands": 1,
+              "holes": 1,
+              "vertices": 16,
+              "maximum_native_vertex_displacement": 0.0,
+              "minimum_clearance": 12.0,
+              "curve_tolerance": 0.4,
+              "region_provenance": [
+                {
+                  "operation": "stroke",
+                  "source_digest": "c4983c413224e1c1e3eab746ea78df8162412cc5199b7bf20313065cca5a129e",
+                  "parameters": [
+                    [
+                      "width",
+                      12.0
+                    ],
+                    [
+                      "cap",
+                      "butt"
+                    ],
+                    [
+                      "join",
+                      "miter"
+                    ],
+                    [
+                      "miter_limit",
+                      4.0
+                    ],
+                    [
+                      "disk_segments",
+                      0
+                    ],
+                    [
+                      "work_vertices",
+                      32
+                    ],
+                    [
+                      "zero_edges_removed",
+                      0
+                    ],
+                    [
+                      "turnbacks",
+                      0
+                    ],
+                    [
+                      "bevel_fallbacks",
+                      0
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.14142135623730945,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.14142135623730945,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "sampled centerline and disk approximation separately; no ideal-curve stroke bound",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "transform",
+                  "source_digest": "b66b80bd6475b83ec1e2bec13d4139dbd81d072b10ad4be5b88d9ccd4eb10087",
+                  "parameters": [
+                    [
+                      "matrix",
+                      [
+                        2.0,
+                        0.0,
+                        0.0,
+                        2.0,
+                        55.0,
+                        350.0
+                      ]
+                    ]
+                  ],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated affine-transformed sampled region",
+                  "notes": [
+                    "prior error bounds are in their original coordinate space"
+                  ]
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2dc3905b0b011387e9346fb542232a2ed3b476cfa630536c10966f9922c9a3a6",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "463512881fb99b6ebe5c9f684177fff1714ea44358781d5a24b709f06b2df42b",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            },
+            "stroke_outline": {
+              "frame": "local stroke area then full affine transform",
+              "local_width": 12.0,
+              "matrix": [
+                2.0,
+                0.0,
+                0.0,
+                2.0,
+                55.0,
+                350.0
+              ],
+              "affine_norm_upper_bound": 2.8284271247461907,
+              "affine_condition_upper_bound": 2.000000000000001,
+              "local_centerline_tolerance": 0.14142135623730945,
+              "local_round_tolerance": 0.14142135623730945,
+              "final_centerline_tolerance": 0.4,
+              "final_round_tolerance": 0.4,
+              "measured_centerline_bound_after_affine": 0.0,
+              "round_sagitta_bound_after_affine": 0.0,
+              "pre_boolean_round_sweep_bound_after_affine": null,
+              "bound_scope": "sampled centerline and disk approximation separately; no ideal-curve stroke bound",
+              "offset_policy": "round disk sweeps have a pre-Boolean set-distance bound; other caps/joins are defined on sampled polylines; no universal ideal offset bound",
+              "source_arc_error": "existing SVG arc-to-cubic approximation is separate and not bounded by these tolerances"
+            }
+          },
+          {
+            "scene_id": "svg_15_fill",
+            "source_tag": "rect",
+            "source_id": "trace-body",
+            "instance_path": [
+              "svg_14"
+            ],
+            "semantic_source_scene_id": "svg_15",
+            "paint_role": "fill",
+            "source_paint_id": "svg_15_fill",
+            "svg_clip": {
+              "references": [
+                "perforated-film"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                740.0,
+                385.0,
+                1082.0,
+                505.0
+              ],
+              "area_before_quantization": 34200.0,
+              "area_after_quantization": 34200.0,
+              "islands": 1,
+              "holes": 1,
+              "vertices": 8,
+              "maximum_native_vertex_displacement": 0.0,
+              "minimum_clearance": 30.0,
+              "curve_tolerance": 0.4,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "ab3d69e4c0da5452d511fe1040cc498af8dcc85a7daa328bd5e319862a1080db",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "8bf6e8cd48797d400909c1d708eba4003d99fe1b677b706b821c0dd49b93e70d",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "33225895b71365b8b5a72455ffc3ad83234dd0587a3c0ef9bd4d34a55e820945",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_15_stroke",
+            "source_tag": "rect",
+            "source_id": "trace-body",
+            "instance_path": [
+              "svg_14"
+            ],
+            "semantic_source_scene_id": "svg_15",
+            "paint_role": "stroke",
+            "source_paint_id": "svg_15_stroke",
+            "svg_clip": {
+              "references": [
+                "perforated-film"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                740.0,
+                385.0,
+                1082.0,
+                505.0
+              ],
+              "area_before_quantization": 17578.800000000032,
+              "area_after_quantization": 17578.800000000017,
+              "islands": 1,
+              "holes": 1,
+              "vertices": 12,
+              "maximum_native_vertex_displacement": 1.1368683772161603e-13,
+              "minimum_clearance": 14.524462124292226,
+              "curve_tolerance": 0.4,
+              "region_provenance": [
+                {
+                  "operation": "stroke",
+                  "source_digest": "c4983c413224e1c1e3eab746ea78df8162412cc5199b7bf20313065cca5a129e",
+                  "parameters": [
+                    [
+                      "width",
+                      12.0
+                    ],
+                    [
+                      "cap",
+                      "butt"
+                    ],
+                    [
+                      "join",
+                      "bevel"
+                    ],
+                    [
+                      "miter_limit",
+                      4.0
+                    ],
+                    [
+                      "disk_segments",
+                      0
+                    ],
+                    [
+                      "work_vertices",
+                      28
+                    ],
+                    [
+                      "zero_edges_removed",
+                      0
+                    ],
+                    [
+                      "turnbacks",
+                      0
+                    ],
+                    [
+                      "bevel_fallbacks",
+                      0
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.16523847695440547,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.16523847695440547,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "sampled centerline and disk approximation separately; no ideal-curve stroke bound",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "transform",
+                  "source_digest": "357e39bade4bf7c47452490139cc455efd6535ad25c626703bbdb8bac73034bb",
+                  "parameters": [
+                    [
+                      "matrix",
+                      [
+                        -1.9,
+                        0.0,
+                        0.0,
+                        1.5,
+                        1120.0,
+                        355.0
+                      ]
+                    ]
+                  ],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated affine-transformed sampled region",
+                  "notes": [
+                    "prior error bounds are in their original coordinate space"
+                  ]
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "8bf6e8cd48797d400909c1d708eba4003d99fe1b677b706b821c0dd49b93e70d",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "e37204031bcfc8568122e82f33997c42ae223c6a75da86d06ec2750645732c2d",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            },
+            "stroke_outline": {
+              "frame": "local stroke area then full affine transform",
+              "local_width": 12.0,
+              "matrix": [
+                -1.9,
+                0.0,
+                0.0,
+                1.5,
+                1120.0,
+                355.0
+              ],
+              "affine_norm_upper_bound": 2.4207436873820414,
+              "affine_condition_upper_bound": 2.056140350877194,
+              "local_centerline_tolerance": 0.16523847695440547,
+              "local_round_tolerance": 0.16523847695440547,
+              "final_centerline_tolerance": 0.4,
+              "final_round_tolerance": 0.4,
+              "measured_centerline_bound_after_affine": 0.0,
+              "round_sagitta_bound_after_affine": 0.0,
+              "pre_boolean_round_sweep_bound_after_affine": null,
+              "bound_scope": "sampled centerline and disk approximation separately; no ideal-curve stroke bound",
+              "offset_policy": "round disk sweeps have a pre-Boolean set-distance bound; other caps/joins are defined on sampled polylines; no universal ideal offset bound",
+              "source_arc_error": "existing SVG arc-to-cubic approximation is separate and not bounded by these tolerances"
+            }
+          },
+          {
+            "scene_id": "svg_18_stroke",
+            "source_tag": "path",
+            "source_id": "fiber-core",
+            "instance_path": [
+              "svg_17"
+            ],
+            "semantic_source_scene_id": "svg_18",
+            "paint_role": "stroke",
+            "source_paint_id": "svg_18_stroke",
+            "svg_clip": {
+              "references": [
+                "fiber-windows"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                95.0,
+                685.3589838486224,
+                415.0,
+                754.6410161513775
+              ],
+              "area_before_quantization": 4638.523177318681,
+              "area_after_quantization": 4638.503219521866,
+              "islands": 2,
+              "holes": 0,
+              "vertices": 178,
+              "maximum_native_vertex_displacement": 0.0007254154624828766,
+              "minimum_clearance": 0.018357492578642474,
+              "curve_tolerance": 0.4,
+              "region_provenance": [
+                {
+                  "operation": "stroke",
+                  "source_digest": "b3985169c10db937b6f9cf2f3c422caaab950bf33d3597bc107147bddf7d988f",
+                  "parameters": [
+                    [
+                      "width",
+                      8.0
+                    ],
+                    [
+                      "cap",
+                      "round"
+                    ],
+                    [
+                      "join",
+                      "round"
+                    ],
+                    [
+                      "miter_limit",
+                      4.0
+                    ],
+                    [
+                      "disk_segments",
+                      12
+                    ],
+                    [
+                      "work_vertices",
+                      588
+                    ],
+                    [
+                      "zero_edges_removed",
+                      0
+                    ],
+                    [
+                      "turnbacks",
+                      0
+                    ],
+                    [
+                      "bevel_fallbacks",
+                      0
+                    ]
+                  ],
+                  "input_commands": 2,
+                  "sampled_points": 37,
+                  "subdivisions": 35,
+                  "closed_subpaths": [
+                    false
+                  ],
+                  "curve_tolerance": 0.14142135623730945,
+                  "curve_error_bound": 0.14025578479653086,
+                  "round_tolerance": 0.14142135623730945,
+                  "round_error_bound": 0.1362966948437268,
+                  "combined_error_bound": 0.27655247964025764,
+                  "bound_scope": "round disk sweep set distance before GEOS/PPT arithmetic",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "transform",
+                  "source_digest": "816e43415c6ae0ca4eaa51e1839f9807e486ab64970b384956f92958407a998f",
+                  "parameters": [
+                    [
+                      "matrix",
+                      [
+                        2.0,
+                        0.0,
+                        0.0,
+                        2.0,
+                        55.0,
+                        600.0
+                      ]
+                    ]
+                  ],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated affine-transformed sampled region",
+                  "notes": [
+                    "prior error bounds are in their original coordinate space"
+                  ]
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "a2acaa1efefc6fedce1c548675bd02ae5059d2e326d8f1c312d7336427fc617e",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "d16f37a74a93c2bad5063743f131402a313af74603ef54e56a92cdc8b6cf1f85",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "union",
+                  "source_digest": "08f41af98710f6fce0837bc41944b72a6ed9de17502b8121645d62a8ca7e7e45",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "ae2dd71f0a98da6846603e93dab61a132e90196ee88ab24fd4073504dad62b93",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            },
+            "stroke_outline": {
+              "frame": "local stroke area then full affine transform",
+              "local_width": 8.0,
+              "matrix": [
+                2.0,
+                0.0,
+                0.0,
+                2.0,
+                55.0,
+                600.0
+              ],
+              "affine_norm_upper_bound": 2.8284271247461907,
+              "affine_condition_upper_bound": 2.000000000000001,
+              "local_centerline_tolerance": 0.14142135623730945,
+              "local_round_tolerance": 0.14142135623730945,
+              "final_centerline_tolerance": 0.4,
+              "final_round_tolerance": 0.4,
+              "measured_centerline_bound_after_affine": 0.39670326612107226,
+              "round_sagitta_bound_after_affine": 0.38550526870925117,
+              "pre_boolean_round_sweep_bound_after_affine": 0.7822085348303234,
+              "bound_scope": "round disk sweep set distance before GEOS/PPT arithmetic",
+              "offset_policy": "round disk sweeps have a pre-Boolean set-distance bound; other caps/joins are defined on sampled polylines; no universal ideal offset bound",
+              "source_arc_error": "existing SVG arc-to-cubic approximation is separate and not bounded by these tolerances"
+            }
+          },
+          {
+            "scene_id": "svg_21_stroke",
+            "source_tag": "path",
+            "source_id": "fiber-core",
+            "instance_path": [
+              "svg_20"
+            ],
+            "semantic_source_scene_id": "svg_21",
+            "paint_role": "stroke",
+            "source_paint_id": "svg_21_stroke",
+            "svg_clip": {
+              "references": [
+                "fiber-windows"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                704.0,
+                677.4666869666037,
+                1024.0,
+                760.0611478359563
+              ],
+              "area_before_quantization": 3386.786224687264,
+              "area_after_quantization": 3386.7907785661528,
+              "islands": 2,
+              "holes": 0,
+              "vertices": 156,
+              "maximum_native_vertex_displacement": 0.00103200243565572,
+              "minimum_clearance": 0.009578779953397926,
+              "curve_tolerance": 0.4,
+              "region_provenance": [
+                {
+                  "operation": "stroke",
+                  "source_digest": "b3985169c10db937b6f9cf2f3c422caaab950bf33d3597bc107147bddf7d988f",
+                  "parameters": [
+                    [
+                      "width",
+                      8.0
+                    ],
+                    [
+                      "cap",
+                      "square"
+                    ],
+                    [
+                      "join",
+                      "round"
+                    ],
+                    [
+                      "miter_limit",
+                      4.0
+                    ],
+                    [
+                      "disk_segments",
+                      12
+                    ],
+                    [
+                      "work_vertices",
+                      508
+                    ],
+                    [
+                      "zero_edges_removed",
+                      0
+                    ],
+                    [
+                      "turnbacks",
+                      0
+                    ],
+                    [
+                      "bevel_fallbacks",
+                      0
+                    ]
+                  ],
+                  "input_commands": 2,
+                  "sampled_points": 33,
+                  "subdivisions": 31,
+                  "closed_subpaths": [
+                    false
+                  ],
+                  "curve_tolerance": 0.15689290811054718,
+                  "curve_error_bound": 0.15390114128518015,
+                  "round_tolerance": 0.15689290811054718,
+                  "round_error_bound": 0.1362966948437268,
+                  "combined_error_bound": null,
+                  "bound_scope": "sampled centerline and disk approximation separately; no ideal-curve stroke bound",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "transform",
+                  "source_digest": "2af9ffb04d898658274ba067054cfd7c3a1450d78b4d02560b36ae9700bd734f",
+                  "parameters": [
+                    [
+                      "matrix",
+                      [
+                        2.0,
+                        0.3,
+                        0.4,
+                        1.5,
+                        640.0,
+                        600.0
+                      ]
+                    ]
+                  ],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated affine-transformed sampled region",
+                  "notes": [
+                    "prior error bounds are in their original coordinate space"
+                  ]
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "3d2992c0bfa9e50f1d16d54287a8dcb37aa62183a83a7462c1e65c85b1135982",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "a0b3fe79065bd1899ce3337fda90dfd9097804ec6d3a5eff97265754e5941d81",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.4,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "union",
+                  "source_digest": "43c4f46f991a5244bfd89d33c7d625664dc9ef62f6d39f6d8e48b8278bd8cab4",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "c18f212961bc61b04b7ef65daf98196571158e1636ccc19b8a355cbbda1d3dc7",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            },
+            "stroke_outline": {
+              "frame": "local stroke area then full affine transform",
+              "local_width": 8.0,
+              "matrix": [
+                2.0,
+                0.3,
+                0.4,
+                1.5,
+                640.0,
+                600.0
+              ],
+              "affine_norm_upper_bound": 2.5495097567963927,
+              "affine_condition_upper_bound": 2.256944444444445,
+              "local_centerline_tolerance": 0.15689290811054718,
+              "local_round_tolerance": 0.15689290811054718,
+              "final_centerline_tolerance": 0.4,
+              "final_round_tolerance": 0.4,
+              "measured_centerline_bound_after_affine": 0.39237246128866693,
+              "round_sagitta_bound_after_affine": 0.3474897533231821,
+              "pre_boolean_round_sweep_bound_after_affine": null,
+              "bound_scope": "sampled centerline and disk approximation separately; no ideal-curve stroke bound",
+              "offset_policy": "round disk sweeps have a pre-Boolean set-distance bound; other caps/joins are defined on sampled polylines; no universal ideal offset bound",
+              "source_arc_error": "existing SVG arc-to-cubic approximation is separate and not bounded by these tolerances"
+            }
+          }
+        ],
+        "clipping": {
+          "mode": "native-contour",
+          "tolerance": 0.4,
+          "min_feature": 0.001,
+          "cost": {
+            "instances": 22,
+            "input_commands": 78,
+            "sampled_points": 206,
+            "subdivisions": 128,
+            "boolean_operations": 10,
+            "work_vertices": 6128,
+            "output_commands": 598,
+            "round_vertices": 1608,
+            "stroke_primitive_vertices": 2204,
+            "transformed_vertices": 754,
+            "paint_entities": 8
+          },
+          "omissions": [
+            {
+              "id": "svg_6_fill",
+              "source": {
+                "source_tag": "path",
+                "source_id": "tube-core",
+                "instance_path": [
+                  "svg_5"
+                ],
+                "semantic_source_scene_id": "svg_6",
+                "paint_role": "fill",
+                "source_paint_id": "svg_6_fill"
+              },
+              "paint_role": "fill",
+              "reason": "no fill paint"
+            },
+            {
+              "id": "svg_9_fill",
+              "source": {
+                "source_tag": "path",
+                "source_id": "tube-core",
+                "instance_path": [
+                  "svg_8"
+                ],
+                "semantic_source_scene_id": "svg_9",
+                "paint_role": "fill",
+                "source_paint_id": "svg_9_fill"
+              },
+              "paint_role": "fill",
+              "reason": "no fill paint"
+            },
+            {
+              "id": "svg_18_fill",
+              "source": {
+                "source_tag": "path",
+                "source_id": "fiber-core",
+                "instance_path": [
+                  "svg_17"
+                ],
+                "semantic_source_scene_id": "svg_18",
+                "paint_role": "fill",
+                "source_paint_id": "svg_18_fill"
+              },
+              "paint_role": "fill",
+              "reason": "no fill paint"
+            },
+            {
+              "id": "svg_21_fill",
+              "source": {
+                "source_tag": "path",
+                "source_id": "fiber-core",
+                "instance_path": [
+                  "svg_20"
+                ],
+                "semantic_source_scene_id": "svg_21",
+                "paint_role": "fill",
+                "source_paint_id": "svg_21_fill"
+              },
+              "paint_role": "fill",
+              "reason": "no fill paint"
+            }
+          ],
+          "budgets": {
+            "tolerance": 0.4,
+            "min_feature": 0.001,
+            "max_instances": 2000,
+            "max_points": 100000,
+            "max_subdivisions": 100000,
+            "max_boolean_operations": 2000,
+            "max_work_vertices": 1000000,
+            "max_output_commands": 20000,
+            "stroke_round_tolerance": 0.4,
+            "max_round_vertices": 100000,
+            "max_transformed_vertices": 100000,
+            "max_paint_entities": 2000
+          },
+          "definitions": {
+            "tube-window": {
+              "units": "userSpaceOnUse",
+              "matrix": [
+                1.0,
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              "reference": null,
+              "children": [
+                {
+                  "source_id": null,
+                  "clip_rule": "nonzero",
+                  "matrix": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "clips": []
+                }
+              ]
+            },
+            "tube-bbox": {
+              "units": "objectBoundingBox",
+              "matrix": [
+                1.0,
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              "reference": null,
+              "children": [
+                {
+                  "source_id": null,
+                  "clip_rule": "nonzero",
+                  "matrix": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "clips": []
+                }
+              ]
+            },
+            "perforated-film": {
+              "units": "userSpaceOnUse",
+              "matrix": [
+                1.0,
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              "reference": null,
+              "children": [
+                {
+                  "source_id": null,
+                  "clip_rule": "evenodd",
+                  "matrix": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "clips": []
+                }
+              ]
+            },
+            "fiber-windows": {
+              "units": "userSpaceOnUse",
+              "matrix": [
+                1.0,
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              "reference": null,
+              "children": [
+                {
+                  "source_id": null,
+                  "clip_rule": "nonzero",
+                  "matrix": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "clips": []
+                },
+                {
+                  "source_id": null,
+                  "clip_rule": "nonzero",
+                  "matrix": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "clips": []
+                }
+              ]
+            }
+          },
+          "curve_error_scope": "source curves to sampled pre-Boolean contours only; no Boolean or source topology bound",
+          "svg_arc_policy": "existing SVG arc-to-cubic conversion at <=45 degrees per segment; not included in the adaptive cubic-to-polyline tolerance",
+          "bbox_policy": "unclipped imported geometry, analytic extrema of parsed cubic/quadratic paths in IEEE double precision; not an outward-rounded enclosure",
+          "work_ledger": "3*sampled fill points + fill output vertices; exact stroke primitive vertices plus local/transformed area vertices; Boolean input/output vertices; per-operation backend budgets also enforced",
+          "round_ledger": "exact disk vertices; for round styles total per-call primitive work is conservatively capped by remaining round-vertex budget before allocation",
+          "stroke_policy": "local stroke area, then full affine transform, then clip; separate fill-before-stroke entities; sampled cap/join limitations recorded per entity",
+          "native_topology": "checked after Canvas grid and EMU quantization"
+        },
+        "independent_native_geometry": {
+          "method": "4096-step smooth cubic offsets from analytic tangents/normals, independent round cap arcs, analytic rectangle joins and affine world outlines; actual DrawingML grid/EMU decode",
+          "comparisons": [
+            {
+              "variant": "tube-variant-a",
+              "paint_role": "stroke",
+              "native_name": "svg_6_stroke",
+              "source_id": "tube-core",
+              "reference_area": 4973.606781045123,
+              "native_area": 4964.428997000001,
+              "symmetric_difference_area": 57.0405793560946,
+              "hausdorff_distance": 0.2821454284225591,
+              "islands_holes": [
+                1,
+                0
+              ],
+              "case_distance_limit": 0.85
+            },
+            {
+              "variant": "tube-variant-b",
+              "paint_role": "stroke",
+              "native_name": "svg_9_stroke",
+              "source_id": "tube-core",
+              "reference_area": 1665.9363216249767,
+              "native_area": 1674.0588181190694,
+              "symmetric_difference_area": 18.96876515915469,
+              "hausdorff_distance": 0.2730290767538577,
+              "islands_holes": [
+                1,
+                0
+              ],
+              "case_distance_limit": 0.85
+            },
+            {
+              "variant": "trace-variant-a",
+              "paint_role": "fill",
+              "native_name": "svg_12_fill",
+              "source_id": "trace-body",
+              "reference_area": 48000.0,
+              "native_area": 48000.0,
+              "symmetric_difference_area": 0.0,
+              "hausdorff_distance": 0.0,
+              "islands_holes": [
+                1,
+                1
+              ],
+              "case_distance_limit": 0.85
+            },
+            {
+              "variant": "trace-variant-a",
+              "paint_role": "stroke",
+              "native_name": "svg_12_stroke",
+              "source_id": "trace-body",
+              "reference_area": 24960.0,
+              "native_area": 24960.0,
+              "symmetric_difference_area": 0.0,
+              "hausdorff_distance": 0.0,
+              "islands_holes": [
+                1,
+                1
+              ],
+              "case_distance_limit": 0.85
+            },
+            {
+              "variant": "trace-variant-b",
+              "paint_role": "fill",
+              "native_name": "svg_15_fill",
+              "source_id": "trace-body",
+              "reference_area": 34200.0,
+              "native_area": 34200.0,
+              "symmetric_difference_area": 0.0,
+              "hausdorff_distance": 0.0,
+              "islands_holes": [
+                1,
+                1
+              ],
+              "case_distance_limit": 0.85
+            },
+            {
+              "variant": "trace-variant-b",
+              "paint_role": "stroke",
+              "native_name": "svg_15_stroke",
+              "source_id": "trace-body",
+              "reference_area": 17578.800000000025,
+              "native_area": 17578.800000000017,
+              "symmetric_difference_area": 1.1596057447604835e-11,
+              "hausdorff_distance": 1.1368683772161603e-13,
+              "islands_holes": [
+                1,
+                1
+              ],
+              "case_distance_limit": 0.85
+            },
+            {
+              "variant": "fiber-variant-a",
+              "paint_role": "stroke",
+              "native_name": "svg_18_stroke",
+              "source_id": "fiber-core",
+              "reference_area": 4652.694967862907,
+              "native_area": 4638.50321952187,
+              "symmetric_difference_area": 52.226801824644525,
+              "hausdorff_distance": 0.2865851784110876,
+              "islands_holes": [
+                2,
+                0
+              ],
+              "case_distance_limit": 0.85
+            },
+            {
+              "variant": "fiber-variant-b",
+              "paint_role": "stroke",
+              "native_name": "svg_21_stroke",
+              "source_id": "fiber-core",
+              "reference_area": 3389.495987754498,
+              "native_area": 3386.790778566152,
+              "symmetric_difference_area": 40.03879126558244,
+              "hausdorff_distance": 0.283891053863304,
+              "islands_holes": [
+                2,
+                0
+              ],
+              "case_distance_limit": 0.85
+            }
+          ],
+          "saved_pptx_reopened": true,
+          "maximum_hausdorff_distance": 0.2865851784110876,
+          "scope": "case-specific polygon geometry/topology thresholds only, not universal SVG offset or rendered-pixel certification"
+        },
+        "native_audit": {
+          "errors": [],
+          "warnings": [],
+          "package_image_usage": {
+            "pictures": 0,
+            "picture_fills": 0,
+            "blips": 0
+          },
+          "media_files": []
+        },
+        "powerpoint_review_objects": [
+          {
+            "variant": "tube-variant-a",
+            "name": "svg_6_stroke",
+            "paint_role": "stroke",
+            "edit": "Move/recolor this native path independently; preserve companion paint entity, holes and separated islands."
+          },
+          {
+            "variant": "tube-variant-b",
+            "name": "svg_9_stroke",
+            "paint_role": "stroke",
+            "edit": "Move/recolor this native path independently; preserve companion paint entity, holes and separated islands."
+          },
+          {
+            "variant": "trace-variant-a",
+            "name": "svg_12_fill",
+            "paint_role": "fill",
+            "edit": "Move/recolor this native path independently; preserve companion paint entity, holes and separated islands."
+          },
+          {
+            "variant": "trace-variant-a",
+            "name": "svg_12_stroke",
+            "paint_role": "stroke",
+            "edit": "Move/recolor this native path independently; preserve companion paint entity, holes and separated islands."
+          },
+          {
+            "variant": "trace-variant-b",
+            "name": "svg_15_fill",
+            "paint_role": "fill",
+            "edit": "Move/recolor this native path independently; preserve companion paint entity, holes and separated islands."
+          },
+          {
+            "variant": "trace-variant-b",
+            "name": "svg_15_stroke",
+            "paint_role": "stroke",
+            "edit": "Move/recolor this native path independently; preserve companion paint entity, holes and separated islands."
+          },
+          {
+            "variant": "fiber-variant-a",
+            "name": "svg_18_stroke",
+            "paint_role": "stroke",
+            "edit": "Move/recolor this native path independently; preserve companion paint entity, holes and separated islands."
+          },
+          {
+            "variant": "fiber-variant-b",
+            "name": "svg_21_stroke",
+            "paint_role": "stroke",
+            "edit": "Move/recolor this native path independently; preserve companion paint entity, holes and separated islands."
+          }
+        ],
+        "powerpoint_status": "not run; main serial render/edit/save/reopen required",
+        "science_scope": "Original conceptual tubing, conductive traces and fibers; dimensions/colors/alpha are illustrative, not measured data.",
+        "limitations": [
+          "SVG arc-to-cubic error is separate; stroke curve/round bounds do not certify Boolean or ideal source topology.",
+          "Round disk sweeps have pre-Boolean bounds; miter/bevel/square/butt use sampled polyline semantics without universal ideal offset bound.",
+          "Native collapse/clearance failures explicitly reject, including some valid smooth curves; no implicit repair/simplification.",
+          "Gradients remain strict-rejected by default, native-approximation uncalibrated; clipped gradients reject."
+        ]
+      },
+      "representative_native_leaf_edits": {
+        "svg_6_stroke": {
+          "native_edit": {
+            "status": "pass",
+            "source_sha256": "907605eb4c81bc2fe4d73071613526253131595d982e6c575226c40ba5db7319",
+            "output_sha256": "be13c0a0ec082b735098c9ea0ef5d255816ea9b5a1439c8f7f40c0b61faf2fe1",
+            "source_unchanged": true,
+            "shape": "svg_6_stroke",
+            "ungrouped_ancestors": [
+              "svg_root",
+              "svg_4",
+              "svg_5",
+              "svg_6"
+            ],
+            "before_pt": [
+              105.599998474121,
+              109.599998474121
+            ],
+            "after_pt": [
+              111.599998474121,
+              113.599998474121
+            ],
+            "reopened_pt": [
+              111.599998474121,
+              113.599998474121
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "post_edit_powerpoint_export": {
+            "source": "local-acceptance-artifacts/tube-a-native-edit/native-leaf-edited.pptx",
+            "source_sha256": "be13c0a0ec082b735098c9ea0ef5d255816ea9b5a1439c8f7f40c0b61faf2fe1",
+            "renderer": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+            "powerpoint_version": "16.115.2",
+            "dpi": 160,
+            "page_count": 1,
+            "pages": [
+              "slide-1.png"
+            ],
+            "powerpoint_opened_and_exported": true,
+            "powerpoint_saved_roundtrip": false,
+            "powerpoint_staging": "app-container",
+            "visual_inspection": "pending",
+            "interactive_editing": "not performed by this export helper"
+          },
+          "saved_file_audit": {
+            "sha256": "be13c0a0ec082b735098c9ea0ef5d255816ea9b5a1439c8f7f40c0b61faf2fe1",
+            "bytes": 49968,
+            "errors": 0,
+            "warnings": 0,
+            "images": {
+              "pictures": 0,
+              "picture_fills": 0,
+              "blips": 0
+            },
+            "media_files": []
+          },
+          "edited_preview_sha256": "14b60cba48eb1830a88bc0610db54215574cb36425a287c6c5394ce73cd8cdd9",
+          "native_name_role_and_path_retained": true
+        },
+        "svg_12_fill": {
+          "native_edit": {
+            "status": "pass",
+            "source_sha256": "907605eb4c81bc2fe4d73071613526253131595d982e6c575226c40ba5db7319",
+            "output_sha256": "382cb82f78fb26b9dcdd75772241c2a7d72b2e8aa9f6dab9dfae668d4ce64c73",
+            "source_unchanged": true,
+            "shape": "svg_12_fill",
+            "ungrouped_ancestors": [
+              "svg_root",
+              "svg_10",
+              "svg_11",
+              "svg_12"
+            ],
+            "before_pt": [
+              76.0,
+              312.0
+            ],
+            "after_pt": [
+              82.0,
+              316.0
+            ],
+            "reopened_pt": [
+              82.0,
+              316.0
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "post_edit_powerpoint_export": {
+            "source": "local-acceptance-artifacts/trace-fill-native-edit/native-leaf-edited.pptx",
+            "source_sha256": "382cb82f78fb26b9dcdd75772241c2a7d72b2e8aa9f6dab9dfae668d4ce64c73",
+            "renderer": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+            "powerpoint_version": "16.115.2",
+            "dpi": 160,
+            "page_count": 1,
+            "pages": [
+              "slide-1.png"
+            ],
+            "powerpoint_opened_and_exported": true,
+            "powerpoint_saved_roundtrip": false,
+            "powerpoint_staging": "app-container",
+            "visual_inspection": "pending",
+            "interactive_editing": "not performed by this export helper"
+          },
+          "saved_file_audit": {
+            "sha256": "382cb82f78fb26b9dcdd75772241c2a7d72b2e8aa9f6dab9dfae668d4ce64c73",
+            "bytes": 49790,
+            "errors": 0,
+            "warnings": 0,
+            "images": {
+              "pictures": 0,
+              "picture_fills": 0,
+              "blips": 0
+            },
+            "media_files": []
+          },
+          "edited_preview_sha256": "7803fe21c29b497f0e6985a7c3a701ff41dbe4cf4071ed6142cafcc75fb7e24c",
+          "native_name_role_and_path_retained": true
+        },
+        "svg_12_stroke": {
+          "native_edit": {
+            "status": "pass",
+            "source_sha256": "907605eb4c81bc2fe4d73071613526253131595d982e6c575226c40ba5db7319",
+            "output_sha256": "5878806912355bd19993c37cdd69feeae6761e378b44589fb3485bea2769bdc2",
+            "source_unchanged": true,
+            "shape": "svg_12_stroke",
+            "ungrouped_ancestors": [
+              "svg_root",
+              "svg_10",
+              "svg_11",
+              "svg_12"
+            ],
+            "before_pt": [
+              66.400001525879,
+              302.399993896484
+            ],
+            "after_pt": [
+              72.400001525879,
+              306.399993896484
+            ],
+            "reopened_pt": [
+              72.400001525879,
+              306.399993896484
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "post_edit_powerpoint_export": {
+            "source": "local-acceptance-artifacts/trace-stroke-native-edit/native-leaf-edited.pptx",
+            "source_sha256": "5878806912355bd19993c37cdd69feeae6761e378b44589fb3485bea2769bdc2",
+            "renderer": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+            "powerpoint_version": "16.115.2",
+            "dpi": 160,
+            "page_count": 1,
+            "pages": [
+              "slide-1.png"
+            ],
+            "powerpoint_opened_and_exported": true,
+            "powerpoint_saved_roundtrip": false,
+            "powerpoint_staging": "app-container",
+            "visual_inspection": "pending",
+            "interactive_editing": "not performed by this export helper"
+          },
+          "saved_file_audit": {
+            "sha256": "5878806912355bd19993c37cdd69feeae6761e378b44589fb3485bea2769bdc2",
+            "bytes": 49863,
+            "errors": 0,
+            "warnings": 0,
+            "images": {
+              "pictures": 0,
+              "picture_fills": 0,
+              "blips": 0
+            },
+            "media_files": []
+          },
+          "edited_preview_sha256": "2f90f6f3bb987ac278fde9833e249adefb5a14be21d1da3a0765d3590018055d",
+          "native_name_role_and_path_retained": true
+        },
+        "svg_18_stroke": {
+          "native_edit": {
+            "status": "pass",
+            "source_sha256": "907605eb4c81bc2fe4d73071613526253131595d982e6c575226c40ba5db7319",
+            "output_sha256": "ae9bcb6afa14754f43bd3a350d939ef63fa2ebf826cc364c2ae2f0a3bf029334",
+            "source_unchanged": true,
+            "shape": "svg_18_stroke",
+            "ungrouped_ancestors": [
+              "svg_root",
+              "svg_16",
+              "svg_17",
+              "svg_18"
+            ],
+            "before_pt": [
+              69.599998474121,
+              541.914489746094
+            ],
+            "after_pt": [
+              75.599998474121,
+              545.914489746094
+            ],
+            "reopened_pt": [
+              75.599998474121,
+              545.914489746094
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "post_edit_powerpoint_export": {
+            "source": "local-acceptance-artifacts/fiber-native-edit/native-leaf-edited.pptx",
+            "source_sha256": "ae9bcb6afa14754f43bd3a350d939ef63fa2ebf826cc364c2ae2f0a3bf029334",
+            "renderer": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+            "powerpoint_version": "16.115.2",
+            "dpi": 160,
+            "page_count": 1,
+            "pages": [
+              "slide-1.png"
+            ],
+            "powerpoint_opened_and_exported": true,
+            "powerpoint_saved_roundtrip": false,
+            "powerpoint_staging": "app-container",
+            "visual_inspection": "pending",
+            "interactive_editing": "not performed by this export helper"
+          },
+          "saved_file_audit": {
+            "sha256": "ae9bcb6afa14754f43bd3a350d939ef63fa2ebf826cc364c2ae2f0a3bf029334",
+            "bytes": 49977,
+            "errors": 0,
+            "warnings": 0,
+            "images": {
+              "pictures": 0,
+              "picture_fills": 0,
+              "blips": 0
+            },
+            "media_files": []
+          },
+          "edited_preview_sha256": "c30e2fa21780dbe1c8f1958570ee112ca7404cb300e05f5ca9b606c35777a9ef",
+          "native_name_role_and_path_retained": true
+        }
+      },
+      "visual_scope": "All three concept families × two variants inspected: tubing local outline/cap and bbox clip; perforated film separate fill/stroke alpha with aperture and join variants; separated fiber islands/caps and shear. Representative four leaves were recolored/moved, saved, independently reopened and re-exported.",
+      "limitations": [
+        "PPTX geometry is editable outline paths, not live stroke widths or live clip construction; representative ancestors were ungrouped only in disposable copies.",
+        "No mouse control-point edit or dynamic recomputation claimed.",
+        "PowerPoint evidence covers the authored variants on macOS 16.115.2 only, not every supported SVG shape/style/platform.",
+        "Numerical thresholds are author-case geometry/topology checks; they are not universal ideal SVG offset or rendered-pixel error bounds.",
+        "A narrow pre-existing compile_svg rollback TOCTOU check-to-unlink window remains documented in SVG references."
+      ]
+    }
+  },
+  "verification_artifacts_packaged": false
+}
