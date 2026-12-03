@@ -7,7 +7,7 @@
 "$SKILL_PYTHON" -B scripts/compile_svg.py --svg source.svg --output new-figure.pptx
 ```
 
-CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；任一目标已存在即拒绝。可用 --width/--height 覆盖页面大小。API `import_svg(source,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000)` 只接收 XML 字符串或字节内容，不读取文件、URL或外部资源。返回值是标准 Scene IR，可另存、加入原生标注，或与其他场景对象组合。
+CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；任一目标已存在即拒绝。可用 --width/--height 覆盖页面大小。API `import_svg(source,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,gradient_mode="strict")` 只接收 XML 字符串或字节内容，不读取文件、URL或外部资源。默认严格模式拒绝 SVG 渐变；`gradient_mode="native-approximation"` 或 CLI `--gradient-mode native-approximation` 显式接受未校准的原生显示近似。返回值是标准 Scene IR，可另存、加入原生标注，或与其他场景对象组合。
 
 ## 支持的文档子集
 
@@ -19,14 +19,14 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 | 坐标 | viewBox、九种 meet 对齐、none；线性/径向 paint-server 坐标和 transform 的受限映射 | slice、内部裁剪、几何百分比/物理长度 |
 | 变换 | matrix/translate/scale/rotate/skewX/skewY | 完整 CSS transform 语法、奇异矩阵 |
 | 颜色 | #RGB/#RRGGBB、原有基本色、currentColor/inherit、受限逗号 rgb()/rgba() 数值/百分数；独立 alpha 与 fill-opacity 合成 | CSS4 空格/slash 语法、HSL/颜色配置文件、未知颜色 token |
-| 渐变 | 同文档 linearGradient/radialGradient、stop、同类本地 href 继承；受限的 DrawingML 原生线性及同心圆形渐变 | 外部 paint server、重复/循环/悬空引用、渐变描边、pad 以外扩展、精确子集以外径向场 |
+| 渐变 | 默认 strict 拒绝；显式 native-approximation 可解析本地线性/受限径向渐变与 stop/href 并编码原生填充，显示误差未认证 | SVG 显示等价性、外部 paint server、重复/循环/悬空引用、渐变描边、pad 以外扩展、不合几何约束的径向场 |
 | 样式 | presentation 属性继承、局部 inline style 覆盖、stop-opacity/fill-opacity 合成、描边宽度/端帽/连接/miter limit | CSS 样式表、class、evenodd、dash、vector-effect、非1对象/组 opacity |
 
 未知元素、属性和样式字段均拒绝。空组、零尺寸几何和无可绘制路径也拒绝。SVG 内的 title/desc 保存为元数据，不会变成页面可见文字；非空白文本不会被静默丢弃。要加标注，使用已有原生文本对象。
 
 仅在涉及组件复用时读取 [svg-local-references.md](svg-local-references.md)：根级 `defs` 保存定义，`use` 通过一个 `href="#id"` 或 `xlink:href="#id"` 引用同文档的 `g` 或基本几何，每次展开为独立原生实例。use 的 unitless/px x/y、变换和继承样式参与计算；`symbol`、其他 use 或 svg 不能作为引用目标。所有定义也先验证，未显示的循环或未知语义不会被跳过。
 
-需要颜色解析、渐变坐标/alpha、paint-server 继承与原生路径渐变边界时，读取 [svg-gradients.md](svg-gradients.md)。实现通过投影/仿射矩阵把渐变场映射到最终原生路径填充框，不将任意 SVG 起止向量假装成 DrawingML 角度；不能精确表达的径向焦点或形状会被拒绝。
+需要颜色解析、渐变模式、paint-server 继承和实机插值差异时，读取 [svg-gradients.md](svg-gradients.md)。渐变矩阵与色标参数编码不代表真实 PowerPoint 插值和 SVG 相同；黑白线性/径向 probe 已证实显示不等价，因此默认拒绝，近似输出必须显式选择。
 
 组 opacity 需要整组合成，与每个子对象独立透明不同；当前不作替代。fill-opacity/stroke-opacity 则正确继承并分别映射到原生颜色 alpha。fill 默认 black，stroke 默认 none。颜色解析及声明优先级仅覆盖表内子集，不构成通用 CSS 级联实现。
 

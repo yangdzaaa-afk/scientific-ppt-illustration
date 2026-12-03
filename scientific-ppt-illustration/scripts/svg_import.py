@@ -17,7 +17,7 @@ from lxml import etree
 from svg_paths import parse_svg_path,_Scanner
 from svg_transforms import multiply,parse_transform,viewport_transform,similarity_scale
 from svg_paint import (GradientRegistry,GRADIENT_TAGS,COMMON as _GRADIENT_COMMON,
-    STOP_ATTRS,parse_color,paint_reference,solid_paint,compile_gradient)
+    STOP_ATTRS,parse_color,paint_reference,solid_paint,compile_gradient,validate_gradient_mode)
 
 
 SVG_NS='http://www.w3.org/2000/svg'
@@ -129,7 +129,7 @@ def _properties(node,inherited):
     return result
 
 
-def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewport=None):
+def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewport=None,gradient_mode='strict'):
     evidence={}
     def paint(key):
         value=properties[key].lower()
@@ -139,7 +139,8 @@ def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewpo
         if identity is not None:
             if key!='fill':raise ValueError('SVG gradient strokes are unsupported')
             if gradient_registry is None:raise ValueError('SVG paint reference has no gradient registry')
-            gradient,evidence_record=compile_gradient(gradient_registry,identity,commands,matrix,viewport,opacity)
+            gradient,evidence_record=compile_gradient(gradient_registry,identity,commands,matrix,viewport,opacity,
+                                                     gradient_mode=gradient_mode)
             evidence.update(evidence_record)
             return gradient
         return solid_paint(properties['color'] if value=='currentcolor' else properties[key],
@@ -187,7 +188,8 @@ def _geometry(node,tag):
     return 'M'+points[0]+'L'+' '.join(points[1:])+('Z' if tag=='polygon' else '')
 
 
-def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000):
+def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,
+               gradient_mode='strict'):
     """Return a validated Scene IR from SVG XML content, without I/O.
 
     Missing viewport dimensions use the corresponding viewBox size, or 300x150
@@ -197,7 +199,10 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     or UTF-8 only; bytes retain their XML-declared encoding. Empty shapes/groups,
     clipping, external references and nonunit object opacity fail. Local use
     references expand g/path/basic-shape targets into fresh nodes.
+    Gradients reject by default; native-approximation explicitly opts into
+    native output whose rendered interpolation is not calibrated to SVG.
     """
+    validate_gradient_mode(gradient_mode)
     for value,limit,label in ((max_elements,2000,'elements'),(max_depth,16,'depth'),(max_path_commands,20000,'path commands')):
         if isinstance(value,bool) or not isinstance(value,int) or not 1<=value<=limit:
             raise ValueError('SVG max_'+label+' is outside supported budget')
@@ -417,7 +422,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             commands+=len(parsed)
             if commands>max_path_commands:raise ValueError('SVG expanded path command budget exceeded')
             style,paint_evidence=_scene_style(properties,current,gradient_registry=gradients,
-                                               commands=parsed,viewport=viewbox)
+                                               commands=parsed,viewport=viewbox,gradient_mode=gradient_mode)
             result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},style=style)
             if paint_evidence:result['metadata']['paint_gradient']=paint_evidence
         return result
@@ -425,10 +430,15 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     children=[value for child in root if (value:=walk(child,matrix,root_properties,2)) is not None]
     if not children:raise ValueError('SVG document requires drawable geometry')
     scene={'schema_version':1,'page':{'width':page[0],'height':page[1]},
-        'metadata':{'source_format':'SVG strict vector subset','source_sha256':hashlib.sha256(encoded).hexdigest(),
+        'metadata':{'source_format':('SVG strict vector subset' if gradient_mode=='strict' else
+                                    'SVG vector subset with explicit native gradient approximation'),
+                    'source_sha256':hashlib.sha256(encoded).hexdigest(),
                     'unit_policy':'unitless/px are Canvas logical pixels at 90/in',
                     'viewport_policy':'outermost viewport maps to the slide; off-page geometry retained, export clips at slide edge; no inner clipping',
-                    'source_root_id':root.get('id'),'source_text':metadata_text},
+                    'source_root_id':root.get('id'),'source_text':metadata_text,
+                    'gradient_policy':{'mode':gradient_mode,
+                        'rendered_svg_equivalence':'not established for gradients',
+                        'rendered_error_bound':None}},
         'objects':[{'id':'svg_root','type':'group','children':children,
                     'metadata':{'source_tag':'svg','source_id':root.get('id')}}]}
     from scene_compiler import SceneCompiler

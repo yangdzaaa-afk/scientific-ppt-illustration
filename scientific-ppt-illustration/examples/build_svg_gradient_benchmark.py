@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Build three two-variant native scientific SVG paint integration cases."""
+"""Build explicitly approximate native SVG gradient integration cases."""
 import argparse
 import hashlib
 import json
@@ -36,6 +36,7 @@ def reference_color(stops,t,fill_alpha=1):
 
 
 def compiled_color(stops,t):
+    """Hypothetical SVG interpolation of encoded stops, not PowerPoint pixels."""
     ordered=sorted(stops,key=lambda row:row[0])
     if t<=ordered[0][0]/100:row=ordered[0];nextrow=row;ratio=0
     elif t>=ordered[-1][0]/100:row=ordered[-1];nextrow=row;ratio=0
@@ -76,7 +77,8 @@ def compare_sample(record,actual_t,expected_t,native_t,source_stops,native_stops
         raise ValueError(f'gradient alpha differs: expected {expected[1]}, got {actual[1]}')
     record.update(svg_parameter=expected_t,observed_svg_parameter=actual_t,
                   normalized_native_parameter=native_t,
-                  expected_rgba=[*expected[0],expected[1]],compiled_rgba=[*actual[0],actual[1]])
+                  source_srgb_model_rgba=[*expected[0],expected[1]],
+                  encoded_stop_srgb_model_rgba=[*actual[0],actual[1]])
 
 
 def _source_records(nodes):
@@ -94,8 +96,12 @@ def _source_records(nodes):
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out-dir',required=True,type=Path)
-    args=parser.parse_args(argv);out=args.out_dir.resolve();out.mkdir(parents=True,exist_ok=False)
-    source=ROOT/'examples/svg/gradient-science.svg';raw=source.read_bytes();scene=import_svg(raw)
+    parser.add_argument('--gradient-mode',choices=('strict','native-approximation'),default='strict',
+        help='explicitly choose native-approximation to generate uncalibrated native gradient output')
+    args=parser.parse_args(argv)
+    source=ROOT/'examples/svg/gradient-science.svg';raw=source.read_bytes()
+    scene=import_svg(raw,gradient_mode=args.gradient_mode)
+    out=args.out_dir.resolve();out.mkdir(parents=True,exist_ok=False)
     root=scene['objects'][0]
     variants=[node for node in root['children'] if node.get('metadata',{}).get('source_tag')=='use']
     required=['concentration-variant-a','concentration-variant-b','film-variant-a',
@@ -105,7 +111,7 @@ def main(argv=None):
 
     scene['objects'].extend([
         {'id':'PaintBenchmarkTitle','type':'text','geometry':{'x':44,'y':17,'width':1110,'height':36,
-            'text':'NATIVE SVG PAINT  /  COORDINATE-AWARE GRADIENTS'},
+            'text':'NATIVE SVG PAINT  /  EXPLICIT APPROXIMATION'},
          'style':{'font_size':21,'text_color':'294958'}},
         {'id':'ConcentrationLabel','type':'text','geometry':{'x':52,'y':57,'width':520,'height':26,
             'text':'01  Concentration band  ·  user-space linear field'},
@@ -129,7 +135,7 @@ def main(argv=None):
         {'id':'MicroVariantB','type':'text','geometry':{'x':670,'y':488,'width':260,'height':22,
             'text':'B · 0.84× transformed instance'},'style':{'font_size':11,'text_color':'526F78'}},
         {'id':'ConceptNote','type':'text','geometry':{'x':52,'y':642,'width':1080,'height':20,
-            'text':'Conceptual scientific geometry for compiler verification; colors and dimensions are illustrative, not measured data.'},
+            'text':'Conceptual geometry. Native gradient display differs from SVG; color/alpha interpolation is uncalibrated and has no certified error bound.'},
          'style':{'font_size':9,'text_color':'667B83'}},
     ])
     compiled=SceneCompiler().compile(scene);target=out/'svg-gradient-science.pptx'
@@ -212,14 +218,20 @@ def main(argv=None):
             'native_gradient_count':sum(row['counts']['a:gradFill'] for row in report['slides']),
             'component_instance_groups':len(native_variant_groups)},
         'source_id_map':nodes_by_source,
-        'pointwise_reference_checks':{'sample_count':len(samples),'all_passed':True,'samples':samples},
+        'gradient_mode':args.gradient_mode,
+        'rendered_svg_equivalence':'not established',
+        'rendered_error_bound':None,
+        'encoded_parameter_checks':{'sample_count':len(samples),'all_passed':True,
+            'scope':'Affine field and encoded stops under an SVG sRGB model only; excludes actual PowerPoint interpolation and rendered pixel equivalence.',
+            'samples':samples},
         'powerpoint_review_objects':[
             {'name':variant,'scene_id':next(row['scene_id'] for row in nodes_by_source[variant]),
              'purpose':'Inspect native grouped component and compare A/B parameter transform.'}
             for variant in required],
-        'scope':'Three original conceptual scientific SVG geometries, each with two transformed local-use variants; native editable groups and paths, native linear/circular gradients, sRGB stop colors and stop alpha. Values are illustrative, not measured data. PowerPoint UI checks remain separate.',
+        'scope':'Three conceptual scientific SVG geometries with two local-use variants each. Native editable groups/paths use explicit uncalibrated gradient approximation; PowerPoint interpolation is not SVG-equivalent. Parameter checks are not rendered-color acceptance. Values are illustrative, not measured data.',
     }
     (out/'benchmark-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+    print('Native-approximation mode; rendered error bound not established.')
     print('Three gradient cases × two variants -> '+str(target))
 
 

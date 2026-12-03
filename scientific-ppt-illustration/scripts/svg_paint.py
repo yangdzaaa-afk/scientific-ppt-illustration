@@ -2,9 +2,10 @@
 """Bounded SVG paint servers and coordinate-aware native gradient mapping.
 
 No rasterization or shape subdivision. Linear fields are transformed as
-covectors, not endpoint angles. Radial fields must be concentric ellipses
-aligned with the native path fill box. Colors interpolate in sRGB without
-premultiplication, as SVG specifies. Output uses the existing Scene fill IR.
+covectors, not endpoint angles. Strict mode refuses all gradient output:
+actual PowerPoint interpolation differs from SVG sRGB interpolation. Explicit
+native-approximation mode encodes the intended field and stops without a
+certified rendered error bound. Output uses the existing Scene fill IR.
 """
 from math import atan2,degrees,floor,hypot,isfinite,sqrt
 import re
@@ -18,12 +19,19 @@ COMMON=frozenset(('id','href',XLINK_HREF,'gradientUnits','gradientTransform','sp
 COORDS={'linearGradient':('x1','y1','x2','y2'),
         'radialGradient':('cx','cy','r','fx','fy','fr')}
 STOP_ATTRS=frozenset(('id','offset','stop-color','stop-opacity','color','style'))
+GRADIENT_MODES=frozenset(('strict','native-approximation'))
 COLORS={'black':'000000','silver':'C0C0C0','gray':'808080','white':'FFFFFF',
     'maroon':'800000','red':'FF0000','purple':'800080','fuchsia':'FF00FF',
     'green':'008000','lime':'00FF00','olive':'808000','yellow':'FFFF00',
     'navy':'000080','blue':'0000FF','teal':'008080','aqua':'00FFFF','orange':'FFA500'}
 _NUMBER=re.compile(r'[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][-+]?[0-9]+)?')
 _URL=re.compile(r'url\(\s*#([^\s()\x00-\x1f]+)\s*\)')
+
+
+def validate_gradient_mode(mode):
+    if not isinstance(mode,str) or mode not in GRADIENT_MODES:
+        raise ValueError('SVG gradient_mode must be strict or native-approximation')
+    return mode
 
 
 def number(text,label='paint number'):
@@ -228,13 +236,19 @@ def _remap(stops,lo,hi,alpha,reverse=False):
     return result
 
 
-def compile_gradient(registry,identity,commands,matrix,viewport,alpha=1):
-    """Return (Scene fill, geometry evidence) without file I/O.
+def compile_gradient(registry,identity,commands,matrix,viewport,alpha=1,*,gradient_mode='strict'):
+    """Return opt-in approximate (Scene fill, parameter evidence), without I/O.
 
     Object bounding boxes use curve extrema. Native fill boxes use the same
     transformed control hull as Canvas.path; conflating them distorts curves.
     DrawingML path=circle uses a circle circumscribing that native fill box.
+    These encoded coordinates/stops do not establish rendered SVG equivalence.
     """
+    validate_gradient_mode(gradient_mode)
+    if gradient_mode=='strict':
+        raise ValueError('SVG gradients are rejected in strict mode: PowerPoint rendered interpolation '
+                         'is not SVG-equivalent; explicitly select gradient_mode="native-approximation" '
+                         'to accept uncalibrated native gradient output')
     from path_geometry import path_bounds
     ir=registry.resolve(identity);attrs=ir['attrs'];tag=ir['tag']
     local_box=path_bounds(commands)
@@ -261,7 +275,11 @@ def compile_gradient(registry,identity,commands,matrix,viewport,alpha=1):
         return origin+value*extent/100
     evidence={'source_id':identity,'gradient_type':tag,'gradient_units':unit,
         'gradient_to_page':list(effective),'object_bbox':list(local_box),
-        'native_fill_box':[nx,ny,nw,nh],'mode':'native','interpolation':'sRGB non-premultiplied'}
+        'native_fill_box':[nx,ny,nw,nh],'mode':'native-approximation',
+        'source_interpolation':'sRGB non-premultiplied',
+        'native_interpolation':'PowerPoint-controlled; not calibrated to SVG',
+        'rendered_svg_equivalence':'not established',
+        'rendered_error_bound':None,'geometry_subdivision':False}
     if tag=='linearGradient':
         start=(coord('x1','0%'),coord('y1','0%'))
         end=(coord('x2','100%'),coord('y2','0%'))

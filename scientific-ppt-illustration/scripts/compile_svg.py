@@ -14,6 +14,8 @@ def main(argv=None):
     parser.add_argument('--svg',required=True,type=Path)
     parser.add_argument('--output',type=Path)
     parser.add_argument('--width',type=float);parser.add_argument('--height',type=float)
+    parser.add_argument('--gradient-mode',choices=('strict','native-approximation'),default='strict',
+        help='strict rejects gradients; native-approximation accepts uncalibrated PowerPoint interpolation')
     parser.add_argument('--validate-only',action='store_true');args=parser.parse_args(argv)
     if args.svg.stat().st_size>MAX_BYTES:raise ValueError('SVG file exceeds 1 MB input budget')
     if not args.validate_only:
@@ -21,7 +23,10 @@ def main(argv=None):
         if args.output.suffix.lower()!='.pptx':raise ValueError('output must use .pptx extension')
         sidecar=args.output.with_suffix('.scene.json')
         if args.output.exists() or sidecar.exists():raise FileExistsError('PPTX or scene sidecar exists')
-    scene=import_svg(args.svg.read_bytes(),width=args.width,height=args.height)
+    scene=import_svg(args.svg.read_bytes(),width=args.width,height=args.height,gradient_mode=args.gradient_mode)
+    if args.gradient_mode=='native-approximation':
+        print('Gradient mode: native-approximation; PowerPoint interpolation is not calibrated to SVG; '
+              'rendered error bound is not established.')
     if args.validate_only:
         print('SVG subset valid; source SHA-256 '+scene['metadata']['source_sha256']);return
     compiled=SceneCompiler().compile(scene)
