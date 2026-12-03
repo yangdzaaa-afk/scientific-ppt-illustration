@@ -16,6 +16,8 @@ from lxml import etree
 
 from svg_paths import parse_svg_path,_Scanner
 from svg_transforms import multiply,parse_transform,viewport_transform,similarity_scale
+from svg_paint import (GradientRegistry,GRADIENT_TAGS,COMMON as _GRADIENT_COMMON,
+    STOP_ATTRS,parse_color,paint_reference,solid_paint,compile_gradient)
 
 
 SVG_NS='http://www.w3.org/2000/svg'
@@ -90,11 +92,7 @@ def _alpha(text,label):
 
 
 def _color(text):
-    value=text.strip().lower()
-    if value in _COLORS:return _COLORS[value]
-    if re.fullmatch(r'#[0-9a-f]{3}',value):return ''.join(character*2 for character in value[1:]).upper()
-    if re.fullmatch(r'#[0-9a-f]{6}',value):return value[1:].upper()
-    raise ValueError('SVG color requires #RGB/#RRGGBB or a supported basic color name')
+    return parse_color(text)[0]
 
 
 def _properties(node,inherited):
@@ -118,9 +116,10 @@ def _properties(node,inherited):
     # Validate even properties that do not currently paint, so unsupported
     # inherited values cannot be hidden on an empty or invisible branch.
     if result['color'].lower()=='currentcolor':result['color']=inherited['color']
-    _color(result['color'])
+    parse_color(result['color'])
     for key in ('fill','stroke'):
-        if result[key].lower() not in ('none','currentcolor'):_color(result[key])
+        if result[key].lower() not in ('none','currentcolor') and paint_reference(result[key]) is None:
+            parse_color(result[key],result['color'])
     for key in ('fill-opacity','stroke-opacity'):_alpha(result[key],key)
     if _number(result['stroke-width'],'stroke-width',unit=True)<0:raise ValueError('SVG stroke-width must be nonnegative')
     if result['stroke-linecap'] not in ('butt','round','square'):raise ValueError('SVG unsupported stroke-linecap')
@@ -130,22 +129,33 @@ def _properties(node,inherited):
     return result
 
 
-def _scene_style(properties,matrix):
+def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewport=None):
+    evidence={}
     def paint(key):
         value=properties[key].lower()
         if value=='none':return None
-        rgb=_color(properties['color'] if value=='currentcolor' else properties[key])
         opacity=_alpha(properties[key+'-opacity'],key+'-opacity')
-        return rgb if opacity==1 else [rgb,opacity*100]
-    fill,stroke=paint('fill'),paint('stroke')
+        identity=paint_reference(properties[key])
+        if identity is not None:
+            if key!='fill':raise ValueError('SVG gradient strokes are unsupported')
+            if gradient_registry is None:raise ValueError('SVG paint reference has no gradient registry')
+            gradient,evidence_record=compile_gradient(gradient_registry,identity,commands,matrix,viewport,opacity)
+            evidence.update(evidence_record)
+            return gradient
+        return solid_paint(properties['color'] if value=='currentcolor' else properties[key],
+                           properties['color'],opacity)
+    fill=paint('fill');stroke=paint('stroke')
+    if isinstance(stroke,dict):raise ValueError('SVG gradient strokes are unsupported')
     width=_number(properties['stroke-width'],'stroke-width',unit=True)
-    visible_stroke=stroke is not None and width>0 and _alpha(properties['stroke-opacity'],'stroke-opacity')>0
+    embedded_alpha=(stroke[1]/100 if isinstance(stroke,list) else 1) if stroke is not None else 0
+    visible_stroke=(stroke is not None and width>0 and embedded_alpha>0
+                    and _alpha(properties['stroke-opacity'],'stroke-opacity')>0)
     if visible_stroke:width*=similarity_scale(matrix)
     else:stroke=None;width=0
     return {'fill':fill,'stroke':stroke,'line_width':width,
         'line_cap':{'butt':'flat','round':'round','square':'square'}[properties['stroke-linecap']],
         'line_join':properties['stroke-linejoin'],
-        'miter_limit':_number(properties['stroke-miterlimit'],'stroke-miterlimit')}
+        'miter_limit':_number(properties['stroke-miterlimit'],'stroke-miterlimit')},evidence
 
 
 def _geometry(node,tag):
@@ -208,7 +218,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         raise ValueError('SVG processing instructions are unsupported')
     if _tag(root)!='svg':raise ValueError('SVG root must be svg')
     allowed_root=_COMMON|{'width','height','viewBox','preserveAspectRatio','version','x','y'}
-    elements=0;seen=set();ids={};commands=0;metadata_text=[]
+    elements=0;seen=set();ids={};commands=0;metadata_text=[];gradients=GradientRegistry()
     def check(node,tag,allowed):
         nonlocal elements
         elements+=1
@@ -253,6 +263,13 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         elif tag=='defs':
             if parent_tag!='svg':raise ValueError('SVG defs are supported only as direct children of the root svg')
             allowed={'id'}
+        elif tag in GRADIENT_TAGS:
+            if parent_tag!='defs':raise ValueError('SVG gradients are supported only inside root defs')
+            coordinates=('x1','y1','x2','y2') if tag=='linearGradient' else ('cx','cy','r','fx','fy','fr')
+            allowed=_GRADIENT_COMMON|frozenset(coordinates)
+        elif tag=='stop':
+            if parent_tag not in GRADIENT_TAGS:raise ValueError('SVG stop is supported only inside a gradient')
+            allowed=STOP_ATTRS
         elif tag=='g':allowed=_COMMON
         elif tag in ('title','desc'):
             if parent_tag not in ('svg','g'):raise ValueError('SVG title/desc are unsupported in definitions')
@@ -265,6 +282,19 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         if tag in ('title','desc'):
             if len(node):raise ValueError('SVG title/desc must contain text only')
             return
+        if tag in GRADIENT_TAGS:
+            if node.text and node.text.strip():raise ValueError('SVG gradient text content is unsupported')
+            for child in node:
+                if not isinstance(child.tag,str):
+                    if isinstance(child,etree._Comment):continue
+                    raise ValueError('SVG gradient comments/processing instructions are unsupported')
+                if _tag(child)!='stop':raise ValueError('SVG gradients may contain only stop children')
+                check(child,'stop',STOP_ATTRS)
+                if len(child) or (child.text and child.text.strip()):
+                    raise ValueError('SVG stop must be empty')
+            gradients.add(node,tag,inherited.get('color','black'))
+            return
+        if tag=='stop':raise ValueError('SVG stop is unsupported outside gradients')
         if node.text and node.text.strip():raise ValueError('SVG nonwhitespace text is unsupported')
         if tag=='defs':properties=inherited
         elif tag in ('g','use') or tag in _GEOMETRY:
@@ -290,7 +320,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         if tag=='g' and not any(isinstance(child.tag,str) and _tag(child) not in ('title','desc')
                                 for child in node):
             raise ValueError('SVG empty groups are unsupported')
-        if tag in _GEOMETRY or tag in ('use','title','desc'):return
+        if tag in _GEOMETRY or tag in ('use','title','desc','stop'):return
         if tag=='defs':
             for child in node:index(child,'defs',depth+1,root_properties)
         else:
@@ -298,6 +328,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
 
     if root.text and root.text.strip():raise ValueError('SVG nonwhitespace text is unsupported')
     for child in root:index(child,'svg',2,root_properties)
+    gradients.validate()
 
     for use,target_id in references.items():
         target=ids.get(target_id)
@@ -385,8 +416,10 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             data,parsed=source_paths[node]
             commands+=len(parsed)
             if commands>max_path_commands:raise ValueError('SVG expanded path command budget exceeded')
-            result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},
-                          style=_scene_style(properties,current))
+            style,paint_evidence=_scene_style(properties,current,gradient_registry=gradients,
+                                               commands=parsed,viewport=viewbox)
+            result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},style=style)
+            if paint_evidence:result['metadata']['paint_gradient']=paint_evidence
         return result
 
     children=[value for child in root if (value:=walk(child,matrix,root_properties,2)) is not None]

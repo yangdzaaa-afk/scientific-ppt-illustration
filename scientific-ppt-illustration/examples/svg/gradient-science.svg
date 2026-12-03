@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="concentration-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="55" x2="380" y2="55">
+      <stop offset="0" stop-color="#2D438C" stop-opacity=".90"/>
+      <stop offset=".35" stop-color="#21A5C5" stop-opacity=".72"/>
+      <stop offset=".70" stop-color="#9CCC65" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#F4D35E" stop-opacity=".90"/>
+    </linearGradient>
+    <linearGradient id="metal-film" x1="0%" y1="50%" x2="100%" y2="50%" gradientTransform="rotate(7 .5 .5)">
+      <stop offset="0" stop-color="#47535C"/>
+      <stop offset=".18" stop-color="#D6DEE1"/>
+      <stop offset=".34" stop-color="#79868B"/>
+      <stop offset=".55" stop-color="#F5E4AD"/>
+      <stop offset=".73" stop-color="#929FA3"/>
+      <stop offset="1" stop-color="#36434B"/>
+    </linearGradient>
+    <radialGradient id="micro-pore" r="70.71067811865475%">
+      <stop offset="0" stop-color="rgba(247, 205, 112, .35)"/>
+      <stop offset=".42" stop-color="#49B7B0" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#275D77" stop-opacity=".90"/>
+    </radialGradient>
+    <g id="concentration-cell">
+      <path id="concentration-field" d="M0 24 C90 -8 250 -8 380 24 L380 64 C250 36 90 36 0 64 Z"
+            fill="url(#concentration-gradient)" fill-opacity="80%" stroke="none"/>
+      <path id="concentration-wall" d="M0 24 C90 -8 250 -8 380 24 M0 64 C90 36 250 36 380 64"
+            fill="none" stroke="#344E61" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="film-stack">
+      <path id="film-substrate" d="M0 26 H370 V80 H0 Z" fill="#D4DADD" stroke="#65747B" stroke-width="1.5"/>
+      <path id="film-active-layer" d="M0 24 H370 V44 H0 Z"
+            fill="url(#metal-film)" stroke="#47555B" stroke-width="1.2"/>
+      <path id="film-cap-layer" d="M0 18 C95 12 265 23 370 16 L370 23 C260 30 100 18 0 24 Z"
+            fill="#EAF0EF" stroke="#74848A" stroke-width=".8"/>
+    </g>
+    <g id="pore-array">
+      <path id="micro-membrane" d="M0 52 H380" stroke="#45697A" stroke-width="2" fill="none"/>
+      <circle id="pore-a" cx="42" cy="52" r="28" fill="url(#micro-pore)" stroke="#345B70" stroke-width="1.4"/>
+      <circle id="pore-b" cx="100" cy="52" r="28" fill="url(#micro-pore)" stroke="#345B70" stroke-width="1.4"/>
+      <circle id="pore-c" cx="158" cy="52" r="28" fill="url(#micro-pore)" stroke="#345B70" stroke-width="1.4"/>
+      <circle id="pore-d" cx="216" cy="52" r="28" fill="url(#micro-pore)" stroke="#345B70" stroke-width="1.4"/>
+      <circle id="pore-e" cx="274" cy="52" r="28" fill="url(#micro-pore)" stroke="#345B70" stroke-width="1.4"/>
+      <circle id="pore-f" cx="332" cy="52" r="28" fill="url(#micro-pore)" stroke="#345B70" stroke-width="1.4"/>
+    </g>
+  </defs>
+  <path id="row-separator-a" d="M36 244 H1164" stroke="#DAE4E8" stroke-width="1" fill="none"/>
+  <path id="row-separator-b" d="M36 452 H1164" stroke="#DAE4E8" stroke-width="1" fill="none"/>
+  <use id="concentration-variant-a" href="#concentration-cell" transform="translate(70 105)"/>
+  <use id="concentration-variant-b" href="#concentration-cell" transform="translate(670 105) scale(.84)"/>
+  <use id="film-variant-a" href="#film-stack" transform="translate(70 286)"/>
+  <use id="film-variant-b" href="#film-stack" transform="translate(670 286) scale(.84)"/>
+  <use id="microstructure-variant-a" href="#pore-array" transform="translate(70 500)"/>
+  <use id="microstructure-variant-b" href="#pore-array" transform="translate(670 500) scale(.84)"/>
+</svg>
