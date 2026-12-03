@@ -63,7 +63,7 @@ record = prepared.record()
 
 填充布尔切分本身不会变成新的几何边。`VisibleBoundary` 把产生的边界分为 `depth_occlusion_cut / depth_slab_clip`，再分为 `effective_silhouette / visible_surface_partition`，保留参与源面的集合。不同来源的可见分区包含材质和法向明暗切换，可通过源面颜色/法向追溯。重复切分线先合并再输出，避免双方等深边重复绘制。记录中另有每个可见面的真实几何边、裁剪边和遮挡切分边长度，以及整场景的有效轮廓多边形。
 
-这些是几何中心线的可见性。有限线宽的外包络可越过边界半个线宽，当前不承诺整条描边实体的精确遮挡。来源分类在比 min_feature 更小的缓冲带内完成，只用于分类，不改填充。生成边是额外的边界标记；长度小于 min_feature 的生成标记片段不绘制，合计长度明确记录为 `omitted_generated_boundary_length_below_min_feature_px`，完整填充轮廓仍保留。真实源边不适用此标记省略策略，不可表示时拒绝；其网格尺度未决接触长度单独记录。
+这些是几何中心线的可见性。有限线宽的外包络可越过边界半个线宽，当前不承诺整条描边实体的精确遮挡。来源分类在比 min_feature 更小、至少两倍 overlay_grid 的缓冲带内完成，以免固定精度网格使分类缓冲塌空；该带只用于分类，不改填充。生成边是额外的边界标记；长度小于 min_feature 的生成标记片段不绘制，合计长度明确记录为 `omitted_generated_boundary_length_below_min_feature_px`，完整填充轮廓仍保留。真实源边不适用此标记省略策略，不可表示时拒绝；其网格尺度未决接触长度单独记录。
 
 ## 不可变准备结果、预算和编辑成本
 
