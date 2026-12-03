@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: MIT
+"""Query the maintained capability/technique catalog without loading every reference."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STATUSES = {'implemented', 'partial', 'workflow', 'planned', 'experimental'}
+
+
+def _validate_powerpoint_evidence(record, root):
+    """A passed claim must point to selected, bounded in-package case results."""
+    identity = record['id']
+    evidence = record.get('evidence')
+    if not isinstance(evidence, dict):
+        raise ValueError('PowerPoint pass requires evidence: '+identity)
+    relative, selected = evidence.get('path'), evidence.get('cases')
+    if (not isinstance(relative, str) or not relative.strip() or
+            not isinstance(selected, list) or not selected or
+            any(not isinstance(case, str) or not case.strip() for case in selected)):
+        raise ValueError('PowerPoint evidence requires a path and nonempty case IDs: '+identity)
+    reference = Path(relative)
+    candidate = (root/reference).resolve()
+    if (reference.is_absolute() or reference.suffix.lower() != '.json' or
+            not candidate.is_relative_to(root.resolve()) or not candidate.is_file()):
+        raise ValueError('Missing or out-of-package PowerPoint evidence JSON: '+identity)
+    try:
+        proof = json.loads(candidate.read_text(encoding='utf-8'))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError('Invalid PowerPoint evidence JSON: '+identity) from error
+    cases = proof.get('cases') if isinstance(proof, dict) else None
+    if not isinstance(cases, dict):
+        raise ValueError('PowerPoint evidence must contain a cases mapping: '+identity)
+    for case_id in selected:
+        case = cases.get(case_id)
+        if not isinstance(case, dict):
+            raise ValueError('Missing PowerPoint evidence case: '+identity+' / '+case_id)
+        for stage in ('render', 'visual_inspection', 'save_reopen'):
+            if case.get(stage) != 'pass':
+                raise ValueError('PowerPoint evidence stage is not pass: '+identity+' / '+case_id+' / '+stage)
+
+
+def read_catalog(root=ROOT):
+    root = Path(root)
+    data = json.loads((root/'assets/capabilities.json').read_text(encoding='utf-8'))
+    records = data['capabilities']
+    seen = set()
+    for record in records:
+        identity = record['id']
+        if identity in seen:
+            raise ValueError('Duplicate capability: '+identity)
+        seen.add(identity)
+        if record['implementation_status'] not in STATUSES:
+            raise ValueError('Unknown implementation status: '+identity)
+        if record['implementation_status']=='planned' and record['validation']=='powerpoint-case-passed':
+            raise ValueError('Planned capability cannot claim a passed case: '+identity)
+        if record['validation']=='powerpoint-case-passed':
+            _validate_powerpoint_evidence(record, root)
+        for relative in record['implementation']+record['examples']:
+            candidate = (root/relative).resolve()
+            if not candidate.is_relative_to(root.resolve()) or not candidate.is_file():
+                raise ValueError('Missing or out-of-package reference: '+relative)
+    return records
+
+
+def query(records, *, text='', category=None, status=None, identity=None, verified=False):
+    terms = text.casefold().split()
+    result=[]
+    for row in records:
+        searchable=' '.join(str(row.get(key,'')) for key in
+                            ('id','name','category','description','aliases','implementation','limitations')).casefold()
+        if terms and not all(term in searchable for term in terms):
+            continue
+        if category and row['category']!=category:
+            continue
+        if status and row['implementation_status']!=status:
+            continue
+        if identity and row['id'].casefold()!=identity.casefold():
+            continue
+        if verified and row['validation']!='powerpoint-case-passed':
+            continue
+        result.append(row)
+    return result
+
+
+def native_enumerations():
+    """Enumerate installed helpers, not an assertion about every Office build."""
+    from drawingml import BEVEL_PRESETS,CAMERA_PRESETS,LIGHT_RIGS,MATERIAL_PRESETS
+    from pptx.enum.shapes import MSO_AUTO_SHAPE_TYPE
+    return {'scope':'Installed python-pptx enum and package DrawingML allowlists; not exhaustive Office schema or rendering proof',
+            'shapes':[{'name':item.name,'value':item.value} for item in MSO_AUTO_SHAPE_TYPE],
+            'bevels':sorted(BEVEL_PRESETS),'cameras':sorted(CAMERA_PRESETS),
+            'lights':sorted(LIGHT_RIGS),'materials':sorted(MATERIAL_PRESETS)}
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--query',default='')
+    parser.add_argument('--category')
+    parser.add_argument('--status',choices=sorted(STATUSES))
+    parser.add_argument('--id')
+    parser.add_argument('--verified',action='store_true')
+    parser.add_argument('--full',action='store_true')
+    parser.add_argument('--techniques',action='store_true')
+    parser.add_argument('--enumerate-native',action='store_true')
+    parser.add_argument('--validate',action='store_true')
+    args=parser.parse_args(argv)
+    if args.enumerate_native:
+        output=native_enumerations()
+    elif args.techniques:
+        rows=json.loads((ROOT/'assets/techniques.json').read_text(encoding='utf-8'))['techniques']
+        output=[row for row in rows if not args.query or
+                all(term in json.dumps(row,ensure_ascii=False).casefold() for term in args.query.casefold().split())]
+    else:
+        rows=read_catalog()
+        if args.validate:
+            output={'valid':True,'count':len(rows),'implementation_status':dict(Counter(row['implementation_status'] for row in rows)),
+                    'note':'Capability count is a requirements inventory, not a supported-function count.'}
+        else:
+            output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,verified=args.verified)
+            if not args.full:
+                output=[{key:row[key] for key in ('id','name','implementation_status','implementation','validation','limitations')} for row in output]
+    print(json.dumps(output,ensure_ascii=False,indent=2))
+
+
+if __name__=='__main__':
+    main()

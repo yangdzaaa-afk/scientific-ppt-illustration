@@ -6,6 +6,7 @@ This repository contains original code, documentation, and example PowerPoint fi
 
 - `python-pptx` is used under the MIT License. See the project distribution for its license text: <https://github.com/scanny/python-pptx>.
 - `lxml` is used under the BSD 3-Clause License. See: <https://github.com/lxml/lxml>.
+- `Shapely` is an optional dependency used only by `planar_geometry.py`, under the BSD 3-Clause License. It is listed separately in `requirements-geometry.txt`; the core skill does not require it. See: <https://github.com/shapely/shapely>.
 
 Install or obtain dependencies independently under their own terms. This repository does not bundle their source distributions.
 

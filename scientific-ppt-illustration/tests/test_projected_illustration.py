@@ -10,7 +10,9 @@ sys.path.insert(0,str(ROOT/'scripts'));sys.path.insert(0,str(ROOT/'examples'))
 from pptx import Presentation
 from pptx_primitives import Canvas,U
 from projected_illustration import (ProjectedAtom as P,projected_molecule,packed_surface_rows,
-                                    contact_shadow,sphere,SPHERE_APPEARANCES)
+                                    contact_shadow,sphere,native_metal_sphere,
+                                    native_metal_cluster,
+                                    SPHERE_APPEARANCES)
 from build_cn_coupling_redrawn import amide_pose,amine_pose,dual_site_co2
 
 
@@ -90,6 +92,75 @@ class ProjectedIllustrationTests(TestCase):
         self.assertNotEqual(matte_body._element.spPr.xml,polished_body._element.spPr.xml)
         with self.assertRaises(ValueError):
             sphere(Canvas(),'bad',20,20,10,'AABBCC',appearance='chrome')
+
+    def test_native_metal_sphere_keeps_zero_depth_bevel_material_and_light_editable(self):
+        canvas=Canvas()
+        group=native_metal_sphere(canvas,'Ag site',80,60,18,'AEBBC5')
+        self.assertEqual(group.name,'Ag site')
+        self.assertEqual([shape.name for shape in group.shapes],
+                         ['Ag site / contact shadow','Ag site / 3D body'])
+        body=group.shapes[1]
+        ns={'a':'http://schemas.openxmlformats.org/drawingml/2006/main'}
+        settings=body._element.spPr.find('a:sp3d',ns)
+        self.assertEqual(settings.get('prstMaterial'),'metal')
+        self.assertEqual(int(settings.get('extrusionH')),0)
+        bevel=settings.find('a:bevelT',ns)
+        self.assertEqual(bevel.get('prst'),'circle')
+        self.assertEqual(int(bevel.get('w')),round(36*.8*.42*12700))
+        scene=body._element.spPr.find('a:scene3d',ns)
+        self.assertEqual(scene.find('a:camera',ns).get('prst'),'orthographicFront')
+        self.assertEqual(scene.find('a:lightRig',ns).get('dir'),'tl')
+        with tempfile.TemporaryDirectory() as directory:
+            target=Path(directory)/'native-metal-bead.pptx'
+            canvas.save(target)
+            restored=Presentation(target).slides[0].shapes[0]
+            self.assertEqual(restored.name,'Ag site')
+            self.assertEqual(int(restored.shapes[1]._element.spPr.find('a:sp3d',ns)
+                                 .get('extrusionH')),0)
+
+    def test_native_metal_sphere_rejects_invalid_bevel_without_partial_shapes(self):
+        for bevel_fraction in (0,-.1,1.01,float('nan')):
+            canvas=Canvas()
+            with self.assertRaises(ValueError):
+                native_metal_sphere(canvas,'invalid',40,40,15,'BB8866',
+                                    bevel_fraction=bevel_fraction)
+            self.assertEqual(len(canvas.slide.shapes),0)
+
+    def test_native_metal_cluster_is_seeded_3d_group_and_all_beads_remain_editable(self):
+        c1=Canvas();c2=Canvas()
+        group1=native_metal_cluster(c1,'Ag cluster',150,120,62,
+                                     bead_radius=12,seed=71)
+        group2=native_metal_cluster(c2,'Ag cluster',150,120,62,
+                                     bead_radius=12,seed=71)
+        self.assertEqual(group1.name,'Ag cluster')
+        self.assertEqual(len(group1.shapes),len(group2.shapes))
+        beads=[item for item in group1.shapes if hasattr(item,'shapes')]
+        self.assertGreaterEqual(len(beads),25)
+        self.assertEqual([item.name for item in group1.shapes],
+                         [item.name for item in group2.shapes])
+        ns={'a':'http://schemas.openxmlformats.org/drawingml/2006/main'}
+        for bead in beads:
+            body=bead.shapes[-1]
+            sp3d=body._element.spPr.find('a:sp3d',ns)
+            self.assertEqual(sp3d.get('prstMaterial'),'metal')
+            self.assertEqual(int(sp3d.get('extrusionH')),0)
+        with tempfile.TemporaryDirectory() as directory:
+            target=Path(directory)/'metal-cluster.pptx';c1.save(target)
+            restored=Presentation(target).slides[0].shapes[0]
+            self.assertEqual(restored.name,'Ag cluster')
+            self.assertEqual(len(restored.shapes),len(group1.shapes))
+
+    def test_native_metal_cluster_rejects_bad_parameters_before_drawing(self):
+        invalid_cases=[(60,{'bead_radius':0}),
+                       (60,{'packing_ratio':0}),
+                       (60,{'jitter_fraction':.2}),
+                       (60,{'contact_shadow_opacity':101}),
+                       (0,{})]
+        for cluster_radius,values in invalid_cases:
+            c=Canvas()
+            with self.assertRaises(ValueError):
+                native_metal_cluster(c,'bad',50,50,cluster_radius,**values)
+            self.assertEqual(len(c.slide.shapes),0)
 
     def test_invalid_projected_topology_is_atomic(self):
         c=Canvas();atoms=[P('C',0,0,10),P('O',20,0,9)]
