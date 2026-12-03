@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from scene_compiler import SceneCompiler, PreparedGeometry, default_registry
 from scene_diff import _scene_snapshot, diff_scenes
 from scene_diff_mesh import MESH_SCENE_COMPARISON
+from scene_mesh import PreparedProcessedMeshScene
 from spatial_geometry import PreparedMeshScene
 
 
@@ -37,6 +38,109 @@ def change(report, identity='surface'):
 
 
 class MeshSceneDiffTests(unittest.TestCase):
+    def test_processed_mesh_keeps_raw_resolved_processed_and_mapping_evidence(self):
+        source = json.loads((ROOT / 'examples' / 'scenes' / 'mesh-processing.json').read_text())
+        before = deepcopy(source)
+        self.assertEqual(diff_scenes(source, source)['changes'], [])
+        node = _scene_snapshot(source, SceneCompiler())['nodes']['processed-sheet']
+        evidence = node['builtin_comparison']
+        self.assertEqual(evidence['protocol'], 'builtin.mesh_scene/processed-v1')
+        self.assertEqual(evidence['raw_geometry'], source['objects'][0]['geometry'])
+        resolved, processed = evidence['resolved_geometry'][0], evidence['processed_geometry'][0]
+        self.assertEqual(resolved['vertices'][-1], [9, 9, 9])
+        self.assertEqual(len(resolved['faces']), 9)
+        self.assertLess(len(processed['faces']), len(resolved['faces']))
+        report = evidence['processing_reports'][0]['report']
+        self.assertEqual(report['vertex_map'][9], report['vertex_map'][0])
+        self.assertIsNone(report['vertex_map'][10])
+        self.assertEqual(report['face_map'][8], report['face_map'][0])
+        self.assertEqual(report['data']['faces'], tuple(tuple(face) for face in processed['faces']))
+        self.assertEqual(len(report['stages'][0]['data']['faces']), 8)
+        self.assertEqual(report['stages'][1]['data']['faces'], report['data']['faces'])
+        payload = SceneCompiler().prepare(source)[3][0].geometry.payload
+        self.assertEqual(evidence['preparation_cost'],
+                         {'shape_count': payload.shape_count, 'path_commands': payload.path_commands})
+        self.assertEqual([face['commands'] for face in evidence['prepared_faces']],
+                         [[list(command) for command in face[3]] for face in payload.faces])
+        json.dumps(node, allow_nan=False)
+        self.assertEqual(source, before)
+
+    def test_processing_dependencies_exclude_indices_labels_and_cleanup_switches(self):
+        source = mesh_scene()
+        source['parameters'].update(tolerance=1e-10, same_tolerance=1e-10,
+                                    material=1, attempts=100, work=1000000, targets=1)
+        layer = source['objects'][0]['geometry']['layers'][0]
+        layer['processing'] = {'max_work': 'work', 'face_materials': ['material'],
+                               'clean': {'weld_exact': True},
+                               'simplify': {'target_faces': 'targets', 'max_error': 'tolerance',
+                                            'max_attempts': 'attempts', 'protected_vertices': [0]},
+                               'merge_coplanar': {'plane_tolerance': 'tolerance'}}
+        node = snapshot(source)
+        self.assertEqual(node['parameters'], ['attempts', 'targets', 'tolerance', 'width', 'work'])
+        revised = deepcopy(source)
+        revised['objects'][0]['geometry']['layers'][0]['processing']['merge_coplanar']['plane_tolerance'] = 'same_tolerance'
+        report = diff_scenes(source, revised)
+        self.assertEqual(report['affected_ids'], [])
+        self.assertIn('parameter_dependencies', change(report)['categories'])
+        revised = deepcopy(source)
+        revised['parameters']['tolerance'] *= 2
+        report = diff_scenes(source, revised)
+        self.assertEqual(report['affected_ids'], [])
+        self.assertEqual(report['dependency_candidates'], ['surface'])
+        self.assertIn('builtin_processing_reports', change(report)['categories'])
+        revised = deepcopy(source)
+        revised['parameters']['material'] += 1
+        self.assertEqual(diff_scenes(source, revised)['changes'], [])
+
+    def test_processed_mesh_parent_and_layout_use_final_paths_without_transforming_model(self):
+        source = mesh_scene()
+        source['objects'][0]['geometry']['layers'][0]['processing'] = {'clean': {'weld_exact': True}}
+        source['objects'][0]['layout'] = {'target': 'base', 'self_anchor': 'left',
+                                          'target_anchor': 'right', 'offset': ['gap', 0]}
+        source['objects'].append({'id': 'base', 'type': 'rect',
+                                  'geometry': {'x': 300, 'y': 100, 'width': 80, 'height': 60}})
+        revised = deepcopy(source)
+        revised['objects'][1]['geometry']['width'] += 25
+        old, new = snapshot(source), snapshot(revised)
+        self.assertEqual(new['geometry'][0]['commands'][0][1] - old['geometry'][0]['commands'][0][1], 25)
+        for field in ('resolved_geometry', 'processed_geometry', 'processing_reports'):
+            self.assertEqual(old['builtin_comparison'][field], new['builtin_comparison'][field])
+        self.assertEqual(diff_scenes(source, revised)['affected_ids'], ['base', 'surface'])
+
+    def test_processing_cleanup_accepts_raw_degeneracy_and_uses_processed_face_indices(self):
+        source = mesh_scene()
+        layer = source['objects'][0]['geometry']['layers'][0]
+        layer['vertices'] = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 2, 0],
+                             [0, 2, 0], [4, 0, 0], [4, 2, 0]]
+        layer['faces'] = [[0, 1, 2, 3, 4], [2, 5, 6, 3]]
+        layer['processing'] = {'merge_coplanar': {}}
+        node = snapshot(source)
+        self.assertEqual(len(node['builtin_comparison']['resolved_geometry'][0]['faces']), 2)
+        self.assertEqual(len(node['builtin_comparison']['processed_geometry'][0]['faces']), 1)
+        self.assertEqual(list(node['builtin_comparison']['processing_reports'][0]['report']['face_map']), [0, 0])
+        # A merge changes output cost; its evidence must not use the raw face indices.
+        source = json.loads((ROOT / 'examples' / 'scenes' / 'mesh-processing.json').read_text())
+        revised = deepcopy(source)
+        revised['objects'][0]['geometry']['layers'][0]['processing'].pop('merge_coplanar')
+        report = diff_scenes(source, revised)
+        self.assertEqual(report['affected_ids'], ['processed-sheet'])
+        self.assertIn('preparation_cost', change(report, 'processed-sheet')['effective_changes'])
+
+    def test_unknown_prepared_subclasses_and_mismatched_processing_reports_are_refused(self):
+        class UnknownPrepared(PreparedMeshScene):
+            pass
+        compiler = SceneCompiler()
+        source, parameters, _, nodes, _ = compiler.prepare(mesh_scene())
+        node = nodes[0]
+        unknown = UnknownPrepared(node.geometry.payload.faces, node.geometry.bounds, .1)
+        altered = replace(node, geometry=replace(node.geometry, payload=unknown))
+        with self.assertRaisesRegex(ValueError, 'built-in PreparedMeshScene payload'):
+            MESH_SCENE_COMPARISON.snapshot(source['objects'][0]['geometry'], altered, parameters, compiler)
+        empty_processed = PreparedProcessedMeshScene(node.geometry.payload.faces, node.geometry.bounds, .1)
+        altered = replace(node, geometry=replace(node.geometry, payload=empty_processed))
+        with self.assertRaisesRegex(ValueError, 'processing reports'):
+            MESH_SCENE_COMPARISON.snapshot(source['objects'][0]['geometry'], altered, parameters, compiler)
+
     def test_ir_compiled_record_and_payload_are_explicit_and_not_emitted(self):
         source = mesh_scene()
         before = deepcopy(source)

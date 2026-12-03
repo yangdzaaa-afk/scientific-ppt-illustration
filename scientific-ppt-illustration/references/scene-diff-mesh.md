@@ -26,6 +26,10 @@
 
 ## 声明变化与实际输出变化
 
+显式包含层级 `processing` 的场景使用 `builtin.mesh_scene/processed-v1`。适配器只额外接受内置的精确 `PreparedProcessedMeshScene` 类型，并核对 processing reports 与声明处理的层逐一对应；未知子类不因继承关系而被接受。原始 JSON 保持在 `raw_geometry`，参数求值后的原始顶点/面保持在 `resolved_geometry`，处理后送入投影内核的顶点/面/材料标签另存为 `processed_geometry`。`processing_reports` 保留管线与各阶段的完整数据、前后诊断、移除原因及源到结果映射；`prepared_faces` 和成本继续对应最终实际输出。
+
+处理数值选项和 `max_work` 进入参数依赖图，布尔清理开关、保护点索引和材料标签保持字面值。处理选项或诊断/映射变化成为 `builtin_processing_reports`、`builtin_processed_geometry` 等声明证据；当最终路径、顺序、样式、边界及成本相同，仍不列为实际输出变化。面索引按处理后的面数组验证。可被显式处理步骤接受的原始多边形不会先交给要求更严格的 `Mesh` 构造器；例如首三个点共线的共面多边形经显式合并后可投影，其原始输入仍完整保留。
+
 上述附加证据的变化分别成为 `builtin_raw_geometry / builtin_resolved_geometry / builtin_camera / builtin_layer_styles / builtin_options / builtin_budgets / builtin_prepared_faces / builtin_preparation_cost` 类别，协议变化则为 `builtin_protocol`。这些类别保留源语义和准备过程的变化，进入 `declared_changed_ids` 与依赖候选计算。原有 `source_geometry` 等声明类别继续保留。
 
 `affected_ids` 仍按实际准备后输出判断：路径/顺序/面名称、明暗 RGB、缝线宽、边界、实际输出成本，以及原有类型、元数据和层级字段。以下变化会报告源/准备证据，但不会单独声称输出发生变化：
@@ -48,5 +52,7 @@
 ```
 
 测试复用 `mesh-polyhedra.json`、`mesh-surface-patches.json`，还覆盖隐藏面、相机无效输出变化、层色覆盖、近裁剪后的成本变化、跨层面次序、父组变换和布局第二次准备。这些是文件/内存级检查；没有 PowerPoint 渲染、真实编辑或保存重开验收。
+
+处理组合测试额外复用 `mesh-processing.json`，覆盖处理后协议、清理/合并映射、处理参数依赖、首三点共线原始多边形、实际成本变化、布局第二次准备及未知 payload 子类拒绝。
 
 本适配只提升场景差分的可组合性。它不从 PPTX 面片恢复相机、模型顶点、拓扑或 3D 参数，也不使网格重建自动成为可安全应用的局部更新。PPTX 的未知基线或修改侧对象、重复身份、父组变换和未分析包上下文仍按现有保守检查处理。输出面片沿用不透明质心排序内核的适用范围，不增加精确相交可见性、透明体或 CAD 几何能力。
