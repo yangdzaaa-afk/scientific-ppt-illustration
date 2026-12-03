@@ -80,6 +80,25 @@
       "limitations": "仅限两个明示几何域，不支持任意曲面、透视、透明、CSG或自遮挡；颜色/接缝误差为采样实测而非全域界。渐变编辑可行不表示lighting plan重算或原生渐变像素校准。"
     },
     {
+      "id": "oblique-analytic-tube-surface",
+      "name": "有限正交视角下的斜视直轴锥台曲面投影",
+      "category": "geometry",
+      "tags": ["oblique projection", "orthographic", "frustum", "analytic silhouette", "gradient strips", "斜视投影", "锥台", "解析轮廓"],
+      "entry": "scripts/oblique_tube_surface.py:prepare_oblique_tube / emit_oblique_tube",
+      "parameters": {
+        "geometry": "convex circular frustum on a straight world-X axis with positive endpoint radii and affine radius profile",
+        "camera": "finite orthographic view; perspective, near-axial/collapsed axis and edge-on end face are refused",
+        "emission": "analytic tangent generators, finite cubic ellipse/side arcs, one visible end disk and bounded editable gradient strips",
+        "tolerance": "max_arc_degrees applies to both side and end-cap cubic arcs; extra commands are budgeted",
+        "integrity": "frozen plan deterministically rebuilt and fully compared before Canvas emission"
+      },
+      "editability": "E3 semantic group with separately selectable native underlay, lateral gradient strips and near-end face; edits do not recompute the surface/light plan",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round7-oblique-tubes-macos-20261203.json", "cases": ["oblique-analytic-tube-surfaces"], "scope": "Three full conceptual figures on PowerPoint 16.115.2; rendered/visually inspected/saved/reopened. One root group and one lateral-gradient path were moved in disposable copies and reopened; subtle strip bands remain visible, recoloring was not tested."},
+      "example": "examples/build_oblique_tube_benchmark.py",
+      "limitations": "Only convex opaque straight-axis circular frusta with positive affine radii and finite orthographic cameras. No perspective, bores, curved axes, intersections, transparency, general self-occlusion, CSG or ray tracing. Support error is measured against pre-quantized plan commands and native control displacement is separate; neither is a global Hausdorff/pixel guarantee. PowerPoint shows subtle gradient-strip boundaries; gradient color interpolation is uncalibrated."
+    },
+    {
       "id": "metal-cylinder",
       "name": "多节点渐变金属圆柱",
       "category": "material",

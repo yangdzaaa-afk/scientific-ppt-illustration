@@ -9,7 +9,7 @@
 | 3 | 受限 SVG 几何、[defs/use](svg-local-references.md)、RGB/RGBA 与 [本地 clipPath](svg-clipping.md) 已接入；被裁纯色描边支持局部面积展开→完整仿射→裁剪，填充/描边独立 alpha 与来源；[原生渐变转换](svg-gradients.md) 按模式限制显式选择近似 | 原生渐变与 SVG 插值不能假定等价；描边输出是静态轮廓，未裁可见描边仍限 similarity；源弧转 cubic、采样/圆盘、布尔及原生量化误差分开。仍缺 symbol 视口、CSS 样式表、被裁渐变、dash/markers/vector-effect、零长度点端帽、文字和组透明度 |
 | 4 | [路径几何](path-geometry.md) 提供双精度边界估计及预算折线；[网格处理](mesh-processing.md) 提供诊断、显式清理、受控端点减面和凸共面合并；[不透明可见性](mesh-visibility.md) 经 [Scene IR](scene-mesh.md) 接入完整发射，[差分](scene-diff-mesh.md) 分离输出与来源；[确定性索引](mesh-visibility-index.md) 减少稀疏配对扫描，保留暴力参考 | centroid 路径保留；透视、透明、有限宽描边实体遮挡、共享量化微缝仍待实现。密集区域由GEOS/量化支配，索引无普遍加速承诺。可见性重放有额外有界成本；减面非 QEM，无全曲面 Hausdorff 严格界，数值检查不替代精确嵌入/可见性证明 |
 | 5 | [字体度量、轮廓感知标签布局和端口/净空路由](label-layout-routing.md) 已作为通用二维 helper 提供 | FreeType/RAQM 不是 PowerPoint 字形边界；仅六种概念布局和代表性对象移动经过本机 PowerPoint 检查。缺少跨平台字体替换校准、动态重排、曲线路由/自动共享干线和盲测 |
-| 6 | [跨几何原生矢量材质编译器](material-compiler.md)、[玻璃/液体光学分层](optical-layers.md) 与[解析连续曲面](smooth-surfaces.md) 已提供三个相互独立的显式 helper 切片，并完成列出范围的 PowerPoint 验收 | 材质不是 PBR；光学为固定截面视觉 proxy；曲面限 RadiusTube/BentRibbon，误差与接缝数据为 measured/采样证据，均未扩成任意几何、物理模型或跨平台保证 |
+| 6 | [跨几何原生矢量材质编译器](material-compiler.md)、[玻璃/液体光学分层](optical-layers.md)、[侧视解析曲面](smooth-surfaces.md) 和独立斜视直轴锥台 helper 已提供四种受限视觉切片，并完成列出范围的 PowerPoint 验收 | 材质不是 PBR；光学为固定截面视觉 proxy；曲面分段渐变有细微可见带界，误差是预量化路径支撑实测和单独native位移，不是全域连续误差界或任意扫掠支持 |
 | 7 | 统一科学输入协议、原生组件移植与双向编辑 | 科学文件目前仅有界输入子集，复杂资源/主题/连接关系移植尚待专项验证 |
 
 用户新增的 C111–C150 建议纳入这些工作流的规划范围；当前能力目录继续采用原 110 项维护编号，未为尚未实现的新标题添加“完成”记录。完成一个切片后再更新相应实现、参数与实机证据，避免重复计数。
@@ -30,4 +30,4 @@
 
 后续优先改进这些已验收切片的显示质量与适用范围，并继续开发可互组合的陌生科研图构造能力。固定视图矢量材质、光学层、解析曲面和离散网格应按科学含义、误差、文件成本与编辑方式选择；它们是独立接口，尚未形成自动选渲染策略的统一引擎。几何安全和版本保护继续作为支持条件，不占据主要新功能开发比例。
 
-第六轮补齐了三个新的受限视觉切片：静态光学层、通用原生矢量材质编译器和解析连续曲面，分别见[实机证据](../assets/validation/round6-optical-layers-macos-20261203.json)、[材质证据](../assets/validation/round6-material-compiler-macos-20261203.json)与[曲面证据](../assets/validation/round6-smooth-surfaces-macos-20261203.json)。主线最终集成回归为 725 项，geometry 723 通过/2 条件跳过，Office 594 通过/131 条可选几何跳过。实机范围、P1/P2 修复和已知负面兼容探针分别按证据文件记录，不把 PowerPoint 渐变 stop 一致当作像素一致，也不把示意外观参数当作真实材料常数。
+第六轮补齐静态光学层、跨几何原生矢量材质编译器和两类解析连续曲面。第七轮增加斜视正交下凸直轴圆锥台的可见曲面投影与原生端盖，并通过三页 PowerPoint 检查。实机记录分别见[光学](../assets/validation/round6-optical-layers-macos-20261203.json)、[材质](../assets/validation/round6-material-compiler-macos-20261203.json)、[侧视曲面](../assets/validation/round6-smooth-surfaces-macos-20261203.json)和[斜视锥台](../assets/validation/round7-oblique-tubes-macos-20261203.json)。主线集成回归 731 项：geometry 728 通过/3 条件跳过，Office 599 通过/132 可选几何跳过。条带边界在当前 PowerPoint 尺寸仍略可见；透视、透明、自遮挡和一般扫掠保持未实现，示意光照参数也不代表真实材料常数。
