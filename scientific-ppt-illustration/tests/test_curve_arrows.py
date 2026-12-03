@@ -134,6 +134,10 @@ class CurveArrowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "evaluation budget"):
             prepare_curve_arrow(replace(spec, max_evaluations=32))
 
+    def test_trimmed_terminal_cubic_tangent_obeys_declared_angle_tolerance(self):
+        with self.assertRaisesRegex(ValueError, "trimmed shaft terminal tangent"):
+            fit(((10, 100), (60, 100), (70, 120)), smoothing=8, head_length=8)
+
     def test_emitter_uses_cubic_shaft_and_rolls_back_second_shape_failure(self):
         from pptx_primitives import Canvas
         spec, prepared = fit(((10, 50), (40, 35), (70, 35), (100, 50)))
@@ -141,6 +145,19 @@ class CurveArrowTests(unittest.TestCase):
         existing = canvas.rect("preserved", 5, 5, 10, 10, "FFFFFF")
         before = tuple(canvas.slide.shapes._spTree)
         original = canvas.path
+        calls = 0
+
+        def count_paths(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            return original(*args, **kwargs)
+
+        forged = replace(prepared, head_polygon=((85.0, 90.0), (55.0, 30.0), (60.0, 30.0)))
+        canvas.path = count_paths
+        with self.assertRaisesRegex(ValueError, "does not match deterministic"):
+            emit_curve_arrow(canvas, forged, name="forged-arrow")
+        self.assertEqual(calls, 0)
+        self.assertEqual(tuple(canvas.slide.shapes._spTree), before)
         calls = 0
 
         def fail_on_head(*args, **kwargs):
