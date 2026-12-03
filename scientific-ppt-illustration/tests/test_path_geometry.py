@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Analytic extrema, independent Bernstein error probes and refusal boundaries."""
+from decimal import Decimal, localcontext
 from math import comb, hypot, inf, nan, sqrt
 from pathlib import Path
 import random
@@ -73,6 +74,32 @@ class PathGeometryTests(unittest.TestCase):
         self.assertGreater(path_bounds(commands)[2], 0)
         commands = [('M', 1e12, 1e12), ('Q', 1e12+2, 1e12+4, 1e12+4, 1e12)]
         self.assertEqual(path_bounds(commands), (1e12, 1e12, 1e12+4, 1e12+2))
+
+    def test_bounds_large_dynamic_range_are_direction_invariant(self):
+        # A forward derivative root may round to t=1, or its discriminant
+        # may cancel. The reversed parameter u=1-t remains well resolved.
+        for op in ('Q', 'C'):
+            for a, b in ((1e30, 1e14), (1e100, 1e60), (1e300, 1e140)):
+                with self.subTest(op=op, a=a, b=b), localcontext() as context:
+                    context.prec = 110
+                    da, db = Decimal(a), Decimal(b)
+                    if op == 'Q':
+                        xs = (-a, b, 0.0)
+                        peak = float(db*db/(da+2*db))
+                    else:
+                        xs = (-a, 0.0, b, 0.0)
+                        u = db/(2*db+(db*db+da*db).sqrt())
+                        peak = float(3*db*u*(1-u)**2-da*u**3)
+                    points = tuple((x, -x) for x in xs)
+                    forward = [('M', *points[0]), (op, *(v for p in points[1:] for v in p))]
+                    reverse_points = points[::-1]
+                    reverse = [('M', *reverse_points[0]),
+                               (op, *(v for p in reverse_points[1:] for v in p))]
+                    bounds = path_bounds(forward)
+                    self.assertEqual(bounds, path_bounds(reverse))
+                    self.assertGreater(bounds[2], 0)
+                    self.assertAlmostEqual(bounds[2]/peak, 1.0, delta=5e-15)
+                    self.assertAlmostEqual(bounds[1]/-peak, 1.0, delta=5e-15)
 
     def test_bounds_contain_independent_samples(self):
         rng = random.Random(391)

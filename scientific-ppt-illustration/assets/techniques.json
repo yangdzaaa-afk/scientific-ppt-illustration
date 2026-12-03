@@ -537,7 +537,7 @@
         ]
       },
       "example": "examples/build_scene_benchmark.py",
-      "limitations": "Finite primitive/native3d/region/svg_path adapters plus root-bound anchor translations and attached 2D connectors; no full constraints, all-module dispatch, incremental recompile or reverse edit sync."
+      "limitations": "Finite primitive/native3d/region/svg_path/explicit mesh_scene adapters plus root-bound anchor translations and attached 2D connectors; strict SVG document import is separate. No full constraints, all-module dispatch, incremental recompile or reverse edit sync."
     },
     {
       "id": "signed-cube-scene",
@@ -641,7 +641,85 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/svg-document-macos-20261203.json", "cases": ["microchannel", "annular-sensor", "curved-interface"]},
       "example": "examples/build_svg_document_benchmark.py",
-      "limitations": "Strict geometry subset only. No CSS stylesheets/references/gradients/clip/text/images/nonunit group opacity; visible strokes require similarity transforms. No fallback rasterization."
+      "limitations": "Strict geometry subset only; bounded local defs/use expansion is covered by the separate svg-local-components technique. No CSS stylesheets/external references/gradients/clip/text/images/nonunit group opacity; visible strokes require similarity transforms. No fallback rasterization."
+    },
+    {
+      "id": "svg-local-components",
+      "name": "SVG局部defs/use组件有界展开",
+      "category": "import",
+      "tags": ["SVG", "defs", "use", "local reference", "组件复用", "实例", "语义映射"],
+      "entry": "scripts/svg_import.py:import_svg",
+      "parameters": {
+        "href": "one local #id through href or xlink:href; supported g/path/basic-shape targets only",
+        "max_elements": 2000,
+        "max_depth": 16,
+        "max_path_commands": 20000,
+        "max_input_bytes": 1000000
+      },
+      "editability": "E4 fresh native groups per instance; source ID and instance path metadata",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["svg-local-components"]},
+      "example": "examples/build_svg_reference_benchmark.py",
+      "limitations": "Definitions are inert until local use expansion; source and expanded work share bounded budgets. Duplicate IDs, dangling/cyclic references, external references and unsupported targets are rejected. Instances are independent native geometry, without a live symbol link; CSS, symbol/svg viewport instances, gradients, clipping, text, images and nonunit group opacity remain unsupported. The case uses examples/svg/local-components.svg on macOS only."
+    },
+    {
+      "id": "scene-mesh-explicit",
+      "name": "显式多网格Scene适配与共享投影",
+      "category": "scene",
+      "tags": ["mesh_scene", "mesh", "Scene IR", "camera", "显式网格", "共同排序", "三维投影"],
+      "entry": "scripts/scene_mesh.py:prepare_scene_mesh",
+      "parameters": {
+        "layers": "explicit named vertices/faces with opaque RGB fill",
+        "camera": "orthographic or perspective; model-space distances; projected origin/scale follow scene transforms",
+        "max_layers": 32,
+        "max_vertices": 100000,
+        "max_faces": 100000,
+        "max_shapes": 5000,
+        "max_path_commands": 20000
+      },
+      "editability": "E4 fixed-view native face paths in a semantic group; model parameters regenerate the scene",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["mesh-polyhedra", "mesh-surface-patches"]},
+      "example": "examples/build_mesh_scene_benchmark.py",
+      "limitations": "Explicit bounded JSON only; examples/scenes/mesh-polyhedra.json and mesh-surface-patches.json are conceptual fixtures. Shared opaque centroid sorting does not resolve intersecting faces, cyclic visibility or transparency. No mesh file importer, mesh repair, adaptive tessellation, physical solver or interactive native 3D solid. Same-color seams require null style.stroke. scene_diff explicitly rejects mesh_scene."
+    },
+    {
+      "id": "path-geometry-analysis",
+      "name": "绝对路径解析边界与误差受控展平",
+      "category": "geometry",
+      "tags": ["M/L/C/Q/Z", "Bezier", "bounds", "flatten", "误差界", "曲线边界", "自适应采样"],
+      "entry": "scripts/path_geometry.py:flatten_path",
+      "parameters": {
+        "bounds_entry": "path_bounds(commands); analytic Q/C extrema in IEEE double precision",
+        "tolerance": "positive geometric error in final page logical px; transform input controls first",
+        "max_commands": 20000,
+        "max_points": 200000,
+        "max_subdivisions": 200000,
+        "max_depth": "default 32; ceiling 52"
+      },
+      "editability": "E3 native M/L output through Canvas; original M/L/C/Q/Z commands remain separate",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["curve-geometry"]},
+      "example": "examples/build_curve_geometry_benchmark.py",
+      "limitations": "Independent helper accepts absolute Canvas command rows, without stroke/effect bounds. Flattening returns per-edge parameter intervals and a conservative geometric bound, or fails on budget/precision limits; it does not certify PPT quantization, SVG arc-to-cubic error or topology preservation. Bounds are floating-point analytic extrema, not interval-certified exact arithmetic. No curve Boolean, NURBS or automatic replacement of existing scene/layout bounds. macOS case compares a native cubic reference with fixed-t and two adaptive approximations."
+    },
+    {
+      "id": "scene-regeneration-analysis",
+      "name": "场景版本差分与原生手改冲突分析",
+      "category": "editing",
+      "tags": ["scene diff", "manual edits", "provenance", "conflict", "差分", "人工修改", "重新生成"],
+      "entry": "scripts/scene_diff.py:analyze_regeneration",
+      "parameters": {
+        "inputs": "base/revised Scene IR or compiled records plus retained baseline/edited PPTX",
+        "scope": "full_scene or affected_objects; proposed replacement scope only",
+        "identity": "source scene SHA-256 plus scene_id; duplicate/missing/foreign identities require review",
+        "pptx_budget": "64 MB compressed; 256 MB expanded; 10000 shapes per input"
+      },
+      "editability": "Analysis report only; existing native PPTX objects are not modified",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["scene-diff"]},
+      "example": "examples/build_scene_diff_example.py",
+      "limitations": "Analysis only: no incremental compile, replacement/merge, application to PPTX or source parameter recovery. Requires the retained unedited baseline; metadata is provenance, not authentication. Compares explicit XML properties and parent-local bounds without inverting rotation, group transforms or path/3D edits; theme/inherited appearance is not evaluated. Unknown baseline/edited shapes and package changes require review. mesh_scene and custom adapters are explicitly rejected. PowerPoint evidence covers the fixture display and save/reopen, not automatic preservation or conflict resolution."
     }
   ]
 }

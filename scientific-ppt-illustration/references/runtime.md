@@ -27,7 +27,11 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 原生壁厚控制柄、描边/端点与简单效果 | `scripts/advanced_drawingml.py` |
 | 数学相机、绕基点变换、旋转体、截面放样和原生面片 | `scripts/spatial_geometry.py` |
 | 等弧长折线采样、简化、变宽闭合带 | `scripts/path_algorithms.py` |
+| 曲线极值边界估计、有误差预算的自适应折线 | `scripts/path_geometry.py`，见 [path-geometry.md](path-geometry.md) |
+| JSON 场景编译与显式网格适配 | `scripts/scene_compiler.py` / `scripts/scene_mesh.py`，见 [scene-compiler.md](scene-compiler.md) / [scene-mesh.md](scene-mesh.md) |
+| 受限 SVG 文档与本地组件引用 | `scripts/svg_import.py` / `scripts/compile_svg.py`，见 [svg-documents.md](svg-documents.md) |
 | PPTX 对象盘点、哈希保护、定点属性修改 | `scripts/edit_native.py` |
+| 场景版本、人工改动与重生成覆盖风险分析 | `scripts/scene_diff.py`，见 [scene-diff.md](scene-diff.md) |
 | 复合开孔板、锚点对齐、阵列、分层容器、梳齿电极和连接符 | `scripts/scientific_components.py` |
 | 形状三维、组级场景与二维组变换 | `scripts/native3d.py` |
 | 连续自由轮廓与配方几何 | `scripts/contour_geometry.py` |
@@ -70,3 +74,9 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 `examples/build_svg_path_benchmark.py --out-dir <新目录>` 在已有 Office 环境即可运行，将 SVG path d、椭圆弧、相对平滑曲线和几何矩阵通过同一协议生成两版。见 [svg-paths.md](svg-paths.md)。路径解析仅依赖标准库，不读取外部文件、网络资源或 SVG XML。
 
 `scripts/compile_svg.py --svg <本地文件> --output <新PPTX>` 读取受支持的 SVG 文档，保留分组/坐标/样式并生成原生路径；API与拒绝范围见 [svg-documents.md](svg-documents.md)。`examples/build_svg_document_benchmark.py --out-dir <新目录>` 提供三份原创输入及编译验证入口。均复用现有 Office 环境，不另装 SVG 渲染器。
+
+SVG 文档内的受限 `defs/use` 引用和实例来源见 [svg-local-references.md](svg-local-references.md)；`examples/build_svg_reference_benchmark.py --out-dir <新目录>` 验证独立原生实例。`symbol` 和外部引用仍拒绝。源树与展开结果均受元素、层级和路径命令预算限制。
+
+`examples/build_mesh_scene_benchmark.py --out-dir <新目录>` 将显式网格、相机、参数与锚点接入同一编译器，见 [scene-mesh.md](scene-mesh.md)。`examples/build_curve_geometry_benchmark.py --out-dir <新目录>` 比较原生曲线、固定采样与自适应折线，见 [path-geometry.md](path-geometry.md)；该模块不自动替换编译器现有路径布局边界。
+
+`scripts/scene_diff.py scene/pptx/analyze` 分别输出场景差分、人工编辑和重生成风险 JSON；命令与输入基线要求见 [scene-diff.md](scene-diff.md)。它只分析且拒绝覆盖报告，不替换 PPTX、不合并人工修改；当前场景类型白名单不含 `mesh_scene`。`examples/build_scene_diff_example.py --out-dir <新目录>` 生成文件级复现，不能代替 PowerPoint 显示或编辑验收。

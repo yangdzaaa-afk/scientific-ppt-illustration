@@ -373,3 +373,36 @@ Office passed 310 and skipped 18 optional-Shapely cases. No dependency was added
 CSS stylesheets, defs/use, gradients, clipping, text, images, nonunit object/group
 opacity and nonuniform/sheared visible strokes remain unsupported. This is a
 bounded vector importer, not a complete SVG renderer or an unseen-task benchmark.
+
+## Four-way integration acceptance (2026-12-03)
+
+Four isolated development deliveries are integrated: bounded local SVG defs/use
+instances with source/instance identity; explicit indexed mesh Scene IR adapters;
+scene/dependency and manual-edit conflict analysis; and analytic Bézier bounds
+with adaptive error-bounded flattening. These connect existing primitives through
+shared protocols and do not add device-specific drawing templates.
+
+Independent review reproduced and fixed two acceptance defects. Deleting an
+unknown, invalid-provenance or foreign object from the baseline now requires
+review in both regeneration scopes. Bézier bounds now solve and evaluate both
+parameter directions, retaining extreme endpoint-near extrema. Bounds are still
+floating-point estimates, not outward-rounded interval enclosures; that numerical
+limit is separate from the flattening error bound.
+
+Eight pages passed PowerPoint 16.115.2 rendering, visual inspection, save/reopen
+and native audits with no errors, warnings or image objects. Five selected groups
+or paths passed native API movement, save and independent reopen, with unrelated
+structure preserved. Scene diff also detected an actual PowerPoint group move.
+Three earlier scenes regenerated with the same structure as their previously
+rendered sources; this comparison does not claim another native rendering.
+The versioned evidence, source hashes and bounded native checks are recorded in
+`scientific-ppt-illustration/assets/validation/parallel-integration-macos-20261203.json`.
+
+The final source suite ran 390 tests: geometry passed all, while Office passed
+371 and skipped 19 optional-Shapely cases. Test logs are retained under `evidence/`.
+No runtime dependency was added. This is a developer-authored integration set,
+not an unseen-object test. Meshes still use opaque centroid ordering; SVG symbol,
+gradients and clipping, exact visibility, mesh simplification, automatic update
+application and reverse parameter synchronization remain open. Scene diff
+explicitly refuses mesh_scene rather than reporting unsupported geometry as
+unchanged. Native face recoloring and control-point UI editing were not tested.

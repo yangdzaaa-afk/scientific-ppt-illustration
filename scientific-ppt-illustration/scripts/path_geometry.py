@@ -176,8 +176,15 @@ def path_bounds(commands, *, max_commands=MAX_COMMANDS):
             controls = (current, *points)
             candidates = [current, points[-1]]
             if op in ('C', 'Q'):
-                for axis in (0, 1):
-                    candidates.extend(_evaluate(controls, t) for t in _roots(tuple(p[axis] for p in controls)))
+                # Solve and evaluate in both parameter directions. A root
+                # arbitrarily near t=1 can round to the excluded endpoint,
+                # and a cubic's forward discriminant can cancel there. The
+                # reversed curve retains its small u=1-t directly; converting
+                # it back to t before evaluation would lose that information.
+                for directed in (controls, controls[::-1]):
+                    for axis in (0, 1):
+                        candidates.extend(_evaluate(directed, t)
+                                          for t in _roots(tuple(p[axis] for p in directed)))
             current = points[-1]
         for x, y in candidates:
             bounds = (x, y, x, y) if bounds is None else (
