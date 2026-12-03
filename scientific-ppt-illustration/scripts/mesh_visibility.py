@@ -153,7 +153,7 @@ class PreparedOpaqueScene(PreparedMeshScene):
     outline_polygons: tuple = ()
 
     @property
-    def shape_count(self):return 1+len(self.faces)+sum(bool(edge.commands) for edge in self.edges)+len(self.generated_boundaries)
+    def shape_count(self):return 1+len(self.visible_regions)+sum(bool(edge.commands) for edge in self.edges)+len(self.generated_boundaries)
 
     @property
     def path_commands(self):return super().path_commands+sum(len(edge.commands) for edge in self.edges)+sum(len(b.commands) for b in self.generated_boundaries)

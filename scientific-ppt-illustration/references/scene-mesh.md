@@ -66,3 +66,42 @@ prepare 不创建 Canvas；先检查全部输入数组预算，复用内核的�
 ```
 
 基准另生成 separation=4.8 和 depth_gap=1.3 两个可见参数探针，共四个 PPTX、场景侧车、逐文件原生审计和清单。Python 保存重读与审计证明结构，不代表 PowerPoint 实机显示、编辑或保存重开已验证；清单对应项目保持 `not verified`，由集成会话检查。建议检查和移动的顶层组分别为 `particles` 与 `patches`，再选择一个带层名的内部 face 路径检查改色与独立编辑。
+
+## 显式 opaque_visibility：Scene IR 局部深度
+
+`geometry.opaque_visibility` 将已有 [mesh-visibility](mesh-visibility.md) 接入同一适配器。没有此字段时，原 centroid 准备/发射路径及四份既有案例保持原输出。存在该字段时只接受明确的 `mode:"local_depth"`，执行顺序为原始 JSON → 参数求值 → 各层显式 processing → 共同相机局部深度 → 完整可见区域/隐线发射。所有来源映射仍由 processing 的 vertex_map/face_map 提供，可见性源面索引对应处理后的网格。
+
+```json
+"opaque_visibility": {
+  "mode": "local_depth",
+  "edge_mode": "features",
+  "edge_color": "344B58",
+  "edge_width": "edge_px",
+  "depth_clip": ["far", "near"],
+  "sharp_angle_degrees": 30,
+  "tolerance": {"overlay_grid_px": 0.00001},
+  "budget": {"max_pair_tests": 10000}
+}
+```
+
+选项仅接受 mode、edge_mode、edge_color、edge_width、depth_clip、sharp_angle_degrees、tolerance 和 budget。mode 必须是字面值 local_depth；edge_mode 为 none/features/all；edge_color 为六位RGB，可带一个#。枚举、RGB、索引和标签不解析表达式；数值包括深度区间、线宽、角度、容差和预算均通过 PreparationContext.numeric。布尔不能代替数字/整数；unknown字段和不完整/畸形嵌套对象在绘制前拒绝。
+
+默认值与独立 Visibility API 一致：edge_mode=features、edge_color=344B58、edge_width=0.6、sharp_angle_degrees=30、无 depth_clip。只接受正交相机、不透明RGB以及原独立接口支持的凸平面曲面；透视、透明/渐变层填充、正面积近共面歧义和同层自交仍拒绝。`seam_width` 在此模式中必须缺省或为0，不能把 centroid 的同色接缝描边隐式叠加到真实切分边上。
+
+页面累计均匀 scale 作用于相机投影大小、origin 和 edge_width，平移只作用于投影origin。depth_clip、depth容差、顶点和法向保留模型/相机单位；overlay_grid_px、min_feature_px 和面积容差保持明确的页面单位，不随模型缩放。父组变换和根layout第二次prepare重新求值，不修改已有payload或原始JSON。
+
+tolerance允许且仅允许 VisibilityTolerance 的 depth、area_px2、normal、min_feature_px、overlay_grid_px；正数及网格/特征关系沿用原内核检查。budget允许 VisibilityBudget 的 max_layers、max_faces、max_vertices、max_indices、max_face_vertices、max_pair_tests、max_collision_tests、max_edge_face_tests、max_work_vertices、max_output_vertices、max_shapes、max_path_commands。每项为正整数且只能降低独立接口默认上限，原 mesh_scene 的输入层/顶点/面预算在处理前仍检查；最终可见性预算进一步受 mesh_scene 和编译器的 shape/path 全局预算限制。配对等工作计数是每网格场景有界计数，整个 Scene IR 的节点/形状/路径预算仍由编译器合计。
+
+新增冻结 `PreparedOpaqueMeshScene(PreparedOpaqueScene)` 是已知的内置包装类型，保存 processing_reports、规范化 visibility_options_json 和最终 page_transform。`scene_evidence()` 返回已求值选项、完整 PreparedOpaqueScene.record() 和处理报告。证据在prepare时检查为有限JSON并限制16MB；原始source JSON仍受现有2MB上限。比较适配器另将原始/求值模型/处理后模型/可见输出分开，详见 [scene-diff-mesh](scene-diff-mesh.md)。标准 `.scene.json` 保留原source与参数；需要完整证据时保存 scene_evidence 或比较快照，不能把PPT内的小型身份元数据当作完整模型存储。
+
+注册适配器仅按精确内置payload类型分派：原 PreparedMeshScene、PreparedProcessedMeshScene 继续发射centroid；PreparedOpaqueMeshScene 发射完整opaque组，未知子类拒绝。一个mesh节点仍只形成一个顶层语义组，编译器写入唯一的 scene_id/scene_type/source_sha256/用户metadata，覆盖内层临时组摘要；子面、边和切分标记的角色及来源元数据保留。详细深度/处理证据在侧车，不重复塞入根对象。
+
+成本按实际发射计数：可见源面填充（每源面一个含洞/岛复合路径）+非空可见源边路径+生成切分/裁剪标记+外组。被完全遮住的投影面保留在证据中，不占填充对象或路径预算。path_commands同样按实际M/L/Z命令合计，绘制失败回滚只移除本节点的新对象。
+
+`examples/scenes/mesh-opaque-visibility.json` 包含交叉平面的局部顺序反转，以及清理/合并后被三个真实遮挡物切出双孔/双岛的后板。均为解析概念表面，不暗示物理并集或实验结果。
+
+```bash
+"$SKILL_GEOMETRY_PYTHON" -B examples/build_scene_mesh_visibility.py --out-dir <新目录> --grid 81
+```
+
+生成器提供 opaque/centroid 各两参数变体共四个PPTX，保留标准场景侧车、完整比较/可见性证据、参数差分、独立世界射线核验、逐文件审计和成本。实际PowerPoint显示、编辑和保存重开由主会话串行执行，worker标记not run。原独立接口关于量化微缝、数值容差、有限描边宽度、透视/透明和非精确谓词的边界完全沿用。
