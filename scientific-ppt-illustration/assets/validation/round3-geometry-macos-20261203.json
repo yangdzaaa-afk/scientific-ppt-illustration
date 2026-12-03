@@ -1,0 +1,4627 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "svg-clipping": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": {
+        "sha256": "2479a166306ec820c4e8e1ece25134dd580cf610a506e07d262eae4d958df5df",
+        "bytes": 45843,
+        "slides": 1,
+        "errors": 0,
+        "warnings": 0,
+        "pictures": 0,
+        "groups": 35,
+        "shapes": 32
+      },
+      "roundtrip": {
+        "sha256": "76cd47aa37b277702094fb27c969b8d0c1590f7ce14385d9594ecd430d02b623",
+        "bytes": 50502,
+        "slides": 1,
+        "errors": 0,
+        "warnings": 0,
+        "pictures": 0,
+        "groups": 35,
+        "shapes": 32
+      },
+      "preview_sha256": [
+        "f86294bd791e7932f93e355300aba488b7631a51b665c910c5706834812ecb07"
+      ],
+      "paths_text_order_hierarchy_bounds_retained": true,
+      "final_regenerated_structure_equal_to_rendered": true,
+      "final_generated_audit": {
+        "sha256": "16edc2eb79dc1290d61496ce56b3ff1f255c799c862209547274aa68e774d1a6",
+        "bytes": 45840,
+        "slides": 1,
+        "errors": 0,
+        "warnings": 0,
+        "pictures": 0,
+        "groups": 35,
+        "shapes": 32
+      },
+      "root_move": {
+        "native": {
+          "source_sha256": "2479a166306ec820c4e8e1ece25134dd580cf610a506e07d262eae4d958df5df",
+          "shape": "svg_root",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              69.800392150879,
+              112.520080566406,
+              778.199584960938,
+              493.079925537109
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              81.800392150879,
+              120.520080566406,
+              778.199584960938,
+              493.079925537109
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              81.800392150879,
+              120.520080566406,
+              778.199584960938,
+              493.079925537109
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "e258660894a5459acf683b0882dbfd573132e0095251a807acb3652d812f452a",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        "audit": {
+          "sha256": "e258660894a5459acf683b0882dbfd573132e0095251a807acb3652d812f452a",
+          "bytes": 57281,
+          "slides": 1,
+          "errors": 0,
+          "warnings": 0,
+          "pictures": 0,
+          "groups": 35,
+          "shapes": 32
+        },
+        "unrelated_structure_retained_on_move": true
+      },
+      "leaf_edits": {
+        "film-leaf-edit": {
+          "native": {
+            "status": "pass",
+            "source_sha256": "2479a166306ec820c4e8e1ece25134dd580cf610a506e07d262eae4d958df5df",
+            "output_sha256": "b709a164f7422c7f367bca600354b29ba7688f6925f2ff8501b0b3ff5e253ef7",
+            "source_unchanged": true,
+            "shape": "svg_14",
+            "ungrouped_ancestors": [
+              "svg_root",
+              "svg_12",
+              "svg_13"
+            ],
+            "before_pt": [
+              69.800392150879,
+              271.028656005859
+            ],
+            "after_pt": [
+              75.800392150879,
+              275.028656005859
+            ],
+            "reopened_pt": [
+              75.800392150879,
+              275.028656005859
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "audit": {
+            "sha256": "b709a164f7422c7f367bca600354b29ba7688f6925f2ff8501b0b3ff5e253ef7",
+            "bytes": 57667,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "groups": 32,
+            "shapes": 32
+          }
+        },
+        "particle-leaf-edit": {
+          "native": {
+            "status": "pass",
+            "source_sha256": "2479a166306ec820c4e8e1ece25134dd580cf610a506e07d262eae4d958df5df",
+            "output_sha256": "bf5b2d9f63eabc1c28bea0076ba63b9ba9ab8121b985b84cd159939fd11c6cf6",
+            "source_unchanged": true,
+            "shape": "svg_49",
+            "ungrouped_ancestors": [
+              "svg_root",
+              "svg_45",
+              "svg_46",
+              "svg_47",
+              "svg_48"
+            ],
+            "before_pt": [
+              570.342041015625,
+              524.028137207031
+            ],
+            "after_pt": [
+              576.342041015625,
+              528.028137207031
+            ],
+            "reopened_pt": [
+              576.342041015625,
+              528.028137207031
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "audit": {
+            "sha256": "bf5b2d9f63eabc1c28bea0076ba63b9ba9ab8121b985b84cd159939fd11c6cf6",
+            "bytes": 57030,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "groups": 30,
+            "shapes": 32
+          }
+        }
+      },
+      "scope": "Six conceptual variants in one page; clipped solid fills only. Two true holes retained in selected film leaf after native movement/recolor/save/reopen.",
+      "benchmark": {
+        "generator": "examples/build_svg_clip_benchmark.py",
+        "source_sha256": "76a10178a6e7386458a36515cbb663a6cbaa8e19ae3bf38429eb00163fb7adf6",
+        "pptx_sha256": "16edc2eb79dc1290d61496ce56b3ff1f255c799c862209547274aa68e774d1a6",
+        "pptx": "svg-clip-science.pptx",
+        "scope": "Three original scientific concepts, two variants each; not measured data.",
+        "cost": {
+          "instances": 41,
+          "input_commands": 305,
+          "sampled_points": 3232,
+          "subdivisions": 2948,
+          "boolean_operations": 29,
+          "work_vertices": 20214,
+          "output_commands": 1868
+        },
+        "clipped_native_paths": 26,
+        "source_to_scene": [
+          {
+            "scene_id": "svg_7",
+            "source_tag": "path",
+            "source_id": "flow-band",
+            "instance_path": [
+              "svg_4",
+              "svg_6"
+            ],
+            "svg_clip": {
+              "references": [
+                "channel-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                96.0,
+                140.6341924626905,
+                480.0,
+                236.96580753730953
+              ],
+              "area_before_quantization": 20480.0,
+              "area_after_quantization": 20479.958136074118,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 134,
+              "maximum_native_vertex_displacement": 0.0006855724626291249,
+              "minimum_clearance": 0.9999999999999999,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "b2dbd3fd844301697278a916726b52315f8cf40390fbd26d69e569d960a2a0f5",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 175,
+                  "subdivisions": 170,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.02392578127546585,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.02392578127546585,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "399fff0321d4295aadaed18a7d99eaf2d9182a1a7b621914509171cd379744de",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "85981d861310b853d9974f77b14db059d0abd473eb33b73c687e711f1e126b63",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "union",
+                  "source_digest": "9dcc1d0b9bc7cacba6e7cca496d0042ae610b8978741b0750dae85151de6460e",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "b735312372127b042cae2795697258a59a5dbeee9f1028de790ecf757339344a",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_11",
+            "source_tag": "path",
+            "source_id": "flow-band",
+            "instance_path": [
+              "svg_8",
+              "svg_10"
+            ],
+            "svg_clip": {
+              "references": [
+                "channel-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                683.0782159615877,
+                137.88552903532369,
+                1031.8543246190445,
+                210.3899971428221
+              ],
+              "area_before_quantization": 11501.567999999992,
+              "area_after_quantization": 11501.560194413943,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 76,
+              "maximum_native_vertex_displacement": 0.0007691091966384658,
+              "minimum_clearance": 1.078745415125613,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "67705aaf8b5b9a745ad20d5bb2bd90cc08b5d4c8467aa2a1e343301ff0f94eda",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 151,
+                  "subdivisions": 146,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.024283256353228207,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.024283256353228207,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "df27121f697508cc5f3448e15a028a583caf609fcc7caf79638cfaf5d264dba1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "f19075a047b8eca7944fe3f29d8960fa7f2628dc233701c31d7aabe659b14fbf",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_14",
+            "source_tag": "rect",
+            "source_id": "film-body",
+            "instance_path": [
+              "svg_12"
+            ],
+            "svg_clip": {
+              "references": [
+                "film-real"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                87.250521655005,
+                338.78582444771365,
+                464.6229915459802,
+                537.4283511045728
+              ],
+              "area_before_quantization": 48600.000000000015,
+              "area_after_quantization": 48599.987740693454,
+              "islands": 1,
+              "holes": 2,
+              "vertices": 12,
+              "maximum_native_vertex_displacement": 0.0008822894918198515,
+              "minimum_clearance": 44.99986112501155,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "1e51975a277c3c8b31ee4f61307f8acab86d9d26a7c3b20ffe50ed2ebc233a89",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "9efcafe84ff14564c735d18f109213a54165b45fcc89364fe835fbae16d30a13",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 15,
+                  "sampled_points": 15,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "91355bf2a26753d5108ad0581c480fa9c3f0a884fa64dd742facd6c714432500",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_15",
+            "source_tag": "rect",
+            "source_id": "film-top-layer",
+            "instance_path": [
+              "svg_12"
+            ],
+            "svg_clip": {
+              "references": [
+                "film-real"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                102.90749551301238,
+                338.78582444771365,
+                464.6229915459802,
+                426.02319337114614
+              ],
+              "area_before_quantization": 13500.000000000005,
+              "area_after_quantization": 13500.03385620279,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 4,
+              "maximum_native_vertex_displacement": 0.000926939637376419,
+              "minimum_clearance": 37.4999801616538,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "9ceb1922320b2949adb210051f51e07352e347f52c247b9d86d9d1fef58d169a",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "9efcafe84ff14564c735d18f109213a54165b45fcc89364fe835fbae16d30a13",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 15,
+                  "sampled_points": 15,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "64a4f3c96e5d6187c9d108ea83f8cbed56d33522d908ddecd89195289ff95787",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_16",
+            "source_tag": "rect",
+            "source_id": "film-bottom-layer",
+            "instance_path": [
+              "svg_12"
+            ],
+            "svg_clip": {
+              "references": [
+                "film-real"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                87.250521655005,
+                450.1909821811403,
+                448.9660176879728,
+                537.4283511045728
+              ],
+              "area_before_quantization": 13500.000000000004,
+              "area_after_quantization": 13500.033856202792,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 4,
+              "maximum_native_vertex_displacement": 0.0009119604327905795,
+              "minimum_clearance": 37.4999801616538,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "dd133afda5c6327bbe4433d2d560be3df3ad305e2a1d9e659803507d9d48e1d5",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "9efcafe84ff14564c735d18f109213a54165b45fcc89364fe835fbae16d30a13",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 15,
+                  "sampled_points": 15,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "e739e86885891d0784db8cc28315d3ad978f924a09df43c96669178b146ae55a",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_19",
+            "source_tag": "rect",
+            "source_id": "film-body",
+            "instance_path": [
+              "svg_17"
+            ],
+            "svg_clip": {
+              "references": [
+                "film-unit"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                736.0,
+                355.0,
+                1060.0,
+                475.0
+              ],
+              "area_before_quantization": 34992.0,
+              "area_after_quantization": 34992.0,
+              "islands": 1,
+              "holes": 2,
+              "vertices": 12,
+              "maximum_native_vertex_displacement": 0.0,
+              "minimum_clearance": 36.0,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "494620380aed2fa83cda2f4ad5daa23f269c2be06e97c0fa1768c60ba5151bec",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "ba6608c102707ee9f92333e113ab8337c8ad86b21e68284577f94942a9a3db04",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 15,
+                  "sampled_points": 15,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "07fe1b722f4fc934262b4c267c5ce1418c23601aa4c9fe8ae681393cc79ed650",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_20",
+            "source_tag": "rect",
+            "source_id": "film-top-layer",
+            "instance_path": [
+              "svg_17"
+            ],
+            "svg_clip": {
+              "references": [
+                "film-unit"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                736.0,
+                355.0,
+                1060.0,
+                385.0
+              ],
+              "area_before_quantization": 9720.0,
+              "area_after_quantization": 9720.0,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 4,
+              "maximum_native_vertex_displacement": 0.0,
+              "minimum_clearance": 30.0,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "a44b8f2ab262e19e1026b3811dfb4a36473c95790acf3c5fcd46e44a42879f82",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "ba6608c102707ee9f92333e113ab8337c8ad86b21e68284577f94942a9a3db04",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 15,
+                  "sampled_points": 15,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "50468765aa2a32b87827ec13cd1494fd96d8adad954238c1627ce5c3a3f66cdf",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_21",
+            "source_tag": "rect",
+            "source_id": "film-bottom-layer",
+            "instance_path": [
+              "svg_17"
+            ],
+            "svg_clip": {
+              "references": [
+                "film-unit"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                736.0,
+                445.0,
+                1060.0,
+                475.0
+              ],
+              "area_before_quantization": 9720.0,
+              "area_after_quantization": 9720.0,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 4,
+              "maximum_native_vertex_displacement": 0.0,
+              "minimum_clearance": 30.0,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "444f30114984526e007001317a430acc8f4b18662b127c8d83b0becdfb53daa7",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 5,
+                  "sampled_points": 5,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "ba6608c102707ee9f92333e113ab8337c8ad86b21e68284577f94942a9a3db04",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 15,
+                  "sampled_points": 15,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "e54cb39abe0c54419eb6718bd6144a038e78d0177878cf52d974fb635be9fe57",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_26",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_23",
+              "svg_25"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                95.5,
+                628.0,
+                149.5,
+                682.0
+              ],
+              "area_before_quantization": 2198.3246104350255,
+              "area_after_quantization": 2198.3239209999983,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 107,
+              "maximum_native_vertex_displacement": 0.0006507372302318363,
+              "minimum_clearance": 0.06826419266349859,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "c17955eee3511bb2bf3ddad1c34bd39504ff891ae13c34eb1452dca8eb078e14",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.011133440241200127,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.011133440241200127,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "72d977dd464471757088e703d412e507b4e0277029615d141beeb31d60c86980",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "d4910265015d54bed270d8633fa6c14ffc4d8b4660d58a9d89b28bd2aede8cd2",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_28",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_23",
+              "svg_27"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                185.5,
+                628.0,
+                239.5,
+                682.0
+              ],
+              "area_before_quantization": 2029.9097586398539,
+              "area_after_quantization": 2029.9106169999993,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 108,
+              "maximum_native_vertex_displacement": 0.0006507372302318363,
+              "minimum_clearance": 0.5183222935587181,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "882dd2c28e5c5dd9b67194b051a066d709c1268500402b018982390a2fa7ea99",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.011133440241200127,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.011133440241200127,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "72d977dd464471757088e703d412e507b4e0277029615d141beeb31d60c86980",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "279690016bc73f87c34ea6aaf071722ea4b9e351ff13984bb64627998e9cbf4f",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_30",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_23",
+              "svg_29"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                275.5,
+                628.0,
+                329.5,
+                682.0
+              ],
+              "area_before_quantization": 2289.3113200440807,
+              "area_after_quantization": 2289.311771999998,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 128,
+              "maximum_native_vertex_displacement": 0.0006507372301918109,
+              "minimum_clearance": 1.3163054356796797,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "6d01922d86e04d93fee678d22f6d7f9807f124e655e08cd177e4b9a42af40168",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.011133440241200127,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.011133440241200127,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "72d977dd464471757088e703d412e507b4e0277029615d141beeb31d60c86980",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "5561df8fd6a8a8cd16b19ed62cc4d206d7e394d31a5fd7061375037fbefcec68",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_32",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_23",
+              "svg_31"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                365.5,
+                628.0,
+                419.5,
+                682.0
+              ],
+              "area_before_quantization": 1544.3023958376202,
+              "area_after_quantization": 1544.3028860000002,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 77,
+              "maximum_native_vertex_displacement": 0.0006507372301918109,
+              "minimum_clearance": 0.9537221817699145,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "f345de2caf7defedeb43089bf975118289ba2030902ad875b0c250d1fe402cc8",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.011133440241200127,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.011133440241200127,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "72d977dd464471757088e703d412e507b4e0277029615d141beeb31d60c86980",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "dd06a0bf63bb625e616351c3a5b5a3453b3d062e263bec2670acab4163faf4e1",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_36",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_23",
+              "svg_35"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                95.5,
+                703.0,
+                149.5,
+                757.0
+              ],
+              "area_before_quantization": 2198.3246104350255,
+              "area_after_quantization": 2198.3239209999983,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 107,
+              "maximum_native_vertex_displacement": 0.0006507372302318363,
+              "minimum_clearance": 0.06826419266349859,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "1b6dc3ad24b3df3c90fec4512b0770e138ddec428acbf011e23000ee778bdf40",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.011133440241200127,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.011133440241200127,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "72d977dd464471757088e703d412e507b4e0277029615d141beeb31d60c86980",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "964fd17d52cb774a730986b020048898c2e277d007d6a9379aa8a6cc718dd758",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_38",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_23",
+              "svg_37"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                185.5,
+                703.0,
+                239.5,
+                757.0
+              ],
+              "area_before_quantization": 2029.9097586398543,
+              "area_after_quantization": 2029.9106169999995,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 108,
+              "maximum_native_vertex_displacement": 0.0006507372302318363,
+              "minimum_clearance": 0.5183222935587181,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "80004989e610c8440dc2014d46cd7f2d7303c99a6840ed68d5a6b444ada97255",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.011133440241200127,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.011133440241200127,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "72d977dd464471757088e703d412e507b4e0277029615d141beeb31d60c86980",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "d31a647648fe3923728e09f2ccec102d588df742659a9643d9100edd81e6d2ce",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_40",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_23",
+              "svg_39"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                275.5,
+                703.0,
+                329.5,
+                757.0
+              ],
+              "area_before_quantization": 2289.3113200440807,
+              "area_after_quantization": 2289.311771999998,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 128,
+              "maximum_native_vertex_displacement": 0.0006507372301918109,
+              "minimum_clearance": 1.3163054356796797,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "35f39ce41c8ae987f906327c2cf168ecc9dcf3a3729914a9360852889f1998a3",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.011133440241200127,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.011133440241200127,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "72d977dd464471757088e703d412e507b4e0277029615d141beeb31d60c86980",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "4204655af6f5baf993a24ef7b01390bd0867b0dcef5aaf7c4ba4ae620caea479",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_42",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_23",
+              "svg_41"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-window"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                365.5,
+                703.0,
+                419.5,
+                757.0
+              ],
+              "area_before_quantization": 1544.3023958376202,
+              "area_after_quantization": 1544.3028860000002,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 77,
+              "maximum_native_vertex_displacement": 0.0006507372301918109,
+              "minimum_clearance": 0.9537221817699145,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "fbe61a7f479fc7895c592aa44b74cf8fe8d3772bd5950482c1caba6964bdc2e9",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.011133440241200127,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.011133440241200127,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "72d977dd464471757088e703d412e507b4e0277029615d141beeb31d60c86980",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "evenodd"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 10,
+                  "subdivisions": 0,
+                  "closed_subpaths": [
+                    true,
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.0,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "3e8f1f9854e5415bce2f69f95998248a731beb56c624602b1fdf5d861fceb3d1",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_49",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_48"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                678.8,
+                627.3,
+                729.2,
+                668.7
+              ],
+              "area_before_quantization": 40.194161659453805,
+              "area_after_quantization": 40.192538647053986,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 30,
+              "maximum_native_vertex_displacement": 0.0007873574106283266,
+              "minimum_clearance": 0.44574217012031253,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "be0f34abe8abeed01e531a99b9806b3799a9c012b41d5d3e930314d5f863b6ac",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.010369246601103072,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.010369246601103072,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "bd08546aa443717d76bd5c69c27331b69d437c4e55b38df62281d0a67833fde9",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_51",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_50"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                762.8,
+                627.3,
+                813.2,
+                668.7
+              ],
+              "area_before_quantization": 1361.9372563976751,
+              "area_after_quantization": 1361.9216723502122,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 100,
+              "maximum_native_vertex_displacement": 0.0009504061107824178,
+              "minimum_clearance": 0.7591167111104868,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "c9acd27cc4168c52c4405f1e576589ae247baf11fe8ed65f502ad803261bfab8",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.010369246601103072,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.010369246601103072,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "21ec017204cd7d6f07536e024bc59e8537202baaedd2dd4a1d83357b2f0d9941",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_53",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_52"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                846.8,
+                627.3,
+                897.2,
+                668.7
+              ],
+              "area_before_quantization": 1608.6075613368205,
+              "area_after_quantization": 1608.606096782643,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 114,
+              "maximum_native_vertex_displacement": 0.0006240548649444978,
+              "minimum_clearance": 0.881926455100909,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "847391acf9ae8390177348fd7a1712b8b8359d6a02160be46ae00e6f9526cbab",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.010369246601103072,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.010369246601103072,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "1aa3ccd0f9eb3c857bf4f8aba56880697fdc4d96b7fc836db9131a79073d61ed",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_55",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_54"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                930.8,
+                627.3,
+                981.2,
+                668.7
+              ],
+              "area_before_quantization": 1361.937256397675,
+              "area_after_quantization": 1361.9216723502122,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 100,
+              "maximum_native_vertex_displacement": 0.0009504061107824178,
+              "minimum_clearance": 0.7591167111104868,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "3c8a1dc46527404cca3d880c9160c47ab475f7053ae8536dab48c891d3bf52fc",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.010369246601103072,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.010369246601103072,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "e1e17cb39c3423587fda3527eb1363cc5b630e2ee414450b66e12c85a5273c43",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_57",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_56"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                1014.8,
+                627.3,
+                1065.2,
+                668.7
+              ],
+              "area_before_quantization": 40.19416165945417,
+              "area_after_quantization": 40.192767644562494,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 30,
+              "maximum_native_vertex_displacement": 0.0007559998698906172,
+              "minimum_clearance": 0.44536296578960827,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "56d4d0b6e4b9f8f01e758c146044e638b28ee830cdcf1ad3623b9a39db6cd8c7",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.01036924663748286,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.01036924663748286,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "91309eb2687c1194c3079bc9932b651fd7b8815e6ba7e7e9fae0ac8437647791",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_59",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_58"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                678.8,
+                684.8,
+                729.2,
+                726.2
+              ],
+              "area_before_quantization": 40.19416165945381,
+              "area_after_quantization": 40.19352863628115,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 30,
+              "maximum_native_vertex_displacement": 0.000804261613826245,
+              "minimum_clearance": 0.44574217012031253,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "5bc7e02b3282a38f2acc1c4a5343d3754f4fa7abd0a73cbd784f7086b173eacc",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.010369246601103072,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.010369246601103072,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "7127bf7a59e30f9f9fb888ffae29f6ca8b3c48dc021f57b7c5f8e9596e8193f5",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_61",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_60"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                762.8,
+                684.8,
+                813.2,
+                726.2
+              ],
+              "area_before_quantization": 1361.9372563976665,
+              "area_after_quantization": 1361.9159624298156,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 100,
+              "maximum_native_vertex_displacement": 0.0009683734918621486,
+              "minimum_clearance": 0.7591167111104868,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "7e1b178bd18a490fb04d31404e04df5d040a10c98e1f76e6664c338cbe3f5878",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.010369246601103072,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.010369246601103072,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "53af5e917bf3536388475b39ecb42290682407c5b3f9835887fea8265815d425",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_63",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_62"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                846.8,
+                684.8,
+                897.2,
+                726.2
+              ],
+              "area_before_quantization": 1608.6075613368196,
+              "area_after_quantization": 1608.6060967826436,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 114,
+              "maximum_native_vertex_displacement": 0.0006240548648520996,
+              "minimum_clearance": 0.881926455100909,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "95862b168b5120656e5f289a27ce31a43c9a02e23aaa11e660738b8222157593",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.010369246601103072,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.010369246601103072,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "454a6d32a36909cc81a70c4a28410cc2bba6bcfad03b938bbfbdc8f70c9e8ad0",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_65",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_64"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                930.8,
+                684.8,
+                981.2,
+                726.2
+              ],
+              "area_before_quantization": 1361.937256397668,
+              "area_after_quantization": 1361.915962429815,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 100,
+              "maximum_native_vertex_displacement": 0.0009683734918468808,
+              "minimum_clearance": 0.7591167111104868,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "f24e3e182b0967fda4afec949db41516ff57b5b49b75f8ee5e52efebc888429e",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.010369246601103072,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.010369246601103072,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "f5689c6b34d1ee0b1965500492c19891495f98d7b9638cf102c99a76ac0b4548",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          },
+          {
+            "scene_id": "svg_67",
+            "source_tag": "circle",
+            "source_id": "grain",
+            "instance_path": [
+              "svg_46",
+              "svg_66"
+            ],
+            "svg_clip": {
+              "references": [
+                "particle-bbox"
+              ],
+              "fill_rule": "nonzero",
+              "original_geometric_bounds": [
+                1014.8,
+                684.8,
+                1065.2,
+                726.2
+              ],
+              "area_before_quantization": 40.194161659454146,
+              "area_after_quantization": 40.19375713379507,
+              "islands": 1,
+              "holes": 0,
+              "vertices": 30,
+              "maximum_native_vertex_displacement": 0.0007605618324112242,
+              "minimum_clearance": 0.44536296578960827,
+              "curve_tolerance": 0.025,
+              "region_provenance": [
+                {
+                  "operation": "fill",
+                  "source_digest": "00678ed94fd9f21039ddece0a3563975f80ca119ed8a9ba2a636d9c3f93fc1b4",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 129,
+                  "subdivisions": 120,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.01036924663748286,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.01036924663748286,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "fill",
+                  "source_digest": "2658fc7eab0ae68533cd82a46d4a67b8a1f5af0b45b23e524044f3cd1e0b81e1",
+                  "parameters": [
+                    [
+                      "fill_rule",
+                      "nonzero"
+                    ]
+                  ],
+                  "input_commands": 10,
+                  "sampled_points": 241,
+                  "subdivisions": 232,
+                  "closed_subpaths": [
+                    true
+                  ],
+                  "curve_tolerance": 0.025,
+                  "curve_error_bound": 0.023867100369812537,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": 0.023867100369812537,
+                  "bound_scope": "source curves to pre-fill sampled contours only; not resulting fill boundary, topology or Boolean result",
+                  "topology_scope": "validated sampled polygons only; curve topology is not certified",
+                  "notes": []
+                },
+                {
+                  "operation": "intersection",
+                  "source_digest": "0bcb7d00cb40791fd553bc8c217124b146a8eafccb0298283be16cfe6f6172a6",
+                  "parameters": [],
+                  "input_commands": 0,
+                  "sampled_points": 0,
+                  "subdivisions": 0,
+                  "closed_subpaths": [],
+                  "curve_tolerance": 0.0,
+                  "curve_error_bound": 0.0,
+                  "round_tolerance": 0.0,
+                  "round_error_bound": 0.0,
+                  "combined_error_bound": null,
+                  "bound_scope": "none",
+                  "topology_scope": "validated result of sampled polygon Boolean",
+                  "notes": [
+                    "input sampling bounds retained in history; no post-Boolean curve error guarantee"
+                  ]
+                }
+              ],
+              "topology_scope": "validated sampled polygons and native quantization; source curve topology not certified"
+            }
+          }
+        ],
+        "omissions": [
+          {
+            "id": "svg_34",
+            "source": {
+              "source_tag": "circle",
+              "source_id": "grain",
+              "instance_path": [
+                "svg_23",
+                "svg_33"
+              ]
+            },
+            "reason": "empty clip intersection",
+            "clip_chain": [
+              "particle-window"
+            ]
+          },
+          {
+            "id": "svg_44",
+            "source": {
+              "source_tag": "circle",
+              "source_id": "grain",
+              "instance_path": [
+                "svg_23",
+                "svg_43"
+              ]
+            },
+            "reason": "empty clip intersection",
+            "clip_chain": [
+              "particle-window"
+            ]
+          }
+        ],
+        "independent_numerical_oracle": {
+          "method": "dense analytic cubic/circle/ellipse and hand-authored rectangles, independent transforms; actual native grid and EMU decode",
+          "source_samples": 4096,
+          "comparisons": [
+            {
+              "variant": "microchannel-variant-a",
+              "scene_id": "svg_7",
+              "source_id": "flow-band",
+              "reference_area": 20480.0,
+              "native_area": 20479.958136074114,
+              "symmetric_difference_area": 3.837966947439139,
+              "hausdorff_distance": 0.017862272119657827,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "microchannel-variant-b",
+              "scene_id": "svg_11",
+              "source_id": "flow-band",
+              "reference_area": 11501.568000000023,
+              "native_area": 11501.560194413943,
+              "symmetric_difference_area": 2.9810074178045003,
+              "hausdorff_distance": 0.016850781080837263,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "film-variant-a",
+              "scene_id": "svg_14",
+              "source_id": "film-body",
+              "reference_area": 48599.99999999999,
+              "native_area": 48599.987740693454,
+              "symmetric_difference_area": 0.3799767584085977,
+              "hausdorff_distance": 0.0008730441279124886,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                2
+              ]
+            },
+            {
+              "variant": "film-variant-a",
+              "scene_id": "svg_15",
+              "source_id": "film-top-layer",
+              "reference_area": 13499.999999999995,
+              "native_area": 13500.03385620279,
+              "symmetric_difference_area": 0.04896325445749085,
+              "hausdorff_distance": 0.0009221326910733768,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "film-variant-a",
+              "scene_id": "svg_16",
+              "source_id": "film-bottom-layer",
+              "reference_area": 13500.000000000005,
+              "native_area": 13500.033856202792,
+              "symmetric_difference_area": 0.06299920038455051,
+              "hausdorff_distance": 0.0009024267077697665,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "film-variant-b",
+              "scene_id": "svg_19",
+              "source_id": "film-body",
+              "reference_area": 34992.0,
+              "native_area": 34992.0,
+              "symmetric_difference_area": 0.0,
+              "hausdorff_distance": 0.0,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                2
+              ]
+            },
+            {
+              "variant": "film-variant-b",
+              "scene_id": "svg_20",
+              "source_id": "film-top-layer",
+              "reference_area": 9720.0,
+              "native_area": 9720.0,
+              "symmetric_difference_area": 0.0,
+              "hausdorff_distance": 0.0,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "film-variant-b",
+              "scene_id": "svg_21",
+              "source_id": "film-bottom-layer",
+              "reference_area": 9720.0,
+              "native_area": 9720.0,
+              "symmetric_difference_area": 0.0,
+              "hausdorff_distance": 0.0,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-a",
+              "scene_id": "svg_26",
+              "source_id": "grain",
+              "reference_area": 2199.063812615004,
+              "native_area": 2198.323920999999,
+              "symmetric_difference_area": 0.7402849974692166,
+              "hausdorff_distance": 0.00848653364757309,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-a",
+              "scene_id": "svg_28",
+              "source_id": "grain",
+              "reference_area": 2030.6576133328745,
+              "native_area": 2029.910616999999,
+              "symmetric_difference_area": 0.7473590657187068,
+              "hausdorff_distance": 0.00848653364757309,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-a",
+              "scene_id": "svg_30",
+              "source_id": "grain",
+              "reference_area": 2290.2201462816756,
+              "native_area": 2289.311771999998,
+              "symmetric_difference_area": 0.9088249895357863,
+              "hausdorff_distance": 0.008486533647595504,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-a",
+              "scene_id": "svg_32",
+              "source_id": "grain",
+              "reference_area": 1544.8396512915083,
+              "native_area": 1544.3028860000004,
+              "symmetric_difference_area": 0.537024387604064,
+              "hausdorff_distance": 0.008486533647595504,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-a",
+              "scene_id": "svg_36",
+              "source_id": "grain",
+              "reference_area": 2199.063812615008,
+              "native_area": 2198.323920999999,
+              "symmetric_difference_area": 0.7402849974693296,
+              "hausdorff_distance": 0.00848653364757309,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-a",
+              "scene_id": "svg_38",
+              "source_id": "grain",
+              "reference_area": 2030.6576133328747,
+              "native_area": 2029.9106169999995,
+              "symmetric_difference_area": 0.7473590657186824,
+              "hausdorff_distance": 0.00848653364757309,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-a",
+              "scene_id": "svg_40",
+              "source_id": "grain",
+              "reference_area": 2290.220146281675,
+              "native_area": 2289.311771999998,
+              "symmetric_difference_area": 0.9088249895359332,
+              "hausdorff_distance": 0.008486533647595504,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-a",
+              "scene_id": "svg_42",
+              "source_id": "grain",
+              "reference_area": 1544.839651291507,
+              "native_area": 1544.3028860000004,
+              "symmetric_difference_area": 0.5370243876043203,
+              "hausdorff_distance": 0.008486533647595504,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_49",
+              "source_id": "grain",
+              "reference_area": 40.386415856851634,
+              "native_area": 40.192538647053986,
+              "symmetric_difference_area": 0.19402059757424278,
+              "hausdorff_distance": 0.013040254079970835,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_51",
+              "source_id": "grain",
+              "reference_area": 1362.49138785609,
+              "native_area": 1361.9216723502122,
+              "symmetric_difference_area": 0.570343674286965,
+              "hausdorff_distance": 0.007749712159128974,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_53",
+              "source_id": "grain",
+              "reference_area": 1609.3693917776375,
+              "native_area": 1608.6060967826422,
+              "symmetric_difference_area": 0.7638017316838857,
+              "hausdorff_distance": 0.014361004103228792,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_55",
+              "source_id": "grain",
+              "reference_area": 1362.491387856089,
+              "native_area": 1361.921672350212,
+              "symmetric_difference_area": 0.5703436742876977,
+              "hausdorff_distance": 0.007749712159128974,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_57",
+              "source_id": "grain",
+              "reference_area": 40.38641585685166,
+              "native_area": 40.192767644562494,
+              "symmetric_difference_area": 0.19375643251372973,
+              "hausdorff_distance": 0.013040254079970835,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_59",
+              "source_id": "grain",
+              "reference_area": 40.38641585685159,
+              "native_area": 40.19352863628115,
+              "symmetric_difference_area": 0.1930455811719507,
+              "hausdorff_distance": 0.013040254079891506,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_61",
+              "source_id": "grain",
+              "reference_area": 1362.4913878560885,
+              "native_area": 1361.9159624298156,
+              "symmetric_difference_area": 0.5758015248819258,
+              "hausdorff_distance": 0.0077646526598476925,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_63",
+              "source_id": "grain",
+              "reference_area": 1609.3693917776375,
+              "native_area": 1608.606096782644,
+              "symmetric_difference_area": 0.7638017316827342,
+              "hausdorff_distance": 0.014361004103115109,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_65",
+              "source_id": "grain",
+              "reference_area": 1362.4913878560894,
+              "native_area": 1361.915962429815,
+              "symmetric_difference_area": 0.5758015248817286,
+              "hausdorff_distance": 0.0077646526598476925,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            },
+            {
+              "variant": "particles-variant-b",
+              "scene_id": "svg_67",
+              "source_id": "grain",
+              "reference_area": 40.38641585685165,
+              "native_area": 40.19375713379507,
+              "symmetric_difference_area": 0.19275404961994164,
+              "hausdorff_distance": 0.013040254079891506,
+              "comparison_distance_limit": 0.035,
+              "islands_holes": [
+                1,
+                0
+              ]
+            }
+          ],
+          "saved_package_reopened_and_compared": true,
+          "maximum_hausdorff_distance": 0.017862272119657827,
+          "scope": "sampled polygon geometry and topology only; neither source-curve topology certification nor actual PowerPoint rendering"
+        },
+        "native_audit": {
+          "errors": [],
+          "warnings": [],
+          "package_image_usage": {
+            "pictures": 0,
+            "picture_fills": 0,
+            "blips": 0
+          },
+          "media_files": []
+        },
+        "powerpoint_status": "not performed by worker; main must render and test edits",
+        "powerpoint_review_objects": [
+          {
+            "variant": "microchannel-variant-a",
+            "native_object_name": "svg_7",
+            "source_id": "flow-band",
+            "edit": "Move the native path, then recolor its fill; film body must retain two real holes."
+          },
+          {
+            "variant": "microchannel-variant-b",
+            "native_object_name": "svg_11",
+            "source_id": "flow-band",
+            "edit": "Move the native path, then recolor its fill; film body must retain two real holes."
+          },
+          {
+            "variant": "film-variant-a",
+            "native_object_name": "svg_14",
+            "source_id": "film-body",
+            "edit": "Move the native path, then recolor its fill; film body must retain two real holes."
+          },
+          {
+            "variant": "film-variant-b",
+            "native_object_name": "svg_19",
+            "source_id": "film-body",
+            "edit": "Move the native path, then recolor its fill; film body must retain two real holes."
+          },
+          {
+            "variant": "particles-variant-a",
+            "native_object_name": "svg_26",
+            "source_id": "grain",
+            "edit": "Move the native path, then recolor its fill; film body must retain two real holes."
+          },
+          {
+            "variant": "particles-variant-b",
+            "native_object_name": "svg_49",
+            "source_id": "grain",
+            "edit": "Move the native path, then recolor its fill; film body must retain two real holes."
+          }
+        ]
+      }
+    },
+    "opaque-visibility": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": {
+        "sha256": "0505d9304df24f9860b5512e5a12cdc7cc8315ed486e1c0f1f4d22dfc358d08f",
+        "bytes": 51698,
+        "slides": 6,
+        "errors": 0,
+        "warnings": 0,
+        "pictures": 0,
+        "groups": 12,
+        "shapes": 174
+      },
+      "roundtrip": {
+        "sha256": "55cb83692a51534955e07bd8279dfcc68f9fdd865bd61583febf97f7601cd62b",
+        "bytes": 56758,
+        "slides": 6,
+        "errors": 0,
+        "warnings": 0,
+        "pictures": 0,
+        "groups": 12,
+        "shapes": 174
+      },
+      "preview_sha256": [
+        "717b1a044cafad8e4bb8b59fab926978209158ed23eff2d650ee54142eed2bff",
+        "8450feaf071e85d1e8dd85365e260ae8270a84defa1e94b45e228753c5eb71f4",
+        "94abf5df701f28826bd397dc192c9bfef1be160c8bd2029c459ef7948ad9f560",
+        "f56ed14c7106fa08a790621a4eb2f5439f1f11605203467b26ead31bf20383b3",
+        "912be80b331e0f125a23dfdf2171eee820cfcbf0fa2f7e0d835e879f6442f48b",
+        "99b95359452d4b8fc85857919e5b53ad2f39a779d2283af19640652c471dd9e9"
+      ],
+      "paths_text_order_hierarchy_bounds_retained": true,
+      "cases": {
+        "crossed-ribbons-a": {
+          "scope": "Two intersecting opaque sheets; local depth order reverses within the overlap.",
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 0,
+            "elevation": 0,
+            "origin": [
+              600,
+              315
+            ],
+            "scale": 78,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "source_vertices": 8,
+          "source_faces": 2,
+          "centroid_prepare_seconds": 8.63339810166508e-05,
+          "visibility_prepare_seconds": 0.06642166699748486,
+          "oracle_seconds": 0.2662977080035489,
+          "oracle": {
+            "oracle": "independent_world_ray_plane_convex_halfspaces",
+            "grid": 81,
+            "samples_checked": 6561,
+            "ambiguous_ray_ties_excluded": 0,
+            "native_boundary_samples_excluded": 0,
+            "surface_source_mismatches": 0,
+            "native_surface_source_mismatches": 0,
+            "centroid_source_mismatches": 199,
+            "edge_samples_checked": 184,
+            "hidden_interval_mismatches": 0,
+            "max_affine_vs_ray_depth_error": 5.551115123125783e-16,
+            "sampled_visible_area_px2": 57957.958847736634,
+            "exact_visible_union_area_px2": 57554.63999999996,
+            "native_visible_union_area_px2": 57554.640000000014,
+            "ray_boundary_distance_measured_px": 1.1273186828475446e-09,
+            "ray_outline_distance_measured_px": 1.1273186828475446e-09,
+            "boundary_samples": 84,
+            "outline_samples": 68,
+            "limits": [
+              "sampled_ray_checks_not_global_proof",
+              "near_boundary_exclusions_reported",
+              "scanline_bisection_can_miss_thin_unsampled_features"
+            ]
+          },
+          "visibility_statistics": {
+            "input_faces": 2,
+            "projected_faces": 2,
+            "visible_source_faces": 2,
+            "visible_area_px2": 57554.63999999997,
+            "native_union_area_px2": 57554.640000000014,
+            "native_symmetric_difference_area_px2": 4.6111381379887464e-11,
+            "native_union_boundary_distance_including_microseams_px": 1.2710574864626038e-13,
+            "native_symmetric_difference_area_fraction": 8.011757415194932e-16,
+            "native_pair_overlap_area_px2": 7.275957614183426e-12,
+            "omitted_generated_boundary_length_below_min_feature_px": 2.2737367544323206e-13,
+            "unresolved_source_edge_numeric_contact_length_px": 0,
+            "diagnostics": [
+              [
+                "Rising ribbon",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                7.105427357601002e-15,
+                7.275957614183426e-12
+              ],
+              [
+                "Falling ribbon",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                2.842170943040401e-14,
+                7.275957614183426e-12
+              ]
+            ],
+            "counters": [
+              [
+                "edge_face_tests",
+                8
+              ],
+              [
+                "output_vertices",
+                52
+              ],
+              [
+                "pair_tests",
+                1
+              ],
+              [
+                "work_vertices",
+                126
+              ]
+            ],
+            "GEOS_arithmetic": "float64_no_exact_predicate_or_global_error_bound"
+          },
+          "before_native_objects": 3,
+          "after_native_objects": 12,
+          "before_path_commands": 10,
+          "after_path_commands": 55,
+          "depth_overlap_evidence_count": 1,
+          "packages": {
+            "before": {
+              "file": "crossed-ribbons-a-before.pptx",
+              "sha256": "b4beefe947755b5f8949f0f470ce794a7d2e3b0e6e2441a85d6b88cfd6710964",
+              "pptx_bytes": 28824,
+              "slides": 1,
+              "save_seconds": 0.0024489159986842424,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.0005209580122027546,
+              "mesh_group": "crossed-ribbons-a-before",
+              "native_objects_including_group": 3
+            },
+            "after": {
+              "file": "crossed-ribbons-a-after.pptx",
+              "sha256": "4adfc63109d04826f368dd026069992c4ca2e187d342867880d297330dbba61a",
+              "pptx_bytes": 29883,
+              "slides": 1,
+              "save_seconds": 0.0027777079958468676,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.0020016669877804816,
+              "mesh_group": "crossed-ribbons-a-after",
+              "native_objects_including_group": 12
+            }
+          }
+        },
+        "crossed-ribbons-b": {
+          "scope": "Same sheets and colors under a rotated orthographic view.",
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 19,
+            "elevation": 13,
+            "origin": [
+              600,
+              315
+            ],
+            "scale": 78,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "source_vertices": 8,
+          "source_faces": 2,
+          "centroid_prepare_seconds": 6.883300375193357e-05,
+          "visibility_prepare_seconds": 0.002383041981374845,
+          "oracle_seconds": 0.3532030839996878,
+          "oracle": {
+            "oracle": "independent_world_ray_plane_convex_halfspaces",
+            "grid": 81,
+            "samples_checked": 6561,
+            "ambiguous_ray_ties_excluded": 0,
+            "native_boundary_samples_excluded": 0,
+            "surface_source_mismatches": 0,
+            "native_surface_source_mismatches": 0,
+            "centroid_source_mismatches": 198,
+            "edge_samples_checked": 184,
+            "hidden_interval_mismatches": 0,
+            "max_affine_vs_ray_depth_error": 8.881784197001252e-16,
+            "sampled_visible_area_px2": 52541.46275988577,
+            "exact_visible_union_area_px2": 52517.74488156998,
+            "native_visible_union_area_px2": 52517.82660645628,
+            "ray_boundary_distance_measured_px": 0.0005013283844410375,
+            "ray_outline_distance_measured_px": 0.000501328384438927,
+            "boundary_samples": 94,
+            "outline_samples": 78,
+            "limits": [
+              "sampled_ray_checks_not_global_proof",
+              "near_boundary_exclusions_reported",
+              "scanline_bisection_can_miss_thin_unsampled_features"
+            ]
+          },
+          "visibility_statistics": {
+            "input_faces": 2,
+            "projected_faces": 2,
+            "visible_source_faces": 2,
+            "visible_area_px2": 52517.74488979657,
+            "native_union_area_px2": 52517.82660645628,
+            "native_symmetric_difference_area_px2": 0.20661289637493097,
+            "native_union_boundary_distance_including_microseams_px": 58.39461295014734,
+            "native_symmetric_difference_area_fraction": 3.934154004679527e-06,
+            "native_pair_overlap_area_px2": 0.02328234218293801,
+            "omitted_generated_boundary_length_below_min_feature_px": 5.903506774651694e-09,
+            "unresolved_source_edge_numeric_contact_length_px": 0,
+            "diagnostics": [
+              [
+                "Rising ribbon",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                4.051429792957114e-08,
+                1.765581328072585e-05
+              ],
+              [
+                "Falling ribbon",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                2.4884974478364444e-08,
+                1.2452197552192956e-05
+              ]
+            ],
+            "counters": [
+              [
+                "edge_face_tests",
+                8
+              ],
+              [
+                "output_vertices",
+                52
+              ],
+              [
+                "pair_tests",
+                1
+              ],
+              [
+                "work_vertices",
+                126
+              ]
+            ],
+            "GEOS_arithmetic": "float64_no_exact_predicate_or_global_error_bound"
+          },
+          "before_native_objects": 3,
+          "after_native_objects": 12,
+          "before_path_commands": 10,
+          "after_path_commands": 55,
+          "depth_overlap_evidence_count": 1,
+          "packages": {
+            "before": {
+              "file": "crossed-ribbons-b-before.pptx",
+              "sha256": "6be3caf6975b8377f917c483ac8589754f3bd6b14e098cef130c1c74ed25a937",
+              "pptx_bytes": 28851,
+              "slides": 1,
+              "save_seconds": 0.003284832986537367,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.000644665997242555,
+              "mesh_group": "crossed-ribbons-b-before",
+              "native_objects_including_group": 3
+            },
+            "after": {
+              "file": "crossed-ribbons-b-after.pptx",
+              "sha256": "0fa01be37f67275ed50309f8d86771432e636f747eedd93064f998791fd58162",
+              "pptx_bytes": 30154,
+              "slides": 1,
+              "save_seconds": 0.003993291989900172,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.0030919999990146607,
+              "mesh_group": "crossed-ribbons-b-after",
+              "native_objects_including_group": 12
+            }
+          }
+        },
+        "intersecting-prisms-a": {
+          "scope": "Two embedded convex surface layers intentionally intersect; no solid union is inferred.",
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 24,
+            "elevation": 19,
+            "origin": [
+              600,
+              315
+            ],
+            "scale": 95,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "source_vertices": 16,
+          "source_faces": 12,
+          "centroid_prepare_seconds": 0.00025525002274662256,
+          "visibility_prepare_seconds": 0.013810416974592954,
+          "oracle_seconds": 1.0413361250248272,
+          "oracle": {
+            "oracle": "independent_world_ray_plane_convex_halfspaces",
+            "grid": 81,
+            "samples_checked": 6561,
+            "ambiguous_ray_ties_excluded": 0,
+            "native_boundary_samples_excluded": 0,
+            "surface_source_mismatches": 0,
+            "native_surface_source_mismatches": 0,
+            "centroid_source_mismatches": 240,
+            "edge_samples_checked": 414,
+            "hidden_interval_mismatches": 0,
+            "max_affine_vs_ray_depth_error": 4.1300296516055823e-14,
+            "sampled_visible_area_px2": 67320.67884626573,
+            "exact_visible_union_area_px2": 67300.66919315956,
+            "native_visible_union_area_px2": 67300.5937373936,
+            "ray_boundary_distance_measured_px": 0.000888600873571244,
+            "ray_outline_distance_measured_px": 0.0008886008735732173,
+            "boundary_samples": 132,
+            "outline_samples": 70,
+            "limits": [
+              "sampled_ray_checks_not_global_proof",
+              "near_boundary_exclusions_reported",
+              "scanline_bisection_can_miss_thin_unsampled_features"
+            ]
+          },
+          "visibility_statistics": {
+            "input_faces": 12,
+            "projected_faces": 6,
+            "visible_source_faces": 6,
+            "visible_area_px2": 67300.66919619628,
+            "native_union_area_px2": 67300.5937373936,
+            "native_symmetric_difference_area_px2": 0.2561089748736526,
+            "native_union_boundary_distance_including_microseams_px": 49.006870877865424,
+            "native_symmetric_difference_area_fraction": 3.8054446996216113e-06,
+            "native_pair_overlap_area_px2": 0.14380904936115257,
+            "omitted_generated_boundary_length_below_min_feature_px": 6.214747860106315e-07,
+            "unresolved_source_edge_numeric_contact_length_px": 1.398645644160757e-09,
+            "diagnostics": [
+              [
+                "Blue prism",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                5.717949161730662e-08,
+                8.186907507479191e-08
+              ],
+              [
+                "Blue prism",
+                1,
+                "overlay_grid_boundary_displacement_px",
+                4.678317606234115e-08,
+                2.546388714108616e-06
+              ],
+              [
+                "Blue prism",
+                2,
+                "overlay_grid_boundary_displacement_px",
+                5.5378157462944397e-08,
+                4.682129656430334e-06
+              ],
+              [
+                "Blue prism",
+                3,
+                "overlay_grid_boundary_displacement_px",
+                5.537815452739067e-08,
+                3.1669278541812673e-06
+              ],
+              [
+                "Blue prism",
+                4,
+                "overlay_grid_boundary_displacement_px",
+                4.056037719023603e-08,
+                2.1190317056607455e-06
+              ],
+              [
+                "Blue prism",
+                5,
+                "overlay_grid_boundary_displacement_px",
+                4.4665766276522445e-08,
+                7.339819603657816e-06
+              ],
+              [
+                "Ochre prism",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                4.626936707986237e-08,
+                1.0618532542139292e-07
+              ],
+              [
+                "Ochre prism",
+                1,
+                "overlay_grid_boundary_displacement_px",
+                4.159363881544041e-08,
+                1.0618168744258583e-07
+              ],
+              [
+                "Ochre prism",
+                2,
+                "overlay_grid_boundary_displacement_px",
+                4.460076382347353e-08,
+                6.26067051712198e-06
+              ],
+              [
+                "Ochre prism",
+                3,
+                "overlay_grid_boundary_displacement_px",
+                3.807891479584759e-08,
+                3.394510713405907e-06
+              ],
+              [
+                "Ochre prism",
+                4,
+                "overlay_grid_boundary_displacement_px",
+                5.2172661629211795e-08,
+                6.2606738424619834e-06
+              ],
+              [
+                "Ochre prism",
+                5,
+                "overlay_grid_boundary_displacement_px",
+                4.925143019412239e-08,
+                3.3945070754271e-06
+              ]
+            ],
+            "counters": [
+              [
+                "collision_tests",
+                120
+              ],
+              [
+                "edge_face_tests",
+                84
+              ],
+              [
+                "output_vertices",
+                98
+              ],
+              [
+                "pair_tests",
+                15
+              ],
+              [
+                "work_vertices",
+                575
+              ]
+            ],
+            "GEOS_arithmetic": "float64_no_exact_predicate_or_global_error_bound"
+          },
+          "before_native_objects": 7,
+          "after_native_objects": 26,
+          "before_path_commands": 30,
+          "after_path_commands": 105,
+          "depth_overlap_evidence_count": 7,
+          "packages": {
+            "before": {
+              "file": "intersecting-prisms-a-before.pptx",
+              "sha256": "3806cb60541e010876941a81a39b6a68e3d68ceb878f3f3d9061c20210e95811",
+              "pptx_bytes": 29205,
+              "slides": 1,
+              "save_seconds": 0.0030427919991780072,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.001211833005072549,
+              "mesh_group": "intersecting-prisms-a-before",
+              "native_objects_including_group": 7
+            },
+            "after": {
+              "file": "intersecting-prisms-a-after.pptx",
+              "sha256": "42922be14047d0524475df3d8ad45e18f447b0b57cfafb2efe56ad8c4cae790a",
+              "pptx_bytes": 31836,
+              "slides": 1,
+              "save_seconds": 0.003502625011606142,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.005826042004628107,
+              "mesh_group": "intersecting-prisms-a-after",
+              "native_objects_including_group": 26
+            }
+          }
+        },
+        "intersecting-prisms-b": {
+          "scope": "Second view tests face switches and partially hidden source edges.",
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 57,
+            "elevation": 29,
+            "origin": [
+              600,
+              315
+            ],
+            "scale": 95,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "source_vertices": 16,
+          "source_faces": 12,
+          "centroid_prepare_seconds": 0.00026845798129215837,
+          "visibility_prepare_seconds": 0.012631167017389089,
+          "oracle_seconds": 1.1988636250025593,
+          "oracle": {
+            "oracle": "independent_world_ray_plane_convex_halfspaces",
+            "grid": 81,
+            "samples_checked": 6558,
+            "ambiguous_ray_ties_excluded": 0,
+            "native_boundary_samples_excluded": 3,
+            "surface_source_mismatches": 0,
+            "native_surface_source_mismatches": 0,
+            "centroid_source_mismatches": 224,
+            "edge_samples_checked": 414,
+            "hidden_interval_mismatches": 0,
+            "max_affine_vs_ray_depth_error": 3.9968028886505635e-15,
+            "sampled_visible_area_px2": 58153.285185556924,
+            "exact_visible_union_area_px2": 58058.43125186419,
+            "native_visible_union_area_px2": 58058.2320647936,
+            "ray_boundary_distance_measured_px": 0.0005849485701996086,
+            "ray_outline_distance_measured_px": 0.0005849485702001579,
+            "boundary_samples": 130,
+            "outline_samples": 68,
+            "limits": [
+              "sampled_ray_checks_not_global_proof",
+              "near_boundary_exclusions_reported",
+              "scanline_bisection_can_miss_thin_unsampled_features"
+            ]
+          },
+          "visibility_statistics": {
+            "input_faces": 12,
+            "projected_faces": 6,
+            "visible_source_faces": 6,
+            "visible_area_px2": 58058.431253963645,
+            "native_union_area_px2": 58058.2320647936,
+            "native_symmetric_difference_area_px2": 0.24826637615575092,
+            "native_union_boundary_distance_including_microseams_px": 90.70804007360894,
+            "native_symmetric_difference_area_fraction": 4.276146819568119e-06,
+            "native_pair_overlap_area_px2": 0.15270064352080226,
+            "omitted_generated_boundary_length_below_min_feature_px": 6.369657098117943e-07,
+            "unresolved_source_edge_numeric_contact_length_px": 0,
+            "diagnostics": [
+              [
+                "Blue prism",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                4.30207737267713e-08,
+                1.0263975127600133e-06
+              ],
+              [
+                "Blue prism",
+                1,
+                "overlay_grid_boundary_displacement_px",
+                4.689274806932443e-08,
+                1.0263975127600133e-06
+              ],
+              [
+                "Blue prism",
+                2,
+                "overlay_grid_boundary_displacement_px",
+                4.496951272518288e-08,
+                3.535678843036294e-06
+              ],
+              [
+                "Blue prism",
+                3,
+                "overlay_grid_boundary_displacement_px",
+                3.37603949254138e-08,
+                1.2906766642117873e-06
+              ],
+              [
+                "Blue prism",
+                4,
+                "overlay_grid_boundary_displacement_px",
+                4.5734444558412135e-08,
+                2.8719077818095684e-06
+              ],
+              [
+                "Blue prism",
+                5,
+                "overlay_grid_boundary_displacement_px",
+                4.5734444558412135e-08,
+                5.116906322655268e-06
+              ],
+              [
+                "Ochre prism",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                3.50333089184029e-08,
+                1.109428922063671e-06
+              ],
+              [
+                "Ochre prism",
+                1,
+                "overlay_grid_boundary_displacement_px",
+                4.398224794639258e-08,
+                1.1094280125689693e-06
+              ],
+              [
+                "Ochre prism",
+                2,
+                "overlay_grid_boundary_displacement_px",
+                4.569803072077602e-08,
+                1.3472517821355723e-06
+              ],
+              [
+                "Ochre prism",
+                3,
+                "overlay_grid_boundary_displacement_px",
+                4.303002990664805e-08,
+                4.479883500607684e-06
+              ],
+              [
+                "Ochre prism",
+                4,
+                "overlay_grid_boundary_displacement_px",
+                4.781860621963217e-08,
+                1.3472517821355723e-06
+              ],
+              [
+                "Ochre prism",
+                5,
+                "overlay_grid_boundary_displacement_px",
+                4.5686580680624433e-08,
+                4.479883500607684e-06
+              ]
+            ],
+            "counters": [
+              [
+                "collision_tests",
+                120
+              ],
+              [
+                "edge_face_tests",
+                84
+              ],
+              [
+                "output_vertices",
+                89
+              ],
+              [
+                "pair_tests",
+                15
+              ],
+              [
+                "work_vertices",
+                571
+              ]
+            ],
+            "GEOS_arithmetic": "float64_no_exact_predicate_or_global_error_bound"
+          },
+          "before_native_objects": 7,
+          "after_native_objects": 25,
+          "before_path_commands": 30,
+          "after_path_commands": 97,
+          "depth_overlap_evidence_count": 7,
+          "packages": {
+            "before": {
+              "file": "intersecting-prisms-b-before.pptx",
+              "sha256": "9f8908a4324854deee58ad2f4cff6ef88f05017cdb21043555d218bd046bd0d4",
+              "pptx_bytes": 29196,
+              "slides": 1,
+              "save_seconds": 0.006159500015201047,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.0017286659858655185,
+              "mesh_group": "intersecting-prisms-b-before",
+              "native_objects_including_group": 7
+            },
+            "after": {
+              "file": "intersecting-prisms-b-after.pptx",
+              "sha256": "588c8a772a4c95fc1764330e3ecb623f8df8e6422513ca18ed1935bd594410c5",
+              "pptx_bytes": 31664,
+              "slides": 1,
+              "save_seconds": 0.006209957995451987,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.006806916004279628,
+              "mesh_group": "intersecting-prisms-b-after",
+              "native_objects_including_group": 25
+            }
+          }
+        },
+        "layered-aperture-a": {
+          "scope": "Rear panel, open frame and tilted strip; holes and islands remain native compound paths.",
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 0,
+            "elevation": 0,
+            "origin": [
+              600,
+              315
+            ],
+            "scale": 75,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "source_vertices": 16,
+          "source_faces": 6,
+          "centroid_prepare_seconds": 0.00024800002574920654,
+          "visibility_prepare_seconds": 0.012964374996954575,
+          "oracle_seconds": 1.1349426250089891,
+          "oracle": {
+            "oracle": "independent_world_ray_plane_convex_halfspaces",
+            "grid": 81,
+            "samples_checked": 6561,
+            "ambiguous_ray_ties_excluded": 0,
+            "native_boundary_samples_excluded": 0,
+            "surface_source_mismatches": 0,
+            "native_surface_source_mismatches": 0,
+            "centroid_source_mismatches": 207,
+            "edge_samples_checked": 368,
+            "hidden_interval_mismatches": 0,
+            "max_affine_vs_ray_depth_error": 4.440892098500626e-16,
+            "sampled_visible_area_px2": 140625.0,
+            "exact_visible_union_area_px2": 140625.0,
+            "native_visible_union_area_px2": 140625.0,
+            "ray_boundary_distance_measured_px": 3.957637773055467e-09,
+            "ray_outline_distance_measured_px": 6.002665031701326e-11,
+            "boundary_samples": 196,
+            "outline_samples": 68,
+            "limits": [
+              "sampled_ray_checks_not_global_proof",
+              "near_boundary_exclusions_reported",
+              "scanline_bisection_can_miss_thin_unsampled_features"
+            ]
+          },
+          "visibility_statistics": {
+            "input_faces": 6,
+            "projected_faces": 6,
+            "visible_source_faces": 6,
+            "visible_area_px2": 140625.0,
+            "native_union_area_px2": 140625.0,
+            "native_symmetric_difference_area_px2": 0.0,
+            "native_union_boundary_distance_including_microseams_px": 0.0,
+            "native_symmetric_difference_area_fraction": 0.0,
+            "native_pair_overlap_area_px2": 0.0,
+            "omitted_generated_boundary_length_below_min_feature_px": 4.0000008993956726e-07,
+            "unresolved_source_edge_numeric_contact_length_px": 0,
+            "diagnostics": [
+              [
+                "Rear panel",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                0.0,
+                0.0
+              ],
+              [
+                "Aperture frame",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                0.0,
+                0.0
+              ],
+              [
+                "Aperture frame",
+                1,
+                "overlay_grid_boundary_displacement_px",
+                0.0,
+                0.0
+              ],
+              [
+                "Aperture frame",
+                2,
+                "overlay_grid_boundary_displacement_px",
+                0.0,
+                0.0
+              ],
+              [
+                "Aperture frame",
+                3,
+                "overlay_grid_boundary_displacement_px",
+                0.0,
+                0.0
+              ],
+              [
+                "Crossing strip",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                3.552713678800501e-15,
+                1.8189894035458565e-12
+              ]
+            ],
+            "counters": [
+              [
+                "collision_tests",
+                24
+              ],
+              [
+                "edge_face_tests",
+                80
+              ],
+              [
+                "output_vertices",
+                138
+              ],
+              [
+                "pair_tests",
+                15
+              ],
+              [
+                "work_vertices",
+                412
+              ]
+            ],
+            "GEOS_arithmetic": "float64_no_exact_predicate_or_global_error_bound"
+          },
+          "before_native_objects": 7,
+          "after_native_objects": 23,
+          "before_path_commands": 30,
+          "after_path_commands": 149,
+          "depth_overlap_evidence_count": 7,
+          "packages": {
+            "before": {
+              "file": "layered-aperture-a-before.pptx",
+              "sha256": "ff7ebc85992d64f193fb78b08ccabe7f887cf8464fa0a560e17a9c0a44cbe8b3",
+              "pptx_bytes": 29013,
+              "slides": 1,
+              "save_seconds": 0.002470417006406933,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.0009949159866664559,
+              "mesh_group": "layered-aperture-a-before",
+              "native_objects_including_group": 7
+            },
+            "after": {
+              "file": "layered-aperture-a-after.pptx",
+              "sha256": "e9218078d974a03a0a22db8047c53b9d4dbf9e12e5863c1ba13a322fb2bc212b",
+              "pptx_bytes": 30735,
+              "slides": 1,
+              "save_seconds": 0.0025982910010498017,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.004124958999454975,
+              "mesh_group": "layered-aperture-a-after",
+              "native_objects_including_group": 23
+            }
+          }
+        },
+        "layered-aperture-b": {
+          "scope": "Larger aperture and rotated view; visibility follows the actual surface openings.",
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 14,
+            "elevation": 11,
+            "origin": [
+              600,
+              315
+            ],
+            "scale": 75,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "source_vertices": 16,
+          "source_faces": 6,
+          "centroid_prepare_seconds": 0.00018675002502277493,
+          "visibility_prepare_seconds": 0.01183504200889729,
+          "oracle_seconds": 1.1556983329937793,
+          "oracle": {
+            "oracle": "independent_world_ray_plane_convex_halfspaces",
+            "grid": 81,
+            "samples_checked": 6561,
+            "ambiguous_ray_ties_excluded": 0,
+            "native_boundary_samples_excluded": 0,
+            "surface_source_mismatches": 0,
+            "native_surface_source_mismatches": 0,
+            "centroid_source_mismatches": 278,
+            "edge_samples_checked": 368,
+            "hidden_interval_mismatches": 0,
+            "max_affine_vs_ray_depth_error": 1.5543122344752192e-15,
+            "sampled_visible_area_px2": 133998.04216151126,
+            "exact_visible_union_area_px2": 133940.90541501672,
+            "native_visible_union_area_px2": 133940.48862454563,
+            "ray_boundary_distance_measured_px": 0.0006662691707663693,
+            "ray_outline_distance_measured_px": 0.0006662691707643993,
+            "boundary_samples": 193,
+            "outline_samples": 68,
+            "limits": [
+              "sampled_ray_checks_not_global_proof",
+              "near_boundary_exclusions_reported",
+              "scanline_bisection_can_miss_thin_unsampled_features"
+            ]
+          },
+          "visibility_statistics": {
+            "input_faces": 6,
+            "projected_faces": 6,
+            "visible_source_faces": 6,
+            "visible_area_px2": 133940.90541276525,
+            "native_union_area_px2": 133940.48862454563,
+            "native_symmetric_difference_area_px2": 0.5446519764678146,
+            "native_union_boundary_distance_including_microseams_px": 99.74902891240917,
+            "native_symmetric_difference_area_fraction": 4.066360271265618e-06,
+            "native_pair_overlap_area_px2": 0.33016683245659806,
+            "omitted_generated_boundary_length_below_min_feature_px": 8.066597397451581e-07,
+            "unresolved_source_edge_numeric_contact_length_px": 0,
+            "diagnostics": [
+              [
+                "Rear panel",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                4.195997190669306e-08,
+                1.7100508557632565e-05
+              ],
+              [
+                "Aperture frame",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                6.533243167346232e-08,
+                1.0571828170213848e-05
+              ],
+              [
+                "Aperture frame",
+                1,
+                "overlay_grid_boundary_displacement_px",
+                5.2836901410613737e-08,
+                3.1494364520767704e-06
+              ],
+              [
+                "Aperture frame",
+                2,
+                "overlay_grid_boundary_displacement_px",
+                5.297402523581308e-08,
+                5.25926225236617e-07
+              ],
+              [
+                "Aperture frame",
+                3,
+                "overlay_grid_boundary_displacement_px",
+                6.534372442389564e-08,
+                3.0724004318472e-07
+              ],
+              [
+                "Crossing strip",
+                0,
+                "overlay_grid_boundary_displacement_px",
+                4.101773935547282e-08,
+                1.1421216186136007e-06
+              ]
+            ],
+            "counters": [
+              [
+                "collision_tests",
+                24
+              ],
+              [
+                "edge_face_tests",
+                80
+              ],
+              [
+                "output_vertices",
+                116
+              ],
+              [
+                "pair_tests",
+                15
+              ],
+              [
+                "work_vertices",
+                408
+              ]
+            ],
+            "GEOS_arithmetic": "float64_no_exact_predicate_or_global_error_bound"
+          },
+          "before_native_objects": 7,
+          "after_native_objects": 24,
+          "before_path_commands": 30,
+          "after_path_commands": 126,
+          "depth_overlap_evidence_count": 7,
+          "packages": {
+            "before": {
+              "file": "layered-aperture-b-before.pptx",
+              "sha256": "5ee0dea01c8b20477f6db25ab132f195de035344aeb347374a0a6b394fe8dacf",
+              "pptx_bytes": 29128,
+              "slides": 1,
+              "save_seconds": 0.002775083004962653,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.0011505409784149379,
+              "mesh_group": "layered-aperture-b-before",
+              "native_objects_including_group": 7
+            },
+            "after": {
+              "file": "layered-aperture-b-after.pptx",
+              "sha256": "132b372d86448816a1dec36c335add5334ecd0c94a6041b7828d90a3253fb104",
+              "pptx_bytes": 31174,
+              "slides": 1,
+              "save_seconds": 0.003232791001209989,
+              "audit_errors": 0,
+              "audit_warnings": 0,
+              "media_files": 0,
+              "python_readback": "pass",
+              "powerpoint_render": "not verified",
+              "powerpoint_visual_inspection": "not verified",
+              "powerpoint_edit": "not verified",
+              "powerpoint_save_reopen": "not verified",
+              "emit_seconds": 0.0044650830095633864,
+              "mesh_group": "layered-aperture-b-after",
+              "native_objects_including_group": 24
+            }
+          }
+        }
+      },
+      "native_moves": {
+        "crossed-ribbons-b": {
+          "native": {
+            "source_sha256": "0fa01be37f67275ed50309f8d86771432e636f747eedd93064f998791fd58162",
+            "shape": "crossed-ribbons-b-after",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                352.814575195312,
+                100.897087097168,
+                254.450866699219,
+                302.205902099609
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                364.814575195312,
+                108.897087097168,
+                254.450866699219,
+                302.205902099609
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                364.814575195312,
+                108.897087097168,
+                254.450866699219,
+                302.205902099609
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "65d0fe7a895b52ca564093aa880a1a820e8647817de5487ec569a8392694e8df",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "audit": {
+            "sha256": "65d0fe7a895b52ca564093aa880a1a820e8647817de5487ec569a8392694e8df",
+            "bytes": 34828,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "groups": 1,
+            "shapes": 14
+          },
+          "unrelated_structure_retained_on_move": true
+        },
+        "intersecting-prisms-a": {
+          "native": {
+            "source_sha256": "42922be14047d0524475df3d8ad45e18f447b0b57cfafb2efe56ad8c4cae790a",
+            "shape": "intersecting-prisms-a-after",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                334.392913818359,
+                158.96125793457,
+                289.110626220703,
+                175.007171630859
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                346.392913818359,
+                166.96125793457,
+                289.110626220703,
+                175.007171630859
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                346.392913818359,
+                166.96125793457,
+                289.110626220703,
+                175.007171630859
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "08608319b1886613411d280d5db8e93526789e3a19ce99341550200407ea1a26",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "audit": {
+            "sha256": "08608319b1886613411d280d5db8e93526789e3a19ce99341550200407ea1a26",
+            "bytes": 36773,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "groups": 1,
+            "shapes": 28
+          },
+          "unrelated_structure_retained_on_move": true
+        },
+        "layered-aperture-a": {
+          "native": {
+            "source_sha256": "e9218078d974a03a0a22db8047c53b9d4dbf9e12e5863c1ba13a322fb2bc212b",
+            "shape": "layered-aperture-a-after",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                330.0,
+                102.0,
+                300.079986572266,
+                300.079986572266
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                342.0,
+                110.0,
+                300.079986572266,
+                300.079986572266
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                342.0,
+                110.0,
+                300.079986572266,
+                300.079986572266
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "bddcaf9c83bc41e3a0f64d0fcd1260645e605bee1528a5f9fb0599e28bcc3636",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "audit": {
+            "sha256": "bddcaf9c83bc41e3a0f64d0fcd1260645e605bee1528a5f9fb0599e28bcc3636",
+            "bytes": 35858,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "groups": 1,
+            "shapes": 25
+          },
+          "unrelated_structure_retained_on_move": true
+        }
+      },
+      "leaf_edit": {
+        "native": {
+          "status": "pass",
+          "source_sha256": "e9218078d974a03a0a22db8047c53b9d4dbf9e12e5863c1ba13a322fb2bc212b",
+          "output_sha256": "03ca13ddb4d3ba655855b6bfd2588398e862afc90423ea21ac2929482c4404b5",
+          "source_unchanged": true,
+          "shape": "layered-aperture-a-after / Rear panel / face 0",
+          "ungrouped_ancestors": [
+            "layered-aperture-a-after"
+          ],
+          "before_pt": [
+            330.0,
+            102.0
+          ],
+          "after_pt": [
+            336.0,
+            106.0
+          ],
+          "reopened_pt": [
+            336.0,
+            106.0
+          ],
+          "rgb": "2878B4",
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "mouse_control_point_edit": "not performed"
+        },
+        "audit": {
+          "sha256": "03ca13ddb4d3ba655855b6bfd2588398e862afc90423ea21ac2929482c4404b5",
+          "bytes": 36588,
+          "slides": 1,
+          "errors": 0,
+          "warnings": 0,
+          "pictures": 0,
+          "groups": 0,
+          "shapes": 25
+        }
+      },
+      "scope": "Six orthographic opaque conceptual surface pairs. Native API edit and independent save/reopen; no transparent/perspective or finite-width line occlusion qualification."
+    }
+  },
+  "previous_scene_regression": {
+    "microfluidic-splitter": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "180651533dd6b2ed320e2614eeac5121feac67d7e29e71b4804589427e490935",
+      "current_sha256": "9e97dafbd58b3499e8be331134b44f6201f7aa363fdbd2534197e602d2e526e2",
+      "repeat_native_render": "not performed"
+    },
+    "region-geometry": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "3ba78cf5c3385fcf1ddd805855002207ec6ea1c17f4674b01037d6067d42fb5b",
+      "current_sha256": "255ec5d851ec559b7096b45193d6c8fc8a54ca3ace6d1e892397aab80851e32d",
+      "repeat_native_render": "not performed"
+    },
+    "svg-path-geometry": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "3817a28944b0048862d9f951a547e73376c24804b0f0696b8746e6e7af284f56",
+      "current_sha256": "c72e87c2fa2dadbfc5800b9253d3032e0f0a0cf9f4341ab0f0d2839df8c6108e",
+      "repeat_native_render": "not performed"
+    }
+  },
+  "runtime_source_sha256": {
+    "scripts/svg_clip.py": "489a0b1cceffb1684d089b0638acca42e55442d95cd09378bc318440e937689c",
+    "scripts/svg_import.py": "05ce418df1713ab77b55b757649826fdef32adeab0dd88d1939f2be6310caf24",
+    "scripts/compile_svg.py": "1973883384aa42095b9f7d1482ad0ae810f013de4f6ac6e4c9f44f975ef55c34",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/path_geometry.py": "cead10c99a0829deaedfc86b706530c053ea76cc331570012cb1f37044c92d77",
+    "scripts/mesh_visibility.py": "d714a02b9ab5ac843eaf6204580143ba9d68ccce15cd757ce38e522388d8a132",
+    "scripts/spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b"
+  },
+  "verification_artifacts_packaged": false,
+  "independent_review": {
+    "svg_report_sha256": "342bcf6c8f907d12a7c555c888997793bac7fcd464d945ae60d3b44ef7603ab5",
+    "visibility_report_sha256": "e5c08d0ecbefd0b7aa4edad52ee38419d312cfa78efd3aca88904347984ae840"
+  },
+  "acceptance_fixes": [
+    "SVG CLI publication cleanup retains concurrently replaced or modified user outputs.",
+    "Generated boundary classification buffer survives the configured overlay grid, avoiding duplicate cuts on an unoccluded plane."
+  ],
+  "limitations": [
+    "Developer-authored conceptual examples, not measured science, unseen-object or cross-platform tests.",
+    "SVG clip rejects visible strokes/gradients and crossing/touching contours; adaptive tolerance excludes prior SVG arc-to-cubic error.",
+    "Opaque visibility requires validated convex planar faces and orthographic view; rejects perspective, transparency, same-layer self-intersection and ambiguous coplanar ownership.",
+    "Native per-face quantization can retain microseams; sampled oracle error does not certify all ideal surface boundaries.",
+    "Native leaf edits ungrouped separate disposable copies; no mouse control-point edit or live recomputation after native movement claimed."
+  ]
+}

@@ -3,6 +3,12 @@
 该扩展以 `scripts/font_metrics.py`、`scripts/label_layout.py` 与 `scripts/route_paths.py` 提供可组合的二维标注接口。坐标使用最终 Canvas 页面逻辑像素，字体大小使用 PowerPoint point；几何必须在调用前转换到该坐标系，度量与障碍不得混用单位。
 
 ```python
+from pathlib import Path
+import sys
+
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+
 from font_metrics import measure_text, resolve_font
 from label_layout import ForbiddenZone, LabelSpec, layout_labels
 from planar_geometry import PolygonRegion
@@ -16,7 +22,7 @@ label = LabelSpec("pore-note", "sample:pore", metrics, (420, 260),
 layout = layout_labels((label,), obstacles=(("sample:shell", shell),), canvas=(900, 600))
 ```
 
-`FontFace` records an exact font path, family/style, TTC face index and requested/fallback family. `TextMetrics` keeps original font point size, Canvas px metrics, glyph-run advances and ink rectangles, typographic ascent/descent, explicit padding, a separate configurable layout margin, the measurement method, font-file SHA-256 values and a 1/4, 1/8 or 1/16 logical-pixel raster-oversampling resolution. Pillow measures horizontal BASIC runs. A run containing supported Arabic, Indic, Thai, or combining-mark scripts requires Pillow RAQM support and explicit direction plus BCP-47 language; a single such run cannot span fallback font files. Newline is the only line-break rule. Text wrapping, vertical scripts, emoji sequences and cross-run kerning are not inferred. Superscript/subscript-like scale and baseline shift are separate runs, so callers should use formula-specific primitives for exact chemical notation.
+`FontFace` records an exact font path, family/style, TTC face index and requested/fallback family. `TextMetrics` keeps original font point size, Canvas px metrics, a shaped whole-run advance when RAQM is selected, isolated `glyph_advances`, ink rectangles, typographic ascent/descent, explicit padding, a separate configurable layout margin, the measurement method, font-file SHA-256 values and a 1/4, 1/8 or 1/16 logical-pixel raster-oversampling resolution. Pillow measures horizontal BASIC runs. A run containing supported Arabic, Indic, Thai, or combining-mark scripts requires Pillow RAQM support and explicit direction plus BCP-47 language; a single such run cannot span fallback font files. `glyph_advances` are isolated per-character BASIC measurements and must not be summed to infer context-shaped RTL/Indic/combining-script width. Use the whole shaped run advance for that text. Newline is the only line-break rule. Text wrapping, vertical scripts, emoji sequences and cross-run kerning are not inferred. Superscript/subscript-like scale and baseline shift are separate runs, so callers should use formula-specific primitives for exact chemical notation.
 
 The advances and ink bounds come from identified local FreeType font files; they are **not PowerPoint glyph bounds** and the layout margin is a policy allowance rather than a confidence interval. PowerPoint substitution, mixed-font fallback, baseline, line spacing, bidi shaping, paragraph margins, wrapping and textbox auto-fit still need calibration with `font-calibration-probe.pptx` and `font-calibration-metrics.json` in the generated benchmark folder. Calibration sample shape names are stable (`PPT sample Arial 8` through `24`, `PPT sample mixed 1`–`3`, `PPT sample multiline 1`–`3`, `PPT sample RTL Arabic`).
 

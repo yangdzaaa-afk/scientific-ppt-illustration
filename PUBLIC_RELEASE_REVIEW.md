@@ -451,3 +451,96 @@ gradient calibration pages. Eight representative moves passed native save/reopen
 and the separate ungrouped child-face recolor also persisted. Capability status
 counts remain unchanged; four reusable techniques were added without promoting
 whole requirements to mature completion.
+
+## Third-round geometry and accepted-baseline continuation (2026-12-03)
+
+This section supersedes earlier dated statements that SVG clipping or opaque
+visibility had not received PowerPoint review; those earlier descriptions remain
+the historical state of their respective integration rounds.
+
+This round adds three bounded workflows. The SVG clipPath importer converts the
+supported local solid-fill subset into editable native compound contours, holes
+and islands. The opaque-visibility helper separately cuts overlapping opaque
+convex faces by local depth in orthographic views; the existing centroid-sorted
+mesh API remains unchanged. Accepted scene baselines preserve the current source
+IR and actual PPTX separately, record reviewed field/package tokens, local
+overrides, finite writeback decisions, complete bounded history and runtime /
+dependency migration evidence. These additions do not provide complete SVG/CSS
+support, perspective or transparency visibility, or arbitrary source recovery.
+
+PowerPoint 16.115.2 rendering, visual inspection and save/reopen passed for the
+listed SVG-clipping and opaque-visibility cases. Representative clipped film
+and particle leaves were moved and recolored in disposable copies after their
+ancestors were ungrouped. An opaque scene move and a Rear panel leaf move/recolor
+were also checked in disposable copies. The originals remained unchanged.
+These observations are limited to the listed conceptual cases and edits; they
+do not qualify mouse control-point editing, live clip recomputation, transparent
+or perspective visibility, finite-width stroke occlusion, or universal geometric
+correctness.
+
+The accepted-baseline workflow is implemented and its bounded PowerPoint case
+is recorded in
+[`assets/validation/round3-baseline-macos-20261203.json`](scientific-ppt-illustration/assets/validation/round3-baseline-macos-20261203.json).
+Two variants completed three accepted revisions each. PowerPoint save differences
+were reviewed by report-bound tokens; source print settings and core author
+metadata were restored from each generated file before the final acceptance
+because PowerPoint removed the printer-settings member on save. The final bundles
+retain local cell positions, manual note text and package context, keep
+`full_regeneration_allowed=false`, and preserve a later title-only source update.
+The evidence is limited to these two single-slide cases. It does not establish
+arbitrary parameter inversion or general merge behavior.
+
+The final third-round source suite ran 583 tests in each environment. The geometry
+environment passed 582 and skipped one optional-dependency case. Office passed
+497 and skipped 86 cases gated by optional geometry or fixture conditions.
+Logs are retained in
+[`evidence/unittest-round3-geometry-final-20261203.log`](evidence/unittest-round3-geometry-final-20261203.log)
+and [`evidence/unittest-round3-office-final-20261203.log`](evidence/unittest-round3-office-final-20261203.log).
+PowerPoint evidence for the two geometry cases is in
+[`scientific-ppt-illustration/assets/validation/round3-geometry-macos-20261203.json`](scientific-ppt-illustration/assets/validation/round3-geometry-macos-20261203.json).
+It is scoped to the recorded examples and representative edits. Text measurements
+and polygon-aware label/routing cases are recorded in
+[`scientific-ppt-illustration/assets/validation/round3-label-layout-macos-20261203.json`](scientific-ppt-illustration/assets/validation/round3-label-layout-macos-20261203.json).
+The 110-item catalog now records 2 implemented, 57 partial, 30 workflow and 21
+planned requirements; the changes describe bounded slices and do not mark whole
+categories as complete.
+
+The third-round integration includes updates to package documentation, capability
+and technique indexes, and the retained geometry evidence record. Recompute
+`SHA256SUMS` only after the final integrated release contents are settled. This
+documentation closeout does not run PowerPoint, install dependencies or modify
+release checksum files.
+
+## Final main-session closeout (2026-12-03)
+
+After the documentation pass above, the primary integration completed the
+accepted-baseline PowerPoint case and the labels/font/routing delivery. The
+round-three acceptance record now includes two complete three-revision baseline
+variants; the source and local overrides remain separate, and full regeneration
+is blocked. The separately reviewed PowerPoint save candidates preserve each
+source printer-settings part and core author metadata. Actual PowerPoint saving
+removed that printer preference part, so the task-local acceptance preparation
+restored it from the generated source before review and acceptance. This does
+not add a universal silent repair rule.
+
+The labels/font/routing integration adds local font-file identification,
+FreeType/RAQM estimates, contour/holes-aware label placement, and bounded port-
+and-clearance routing. The three-page benchmark and four-page calibration deck
+were rendered and inspected in PowerPoint 16.115.2; a representative device
+label and network route each survived native movement, save and independent
+reopen. The benchmark has no raster objects. A relaxed network variant reports
+one unplaced label; its compact variant places all four. Typography remains
+only a bounded visual case: measured PowerPoint glyph bounds, baseline,
+multiline spacing, and system font fallback are not quantitatively calibrated.
+Layouts and routes remain static after native edits.
+
+The final suite ran 583 tests in each environment: geometry passed 582 with one
+optional dependency skip; Office passed 497 and skipped 86 optional geometry or
+fixture-gated cases. The 110-item inventory records 2 implemented, 57 partial,
+30 workflow, and 21 planned requirements. C063 and C071 remain partial; the
+three new techniques qualify only the named cases in
+[`round3-label-layout-macos-20261203.json`](scientific-ppt-illustration/assets/validation/round3-label-layout-macos-20261203.json).
+The accepted-baseline case is in
+[`round3-baseline-macos-20261203.json`](scientific-ppt-illustration/assets/validation/round3-baseline-macos-20261203.json).
+The user-local skill package is synchronized separately with a before-copy
+backup; no repository files are deleted during install synchronization.

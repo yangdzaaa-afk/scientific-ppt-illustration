@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "runtime_source_sha256": {
+    "scripts/scene_baseline.py": "0284f280d8321ca02e237c7cf9885624794e25bd2952310d3d9c93013e4647ef",
+    "scripts/scene_versions.py": "5dd36b650a26a0f6d5ff3bdbaa0ae17dfa72a715ab0980bc1cc1cc4a50952ff4",
+    "scripts/scene_update.py": "59c358060ccda8bdc9a25fa460e191ab51e96b55d3d6b84bb3b1333c60638e53",
+    "scripts/edit_native.py": "20d33de8dfc05eaa4741896ea391852ef7bfc4743ff4f15b0eb36aa80af67d16",
+    "scripts/audit_pptx.py": "63f33c98a84f8816447ce62e10208ad492cc4da62fc32bbd4e7de065104d045f"
+  },
+  "cases": {
+    "accepted-baselines": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "variants": {
+        "finite-0": {
+          "initial_pptx_sha256": "65f733dc638c029b2f44dac632b3351265376299bea72a578986fef9248ab805",
+          "round1_source_update_sha256": "3ccc24b926d31045198ee51b11701b0f58c2d9a402d8283fe7609cf9af6b80c7",
+          "round2_source_update_sha256": "737f804e29c9da627a9564627d9fd36a0557b149df8a648d328c9834ac9ebafc",
+          "round2_powerpoint_save_sha256": "d0238fdb44279b9000ed388885482e5decee0a242e39b0ca211d456fa4d9b094",
+          "round2_preserved_candidate_sha256": "3bc55ed79f74e7c20b64677d8fb2bedcac9e1a71180850de71f51ceed07ee2db",
+          "round3_title_update_sha256": "0616da84ccd78e5570f1e54b8da1dad2bb44cf98316209677ae17ac81a9f73e6",
+          "round3_powerpoint_save_sha256": "eb32ef029ef5da505047825ac9f534ef21958caa4ab93c613bdc1ce3f0bd85cb",
+          "final_accepted_pptx_sha256": "f691492422aa8abb96f2f5dfa6b49700be687ac3ed21de5972a5491884f70d75",
+          "save_reports": [
+            {"sha256": "cbfdd8d12ed9e0beaaa9470a61b77ccb525fbf594cdaea5d98557edda5601496", "reviewed_tokens": 38},
+            {"sha256": "afc38064235ed46ef186d9fd0dffaf41060c778350e785cbb60340397437d414", "reviewed_tokens": 2}
+          ],
+          "accepted_bundle": {"revision": 3, "bundle_sha256": "9c88097a313823f010a9607e31f7bf5a42a3523391e03bdee504f60a898cf88a", "full_regeneration_allowed": false},
+          "retained_local_edits": {"cell_position_emu": [870000, 1799200], "note_text": "User annotation preserved across accepted revisions"},
+          "source_change": "Title text changed; cell position, note text and printer settings were retained."
+        },
+        "finite-1": {
+          "initial_pptx_sha256": "e4a086278d025347587b1b9807e7bcdfe29dcd6b0d0baff89243d2dc0b01fb47",
+          "round1_source_update_sha256": "54bfb989e204a5baf2f5eeb7c07c86670d5c110c8248f3f5a0e26daa9236c68e",
+          "round2_source_update_sha256": "b52d4bf2a8f1cad5e0669db06e2117fb2de96e10bdf936e553e803e64bd92dd0",
+          "round2_powerpoint_save_sha256": "c27f600168249819a7cce1e59d05a7a134963f85b51364766aa6c1cd89927a01",
+          "round2_preserved_candidate_sha256": "862d351adafb8cf5363cd4e02d840df0e531213a17911b0bd3889531de93cec7",
+          "round3_title_update_sha256": "202168bc6ae7f4f1923ac0987276c596361b621b6d0bc021af2c5c315f6da3d3",
+          "round3_powerpoint_save_sha256": "446e8a81220868c0879c4e962e133b063a1a4cd64af5738255955b6d9e4fcb47",
+          "final_accepted_pptx_sha256": "4e9d241d9d8b16cb7d159531880fda882736058fa252b933560ffe7911fc7764",
+          "save_reports": [
+            {"sha256": "75915d19912b2a3b246e187c1a82e634fad3668c6194833d0d2ceed27753808b", "reviewed_tokens": 38},
+            {"sha256": "44e2907ab4155beb3aaf77fbbe7d9087d4a3ef94a6c70f314a075bb876f71de4", "reviewed_tokens": 2}
+          ],
+          "accepted_bundle": {"revision": 3, "bundle_sha256": "7776715f8e29db0088bfa7a96f1baafd1b0fb2cbf84d78a75198164994e65328", "full_regeneration_allowed": false},
+          "retained_local_edits": {"cell_position_emu": [906000, 1799200], "note_text": "User annotation preserved across accepted revisions"},
+          "source_change": "Title text changed; cell position, note text and printer settings were retained."
+        }
+      },
+      "scope": "Two one-slide conceptual variants and two accepted PowerPoint-save revisions per variant. Each round changed only a source text label; finite local cell movement and note text remained in the accepted PPTX. Each save report was content-bound, reviewed and rechecked. PowerPoint opened/exported/saved and independently reopened each revised PPTX. Its save removed printer settings in this fixture; before final acceptance the task-local candidate preparation restored the exact source printer-settings member and core metadata, then package audit and native-structure comparison confirmed no slide geometry difference. Full regeneration remains disabled because local and package-context overrides are retained. This validates these bounded workflows, not arbitrary PowerPoint changes, arbitrary parameter recovery, scientific correctness or cross-platform behavior."
+    }
+  },
+  "acceptance_fixes": [
+    "A stale bundle generated before the final MIME-type runtime guard was correctly rejected; benchmarks were rebuilt from the final source instead of bypassing runtime hashes.",
+    "Independent review found PowerPoint removes a valid printerSettings1.bin preference part. The reviewed candidate restored that exact source member and its package declaration/relationship before acceptance; generated core author metadata was likewise kept identical to the source.",
+    "Only changed package context and empty paragraph normalization tokens were accepted; no broad ignore token or automatic normalization policy was added."
+  ],
+  "limitations": [
+    "Only direct root-level position and simple text properties were edited in the demonstrated local-update workflow; no generic inverse of formulas, groups, paths, 3D, theme or scientific parameters is claimed.",
+    "PowerPoint round-trip validation covers the listed single-slide fixtures. It is not an application-wide guarantee.",
+    "The preservation helper used in this acceptance is task-local evidence preparation; ordinary PowerPoint saving can still remove printer preferences and does not automatically preserve them."
+  ]
+}

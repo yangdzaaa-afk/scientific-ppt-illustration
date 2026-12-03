@@ -36,6 +36,11 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | PPTX 对象盘点、哈希保护、定点属性修改 | `scripts/edit_native.py` |
 | 场景版本、人工改动与重生成覆盖风险分析 | `scripts/scene_diff.py` / `scripts/scene_diff_mesh.py`，见 [scene-diff.md](scene-diff.md) / [scene-diff-mesh.md](scene-diff-mesh.md) |
 | 保留人工编辑的三方计划、有限属性应用与显式撤回 | `scripts/scene_update.py`，见 [scene-update.md](scene-update.md) |
+| 连续接受基线、local override、有限源值写回与历史 bundle | `scripts/scene_baseline.py`，见 [scene-baseline.md](scene-baseline.md) |
+| 保存差异逐项接受、资源完整性和运行时迁移检查 | `scripts/scene_versions.py`，见 [scene-versions.md](scene-versions.md) |
+| 字体文件解析与文字度量估算 | `scripts/font_metrics.py`，见 [label-layout-routing.md](label-layout-routing.md)；需要 Pillow，复杂脚本需 RAQM 并显式 direction/language |
+| 按轮廓/孔洞安排标注及局部禁区 | `scripts/label_layout.py`，见 [label-layout-routing.md](label-layout-routing.md)；需要可选 Shapely 几何环境 |
+| 以显式端口和净空为约束规划引线/箭头 | `scripts/route_paths.py`，见 [label-layout-routing.md](label-layout-routing.md)；有限可见性图与 A* 预算，失败需要显式处理 |
 | 复合开孔板、锚点对齐、阵列、分层容器、梳齿电极和连接符 | `scripts/scientific_components.py` |
 | 形状三维、组级场景与二维组变换 | `scripts/native3d.py` |
 | 连续自由轮廓与配方几何 | `scripts/contour_geometry.py` |
@@ -44,6 +49,10 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 任务指定参考 PPTX 的三维属性、图片依赖与组级归属 | `scripts/catalog_native3d.py` |
 
 按需要调用 helpers；仅为修复、扩展或理解参数时读取相关实现。基础能力不足时补通用构造，保留原有模块边界。分组、坐标单位及返回值约定见 [geometry.md](geometry.md)。基础二维/原生三维组合已有 [Scene IR v1](scene-compiler.md)；JSON 场景可通过 `scripts/scene_compiler.py --scene <文件> --output <新PPTX>` 编译。它尚未接入所有既有生成器；其他对象仍可按需组合 helpers 或通过受信任的显式适配器注册。
+
+## 标签、字体度量和路由
+
+从几何环境运行 `examples/build_labels_routing_benchmark.py --out-dir <新目录>` 可生成空心器件、材料岛与概念网络的六种布局，以及四页字体校准探针。`FontFace`/`TextMetrics` 记录实际文件哈希、fallback、大小、ink bounds 和显式边距；这些是 FreeType/RAQM 估算，不是 PowerPoint 文本框的精确字形边界。标签使用 PolygonRegion/PathRegion 的轮廓与孔洞；路径使用显式 ports、净空和有界可见性图搜索。PowerPoint 移动对象后，布局和路由不会自动重算。完整参数、结果格式和限制见 [label-layout-routing.md](label-layout-routing.md)。
 
 ## PowerPoint 导出与编辑
 
@@ -75,7 +84,7 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 
 `examples/build_region_benchmark.py --out-dir <新目录>` 需使用可选 Shapely 几何环境，将板件真实孔洞、分流实体和多岛电极通过同一编译器生成两版。协议见 [scene-regions.md](scene-regions.md)。基础场景仍可在没有 Shapely 的 Office 环境运行；区域 prepare 会明确提示可选依赖，不自动安装或替换共享环境。
 
-曲线面积使用 `path_regions.fill_path` / `stroke_path` → `region_boolean` → `prepare_native`，需要绘制时调用 `draw_path_region`。输入坐标先完成所需变换，采样、圆盘误差、布尔拓扑与原生量化分别记录；它不会自动成为 SVG clipPath 或 Scene IR 的曲线 region 适配器。使用几何环境运行 `examples/build_curve_region_benchmark.py --out-dir <新目录>`，再运行 `examples/probe_curve_region_benchmark.py <该目录>/benchmark-manifest.json`；详细预算、空结果和拒绝边界见 [path-regions.md](path-regions.md)。
+曲线面积使用 `path_regions.fill_path` / `stroke_path` → `region_boolean` → `prepare_native`，需要绘制时调用 `draw_path_region`。输入坐标先完成所需变换，采样、圆盘误差、布尔拓扑与原生量化分别记录。受限 SVG clipPath 通过独立 [裁剪适配器](svg-clipping.md) 复用这些接口；Scene IR 尚无通用曲线 region 表达式。使用几何环境运行 `examples/build_curve_region_benchmark.py --out-dir <新目录>`，再运行 `examples/probe_curve_region_benchmark.py <该目录>/benchmark-manifest.json`；详细预算、空结果和拒绝边界见 [path-regions.md](path-regions.md)。
 
 `examples/build_svg_path_benchmark.py --out-dir <新目录>` 在已有 Office 环境即可运行，将 SVG path d、椭圆弧、相对平滑曲线和几何矩阵通过同一协议生成两版。见 [svg-paths.md](svg-paths.md)。路径解析仅依赖标准库，不读取外部文件、网络资源或 SVG XML。
 
@@ -83,11 +92,15 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 
 SVG 文档内的受限 `defs/use` 引用和实例来源见 [svg-local-references.md](svg-local-references.md)；`examples/build_svg_reference_benchmark.py --out-dir <新目录>` 验证独立原生实例。`symbol` 和外部引用仍拒绝。源树与展开结果均受元素、层级和路径命令预算限制。
 
+本地 `clipPath` 使用 `import_svg(..., clip_options=ClipOptions(...))`，或 CLI 的 `--clip-tolerance / --clip-min-feature / --clip-max-points / --clip-max-instances / --clip-max-output-commands`。仅实际求裁剪时需要几何环境；支持范围与预算见 [svg-clipping.md](svg-clipping.md)。输出为纯色填充的原生复合轮廓，支持受限 nonzero/evenodd、局部 userSpaceOnUse/objectBoundingBox 及嵌套裁剪；可见被裁描边与被裁渐变拒绝。误差容限针对最终页面坐标的 cubic/quadratic 展平，较早的 SVG 椭圆弧转 cubic 误差单独声明。`examples/build_svg_clip_benchmark.py --out-dir <新目录>` 生成六个概念组件实例及独立几何比较。`assets/validation/round3-geometry-macos-20261203.json` 的 `svg-clipping` 已记录本批显示、视觉和保存重开通过；代表性 film/particle 叶路径在独立任务副本中解除祖先分组后移动/改色，原件保留，不代表鼠标控制点编辑或 live clip 重算。
+
 SVG 颜色语法和渐变坐标模式按 [svg-gradients.md](svg-gradients.md) 调用。RGB/RGBA 解析与渐变转换的验收分开：原生渐变的插值显示可与 SVG sRGB 不同，渐变必须按该文档列出的模式及显式近似选项启用，不能将坐标或 stop 数值一致解释为颜色忠实。相应 benchmark 仍须分别检查结构、实际色彩显示和编辑；不因使用原生 `gradFill` 就宣称完整 SVG 渲染等价。
 
 `examples/build_mesh_scene_benchmark.py --out-dir <新目录>` 将显式网格、相机、参数与锚点接入同一编译器，见 [scene-mesh.md](scene-mesh.md)。`examples/build_curve_geometry_benchmark.py --out-dir <新目录>` 比较原生曲线、固定采样与自适应折线，见 [path-geometry.md](path-geometry.md)；该模块不自动替换编译器现有路径布局边界。
 
 网格处理通过 `mesh_processing.inspect_mesh` 诊断，再显式调用 `clean_mesh` / `simplify_mesh` / `merge_coplanar_faces`，或用 `process_mesh` 运行固定顺序的选定阶段。Scene IR 可在层上指定可选 `processing`；省略时保持原网格路径。来源映射、锁定点、拓扑前后报告和 measured 误差的含义见 [mesh-processing.md](mesh-processing.md)。`examples/build_mesh_processing_benchmark.py --out-dir <新目录>` 输出原始/处理后的原生成本与几何比较，不需要 Shapely。
+
+不透明表面局部深度切分使用独立 `mesh_visibility.prepare_opaque_scene(layers,camera,...)` → `emit_opaque_scene(canvas,name,prepared)`，或 `draw_opaque_scene`；需要可选 Shapely 几何环境。仅正交相机、明确不透明 RGB、可靠凸平面/三角面，支持跨层交叠/相交与可见边/隐线区间；共面归属歧义、同层自交、透视和透明合成仍拒绝。`VisibilityBudget / VisibilityTolerance` 控制工作、叠加网格、深度和原生量化边界，详见 [mesh-visibility.md](mesh-visibility.md)。原 `draw_mesh_scene` centroid 排序与 JSON `mesh_scene` 保持原入口；新可见性管线尚未接入 Scene IR、差分或受保护更新。`examples/build_mesh_visibility_benchmark.py --out-dir <新目录>` 生成配对比较与独立射线测量。上述第三轮证据的 `opaque-visibility` 已记录六对概念曲面的显示、视觉和保存重开通过；代表性 Rear panel 叶路径在独立任务副本中解除分组后移动/改色，不扩大到透视/透明、有限宽描边遮挡或鼠标控制点编辑。
 
 `scripts/scene_diff.py scene/pptx/analyze` 分别输出场景差分、人工编辑和重生成风险 JSON；命令与输入基线要求见 [scene-diff.md](scene-diff.md)。内置 `mesh_scene` 的源模型、相机和实际准备后输出通过 [scene-diff-mesh.md](scene-diff-mesh.md) 的显式协议比较；网格面片没有独立场景身份，也不能由 PPTX 反解为模型。差分命令保持分析用途并拒绝覆盖报告。`examples/build_scene_diff_example.py --out-dir <新目录>` 生成文件级复现，不能代替 PowerPoint 显示或编辑验收。
 
@@ -105,3 +118,27 @@ SVG 颜色语法和渐变坐标模式按 [svg-gradients.md](svg-gradients.md) �
 ```
 
 仅根级二维 `rect/ellipse/text` 的显式位置、矩形/椭圆已有纯色的 RGB 值和既有单段单 run 一行文本可进入计划。其他用户属性及非目标包内容按保留证明核对；同属性冲突、组/路径/网格重建、尺寸/层级或未分析上下文变化会阻止整批应用。apply 重新核对输入/计划/运行时哈希，revert 需精确输出和保留输入哈希；细则、journal 与拒绝原因见 [scene-update.md](scene-update.md)。涉及 region 的输入改用 `SKILL_GEOMETRY_PYTHON`。`examples/build_guarded_update_benchmark.py --out-dir <新目录>` 生成成功、冲突、保留与撤回案例。
+
+## 连续接受基线与版本
+
+已接受的保存状态使用 [scene-baseline.md](scene-baseline.md) 的 bundle：当前源 IR 与实际 PPTX 分开保留，绑定原始身份命名空间、逐项接受记录、local override、history/lineage、成员哈希及 runtime/依赖版本。先为可复验的生成状态 seed；保存或手改文件先 inspect、审阅具体字段和包成员 token，再 accept 到新目录。未知/重复/缺失身份或无效包资源属于硬拒绝，不能用全选 token 绕过。
+
+```bash
+"$SKILL_PYTHON" -B scripts/scene_baseline.py seed \
+  --scene original.scene.json --pptx original.pptx --bundle accepted-0 \
+  --actor "reviewer" --reason "Accept verified generated source"
+"$SKILL_PYTHON" -B scripts/scene_baseline.py inspect \
+  --bundle accepted-0 --candidate user-saved.pptx --report save.preview.json
+"$SKILL_PYTHON" -B scripts/scene_baseline.py accept \
+  --bundle accepted-0 --candidate user-saved.pptx --selection reviewed.selection.json \
+  --output-bundle accepted-1 --actor "reviewer" --reason "Reviewed concrete save differences"
+"$SKILL_PYTHON" -B scripts/scene_baseline.py plan \
+  --bundle accepted-1 --revised-scene revised.scene.json --latest latest-user-edited.pptx \
+  --output-plan next.plan.json
+```
+
+`reviewed.selection.json` 必须绑定 `save_report.report_sha256`、明确选择的 `selected_tokens` 和单独指定的 `writeback` 列表，例如 `[{"scene_id":"label","property":"text"}]`；允许属性只有 `position / fill_rgb / text`，且还须逐项满足 [scene-baseline.md](scene-baseline.md) 的源表示、唯一性和依赖条件。后续 plan 仍交给 `scene_update.py apply` 写新 PPTX/journal；以该 plan/journal 再 inspect/accept 才能有证据地前移源修订。覆盖保留实际 XML；有限 writeback 只支持满足条件的根级二维直接数值位置、不透明直接 RGB 或简单单 run 文本，不反推表达式、依赖、组、路径或三维参数。覆盖目标的同属性源更新会拒绝；存在 local override 或包上下文覆盖时 `full_regeneration_allowed=false`，调用 `require_regeneration_safe()` 会阻止从 IR 全量再生丢掉用户内容。
+
+单独查看保存证据可调用 `scene_versions.py inspect-save --before <PPTX> --after <保存PPTX> --scene-sha256 <源SHA> --scene-id <ID> ... --report <新JSON>`，再用 `validate-acceptance --report <JSON> --token <已审阅token> ... --result <新JSON>`；应检查返回的 `accepted`，已知正常化也不自动接受。bundle 普通加载与计划要求成员、历史链和 runtime 精确匹配；版本变更先运行 `scene_baseline.py migration-report --bundle accepted-1 --report migration.json`，审阅后以 `migrate --bundle accepted-1 --report-sha256 <报告SHA> --output-bundle accepted-2 --actor <姓名> --reason <原因>` 建立新状态。底层 `scene_versions.py migration-dry-run --recorded <版本JSON> --result <新JSON>` 仅报告兼容性，不改写旧 bundle。哈希用于完整性与过期检查，不是签名或任意参数恢复证明。
+
+`examples/build_baseline_benchmark.py --out-dir <新目录>` 提供多轮有限更新、接受覆盖与冲突拒绝的文件级案例；涉及 region 时使用几何解释器。本能力仍为 partial；`accepted-scene-baselines` 技法仅在 `assets/validation/round3-baseline-macos-20261203.json` 列出的两种单页 PowerPoint 案例范围内通过，不能外推为通用参数反解或全量合并。

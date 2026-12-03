@@ -102,7 +102,7 @@ def _summary(canvas,case,variant,left,top):
         if result.terminal_segment:
             end,tip=result.terminal_segment
             points=(*points,(tip[0]+left,tip[1]+top))
-        _line(canvas,f'{result.route_id} | {result.source_id} -> {result.target_id}',points,'405C71',1.05,arrow=bool(result.terminal_segment))
+        _line(canvas,f'{case["name"]} / {variant["name"]} / {result.route_id} | {result.source_id} -> {result.target_id}',points,'405C71',1.05,arrow=bool(result.terminal_segment))
     route_metrics=[]
     for result in routes.routes:
         route_metrics.append({'route_id':result.route_id,'source_id':result.source_id,'target_id':result.target_id,
@@ -113,9 +113,9 @@ def _summary(canvas,case,variant,left,top):
         x,y=item.top_left;w=item.frame[2]-item.frame[0];h=item.frame[3]-item.frame[1]
         x+=left;y+=top
         chosen=next(label for label in labels if label.label_id==item.label_id)
-        _sample(canvas,f'{item.label_id} | {item.source_id} | {item.direction}',chosen.metrics,x,y)
+        _sample(canvas,f'{case["name"]} / {variant["name"]} / {item.label_id} | {item.source_id} | {item.direction}',chosen.metrics,x,y)
         leader_points=tuple((px+left,py+top) for px,py in item.leader_points)
-        if len(leader_points)>=2:_line(canvas,f'Leader | {item.label_id} | {item.source_id}',leader_points,'536E78',.85)
+        if len(leader_points)>=2:_line(canvas,f'Leader | {case["name"]} / {variant["name"]} / {item.label_id} | {item.source_id}',leader_points,'536E78',.85)
     notes='\n'.join((f'Placed {len(placement.placements)}/{len(labels)} labels · unplaced {len(placement.unplaced)} · crossings {len(placement.crossing_pairs)}',
         f'Routes {len(routes.routes)}/{len(variant["routes"])} · route failures {len(routes.unplaced)} · nodes {routes.nodes_examined} · visibility checks {routes.visibility_edges_examined}',
         f'Native path objects {native_path_objects} · vertices {sum(o["vertices"] for o in metrics)} · commands {native_path_commands}',
