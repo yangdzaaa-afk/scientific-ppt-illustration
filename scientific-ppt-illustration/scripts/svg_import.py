@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Strict SVG document subset converted into the existing executable Scene IR.
 
-No files, URLs, CSS stylesheets, references or raster objects are loaded. SVG
+No files, URLs, CSS stylesheets, external references or raster objects are
+loaded. Supported local use references expand into fresh Scene IR nodes. SVG
 unitless/px dimensions are interpreted as Canvas logical pixels (90 per inch).
 Unsupported document semantics are rejected rather than silently discarded.
 """
@@ -18,6 +19,7 @@ from svg_transforms import multiply,parse_transform,viewport_transform,similarit
 
 
 SVG_NS='http://www.w3.org/2000/svg'
+XLINK_HREF='{http://www.w3.org/1999/xlink}href'
 MAX_BYTES=1000000
 _PAINT_PROPERTIES=frozenset(('fill','stroke','fill-opacity','stroke-opacity','stroke-width',
     'stroke-linecap','stroke-linejoin','stroke-miterlimit','fill-rule','color','opacity'))
@@ -183,7 +185,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     and px are Canvas logical pixels; physical/relative lengths are unsupported.
     Depth includes the root SVG group. Text input accepts no encoding declaration
     or UTF-8 only; bytes retain their XML-declared encoding. Empty shapes/groups,
-    clipping, references and nonunit object opacity fail.
+    clipping, external references and nonunit object opacity fail. Local use
+    references expand g/path/basic-shape targets into fresh nodes.
     """
     for value,limit,label in ((max_elements,2000,'elements'),(max_depth,16,'depth'),(max_path_commands,20000,'path commands')):
         if isinstance(value,bool) or not isinstance(value,int) or not 1<=value<=limit:
@@ -205,7 +208,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         raise ValueError('SVG processing instructions are unsupported')
     if _tag(root)!='svg':raise ValueError('SVG root must be svg')
     allowed_root=_COMMON|{'width','height','viewBox','preserveAspectRatio','version','x','y'}
-    elements=0;seen=set();commands=0;metadata_text=[]
+    elements=0;seen=set();ids={};commands=0;metadata_text=[]
     def check(node,tag,allowed):
         nonlocal elements
         elements+=1
@@ -216,7 +219,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         if identity is not None:
             if not identity.strip() or len(identity)>128:raise ValueError('SVG id must be bounded nonempty text')
             if identity in seen:raise ValueError('SVG duplicate id: '+identity)
-            seen.add(identity)
+            seen.add(identity);ids[identity]=node
         if node.tail and node.tail.strip():raise ValueError('SVG nonwhitespace text is unsupported')
     check(root,'svg',allowed_root)
     if any(_number(root.get(key,'0'),'root '+key,unit=True)!=0 for key in ('x','y')):
@@ -232,8 +235,11 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
                     viewport_transform(viewbox,*page,root.get('preserveAspectRatio','xMidYMid meet')))
     root_properties=_properties(root,_DEFAULT_STYLE)
 
-    def walk(node,parent_matrix,inherited,depth):
-        nonlocal commands
+    # Index and validate the entire source tree before expanding any reference.
+    # Definitions stay inert until a local <use> instantiates them.
+    references={};transforms={};source_paths={};source_commands=0
+    def index(node,parent_tag,depth,inherited):
+        nonlocal source_commands
         if not isinstance(node.tag,str):
             if isinstance(node,etree._Comment):
                 if node.tail and node.tail.strip():raise ValueError('SVG nonwhitespace text is unsupported')
@@ -241,30 +247,148 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             raise ValueError('SVG entities/processing instructions are unsupported')
         if depth>max_depth:raise ValueError('SVG nesting depth budget exceeded')
         tag=_tag(node)
-        allowed=_COMMON if tag=='g' else {'id'} if tag in ('title','desc') else _COMMON|_GEOMETRY[tag] if tag in _GEOMETRY else None
+        if tag=='svg':
+            if node is not root:raise ValueError('SVG nested svg elements are unsupported')
+            allowed=allowed_root
+        elif tag=='defs':
+            if parent_tag!='svg':raise ValueError('SVG defs are supported only as direct children of the root svg')
+            allowed={'id'}
+        elif tag=='g':allowed=_COMMON
+        elif tag in ('title','desc'):
+            if parent_tag not in ('svg','g'):raise ValueError('SVG title/desc are unsupported in definitions')
+            allowed={'id'}
+        elif tag in _GEOMETRY:allowed=_COMMON|_GEOMETRY[tag]
+        elif tag=='use':allowed=_COMMON|{'href','x','y',XLINK_HREF}
+        else:allowed=None
         if allowed is None:raise ValueError('SVG unsupported element: '+tag)
         check(node,tag,allowed)
         if tag in ('title','desc'):
             if len(node):raise ValueError('SVG title/desc must contain text only')
-            metadata_text.append({'tag':tag,'text':node.text or ''});return None
+            return
         if node.text and node.text.strip():raise ValueError('SVG nonwhitespace text is unsupported')
-        properties=_properties(node,inherited)
-        current=multiply(parent_matrix,parse_transform(node.get('transform','')))
-        result={'id':f'svg_{elements}','metadata':{'source_tag':tag,'source_id':node.get('id')}}
-        if tag=='g':
-            children=[value for child in node if (value:=walk(child,current,properties,depth+1)) is not None]
-            if not children:raise ValueError('SVG empty groups are unsupported')
-            result.update(type='group',children=children)
-        else:
+        if tag=='defs':properties=inherited
+        elif tag in ('g','use') or tag in _GEOMETRY:
+            properties=_properties(node,inherited)
+            transforms[node]=parse_transform(node.get('transform',''))
+        else:properties=inherited
+        if tag=='use':
+            hrefs=[node.get(name) for name in ('href',XLINK_HREF) if node.get(name) is not None]
+            if len(hrefs)!=1:raise ValueError('SVG use requires exactly one local href or xlink:href')
+            href=hrefs[0]
+            if not href.startswith('#') or len(href)==1:
+                raise ValueError('SVG use supports local fragment references only')
+            references[node]=href[1:]
+            for axis in ('x','y'):_number(node.get(axis,'0'),'use '+axis,unit=True)
+            if len(node):raise ValueError('SVG use elements cannot contain children')
+        elif tag in _GEOMETRY:
             if len(node):raise ValueError('SVG geometry elements cannot contain children')
             data=_geometry(node,tag)
             parsed=parse_svg_path(data,max_commands=max_path_commands)
-            commands+=len(parsed)
-            if commands>max_path_commands:raise ValueError('SVG total path command budget exceeded')
-            result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},style=_scene_style(properties,current))
-        return result
+            source_commands+=len(parsed)
+            if source_commands>max_path_commands:raise ValueError('SVG source path command budget exceeded')
+            source_paths[node]=(data,parsed)
+        if tag=='g' and not any(isinstance(child.tag,str) and _tag(child) not in ('title','desc')
+                                for child in node):
+            raise ValueError('SVG empty groups are unsupported')
+        if tag in _GEOMETRY or tag in ('use','title','desc'):return
+        if tag=='defs':
+            for child in node:index(child,'defs',depth+1,root_properties)
+        else:
+            for child in node:index(child,tag,depth+1,properties)
 
     if root.text and root.text.strip():raise ValueError('SVG nonwhitespace text is unsupported')
+    for child in root:index(child,'svg',2,root_properties)
+
+    for use,target_id in references.items():
+        target=ids.get(target_id)
+        if target is None:raise ValueError('SVG dangling local reference: #'+target_id)
+        target_tag=_tag(target)
+        if target_tag!='g' and target_tag not in _GEOMETRY:
+            raise ValueError('SVG use reference target must be g or supported basic geometry')
+
+    # Find cycles in the reference graph, including definitions that are not
+    # instantiated in the visible tree. Edges are bounded by the source budget.
+    nested_uses={}
+    def nested_references(node):
+        if node not in nested_uses:
+            found=[]
+            if _tag(node)=='g':
+                def collect(parent):
+                    for child in parent:
+                        if not isinstance(child.tag,str):continue
+                        if _tag(child)=='use':found.append(child)
+                        elif _tag(child)=='g':collect(child)
+                collect(node)
+            nested_uses[node]=tuple(found)
+        return nested_uses[node]
+    states={}
+    for start in references:
+        if states.get(start)==2:continue
+        pending=[(start,0)]
+        while pending:
+            use,index_in_targets=pending[-1]
+            if states.get(use,0)==0:states[use]=1
+            nested=nested_references(ids[references[use]])
+            if index_in_targets==len(nested):
+                states[use]=2;pending.pop();continue
+            child=nested[index_in_targets]
+            pending[-1]=(use,index_in_targets+1)
+            state=states.get(child,0)
+            if state==1:raise ValueError('SVG circular local reference is unsupported')
+            if state==0:pending.append((child,0))
+
+    sequence=1;expanded_nodes=1
+    def next_id(*,scene_node=True):
+        nonlocal sequence,expanded_nodes
+        sequence+=1
+        if scene_node:
+            expanded_nodes+=1
+            if expanded_nodes>max_elements:raise ValueError('SVG expanded node budget exceeded')
+        return f'svg_{sequence}'
+
+    def source_metadata(node,tag,instance_path=(),**extra):
+        result={'source_tag':tag,'source_id':node.get('id')}
+        result.update(extra)
+        if instance_path:result['instance_path']=list(instance_path)
+        return result
+
+    def walk(node,parent_matrix,inherited,depth,instance_path=()):
+        nonlocal commands
+        if not isinstance(node.tag,str):return None
+        if depth>max_depth:raise ValueError('SVG expanded nesting depth budget exceeded')
+        tag=_tag(node)
+        if tag=='defs':return None
+        if tag in ('title','desc'):
+            next_id(scene_node=False)
+            metadata_text.append({'tag':tag,'text':node.text or ''})
+            return None
+        properties=_properties(node,inherited)
+        if tag=='use':
+            identity=next_id();target_id=references[node]
+            translation=(1,0,0,1,_number(node.get('x','0'),'use x',unit=True),
+                         _number(node.get('y','0'),'use y',unit=True))
+            current=multiply(parent_matrix,multiply(transforms[node],translation))
+            result={'id':identity,'type':'group','metadata':source_metadata(node,tag,instance_path,
+                reference_source_id=target_id,instance_id=identity)}
+            child=walk(ids[target_id],current,properties,depth+1,instance_path+(identity,))
+            if child is None:raise ValueError('SVG use reference produced no drawable geometry')
+            result['children']=[child]
+            return result
+        current=multiply(parent_matrix,transforms[node]) if tag=='g' or tag in _GEOMETRY else parent_matrix
+        identity=next_id()
+        result={'id':identity,'metadata':source_metadata(node,tag,instance_path)}
+        if tag=='g':
+            children=[value for child in node if (value:=walk(child,current,properties,depth+1,instance_path)) is not None]
+            if not children:raise ValueError('SVG empty groups are unsupported')
+            result.update(type='group',children=children)
+        else:
+            data,parsed=source_paths[node]
+            commands+=len(parsed)
+            if commands>max_path_commands:raise ValueError('SVG expanded path command budget exceeded')
+            result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},
+                          style=_scene_style(properties,current))
+        return result
+
     children=[value for child in root if (value:=walk(child,matrix,root_properties,2)) is not None]
     if not children:raise ValueError('SVG document requires drawable geometry')
     scene={'schema_version':1,'page':{'width':page[0],'height':page[1]},

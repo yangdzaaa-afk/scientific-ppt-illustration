@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360">
+  <defs>
+    <path id="electrode-finger" d="M0 0V32" fill="none" stroke="#008C95" stroke-width="2.4" stroke-linecap="round"/>
+    <g id="electrode-comb" fill="none" stroke="#008C95" stroke-width="2.4" stroke-linecap="round">
+      <path id="comb-bus" d="M0 0H68"/>
+      <use id="finger-a" href="#electrode-finger" x="8"/>
+      <use id="finger-b" href="#electrode-finger" x="25"/>
+      <use id="finger-c" href="#electrode-finger" x="42"/>
+      <use id="finger-d" href="#electrode-finger" x="59"/>
+    </g>
+    <g id="sensor-cell" stroke="#395C68" stroke-width="2">
+      <rect id="cell-shell" width="152" height="118" rx="14" fill="#EAF3F4"/>
+      <path id="membrane" d="M12 58H140" fill="none" stroke="#78949B" stroke-width="1.5"/>
+      <use id="upper-comb" href="#electrode-comb" x="42" y="14"/>
+      <use id="lower-comb" href="#electrode-comb" x="42" y="72"/>
+      <circle id="membrane-pore" cx="76" cy="58" r="6" fill="#E89238" stroke="#FFFFFF" stroke-width="1"/>
+    </g>
+  </defs>
+  <path id="manifold" d="M98 118H622M98 118V148M360 118V148M622 118V148"
+        fill="none" stroke="#536F7B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="flow-arrow-a" d="M224 112L236 118L224 124Z" fill="#E89238"/>
+  <path id="flow-arrow-b" d="M486 112L498 118L486 124Z" fill="#E89238"/>
+  <use id="sensor-upstream" href="#sensor-cell" x="22" y="156"/>
+  <use id="sensor-middle" href="#sensor-cell" x="284" y="156"/>
+  <use id="sensor-downstream" href="#sensor-cell" x="546" y="156"/>
+</svg>

@@ -75,6 +75,103 @@ class SvgImportTests(unittest.TestCase):
         self.assertIsNone(third['style']['stroke'])
         self.assertEqual(first['style']['line_cap'],'square');self.assertEqual(first['style']['line_join'],'bevel')
 
+    def test_local_use_instances_preserve_hierarchy_and_compose_real_coordinates(self):
+        source=document('<defs><g id="component" transform="translate(3 4)">'
+            '<rect id="body" x="1" y="2" width="10" height="20"/></g></defs>'
+            '<use id="left" href="#component" x="10" y="20" transform="scale(2)"/>'
+            '<use id="right" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#component"'
+            ' x="40" y="50" transform="translate(5 6)"/>')
+        scene=import_svg(source);first,second=scene['objects'][0]['children']
+        self.assertEqual([node['type'] for node in (first,first['children'][0],first['children'][0]['children'][0])],
+                         ['group','group','svg_path'])
+        self.assertEqual(first['metadata']['source_id'],'left')
+        self.assertEqual(first['metadata']['reference_source_id'],'component')
+        self.assertEqual(first['metadata']['instance_id'],first['id'])
+        self.assertEqual(second['metadata']['reference_source_id'],'component')
+        instances=[first['children'][0]['children'][0],second['children'][0]['children'][0]]
+        self.assertEqual([node['metadata']['source_id'] for node in instances],['body','body'])
+        self.assertEqual([node['metadata']['instance_path'] for node in instances],
+                         [[first['id']],[second['id']]])
+        self.assertEqual(instances[0]['geometry']['matrix'],[2.0,0.0,0.0,2.0,26.0,48.0])
+        self.assertEqual(instances[1]['geometry']['matrix'],[1.0,0.0,0.0,1.0,48.0,60.0])
+        ids=[node['id'] for node in leaves(scene)]
+        self.assertEqual(len(ids),len(set(ids)))
+        compiled=SceneCompiler().compile(scene)
+        self.assertEqual(len(compiled.objects),7)
+        first_shape=compiled.objects[instances[0]['id']]
+        second_shape=compiled.objects[instances[1]['id']]
+        self.assertEqual((first_shape.left,first_shape.top,first_shape.width,first_shape.height),
+                         (28*U,52*U,20*U,40*U))
+        self.assertEqual((second_shape.left,second_shape.top,second_shape.width,second_shape.height),
+                         (49*U,62*U,10*U,20*U))
+        duplicate=import_svg(source)
+        self.assertEqual([node['id'] for node in leaves(duplicate)],ids)
+
+    def test_use_style_inherits_from_instance_and_local_source_wins(self):
+        source=document('<defs><g id="component">'
+            '<rect id="inherited" width="20" height="20"/>'
+            '<rect id="local" x="25" width="20" height="20" fill="#abc" style="stroke:#123456"/>'
+            '</g></defs>'
+            '<use id="green" href="#component" fill="red" style="fill:#0a0;stroke:#000" stroke-width="3"/>'
+            '<use id="blue" href="#component" fill="blue" stroke="white" stroke-width="2"/>')
+        inherited1,local1,inherited2,local2=leaves(import_svg(source))
+        self.assertEqual(inherited1['style']['fill'],'00AA00')
+        self.assertEqual(inherited1['style']['stroke'],'000000')
+        self.assertEqual(inherited1['style']['line_width'],3)
+        self.assertEqual(inherited2['style']['fill'],'0000FF')
+        self.assertEqual(inherited2['style']['stroke'],'FFFFFF')
+        self.assertEqual(inherited2['style']['line_width'],2)
+        self.assertEqual(inherited1['metadata']['source_id'],'inherited')
+        self.assertEqual(local1['metadata']['source_id'],'local')
+        local_instances=[local1,local2]
+        self.assertEqual([shape['style']['fill'] for shape in local_instances],['AABBCC','AABBCC'])
+        self.assertEqual([shape['style']['stroke'] for shape in local_instances],['123456','123456'])
+
+    def test_use_rejects_external_dangling_cyclic_and_unsupported_references(self):
+        invalid=[
+            '<defs><rect id="part" width="20" height="20"/></defs><use href="parts.svg#part"/>',
+            '<use href="#missing"/>',
+            '<defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs><use href="#a"/>',
+            '<defs><symbol id="part"><rect width="20" height="20"/></symbol></defs><use href="#part"/>',
+            '<defs><g id="part" class="component"><rect width="20" height="20"/></g></defs><use href="#part"/>',
+            '<defs><g id="part"><clipPath id="clip"/></g></defs><use href="#part"/>',
+            '<defs><linearGradient id="gradient"/></defs><rect width="20" height="20"/>',
+            '<style>.part { fill: red }</style><rect class="part" width="20" height="20"/>',
+            '<defs><g id="part"><rect width="20" height="20" style="clip-path:url(#clip)"/></g></defs><use href="#part"/>',
+            '<defs><g id="part"><rect id="same" width="20" height="20"/></g>'
+            '<path id="same" d="M0 0L5 5"/></defs><use href="#part"/>',
+            '<defs><rect id="part" width="20" height="20"/></defs>'
+            '<use href="#part" href="#part"/>',
+            '<defs><rect id="part" width="20" height="20"/></defs><use href="https://example.org/a.svg#part"/>',
+            '<defs><rect id="part" width="20" height="20"/></defs>'
+            '<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="parts.svg#part"/>',
+            '<defs><rect id="part" width="20" height="20"/></defs>'
+            '<use xmlns:xlink="http://www.w3.org/1999/xlink" href="#part" xlink:href="#part"/>',
+            '<defs><rect id="part" width="20" height="20"/></defs><use href="#part" x="10%"/>',
+            '<defs><rect id="part" width="20" height="20"/></defs><use href="#part" y="2cm"/>',
+            '<g><defs><rect id="part" width="20" height="20"/></defs><rect width="2" height="2"/></g>',
+            '<defs><g id="part"><text>label</text></g></defs><use href="#part"/>',
+        ]
+        for content in invalid:
+            with self.subTest(content=content),self.assertRaises(ValueError):import_svg(document(content))
+
+    def test_expanded_node_depth_and_path_command_budgets(self):
+        repeated=document('<defs><g id="component"><path id="body" d="M0 0L10 0L10 10Z"/></g></defs>'
+            '<use href="#component"/><use href="#component"/><use href="#component"/>')
+        with self.assertRaisesRegex(ValueError,'expanded node budget'):
+            import_svg(repeated,max_elements=8)
+        with self.assertRaisesRegex(ValueError,'expanded path command budget'):
+            import_svg(repeated,max_path_commands=8)
+        nested=document('<defs><g id="outer"><use href="#body"/></g>'
+            '<rect id="body" width="20" height="20"/></defs><use href="#outer"/>')
+        with self.assertRaisesRegex(ValueError,'depth'):
+            import_svg(nested,max_depth=4)
+        chain=''.join(f'<g id="g{index}"><use href="#g{index+1}"/></g>' for index in range(600))
+        chain+='<g id="g600"><rect id="body" width="20" height="20"/></g>'
+        long_chain=document('<defs>'+chain+'</defs><use href="#g0"/>')
+        with self.assertRaisesRegex(ValueError,'depth'):
+            import_svg(long_chain)
+
     def test_supported_shape_families_compile_native_and_survive_readback(self):
         source=document('<rect id="round" x="10" y="10" width="70" height="50" rx="8"/>'
             '<ellipse cx="130" cy="40" rx="30" ry="15"/>'
