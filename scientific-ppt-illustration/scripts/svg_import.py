@@ -18,13 +18,16 @@ from svg_paths import parse_svg_path,_Scanner
 from svg_transforms import multiply,parse_transform,viewport_transform,similarity_scale
 from svg_paint import (GradientRegistry,GRADIENT_TAGS,COMMON as _GRADIENT_COMMON,
     STOP_ATTRS,parse_color,paint_reference,solid_paint,compile_gradient,validate_gradient_mode)
+from svg_clip import (ClipOptions,ClipRegistry,ClipDefinition,ClipShape,LocalClip,
+    ClipEngine,clip_reference,bounds)
 
 
 SVG_NS='http://www.w3.org/2000/svg'
 XLINK_HREF='{http://www.w3.org/1999/xlink}href'
 MAX_BYTES=1000000
 _PAINT_PROPERTIES=frozenset(('fill','stroke','fill-opacity','stroke-opacity','stroke-width',
-    'stroke-linecap','stroke-linejoin','stroke-miterlimit','fill-rule','color','opacity'))
+    'stroke-linecap','stroke-linejoin','stroke-miterlimit','fill-rule','color','opacity',
+    'clip-path','clip-rule'))
 _COMMON=frozenset(('id','transform','style'))|_PAINT_PROPERTIES
 _GEOMETRY={
     'path':frozenset(('d',)),
@@ -41,7 +44,7 @@ _COLORS={'black':'000000','silver':'C0C0C0','gray':'808080','white':'FFFFFF',
     'navy':'000080','blue':'0000FF','teal':'008080','aqua':'00FFFF','orange':'FFA500'}
 _DEFAULT_STYLE={'fill':'black','stroke':'none','fill-opacity':'1','stroke-opacity':'1',
     'stroke-width':'1','stroke-linecap':'butt','stroke-linejoin':'miter',
-    'stroke-miterlimit':'4','fill-rule':'nonzero','color':'black'}
+    'stroke-miterlimit':'4','fill-rule':'nonzero','color':'black','clip-rule':'nonzero','clip-path':'none'}
 
 
 def _tag(node):
@@ -111,6 +114,9 @@ def _properties(node,inherited):
         if opacity!='inherit' and _alpha(opacity,'opacity')!=1:
             raise ValueError('SVG object/group opacity compositing is unsupported; use paint opacity')
     result=dict(inherited)
+    # clip-path is not inherited. Explicit inherit is outside this subset.
+    result['clip-path']='none'
+    if supplied.get('clip-path','').strip()=='inherit':raise ValueError('SVG clip-path inherit is unsupported')
     for key,value in supplied.items():
         if value.strip()!='inherit':result[key]=value.strip()
     # Validate even properties that do not currently paint, so unsupported
@@ -125,7 +131,9 @@ def _properties(node,inherited):
     if result['stroke-linecap'] not in ('butt','round','square'):raise ValueError('SVG unsupported stroke-linecap')
     if result['stroke-linejoin'] not in ('miter','round','bevel'):raise ValueError('SVG unsupported stroke-linejoin')
     if _number(result['stroke-miterlimit'],'stroke-miterlimit')<1:raise ValueError('SVG stroke-miterlimit must be at least one')
-    if result['fill-rule']!='nonzero':raise ValueError('SVG only nonzero fill-rule is supported')
+    for key in ('fill-rule','clip-rule'):
+        if result[key] not in ('nonzero','evenodd'):raise ValueError('SVG unsupported '+key)
+    clip_reference(result['clip-path'])
     return result
 
 
@@ -189,7 +197,7 @@ def _geometry(node,tag):
 
 
 def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,
-               gradient_mode='strict'):
+               gradient_mode='strict',clip_options=None):
     """Return a validated Scene IR from SVG XML content, without I/O.
 
     Missing viewport dimensions use the corresponding viewBox size, or 300x150
@@ -197,12 +205,16 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     and px are Canvas logical pixels; physical/relative lengths are unsupported.
     Depth includes the root SVG group. Text input accepts no encoding declaration
     or UTF-8 only; bytes retain their XML-declared encoding. Empty shapes/groups,
-    clipping, external references and nonunit object opacity fail. Local use
+    external references and nonunit object opacity fail. Local use
     references expand g/path/basic-shape targets into fresh nodes.
     Gradients reject by default; native-approximation explicitly opts into
     native output whose rendered interpolation is not calibrated to SVG.
+    Local clipPath references use optional bounded sampled-region geometry;
+    clipped leaves require solid fills without visible strokes.
     """
     validate_gradient_mode(gradient_mode)
+    if clip_options is None:clip_options=ClipOptions()
+    if not isinstance(clip_options,ClipOptions):raise ValueError('clip_options must be ClipOptions')
     for value,limit,label in ((max_elements,2000,'elements'),(max_depth,16,'depth'),(max_path_commands,20000,'path commands')):
         if isinstance(value,bool) or not isinstance(value,int) or not 1<=value<=limit:
             raise ValueError('SVG max_'+label+' is outside supported budget')
@@ -252,7 +264,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
 
     # Index and validate the entire source tree before expanding any reference.
     # Definitions stay inert until a local <use> instantiates them.
-    references={};transforms={};source_paths={};source_commands=0
+    references={};transforms={};source_paths={};source_commands=0;source_properties={root:root_properties}
+    clip_nodes=[];clip_uses=set()
     def index(node,parent_tag,depth,inherited):
         nonlocal source_commands
         if not isinstance(node.tag,str):
@@ -268,6 +281,13 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         elif tag=='defs':
             if parent_tag!='svg':raise ValueError('SVG defs are supported only as direct children of the root svg')
             allowed={'id'}
+        elif tag=='clipPath':
+            if parent_tag!='defs':raise ValueError('SVG clipPath is supported only inside root defs')
+            allowed=_COMMON|{'clipPathUnits'}
+            if not node.get('id'):raise ValueError('SVG clipPath requires id')
+            if node.get('clipPathUnits','userSpaceOnUse') not in ('userSpaceOnUse','objectBoundingBox'):
+                raise ValueError('SVG unsupported clipPathUnits')
+            clip_nodes.append(node)
         elif tag in GRADIENT_TAGS:
             if parent_tag!='defs':raise ValueError('SVG gradients are supported only inside root defs')
             coordinates=('x1','y1','x2','y2') if tag=='linearGradient' else ('cx','cy','r','fx','fy','fr')
@@ -283,6 +303,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         elif tag=='use':allowed=_COMMON|{'href','x','y',XLINK_HREF}
         else:allowed=None
         if allowed is None:raise ValueError('SVG unsupported element: '+tag)
+        if parent_tag=='clipPath' and tag not in _GEOMETRY and tag!='use':
+            raise ValueError('SVG clipPath children must be basic geometry or direct use')
         check(node,tag,allowed)
         if tag in ('title','desc'):
             if len(node):raise ValueError('SVG title/desc must contain text only')
@@ -302,11 +324,13 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         if tag=='stop':raise ValueError('SVG stop is unsupported outside gradients')
         if node.text and node.text.strip():raise ValueError('SVG nonwhitespace text is unsupported')
         if tag=='defs':properties=inherited
-        elif tag in ('g','use') or tag in _GEOMETRY:
+        elif tag in ('g','use','clipPath') or tag in _GEOMETRY:
             properties=_properties(node,inherited)
             transforms[node]=parse_transform(node.get('transform',''))
         else:properties=inherited
+        source_properties[node]=properties
         if tag=='use':
+            if parent_tag=='clipPath':clip_uses.add(node)
             hrefs=[node.get(name) for name in ('href',XLINK_HREF) if node.get(name) is not None]
             if len(hrefs)!=1:raise ValueError('SVG use requires exactly one local href or xlink:href')
             href=hrefs[0]
@@ -319,6 +343,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if len(node):raise ValueError('SVG geometry elements cannot contain children')
             data=_geometry(node,tag)
             parsed=parse_svg_path(data,max_commands=max_path_commands)
+            if not parsed:raise ValueError('SVG empty path geometry is unsupported')
             source_commands+=len(parsed)
             if source_commands>max_path_commands:raise ValueError('SVG source path command budget exceeded')
             source_paths[node]=(data,parsed)
@@ -341,6 +366,37 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         target_tag=_tag(target)
         if target_tag!='g' and target_tag not in _GEOMETRY:
             raise ValueError('SVG use reference target must be g or supported basic geometry')
+        if use in clip_uses and target_tag not in _GEOMETRY:
+            raise ValueError('SVG clipPath use must directly reference basic geometry')
+
+    clips=ClipRegistry()
+    for clip_node in clip_nodes:
+        clip_children=[]
+        for child in clip_node:
+            if not isinstance(child.tag,str):continue
+            properties=source_properties[child];current=transforms[child];local_clips=[]
+            target=child
+            if _tag(child)=='use':
+                target=ids[references[child]]
+                translation=(1,0,0,1,_number(child.get('x','0'),'use x',unit=True),
+                             _number(child.get('y','0'),'use y',unit=True))
+                use_matrix=multiply(current,translation)
+                current=multiply(use_matrix,transforms[target])
+                ref=clip_reference(properties['clip-path'])
+                if ref:local_clips.append(LocalClip(ref,use_matrix,
+                    bounds(source_paths[target][1],transforms[target])))
+                properties=_properties(target,properties)
+            parsed=source_paths[target][1]
+            ref=clip_reference(properties['clip-path'])
+            if ref:local_clips.append(LocalClip(ref,current,bounds(parsed)))
+            clip_children.append(ClipShape(tuple(tuple(row) for row in parsed),current,
+                properties['clip-rule'],target.get('id'),tuple(local_clips)))
+        clips.definitions[clip_node.get('id')]=ClipDefinition(
+            clip_node.get('clipPathUnits','userSpaceOnUse'),transforms[clip_node],tuple(clip_children),
+            clip_reference(source_properties[clip_node]['clip-path']))
+    clip_refs=[ref for properties in source_properties.values()
+               if (ref:=clip_reference(properties['clip-path'])) is not None]
+    clips.validate(clip_refs,max_depth)
 
     # Find cycles in the reference graph, including definitions that are not
     # instantiated in the visible tree. Edges are bounded by the source budget.
@@ -374,6 +430,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if state==0:pending.append((child,0))
 
     sequence=1;expanded_nodes=1
+    contexts={'svg_root':{'matrix':matrix,'clip':clip_reference(root_properties['clip-path'])}}
     def next_id(*,scene_node=True):
         nonlocal sequence,expanded_nodes
         sequence+=1
@@ -406,6 +463,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             current=multiply(parent_matrix,multiply(transforms[node],translation))
             result={'id':identity,'type':'group','metadata':source_metadata(node,tag,instance_path,
                 reference_source_id=target_id,instance_id=identity)}
+            contexts[identity]={'matrix':current,
+                                'clip':clip_reference(properties['clip-path'])}
             child=walk(ids[target_id],current,properties,depth+1,instance_path+(identity,))
             if child is None:raise ValueError('SVG use reference produced no drawable geometry')
             result['children']=[child]
@@ -413,12 +472,14 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         current=multiply(parent_matrix,transforms[node]) if tag=='g' or tag in _GEOMETRY else parent_matrix
         identity=next_id()
         result={'id':identity,'metadata':source_metadata(node,tag,instance_path)}
+        contexts[identity]={'matrix':current,'clip':clip_reference(properties['clip-path'])}
         if tag=='g':
             children=[value for child in node if (value:=walk(child,current,properties,depth+1,instance_path)) is not None]
             if not children:raise ValueError('SVG empty groups are unsupported')
             result.update(type='group',children=children)
         else:
             data,parsed=source_paths[node]
+            contexts[identity].update(commands=parsed,rule=properties['fill-rule'])
             commands+=len(parsed)
             if commands>max_path_commands:raise ValueError('SVG expanded path command budget exceeded')
             style,paint_evidence=_scene_style(properties,current,gradient_registry=gradients,
@@ -441,6 +502,12 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
                         'rendered_error_bound':None}},
         'objects':[{'id':'svg_root','type':'group','children':children,
                     'metadata':{'source_tag':'svg','source_id':root.get('id')}}]}
+    if clip_refs:
+        scene=ClipEngine(clips,clip_options,max_depth=max_depth,max_commands=max_path_commands).apply(scene,contexts)
+        scene['metadata']['viewport_policy']='outermost viewport maps to the slide; local clipPath becomes native contours; off-page geometry otherwise retained'
+    else:
+        if any(p['fill-rule']!='nonzero' for p in source_properties.values()):
+            raise ValueError('SVG only nonzero fill-rule is supported without clipping')
     from scene_compiler import SceneCompiler
     SceneCompiler(max_nodes=max_elements,max_depth=max_depth,max_path_commands=max_path_commands).prepare(scene)
     return scene

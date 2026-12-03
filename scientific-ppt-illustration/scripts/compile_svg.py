@@ -6,6 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 from svg_import import import_svg,MAX_BYTES
+from svg_clip import ClipOptions
 from scene_compiler import SceneCompiler
 
 
@@ -16,6 +17,13 @@ def main(argv=None):
     parser.add_argument('--width',type=float);parser.add_argument('--height',type=float)
     parser.add_argument('--gradient-mode',choices=('strict','native-approximation'),default='strict',
         help='strict rejects gradients; native-approximation accepts uncalibrated PowerPoint interpolation')
+    parser.add_argument('--clip-tolerance',type=float,default=.05,
+        help='adaptive curve contour tolerance in final page pixels (not a topology guarantee)')
+    parser.add_argument('--clip-min-feature',type=float,default=.001,
+        help='minimum native sampled-region clearance in page pixels')
+    parser.add_argument('--clip-max-points',type=int,default=100000)
+    parser.add_argument('--clip-max-instances',type=int,default=2000)
+    parser.add_argument('--clip-max-output-commands',type=int,default=20000)
     parser.add_argument('--validate-only',action='store_true');args=parser.parse_args(argv)
     if args.svg.stat().st_size>MAX_BYTES:raise ValueError('SVG file exceeds 1 MB input budget')
     if not args.validate_only:
@@ -23,7 +31,10 @@ def main(argv=None):
         if args.output.suffix.lower()!='.pptx':raise ValueError('output must use .pptx extension')
         sidecar=args.output.with_suffix('.scene.json')
         if args.output.exists() or sidecar.exists():raise FileExistsError('PPTX or scene sidecar exists')
-    scene=import_svg(args.svg.read_bytes(),width=args.width,height=args.height,gradient_mode=args.gradient_mode)
+    scene=import_svg(args.svg.read_bytes(),width=args.width,height=args.height,gradient_mode=args.gradient_mode,
+        clip_options=ClipOptions(tolerance=args.clip_tolerance,min_feature=args.clip_min_feature,
+            max_points=args.clip_max_points,max_instances=args.clip_max_instances,
+            max_output_commands=args.clip_max_output_commands))
     if args.gradient_mode=='native-approximation':
         print('Gradient mode: native-approximation; PowerPoint interpolation is not calibrated to SVG; '
               'rendered error bound is not established.')

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820">
+  <title>Native contour clipping — three scientific concepts, two variants each</title>
+  <desc>Original conceptual geometry, illustrative dimensions only. Clipping is sampled into editable native contours, with explicit geometry and quantization checks.</desc>
+  <defs>
+    <clipPath id="channel-window">
+      <rect id="window-left" x="20" y="0" width="110" height="90"/>
+      <rect id="window-right" x="100" y="0" width="120" height="90"/>
+    </clipPath>
+    <clipPath id="channel-bbox" clipPathUnits="objectBoundingBox">
+      <rect x=".2" y="0" width=".65" height="1"/>
+    </clipPath>
+    <path id="flow-band" d="M0 15 C80 -20 160 50 240 15 L240 55 C160 90 80 20 0 55 Z"/>
+    <g id="channel-a" transform="translate(10 8)">
+      <use id="channel-fill-a" href="#flow-band" clip-path="url(#channel-window)" fill="#1E9DAE" fill-opacity=".82"/>
+    </g>
+    <g id="channel-b" transform="translate(10 8)">
+      <use id="channel-fill-b" href="#flow-band" clip-path="url(#channel-bbox)" fill="#1E9DAE" fill-opacity=".65"/>
+    </g>
+    <clipPath id="film-real" clip-rule="evenodd" transform="translate(0 0)">
+      <path id="film-hole-outline" d="M0 0H240V100H0Z M40 35H80V65H40Z M160 35H200V65H160Z"/>
+    </clipPath>
+    <clipPath id="film-unit" clipPathUnits="objectBoundingBox" clip-rule="evenodd">
+      <path d="M0 0H1V1H0Z M.16666666666666667 .35H.3333333333333333V.65H.16666666666666667Z M.6666666666666666 .35H.8333333333333334V.65H.6666666666666666Z"/>
+    </clipPath>
+    <g id="film-structure">
+      <rect id="film-body" width="240" height="100" fill="#BCC8CE"/>
+      <rect id="film-top-layer" width="240" height="25" fill="#5E8195"/>
+      <rect id="film-bottom-layer" y="75" width="240" height="25" fill="#E5B86A"/>
+    </g>
+    <circle id="grain" r="18"/>
+    <path id="particle-window-outline" d="M20 0H220V90H20Z M95 28H125V62H95Z"/>
+    <clipPath id="particle-window" clip-rule="evenodd">
+      <use href="#particle-window-outline"/>
+    </clipPath>
+    <clipPath id="particle-bbox" clipPathUnits="objectBoundingBox" transform="translate(.02 0)">
+      <ellipse cx=".48" cy=".5" rx=".42" ry=".48"/>
+    </clipPath>
+    <g id="particle-array" fill="#787AB8" fill-opacity=".78">
+      <use id="grain-1" href="#grain" x="35" y="20"/>
+      <use id="grain-2" href="#grain" x="95" y="20"/>
+      <use id="grain-3" href="#grain" x="155" y="20"/>
+      <use id="grain-4" href="#grain" x="215" y="20"/>
+      <use id="grain-5" href="#grain" x="275" y="20"/>
+      <use id="grain-6" href="#grain" x="35" y="70"/>
+      <use id="grain-7" href="#grain" x="95" y="70"/>
+      <use id="grain-8" href="#grain" x="155" y="70"/>
+      <use id="grain-9" href="#grain" x="215" y="70"/>
+      <use id="grain-10" href="#grain" x="275" y="70"/>
+    </g>
+  </defs>
+  <use id="microchannel-variant-a" href="#channel-a" transform="translate(80 120) scale(1.6)"/>
+  <use id="microchannel-variant-b" href="#channel-b" transform="translate(670 120) scale(1.44 1.28) rotate(-4 120 40)"/>
+  <use id="film-variant-a" href="#film-structure" clip-path="url(#film-real)" transform="translate(100 355) rotate(8 120 50) scale(1.5)"/>
+  <use id="film-variant-b" href="#film-structure" clip-path="url(#film-unit)" transform="translate(1060 355) scale(-1.35 1.2)"/>
+  <g transform="translate(70 625)">
+    <use id="particles-variant-a" href="#particle-array" clip-path="url(#particle-window)" transform="scale(1.5)"/>
+  </g>
+  <g transform="translate(655 625)">
+    <use id="particles-variant-b" href="#particle-array" clip-path="url(#particle-bbox)" transform="scale(1.4 1.15)"/>
+  </g>
+</svg>
