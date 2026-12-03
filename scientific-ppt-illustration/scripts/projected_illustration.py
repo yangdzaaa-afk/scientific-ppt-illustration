@@ -7,10 +7,13 @@ Keep molecular topology, projected geometry and visual material separate.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from contextlib import contextmanager
+from itertools import islice
 from math import atan2, degrees, hypot, isfinite, sin, sqrt
 import random
 
 from pptx_primitives import U, color, el, gradient, native3d, radial_gradient
+from drawingml import MATERIAL_PRESETS, finite_numbers, validate_scene
 
 
 def blend(a,b,t):
@@ -77,6 +80,49 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
                                         (100,'FFFFFF',0)],(.4,.36)))
 
 
+def _metal_style(base,material,camera,light,direction,rotation,light_rotation):
+    if not isinstance(base,str) or len(base)!=6 or any(ch not in '0123456789abcdefABCDEF' for ch in base):
+        raise ValueError('base must be a six-digit RGB color')
+    if not isinstance(material,str) or material not in MATERIAL_PRESETS:
+        raise ValueError('unsupported native material')
+    bounded=[]
+    for value in (rotation,light_rotation):
+        if value is None:bounded.append(None);continue
+        try:angles=tuple(islice(iter(value),4))
+        except TypeError as error:raise ValueError('metal rotation must contain three angles') from error
+        if len(angles)!=3:raise ValueError('metal rotation must contain three angles')
+        _metal_numbers(angles,'metal rotation');bounded.append(angles)
+    return validate_scene(camera,light,direction,*bounded)
+
+
+def _metal_numbers(values,label):
+    try:finite_numbers(values,label)
+    except (TypeError,OverflowError) as error:raise ValueError(label+' must be finite numeric data') from error
+
+
+def _metal_bounds(x,y,r):
+    _metal_numbers((x,y,r),'metal sphere coordinates')
+    if r<=0:raise ValueError('metal sphere radius must be positive')
+    # Conservative bounds also include the optional contact shadow. Match
+    # DrawingML coordinate range and reject sub-EMU diameters before drawing.
+    encoded=(2*r*U,(x-2*r)*U,(x+2*r)*U,(y-2*r)*U,(y+2*r)*U)
+    if not all(isfinite(value) and abs(value)<=27273042316900 for value in encoded):
+        raise ValueError('metal geometry exceeds DrawingML coordinate range')
+    if round(encoded[0])<1:raise ValueError('metal sphere diameter collapses at EMU precision')
+
+
+@contextmanager
+def _new_shapes_transaction(canvas):
+    tree=canvas.slide.shapes._spTree
+    before=set(tree)
+    try:
+        yield
+    except Exception:
+        for element in list(tree):
+            if element not in before:tree.remove(element)
+        raise
+
+
 def native_metal_sphere(canvas,name,x,y,r,base,*,material='metal',
                         bevel_fraction=.42,camera='orthographicFront',
                         rotation=(15,330,0),light='threePt',direction='tl',
@@ -91,25 +137,28 @@ def native_metal_sphere(canvas,name,x,y,r,base,*,material='metal',
     not colored molecular atoms whose 2D appearance is already controlled by
     ``sphere``.
     """
-    if not (isfinite(r) and r>0):
-        raise ValueError('native metal sphere radius must be positive and finite')
+    _metal_bounds(x,y,r)
+    rotation,light_rotation=_metal_style(base,material,camera,light,direction,rotation,light_rotation)
+    _metal_numbers((bevel_fraction,shadow_opacity),'metal sphere style')
+    if not isinstance(shadow,bool):raise ValueError('shadow must be bool')
     if not (isfinite(bevel_fraction) and 0<bevel_fraction<=1):
         raise ValueError('bevel_fraction must be in (0, 1]')
     if not (0<=shadow_opacity<=100):
         raise ValueError('shadow_opacity must be in [0, 100]')
-    children=[]
-    if shadow:
-        shadow_color=blend(base,'07101A',.74)
-        children.append(contact_shadow(canvas,name+' / contact shadow',x,y+r*.68,
-                                       r*.98,r*.38,shadow_color,shadow_opacity))
-    body=canvas.ellipse(name+' / 3D body',x-r,y-r,2*r,2*r,base)
-    # Canvas geometry is 90 logical px per inch, so 1 px maps to 0.8 pt.
-    bevel_pt=2*r*.8*bevel_fraction
-    native3d(body,depth=0,bevel_top=(bevel_pt,bevel_pt),bevel_bottom=(0,0),
-             bevel_type='circle',material=material,camera=camera,rotation=rotation,
-             light=light,direction=direction,light_rotation=light_rotation)
-    children.append(body)
-    return canvas.group(name,children)
+    with _new_shapes_transaction(canvas):
+        children=[]
+        if shadow:
+            shadow_color=blend(base,'07101A',.74)
+            children.append(contact_shadow(canvas,name+' / contact shadow',x,y+r*.68,
+                                           r*.98,r*.38,shadow_color,shadow_opacity))
+        body=canvas.ellipse(name+' / 3D body',x-r,y-r,2*r,2*r,base)
+        # Canvas geometry is 90 logical px per inch, so 1 px maps to 0.8 pt.
+        bevel_pt=2*r*.8*bevel_fraction
+        native3d(body,depth=0,bevel_top=(bevel_pt,bevel_pt),bevel_bottom=(0,0),
+                 bevel_type='circle',material=material,camera=camera,rotation=rotation,
+                 light=light,direction=direction,light_rotation=light_rotation)
+        children.append(body)
+        return canvas.group(name,children)
 
 
 def native_metal_cluster(canvas,name,cx,cy,cluster_radius,*,bead_radius=13.0,
@@ -117,7 +166,8 @@ def native_metal_cluster(canvas,name,cx,cy,cluster_radius,*,bead_radius=13.0,
                          jitter_fraction=.045,material='metal',
                          camera='orthographicFront',rotation=(15,330,0),
                          light='threePt',direction='tl',
-                         light_rotation=(0,0,25),contact_shadow_opacity=48):
+                         light_rotation=(0,0,25),contact_shadow_opacity=48,
+                         max_candidates=250000,max_beads=2000,max_shapes=5000):
     """Build an editable, fixed-seed 3D close-packed metal bead cluster.
 
     The packing is a lightly perturbed face-centred-cubic *illustration recipe*,
@@ -130,25 +180,29 @@ def native_metal_cluster(canvas,name,cx,cy,cluster_radius,*,bead_radius=13.0,
     """
     values=(cx,cy,cluster_radius,bead_radius,packing_ratio,jitter_fraction,
             contact_shadow_opacity)
-    if not all(isfinite(value) for value in values):
-        raise ValueError('cluster parameters must be finite')
+    _metal_numbers(values,'cluster parameters')
     if cluster_radius<=0 or bead_radius<=0 or packing_ratio<=0:
         raise ValueError('cluster and bead dimensions must be positive')
     if not 0<=jitter_fraction<=.12:
         raise ValueError('jitter_fraction must be in [0, .12]')
     if not 0<=contact_shadow_opacity<=100:
         raise ValueError('contact_shadow_opacity must be in [0, 100]')
-    if len(base)!=6 or any(ch not in '0123456789abcdefABCDEF' for ch in base):
-        raise ValueError('base must be a six-digit RGB color')
-
-    start=len(canvas.slide.shapes)
-    contact_shadow(canvas,name+' / cluster contact shadow',cx,
-                   cy+cluster_radius*.90,cluster_radius*1.04,
-                   cluster_radius*.22,blend(base,'07101A',.74),
-                   contact_shadow_opacity)
+    for label,value in (('max_candidates',max_candidates),('max_beads',max_beads),('max_shapes',max_shapes)):
+        if isinstance(value,bool) or not isinstance(value,int) or value<1:
+            raise ValueError(label+' must be a positive integer')
+    if isinstance(seed,bool) or not isinstance(seed,int):raise ValueError('seed must be an integer')
+    rotation,light_rotation=_metal_style(base,material,camera,light,direction,rotation,light_rotation)
+    _metal_bounds(cx,cy,cluster_radius+bead_radius)
     rng=random.Random(seed)
     lattice_step=bead_radius*packing_ratio
-    extent=int(cluster_radius/lattice_step)+1
+    if not isfinite(lattice_step) or lattice_step<=0:
+        raise ValueError('cluster lattice step is not representable')
+    ratio=cluster_radius/lattice_step
+    if not isfinite(ratio) or ratio>max_candidates:
+        raise ValueError('cluster exceeds candidate budget')
+    extent=int(ratio)+1
+    if (2*extent+1)**3>max_candidates:raise ValueError('cluster exceeds candidate budget')
+    if cluster_radius<=bead_radius*.52:raise ValueError('cluster is too small for the bead radius')
     atoms=[]
     for ix in range(-extent,extent+1):
         for iy in range(-extent,extent+1):
@@ -169,22 +223,31 @@ def native_metal_cluster(canvas,name,cx,cy,cluster_radius,*,bead_radius=13.0,
                 screen_y=.9396926207859084*y3-.3420201433256687*depth_az
                 camera_depth=.3420201433256687*y3+.9396926207859084*depth_az
                 atoms.append((camera_depth,screen_x,screen_y,sqrt(radial2)))
+                if len(atoms)>max_beads:raise ValueError('cluster exceeds bead budget')
+                if 2+2*len(atoms)>max_shapes:raise ValueError('cluster exceeds shape budget')
     if not atoms:
         raise ValueError('cluster dimensions produce no beads')
 
     atoms.sort(key=lambda atom:atom[0])
+    prepared=[]
     for index,(depth,xoff,yoff,radial) in enumerate(atoms):
         depth_fraction=(depth+cluster_radius)/(2*cluster_radius)
         peripheral=min(1,radial/cluster_radius)
         radius=bead_radius*rng.uniform(.97,1.03)
         tint=max(-.18,min(.18,(depth_fraction-.5)*.22-peripheral*.12+rng.uniform(-.035,.035)))
         shaded=blend(base,'FFFFFF',tint) if tint>=0 else blend(base,'18202C',-tint)
-        native_metal_sphere(canvas,f'{name} / bead {index+1:03d}',cx+xoff,cy+yoff,
-            radius,shaded,material=material,camera=camera,rotation=rotation,
-            light=light,direction=direction,light_rotation=light_rotation,
-            shadow=False)
-    members=list(canvas.slide.shapes)[start:]
-    return canvas.group(name,members)
+        _metal_bounds(cx+xoff,cy+yoff,radius)
+        prepared.append((index,cx+xoff,cy+yoff,radius,shaded))
+    with _new_shapes_transaction(canvas):
+        members=[contact_shadow(canvas,name+' / cluster contact shadow',cx,
+                   cy+cluster_radius*.90,cluster_radius*1.04,
+                   cluster_radius*.22,blend(base,'07101A',.74),contact_shadow_opacity)]
+        for index,x,y,radius,shaded in prepared:
+            members.append(native_metal_sphere(canvas,f'{name} / bead {index+1:03d}',x,y,
+                radius,shaded,material=material,camera=camera,rotation=rotation,
+                light=light,direction=direction,light_rotation=light_rotation,
+                shadow=False))
+        return canvas.group(name,members)
 
 
 def rod(canvas,name,a,b,width,color='83858B',*,opacity=100):

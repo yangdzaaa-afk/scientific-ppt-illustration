@@ -25,6 +25,9 @@
 | 二维布尔/offset、空间扫掠、阵列、最小间隙颗粒、附着连接符及解析 Cube 等值面 | `examples/build_general_geometry_benchmark.py --out-dir <新目录>`；平面运算使用可选几何环境 |
 | 八页通用几何中的原生目标移动、连接符自动跟随和保存重开 | `examples/verify_general_geometry.py <基准.pptx> --out-dir <新目录>`，只接受指定基准对象，不调用 UI 或重新路由 |
 | 解析标量网格、鞍点/闭合等值线和有来源的 Cube 物理切片 | `examples/build_scientific_data_benchmark.py --out-dir <新目录>`；测试文件明确为解析数据，不能作为真实计算结果 |
+| 解析正负双等值面、共同面片排序与有预算的原生金属颗粒 | `examples/build_signed_surface_benchmark.py --out-dir <新目录>`；只用解析测试场与概念颗粒排列 |
+| 同一编译器的微流控分流、折叠光路、层状传感器 | `examples/build_scene_benchmark.py --out-dir <新目录>`，读取 `examples/scenes/*.json`，没有专用装置 Python 模板 |
+| 任一指定顶层原生对象/组的隔离副本移动、保存和独立重开 | `examples/verify_compiled_scene.py <PPTX> --shape <名称> --out-dir <新目录>`，不表示场景参数反向同步 |
 
 不依赖参考图也能构造新场景；按科学含义组织部件、几何母本、样式、连接和文字，而不是复制示例整机。只在当前任务需要时查看所选示例源码。
 

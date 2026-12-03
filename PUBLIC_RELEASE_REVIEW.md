@@ -201,3 +201,43 @@ Markdown links also pass.
 
 The Shapely 2.1.2 geometry-only environment is listed in the user's local
 Python inventory; the shared Office environment remains unchanged.
+
+## Executable scene protocol and signed surfaces (2026-12-03)
+
+Scene IR v1 now compiles bounded JSON parameters, nested translation/uniform
+scale, inherited styles, native shape/path/text/group objects, semantic IDs,
+and native 3D options through the existing helpers. Explicit trusted Python
+prepare/emit adapters can extend the registry; JSON cannot import or execute
+code. Three unrelated JSON compositions (microfluidic splitter, folded optical
+path and laminate sensor) used the same compiler. Their native PowerPoint
+exports were inspected, their semantic IDs and structure survived saving,
+and a named group in each passed native movement and independent reopen.
+These are developer-authored integration examples, not held-out blind tests.
+
+Cube data now supports symmetric positive/negative isosurface extraction with
+combined face/vertex budgets and preserved sign/provenance metadata. A shared
+camera orders visible opaque faces from multiple meshes together. Two views
+of analytic Gaussian lobes and native metal groups were inspected in
+PowerPoint 16.115.2; surface and metal groups passed native movement and
+save/reopen. The scientific input is an analytic fixture. Fixed-view paths
+remain distinct from interactive 3D solids, and centroid sorting still does
+not solve polygon intersections, cyclic visibility or transparency.
+
+Metal particles now validate styles and coordinates before drawing, bound
+candidate/bead/output counts, and roll back only newly created objects after
+a failed draw. Focused failures reproduced the prior partial-output defect.
+The runtime guide uses an environment variable for the optional geometry
+interpreter; the earlier no-local-path cleanup audit describes that historical
+cleanup scope. No shared Python environment was changed.
+
+Evidence is recorded in `scene-compiler-macos-20261203.json` and
+`signed-surfaces-macos-20261203.json` under the skill's validation assets.
+The inventory remains 110 requirements: 2 implemented, 55 partial,
+30 workflow and 23 planned. General constraints, Mesh/science adapters in the
+IR, reverse synchronization, exact visibility, SVG conversion, mesh reduction
+and cross-platform rendering remain explicit next steps.
+
+The final suite ran 257 tests: all passed in the optional geometry environment;
+the shared Office environment passed 248 and skipped nine optional-Shapely
+tests. The scene tests exercise real compiled coordinates, inheritance,
+arithmetic rejection, extension output limits and native save/readback.

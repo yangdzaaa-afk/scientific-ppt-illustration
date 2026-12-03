@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"strip_w": 580, "gap": 52, "film_h": 48},
+  "metadata": {"scientific_scope": "Conceptual layered strip sensor, no actual dimensions or material response"},
+  "style": {"fill": "A8BBC6", "stroke": null, "line_width": 1, "text_color": "354F60"},
+  "objects": [
+    {"id": "Title", "type": "text", "geometry": {"x": 48, "y": 25, "width": 1100, "height": 60, "text": "A layered sensor from reusable scene primitives"}, "style": {"font_size": 25}},
+    {"id": "Scope", "type": "text", "geometry": {"x": 50, "y": 95, "width": 1100, "height": 55, "text": "Exploded conceptual layers; inherited styles, arithmetic geometry and native 3D formatting"}, "style": {"font_size": 13}},
+    {"id": "laminate", "type": "group", "transform": {"translate": [220, 240], "scale": 1}, "children": [
+      {"id": "substrate", "type": "rect", "geometry": {"x": 0, "y": "2 * gap", "width": "strip_w", "height": "film_h"}, "style": {"fill": "AFBDC6"}, "native3d": {"depth": 8, "bevel_top": [1, 1], "bevel_bottom": [0, 0], "camera": "orthographicFront", "material": "matte"}},
+      {"id": "active-film", "type": "rect", "geometry": {"x": 20, "y": "gap", "width": "strip_w - 40", "height": "film_h"}, "style": {"fill": {"stops": [[0, "C5D8D2", 100], [100, "729A8E", 100]], "angle": 90}}},
+      {"id": "electrode", "type": "group", "transform": {"translate": [45, 0]}, "style": {"fill": "BA9573"}, "children": [
+        {"id": "electrode-left", "type": "rect", "geometry": {"x": 0, "y": 0, "width": 180, "height": "film_h"}},
+        {"id": "electrode-right", "type": "rect", "geometry": {"x": 310, "y": 0, "width": 180, "height": "film_h"}}
+      ]}
+    ]},
+    {"id": "electrode-caption", "type": "text", "geometry": {"x": 865, "y": 240, "width": 270, "height": 40, "text": "Top contacts"}, "style": {"font_size": 16}},
+    {"id": "film-caption", "type": "text", "geometry": {"x": 865, "y": "240 + gap", "width": 270, "height": 40, "text": "Functional film"}, "style": {"font_size": 16}},
+    {"id": "base-caption", "type": "text", "geometry": {"x": 865, "y": "240 + 2 * gap", "width": 270, "height": 40, "text": "Support layer"}, "style": {"font_size": 16}},
+    {"id": "Source", "type": "text", "geometry": {"x": 80, "y": 610, "width": 1100, "height": 40, "text": "Conceptual construction only; layer spacing is a display parameter, not a physical thickness or scale bar"}, "style": {"font_size": 11}}
+  ]
+}

@@ -27,6 +27,45 @@ class IsosurfaceMesh(Mesh):
         object.__setattr__(self,'metadata',MappingProxyType(dict(self.metadata)))
 
 
+@dataclass(frozen=True)
+class SignedIsosurfaces:
+    """The positive superlevel and negative sublevel boundaries of one field.
+
+    Signs label scalar values only; physical meaning comes from the source.
+    Each member remains an independent mesh with its own boundary metadata.
+    """
+    positive: IsosurfaceMesh
+    negative: IsosurfaceMesh
+
+    def __post_init__(self):
+        for mesh,sign,inside in ((self.positive,'positive','high'),(self.negative,'negative','low')):
+            if not isinstance(mesh,IsosurfaceMesh):
+                raise ValueError('signed surfaces must contain IsosurfaceMesh members')
+            if mesh.metadata.get('signed_region')!=sign or mesh.metadata.get('inside')!=inside:
+                raise ValueError('signed surface members have inconsistent sign or inside metadata')
+        level=self.positive.metadata.get('level')
+        if (isinstance(level,bool) or not isinstance(level,Real) or not isfinite(level)
+                or level<=0 or self.negative.metadata.get('level')!=-level):
+            raise ValueError('signed surface levels must be equal positive/negative magnitudes')
+        for key in ('source_name','source_sha256','source_units','scalar_unit','counts','grid_vectors_angstrom'):
+            if self.positive.metadata.get(key)!=self.negative.metadata.get(key):
+                raise ValueError('signed surface members must share one Cube source and coordinate frame')
+        if not set(self.positive.vertices).isdisjoint(self.negative.vertices):
+            raise ValueError('different signed levels collapse to the same world-space vertex')
+
+    @property
+    def magnitude(self):
+        return self.positive.metadata['level']
+
+    @property
+    def total_faces(self):
+        return len(self.positive.faces)+len(self.negative.faces)
+
+    @property
+    def total_vertices(self):
+        return len(self.positive.vertices)+len(self.negative.vertices)
+
+
 def _budget(value,label):
     if isinstance(value,bool) or not isinstance(value,int) or value<1:
         raise ValueError(label+' must be a positive integer')
@@ -117,25 +156,23 @@ def _boundary_status(faces,index_vertices,cube):
     return ('truncated_at_volume_boundary' if boundary else 'closed_within_sampled_volume',len(boundary))
 
 
-def extract_isosurface(cube,level,*,high_inside=True,max_faces=100000,max_vertices=100000):
-    """Extract one level from a bounded, single-scalar affine Cube grid.
-
-    Six Freudenthal tetrahedra per grid cell share the same face diagonals.
-    Intersections are deduplicated by global endpoint-node IDs, including face
-    and body diagonals. Exact-level samples are rejected rather than perturbed.
-    Output edge boundaries on the sampled volume are left open and recorded in
-    ``mesh.metadata['boundary_status']``.
-    """
+def _validate_extraction(cube,level,high_inside,max_faces,max_vertices):
     if not isinstance(cube,CubeData):raise ValueError('cube must be CubeData')
-    if isinstance(level,bool) or not isinstance(level,Real) or not isfinite(level):
+    if isinstance(level,bool) or not isinstance(level,Real):
         raise ValueError('level must be finite numeric data')
-    level=float(level)
+    try:level=float(level)
+    except (ValueError,OverflowError):raise ValueError('level must be finite numeric data') from None
+    if not isfinite(level):
+        raise ValueError('level must be finite numeric data')
     if not isinstance(high_inside,bool):raise ValueError('high_inside must be bool')
     face_budget=_budget(max_faces,'max_faces');vertex_budget=_budget(max_vertices,'max_vertices')
     if min(cube.counts)<2:raise ValueError('isosurface extraction requires at least two samples on every axis')
     if any(value==level for value in cube.values):
         raise ValueError('exact-level Cube samples are unsupported; choose a scientifically justified level')
+    return level,face_budget,vertex_budget
 
+
+def _scan_isosurface(cube,level,high_inside,face_budget,vertex_budget):
     # First full pass counts every resulting triangle and unique crossing edge;
     # no vertex array, mesh face, or drawing object exists before this succeeds.
     edges=set();face_count=0
@@ -151,7 +188,10 @@ def extract_isosurface(cube,level,*,high_inside=True,max_faces=100000,max_vertic
                 if len(edges)>vertex_budget:
                     raise ValueError('isosurface exceeds vertex budget during pre-scan')
     if not face_count or not edges:raise ValueError('requested level produces an empty isosurface')
+    return edges,face_count
 
+
+def _build_isosurface(cube,level,high_inside,edges,face_count,*,signed_region=None):
     vertices=[];index_vertices=[];vertex_ids={}
     for key in sorted(edges):
         point,index=_crossing_point(cube,key,level)
@@ -194,4 +234,37 @@ def extract_isosurface(cube,level,*,high_inside=True,max_faces=100000,max_vertic
         'method':'Freudenthal six-tetrahedron Marching Tetrahedra',
         'source_scope':'Extracted from supplied Cube values; not a qualified calculation result',
     }
+    if signed_region is not None:metadata['signed_region']=signed_region
     return IsosurfaceMesh(tuple(vertices),tuple(faces),metadata)
+
+
+def extract_isosurface(cube,level,*,high_inside=True,max_faces=100000,max_vertices=100000):
+    """Extract one level from a bounded, single-scalar affine Cube grid.
+
+    Six Freudenthal tetrahedra per grid cell share the same face diagonals.
+    Intersections are deduplicated by global endpoint-node IDs, including face
+    and body diagonals. Exact-level samples are rejected rather than perturbed.
+    Output edge boundaries on the sampled volume are left open and recorded in
+    ``mesh.metadata['boundary_status']``.
+    """
+    level,face_budget,vertex_budget=_validate_extraction(cube,level,high_inside,max_faces,max_vertices)
+    edges,face_count=_scan_isosurface(cube,level,high_inside,face_budget,vertex_budget)
+    return _build_isosurface(cube,level,high_inside,edges,face_count)
+
+
+def extract_signed_isosurfaces(cube,magnitude,*,max_faces=100000,max_vertices=100000):
+    """Extract boundaries at +/- a positive magnitude with a combined budget.
+
+    Positive faces point out of values greater than +magnitude; negative faces
+    point out of values less than -magnitude. Both pre-scans finish before any
+    output vertex array or mesh is built. Both surfaces must be nonempty.
+    """
+    level,face_budget,vertex_budget=_validate_extraction(cube,magnitude,True,max_faces,max_vertices)
+    if level<=0:raise ValueError('magnitude must be positive finite numeric data')
+    _validate_extraction(cube,-level,False,max_faces,max_vertices)
+    positive_edges,positive_count=_scan_isosurface(cube,level,True,face_budget,vertex_budget)
+    negative_edges,negative_count=_scan_isosurface(cube,-level,False,
+                            face_budget-positive_count,vertex_budget-len(positive_edges))
+    positive=_build_isosurface(cube,level,True,positive_edges,positive_count,signed_region='positive')
+    negative=_build_isosurface(cube,-level,False,negative_edges,negative_count,signed_region='negative')
+    return SignedIsosurfaces(positive,negative)

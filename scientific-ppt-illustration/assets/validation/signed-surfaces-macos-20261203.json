@@ -1,0 +1,492 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "generator": "examples/build_signed_surface_benchmark.py",
+  "generator_sha256": "2918810e8c8047b4fdb0f8c22e47c6cfefadc43dbc2cb52a31e11264a091e286",
+  "runtime_source_sha256": {
+    "scripts/advanced_drawingml.py": "cdf72c0b040c782b9efbeb93f88195373b057610b8a13cd2a4c1bdc6bdcb4b30",
+    "scripts/audit_pptx.py": "63f33c98a84f8816447ce62e10208ad492cc4da62fc32bbd4e7de065104d045f",
+    "scripts/catalog_native3d.py": "730c3b2df8a45b045250b8d57dda2c13d2e3c348844757f31e6764e3cdd422cd",
+    "scripts/chemistry.py": "e71529114afc275b741245450d895fc282d3b2728e695caa39596ffd4df1ec3c",
+    "scripts/compare_reference.py": "678fbfda9f184814c642047fe53355314f19d17842be26a5560dfbe2eaa80aa3",
+    "scripts/contour_geometry.py": "5cfc1939d54f4bd475a875637a3c20ea2926cc275e65d471dde42888a0f2f795",
+    "scripts/cube_data.py": "3decf85f572f653266f67a882bd627d09e3fa98d0575b7de6655a82b50115547",
+    "scripts/drawingml.py": "473ea048c9e7361e68cadeec6094cad9bd5a86915a30f0df89e6e10cfb24a712",
+    "scripts/edit_native.py": "20d33de8dfc05eaa4741896ea391852ef7bfc4743ff4f15b0eb36aa80af67d16",
+    "scripts/instance_arrays.py": "82bdce1d7728b1e16f8e0bafc133b36bb52db5adb9d3999d20ef2b92c1d19406",
+    "scripts/material_architectures.py": "e8e2adebdbecfac64c3a3340129403111dbd3c6a862c58ee05ceb3780fb8ee36",
+    "scripts/molecules.py": "bfaf87d328eb555e82d109d55fa05a80652e7c4d030078e04bbfb6a3832c5a63",
+    "scripts/native3d.py": "734a9c5f02eacde23ca5092928a195144bb788dddcce41072e19ce5eeb9ff8fa",
+    "scripts/native_connections.py": "867025f900a13fedffa377898c0d975dd5359a09c6eb04608acd1778f67838fa",
+    "scripts/path_algorithms.py": "cd6cf42b1d34da0e860bcb02e3bcd10ba1d5040a8cedefcad8ef0369f570e66a",
+    "scripts/planar_geometry.py": "0d65e7ec543e2b68d4017d1150c9eab0c00b8a8f61f1d38cda26e7d5f0d42e54",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/projected_illustration.py": "48662bc358e8e983c9e15ae26f00ebc5b0af600bb3de7ec1860e070d86d09155",
+    "scripts/query_capabilities.py": "7bd1ea4ccd14f44141ff423c9c408597fdec5caaf2d5c5b2c09432cbfd2cf4a5",
+    "scripts/render_powerpoint.py": "a8bb2cbfe4d104f843b5dfd321cafff1ccf0830d745433e7b953c9ae84d51a94",
+    "scripts/render_pptx.py": "017302e771c0684c8010a6bdd60d1e97d32102b4e18ada79d8ececda9e3081f7",
+    "scripts/scalar_fields.py": "84ab5c89473c59e601bb9feefc4909d1cae6341cab1db74d64c9dc11f77dbac1",
+    "scripts/scene_compiler.py": "4a31b512ca25f0f12bb9837fbf1c5ffb597be1f2c16471e67dc5a6a3faa28f16",
+    "scripts/scientific_components.py": "a5d9f3e13af3bce70e6f08c28c3681761e9364bb1dcc58de019062f6ad262061",
+    "scripts/spatial_geometry.py": "b42899b8dbecf6518832338f635352f30dc8a31e3fc0c3ece148e1856c7dd795",
+    "scripts/sweep_geometry.py": "babb9beebec08fa2ca7ab23cee26b4f9c0cbaea49adc55b872f58de5127ed286",
+    "scripts/volume_geometry.py": "e4e09d9030d3a39f03e4904ec3f3fd628f22cc398d13c4e7463929f9534b475a"
+  },
+  "verification_artifacts_packaged": false,
+  "cases": {
+    "signed_surface_scene": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "powerpoint_version": "16.115.2",
+      "pages": 3,
+      "source_sha256": "876740c0bec1c226ee4840136cc03c68523ff068f978dad1e6e0ff7cf7d5b8e1",
+      "audits": {
+        "generated": {
+          "sha256": "876740c0bec1c226ee4840136cc03c68523ff068f978dad1e6e0ff7cf7d5b8e1",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 1630,
+          "groups": 77
+        },
+        "roundtrip": {
+          "sha256": "496ef1d5e9f8cdac9a8e211ff7c06b824e6516be97b2f940378505568bf1a065",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 1630,
+          "groups": 77
+        },
+        "surface_move": {
+          "sha256": "32cbeea49766aff82b86e91e1cf826764bda07a294f2bb0c31df7a480b252022",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 1630,
+          "groups": 77
+        },
+        "metal_move": {
+          "sha256": "c36848bb735b5d2ab53b85c0b30bc636afd84a5d55fa0b4833ca30302c966b4f",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 1630,
+          "groups": 77
+        }
+      },
+      "native_edits": {
+        "surface_move": {
+          "source_sha256": "876740c0bec1c226ee4840136cc03c68523ff068f978dad1e6e0ff7cf7d5b8e1",
+          "shape": "Signed surfaces",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 8,
+            "bounds_pt": [
+              299.894866943359,
+              203.720001220703,
+              360.210235595703,
+              208.559997558594
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 8,
+            "bounds_pt": [
+              311.894866943359,
+              211.720001220703,
+              360.210235595703,
+              208.559997558594
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 8,
+            "bounds_pt": [
+              311.894866943359,
+              211.720001220703,
+              360.210235595703,
+              208.559997558594
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "32cbeea49766aff82b86e91e1cf826764bda07a294f2bb0c31df7a480b252022",
+          "audit_errors": 0,
+          "audit_warnings": 0
+        },
+        "metal_move": {
+          "source_sha256": "876740c0bec1c226ee4840136cc03c68523ff068f978dad1e6e0ff7cf7d5b8e1",
+          "shape": "Metal cluster",
+          "slide": 3,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              539.713256835938,
+              184.434494018555,
+              198.462753295898,
+              205.29345703125
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              551.713256835938,
+              192.434494018555,
+              198.462753295898,
+              205.29345703125
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              551.713256835938,
+              192.434494018555,
+              198.462753295898,
+              205.29345703125
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "c36848bb735b5d2ab53b85c0b30bc636afd84a5d55fa0b4833ca30302c966b4f",
+          "audit_errors": 0,
+          "audit_warnings": 0
+        }
+      },
+      "previews": {
+        "slide-1.png": "bce5f7897338d1ce4c1e1d0a24dd27ad3e09d37e2cb5e1bbbeea761df8f3161a",
+        "slide-2.png": "40f959498bb570b105b62fc3fa9ba086f7d4111d17f8abe4571ea00bd5a4b6f6",
+        "slide-3.png": "4df6edf98389b86c2a50b4e90f1366f222b5122bd19c313c99627a23f868cf92"
+      },
+      "metrics": {
+        "magnitude": 0.37,
+        "vertices": 772,
+        "faces": 1536,
+        "positive": {
+          "boundary_status": "closed_within_sampled_volume",
+          "boundary_edges": 0,
+          "level": 0.37,
+          "inside": "high",
+          "source_name": "analytic-signed-lobes.cube",
+          "source_sha256": "a82a515ad81abbbd89e3ae44250860f2376c067cb9cba4200a54f199601d0d7a",
+          "source_units": "angstrom",
+          "scalar_unit": "analytic units",
+          "counts": [
+            19,
+            15,
+            15
+          ],
+          "grid_vectors_angstrom": [
+            [
+              0.5,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.5,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.5
+            ]
+          ],
+          "method": "Freudenthal six-tetrahedron Marching Tetrahedra",
+          "source_scope": "Extracted from supplied Cube values; not a qualified calculation result",
+          "signed_region": "positive"
+        },
+        "negative": {
+          "boundary_status": "closed_within_sampled_volume",
+          "boundary_edges": 0,
+          "level": -0.37,
+          "inside": "low",
+          "source_name": "analytic-signed-lobes.cube",
+          "source_sha256": "a82a515ad81abbbd89e3ae44250860f2376c067cb9cba4200a54f199601d0d7a",
+          "source_units": "angstrom",
+          "scalar_unit": "analytic units",
+          "counts": [
+            19,
+            15,
+            15
+          ],
+          "grid_vectors_angstrom": [
+            [
+              0.5,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.5,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.5
+            ]
+          ],
+          "method": "Freudenthal six-tetrahedron Marching Tetrahedra",
+          "source_scope": "Extracted from supplied Cube values; not a qualified calculation result",
+          "signed_region": "negative"
+        },
+        "views": [
+          {
+            "azimuth": 35,
+            "visible_paths": 768
+          },
+          {
+            "azimuth": 75,
+            "visible_paths": 768
+          }
+        ],
+        "metal_beads": 73,
+        "scalar_values_changed": false
+      },
+      "scope": "Single-scalar analytic Gaussian lobes at +/-0.37; two opaque views with shared face order, not a physical solver or arbitrary visibility engine."
+    },
+    "native_metal_groups": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "powerpoint_version": "16.115.2",
+      "pages": 3,
+      "source_sha256": "876740c0bec1c226ee4840136cc03c68523ff068f978dad1e6e0ff7cf7d5b8e1",
+      "audits": {
+        "generated": {
+          "sha256": "876740c0bec1c226ee4840136cc03c68523ff068f978dad1e6e0ff7cf7d5b8e1",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 1630,
+          "groups": 77
+        },
+        "roundtrip": {
+          "sha256": "496ef1d5e9f8cdac9a8e211ff7c06b824e6516be97b2f940378505568bf1a065",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 1630,
+          "groups": 77
+        },
+        "surface_move": {
+          "sha256": "32cbeea49766aff82b86e91e1cf826764bda07a294f2bb0c31df7a480b252022",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 1630,
+          "groups": 77
+        },
+        "metal_move": {
+          "sha256": "c36848bb735b5d2ab53b85c0b30bc636afd84a5d55fa0b4833ca30302c966b4f",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 1630,
+          "groups": 77
+        }
+      },
+      "native_edits": {
+        "surface_move": {
+          "source_sha256": "876740c0bec1c226ee4840136cc03c68523ff068f978dad1e6e0ff7cf7d5b8e1",
+          "shape": "Signed surfaces",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 8,
+            "bounds_pt": [
+              299.894866943359,
+              203.720001220703,
+              360.210235595703,
+              208.559997558594
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 8,
+            "bounds_pt": [
+              311.894866943359,
+              211.720001220703,
+              360.210235595703,
+              208.559997558594
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 8,
+            "bounds_pt": [
+              311.894866943359,
+              211.720001220703,
+              360.210235595703,
+              208.559997558594
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "32cbeea49766aff82b86e91e1cf826764bda07a294f2bb0c31df7a480b252022",
+          "audit_errors": 0,
+          "audit_warnings": 0
+        },
+        "metal_move": {
+          "source_sha256": "876740c0bec1c226ee4840136cc03c68523ff068f978dad1e6e0ff7cf7d5b8e1",
+          "shape": "Metal cluster",
+          "slide": 3,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              539.713256835938,
+              184.434494018555,
+              198.462753295898,
+              205.29345703125
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              551.713256835938,
+              192.434494018555,
+              198.462753295898,
+              205.29345703125
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 3,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              551.713256835938,
+              192.434494018555,
+              198.462753295898,
+              205.29345703125
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "c36848bb735b5d2ab53b85c0b30bc636afd84a5d55fa0b4833ca30302c966b4f",
+          "audit_errors": 0,
+          "audit_warnings": 0
+        }
+      },
+      "previews": {
+        "slide-1.png": "bce5f7897338d1ce4c1e1d0a24dd27ad3e09d37e2cb5e1bbbeea761df8f3161a",
+        "slide-2.png": "40f959498bb570b105b62fc3fa9ba086f7d4111d17f8abe4571ea00bd5a4b6f6",
+        "slide-3.png": "4df6edf98389b86c2a50b4e90f1366f222b5122bd19c313c99627a23f868cf92"
+      },
+      "metrics": {
+        "magnitude": 0.37,
+        "vertices": 772,
+        "faces": 1536,
+        "positive": {
+          "boundary_status": "closed_within_sampled_volume",
+          "boundary_edges": 0,
+          "level": 0.37,
+          "inside": "high",
+          "source_name": "analytic-signed-lobes.cube",
+          "source_sha256": "a82a515ad81abbbd89e3ae44250860f2376c067cb9cba4200a54f199601d0d7a",
+          "source_units": "angstrom",
+          "scalar_unit": "analytic units",
+          "counts": [
+            19,
+            15,
+            15
+          ],
+          "grid_vectors_angstrom": [
+            [
+              0.5,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.5,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.5
+            ]
+          ],
+          "method": "Freudenthal six-tetrahedron Marching Tetrahedra",
+          "source_scope": "Extracted from supplied Cube values; not a qualified calculation result",
+          "signed_region": "positive"
+        },
+        "negative": {
+          "boundary_status": "closed_within_sampled_volume",
+          "boundary_edges": 0,
+          "level": -0.37,
+          "inside": "low",
+          "source_name": "analytic-signed-lobes.cube",
+          "source_sha256": "a82a515ad81abbbd89e3ae44250860f2376c067cb9cba4200a54f199601d0d7a",
+          "source_units": "angstrom",
+          "scalar_unit": "analytic units",
+          "counts": [
+            19,
+            15,
+            15
+          ],
+          "grid_vectors_angstrom": [
+            [
+              0.5,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.5,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.5
+            ]
+          ],
+          "method": "Freudenthal six-tetrahedron Marching Tetrahedra",
+          "source_scope": "Extracted from supplied Cube values; not a qualified calculation result",
+          "signed_region": "negative"
+        },
+        "views": [
+          {
+            "azimuth": 35,
+            "visible_paths": 768
+          },
+          {
+            "azimuth": 75,
+            "visible_paths": 768
+          }
+        ],
+        "metal_beads": 73,
+        "scalar_values_changed": false
+      },
+      "scope": "Page 3 native metal sphere/seeded cluster display and native group move, save/reopen; numerical rejection/rollback covered separately by tests."
+    }
+  },
+  "limitations": [
+    "Analytic input only; scalar signs have no inferred physical meaning.",
+    "Shared centroid sorting does not solve intersecting polygons, cyclic visibility or transparency.",
+    "Fixed-view paths, no interactive 3D isosurface editing or native mesh decimation.",
+    "Metal arrangement is conceptual, not a crystal model. Other platforms untested."
+  ]
+}

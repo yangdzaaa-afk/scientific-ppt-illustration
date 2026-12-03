@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"beam_y": 350, "mirror_x": 760},
+  "metadata": {"scientific_scope": "Conceptual folded optical path, no measured beam propagation"},
+  "style": {"fill": "A8BBC6", "stroke": "708A99", "line_width": 1, "text_color": "354F60"},
+  "objects": [
+    {"id": "Title", "type": "text", "geometry": {"x": 48, "y": 25, "width": 1100, "height": 60, "text": "A folded optical path from the same compiler"}, "style": {"font_size": 25}},
+    {"id": "Scope", "type": "text", "geometry": {"x": 50, "y": 95, "width": 1100, "height": 55, "text": "Conceptual optical components; native text and paths remain independent objects"}, "style": {"font_size": 13}},
+    {"id": "beam", "type": "path", "geometry": {"commands": [["M", 270, "beam_y"], ["L", "mirror_x", "beam_y"], ["L", "mirror_x", 200], ["L", 1010, 200]]}, "style": {"fill": null, "stroke": "C78B69", "line_width": 3}},
+    {"id": "laser", "type": "group", "transform": {"translate": [110, 305]}, "children": [
+      {"id": "laser-body", "type": "rect", "geometry": {"x": 0, "y": 0, "width": 160, "height": 90}, "style": {"fill": {"stops": [[0, "B8C6D0", 100], [45, "F1F4F6", 100], [100, "7F98AA", 100]], "angle": 90}}},
+      {"id": "laser-caption", "type": "text", "geometry": {"x": 30, "y": 26, "width": 120, "height": 40, "text": "Source"}, "style": {"font_size": 16}}
+    ]},
+    {"id": "lens", "type": "ellipse", "geometry": {"x": 440, "y": "beam_y - 100", "width": 38, "height": 200}, "style": {"fill": ["A7CCD8", 40], "stroke": "6F9CAB", "line_width": 1.5}},
+    {"id": "mirror", "type": "path", "geometry": {"commands": [["M", "mirror_x - 45", "beam_y + 45"], ["L", "mirror_x + 45", "beam_y - 45"]]}, "style": {"fill": null, "stroke": "7893A5", "line_width": 9}},
+    {"id": "mirror-two", "type": "path", "geometry": {"commands": [["M", "mirror_x - 40", 240], ["L", "mirror_x + 40", 160]]}, "style": {"fill": null, "stroke": "7893A5", "line_width": 9}},
+    {"id": "detector", "type": "group", "transform": {"translate": [1000, 155]}, "children": [
+      {"id": "detector-body", "type": "rect", "geometry": {"x": 0, "y": 0, "width": 90, "height": 90}, "style": {"fill": "8CA3B1"}},
+      {"id": "detector-window", "type": "rect", "geometry": {"x": 10, "y": 15, "width": 18, "height": 60}, "style": {"fill": "3E5869"}}
+    ]},
+    {"id": "lens-label", "type": "text", "geometry": {"x": 410, "y": 485, "width": 160, "height": 40, "text": "Lens"}, "style": {"font_size": 16}},
+    {"id": "mirror-label", "type": "text", "geometry": {"x": 690, "y": 425, "width": 200, "height": 40, "text": "Fold mirror"}, "style": {"font_size": 16}},
+    {"id": "detector-label", "type": "text", "geometry": {"x": 965, "y": 270, "width": 200, "height": 40, "text": "Detector"}, "style": {"font_size": 16}},
+    {"id": "Source", "type": "text", "geometry": {"x": 80, "y": 610, "width": 1100, "height": 40, "text": "Conceptual geometry only; no ray tracing, diffraction or optical specification is inferred"}, "style": {"font_size": 11}}
+  ]
+}

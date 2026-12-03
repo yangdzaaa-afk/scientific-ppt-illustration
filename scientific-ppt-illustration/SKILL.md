@@ -30,6 +30,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 选择复刻、风格借鉴、照片转写实、示意图或纯文字创作模式 | [creation-modes.md](references/creation-modes.md) |
 | 按示范图重绘、精确复现，或用户指出画得不像 | [reference-reproduction.md](references/reference-reproduction.md) |
 | 从文字新建、孔位/轴线/投影、装配或爆炸结构 | [geometry.md](references/geometry.md) |
+| 从 JSON 参数、嵌套局部坐标和样式继承编译原生对象，或注册扩展生成器 | [scene-compiler.md](references/scene-compiler.md) |
 | 动态控制柄、描边/简单效果、统一数学相机、旋转体、放样或变宽路径 | [advanced-geometry.md](references/advanced-geometry.md) |
 | 二维布尔、带孔轮廓、偏移、描边转轮廓或保持拓扑的简化 | [planar-geometry.md](references/planar-geometry.md) |
 | 沿三维路径生成管线、变径截面或扭转凸截面 | [sweep-geometry.md](references/sweep-geometry.md) |
@@ -38,6 +39,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 已知二维网格的热图、等值线、数值色标与坐标轴 | [scalar-fields.md](references/scalar-fields.md) |
 | 读取单标量 Cube、保留单位/来源、仿射坐标或物理切片 | [cube-data.md](references/cube-data.md) |
 | 单标量 Cube 等值面、面片预算、开放采样边界或网格方向 | [volume-geometry.md](references/volume-geometry.md) |
+| 多个不透明网格共享相机、光源与面片排序 | [mesh-scenes.md](references/mesh-scenes.md) |
 | 科学关系与来源、多方案构图、多尺度、图例、文章一致性或细节预算 | [scientific-design.md](references/scientific-design.md) |
 | 继续编辑人工修改过的 PPTX、按对象定位或检查变更范围 | [local-editing.md](references/local-editing.md) |
 | 自由曲线、语义分组、组件复用、阵列、机理连接或吸收新实例 | [components.md](references/components.md) |

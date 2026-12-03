@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"chip_w": 760, "chip_h": "chip_w / 2.4", "channel_y": "chip_h / 2"},
+  "metadata": {"scientific_scope": "Conceptual microfluidic geometry; no fabricated device dimensions or flow simulation"},
+  "style": {"fill": "B3C9D2", "stroke": null, "line_width": 1, "text_color": "354F60"},
+  "objects": [
+    {"id": "Title", "type": "text", "geometry": {"x": 48, "y": 25, "width": 1100, "height": 60, "text": "A microfluidic splitter from scene data"}, "style": {"font_size": 25}},
+    {"id": "Scope", "type": "text", "geometry": {"x": 50, "y": 95, "width": 1100, "height": 55, "text": "Conceptual layout: editable paths, translucent cover, nested local coordinates and parameter references"}, "style": {"font_size": 13}},
+    {"id": "chip", "type": "group", "transform": {"translate": [220, 205]}, "metadata": {"role": "conceptual_device"}, "children": [
+      {"id": "chip-base", "type": "rect", "geometry": {"x": 0, "y": 0, "width": "chip_w", "height": "chip_h"}, "style": {"fill": {"stops": [[0, "E1E9EB", 100], [100, "BACCD1", 100]], "angle": 90}}},
+      {"id": "channel", "type": "path", "geometry": {"commands": [["M", 20, "channel_y"], ["L", 300, "channel_y"], ["C", 380, "channel_y", 380, 70, 460, 70], ["L", 740, 70]]}, "style": {"fill": null, "stroke": "5B91A9", "line_width": 14}},
+      {"id": "branch", "type": "path", "geometry": {"commands": [["M", 300, "channel_y"], ["C", 380, "channel_y", 380, "chip_h - 70", 460, "chip_h - 70"], ["L", 740, "chip_h - 70"]]}, "style": {"fill": null, "stroke": "5B91A9", "line_width": 14}},
+      {"id": "inlet", "type": "ellipse", "geometry": {"x": 5, "y": "channel_y - 15", "width": 30, "height": 30}, "style": {"fill": "426D83"}},
+      {"id": "upper-outlet", "type": "ellipse", "geometry": {"x": 725, "y": 55, "width": 30, "height": 30}, "style": {"fill": "426D83"}},
+      {"id": "lower-outlet", "type": "ellipse", "geometry": {"x": 725, "y": "chip_h - 85", "width": 30, "height": 30}, "style": {"fill": "426D83"}},
+      {"id": "chip-cover", "type": "rect", "geometry": {"x": 0, "y": 0, "width": "chip_w", "height": "chip_h"}, "style": {"fill": ["EDF7FA", 18], "stroke": "8EAEB9", "line_width": 1.2}}
+    ]},
+    {"id": "inlet-label", "type": "text", "geometry": {"x": 85, "y": 348, "width": 130, "height": 40, "text": "Inlet"}, "style": {"font_size": 16}},
+    {"id": "outlet-label", "type": "text", "geometry": {"x": 1000, "y": 255, "width": 155, "height": 40, "text": "Branch A"}, "style": {"font_size": 16}},
+    {"id": "outlet-b-label", "type": "text", "geometry": {"x": 1000, "y": 430, "width": 155, "height": 40, "text": "Branch B"}, "style": {"font_size": 16}},
+    {"id": "Source", "type": "text", "geometry": {"x": 80, "y": 610, "width": 1100, "height": 40, "text": "Conceptual drawing only; geometry and appearance are defined by JSON, without a device-specific Python generator"}, "style": {"font_size": 11}}
+  ]
+}

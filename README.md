@@ -1,6 +1,6 @@
 # scientific-ppt-illustration
 
-`scientific-ppt-illustration/` is a Codex skill for building editable scientific illustrations as native Microsoft PowerPoint objects. It includes reusable DrawingML geometry, planar Boolean/offset tools, spatial sweeps, semantic arrays, source-preserving scalar plots and Cube slices/isosurfaces, qualified native connectors, native 3D formatting, assembly anchors, and original examples.
+`scientific-ppt-illustration/` is a Codex skill for building editable scientific illustrations as native Microsoft PowerPoint objects. It includes a bounded executable JSON scene compiler and explicit generator adapters, reusable DrawingML geometry, planar Boolean/offset tools, spatial sweeps, semantic arrays, source-preserving scalar plots and signed Cube isosurfaces, shared multi-mesh face ordering, qualified native connectors, native 3D formatting, assembly anchors, and original examples.
 
 The examples are generated from original geometry and do not load or embed third-party reference decks. The package contains no reference-deck exports, thumbnails, source artwork, or reference PPTX files. Reference observations used during development were reduced to general construction principles and are not included as redistributable artwork.
 
@@ -18,6 +18,8 @@ The examples are generated from original geometry and do not load or embed third
 Install the `scientific-ppt-illustration/` subdirectory as the skill. Related illustration tasks may select it automatically; `$scientific-ppt-illustration` also invokes it explicitly. Ordinary scientific questions, manuscript writing, and general presentation layout are outside its trigger scope.
 
 The skill uses progressive disclosure: its name and short description support discovery, `SKILL.md` contains shared constraints and task routing, and only the references needed for the current operation are read. Running examples, detailed parameters, validation history, tests, and helper implementations are not loaded as routine instructions. Runtime commands are in `scientific-ppt-illustration/references/runtime.md`; the optional example index is in `scientific-ppt-illustration/references/examples.md`.
+
+The initial Scene IR compiles parameterized JSON with nested translation/uniform scale, inherited styles, native paths/text/groups and bounded native 3D options. Three unrelated compositions use the same compiler without device-specific Python generators. See [the scene protocol](scientific-ppt-illustration/references/scene-compiler.md). Constraints, all-module dispatch, precise intersecting-surface visibility, SVG import, reverse editing sync and automatic layout remain development work; [the next steps](scientific-ppt-illustration/references/development.md) identify these boundaries.
 
 Read `scientific-ppt-illustration/SKILL.md` first. Choose an already verified Python environment with `python-pptx` and `lxml`; planar Boolean operations additionally require the optional Shapely environment listed in `requirements-geometry.txt`. Do not install into a shared environment merely to run an example. PowerPoint rendering and editing checks require Microsoft PowerPoint on macOS. The included audit is structural and does not replace PowerPoint visual inspection.
 
