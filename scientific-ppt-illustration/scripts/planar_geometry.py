@@ -119,6 +119,8 @@ class PolygonRegion:
     @classmethod
     def _from_geometry(cls, geometry, limit):
         Polygon,MultiPolygon,_,_,explain=_backend()
+        if not hasattr(geometry,'is_empty') or not hasattr(geometry,'geom_type'):
+            raise ValueError('expected a Shapely polygonal geometry')
         if geometry.is_empty:
             return cls.empty(max_vertices=limit)
         if not isinstance(geometry,(Polygon,MultiPolygon)):
@@ -129,18 +131,59 @@ class PolygonRegion:
         geometries=(geometry,) if isinstance(geometry,Polygon) else geometry.geoms
         parts=[]; count=0
         for polygon in geometries:
-            shell=tuple(tuple(point) for point in polygon.exterior.coords[:-1])
-            holes=tuple(tuple(tuple(point) for point in hole.coords[:-1]) for hole in polygon.interiors)
+            exterior=polygon.exterior.coords
+            count+=len(exterior)-1
+            if count>limit:raise ValueError('vertex budget exceeded by operation result')
+            shell=tuple(tuple(point) for point in exterior[:-1])
+            holes_list=[]
+            for interior in polygon.interiors:
+                coordinates=interior.coords
+                count+=len(coordinates)-1
+                if count>limit:raise ValueError('vertex budget exceeded by operation result')
+                holes_list.append(tuple(tuple(point) for point in coordinates[:-1]))
+            holes=tuple(holes_list)
+            if any(len(point)!=2 for ring in (shell,*holes) for point in ring):
+                raise ValueError('PolygonRegion only accepts two-dimensional geometry')
             if not isfinite(polygon.area) or any(not isfinite(value) for ring in (shell,*holes)
                                                   for point in ring for value in point):
                 raise ValueError('Operation result must retain finite coordinates and area')
-            count+=len(shell)+sum(map(len,holes))
-            if count > limit:
-                raise ValueError('vertex budget exceeded by operation result')
             parts.append((_oriented(shell,True),tuple(_oriented(hole,False) for hole in holes)))
         result=cls.empty(max_vertices=limit)
         result._parts=tuple(parts)
         return result
+
+    @classmethod
+    def from_geometry(cls, geometry, *, max_vertices=10000):
+        """Create an immutable polygon snapshot; reject lower-dimensional and invalid results."""
+        limit=_budget(max_vertices)
+        return cls._from_geometry(geometry,limit)
+
+    @classmethod
+    def from_polygons(cls, polygons, *, max_vertices=10000):
+        """Build a bounded MultiPolygon snapshot from immutable outer/hole ring pairs."""
+        limit=_budget(max_vertices)
+        try: iterator=iter(polygons)
+        except TypeError as error:raise ValueError('polygons must be an iterable of (outer, holes) pairs') from error
+        parts=[];count=0
+        for item in iterator:
+            if not isinstance(item,(tuple,list)) or len(item)!=2:
+                raise ValueError('each polygon must contain an outer ring and hole rings')
+            validated=cls(item[0],item[1],max_vertices=limit)
+            shell,holes=validated.polygons[0]
+            count+=len(shell)+sum(map(len,holes))
+            if count>limit:raise ValueError('vertex budget exceeded')
+            parts.append((shell,holes))
+        if not parts:return cls.empty(max_vertices=limit)
+        Polygon,MultiPolygon,_,_,explain=_backend()
+        geometry=(Polygon(parts[0][0],parts[0][1]) if len(parts)==1 else
+                  MultiPolygon([Polygon(shell,holes) for shell,holes in parts]))
+        if not geometry.is_valid:
+            raise ValueError('Invalid polygon islands: '+explain(geometry))
+        return cls._from_geometry(geometry,limit)
+
+    def to_geometry(self):
+        """Return a fresh optional Shapely polygonal view of this immutable snapshot."""
+        return _geometry(self)
 
     @property
     def polygons(self):
@@ -189,7 +232,10 @@ def _geometry(region):
     if region.is_empty:
         return GeometryCollection()
     polygons=[Polygon(shell,holes) for shell,holes in region.polygons]
-    return polygons[0] if len(polygons)==1 else MultiPolygon(polygons)
+    geometry=polygons[0] if len(polygons)==1 else MultiPolygon(polygons)
+    if not geometry.is_valid:
+        raise ValueError('PolygonRegion islands overlap or touch')
+    return geometry
 
 
 def _limit(regions, requested):

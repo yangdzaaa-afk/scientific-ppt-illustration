@@ -17,6 +17,8 @@ draw_region(canvas, 'Plate / true window', frame, '9FBBC8', origin=(200,180))
 
 `PolygonRegion(outer, holes=(), max_vertices=10000)` 接受外环和显式孔洞，各环可首尾闭合，也可省略重复终点。坐标采用 Canvas 逻辑绘图单位，不是物理设备尺寸。环必须有效、面积为正；孔必须位于外环内且拓扑有效。自交、越界孔、非有限值和超出顶点预算均拒绝，不自动捕捉、平滑或修复输入来掩盖结构问题。
 
+`PolygonRegion.from_polygons(polygons, max_vertices=...)` 从多个 `(outer, holes)` 部件建立受验证、不可变区域；`from_geometry(geometry, max_vertices=...)` 将有效 Shapely `Polygon`/`MultiPolygon` 快照转换回来，并对空结果显式返回 empty，对线、点和混合低维结果拒绝。`to_geometry()` 为现有区域提供新建的 Shapely 几何视图，几何操作仍须在调用方显式处理返回类型和预算。这几个接口供独立曲线区域适配器重用，不改变现有构造器、Scene IR 或绘图命令。
+
 每个二维点及输出 `origin` 最多读取三个坐标以判断维度，超出二维时立即拒绝；环和全部孔洞受总顶点预算约束，无限输入不会被无界物化。
 
 运算结果可包含多个分离区域或为空。用 `.polygons` 取得不可变的 `(outer, holes)` 元组，用 `.area`、`.island_count`、`.hole_count`、`.vertex_count` 和 `.is_empty` 检查预期。`PolygonRegion.empty()` 明确表示空结果。结果只表达二维面积；两个区域仅接触边或点时，交集降为线/点，接口明确报错，不静默丢弃。当前不提供自动 `make_valid` 修复；若后续添加，必须单独报告拓扑和维度变化。
