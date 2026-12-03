@@ -49,7 +49,7 @@ LIMITS = [
 def version_state():
     from scene_versions import CLASSIFIER_VERSION
     files = _runtime_hashes()
-    for name in ('scene_baseline.py', 'scene_versions.py'):
+    for name in ('scene_baseline.py', 'scene_versions.py', 'scene_resolution.py'):
         files[name] = _file_hash(Path(__file__).with_name(name))
     return {'schema_version': SCHEMA, 'policy': POLICY, 'classifier': CLASSIFIER_VERSION,
             'runtime_sha256': files, 'dependencies': {'python': platform.python_version(),
@@ -376,6 +376,11 @@ def _publish(destination, scene, pptx, origin_scene, origin_pptx, acceptance, co
             target.parent.mkdir(parents=True, exist_ok=True)
             with target.open('xb') as handle:
                 handle.write(Path(source).read_bytes())
+        update_plan = (extra_files or {}).get('update.plan.json')
+        if update_plan is not None and _read_json(update_plan, limit=24_000_000).get('kind') == 'finite_resolution_plan':
+            from scene_resolution import archive_records
+            for name, value in archive_records(update_plan).items():
+                write_report(stage / name, value)
         members = {str(p.relative_to(stage)): _file_hash(p) for p in sorted(stage.rglob('*')) if p.is_file()}
         if sum(p.stat().st_size for p in stage.rglob('*') if p.is_file()) > MAX_BUNDLE_BYTES:
             raise ValueError('bundle size budget exceeded')
@@ -431,6 +436,11 @@ def seed_bundle(scene, pptx, destination, *, actor, reason, additional_inputs=()
 
 
 def _verified_update(parent, plan_path, journal_path):
+    # Explicit protocol dispatch; resolution records never masquerade as an
+    # old guarded plan or relax the old validator's refusal rules.
+    if _read_json(plan_path, limit=24_000_000).get('kind') == 'finite_resolution_plan':
+        from scene_resolution import verify_for_acceptance
+        return verify_for_acceptance(parent, plan_path, journal_path)
     plan_input, journal_input = _input(plan_path), _input(journal_path)
     plan = load_plan(plan_path)
     body = _validated_plan(plan)
