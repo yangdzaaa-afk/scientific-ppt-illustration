@@ -133,3 +133,5 @@ bundle 绑定 schema、接受 policy、分类器版本、相关实现文件 SHA�
 工具按 `assets/validation/round2-integration-macos-20261203.json` 核对保存文件和原生移动保存文件的 SHA，只读取原目录。使用同生成批次基线进行新的有限更新，再显式接受真实保存文件及上下文，执行下一轮文字更新；只有目标标注变化，真实手改和其余文件内容保留。
 
 每个 finite 案例提供 `powerpoint-calibration.json`，列出主会话可执行的真实 render/save、inspect、accept、下一轮 plan/apply 命令及对象。selection 需要基于实际报告逐项填写；工具不因调用 render 就把整包变化自动批准。本 worker 不操作 PowerPoint。复用旧保存文件只能证明输入来源和文件级流程，本轮输出的实际显示、编辑和保存重开仍由主会话验证。
+
+将当前任务选择的解释器赋给 `$PYTHON`；生成的校准命令使用运行 benchmark 的 `sys.executable`，不固定开发机路径。若后续换用其他依赖环境，按 runtime 迁移流程重新建立证据与计划。

@@ -17,6 +17,7 @@ import re
 from zipfile import BadZipFile, ZipFile
 
 from lxml import etree as E
+from pptx.opc.constants import CONTENT_TYPE as CT
 
 from audit_pptx import audit
 from edit_native import N, META_NS, META_URI, IDENTITY_PATHS, _load, _shapes
@@ -30,6 +31,23 @@ RUNTIME_FILES = ('scene_versions.py', 'scene_diff.py', 'edit_native.py', 'audit_
 SHA = re.compile(r'[0-9a-f]{64}')
 CONTENT_NS = 'http://schemas.openxmlformats.org/package/2006/content-types'
 MAX_XML_DIFFERENCES = 5000
+XML_CONTENT_TYPES = {
+    **{'{' + N['p'] + '}' + root: (content_type,) for root, content_type in (
+        ('sld', CT.PML_SLIDE), ('sldLayout', CT.PML_SLIDE_LAYOUT),
+        ('sldMaster', CT.PML_SLIDE_MASTER), ('notes', CT.PML_NOTES_SLIDE),
+        ('notesMaster', CT.PML_NOTES_MASTER), ('handoutMaster', CT.PML_HANDOUT_MASTER),
+        ('presentationPr', CT.PML_PRES_PROPS), ('viewPr', CT.PML_VIEW_PROPS),
+        ('cmLst', CT.PML_COMMENTS), ('cmAuthorLst', CT.PML_COMMENT_AUTHORS))},
+    '{' + N['p'] + '}presentation': (CT.PML_PRESENTATION_MAIN, CT.PML_TEMPLATE_MAIN,
+                                    CT.PML_SLIDESHOW_MAIN, CT.PML_PRES_MACRO_MAIN),
+    '{' + N['a'] + '}theme': (CT.OFC_THEME,),
+    '{' + N['a'] + '}themeOverride': (CT.OFC_THEME_OVERRIDE,),
+    '{' + N['a'] + '}tblStyleLst': (CT.PML_TABLE_STYLES,),
+    '{http://schemas.openxmlformats.org/package/2006/relationships}Relationships': (CT.OPC_RELATIONSHIPS,),
+    '{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}coreProperties': (CT.OPC_CORE_PROPERTIES,),
+    '{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}Properties': (CT.OFC_EXTENDED_PROPERTIES,),
+    '{http://schemas.openxmlformats.org/officeDocument/2006/custom-properties}Properties': (CT.OFC_CUSTOM_PROPERTIES,),
+}
 
 
 def runtime_manifest():
@@ -115,6 +133,15 @@ def _package(path, expected):
         for name in sorted(overrides):
             if name and name.lstrip('/') not in members:
                 errors.append({'part': name, 'reason': 'content_type_target_missing'})
+        # A declaration's presence alone does not make a readable package:
+        # assigning text/plain to a p:sld makes it a generic OPC Part. Check
+        # the known XML contracts while retaining unknown extension parts.
+        for name, node in xml.items():
+            required_types = XML_CONTENT_TYPES.get(node.tag)
+            declared = overrides.get('/' + name) or defaults.get(name.rsplit('.', 1)[-1])
+            if required_types is not None and declared not in required_types:
+                errors.append({'part': name, 'reason': 'content_type_root_mismatch',
+                               'root': node.tag, 'declared': declared, 'expected': list(required_types)})
     # The existing native auditor probes every internal relationship target and
     # r:id/embed/link reference, including notes, media, theme and layout parts.
     try:

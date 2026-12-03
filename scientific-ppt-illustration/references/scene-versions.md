@@ -36,7 +36,7 @@ migration = migration_dry_run(recorded_versions, current_versions=None)
 
 - 基线或候选出现未知、foreign、缺失、新增或重复对象身份，父身份不能唯一解释，原 provenance 不匹配。
 - 已知对象不覆盖传入身份全集；未引用 slide part、无法库存的未知形状树子项、缺失或重复原生 identity、多个 provenance extension 或 JSON 重复键。
-- 缺少内部关系 target、悬空 `r:id/embed/link`、无效/重复关系 ID、缺少或不一致的 content types、结构审计错误。
+- 缺少内部关系 target、悬空 `r:id/embed/link`、无效/重复关系 ID、缺少或不一致的 content types、结构审计错误。已知 PresentationML、主题、关系和属性 XML 的 root 与 MIME 必须匹配；例如把 `p:sld` 声明为 `text/plain` 属于硬拒绝，不能通过 token 接受成无法读取的基线。未知扩展资源仍保留原始内容和审阅证据，不声称完成全部 OOXML schema 验证。
 - 损坏 XML、DOCTYPE、重复 ZIP 成员、非规范包路径，或超过输入/展开/差异预算。
 
 资源探针复用 `audit_pptx` 对全部包 XML 的关系检查，并额外验证内容类型和解析约束；外部 relationship 只记录且不访问。探针不是完整 OOXML schema 证明，不评价主题渲染、科学含义或 PowerPoint实际显示。

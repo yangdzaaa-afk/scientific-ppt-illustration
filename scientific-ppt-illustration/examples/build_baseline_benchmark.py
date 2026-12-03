@@ -105,7 +105,7 @@ def _update(bundle, revised, latest, folder, stem):
 
 
 def _calibration(folder, bundle, output, plan, journal, revised2):
-    python = '/Users/yangz/Python/venvs/office/bin/python'
+    python = sys.executable
     saved = folder / 'main-powerpoint' / 'powerpoint-roundtrip.pptx'
     accepted = folder / 'main-accepted-save'
     report = folder / 'main-save.preview.json'

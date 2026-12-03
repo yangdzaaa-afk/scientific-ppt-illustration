@@ -198,6 +198,20 @@ class SaveInspectionTests(unittest.TestCase):
             self.assertTrue(report['resource_probes']['after']['errors'])
             self.assertFalse(self.accept_all(report)['accepted'])
 
+    def test_known_xml_part_content_type_must_match_its_root(self):
+        for part in ('ppt/slides/slide1.xml', 'ppt/presentation.xml', 'ppt/theme/theme1.xml'):
+            output = self.root / (Path(part).stem + '-wrong-type.pptx')
+            def mutation(members, slides, shapes):
+                types = E.fromstring(members['[Content_Types].xml'])
+                next(node for node in types if node.get('PartName') == '/' + part).set('ContentType', 'text/plain')
+                members['[Content_Types].xml'] = E.tostring(types)
+            rewrite(self.before, output, mutation)
+            report = self.inspect(output)
+            with self.subTest(part=part):
+                self.assertTrue(any(row['reason'] == 'content_type_root_mismatch'
+                                    for row in report['resource_probes']['after']['errors']))
+                self.assertFalse(self.accept_all(report)['accepted'])
+
     def test_uninventoried_shape_containers_and_duplicate_provenance_refuse(self):
         for mode in ('missing_native_identity', 'unsupported_container', 'duplicate_metadata', 'duplicate_json_key'):
             output = self.root / (mode + '.pptx')
