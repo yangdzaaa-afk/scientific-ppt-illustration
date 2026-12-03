@@ -193,7 +193,8 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/spatial_geometry.py",
-        "references/advanced-geometry.md"
+        "references/advanced-geometry.md",
+        "references/mesh-scenes.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -202,7 +203,8 @@
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
       "examples": [
-        "examples/build_capability_benchmark.py"
+        "examples/build_capability_benchmark.py",
+        "examples/build_signed_surface_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -212,7 +214,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "统一数学相机与普通不透明网格；没有BSP或相交透明体的精确可见性求解。",
+      "limitations": "Shared mathematical camera and bounded opaque multi-mesh face sorting; no intersecting-polygon splitting, cyclic-visibility solver or transparent hidden surfaces. Fixed-view 2D paths are not interactive 3D solids.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -1084,7 +1086,8 @@
       ],
       "examples": [
         "examples/build_general_geometry_benchmark.py",
-        "examples/build_scientific_data_benchmark.py"
+        "examples/build_scientific_data_benchmark.py",
+        "examples/build_signed_surface_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -1094,15 +1097,15 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 semantic group of native paths after fixed-view projection",
-      "limitations": "有界单标量Gaussian Cube读取及Freudenthal四面体等值面；固定视角投影为语义分组的原生三角面。拒绝精确层级样点并报告采样边界开口；不支持多dataset、网格修复或完整交互式三维编辑。",
+      "limitations": "Single-scalar Cube extraction at one level or a symmetric positive/negative magnitude, combined mesh budgets and provenance; fixed-view native paths. Exact-level samples, multi-dataset import, mesh repair/simplification and interactive 3D editing remain unsupported.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
-        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "path": "assets/validation/signed-surfaces-macos-20261203.json",
         "cases": [
-          "volume_isosurface"
+          "signed_surface_scene"
         ],
-        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+        "scope": "Analytic Gaussian signed-lobe fixture at +/-0.37 and two camera views only; scalar sign has no inferred physical meaning."
       }
     },
     {
@@ -1635,7 +1638,8 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "workflow",
       "implementation": [
-        "references/scientific-design.md"
+        "references/scientific-design.md",
+        "scripts/projected_illustration.py"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -1652,7 +1656,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "task-dependent",
-      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
+      "limitations": "Workflow guidance plus explicit mesh/scene/array/metal-cluster input and object budgets; no general profiler, adaptive LOD, resource deduplication or mesh decimation.",
       "validation": "not-qualified",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
@@ -2500,22 +2504,43 @@
       "description": "处理通用图形DSL相关的科研插图任务。",
       "trigger": "任务需要通用图形DSL时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/scene_compiler.py",
+        "references/scene-compiler.md"
+      ],
+      "parameters": [
+        "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles."
+      ],
+      "dependencies": [
+        "Existing native Canvas/python-pptx/lxml; no YAML or code loading from JSON."
+      ],
+      "examples": [
+        "examples/build_scene_benchmark.py",
+        "examples/scenes/microfluidic-splitter.json",
+        "examples/scenes/optical-path.json",
+        "examples/scenes/laminate-sensor.json"
+      ],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: three listed compositions only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "scene-plan仅规划示例；没有通用场景DSL解释器。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E4 native shapes and semantic groups plus JSON identity mapping",
+      "limitations": "Initial executable JSON protocol and explicit trusted adapter registry only; built-ins rect/ellipse/path/text/group and bounded native3d. No complete scientific scene graph, constraint solver, cross-object anchors, Mesh/data adapters, SVG, automatic layout or reverse sync. Three developer-authored compositions are not held-out blind tests.",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {
+        "path": "assets/validation/scene-compiler-macos-20261203.json",
+        "cases": [
+          "microfluidic-splitter",
+          "optical-path",
+          "laminate-sensor"
+        ],
+        "scope": "Only the listed JSON compositions, display, native group move, save/reopen and metadata preservation."
+      }
     },
     {
       "id": "C078",
@@ -3483,7 +3508,8 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/query_capabilities.py",
-        "assets/techniques.json"
+        "assets/techniques.json",
+        "references/development.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -3516,7 +3542,9 @@
       "implementation": [
         "scripts/pptx_primitives.py",
         "scripts/spatial_geometry.py",
-        "references/advanced-geometry.md"
+        "references/advanced-geometry.md",
+        "scripts/scene_compiler.py",
+        "references/scene-compiler.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -3533,7 +3561,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "limitations": "Existing low-level APIs plus an explicit trusted prepare/emit adapter registry and finite JSON scene protocol; not all scientific generators integrated, no unrestricted shader or dynamic code loading.",
       "validation": "not-qualified",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },

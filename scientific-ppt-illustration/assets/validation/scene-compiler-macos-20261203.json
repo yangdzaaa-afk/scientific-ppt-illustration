@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "scope": "Three JSON compositions through one finite Scene IR v1, not a held-out blind generalization test",
+  "cases": {
+    "laminate-sensor": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "powerpoint_version": "16.115.2",
+      "pages": 1,
+      "source_sha256": "ae5527bc1c13abf03e38ada53561983f33274f4d1a8baf53bf4c9e33851b9367",
+      "audits": {
+        "generated": {
+          "sha256": "ae5527bc1c13abf03e38ada53561983f33274f4d1a8baf53bf4c9e33851b9367",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 10,
+          "groups": 2
+        },
+        "roundtrip": {
+          "sha256": "c7d7953bc376f1e738b757bb7596be5a9b20d47911a0fa4a8cb7fea90dc723ed",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 10,
+          "groups": 2
+        },
+        "group_move": {
+          "sha256": "976a6bf2c36a57a0550d798b49e61e058fb867c73c8c899aa2987933055d014b",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 10,
+          "groups": 2
+        }
+      },
+      "native_edits": {
+        "group_move": {
+          "source_sha256": "ae5527bc1c13abf03e38ada53561983f33274f4d1a8baf53bf4c9e33851b9367",
+          "shape": "laminate",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              176.0,
+              192.0,
+              464.0,
+              121.599998474121
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              188.0,
+              200.0,
+              464.0,
+              121.599998474121
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              188.0,
+              200.0,
+              464.0,
+              121.599998474121
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "976a6bf2c36a57a0550d798b49e61e058fb867c73c8c899aa2987933055d014b",
+          "audit_errors": 0,
+          "audit_warnings": 0
+        }
+      },
+      "previews": {
+        "slide-1.png": "6e459e4c3ac945db1d58ad471e9fd85a8d934b4f85352bcc8ed457c16f584470"
+      },
+      "input": {
+        "source": "examples/scenes/laminate-sensor.json",
+        "json_sha256": "f702ae4dd9afdcb11baa48f240936a0c278ec324663bdfb23b1907603f780c8a",
+        "scene_sha256": "5c8c21821aa5dfa04ead3d6980fd4e685dd002a5656d8bec5b693d2cc0eb0683",
+        "objects": 12,
+        "pptx_sha256": "ae5527bc1c13abf03e38ada53561983f33274f4d1a8baf53bf4c9e33851b9367",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "render": "pending",
+        "visual_inspection": "pending",
+        "save_reopen": "pending"
+      },
+      "scope": "Conceptual JSON composition through the same compiler; no object-specific core generator",
+      "semantic_identities_retained": 12
+    },
+    "microfluidic-splitter": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "powerpoint_version": "16.115.2",
+      "pages": 1,
+      "source_sha256": "b70491a9999913b7918ff516a2e692fc09efc86e06e196d4361d270022640705",
+      "audits": {
+        "generated": {
+          "sha256": "b70491a9999913b7918ff516a2e692fc09efc86e06e196d4361d270022640705",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 13,
+          "groups": 1
+        },
+        "roundtrip": {
+          "sha256": "3af4df0660a8afdc5081a9a8e16568ef1930f8d596ab73f70b6442b3c2d0ed8d",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 13,
+          "groups": 1
+        },
+        "group_move": {
+          "sha256": "7b0254c71fb0c9857004f71e2a9da0d56d4e95af7c7ddc9fc01dce17cc8f2acf",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 13,
+          "groups": 1
+        }
+      },
+      "native_edits": {
+        "group_move": {
+          "source_sha256": "b70491a9999913b7918ff516a2e692fc09efc86e06e196d4361d270022640705",
+          "shape": "chip",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              176.0,
+              164.0,
+              608.0,
+              253.333312988281
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              188.0,
+              172.0,
+              608.0,
+              253.333312988281
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 7,
+            "bounds_pt": [
+              188.0,
+              172.0,
+              608.0,
+              253.333312988281
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "7b0254c71fb0c9857004f71e2a9da0d56d4e95af7c7ddc9fc01dce17cc8f2acf",
+          "audit_errors": 0,
+          "audit_warnings": 0
+        }
+      },
+      "previews": {
+        "slide-1.png": "c9c5ebd54be8b94509f1307b813aa41d1b9f04070367e1f6d2ed9cf1b30e4f9a"
+      },
+      "input": {
+        "source": "examples/scenes/microfluidic-splitter.json",
+        "json_sha256": "6f5fceb2c39c768b696c6119cfdb8d3b213fc8719130518f03ef76b815de1586",
+        "scene_sha256": "f3c643cb333360068bcf6fedd522324d949d4526a1cb6d5b1c80b8106accd219",
+        "objects": 14,
+        "pptx_sha256": "b70491a9999913b7918ff516a2e692fc09efc86e06e196d4361d270022640705",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "render": "pending",
+        "visual_inspection": "pending",
+        "save_reopen": "pending"
+      },
+      "scope": "Conceptual JSON composition through the same compiler; no object-specific core generator",
+      "semantic_identities_retained": 14
+    },
+    "optical-path": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "powerpoint_version": "16.115.2",
+      "pages": 1,
+      "source_sha256": "a7258bfbf768ca9d32f64abc9eacaef5b23d9265d5858dd58a55a8815d556676",
+      "audits": {
+        "generated": {
+          "sha256": "a7258bfbf768ca9d32f64abc9eacaef5b23d9265d5858dd58a55a8815d556676",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 14,
+          "groups": 2
+        },
+        "roundtrip": {
+          "sha256": "943e3dcc62848dbc4014c7c46bf2b5c3b26ef14ebb312e5fe03def401dc57c9b",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 14,
+          "groups": 2
+        },
+        "group_move": {
+          "sha256": "6d8ffc9ac9f9abe25b694f0e1c06487396e96ccfddd18a962336ef0f4b8b731c",
+          "errors": 0,
+          "warnings": 0,
+          "native_shapes": 14,
+          "groups": 2
+        }
+      },
+      "native_edits": {
+        "group_move": {
+          "source_sha256": "a7258bfbf768ca9d32f64abc9eacaef5b23d9265d5858dd58a55a8815d556676",
+          "shape": "laser",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 12,
+            "bounds_pt": [
+              88.0,
+              244.0,
+              128.0,
+              72.0
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 12,
+            "bounds_pt": [
+              100.0,
+              252.0,
+              128.0,
+              72.0
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 12,
+            "bounds_pt": [
+              100.0,
+              252.0,
+              128.0,
+              72.0
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "6d8ffc9ac9f9abe25b694f0e1c06487396e96ccfddd18a962336ef0f4b8b731c",
+          "audit_errors": 0,
+          "audit_warnings": 0
+        }
+      },
+      "previews": {
+        "slide-1.png": "a8ba84395c2efca120487a06c87bfc5bd481120f3e45a16315fca14f5965e410"
+      },
+      "input": {
+        "source": "examples/scenes/optical-path.json",
+        "json_sha256": "393bf23e17671de4af1a461e706994ca83dd099f3808e4d218180460b2515d5b",
+        "scene_sha256": "7c69c54ad5cbb144a54548cefc7812b7d882aa6240ef3c04d71b86d14f7dbae3",
+        "objects": 16,
+        "pptx_sha256": "a7258bfbf768ca9d32f64abc9eacaef5b23d9265d5858dd58a55a8815d556676",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "render": "pending",
+        "visual_inspection": "pending",
+        "save_reopen": "pending"
+      },
+      "scope": "Conceptual JSON composition through the same compiler; no object-specific core generator",
+      "semantic_identities_retained": 16
+    }
+  },
+  "generator": "examples/build_scene_benchmark.py",
+  "generator_sha256": "5f70264d93591fbcf13696a800a8ed9db9b989e3450647f00177a3110a5e78d7",
+  "compiler_sha256": "117bf1a12ca84f3211b9b2c106744091adaa1f99575d5e3b638d2016977992f6",
+  "verification_artifacts_packaged": false,
+  "limitations": [
+    "Only rect, ellipse, path, text, nested groups and bounded native3d adapters are built in.",
+    "No constraints, scientific inference, reverse parameter sync, complete mesh/science integration or automatic layout.",
+    "Mac PowerPoint native document API group moves were verified; no mouse dragging or other platforms."
+  ]
+}

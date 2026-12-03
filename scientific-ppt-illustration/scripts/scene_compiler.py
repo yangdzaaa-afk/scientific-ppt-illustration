@@ -1,0 +1,421 @@
+# SPDX-License-Identifier: MIT
+"""Bounded JSON scene IR and adapters for editable native PowerPoint objects.
+
+This compiler creates a new Canvas. It does not reconcile manual edits, infer
+scientific relationships, execute JSON code, or solve general CAD constraints.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+from dataclasses import dataclass
+import hashlib
+import json
+from math import isfinite
+from pathlib import Path
+import re
+from types import MappingProxyType,SimpleNamespace
+
+from lxml import etree
+from pptx.oxml.xmlchemy import OxmlElement
+from pptx_primitives import Canvas,U,paint,native3d
+from advanced_drawingml import _checked_fill
+from edit_native import set_semantic_metadata
+
+
+def _keys(value,allowed,label,required=()):
+    if not isinstance(value,dict) or set(value)-set(allowed) or set(required)-set(value):
+        raise ValueError(label+' has unknown or missing fields')
+
+
+def _number(value,label):
+    if isinstance(value,bool) or not isinstance(value,(int,float)):
+        raise ValueError(label+' must be a finite number')
+    try:result=float(value)
+    except (ValueError,OverflowError) as error:raise ValueError(label+' must be finite') from error
+    if not isfinite(result):raise ValueError(label+' must be finite')
+    return result
+
+
+def _text(value,label,limit=4096):
+    if not isinstance(value,str) or len(value)>limit:
+        raise ValueError(label+' must be bounded text')
+    if any(not (c in '\t\n\r' or 0x20<=ord(c)<=0xD7FF or
+                0xE000<=ord(c)<=0xFFFD or 0x10000<=ord(c)<=0x10FFFF) for c in value):
+        raise ValueError(label+' contains characters invalid in XML')
+    return value
+
+
+def _rgb(value):
+    if not isinstance(value,str) or not re.fullmatch(r'#?[0-9a-fA-F]{6}',value):
+        raise ValueError('color must be six-digit RGB')
+    return value.lstrip('#').upper()
+
+
+class Parameters:
+    """Finite arithmetic over an explicit dependency graph; never Python eval."""
+    def __init__(self,definitions):
+        if not isinstance(definitions,dict) or len(definitions)>256:
+            raise ValueError('parameters must be an object with at most 256 names')
+        if any(not isinstance(key,str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,63}',key)
+               for key in definitions):raise ValueError('invalid parameter name')
+        self.definitions=definitions;self.values={};self.active=set();self.depths={};self.dependencies={}
+        for key in definitions:self.resolve(key)
+
+    def resolve(self,key):
+        if key in self.values:return self.values[key]
+        if key not in self.definitions:raise ValueError('unknown parameter: '+key)
+        if key in self.active:raise ValueError('cyclic parameter reference: '+key)
+        if len(self.active)>=32:raise ValueError('parameter dependency depth exceeds 32')
+        self.active.add(key)
+        try:
+            self.values[key]=self.numeric(self.definitions[key])
+            self.depths[key]=1+max((self.depths[child] for child in self.dependencies.get(key,())),default=0)
+            if self.depths[key]>32:raise ValueError('parameter dependency depth exceeds 32')
+        finally:self.active.remove(key)
+        return self.values[key]
+
+    def numeric(self,value):
+        if not isinstance(value,str):return _number(value,'numeric parameter')
+        expression=value[1:] if value.startswith('=') else value
+        if not expression or len(expression)>256:raise ValueError('expression length exceeds budget')
+        try:tree=ast.parse(expression,mode='eval')
+        except (SyntaxError,RecursionError) as error:raise ValueError('invalid arithmetic expression') from error
+        if sum(1 for _ in ast.walk(tree))>64:raise ValueError('expression exceeds AST budget')
+        def visit(node,depth=0):
+            if depth>16:raise ValueError('expression exceeds depth budget')
+            if isinstance(node,ast.Expression):return visit(node.body,depth+1)
+            if isinstance(node,ast.Constant):return _number(node.value,'expression constant')
+            if isinstance(node,ast.Name):
+                for parent in self.active:self.dependencies.setdefault(parent,set()).add(node.id)
+                return self.resolve(node.id)
+            if isinstance(node,ast.UnaryOp) and isinstance(node.op,(ast.UAdd,ast.USub)):
+                result=visit(node.operand,depth+1)
+                return result if isinstance(node.op,ast.UAdd) else -result
+            if isinstance(node,ast.BinOp) and isinstance(node.op,(ast.Add,ast.Sub,ast.Mult,ast.Div)):
+                left,right=visit(node.left,depth+1),visit(node.right,depth+1)
+                if isinstance(node.op,ast.Add):result=left+right
+                elif isinstance(node.op,ast.Sub):result=left-right
+                elif isinstance(node.op,ast.Mult):result=left*right
+                else:
+                    if right==0:raise ValueError('division by zero in scene parameter')
+                    result=left/right
+                return _number(result,'expression result')
+            raise ValueError('only names, numbers and + - * / arithmetic are supported')
+        return visit(tree)
+
+
+def _box(x,y,w,h):
+    for value in (x,y,w,h,x+w,y+h):
+        if not isfinite(value) or not isfinite(value*U) or abs(value*U)>27273042316900:
+            raise ValueError('scene geometry exceeds DrawingML coordinate range')
+    if w<=0 or h<=0 or min(round(w*U),round(h*U))<1:
+        raise ValueError('scene geometry size is nonpositive or collapses in EMU')
+    return (x,y,x+w,y+h)
+
+
+@dataclass(frozen=True)
+class PreparationContext:
+    parameters: Parameters
+    translation: tuple
+    scale: float
+
+    def numeric(self,value):return self.parameters.numeric(value)
+    def point(self,x,y):
+        return (self.translation[0]+self.scale*self.numeric(x),
+                self.translation[1]+self.scale*self.numeric(y))
+
+
+@dataclass(frozen=True)
+class PreparedGeometry:
+    payload: object
+    bounds: tuple  # left, top, right, bottom, in Canvas logical pixels
+
+
+@dataclass(frozen=True)
+class GeneratorAdapter:
+    prepare: object
+    emit: object
+
+
+class GeneratorRegistry:
+    """Explicit trusted Python adapters. JSON cannot load code or modules."""
+    def __init__(self):self._adapters={}
+    def register(self,kind,prepare,emit):
+        if (not isinstance(kind,str) or not re.fullmatch(r'[a-z][a-z0-9_]{0,63}',kind)
+                or kind=='group' or kind in self._adapters or not callable(prepare) or not callable(emit)):
+            raise ValueError('invalid, reserved or duplicate generator registration')
+        self._adapters[kind]=GeneratorAdapter(prepare,emit)
+        return self
+    def get(self,kind):
+        if not isinstance(kind,str) or kind not in self._adapters:
+            raise ValueError('unregistered generator: '+str(kind))
+        return self._adapters[kind]
+    @property
+    def kinds(self):return tuple(sorted(self._adapters))
+
+
+def _prepare_rect(geometry,context):
+    _keys(geometry,('x','y','width','height'),'rect/ellipse geometry',('x','y','width','height'))
+    x,y=context.point(geometry['x'],geometry['y'])
+    w,h=(context.numeric(geometry[key])*context.scale for key in ('width','height'))
+    return PreparedGeometry((x,y,w,h),_box(x,y,w,h))
+
+
+def _prepare_path(geometry,context):
+    _keys(geometry,('commands',),'path geometry',('commands',))
+    commands=geometry['commands']
+    if not isinstance(commands,list) or not commands or len(commands)>20000:
+        raise ValueError('path commands must be a bounded nonempty array')
+    result=[];points=[];sizes={'M':2,'L':2,'C':6,'Q':4,'Z':0}
+    for command in commands:
+        if (not isinstance(command,list) or not command or not isinstance(command[0],str)
+                or command[0] not in sizes or len(command)!=sizes[command[0]]+1):
+            raise ValueError('path supports only Canvas M/L/C/Q/Z commands')
+        row=[command[0]]
+        for index in range(1,len(command),2):
+            point=context.point(*command[index:index+2]);row.extend(point);points.append(point)
+        result.append(tuple(row))
+    if result[0][0]!='M' or not points:raise ValueError('path must begin with M')
+    x,y=min(p[0] for p in points),min(p[1] for p in points)
+    w,h=max(p[0] for p in points)-x,max(p[1] for p in points)-y
+    bounds=_box(x,y,max(w,.1),max(h,.1))
+    if len({(round((a-x)*1000),round((b-y)*1000)) for a,b in points})<2:
+        raise ValueError('path collapses at local path precision')
+    return PreparedGeometry(tuple(result),bounds)
+
+
+def _prepare_text(geometry,context):
+    _keys(geometry,('x','y','width','height','text'),'text geometry',('x','y','width','height','text'))
+    box=_prepare_rect({key:geometry[key] for key in ('x','y','width','height')},context)
+    text=_text(geometry['text'],'text',16000)
+    return PreparedGeometry((*box.payload,text),box.bounds)
+
+
+def default_registry():
+    registry=GeneratorRegistry()
+    for kind in ('rect','ellipse'):
+        def emit(canvas,name,payload,style,kind=kind):
+            shape=getattr(canvas,kind)(name,*payload,style['fill'])
+            return paint(shape,style['fill'],style['stroke'],style['line_width'])
+        registry.register(kind,_prepare_rect,emit)
+    registry.register('path',_prepare_path,
+        lambda canvas,name,payload,style:canvas.path(name,list(payload),style['fill'],style['stroke'],style['line_width']))
+    registry.register('text',_prepare_text,
+        lambda canvas,name,payload,style:canvas.text(name,payload[4],*payload[:4],
+                            size=style['font_size'],hex_color=style['text_color']))
+    return registry
+
+
+def _fill(value,parameters):
+    if value is None:return None
+    if isinstance(value,str):return _rgb(value)
+    if isinstance(value,list) and len(value)==2:
+        result=(_rgb(value[0]),parameters.numeric(value[1]))
+        _checked_fill(result);return result
+    if not isinstance(value,dict):raise ValueError('invalid scene fill')
+    _keys(value,('stops','angle','path','focus'),'gradient',('stops',))
+    if not isinstance(value['stops'],list) or not 2<=len(value['stops'])<=32:
+        raise ValueError('gradient requires 2..32 stops')
+    result={'stops':[]}
+    for stop in value['stops']:
+        if not isinstance(stop,list) or len(stop)!=3:raise ValueError('invalid gradient stop')
+        result['stops'].append((parameters.numeric(stop[0]),_rgb(stop[1]),parameters.numeric(stop[2])))
+    if 'angle' in value:result['angle']=parameters.numeric(value['angle'])
+    if 'path' in value:result['path']=value['path']
+    if 'focus' in value:
+        if not isinstance(value['focus'],list) or len(value['focus'])!=2:raise ValueError('invalid gradient focus')
+        result['focus']=tuple(parameters.numeric(x) for x in value['focus'])
+    _checked_fill(result);return result
+
+
+@dataclass(frozen=True)
+class PreparedNode:
+    identity: str
+    kind: str
+    geometry: object
+    style: dict
+    native: dict
+    metadata: dict
+    children: tuple
+
+
+@dataclass(frozen=True)
+class CompiledScene:
+    canvas: Canvas
+    objects: object
+    parameters: object
+    source_sha256: str
+    source: dict
+
+    def record(self):
+        return {'schema_version':1,'source_sha256':self.source_sha256,
+                'parameters':dict(self.parameters),
+                'objects':{key:{'shape_id':shape.shape_id,'name':shape.name}
+                           for key,shape in self.objects.items()},
+                'source_scene':self.source}
+
+
+class SceneCompiler:
+    def __init__(self,registry=None,*,max_nodes=2000,max_depth=16,max_shapes=5000,max_path_commands=20000):
+        self.registry=default_registry() if registry is None else registry
+        if not isinstance(self.registry,GeneratorRegistry):raise ValueError('registry must be GeneratorRegistry')
+        for name,value in (('max_nodes',max_nodes),('max_depth',max_depth),('max_shapes',max_shapes),('max_path_commands',max_path_commands)):
+            if isinstance(value,bool) or not isinstance(value,int) or value<1:raise ValueError(name+' must be positive integer')
+        self.max_nodes=max_nodes;self.max_depth=max_depth;self.max_shapes=max_shapes;self.max_path_commands=max_path_commands
+
+    def prepare(self,scene):
+        try:encoded=json.dumps(scene,allow_nan=False,ensure_ascii=False,sort_keys=True)
+        except (ValueError,TypeError,RecursionError) as error:raise ValueError('scene must be finite JSON data') from error
+        if len(encoded.encode())>2000000:raise ValueError('scene exceeds 2 MB input budget')
+        scene=json.loads(encoded)
+        _keys(scene,('schema_version','page','parameters','objects','style','metadata'),'scene',('schema_version','page','objects'))
+        if type(scene['schema_version']) is not int or scene['schema_version']!=1:raise ValueError('unsupported scene schema')
+        if not isinstance(scene.get('metadata',{}),dict):raise ValueError('scene metadata must be a JSON object')
+        parameters=Parameters(scene.get('parameters',{}))
+        _keys(scene['page'],('width','height'),'page',('width','height'))
+        page=tuple(parameters.numeric(scene['page'][key]) for key in ('width','height'))
+        if any(not 90<=value<=5040 for value in page):raise ValueError('page dimensions must be 90..5040 logical px')
+        ids=set();path_count=0
+        base={'fill':'A8BBC6','stroke':None,'line_width':1,'font_size':14,'text_color':'333333'}
+        def style_for(raw,inherited):
+            _keys(raw,base,'style')
+            result={**inherited,**raw}
+            for key in ('fill','stroke'):result[key]=_fill(result[key],parameters)
+            # A gradient outline is outside this initial adapter protocol.
+            if isinstance(result['stroke'],dict):raise ValueError('scene gradient strokes are not supported')
+            result['text_color']=_rgb(result['text_color'])
+            for key in ('line_width','font_size'):result[key]=parameters.numeric(result[key])
+            if not 0<=result['line_width']<=100 or not 1<=result['font_size']<=400:
+                raise ValueError('scene line width or font size out of range')
+            return result
+        # Keep inherited styles in JSON syntax; materialize after inheritance.
+        _keys(scene.get('style',{}),base,'scene style')
+        root_style={**base,**scene.get('style',{})}
+        def walk(raw,parent_transform,inherited,depth):
+            nonlocal path_count
+            if depth>self.max_depth:raise ValueError('scene nesting depth exceeds budget')
+            _keys(raw,('id','type','geometry','transform','style','native3d','metadata','children'),'object',('id','type'))
+            identity=_text(raw['id'],'object id',128)
+            if not identity.strip() or identity in ids:raise ValueError('empty or duplicate object id')
+            ids.add(identity)
+            if len(ids)>min(self.max_nodes,self.max_shapes):raise ValueError('scene node budget exceeded')
+            kind=raw['type']
+            transform=raw.get('transform',{})
+            _keys(transform,('translate','scale'),'transform')
+            translate=transform.get('translate',[0,0])
+            if not isinstance(translate,list) or len(translate)!=2:raise ValueError('translate must contain two numbers')
+            px,py,ps=parent_transform;s=parameters.numeric(transform.get('scale',1))
+            if s<=0:raise ValueError('scale must be positive')
+            tx,ty=(parameters.numeric(x) for x in translate)
+            current=(px+ps*tx,py+ps*ty,ps*s)
+            if not all(isfinite(x) for x in current):raise ValueError('transform overflows')
+            _keys(raw.get('style',{}),base,'object style')
+            inherited={**inherited,**raw.get('style',{})}
+            style=style_for(inherited,base)
+            style['font_size']*=current[2];style['line_width']*=current[2]
+            if (kind=='text' and not 1<=style['font_size']<=400) or not 0<=style['line_width']<=100:
+                raise ValueError('scaled text or stroke size out of range')
+            metadata=raw.get('metadata',{})
+            if not isinstance(metadata,dict) or len(json.dumps(metadata,ensure_ascii=False).encode())>15000:
+                raise ValueError('object metadata must be a small JSON object')
+            if kind=='group':
+                if set(raw)&{'geometry','native3d'}:raise ValueError('group cannot carry geometry or native3d')
+                children=raw.get('children')
+                if not isinstance(children,list) or not children:raise ValueError('group requires children')
+                child_nodes=tuple(walk(x,current,inherited,depth+1) for x in children)
+                boxes=[x.geometry.bounds for x in child_nodes]
+                box=(min(x[0] for x in boxes),min(x[1] for x in boxes),max(x[2] for x in boxes),max(x[3] for x in boxes))
+                _box(box[0],box[1],box[2]-box[0],box[3]-box[1])
+                return PreparedNode(identity,kind,PreparedGeometry(None,box),style,{},metadata,child_nodes)
+            if 'children' in raw:raise ValueError('only group may contain children')
+            adapter=self.registry.get(kind)
+            geometry=adapter.prepare(raw.get('geometry',{}),PreparationContext(parameters,current[:2],current[2]))
+            if not isinstance(geometry,PreparedGeometry):raise ValueError('adapter must return PreparedGeometry')
+            if not isinstance(geometry.bounds,(tuple,list)) or len(geometry.bounds)!=4:raise ValueError('adapter bounds invalid')
+            box=tuple(_number(x,'adapter bounds') for x in geometry.bounds)
+            _box(box[0],box[1],box[2]-box[0],box[3]-box[1])
+            if kind=='path':path_count+=len(geometry.payload)
+            if path_count>self.max_path_commands:raise ValueError('scene path command budget exceeded')
+            settings=raw.get('native3d',{})
+            if not isinstance(settings,dict):raise ValueError('native3d must be an object')
+            if settings:
+                if kind not in ('rect','ellipse'):raise ValueError('native3d is only supported on rect/ellipse')
+                _keys(settings,('depth','bevel_top','bevel_bottom','material','camera','rotation','light','direction','light_rotation'),'native3d')
+                settings={'depth':10,'bevel_top':[1,1],'bevel_bottom':[1,1],**settings}
+                for key in ('depth',):
+                    if key in settings:settings[key]=parameters.numeric(settings[key])*current[2]
+                for key in ('bevel_top','bevel_bottom','rotation','light_rotation'):
+                    if key in settings:
+                        if not isinstance(settings[key],list) or len(settings[key])!=(2 if key.startswith('bevel') else 3):raise ValueError('invalid native3d tuple')
+                        settings[key]=tuple(parameters.numeric(x)*(current[2] if key.startswith('bevel') else 1) for x in settings[key])
+                lengths=[settings['depth'],*settings['bevel_top'],*settings['bevel_bottom']]
+                if any(not isfinite(x) or x<0 or x>27273042316900/12700 for x in lengths):
+                    raise ValueError('native3d lengths exceed DrawingML range')
+                probe=OxmlElement('p:sp');probe.append(OxmlElement('p:spPr'))
+                native3d(SimpleNamespace(_element=probe),**settings)
+            return PreparedNode(identity,kind,geometry,style,settings,metadata,())
+        if not isinstance(scene['objects'],list) or not scene['objects']:raise ValueError('scene requires objects')
+        nodes=tuple(walk(row,(0,0,1),root_style,1) for row in scene['objects'])
+        return scene,parameters,page,nodes,hashlib.sha256(encoded.encode()).hexdigest()
+
+    def compile(self,scene):
+        scene,parameters,page,nodes,digest=self.prepare(scene)
+        canvas=Canvas(*page);objects={}
+        def count_shapes():return len(canvas.slide._element.xpath('.//p:sp | .//p:grpSp | .//p:pic | .//p:cxnSp'))
+        def emit(node):
+            if node.kind=='group':shape=canvas.group(node.identity,[emit(child) for child in node.children])
+            else:
+                prior=set(canvas.slide.shapes._spTree)
+                prior_order=tuple(canvas.slide.shapes._spTree)
+                prior_xml={element:etree.tostring(element) for element in prior}
+                slide_ids=tuple(canvas.presentation.slides._sldIdLst)
+                shape=self.registry.get(node.kind).emit(canvas,node.identity,node.geometry.payload,dict(node.style))
+                tree=canvas.slide.shapes._spTree
+                if (not hasattr(shape,'_element') or shape._element.getparent() is not tree or shape._element in prior or
+                    any(element.getparent() is not tree for element in prior)):
+                    raise ValueError('adapter must return a new top-level shape and preserve prior objects')
+                if (set(tree)-prior!={shape._element} or tuple(tree)!=prior_order+(shape._element,) or
+                        tuple(canvas.presentation.slides._sldIdLst)!=slide_ids or
+                        any(etree.tostring(element)!=prior_xml[element] for element in prior)):
+                    raise ValueError('adapter must preserve existing objects and emit one organized object')
+                if (shape._element.tag.rsplit('}',1)[-1] not in ('sp','grpSp','cxnSp') or
+                        shape._element.xpath('.//p:pic | .//a:blip | .//a:blipFill | .//p:graphicFrame | .//p:oleObj')):
+                    raise ValueError('scene adapters must emit native shapes, paths, text or groups')
+                if node.native:native3d(shape,**node.native)
+            if count_shapes()>self.max_shapes:raise ValueError('actual emitted shape budget exceeded')
+            set_semantic_metadata(shape,{'scene_id':node.identity,'scene_type':node.kind,
+                                        'source_sha256':digest,'metadata':node.metadata})
+            objects[node.identity]=shape
+            return shape
+        for node in nodes:emit(node)
+        return CompiledScene(canvas,MappingProxyType(objects),MappingProxyType(dict(parameters.values)),digest,scene)
+
+
+def _unique_pairs(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:raise ValueError('duplicate JSON key: '+key)
+        result[key]=value
+    return result
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--scene',required=True,type=Path);parser.add_argument('--output',type=Path)
+    parser.add_argument('--validate-only',action='store_true');args=parser.parse_args(argv)
+    if args.scene.stat().st_size>2000000:raise ValueError('scene exceeds file size budget')
+    scene=json.loads(args.scene.read_text(),object_pairs_hook=_unique_pairs)
+    compiler=SceneCompiler()
+    if args.validate_only:
+        prepared=compiler.prepare(scene);print('Scene valid; source SHA-256 '+prepared[-1]);return
+    if args.output is None:parser.error('--output is required unless --validate-only')
+    if args.output.suffix.lower()!='.pptx':raise ValueError('output must use .pptx extension')
+    sidecar=args.output.with_suffix('.scene.json')
+    if args.output.exists() or sidecar.exists():raise FileExistsError('PPTX or scene sidecar exists')
+    compiled=compiler.compile(scene);compiled.canvas.save(args.output)
+    with sidecar.open('x') as handle:json.dump(compiled.record(),handle,ensure_ascii=False,indent=2)
+    print(f'{len(compiled.objects)} scene objects -> {args.output}')
+
+
+if __name__=='__main__':main()

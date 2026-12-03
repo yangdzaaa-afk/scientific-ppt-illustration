@@ -503,6 +503,67 @@
       },
       "example": "examples/build_general_geometry_benchmark.py",
       "limitations": "single-scalar bounded Cube; six Freudenthal tetrahedra per cell; sampled boundary status is reported; fixed-view 2D native projection; no multi-dataset import, exact-level samples, mesh repair, hole filling, interactive 3D editing or physical solver. PowerPoint case uses an analytic fixture only."
+    },
+    {
+      "id": "json-scene-v1",
+      "name": "可执行JSON场景与显式适配器",
+      "category": "scene",
+      "tags": [
+        "Scene IR",
+        "JSON",
+        "registry",
+        "场景编译",
+        "参数",
+        "样式继承"
+      ],
+      "entry": "scripts/scene_compiler.py:SceneCompiler",
+      "parameters": {
+        "schema_version": 1,
+        "max_nodes": 2000,
+        "max_depth": 16,
+        "max_shapes": 5000,
+        "max_path_commands": 20000
+      },
+      "editability": "E4 native groups, paths and text; scene identity sidecar",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/scene-compiler-macos-20261203.json",
+        "cases": [
+          "microfluidic-splitter",
+          "optical-path",
+          "laminate-sensor"
+        ]
+      },
+      "example": "examples/build_scene_benchmark.py",
+      "limitations": "Bounded built-in rect/ellipse/path/text/group/native3d adapters. No constraints, arbitrary transforms, all-module dispatch or reverse editing sync."
+    },
+    {
+      "id": "signed-cube-scene",
+      "name": "正负等值面及多网格共享排序",
+      "category": "science",
+      "tags": [
+        "Cube",
+        "signed isosurface",
+        "mesh scene",
+        "正负等值面",
+        "共同相机"
+      ],
+      "entry": "scripts/volume_geometry.py:extract_signed_isosurfaces",
+      "parameters": {
+        "magnitude": "positive finite scalar level",
+        "max_faces": 100000,
+        "max_vertices": 100000
+      },
+      "editability": "E4 fixed-view native paths in one scene group; layer names per face",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/signed-surfaces-macos-20261203.json",
+        "cases": [
+          "signed_surface_scene"
+        ]
+      },
+      "example": "examples/build_signed_surface_benchmark.py",
+      "limitations": "Single scalar; both levels must exist; exact-level samples rejected. Shared opaque centroid order cannot solve intersections, depth cycles or transparency."
     }
   ]
 }

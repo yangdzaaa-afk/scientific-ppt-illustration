@@ -6,7 +6,8 @@ intersections, hidden-line splitting, CSG and a global PowerPoint 3-D scene are
 outside this module. Coordinates are drawing/model units, not inferred sizes.
 """
 from dataclasses import dataclass
-from math import cos, sin, radians, sqrt
+from itertools import islice
+from math import cos, sin, radians, sqrt, isfinite, hypot
 from numbers import Real
 
 from drawingml import finite_numbers
@@ -140,6 +141,37 @@ class Mesh:
                 raise ValueError('faces must be planar; triangulate nonplanar polygons')
         object.__setattr__(self, 'vertices', vertices)
         object.__setattr__(self, 'faces', faces)
+
+
+def _scene_name(value,label):
+    if not isinstance(value,str) or not value.strip():
+        raise ValueError(label+' must be a nonempty string')
+    if any(not (character in '\t\n\r' or 0x20<=ord(character)<=0xD7FF or
+                0xE000<=ord(character)<=0xFFFD or 0x10000<=ord(character)<=0x10FFFF)
+           for character in value):
+        raise ValueError(label+' contains characters that cannot be encoded in XML')
+    return value
+
+
+def _scene_rgb(value):
+    if not isinstance(value,str):raise ValueError('fill must be a six-digit RGB string')
+    value=value[1:] if value.startswith('#') else value
+    if len(value)!=6 or any(character not in '0123456789abcdefABCDEF' for character in value):
+        raise ValueError('fill must be a six-digit RGB string')
+    return value.upper()
+
+
+@dataclass(frozen=True)
+class MeshLayer:
+    """One named opaque mesh and its RGB fill in a shared fixed-view scene."""
+    name: str
+    mesh: Mesh
+    fill: str = 'AAB8C4'
+
+    def __post_init__(self):
+        _scene_name(self.name,'layer name')
+        if not isinstance(self.mesh,Mesh):raise ValueError('layer mesh must be a Mesh')
+        object.__setattr__(self,'fill',_scene_rgb(self.fill))
 
 
 def revolve_profile(profile, *, segments=24, caps=True, max_faces=4000):
@@ -321,3 +353,119 @@ def draw_mesh(canvas, name, mesh, camera, *, fill='AAB8C4', light=(-1, 1, 2),
                           stroke=shade if seam_width else None, width=seam_width)
               for _, index, commands, shade in sorted(prepared)]
     return canvas.group(name, shapes)
+
+
+def _scene_budget(value,label):
+    if isinstance(value,bool) or not isinstance(value,int) or value<1:
+        raise ValueError(label+' must be a positive integer')
+    return value
+
+
+def _scene_emu(value,positive=False):
+    finite_numbers((value,),'scene display coordinate')
+    encoded=value*10160  # Same 90 logical px/in mapping as Canvas.
+    if not isfinite(encoded):raise ValueError('scene display coordinate exceeds EMU range')
+    encoded=round(encoded)
+    if not (1 if positive else -27273042329600)<=encoded<=27273042316900:
+        raise ValueError('scene display coordinate exceeds EMU range or collapses')
+    return encoded
+
+
+def _scene_bounds(points):
+    xs,ys=zip(*points)
+    left,top,right,bottom=min(xs),min(ys),max(xs),max(ys)
+    width,height=right-left,bottom-top
+    for value in (left,top,right,bottom):_scene_emu(value)
+    _scene_emu(max(width,.1),True);_scene_emu(max(height,.1),True)
+    local=[(round((x-left)*1000),round((y-top)*1000)) for x,y in points]
+    if len(set(local))<3 or not sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(local,local[1:]+local[:1])):
+        raise ValueError('scene face collapses at local path precision')
+    return left,top,right,bottom
+
+
+def _scene_unit(vector):
+    finite_numbers(vector,'scene vector')
+    largest=max(abs(value) for value in vector)
+    if largest==0:raise ValueError('scene direction or face normal must be nonzero')
+    scaled=tuple(value/largest for value in vector)
+    length=hypot(*scaled)
+    return tuple(value/length for value in scaled)
+
+
+def draw_mesh_scene(canvas,name,layers,camera,*,light=(-1,1,2),ambient=.35,
+                    cull_backfaces=True,max_shapes=5000,seam_width=.4,
+                    max_layers=32,max_faces=100000):
+    """Sort opaque faces from every MeshLayer together, then draw one group.
+
+    The centroid painter order is suitable for nonintersecting surfaces with
+    unambiguous depth order. It does not split intersecting polygons or solve
+    cyclic occlusion, transparency, exact hidden surfaces, or cast shadows.
+    Layer labels survive in each path name; individual layer groups would
+    prevent the cross-layer face interleaving required by this representation.
+    max_shapes includes the outer scene group; max_faces bounds input work.
+    Every style and projected path is prepared before any shape is added.
+    """
+    _scene_name(name,'scene name')
+    if not isinstance(camera,Camera):raise ValueError('camera must be a Camera')
+    _scene_budget(max_shapes,'max_shapes');_scene_budget(max_layers,'max_layers')
+    _scene_budget(max_faces,'max_faces')
+    try:layers=tuple(islice(iter(layers),max_layers+1))
+    except TypeError as error:raise ValueError('layers must be an iterable of MeshLayer') from error
+    if not layers or len(layers)>max_layers:raise ValueError('scene layer count exceeds budget or is empty')
+    if any(not isinstance(layer,MeshLayer) for layer in layers):raise ValueError('layers must contain MeshLayer')
+    if len({layer.name for layer in layers})!=len(layers):raise ValueError('scene layer names must be unique')
+    if sum(len(layer.mesh.faces) for layer in layers)>max_faces:raise ValueError('scene exceeds input face budget')
+    finite_numbers((ambient,seam_width),'scene style')
+    if not 0<=ambient<=1 or not 0<=seam_width<=.5 or not isinstance(cull_backfaces,bool):
+        raise ValueError('ambient must be [0,1], seam_width [0,.5], and cull_backfaces bool')
+    try:light=tuple(islice(iter(light),4))
+    except TypeError as error:raise ValueError('light must contain three coordinates') from error
+    light=_scene_unit(_vector(light,3,'light'))
+    prepared=[];bounds=[]
+    for layer_index,layer in enumerate(layers):
+        rgb=tuple(int(layer.fill[index:index+2],16) for index in (0,2,4))
+        for face_index,face in enumerate(layer.mesh.faces):
+            vertices=[layer.mesh.vertices[index] for index in face]
+            u=_subtract(vertices[1],vertices[0]);v=_subtract(vertices[2],vertices[0])
+            finite_numbers((*u,*v),'scene face vectors')
+            # Scale each edge before crossing to avoid squared-length overflow.
+            normal=_scene_unit(_cross(_scene_unit(u),_scene_unit(v)))
+            if cull_backfaces:
+                direction=camera.view_direction
+                if camera.projection=='perspective':
+                    center=tuple(sum(point[axis]/len(vertices) for point in vertices) for axis in range(3))
+                    direction=_subtract(tuple(value*camera.focal_distance for value in direction),center)
+                if _dot(normal,_scene_unit(direction))<=1e-12:continue
+            transformed=[camera.coordinates(point) for point in vertices]
+            for point in transformed:finite_numbers(point,'scene camera coordinates')
+            clipped=_clip_near(transformed,camera)
+            if len(clipped)<3:continue
+            projected=[camera._screen(point) for point in clipped]
+            for point in projected:finite_numbers(point,'scene projection')
+            points=[point[:2] for point in projected]
+            # Translate the shoelace products to avoid large-origin cancellation.
+            local=[(x-points[0][0],y-points[0][1]) for x,y in points]
+            area=sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(local,local[1:]+local[:1]))
+            if not isfinite(area):raise ValueError('scene projected face area overflows')
+            if abs(area)<=1e-9:continue
+            bounds.append(_scene_bounds(points))
+            brightness=ambient+(1-ambient)*max(0,_dot(normal,light))
+            shade=''.join(f'{round(component*brightness):02X}' for component in rgb)
+            commands=[('M',*points[0]),*[('L',*point) for point in points[1:]],('Z',)]
+            depth=sum(point[2]/len(clipped) for point in clipped)
+            prepared.append((depth,layer_index,face_index,commands,shade))
+            if len(prepared)+1>max_shapes:raise ValueError('scene exceeds shape budget')
+    if not prepared:raise ValueError('scene has no visible faces in this camera')
+    left=min(item[0] for item in bounds);top=min(item[1] for item in bounds)
+    right=max(item[2] for item in bounds);bottom=max(item[3] for item in bounds)
+    _scene_emu(right-left,True);_scene_emu(bottom-top,True)
+    tree=canvas.slide.shapes._spTree;existing=set(tree)
+    try:
+        shapes=[canvas.path(f'{name} / {layers[layer_index].name} / face {face_index}',commands,shade,
+                            stroke=shade if seam_width else None,width=seam_width)
+                for _,layer_index,face_index,commands,shade in sorted(prepared)]
+        return canvas.group(name,shapes)
+    except Exception:
+        for element in list(tree):
+            if element not in existing:tree.remove(element)
+        raise

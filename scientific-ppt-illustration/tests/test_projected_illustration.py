@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT
 from collections import Counter
+from itertools import repeat
 from pathlib import Path
 import sys
 import tempfile
 from unittest import TestCase
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'));sys.path.insert(0,str(ROOT/'examples'))
@@ -161,6 +163,51 @@ class ProjectedIllustrationTests(TestCase):
             with self.assertRaises(ValueError):
                 native_metal_cluster(c,'bad',50,50,cluster_radius,**values)
             self.assertEqual(len(c.slide.shapes),0)
+
+    def test_native_metal_invalid_styles_preserve_existing_objects(self):
+        invalid=({'material':'invalid'},{'camera':'invalid'},{'light':'invalid'},
+                 {'direction':'invalid'},{'rotation':(1,2)},
+                 {'light_rotation':(0,float('nan'),0)}, {'rotation':repeat(0)},
+                 {'rotation':(10**1000,0,0)})
+        for kwargs in invalid:
+            for cluster in (False,True):
+                with self.subTest(kwargs=kwargs,cluster=cluster):
+                    c=Canvas();prior=c.rect('Existing',10,10,20,20,'123456')
+                    before=c.slide._element.xml
+                    with self.assertRaises(ValueError):
+                        if cluster:native_metal_cluster(c,'bad',80,80,40,**kwargs)
+                        else:native_metal_sphere(c,'bad',80,80,10,'AABBCC',**kwargs)
+                    self.assertEqual(c.slide._element.xml,before)
+                    self.assertIs(c.slide.shapes[0]._element,prior._element)
+
+    def test_native_metal_cluster_budgets_reject_before_drawing(self):
+        cases=({'packing_ratio':1e-300},{'bead_radius':1e-300,'packing_ratio':1e-300},
+               {'cluster_radius':1e308,'bead_radius':1e-308},
+               {'max_candidates':10},{'max_beads':2},{'max_shapes':4},
+               {'max_candidates':True},{'max_beads':0},{'max_shapes':1.5},
+               {'cluster_radius':10**1000})
+        for kwargs in cases:
+            with self.subTest(kwargs=kwargs):
+                c=Canvas();c.rect('Existing',10,10,20,20,'123456');before=c.slide._element.xml
+                with self.assertRaises(ValueError):
+                    args={'cluster_radius':62,'bead_radius':12,**kwargs}
+                    native_metal_cluster(c,'bad',120,120,**args)
+                self.assertEqual(c.slide._element.xml,before)
+
+    def test_native_metal_failure_rolls_back_only_created_shapes(self):
+        for cluster in (False,True):
+            c=Canvas();prior=c.rect('Existing',10,10,20,20,'123456');before=c.slide._element.xml
+            original=c.ellipse;calls=0
+            def failing_ellipse(*args,**kwargs):
+                nonlocal calls
+                result=original(*args,**kwargs);calls+=1
+                if calls==2:raise RuntimeError('injected drawing failure')
+                return result
+            with patch.object(c,'ellipse',side_effect=failing_ellipse),self.assertRaises(RuntimeError):
+                if cluster:native_metal_cluster(c,'bad',120,120,62,bead_radius=12)
+                else:native_metal_sphere(c,'bad',80,80,10,'AABBCC')
+            self.assertEqual(c.slide._element.xml,before)
+            self.assertIs(c.slide.shapes[0]._element,prior._element)
 
     def test_invalid_projected_topology_is_atomic(self):
         c=Canvas();atoms=[P('C',0,0,10),P('O',20,0,9)]

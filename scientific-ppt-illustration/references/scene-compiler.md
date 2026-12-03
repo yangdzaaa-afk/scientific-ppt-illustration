@@ -1,0 +1,46 @@
+# 可执行场景协议 v1
+
+需要从结构化场景组合已有绘图能力时，使用 `scripts/scene_compiler.py`。同一编译器将 JSON 转成新的原生 PPTX，支持矩形、椭圆、M/L/C/Q/Z 路径、文字、嵌套组，以及矩形/椭圆的有限原生三维格式。它是现有 Canvas 的适配层，不替换几何、材质和文件引擎。
+
+```bash
+"$SKILL_PYTHON" -B scripts/scene_compiler.py \
+  --scene examples/scenes/microfluidic-splitter.json --validate-only
+"$SKILL_PYTHON" -B scripts/scene_compiler.py \
+  --scene examples/scenes/microfluidic-splitter.json --output new-figure.pptx
+```
+
+`--output` 及同名 `.scene.json` 侧车文件必须不存在。侧车保留输入场景、已求值参数、规范化 JSON 的 SHA-256、对象 ID 与 PPT 形状 ID/名称映射。PPT 内只保存身份与少量对象元数据，不将侧车等同于自动双向同步。
+
+```json
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"height": 80, "width": "height * 2"},
+  "style": {"fill": "A8BBC6", "stroke": null},
+  "objects": [{
+    "id": "assembly", "type": "group",
+    "transform": {"translate": [200, 150], "scale": 1.5},
+    "children": [{
+      "id": "body", "type": "rect",
+      "geometry": {"x": 0, "y": 0, "width": "width", "height": "height"},
+      "metadata": {"role": "conceptual support"}
+    }]
+  }]
+}
+```
+
+尺寸与位置采用 Canvas 逻辑 px（90 px/in）；`native3d` 的长度参数采用 pt，与原接口一致。对象 `transform` 只接受局部 `translate:[x,y]` 和正的均匀 `scale`；嵌套变换累计作用于几何、线宽、字号、原生三维深度和倒角。组内对象以求值后的页面坐标构造，再形成真实 `p:grpSp`，PowerPoint 的组合坐标由现有原生分组接口维护。没有非均匀缩放、旋转、斜切、任意三维变换或锚点约束。
+
+所有对象必须有唯一非空 `id` 和已注册 `type`。矩形/椭圆几何为 `x/y/width/height`；文字另含 `text`；路径为 `commands` 数组，采用 Canvas 命令。只有 `group` 可以有非空 `children`，组不能携带 `geometry` 或 `native3d`。绘制顺序按数组顺序保留；框外文字是否可读仍需实际看图。
+
+`style` 在场景、父组、子对象间继承，子属性可覆盖。支持 `fill`、`stroke`、`line_width`、`font_size`、`text_color`；RGB 可带一个 `#`，透明纯色为 `["AABBCC",50]`，50 为不透明度。填充渐变采用 `{"stops":[[0,"FFFFFF",100],[100,"336677",100]],"angle":90}`；圆形路径渐变可加 `path:"circle"`、`focus:[.3,.2]`。描边仅纯色或无色。文本采用 Arial 和显式字号，未实现真实字体边界度量。几何样式与科学含义分离，场景不会推断实验参数或图形符号约定。
+
+`native3d` 仅用于 `rect/ellipse`，接受 `depth`、`bevel_top`、`bevel_bottom`、`material`、`camera`、`rotation`、`light`、`direction`、`light_rotation`，调用已有 `native3d()`。局部默认倒角为 `(1,1)` pt、深度 10 pt，也会随累计 scale 调整。它不是与数学 Mesh 相机自动对齐的全局三维场景。
+
+数值字段可以直接用数字或参数名/算术表达式字符串（可用 `=` 前缀）。只允许数字、参数名、括号、`+ - * /` 和正负号；禁止属性、调用、索引、乘方、动态导入与 `eval`。依赖按需计算，检测未知参数、循环、除零及非有限结果。最多 256 参数、32 层参数依赖、每表达式 256 字符/64 AST 节点/16 层。协议中未知字段会拒绝，不静默忽略。
+
+API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=5000, max_path_commands=20000)`；`prepare(scene)` 验证并求值整个场景，`compile(scene)` 返回 `CompiledScene`，其 `canvas` 为新建独立 Canvas、`objects` 为 ID 到原生对象的只读映射，`record()` 生成可保存的侧车记录。场景文件最多 2 MB，页面每边 90–5040 逻辑 px；坐标和正尺寸检查 DrawingML 范围及 EMU 精度。预算包括嵌套组；扩展生成器的实际输出也递归计数。
+
+扩展通过显式 Python 注册，不允许 JSON 加载模块。`default_registry()` 提供默认适配器，`registry.register(kind, prepare, emit)` 添加新类型；重名、保留类型和非法名称拒绝。`prepare(geometry, context)` 返回 `PreparedGeometry(payload,bounds)`，`context.point(x,y)` 和 `context.numeric(value)` 用于参数求值/变换。`bounds` 为页面坐标的 left/top/right/bottom。`emit(canvas,id,payload,style)` 必须返回一个新顶层原生对象；复杂对象先把自身所有新对象分组。不能改写、重组先前对象或添加额外幻灯片，也不能返回图片或 OLE。适配器是受信任的 Python 代码，调用者负责真实几何边界、科学语义和自身计算预算；它不是隔离不可信代码的沙箱。
+
+目前三个 JSON 案例为微流控分流、折叠光路和层状传感器，均为概念构造。它们证明同一协议能够组合不同对象；它们不是独立盲测，亦不证明任意科研对象的自动创作能力。PowerPoint 实测仅覆盖证据中指定的显示、组移动和保存重开。约束/锚点依赖、Mesh/科学数据适配、自动布局、SVG、场景差分和人工修改合并仍待实现。修改已有 PPTX 继续使用 [local-editing.md](local-editing.md)，不能用重新编译覆盖用户文件。

@@ -14,7 +14,7 @@
 "$SKILL_PYTHON" -B scripts/render_powerpoint.py "$TASK_OUTPUT/native-scenes.pptx" --out-dir "$TASK_OUTPUT/native-scenes-preview" --roundtrip
 ```
 
-这些是原创能力示例，不是通用场景解析器。新装置仍需按部件和科学关系编写组合逻辑。各示例的用途见 [examples.md](examples.md)。
+这些生成脚本是原创能力示例；它们自身不是通用场景解析器。基础组合可使用 [可执行 Scene IR v1](scene-compiler.md)；未接入协议的专业对象仍需按部件和科学关系组合 helpers。各示例用途见 [examples.md](examples.md)。
 
 PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `--overwrite`；PowerPoint 预览使用新的输出目录。临时解析、测试文件进入任务 `work/`，交付物进入指定输出目录。
 
@@ -35,7 +35,7 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 原生性、ZIP/XML、关系、枚举与参数检查 | `scripts/audit_pptx.py` |
 | 任务指定参考 PPTX 的三维属性、图片依赖与组级归属 | `scripts/catalog_native3d.py` |
 
-按需要调用 helpers；仅为修复、扩展或理解参数时读取相关实现。基础能力不足时补通用构造，保留原有模块边界。分组、坐标单位及返回值约定见 [geometry.md](geometry.md)。
+按需要调用 helpers；仅为修复、扩展或理解参数时读取相关实现。基础能力不足时补通用构造，保留原有模块边界。分组、坐标单位及返回值约定见 [geometry.md](geometry.md)。基础二维/原生三维组合已有 [Scene IR v1](scene-compiler.md)；JSON 场景可通过 `scripts/scene_compiler.py --scene <文件> --output <新PPTX>` 编译。它尚未接入所有既有生成器；其他对象仍可按需组合 helpers 或通过受信任的显式适配器注册。
 
 ## PowerPoint 导出与编辑
 
@@ -53,10 +53,12 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 
 ## 可选平面几何环境
 
-核心绘图、空间扫掠、阵列和连接符沿用现有 Office Python。只有二维布尔/offset/stroke展开依赖 Shapely；首次环境配置按 `requirements-geometry.txt` 在独立虚拟环境中安装，不修改共享 Office 或科学计算环境。本机已经登记的入口为 `/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python`，验证版本 Shapely 2.1.2 / GEOS 3.13.1；其他机器按其实际环境选择，不把本机绝对路径视为可移植依赖。
+核心绘图、空间扫掠、阵列和连接符沿用现有 Office Python。只有二维布尔/offset/stroke展开依赖 Shapely；首次环境配置按 `requirements-geometry.txt` 在独立虚拟环境中安装，不修改共享 Office 或科学计算环境。将已验证的几何环境解释器赋给 `SKILL_GEOMETRY_PYTHON` 后运行；本轮验证版本为 Shapely 2.1.2 / GEOS 3.13.1。其他机器按其实际环境选择，不把开发机路径视为可移植依赖。
 
 使用几何环境运行 `examples/build_general_geometry_benchmark.py --out-dir <新目录>`；PowerPoint 导出仍可由原 Office 环境执行。`examples/verify_general_geometry.py` 只验证这一专用八页基准中的目标移动、连接符自动跟随和独立保存重开，保护原文件及其他窗口。结构与显示、动态跟随分别记录。
 
 单标量 Cube 三角面提取见 [volume-geometry.md](volume-geometry.md)；`build_general_geometry_benchmark.py` 同时含 analytic isosurface fixture。检查提取面预算、截断/闭合状态和原生投影形状预算；三角网格导出不是计算结果认证。
 
 数据模块 `scalar_fields.py` 与 `cube_data.py` 使用标准库，无需 Shapely。`examples/build_scientific_data_benchmark.py --out-dir <新目录>` 创建解析函数和解析 Cube 测试文件，再输出原生热图、等值线和色标；这些测试数据不代表实验或电子结构结果。真实数据任务必须保留来源、坐标单位、标量单位和显示聚合方式。
+
+`examples/build_signed_surface_benchmark.py --out-dir <新目录>` 生成解析正负双叶体与原生金属颗粒三页案例；多网格共享排序和场景编译均不依赖 Shapely。`examples/build_scene_benchmark.py --out-dir <新目录>` 用同一编译器运行 `examples/scenes/` 的三种 JSON 构造。`examples/verify_compiled_scene.py <PPTX> --out-dir <新目录> --shape <唯一顶层对象名> [--slide 1]` 仅在隔离副本上原生移动指定形状/组、保存并独立重开，不写回场景参数，不修改源文件或其他窗口。

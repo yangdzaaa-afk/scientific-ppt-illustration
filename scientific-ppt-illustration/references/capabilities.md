@@ -24,6 +24,8 @@
 
 ## 可编辑粒度
 
+最新扩展将 C077 从 planned 改为 partial：已有可执行 JSON Scene IR v1、参数依赖、局部平移/均匀缩放、样式继承、显式生成器注册及原生身份映射。微流控分流、折叠光路和层状传感器经同一编译器生成，完成 PowerPoint 显示、组件移动及保存重开；它们不是独立陌生任务盲测。正负 Cube 等值面也已接入多网格共享相机和共同面片排序。当前目录为 **2 implemented、55 partial、30 workflow、23 planned**。对应证据为 `assets/validation/scene-compiler-macos-20261203.json` 和 `assets/validation/signed-surfaces-macos-20261203.json`。下一阶段按 [development.md](development.md) 优先接入约束、锚点、依赖与其他模块；不会将有限适配器称为全功能统一引擎。
+
 - E0：整图位图。
 - E1：局部位图与可编辑文字。
 - E2：SVG 等整体矢量对象，内部未必可编辑。

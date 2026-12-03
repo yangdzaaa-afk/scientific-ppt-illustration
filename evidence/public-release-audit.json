@@ -19,9 +19,9 @@
   ],
   "checks": {
     "unit_tests": {
-      "count": 234,
-      "geometry_environment": {"passed": 234},
-      "office_environment": {"total": 234, "passed": 225, "skipped": 9, "skip_reason": "optional Shapely tests"}
+      "count": 257,
+      "geometry_environment": {"passed": 257},
+      "office_environment": {"total": 257, "passed": 248, "skipped": 9, "skip_reason": "optional Shapely tests"}
     },
     "skill_quick_validate": "passed",
     "cache_hits": [],
@@ -66,13 +66,24 @@
       "bounded_cases": 3
     },
     "capability_catalog": {"valid": true, "requirements": 110},
+    "scene_compiler": {
+      "evidence": "scientific-ppt-illustration/assets/validation/scene-compiler-macos-20261203.json",
+      "compositions": 3,
+      "native_group_move_save_reopen": "passed",
+      "scope": "Bounded executable JSON v1; not a blind test, full constraints engine or reverse synchronization"
+    },
+    "signed_surfaces": {
+      "evidence": "scientific-ppt-illustration/assets/validation/signed-surfaces-macos-20261203.json",
+      "native_surface_and_metal_group_move_save_reopen": "passed",
+      "scope": "Analytic Gaussian lobes and conceptual metal groups; no physical solver or exact intersecting visibility"
+    },
     "skill_quick_validate": "passed",
     "local_markdown_links": "passed"
   },
   "hash_manifest": {
     "file": "SHA256SUMS",
     "excludes_self": true,
-    "file_count": 186,
+    "file_count": 203,
     "includes": ["existing public-candidate entries", "all package files", "all evidence files"],
     "excludes_development_directories": ["work/", "outputs/"]
   }
