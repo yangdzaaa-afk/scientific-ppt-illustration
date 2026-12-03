@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from mesh_processing import (MeshData,ProcessingLimits,MeshBudgetError,inspect_mesh,
-                             clean_mesh,merge_coplanar_faces,simplify_mesh,measure_mesh_error,_triangle_collision)
+                             clean_mesh,merge_coplanar_faces,simplify_mesh,measure_mesh_error,process_mesh,_triangle_collision)
 from spatial_geometry import Camera
 
 
@@ -127,8 +127,47 @@ class MeshQualityTests(unittest.TestCase):
         self.assertEqual(curved.data.faces,octahedron().faces)
         self.assertIn('normal_difference',dict(dict(curved.details)['rejections']))
 
+    def test_small_coplanar_merges_cannot_cross_a_concave_boundary(self):
+        for scale in (1,1e-6):
+            vertices=tuple((scale*x,scale*y,0) for x,y in ((0,0),(2,0),(2,1),(1,1),(1,2),(0,2)))
+            data=MeshData(vertices,((0,1,3),(1,2,3),(0,3,5),(3,4,5)))
+            result=merge_coplanar_faces(data)
+            with self.subTest(scale=scale):
+                self.assertGreater(len(result.data.faces),1)
+                for face in result.data.faces:
+                    points=[result.data.vertices[i] for i in face]
+                    for i,p in enumerate(points):
+                        q=points[(i+1)%len(points)]
+                        self.assertTrue(all((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])>=-scale**2*1e-12
+                                            for r in points))
+                self.assertAlmostEqual(result.after.surface_area/scale**2,3)
+
 
 class MeshSimplificationTests(unittest.TestCase):
+    def test_pipeline_protected_indices_refer_to_source_before_cleanup(self):
+        base=sphere(1)
+        source=MeshData(((9,9,9),)+base.vertices,tuple(tuple(i+1 for i in face) for face in base.faces))
+        for index in (7,len(source.vertices)-1):
+            with self.subTest(index=index):
+                result=process_mesh(source,clean={'compact_unused':True},simplify={
+                    'target_faces':10,'max_error':2,'sharp_angle_degrees':180,
+                    'max_normal_change_degrees':89,'protected_vertices':(index,)})
+                self.assertEqual(source.vertices[index],result.data.vertices[result.vertex_map[index]])
+                self.assertIn(index-1,dict(result.stages[1].details)['locked_explicit_vertices'])
+        with self.assertRaisesRegex(ValueError,'protected vertex.*removed'):
+            process_mesh(source,clean={'compact_unused':True},simplify={
+                'target_faces':10,'max_error':2,'protected_vertices':(0,)})
+        with self.assertRaisesRegex(ValueError,'protected_vertices.*used by faces'):
+            simplify_mesh(source,target_faces=10,max_error=2,sharp_angle_degrees=180,
+                          max_normal_change_degrees=89,protected_vertices=(0,))
+
+    def test_error_measurement_rejects_concave_polygons_at_any_scale(self):
+        for scale in (1,1e-6):
+            points=((0,0),(3,0),(3,1),(1,1),(1,2),(3,2),(3,3),(0,3))
+            data=MeshData(tuple((scale*x,scale*y,0) for x,y in points),(tuple(range(len(points))),))
+            with self.subTest(scale=scale),self.assertRaisesRegex(ValueError,'convex planar'):
+                measure_mesh_error(data,data)
+
     def test_sphere_reduction_preserves_topology_and_all_vertex_error_constraints(self):
         original=sphere(2)
         result=simplify_mesh(original,target_faces=64,max_error=.6,sharp_angle_degrees=60)
