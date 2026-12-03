@@ -148,6 +148,25 @@ class OpticalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'simple and convex'):
             Insert('star',(('M',*star[0]),*(('L',*p) for p in star[1:]),('Z',)),'ABCDEF')
 
+    def test_filled_insert_requires_single_terminal_closure(self):
+        # The vertex list is a valid strictly convex pentagon. Inserting Z in
+        # its middle changes path semantics even though discarding both Z rows
+        # would recover that same convex list.
+        vertices=((40,50),(60,40),(80,50),(80,80),(40,80))
+        commands=(('M',*vertices[0]),*(('L',*point) for point in vertices[1:]),('Z',))
+        for points in (vertices,tuple(reversed(vertices))):
+            valid=(('M',*points[0]),*(('L',*point) for point in points[1:]),('Z',))
+            insert=Insert('valid',valid,'ABCDEF')
+            plan=prepare_optical(CYLINDER,inserts=(insert,),view=View((80,100)))
+            self.assertIn('insert_interior_valid',[layer.role for layer in plan.layers])
+            compiled(plan)
+        bad=(*commands[:3],('Z',),*commands[3:])
+        for invalid in (bad,(*commands,('Z',)),(*commands,('L',50,65))):
+            with self.subTest(commands=invalid),self.assertRaisesRegex(ValueError,'one closed convex polygon'):
+                Insert('invalid',invalid,'ABCDEF')
+        # This fix does not narrow the separate opaque stroke-path protocol.
+        Insert('stroke_only',bad,None,'ABCDEF')
+
     def test_light_and_thickness_change_geometry_consistently(self):
         left=prepare_optical(CYLINDER,light=Light((-.6,-.8)))
         right=prepare_optical(CYLINDER,light=Light((.6,-.8)))
