@@ -8,7 +8,7 @@ and shades narrow front-side strips with native DrawingML gradients. It is not
 a general sweep, visibility solver, transparent material, or ray tracer.
 """
 from dataclasses import asdict, dataclass
-from math import acos, atan2, ceil, cos, hypot, isfinite, pi, radians, sin, tan, ulp
+from math import acos, asin, atan2, ceil, cos, hypot, isfinite, pi, radians, sin, tan, ulp
 
 from spatial_geometry import Camera, _scene_emu, _scene_name, _scene_unit
 from surface_shading import SurfaceStyle, number, shade, hex_rgb, rgb
@@ -228,7 +228,10 @@ def _color_gradient(tube,camera,style,theta_a,theta_b,axis):
     return TubeGradient(0 if axis==0 else 90,tuple(values))
 
 
-def prepare_oblique_tube(tube,camera,*,style=SurfaceStyle(),tolerance=ObliqueTubeTolerance(),budget=ObliqueTubeBudget()):
+def prepare_oblique_tube(tube,camera,*,style=SurfaceStyle(),tolerance=ObliqueTubeTolerance(),budget=ObliqueTubeBudget(),color_mode='legacy',shared_options=None):
+    if color_mode=='shared':
+        return _prepare_shared(tube,camera,style,tolerance,budget,SharedTubeOptions() if shared_options is None else shared_options)
+    if color_mode!='legacy' or shared_options is not None:raise ObliqueTubeError('color_mode must be legacy/shared; shared_options requires shared mode')
     if type(tube) is not ObliqueTube:raise ObliqueTubeError('tube must be exact ObliqueTube')
     if type(camera) is not Camera or camera.projection!='orthographic':raise ObliqueTubeError('tube requires an orthographic Camera')
     if type(style) is not SurfaceStyle or type(tolerance) is not ObliqueTubeTolerance or type(budget) is not ObliqueTubeBudget:
@@ -294,6 +297,8 @@ def prepare_oblique_tube(tube,camera,*,style=SurfaceStyle(),tolerance=ObliqueTub
 
 
 def _validate_prepared(prepared):
+    if type(prepared) is PreparedSharedObliqueTube:
+        return _validate_shared(prepared)
     if type(prepared) is not PreparedObliqueTube:raise ObliqueTubeError('prepared must be exact PreparedObliqueTube')
     if type(prepared.budget) is not ObliqueTubeBudget:raise ObliqueTubeError('prepared budget type invalid')
     budget=ObliqueTubeBudget(**asdict(prepared.budget))
@@ -327,6 +332,9 @@ def emit_oblique_tube(canvas,name,prepared):
         group=canvas.group(name,shapes)
         set_semantic_metadata(group,{'role':'analytic_oblique_tube','protocol':'analytic_oblique_tube_vector_v1',
             'near_end':prepared.near_end,'shape_count':prepared.shape_count})
+        if type(prepared) is PreparedSharedObliqueTube:
+            set_semantic_metadata(group,{'role':'analytic_oblique_tube','protocol':'analytic_oblique_shared_field_v1',
+                'near_end':prepared.near_end,'shape_count':prepared.shape_count,'gradient_stops':prepared.gradient_stops})
         return group
     except Exception:
         for element in list(tree):
@@ -336,3 +344,200 @@ def emit_oblique_tube(canvas,name,prepared):
 
 def draw_oblique_tube(canvas,name,tube,camera,**options):
     return emit_oblique_tube(canvas,name,prepare_oblique_tube(tube,camera,**options))
+
+
+@dataclass(frozen=True)
+class SharedTubeOptions:
+    max_patches: int=48
+    max_stops: int=33
+    max_total_stops: int=512
+    max_samples: int=500000
+    max_model_error: float=12.
+    max_rms_error: float=3.
+    max_seam_error: float=2.
+    ramp_error: float=1.
+
+    def __post_init__(self):
+        for key,low,cap in (('max_patches',2,48),('max_stops',4,33),('max_total_stops',8,512),('max_samples',1,500000)):
+            value=getattr(self,key)
+            if type(value) is not int or not low<=value<=cap:raise ObliqueTubeBudgetError(key+' outside shared field cap')
+        for key,low,cap in (('max_model_error',.5,12),('max_rms_error',.5,3),('max_seam_error',.01,2),('ramp_error',.5,1)):
+            number(getattr(self,key),key,low,cap)
+
+
+@dataclass(frozen=True)
+class PreparedSharedObliqueTube(PreparedObliqueTube):
+    options: SharedTubeOptions
+    color_fields: tuple
+    shared_knots: tuple
+    sample_work: int
+
+    @property
+    def shape_count(self):return len(self.layers)+1
+
+    @property
+    def gradient_stops(self):return sum(len(layer.fill.stops) for layer in self.layers)
+
+    def record(self):
+        return {'protocol':'analytic_oblique_shared_field_v1',**asdict(self),'shape_count':self.shape_count,
+            'path_commands':self.path_commands,'gradient_stops':self.gradient_stops,
+            'limits':('opaque_linear_frustum_orthographic_only','sampled_encoded_RGB_model_not_Office_pixels',
+                      'independent_native_viewports_can_retain_antialias_seams','no_gamma_or_renderer_calibration')}
+
+
+def _prepare_shared(tube,camera,style,tolerance,budget,options):
+    from native_color_field import FieldBudget,ColorFieldBudgetError,fit_ramp,compile_field,native_frame,affine_from_vertices
+    if type(options) is not SharedTubeOptions:raise ObliqueTubeError('exact SharedTubeOptions required')
+    options=SharedTubeOptions(**asdict(options))
+    if type(tube) is not ObliqueTube or type(camera) is not Camera or camera.projection!='orthographic' or type(style) is not SurfaceStyle or type(tolerance) is not ObliqueTubeTolerance or type(budget) is not ObliqueTubeBudget:
+        raise ObliqueTubeError('shared field requires exact supported tube/camera/style/tolerance/budget')
+    ObliqueTube(**asdict(tube));Camera(**asdict(camera));SurfaceStyle(**asdict(style));ObliqueTubeTolerance(**asdict(tolerance));ObliqueTubeBudget(**asdict(budget))
+    view=camera.view_direction;radial=hypot(view[1],view[2]);az,el=radians(camera.azimuth),radians(camera.elevation)
+    if radial<=1e-6 or hypot(cos(az),sin(az)*sin(el))<=.02 or abs(view[0])<=.04:
+        raise ObliqueTubeError('shared field camera is axial/collapsed or end face is edge-on')
+    ratio=tube.slope*view[0]/radial
+    if not -1<ratio<1:raise ObliqueTubeError('shared field has no stable lateral silhouette')
+    mid=atan2(view[2],view[1]);half=acos(ratio);low,high=mid-half,mid+half;near=1 if view[0]>0 else 0
+    for t in (0.,1.):
+        box=_bounds(_ellipse_commands(tube,camera,t,tolerance))
+        if min(box[2]-box[0],box[3]-box[1])<.1:raise ObliqueTubeError('shared field end ellipse below native extent')
+    p00,p10,p01=(_theta_point(tube,camera,t,theta) for t,theta in ((0.,low),(1.,low),(0.,high)))
+    silhouette=(('M',*p00),('L',*p10),*_arc_commands(tube,camera,1.,low,high,tolerance),
+                ('L',*p01),*_arc_commands(tube,camera,0.,high,low,tolerance),('Z',))
+    underlay=hex_rgb(tuple(v*(1 if style.mode=='flat' else style.ambient) for v in rgb(style.base)))
+    background=_layer('lateral-underlay',silhouette,TubeGradient(0,((0,underlay,100),(100,underlay,100))),interval=(0.,1.))
+    cap_color=hex_rgb(shade((1. if near==1 else -1.,0.,0.),view,style))
+    cap=_layer('near-end-face',_ellipse_commands(tube,camera,near,tolerance),TubeGradient(0,((0,cap_color,100),(100,cap_color,100))),style.base,style.edge_width,(near,near))
+    work=0;colors={}
+    def charge():
+        nonlocal work
+        work+=1
+        if work>options.max_samples:raise ObliqueTubeBudgetError('shared color sample budget exceeded')
+    def color(theta):
+        charge()
+        if theta not in colors:colors[theta]=hex_rgb(shade(tube.normal(theta),camera.view_direction,style))
+        return rgb(colors[theta])
+    field_budget=FieldBudget(max_stops=options.max_stops,max_knots=options.max_stops-2)
+    def make_fill(commands,field,ramp):
+        fill=compile_field(field,ramp,native_frame(commands),budget=field_budget)
+        return fill
+    def layer(commands,fill,role,interval):
+        return _layer(role,commands,TubeGradient(fill.angle,fill.drawing_stops()),interval=interval,angle=fill.angle)
+    def point(t,theta):return _theta_point(tube,camera,t,theta)
+    def cross(a,b):return a[0]*b[1]-a[1]*b[0]
+    def sub(a,b):return a[0]-b[0],a[1]-b[1]
+    def sample(interval,fields):
+        a,b=interval;p00,p10,p11=point(0,a),point(1,a),point(1,b)
+        orientation=cross(sub(p11,p00),sub(p10,p00));worst=total=0.;count=0
+        for i in range(25):
+            t=i/24
+            for j in range(25):
+                theta=a+(b-a)*j/24;p=point(t,theta);charge()
+                index=0 if len(fields)==1 or cross(sub(p11,p00),sub(p,p00))*orientation>=0 else 1
+                expected=shade(tube.normal(theta),camera.view_direction,style);actual=fields[index].color(p)
+                error=max(abs(x-y) for x,y in zip(actual,expected));worst=max(worst,error);total+=error*error;count+=1
+        return worst,total/count
+    def band(a,b):
+        p00,p10,p11,p01=point(0,a),point(1,a),point(1,b),point(0,b)
+        commands_a=(('M',*p00),('L',*p10),*_arc_commands(tube,camera,1.,a,b,tolerance),('Z',))
+        commands_b=(('M',*p00),('L',*p11),('L',*p01),*_arc_commands(tube,camera,0.,b,a,tolerance),('Z',))
+        ramp=fit_ramp(color,(a,b),error=options.ramp_error,budget=field_budget,charge=charge)
+        fields=(make_fill(commands_a,affine_from_vertices((p00,p10,p11),(a,a,b)),ramp),
+                make_fill(commands_b,affine_from_vertices((p00,p11,p01),(a,b,b)),ramp))
+        measurement=sample((a,b),fields)
+        return (a,b,(commands_a,commands_b),fields,measurement)
+    constant=tube.radius_start==tube.radius_end
+    if constant:
+        # Transverse coordinate is sin(theta-mid): exactly independent of the
+        # projected cylinder axis. One whole curved path, no strip seams.
+        mid=(low+high)/2
+        field=affine_from_vertices((point(0,low),point(1,low),point(1,high)),(-1.,-1.,1.))
+        def cylinder_band(a,b):
+            ramp=fit_ramp(lambda u:color(mid+asin(max(-1.,min(1.,u)))),
+                          (sin(a-mid),sin(b-mid)),error=options.ramp_error,budget=field_budget,charge=charge)
+            if a==low and b==high:path=background.commands
+            else:
+                path=(('M',*point(0,a)),('L',*point(1,a)),*_arc_commands(tube,camera,1.,a,b,tolerance),
+                      ('L',*point(0,b)),*_arc_commands(tube,camera,0.,b,a,tolerance),('Z',))
+            fill=make_fill(path,field,ramp)
+            return (a,b,(path,),(fill,),sample((a,b),(fill,)))
+        maker=cylinder_band;units=1;initial=1
+    else:
+        maker=band;units=2;initial=min(6,options.max_patches//2,budget.max_strips//2)
+    stop_limited=0
+    def attempt(a,b):
+        nonlocal stop_limited
+        try:return maker(a,b)
+        except ColorFieldBudgetError as error:
+            if 'knot cap' not in str(error) and 'stop cap' not in str(error):raise
+            stop_limited+=1
+            # Stop refinement has exhausted its finite cap. Spatial refinement
+            # is the next explicit option, still charged to the same budgets.
+            return (a,b,(),(),(float('inf'),float('inf')))
+    blocks=[attempt(low+(high-low)*i/initial,low+(high-low)*(i+1)/initial) for i in range(initial)]
+    while True:
+        worst=max(b[4][0] for b in blocks)
+        rms=(sum(b[4][1]*(b[1]-b[0]) for b in blocks)/(high-low))**.5
+        if worst<=options.max_model_error*.85 and rms<=options.max_rms_error*.85:break
+        if units*(len(blocks)+1)>min(options.max_patches,budget.max_strips):
+            raise ObliqueTubeBudgetError(f'shared patch cap cannot meet encoded color target: max={worst:.6g}, rms={rms:.6g}, patches={units*len(blocks)}')
+        index=max(range(len(blocks)),key=lambda i:(blocks[i][4][0],blocks[i][1]-blocks[i][0],-i))
+        a,b,*_=blocks.pop(index);middle=(a+b)/2;blocks[index:index]=[attempt(a,middle),attempt(middle,b)]
+    fields=[];layers=[background];seam=0.;worst_location=()
+    def seam_line(a,b,left,right):
+        nonlocal seam,worst_location
+        for i in range(65):
+            charge();f=i/64;p=(a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1]))
+            error=max(abs(x-y) for x,y in zip(left.color(p),right.color(p)))
+            if error>seam:seam=error;worst_location=p
+    for i,block in enumerate(blocks):
+        a,b,commands,local,_=block
+        for j,(path,fill) in enumerate(zip(commands,local)):
+            layers.append(layer(path,fill,f'shared-field-{i+1:02d}-{j+1}',(a,b,j)));fields.append(fill)
+        if len(local)==2:seam_line(point(0,a),point(1,b),local[0],local[1])
+        if i:seam_line(point(0,a),point(1,a),blocks[i-1][3][-1],local[0])
+    layers.append(cap);layers=tuple(layers)
+    count=len(fields);stops=sum(len(l.fill.stops) for l in layers);commands=sum(len(l.commands) for l in layers)
+    if count>min(options.max_patches,budget.max_strips) or len(layers)+1>budget.max_shapes or commands>budget.max_commands or stops>options.max_total_stops:
+        raise ObliqueTubeBudgetError(f'shared native aggregate cap exceeded: patches={count}, shapes={len(layers)+1}, commands={commands}, stops={stops}')
+    worst=max(b[4][0] for b in blocks);rms=(sum(b[4][1]*(b[1]-b[0]) for b in blocks)/(high-low))**.5
+    if worst>options.max_model_error or rms>options.max_rms_error or seam>options.max_seam_error:
+        raise ObliqueTubeError(f'shared encoded target not met: max={worst:.6g}, rms={rms:.6g}, seam={seam:.6g}')
+    points=[tuple(row[i:i+2]) for l in layers for row in l.commands for i in range(1,len(row),2)]
+    bounds=(min(p[0] for p in points),min(p[1] for p in points),max(p[0] for p in points),max(p[1] for p in points))
+    evidence=(('projection','affine orthographic Camera.project'),('side_silhouette','normal dot view=0; analytic tangent generators'),
+        ('theta_visible',(low,high)),('near_end',near),('arc_cubic_max_span_degrees',tolerance.max_arc_degrees),
+        ('native_control_displacement_bound_px',max(l.control_displacement_bound_px for l in layers)),
+        ('color_mode','shared'),('encoded_model_max_RGB',worst),('encoded_model_RMS_RGB',rms),
+        ('encoded_shared_boundary_RGB',seam),('worst_seam_page_point',worst_location),('shared_color_patches',count),
+        ('exact_shapes_including_group',len(layers)+1),('exact_gradient_stops',stops),('shared_sample_work',work),
+        ('stop_cap_spatial_refinements',stop_limited),
+        ('field_construction','whole affine transverse cylinder or C0 source-angle curved triangles'),
+        ('measured_scope','finite encoded RGB model only; PowerPoint pixels uncalibrated'))
+    used_knots=tuple(sorted(set(knot for fill in fields for knot in fill.ramp.knots)))
+    return PreparedSharedObliqueTube(tube,camera,style,tolerance,budget,(low,high),near,layers,bounds,
+        evidence,options,tuple(fields),used_knots,work)
+
+
+def _validate_shared(prepared):
+    from dataclasses import fields,is_dataclass
+    if type(prepared.options) is not SharedTubeOptions or type(prepared.layers) is not tuple or type(prepared.color_fields) is not tuple:
+        raise ObliqueTubeError('invalid immutable shared plan')
+    options=SharedTubeOptions(**asdict(prepared.options))
+    if len(prepared.layers)>options.max_patches+2 or len(prepared.color_fields)>options.max_patches or type(prepared.shared_knots) is not tuple or len(prepared.shared_knots)>options.max_samples:
+        raise ObliqueTubeBudgetError('shared prepared collection cap exceeded')
+    stops=commands=0
+    for layer in prepared.layers:
+        if type(layer) is not TubeLayer or type(layer.commands) is not tuple or type(layer.fill) is not TubeGradient or type(layer.fill.stops) is not tuple:
+            raise ObliqueTubeError('shared immutable layer payload invalid')
+        stops+=len(layer.fill.stops);commands+=len(layer.commands)
+        if stops>options.max_total_stops or commands>1200 or len(layer.fill.stops)>options.max_stops:
+            raise ObliqueTubeBudgetError('shared prepared native cost cap exceeded')
+    expected=prepare_oblique_tube(prepared.tube,prepared.camera,style=prepared.style,tolerance=prepared.tolerance,
+        budget=prepared.budget,color_mode='shared',shared_options=options)
+    def same(a,b):
+        if type(a) is not type(b):return False
+        if is_dataclass(b):return all(same(getattr(a,f.name),getattr(b,f.name)) for f in fields(b))
+        if type(b) is tuple:return len(a)==len(b) and all(same(x,y) for x,y in zip(a,b))
+        return a==b
+    if not same(prepared,expected):raise ObliqueTubeError('shared plan differs from deterministic preparation replay')
