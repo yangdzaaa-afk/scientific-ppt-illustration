@@ -170,7 +170,8 @@ def _source_delta(identity, a, b, refusals):
     return candidates
 
 
-def _target_eligibility(identity, source_node, base_shape, edited_shape, manual_row, refusals):
+def _target_eligibility(identity, source_node, base_shape, edited_shape, manual_row, refusals,
+                        accepted_override=None):
     old_row, old = base_shape
     new_row, new = edited_shape
     for row, shape in (base_shape, edited_shape):
@@ -187,7 +188,11 @@ def _target_eligibility(identity, source_node, base_shape, edited_shape, manual_
         if expected is not None and (preset is None or preset.get('prst') != expected):
             _refusal(refusals, identity, 'target_local_geometry_does_not_match_supported_preset')
     expected_bounds = [round(v * U) for v in source_node['geometry'][:4]]
-    if old_row['bounds_emu'] != expected_bounds:
+    actual_bounds = old_row['bounds_emu']
+    position_accepted = (accepted_override is not None and
+                         'position' in accepted_override.get('local_properties', {}) and
+                         actual_bounds is not None and actual_bounds[2:] == expected_bounds[2:])
+    if actual_bounds != expected_bounds and not position_accepted:
         _refusal(refusals, identity, 'baseline_position_or_size_does_not_match_source',
                  {'expected_emu': expected_bounds, 'actual_emu': old_row['bounds_emu']})
     blocked = set(manual_row['fields']) & {
@@ -203,17 +208,26 @@ def _target_eligibility(identity, source_node, base_shape, edited_shape, manual_
 
 
 def create_update_plan(base, revised, baseline, edited, *, expected_baseline_sha256=None,
-                       expected_edited_sha256=None, scene_files=()):
+                       expected_edited_sha256=None, scene_files=(), accepted_bundle=None):
     """Compute an immutable, all-or-nothing plan using accepted base and latest file."""
     inputs = {'baseline': _input(baseline, expected_baseline_sha256),
               'edited': _input(edited, expected_edited_sha256)}
     scene_inputs = [_input(path, digest) for path, digest in scene_files]
     compiler = SceneCompiler()
     old, new = (_scene_snapshot(value, compiler) for value in (base, revised))
+    accepted = None
+    namespace = old['source_sha256']
+    if accepted_bundle is not None:
+        from scene_baseline import load_bundle
+        accepted = load_bundle(accepted_bundle)
+        if (accepted.scene != old['scene'] or accepted.pptx_sha256 != inputs['baseline']['sha256']):
+            raise ValueError('accepted bundle does not match source scene and PPTX baseline')
+        namespace = accepted.manifest['identity_namespace']
+        scene_inputs.extend(accepted.input_files)
     difference = diff_scenes(base, revised)
     manual = compare_pptx(baseline, edited, expected_source_sha256=inputs['baseline']['sha256'],
                           expected_edited_sha256=inputs['edited']['sha256'],
-                          expected_scene_sha256=old['source_sha256'], scene_ids=old['nodes'])
+                          expected_scene_sha256=namespace, scene_ids=old['nodes'])
     refusals, decisions, operations, preserved = [], [], [], []
     for key in ('unidentified_source_shapes', 'unidentified_edited_shapes', 'foreign_source_shapes', 'foreign_edited_shapes'):
         if manual[key]:
@@ -249,7 +263,14 @@ def create_update_plan(base, revised, baseline, edited, *, expected_baseline_sha
         before, after = row['before'][0], row['after'][0]
         old_shape = base_raw[(before['locator']['slide'], before['locator']['shape_id'])]
         new_shape = edited_raw[(after['locator']['slide'], after['locator']['shape_id'])]
-        _target_eligibility(identity, a, old_shape, new_shape, row, refusals)
+        override = accepted.manifest['overrides'].get(identity) if accepted is not None else None
+        if override is not None:
+            if override['block_all_source_updates']:
+                _refusal(refusals, identity, 'accepted_local_component_override_blocks_source_update', override['fields'])
+            for property_name in candidates:
+                if property_name in override['local_properties'] or property_name in override['blocked_properties']:
+                    _refusal(refusals, identity, 'accepted_override_property_requires_explicit_resolution', property_name)
+        _target_eligibility(identity, a, old_shape, new_shape, row, refusals, override)
         operation = {'slide': after['locator']['slide'], 'shape_id': after['locator']['shape_id']}
         for property_name, (base_value, desired) in candidates.items():
             if property_name == 'position':
@@ -297,6 +318,10 @@ def create_update_plan(base, revised, baseline, edited, *, expected_baseline_sha
         'preserved_manual_changes': preserved, 'refusals': refusals,
         'status': 'blocked' if refusals else ('ready' if operations else 'noop'), 'limits': LIMITS,
     }
+    if accepted is not None:
+        payload['accepted_bundle'] = {'path': str(accepted.path), 'bundle_sha256': accepted.sha256,
+                                      'revision': accepted.manifest['revision'],
+                                      'identity_namespace': namespace}
     encoded = _json(payload)
     if len(encoded.encode()) > 15_900_000:
         raise ValueError('update plan exceeds 16 MB envelope budget')
@@ -310,11 +335,22 @@ def _validated_plan(plan):
     if body.get('policy') != POLICY or body.get('runtime_sha256') != _runtime_hashes():
         raise ValueError('stale plan runtime/policy changed; create a new plan')
     _check_inputs(list(body['inputs'].values()) + body['scene_files'])
+    accepted_path = body.get('accepted_bundle', {}).get('path')
+    # Bundle members are reloaded independently. Do not pass their checks a
+    # second time as source files, since the canonical replay includes them.
+    bundle_inputs = set()
+    if accepted_path is not None:
+        from scene_baseline import load_bundle
+        bundle = load_bundle(accepted_path)
+        bundle_inputs = {r['path'] for r in bundle.input_files}
+        if bundle.sha256 != body['accepted_bundle']['bundle_sha256']:
+            raise ValueError('accepted bundle changed after plan creation')
     replay = create_update_plan(body['base_scene'], body['revised_scene'],
                                 body['inputs']['baseline']['path'], body['inputs']['edited']['path'],
                                 expected_baseline_sha256=body['inputs']['baseline']['sha256'],
                                 expected_edited_sha256=body['inputs']['edited']['sha256'],
-                                scene_files=[(r['path'], r['sha256']) for r in body['scene_files']])
+                                scene_files=[(r['path'], r['sha256']) for r in body['scene_files']
+                                             if r['path'] not in bundle_inputs], accepted_bundle=accepted_path)
     if replay.sha256 != plan.sha256:
         raise ValueError('plan does not match recomputed three-way analysis')
     if body['status'] == 'blocked':
@@ -477,6 +513,9 @@ def apply_update(plan, destination, *, journal=None, additional_inputs=()):
                            'decisions': body['decisions'], 'preserved_manual_changes': body['preserved_manual_changes'],
                            'refusals': body['refusals'], 'native_editor': native_report,
                            'preservation': proof, 'limits': LIMITS})
+        if 'accepted_bundle' in body:
+            record['payload']['accepted_bundle'] = body['accepted_bundle']
+            record['journal_sha256'] = _digest(record['payload'])
         journal_candidate = Path(directory) / 'journal.json'
         write_report(journal_candidate, record)
         _publish_pair(candidate, destination, journal_candidate, journal, inputs)

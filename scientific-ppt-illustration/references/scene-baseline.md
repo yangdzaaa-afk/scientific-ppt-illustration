@@ -1,0 +1,135 @@
+# 连续编辑中的显式接受基线
+
+`scripts/scene_baseline.py` 为受限局部更新保留可以反复使用的接受状态。一个 bundle 同时绑定当前 Scene IR、当前 PPTX 的完整原始字节、原始身份命名空间、已批准的局部覆盖、具体保存差分、运行时与依赖版本，以及修订链。创建、接受和迁移都写**新的目录**，不改变原始用户文件或前一版 bundle。
+
+Scene IR 表达源意图，PPTX 保留实际接受内容。两者存在显式覆盖时，manifest 的 `full_regeneration_allowed=false`，`require_regeneration_safe()` 明确拒绝全量重生成。不能仅取 bundle 中的 `scene.json` 重新编译，然后声称保留了手改内容。
+
+## 建立有来源的初始状态
+
+`seed_bundle(scene, pptx, destination, actor=..., reason=...)` 只接受与当前编译器输出等价的原始状态。工具重新编译同一源，核对包成员与内容，仅将 `docProps/core.xml` 的 created/modified 两个生成时间字段规范化。其他包内容、形状、来源身份和有限属性必须相符。更改 IR 坐标使其恰好等于用户移动结果，也不能改写 PPTX 原有的 source namespace 来伪造新 seed。
+
+已有 PowerPoint 保存文件、添加过批注/备注/主题的文件或手工修改文件，应先建立可验证的生成 seed，再通过逐项接受流程进入下一状态。未知、重复、缺失或其他来源身份，以及缺失内部资源、悬空关系和内容类型不完整等问题属于硬拒绝，选择所有 review token 也不能把它们洗成有效基线。
+
+## bundle 内容与验证
+
+目录包含以下明确文件，不使用 ZIP 包装：
+
+| 文件 | 用途 |
+| --- | --- |
+| `manifest.json` | 规范化 envelope 哈希、成员 SHA、当前版本、身份映射、覆盖及全量再生决定 |
+| `scene.json` / `baseline.pptx` | 当前源修订与接受的实际 PPTX |
+| `origin.scene.json` / `origin.pptx` | 原始生成状态与稳定身份命名空间 |
+| `acceptance.json` | 接受人/原因、具体证据报告、选择 token、有限 writeback 决定 |
+| `source-comparison.json` | 当前源输出与接受文件的属性差异、依赖图、局部覆盖与包上下文覆盖 |
+| `lineage.json` | 各 revision 的前项哈希、父 bundle 哈希、场景/PPTX/接受记录哈希 |
+| `history/NNNN/` | 旧 manifest 和该 revision 的全部非 history 成员，包含源、PPTX、接受记录、plan/journal 与覆盖证据原始副本 |
+| `update.plan.json` / `update.journal.json` / `update-reference.pptx` | 存在源更新时的本次计划、应用 journal 与保存前参考输出 |
+
+load 会核对全部 manifest 成员、无清单外文件、当前源/属性覆盖证明、原始 seed、完整历史链及归档成员 SHA；再检查实际 package 资源和身份。bundle 可整体复制到新位置；接受后不依赖原始外部用户文件继续存在。生成 plan 的时候则把 bundle 的全部成员哈希纳入输入守卫。
+
+限制为 32 个接受 revision、256 MB 总内容和 2048 个列明成员。历史不自动裁剪。成员路径必须在 bundle 内，不能用 symlink 或 `..` 指向外部文件。哈希表明完整性和声明的接受来源，不是身份签名或科研正确性证明。
+
+## 显式接受保存及人工覆盖
+
+先调用 `inspect_acceptance(bundle, candidate, plan=None, journal=None)`。它调用 [scene_versions](scene-versions.md) 产生具体字段和包成员级证据，每项含内容绑定的 review token；报告保留严格差异，并给出源与实际 PPTX 的覆盖状态。
+
+调用者明确选择已审阅 token，再调用 `accept_bundle(..., selected_tokens=..., report_sha256=..., actor=..., reason=...)`。不支持 wildcard、全局“忽略 core/thumbnail”或只批准已知正常化而漏掉其他变化。即使无属性的空 `a:endParaRPr` 已有 PowerPoint 证据，也仍须选择该项。接受前会重新读取输入并计算报告，旧文件、过期指纹、少选/重复/伪造 token 均拒绝。
+
+已批准变化分成两类：
+
+- **PPTX local override**：保留实际 XML。位置、RGB 或文本与源不同会记录 source/accepted 值；富文本、主题填充、组移动、路径控制点、尺寸和其他不支持内容保留原属性与指纹。背景、备注、主题、关系、注释、PI、扩展尾文本等包/上下文差异也会触发全量再生保护。
+- **明确有限 writeback**：只有调用者另外选择的根级二维、单一可反解属性写入 IR。位置要求源 x/y 是直接数值、没有 transform/layout、没有依赖对象；不回推参数表达式。RGB 要求不透明 source RGB 字符串；文本要保持单行与可支持的单 run 结构。组/路径/3D、未知几何、依赖传播或复杂填充的 writeback 拒绝。
+
+只有接受范围完整后才考虑 writeback，不能用 writeback 代替 token 审阅。接受了局部位置覆盖但未 writeback 时，下一轮源修改同一位置属性会拒绝；即使源目标恰好等于覆盖值，也要求明确解决覆盖。源修改不同的 RGB 或另一处文本可以继续。位置写回后成为明确源值，后续位置更新重新按普通三方规则执行。
+
+## 多轮有限更新与前移基线
+
+`plan_from_bundle(bundle, revised_scene, latest_pptx)` 使用 bundle 的源和接受 PPTX 建立三方计划，沿用原始身份 namespace，不批量重写现有对象元数据。新增兼容入口不会放宽旧 `create_update_plan()` 的行为；未提供 bundle 的计划仍按原规则校验源哈希、有限字段和全部上下文。
+
+已批准的覆盖继续限制目标操作：同属性 local override、复杂几何或变换覆盖会阻止相关源更新。其他覆盖按现有 `edit_native` 和逐成员/严格 C14N 保留证明留在最新文件中。更新不会回退到整页重生成。
+
+当应用完成后，以 `plan` 和 `journal` 调用接受流程，工具验证：
+
+1. 计划绑定当前父 bundle，且按当前实现重新计算通过。
+2. journal 的 schema、policy、runtime、plan 哈希、base/revised scene 哈希和 bundle 关联相同。
+3. journal 的 retained input 必须是计划那份**精确输入**，不能替换为另一份执行了相同操作的文件。
+4. 保存前输出 SHA 相符，并独立复验其只修改授权属性。
+5. candidate 相对保存前输出的所有额外变化均明确接受。
+
+因此可把支持的 source 修订前移为下一版 `scene.json`，同时保留 manual override 为下一版实际 PPTX。新 revision 记录两者的关系和 lineage；不是从任意 PPTX 恢复 source 真值。改变源 JSON 却不提供绑定的 apply plan/journal，不能通过这个入口无证据地推进源版本。
+
+## 运行时版本与迁移
+
+bundle 绑定 schema、接受 policy、分类器版本、相关实现文件 SHA、Python 实现/版本、lxml 和 python-pptx 版本。普通 load/plan 对不匹配版本拒绝；旧 plan 和 journal 的 runtime 规则保持严格。
+
+`migration_report()` 不写文件，列出需要明确接受的源码或依赖版本变化。不支持的 schema、缺少运行文件等返回冲突；损坏 bundle 不能通过迁移洗白。`migrate_bundle(..., report_sha256, actor, reason)` 只迁移一个完整有效状态到新 bundle，重新验证几何/覆盖/资源，保留 PPTX 完整字节和所有 override，同时附加 migration lineage。改变实现导致原始几何证明不再成立时仍拒绝，不能只改版本号。
+
+## CLI
+
+从 skill 根目录执行，输出目录或文件必须不存在：
+
+```bash
+"$PYTHON" -B scripts/scene_baseline.py seed \
+  --scene original.scene-ir.json --pptx original.pptx --bundle accepted-0 \
+  --actor "reviewer" --reason "Accept exact generated source"
+
+"$PYTHON" -B scripts/scene_baseline.py plan \
+  --bundle accepted-0 --revised-scene revised-1.scene-ir.json \
+  --latest user-edited.pptx --output-plan round1.plan.json
+
+"$PYTHON" -B scripts/scene_update.py apply \
+  --plan round1.plan.json --output round1.pptx
+
+"$PYTHON" -B scripts/scene_baseline.py inspect \
+  --bundle accepted-0 --candidate saved-round1.pptx \
+  --plan round1.plan.json --journal round1.journal.json --report save.preview.json
+```
+
+审阅 `save.preview.json` 中的 `save_report.review_items`，把明确选择和源报告哈希写入新的 selection JSON：
+
+```json
+{
+  "report_sha256": "<save_report.report_sha256>",
+  "selected_tokens": ["<one concrete reviewed token>", "<another reviewed token>"],
+  "writeback": []
+}
+```
+
+```bash
+"$PYTHON" -B scripts/scene_baseline.py accept \
+  --bundle accepted-0 --candidate saved-round1.pptx \
+  --plan round1.plan.json --journal round1.journal.json \
+  --selection reviewed.selection.json --output-bundle accepted-1 \
+  --actor "reviewer" --reason "Reviewed each field and part listed in the report"
+
+"$PYTHON" -B scripts/scene_baseline.py migration-report \
+  --bundle accepted-1 --report migration.json
+
+"$PYTHON" -B scripts/scene_baseline.py migrate \
+  --bundle accepted-1 --report-sha256 "<migration.report_sha256>" \
+  --output-bundle accepted-2 --actor "reviewer" --reason "Reviewed version change"
+```
+
+没有 source 更新、只接受人工编辑或保存时，inspect/accept 都省略 plan/journal。candidate 可以是原工具输出本身；若没有新增差异，token 列表为空，但 actor/reason 与 revision 仍显式记录。原始用户输入和旧 bundle 始终保留。
+
+输出先在同目录私有临时目录完成，使用 exclusive atomic directory rename 发布，不替换已有目录。发布前后复核输入和完整 bundle；普通并发失败撤回仍未被用户改动的本任务目录，用户并发创建/改动的路径保持。支持 macOS `renamex_np(RENAME_EXCL)` 和提供 `renameat2(RENAME_NOREPLACE)` 的 Linux；不支持的系统明确拒绝，不降级为覆盖式 rename。
+
+## 两变体连续工作流与 PowerPoint 校准
+
+```bash
+"$PYTHON" -B examples/build_baseline_benchmark.py --out-dir /absolute/new/baseline-output
+```
+
+三个结构工作流各有矩形/椭圆两变体、至少两轮：source 改色加 user 位移再 source 改文字；模拟保存后明确接受再 source 更新；同属性冲突明确选择 local override 后继续其他更新，并确认覆盖目标仍拒绝。成功路径生成分步 bundle、plan、journal、preview、selection、lineage 与可编辑原生 PPTX；每步执行精确撤回检查。模拟保存均明确标为文件级模拟。
+
+可用上一轮**与验收 SHA 一致**的 `updates-delivery` 目录追加真实已保存文件两变体：
+
+```bash
+"$PYTHON" -B examples/build_baseline_benchmark.py \
+  --out-dir /absolute/new/baseline-with-real-fixtures \
+  --accepted-fixture-root /absolute/path/to/round2-acceptance-20261203/updates-delivery
+```
+
+工具按 `assets/validation/round2-integration-macos-20261203.json` 核对保存文件和原生移动保存文件的 SHA，只读取原目录。使用同生成批次基线进行新的有限更新，再显式接受真实保存文件及上下文，执行下一轮文字更新；只有目标标注变化，真实手改和其余文件内容保留。
+
+每个 finite 案例提供 `powerpoint-calibration.json`，列出主会话可执行的真实 render/save、inspect、accept、下一轮 plan/apply 命令及对象。selection 需要基于实际报告逐项填写；工具不因调用 render 就把整包变化自动批准。本 worker 不操作 PowerPoint。复用旧保存文件只能证明输入来源和文件级流程，本轮输出的实际显示、编辑和保存重开仍由主会话验证。

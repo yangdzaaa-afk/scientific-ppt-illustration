@@ -2,6 +2,8 @@
 
 `scripts/scene_update.py` 将已接受的基线 Scene IR、修订 Scene IR、基线 PPTX 和最新手改 PPTX 联合分析，先形成不可变计划，再将少数可核对的属性应用到**最新手改文件的新副本**。它复用 `scene_diff` 的稳定身份和依赖分析，以及 `edit_native.patch_pptx()` 的定点 XML 编辑，不重生成整页，不移植组件，不写回源参数。
 
+连续多轮编辑使用 [scene-baseline.md](scene-baseline.md) 的显式接受 bundle：保留 source、实际 PPTX、local overrides 与 lineage，逐项接受保存变化并前移有限源修订。`create_update_plan(..., accepted_bundle=...)` 是经验证的兼容入口；未提供 bundle 的旧流程仍执行原有严格检查，不把包变化自动忽略。保存分类与迁移证据见 [scene-versions.md](scene-versions.md)。
+
 第一版只支持根级二维 `rect/ellipse/text` 的显式位置、已有纯色 RGB 中的颜色值，以及现有单段单 run 的一行文本。只有源修订要求改变的有限属性才进入计划；其他人工修改按原 XML 保留。编辑器明确拒绝的操作不会通过重建形状绕过。
 
 ## 三方属性所有权
