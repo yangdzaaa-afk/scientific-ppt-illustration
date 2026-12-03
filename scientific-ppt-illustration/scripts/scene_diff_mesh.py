@@ -6,9 +6,12 @@ geometry. Model-space declarations are kept separate from the paths/styles
 actually emitted. It does not recover a 3-D model from PowerPoint geometry.
 """
 from copy import deepcopy
+from dataclasses import asdict
 from math import isfinite
 
-from scene_mesh import MAX_LAYERS, MAX_VERTICES, MAX_FACES, MAX_SHAPES, MAX_PATH_COMMANDS
+from mesh_processing import MeshPipelineResult
+from scene_mesh import (MAX_LAYERS, MAX_VERTICES, MAX_FACES, MAX_SHAPES, MAX_PATH_COMMANDS,
+                        PreparedProcessedMeshScene)
 from spatial_geometry import Camera, Mesh, MeshLayer, PreparedMeshScene
 
 
@@ -33,11 +36,17 @@ class MeshSceneComparisonAdapter:
             {key: geometry[key] for key in ('light', 'ambient', 'seam_width',
              'max_layers', 'max_vertices', 'max_faces', 'max_shapes', 'max_path_commands')
              if key in geometry},
+            [{stage: {key: value for key, value in options.items() if key != 'protected_vertices'}
+              for stage, options in layer.get('processing', {}).items()
+              if stage in ('simplify', 'merge_coplanar')}
+             for layer in geometry['layers']],
+            [layer['processing']['max_work'] for layer in geometry['layers']
+             if 'max_work' in layer.get('processing', {})],
         ]
 
     def snapshot(self, raw_geometry, node, parameters, compiler):
         payload = node.geometry.payload
-        if type(payload) is not PreparedMeshScene:
+        if type(payload) not in (PreparedMeshScene, PreparedProcessedMeshScene):
             raise ValueError('mesh_scene comparison requires the built-in PreparedMeshScene payload')
         if (type(payload.faces) is not tuple or type(payload.bounds) is not tuple
                 or len(payload.bounds) != 4 or not payload.faces):
@@ -45,13 +54,29 @@ class MeshSceneComparisonAdapter:
         if tuple(node.geometry.bounds) != payload.bounds:
             raise ValueError('mesh_scene prepared bounds do not match payload')
 
-        model_layers, layer_styles = [], []
+        reports = payload.processing_reports if type(payload) is PreparedProcessedMeshScene else ()
+        expected_processed = [raw['name'] for raw in raw_geometry['layers'] if 'processing' in raw]
+        if (type(reports) is not tuple or [row[0] for row in reports if type(row) is tuple and len(row) == 2]
+                != expected_processed or (type(payload) is PreparedProcessedMeshScene and not reports)
+                or any(type(row) is not tuple or len(row) != 2 or type(row[1]) is not MeshPipelineResult
+                       for row in reports)):
+            raise ValueError('mesh_scene processing reports do not match explicitly processed layers')
+        processed_by_name = dict(reports)
+        model_layers, processed_layers, layer_styles = [], [], []
         for raw in raw_geometry['layers']:
-            mesh = Mesh(tuple(tuple(parameters.numeric(v) for v in point)
-                              for point in raw['vertices']), tuple(map(tuple, raw['faces'])))
+            vertices = tuple(tuple(parameters.numeric(v) for v in point) for point in raw['vertices'])
+            faces = tuple(map(tuple, raw['faces']))
+            # Raw polygons can be valid processing inputs even when Mesh's
+            # first-three-vertices normal is degenerate; validate the emitted
+            # model after the explicitly requested processing, not before it.
+            result = processed_by_name.get(raw['name'])
+            mesh = result.data.to_mesh() if result is not None else Mesh(vertices, faces)
             layer = MeshLayer(raw['name'], mesh, raw.get('fill', node.style['fill']))
-            model_layers.append({'name': layer.name, 'vertices': [list(p) for p in mesh.vertices],
-                                 'faces': [list(face) for face in mesh.faces]})
+            model_layers.append({'name': layer.name, 'vertices': [list(p) for p in vertices],
+                                 'faces': [list(face) for face in faces]})
+            processed_layers.append({'name': layer.name, 'vertices': [list(p) for p in mesh.vertices],
+                                     'faces': [list(face) for face in mesh.faces],
+                                     'face_materials': list(result.data.face_materials) if result else []})
             layer_styles.append({'name': layer.name, 'fill': layer.fill})
 
         raw_camera = raw_geometry.get('camera', {})
@@ -72,7 +97,7 @@ class MeshSceneComparisonAdapter:
         budgets['max_path_commands'] = min(budgets['max_path_commands'], compiler.max_path_commands)
 
         projected, styles, prepared_faces = [], [], []
-        layer_sizes = {layer['name']: len(layer['faces']) for layer in model_layers}
+        layer_sizes = {layer['name']: len(layer['faces']) for layer in processed_layers}
         for face in payload.faces:
             if type(face) is not tuple or len(face) != 5:
                 raise ValueError('invalid built-in mesh_scene prepared face')
@@ -102,8 +127,12 @@ class MeshSceneComparisonAdapter:
                 or not 0 <= payload.seam_width <= .5):
             raise ValueError('invalid built-in mesh_scene prepared seam width')
 
+        processing_details = ({'processed_geometry': processed_layers,
+                               'processing_reports': [{'name': name, 'report': asdict(result)}
+                                                      for name, result in reports]} if reports else {})
         return {'geometry': projected, 'style': {'faces': styles, 'seam_width': payload.seam_width},
-                'details': {'protocol': self.protocol, 'raw_geometry': deepcopy(raw_geometry),
+                'details': {'protocol': 'builtin.mesh_scene/processed-v1' if reports else self.protocol,
+                            'raw_geometry': deepcopy(raw_geometry), **processing_details,
                             'resolved_geometry': model_layers, 'camera': camera_record,
                             'layer_styles': layer_styles, 'options': options, 'budgets': budgets,
                             'prepared_faces': prepared_faces,
