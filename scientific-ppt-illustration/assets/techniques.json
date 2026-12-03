@@ -537,7 +537,7 @@
         ]
       },
       "example": "examples/build_scene_benchmark.py",
-      "limitations": "Finite primitive/native3d/region adapters plus root-bound anchor translations and attached 2D connectors; no full constraints, all-module dispatch, incremental recompile or reverse edit sync."
+      "limitations": "Finite primitive/native3d/region/svg_path adapters plus root-bound anchor translations and attached 2D connectors; no full constraints, all-module dispatch, incremental recompile or reverse edit sync."
     },
     {
       "id": "signed-cube-scene",
@@ -616,6 +616,19 @@
       "evidence": {"path": "assets/validation/region-scene-macos-20261203.json", "cases": ["region_baseline", "region_widened"]},
       "example": "examples/build_region_benchmark.py",
       "limitations": "Optional Shapely; finite 2D polygonal expressions only. Quantized topology loss and empty final output refused. No curve Boolean, live PowerPoint CSG history, automatic thickness constraints or reverse edit sync."
+    },
+    {
+      "id": "svg-path-native",
+      "name": "SVG路径数据与椭圆弧原生编译",
+      "category": "geometry",
+      "tags": ["SVG", "arc", "Bezier", "relative path", "椭圆弧", "相对路径", "矩阵", "Scene IR"],
+      "entry": "scripts/svg_paths.py:parse_svg_path",
+      "parameters": {"max_commands": 20000, "max_input_bytes": 1000000, "arc_max_degrees": "1..90; default45", "matrix": "Scene svg_path geometry only; six values"},
+      "editability": "E3 native Bezier paths; E4 scene parameters and named groups",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/svg-path-scene-macos-20261203.json", "cases": ["svg_baseline", "svg_transformed"]},
+      "example": "examples/build_svg_path_benchmark.py",
+      "limitations": "Path d only, no XML/CSS/clip/text importer. Cubic arcs are angular approximations, not guaranteed screen-error bounds. Geometry matrix does not transform style semantics."
     }
   ]
 }

@@ -211,6 +211,8 @@ def default_registry():
     # Registration is dependency-free; Shapely is loaded only by region prepare.
     from scene_regions import register_region
     register_region(registry,PreparedGeometry)
+    from scene_svg_paths import register_svg_path
+    register_svg_path(registry,_prepare_path)
     return registry
 
 

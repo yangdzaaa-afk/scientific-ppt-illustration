@@ -51,7 +51,10 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/pptx_primitives.py",
-        "scripts/contour_geometry.py"
+        "scripts/contour_geometry.py",
+        "scripts/svg_paths.py",
+        "scripts/scene_svg_paths.py",
+        "references/svg-paths.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -59,18 +62,19 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [],
+      "examples": ["examples/build_svg_path_benchmark.py", "examples/scenes/svg-path-geometry.json"],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: bounded SVG-path composition variants only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "M/L/Q/C/Z 与连续轮廓；未提供通用 SVG arc 解析。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "limitations": "SVG path d全部命令及相对/平滑形式转原生M/L/C/Q/Z；弧线使用固定角度三次近似。没有SVG文档/CSS/裁剪/文字导入、通用屏幕误差界或曲线布尔。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {"path": "assets/validation/svg-path-scene-macos-20261203.json", "cases": ["svg_baseline", "svg_transformed"], "scope": "Only finite path geometry, native display and group/contour movement with save/reopen; sampled analytic arc probes recorded separately."}
     },
     {
       "id": "C003",
@@ -618,7 +622,10 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
-        "references/export-policy.md"
+        "references/export-policy.md",
+        "scripts/svg_paths.py",
+        "scripts/scene_svg_paths.py",
+        "references/svg-paths.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -626,18 +633,19 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [],
+      "examples": ["examples/build_svg_path_benchmark.py"],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: path-data geometry only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "坐标JSON/RDKit准备路径与参考解析；没有通用SVG/CDXML/GLB转换器。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "limitations": "坐标JSON/RDKit准备路径与参考解析；已支持SVG path d几何及六值矩阵到原生路径。尚无完整SVG文档、CSS、裁剪、文字、CDXML或GLB转换器。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {"path": "assets/validation/svg-path-scene-macos-20261203.json", "cases": ["svg_baseline", "svg_transformed"], "scope": "Path-data subset only; no external SVG document importer claim."}
     },
     {
       "id": "C019",
@@ -2533,7 +2541,9 @@
         "references/scene-compiler.md",
         "scripts/scene_layout.py",
         "scripts/scene_regions.py",
-        "references/scene-regions.md"
+        "references/scene-regions.md",
+        "scripts/scene_svg_paths.py",
+        "references/svg-paths.md"
       ],
       "parameters": [
         "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles."
@@ -2547,17 +2557,18 @@
         "examples/scenes/optical-path.json",
         "examples/scenes/laminate-sensor.json",
         "examples/build_anchor_benchmark.py",
-        "examples/build_region_benchmark.py"
+        "examples/build_region_benchmark.py",
+        "examples/build_svg_path_benchmark.py"
       ],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: bounded composition, anchor and region cases only",
+        "powerpoint_macos": "PowerPoint 16.115.2: bounded composition, anchor, region and SVG-path cases only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 native shapes and semantic groups plus JSON identity mapping",
-      "limitations": "Finite JSON v1 with primitive/native3d/region adapters, root declared-bounds anchors, dependency translation, shared declared path budget and attached 2D connectors. No full scientific scene graph, general constraint solver, Mesh/data adapters, SVG, automatic collision layout, incremental compile or manual-edit reverse sync.",
+      "limitations": "Finite JSON v1 with primitive/native3d/region/svg_path adapters, root declared-bounds anchors, dependency translation, shared declared path budget and attached 2D connectors. No full scientific scene graph, general constraint solver, Mesh/data adapters, SVG document/CSS/clip importer, automatic collision layout, incremental compile or manual-edit reverse sync.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {

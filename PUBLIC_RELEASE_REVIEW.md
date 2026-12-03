@@ -310,3 +310,34 @@ review also checked 50 nested transform probes against coordinates decoded from
 actual native path XML. This adds a reusable construction method, not a new
 device-specific generator. Curve Boolean operations, native live CSG history,
 scientific thickness constraints and Mesh/scientific-data adapters remain open.
+
+## SVG path-data geometry and scene adapter (2026-12-03)
+
+The new bounded parser supports SVG M/L/H/V/C/S/Q/T/A/Z, relative forms,
+implicit repetitions, compact numbers/arc flags and smooth control reflection.
+Endpoint arcs use W3C radii correction and cubic approximation with a default
+45-degree maximum span. Final input endpoints are preserved. Malformed input
+is rejected in full; parsed groups and expanded output commands both have
+budgets, and extreme/unrepresentable arithmetic reports explicit ValueError.
+
+The svg_path scene adapter adds an optional six-value geometry matrix, then
+reuses existing parent transforms, style inheritance, identity, root anchors and
+shared path budgets. It rejects non-drawable paths and nonzero sub-0.1-pixel
+dimensions which would be stretched by Canvas path viewport clamping. Exact
+horizontal and vertical lines remain supported. Matrix transforms geometry
+only; it does not reproduce full SVG stroke or gradient transform semantics.
+
+Two conceptual compositions combine a genuine elliptical aperture, smooth
+relative curves and an affine droplet. PowerPoint 16.115.2 exports were inspected;
+native movement of the annular electrode and nested film group passed save and
+independent reopen, preserving paths and unrelated structure. Three prior
+scene types regenerated with the same structure as previously rendered sources.
+Evidence: scientific-ppt-illustration/assets/validation/svg-path-scene-macos-20261203.json.
+
+Independent numeric checks covered 72 rotated ellipse arcs, each sampled at
+101 points per cubic, plus radii correction and 3,000 seeded extreme arcs.
+Sampled normalized radial errors are recorded as measured evidence, not a
+universal screen-space error bound. The full suite ran 303 tests: geometry
+passed all; Office passed 285 with 18 optional-Shapely skips. No new dependency
+was introduced. Complete SVG XML/CSS/viewBox/defs/use/clipPath/text import,
+evenodd conversion and adaptive screen-error control remain development work.
