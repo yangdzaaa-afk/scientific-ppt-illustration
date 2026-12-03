@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"plate_width": 290, "channel_width": 24, "clearance": 5},
+  "metadata": {"scientific_scope": "Conceptual construction study; no device specifications, experimental data or flow simulation"},
+  "style": {"fill": "A8BAC3", "stroke": null, "line_width": 1, "text_color": "354F60"},
+  "objects": [
+    {"id": "Title", "type": "text", "geometry": {"x": 48, "y": 24, "width": 1100, "height": 62, "text": "Region geometry from a shared scene compiler"}, "style": {"font_size": 26}},
+    {"id": "Scope", "type": "text", "geometry": {"x": 50, "y": 94, "width": 1100, "height": 48, "text": "Boolean apertures, a solid branching channel and separated electrode regions"}, "style": {"font_size": 14}},
+    {"id": "window-backing", "type": "rect", "geometry": {"x": 80, "y": 250, "width": "plate_width", "height": 210}, "style": {"fill": "D1E9EB"}},
+    {"id": "backing-detail", "type": "path", "geometry": {"commands": [["M", 95, 420], ["L", "plate_width + 65", 285]]}, "style": {"fill": null, "stroke": "91C1C4", "line_width": 13}},
+    {"id": "perforated-plate", "type": "region", "transform": {"translate": [80, 250]}, "geometry": {
+      "op": "difference",
+      "a": {"op": "polygon", "outer": [[0, 0], ["plate_width", 0], ["plate_width", 210], [0, 210]]},
+      "b": {"op": "union",
+        "a": {"op": "polygon", "outer": [[40, 35], [110, 35], [110, 175], [40, 175]]},
+        "b": {"op": "polygon", "outer": [[170, 60], ["plate_width - 30", 60], ["plate_width - 30", 150], [170, 150]]}
+      }
+    }, "style": {"fill": {"stops": [[0, "B8C6CC", 100], [100, "7E969F", 100]], "angle": 90}}, "metadata": {"role": "plate with two genuine apertures"}},
+    {"id": "plate-heading", "type": "text", "geometry": {"x": 0, "y": 0, "width": 300, "height": 40, "text": "A plate with true apertures"}, "style": {"font_size": 17}, "layout": {"target": "perforated-plate", "self_anchor": "bottom_left", "target_anchor": "top_left", "offset": [0, -26]}},
+    {"id": "plate-caption", "type": "text", "geometry": {"x": 0, "y": 0, "width": 300, "height": 65, "text": "The backing and its diagonal detail\nremain visible through both holes."}, "style": {"font_size": 12}, "layout": {"target": "perforated-plate", "self_anchor": "top_left", "target_anchor": "bottom_left", "offset": [0, 28]}},
+    {"id": "channel-assembly", "type": "group", "transform": {"scale": 0.9}, "layout": {"target": "perforated-plate", "self_anchor": "left", "target_anchor": "right", "offset": [80, 0]}, "style": {"fill": {"stops": [[0, "93C4C5", 100], [100, "427F8B", 100]], "angle": 90}}, "children": [
+      {"id": "solid-channel", "type": "region", "geometry": {
+        "op": "union",
+        "a": {"op": "stroke", "points": [[0, 70], [110, 70], [240, 10]], "width": "channel_width", "cap": "round", "join": "round", "quad_segs": 12},
+        "b": {"op": "stroke", "points": [[0, 70], [110, 70], [240, 130]], "width": "channel_width", "cap": "round", "join": "round", "quad_segs": 12}
+      }, "metadata": {"role": "conceptual branching channel; no predicted flow"}}
+    ]},
+    {"id": "channel-heading", "type": "text", "geometry": {"x": 0, "y": 0, "width": 285, "height": 40, "text": "A continuous branching channel"}, "style": {"font_size": 16}, "layout": {"target": "channel-assembly", "self_anchor": "bottom_left", "target_anchor": "top_left", "offset": [-6, -55]}},
+    {"id": "channel-caption", "type": "text", "geometry": {"x": 0, "y": 0, "width": 280, "height": 65, "text": "Two widened centerlines share\na single continuous junction."}, "style": {"font_size": 12}, "layout": {"target": "channel-assembly", "self_anchor": "top_left", "target_anchor": "bottom_left", "offset": [-6, 58]}},
+    {"id": "electrode-islands", "type": "region", "layout": {"target": "channel-assembly", "self_anchor": "left", "target_anchor": "right", "offset": [70, 0]}, "geometry": {
+      "op": "offset", "distance": "-clearance", "join": "mitre",
+      "input": {"op": "difference",
+        "a": {"op": "polygon", "outer": [[0, 0], [250, 0], [250, 175], [0, 175]]},
+        "b": {"op": "union",
+          "a": {"op": "polygon", "outer": [[75, -10], [95, -10], [95, 185], [75, 185]]},
+          "b": {"op": "polygon", "outer": [[160, -10], [180, -10], [180, 185], [160, 185]]}
+        }
+      }
+    }, "style": {"fill": {"stops": [[0, "D1B89C", 100], [100, "A57D59", 100]], "angle": 90}}, "metadata": {"role": "three conceptual separated electrodes"}},
+    {"id": "island-heading", "type": "text", "geometry": {"x": 0, "y": 0, "width": 310, "height": 40, "text": "Separated electrode regions"}, "style": {"font_size": 17}, "layout": {"target": "electrode-islands", "self_anchor": "bottom_left", "target_anchor": "top_left", "offset": [-6, -43]}},
+    {"id": "island-caption", "type": "text", "geometry": {"x": 0, "y": 0, "width": 300, "height": 65, "text": "Cutting and inward offset preserve\nthree independent filled regions."}, "style": {"font_size": 12}, "layout": {"target": "electrode-islands", "self_anchor": "top_left", "target_anchor": "bottom_left", "offset": [-6, 50]}},
+    {"id": "Source", "type": "text", "geometry": {"x": 50, "y": 607, "width": 1100, "height": 40, "text": "Conceptual geometry only. All foreground objects, text and underlying details are native editable PowerPoint shapes."}, "style": {"font_size": 11}}
+  ]
+}

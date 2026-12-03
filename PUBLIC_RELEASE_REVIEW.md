@@ -277,3 +277,36 @@ the Office environment passed 265 and skipped nine optional-Shapely tests.
 Scene-layout tests cover forward/nested targets, cycle rejection, dependency
 depth, adapter translation consistency, preserved order, EMU bounds and native
 connection relations after saving. No runtime dependency was added.
+
+## Native region expressions in Scene IR (2026-12-03)
+
+The built-in region adapter now connects the existing planar geometry engine
+to the scene compiler. Finite JSON expressions support polygons with explicit
+holes, union/intersection/difference/xor, offset and widened polylines. Operations
+run in local coordinates before inherited uniform scale and translation, then
+participate in styles, semantic identity and root anchor dependencies. Shapely
+remains optional and is loaded only when preparing a region object.
+
+Ordinary paths and regions now share the scene command budget through an optional
+PreparedGeometry resource declaration, preserving old two-argument constructors.
+Regions enforce expression and vertex budgets, reject invalid/lower-dimensional
+results and empty final output, and check topology after the actual 0.001 logical
+pixel path quantization. Sub-0.1-pixel viewports are refused to prevent Canvas
+clamping from stretching the output. These checks preserve meaningful geometry;
+they do not provide runtime isolation or automatic minimum-thickness design.
+
+Two parameter variants use the same JSON compiler for a plate with two genuine
+apertures, a continuous branching channel and three separated electrode regions.
+PowerPoint 16.115.2 exports were inspected, and native movement of a plate and a
+nested channel group passed save and independent reopen. Source/roundtrip/moved
+paths retained all compound subpaths; unrelated structure was preserved. Four
+prior compositions regenerated with the same structure as their previously
+rendered sources; this comparison does not claim another PowerPoint rendering.
+Evidence: scientific-ppt-illustration/assets/validation/region-scene-macos-20261203.json.
+
+The full suite ran 286 tests: all passed in the geometry environment, while the
+Office environment passed 268 and skipped 18 optional-Shapely cases. Independent
+review also checked 50 nested transform probes against coordinates decoded from
+actual native path XML. This adds a reusable construction method, not a new
+device-specific generator. Curve Boolean operations, native live CSG history,
+scientific thickness constraints and Mesh/scientific-data adapters remain open.

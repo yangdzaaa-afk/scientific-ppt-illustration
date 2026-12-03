@@ -83,7 +83,9 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/planar_geometry.py",
-        "references/planar-geometry.md"
+        "references/planar-geometry.md",
+        "scripts/scene_regions.py",
+        "references/scene-regions.md"
       ],
       "parameters": [
         "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
@@ -92,7 +94,8 @@
         "按模块说明；planar_geometry使用可选Shapely隔离环境。"
       ],
       "examples": [
-        "examples/build_general_geometry_benchmark.py"
+        "examples/build_general_geometry_benchmark.py",
+        "examples/build_region_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -101,17 +104,17 @@
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "Shapely平面有效多边形 union/intersection/difference/xor、offset 与 stroke outline；不做任意无效轮廓修复、3D CSG 或降维结果丢弃。",
+      "editability": "E3 native compound path; E4 scene parameters and named groups",
+      "limitations": "Shapely有效平面多边形及Scene IR区域表达式；参数、嵌套变换、锚点与量化拓扑检查已接入。不做曲线/3D布尔、无效轮廓修复或降维结果丢弃；区域适配器拒绝最终空结果。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
-        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "path": "assets/validation/region-scene-macos-20261203.json",
         "cases": [
-          "planar_boolean",
-          "offset_and_stroke"
+          "region_baseline",
+          "region_widened"
         ],
-        "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
+        "scope": "Native display and move/save/reopen of finite JSON aperture, stroke union and disconnected offset compositions; prior direct planar probes remain historical evidence."
       }
     },
     {
@@ -894,16 +897,19 @@
         "scripts/path_algorithms.py",
         "scripts/planar_geometry.py",
         "references/advanced-geometry.md",
-        "references/planar-geometry.md"
+        "references/planar-geometry.md",
+        "scripts/scene_regions.py",
+        "references/scene-regions.md"
       ],
       "parameters": [
         "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
       ],
       "dependencies": [
-        "仅使用已声明绘图与标准库接口。"
+        "路径算法使用已有绘图环境；区域适配器使用可选Shapely几何环境。"
       ],
       "examples": [
-        "examples/build_general_geometry_benchmark.py"
+        "examples/build_general_geometry_benchmark.py",
+        "examples/build_region_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -913,7 +919,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "折线重采样/简化/变宽轮廓及有效平面区域偏移、描边展开；不是通用自交修复、任意B样条或路径形态匹配。",
+      "limitations": "折线重采样/简化/变宽轮廓及有效平面区域偏移、描边展开；区域offset/stroke可由Scene IR参数化并参与共享路径预算。不是曲线布尔、通用自交修复、任意B样条或路径形态匹配。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -2525,30 +2531,33 @@
       "implementation": [
         "scripts/scene_compiler.py",
         "references/scene-compiler.md",
-        "scripts/scene_layout.py"
+        "scripts/scene_layout.py",
+        "scripts/scene_regions.py",
+        "references/scene-regions.md"
       ],
       "parameters": [
         "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles."
       ],
       "dependencies": [
-        "Existing native Canvas/python-pptx/lxml; no YAML or code loading from JSON."
+        "Existing native Canvas/python-pptx/lxml; optional Shapely for region preparation only; no YAML or code loading from JSON."
       ],
       "examples": [
         "examples/build_scene_benchmark.py",
         "examples/scenes/microfluidic-splitter.json",
         "examples/scenes/optical-path.json",
         "examples/scenes/laminate-sensor.json",
-        "examples/build_anchor_benchmark.py"
+        "examples/build_anchor_benchmark.py",
+        "examples/build_region_benchmark.py"
       ],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: three listed compositions only",
+        "powerpoint_macos": "PowerPoint 16.115.2: bounded composition, anchor and region cases only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 native shapes and semantic groups plus JSON identity mapping",
-      "limitations": "Finite JSON v1 with primitive/native3d adapters, root declared-bounds anchors, dependency translation and attached 2D connectors. No full scientific scene graph, general constraint solver, Mesh/data adapters, SVG, automatic collision layout, incremental compile or manual-edit reverse sync.",
+      "limitations": "Finite JSON v1 with primitive/native3d/region adapters, root declared-bounds anchors, dependency translation, shared declared path budget and attached 2D connectors. No full scientific scene graph, general constraint solver, Mesh/data adapters, SVG, automatic collision layout, incremental compile or manual-edit reverse sync.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
