@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "native-procedural-texture-clipping": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "full_figures": {
+        "perforated-alloy": {
+          "source_sha256": "1c8862642ebf10559faa6ebec6455a4f086656325d39cfa9c07f45d6bf017a35",
+          "roundtrip_sha256": "85af8dd285d81e179e91077e56bca6f39bce830ba25545cf29203b02b1409c3d",
+          "preview_sha256": [
+            "4acdb23158dc88ee69f5593ffd908508eba399c10c015df4a524318b225f1545"
+          ],
+          "saved_reopened": true,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0
+        },
+        "notched-ceramic": {
+          "source_sha256": "3057275a01beb52a16722d61e43dcf18d60444909efde0f023efaf82d378d03a",
+          "roundtrip_sha256": "0e351c21cc73c9a66f75bca6b784a394929a6fef029337f642059a1383d509aa",
+          "preview_sha256": [
+            "bba8bcee9010be1f96e56d0632aa322ceae92520defa5cdc973925a1949daad9"
+          ],
+          "saved_reopened": true,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0
+        },
+        "fiber-matrix": {
+          "source_sha256": "07ab3b066b1c5f6ea8d688fdd0928724a102b6a9d6bd196c25d47e08d6d75699",
+          "roundtrip_sha256": "94fd281e6d17ecd2316de36ff0503be08b09921989becde1edcd519f127a053b",
+          "preview_sha256": [
+            "14094716e898167c19f76d94b125b53b5814b0aba3e65952a4a4cc201a1df180"
+          ],
+          "saved_reopened": true,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0
+        }
+      },
+      "root_group_move": {
+        "edit": {
+          "source_sha256": "1c8862642ebf10559faa6ebec6455a4f086656325d39cfa9c07f45d6bf017a35",
+          "shape": "perforated-alloy / native texture",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 9,
+            "bounds_pt": [
+              132.23291015625,
+              156.0,
+              683.474243164062,
+              220.687316894531
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 9,
+            "bounds_pt": [
+              144.23291015625,
+              164.0,
+              683.474243164062,
+              220.687316894531
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 9,
+            "bounds_pt": [
+              144.23291015625,
+              164.0,
+              683.474243164062,
+              220.687316894531
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "21dc7dacaafb61f2abff31c74cf707bb3a0635dfab87bc98d0e456c4073226cb",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        "reopened": {
+          "source_sha256": "21dc7dacaafb61f2abff31c74cf707bb3a0635dfab87bc98d0e456c4073226cb",
+          "roundtrip_sha256": "2e0d0ac3bd566e94ec9d9c9b1c38828ebbecea8bbf68f6a9b8905095ae4d4cc0",
+          "preview_sha256": [
+            "df124845581d24abdd46d474d137cb1fb94878a4c9bf815e30bfd26eb138d8b4"
+          ],
+          "saved_reopened": true,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0
+        }
+      },
+      "single_strand_move_recolor": {
+        "edit": {
+          "status": "pass",
+          "source_sha256": "1c8862642ebf10559faa6ebec6455a4f086656325d39cfa9c07f45d6bf017a35",
+          "output_sha256": "063eedba755d488b234c01d7af340bd99c2dc55dcadce565ca70681b93801cff",
+          "source_unchanged": true,
+          "shape": "perforated-alloy / native texture / strand 002",
+          "ungrouped_ancestors": [
+            "perforated-alloy / native texture"
+          ],
+          "before_pt": [
+            681.339782714844,
+            156.0
+          ],
+          "after_pt": [
+            687.339782714844,
+            160.0
+          ],
+          "reopened_pt": [
+            687.339782714844,
+            160.0
+          ],
+          "rgb": "2878B4",
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "mouse_control_point_edit": "not performed"
+        },
+        "reopened": {
+          "source_sha256": "063eedba755d488b234c01d7af340bd99c2dc55dcadce565ca70681b93801cff",
+          "roundtrip_sha256": "cf8a945ca8cb589e4cce6d926f148c7914c914527d8d45fe02d36326e20a2bde",
+          "preview_sha256": [
+            "01789f7232883c26f3c6d8970a2e61317c75762b83193fcec25cf64a4808af2e"
+          ],
+          "saved_reopened": true,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0
+        }
+      },
+      "scope": "Three conceptual figures (perforated alloy, concave notched ceramic, separate-island fiber matrix) were rendered, visually inspected and saved/reopened in PowerPoint 16.115.2. One texture group was moved; one strand path was moved/recolored in a disposable copy; both edits saved and reopened.",
+      "visual_notes": [
+        "Brushed lines create a strong directional appearance around a true opening; their density is visually prominent.",
+        "Parallel fibers remain separated across two islands, with finite ends clipped to material regions."
+      ],
+      "limits": [
+        "Brush/fiber marks are conceptual vectors, not measured microstructure distributions or physical material models.",
+        "Area and clipping oracle comparisons are case-level measured results after native quantization allowances; they are not ideal-geometry or rendered-pixel error guarantees.",
+        "Clipping requires optional Shapely/GEOS; Office without that backend explicitly refuses generation.",
+        "Only listed figures and PowerPoint 16.115.2 edits are qualified."
+      ]
+    }
+  },
+  "benchmark_manifest_sha256": "ea7ee0458a474a1badb7d38404d466197a89466dfd36705a5af89b4a9d6ecf6f",
+  "verification_artifacts_packaged": false
+}

@@ -16,6 +16,8 @@
 
 需要把同一外观配方复用到不同解析几何时，可用[跨几何原生矢量材质编译器](material-compiler.md)：它将显式平面、直圆柱侧带或球面映射为可编辑的颜色层、渐变和有限纹理，不推断任意输入轮廓的三维形状。该路径是固定视图的矢量视觉近似，不是原生 PowerPoint PBR 或实测光学常数；完整概念图在 PowerPoint 16.115.2 中的范围见[实机记录](../assets/validation/round6-material-compiler-macos-20261203.json)。透明器皿和液体继续使用独立的[静态光学分层计划](optical-layers.md)，两者的层 alpha 不表示组级透射率。
 
+若材料已经有明确的二维外轮廓和孔洞，可另用[区域裁剪的程序化矢量纹理](procedural-textures.md)生成拉丝线或有限纤维；每条纹理 mark 会按输入区域裁切并作为原生路径独立编辑。此入口需要可选 Shapely/GEOS；Office 环境没有该依赖时会明确拒绝生成，不输出未经裁剪的纹理。纹理参数只控制概念外观，不是孔径、纤维分布或晶粒统计；PowerPoint 实机案例显示拉丝线密度较强，需结合最终版面控制密度。验收范围见[第七轮记录](../assets/validation/round7-procedural-texture-macos-20261204.json)。
+
 固定视图素材的可编辑球体可以调用 `projected_illustration.sphere(..., appearance=...)`：`atom` 采用中等高光，`polished_surface` 提高反射并增强柔和接触阴影，`satin_surface` 降低高光。配方参数只是绘图表现，不是折射率、粗糙度等材料实测常数。多个材质区域共享同一高光方向；需要逐对象差异时，只调光泽强度和表面色，不反转主光方向。
 
 金属 Cu/Ag 球体优先使用 `projected_illustration.native_metal_sphere(...)`，保留 2D 圆形几何并添加零挤出、按直径比例计算的圆形顶倒角、金属材质、固定视角和统一光照；底部接触阴影保持为独立可编辑对象。球体堆积用显式二维位置及前后顺序表达，`sp3d.z` 不能代替屏幕坐标或自动遮挡。PowerPoint 渲染确认材质和球面确实有效后再扩展；若只得到平面圆或异常倒角，就逐项调整倒角比例、相机和 light rig。当前环境无法用 PowerPoint 验证时，明确将外观留作未验证，不用 LibreOffice 结果宣称原生三维通过。

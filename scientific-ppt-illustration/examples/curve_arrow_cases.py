@@ -47,11 +47,11 @@ def build_cases():
         smoothing=3.2, curve_tolerance=.02, ink="327E9B")
 
     network_blockers = (
-        NamedObstacle("lower-component", PolygonRegion(((75,65),(96,65),(96,86),(75,86)))),
-        NamedObstacle("node-B", PolygonRegion(((149,48),(166,48),(166,62),(149,62)))),
+        NamedObstacle("lower-component", PolygonRegion(((75,95),(96,95),(96,116),(75,116)))),
+        NamedObstacle("node-B", PolygonRegion(((149,78),(166,78),(166,92),(149,92)))),
     )
-    network_points = ((25,55),(60,55),(60,23),(110,23),(110,55),(140,55))
-    network_terminal = ((140,55),(150,55))
+    network_points = ((25,85),(60,85),(60,52),(110,52),(110,85),(140,85))
+    network_terminal = ((140,85),(150,85))
     network = CurveArrowSpec(
         _route("network-edge-a-to-b", "node-A", "node-B", network_points,
                network_terminal, "node-B"),
@@ -61,16 +61,16 @@ def build_cases():
 
     return (
         {"family":"reaction-arc","title":"Reaction interface arc",
-         "description":"Caller-directed arc over a catalyst bed to product port",
+         "description":"Arc over catalyst bed to product port",
          "spec":reaction,"context":{"source_name":"Reactant port","target_name":"Product port",
              "source_box":(12,145,35,20),"target_box":(159,148,17,14),
              "blocker_name":"Catalyst bed","blocker_box":(78,145,27,40)}},
-        {"family":"device-flowline","title":"Device flowline","description":"Curved flow arrow around a device housing",
+        {"family":"device-flowline","title":"Device flowline","description":"Flow path around the device housing",
          "spec":device_flow,"context":{"source_name":"Inlet channel","target_name":"Outlet port",
              "source_box":(12,115,24,20),"target_box":(131,118,17,14),
              "blocker_name":"Device housing","blocker_box":(60,115,35,40)}},
-        {"family":"network-connection","title":"Network connection","description":"C1 routed connection from node A to node B",
+        {"family":"network-connection","title":"Network connection","description":"C1 route from node A to node B",
          "spec":network,"context":{"source_name":"Node A","target_name":"Node B",
-             "source_box":(14,48,18,14),"target_box":(149,48,17,14),
-             "blocker_name":"Lower component","blocker_box":(75,65,21,21)}},
+             "source_box":(14,78,18,14),"target_box":(149,78,17,14),
+             "blocker_name":"Lower component","blocker_box":(75,95,21,21)}},
     )

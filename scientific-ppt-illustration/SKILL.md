@@ -47,6 +47,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 已知二维网格的热图、等值线、数值色标与坐标轴 | [scalar-fields.md](references/scalar-fields.md) |
 | 读取本机字体文件、测量 FreeType/RAQM 字形范围，或给标签在真实轮廓/孔洞周围寻找候选位置 | [label-layout-routing.md](references/label-layout-routing.md)；度量是布局估算，不是 PowerPoint 字形边界，需分别检验文本渲染 |
 | 为标注引线、流程图箭头或科研网络规划带端口和净空的避障折线路径 | [label-layout-routing.md](references/label-layout-routing.md)，需可选几何环境；显式预算失败时返回未安放/路由失败，不暗中使用直线替代 |
+| 将已规划折线路由转为 C1 贝塞尔科研箭头并校验整条描边与箭头头净空 | [curve-arrows.md](references/curve-arrows.md)，端口/障碍需调用方明确给出；单起终点，不推断化学语义 |
 | 从 Scene IR 显式注册轮廓感知标签/引线/路线适配器 | [label-scene.md](references/label-scene.md)，不修改 default_registry，需调用方注册 |
 | 读取单标量 Cube、保留单位/来源、仿射坐标或物理切片 | [cube-data.md](references/cube-data.md) |
 | 单标量 Cube 等值面、面片预算、开放采样边界或网格方向 | [volume-geometry.md](references/volume-geometry.md) |
@@ -70,6 +71,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |
 | 材质与透明度，或标注与构图 | 按需选 [materials.md](references/materials.md) 或 [composition.md](references/composition.md) |
+| 在材料 PathRegion 的孔、凹边或多岛区域内生成可编辑拉丝/纤维纹理 | [procedural-textures.md](references/procedural-textures.md)，需可选 Shapely/GEOS；参数为概念标记 |
 | 需要判断原生、混合与完整三维模型的交付边界 | [export-policy.md](references/export-policy.md) |
 | 要直接编写或修复高级 DrawingML/XML | [drawingml.md](references/drawingml.md) |
 | 要执行生成、审计、PowerPoint 导出或排查环境 | [runtime.md](references/runtime.md) |

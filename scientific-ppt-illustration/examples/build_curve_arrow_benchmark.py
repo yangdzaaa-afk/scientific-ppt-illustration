@@ -186,9 +186,9 @@ def main():
         # The route's explicit exemption applies only to the filled target tip.
         shapes = emit_curve_arrow(canvas, prepared, name=spec.route.route_id)
         canvas.text(f"{case['family']} title", case["title"], 12, 10, 166, 12, size=11, hex_color="203744")
-        canvas.text(f"{case['family']} caption", case["description"], 12, 27, 166, 10, size=7, hex_color="455762")
-        canvas.text(f"{case['family']} source", context["source_name"], 8, 172, 58, 8, size=6, hex_color="3C4850")
-        canvas.text(f"{case['family']} target", context["target_name"], 145, 172, 42, 8, size=6, hex_color="3C4850")
+        canvas.text(f"{case['family']} caption", case["description"], 12, 27, 166, 10, size=6, hex_color="455762")
+        canvas.text(f"{case['family']} source", context["source_name"], 8, 172, 62, 8, size=5, hex_color="3C4850")
+        canvas.text(f"{case['family']} target", context["target_name"], 136, 172, 52, 8, size=5, hex_color="3C4850")
         pptx = out / f"{case['family']}.pptx"
         canvas.save(pptx)
         report = audit(pptx, require_native=True)

@@ -99,6 +99,42 @@
       "limitations": "Only convex opaque straight-axis circular frusta with positive affine radii and finite orthographic cameras. No perspective, bores, curved axes, intersections, transparency, general self-occlusion, CSG or ray tracing. Support error is measured against pre-quantized plan commands and native control displacement is separate; neither is a global Hausdorff/pixel guarantee. PowerPoint shows subtle gradient-strip boundaries; gradient color interpolation is uncalibrated."
     },
     {
+      "id": "native-procedural-material-texture",
+      "name": "显式材料区域内裁剪的原生拉丝/纤维纹理",
+      "category": "material",
+      "tags": ["procedural texture", "PathRegion", "brushed", "fibers", "孔洞裁剪", "拉丝", "纤维"],
+      "entry": "scripts/procedural_texture.py:prepare_texture / emit_texture",
+      "parameters": {
+        "domain": "caller-supplied PolygonRegion/PathRegion with concavity, true holes and multipart islands",
+        "patterns": "bounded parallel brushed marks or seeded finite fibers",
+        "determinism": "stable SplitMix64 seed across processes and Python hash seeds",
+        "budgets": "candidate segment, work, vertex, native shape and command costs; preflight before candidate enumeration and Boolean clipping"
+      },
+      "editability": "E3 semantic group with individually selectable native clipped solid paths; edits are static and do not regenerate the texture field",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round7-procedural-texture-macos-20261204.json", "cases": ["native-procedural-texture-clipping"], "scope": "Three full material-domain concepts (perforated alloy, notched ceramic and two-island fiber matrix) were rendered/inspected/saved/reopened in PowerPoint 16.115.2; one group and one strand were moved, with the strand recolored in a disposable copy."},
+      "example": "examples/build_procedural_texture_benchmark.py",
+      "limitations": "Only brushed marks and finite fibers; no pore/grain/crystal-boundary generator. Pattern values are conceptual, not measured microstructure distributions. Clipping requires optional Shapely/GEOS and explicitly refuses when absent. Drawing is native/editable, but density, area error and overlap are case-specific measurements rather than physical or pixel guarantees."
+    },
+    {
+      "id": "clearance-checked-curve-arrows",
+      "name": "端点切线与整条笔画净空核验的 C1 科研箭头",
+      "category": "routing",
+      "tags": ["C1 Bezier", "stroke clearance", "arrowhead footprint", "曲线箭头", "科研标注", "净空"],
+      "entry": "scripts/curve_arrows.py:prepare_curve_arrow / emit_curve_arrow",
+      "parameters": {
+        "route": "caller-provided placed RouteResult with explicit source/target ports and one named target exemption",
+        "output": "piecewise C1 cubic shaft with separate editable triangular head",
+        "clearance": "complete stroke footprint, curve flattening tolerance and native quantization allowance against declared PolygonRegion/PathRegion obstacles and competing routes",
+        "integrity": "prepare input is retained and deterministically replayed; full prepared record equality is checked before Canvas emission"
+      },
+      "editability": "E3 separate native cubic shaft and triangular head; edits do not reroute or refresh clearances",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round7-curve-arrows-macos-20261204.json", "cases": ["smooth-scientific-arrow-clearance"], "scope": "Three single-source/single-target concepts (reaction arc, device flowline, network edge) were visually inspected, saved/reopened in PowerPoint 16.115.2; one standalone head was moved/recolored in a disposable copy."},
+      "example": "examples/build_curve_arrow_benchmark.py",
+      "limitations": "Accepts an already placed route and author-supplied target semantics; does not infer chemical meaning or generate initial routing. Single source/target only, no branch/merge or C2 guarantee. Fails when smoothing loses clearance or endpoint tangent tolerance; it does not fall back to the input polyline. Clearance is only against supplied obstacles/routes."
+    },
+    {
       "id": "metal-cylinder",
       "name": "多节点渐变金属圆柱",
       "category": "material",
