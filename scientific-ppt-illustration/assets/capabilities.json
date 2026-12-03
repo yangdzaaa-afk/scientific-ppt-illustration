@@ -645,6 +645,7 @@
         "scripts/svg_paint.py",
         "scripts/svg_clip.py",
         "references/svg-clipping.md",
+        "references/svg-stroke-clipping.md",
         "scripts/compile_svg.py",
         "references/svg-documents.md"
       ],
@@ -654,19 +655,19 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": ["examples/build_svg_path_benchmark.py", "examples/build_svg_document_benchmark.py", "examples/build_svg_reference_benchmark.py", "examples/svg/local-components.svg", "examples/build_svg_clip_benchmark.py", "examples/svg/clip-science.svg"],
+      "examples": ["examples/build_svg_path_benchmark.py", "examples/build_svg_document_benchmark.py", "examples/build_svg_reference_benchmark.py", "examples/svg/local-components.svg", "examples/build_svg_clip_benchmark.py", "examples/svg/clip-science.svg", "examples/build_svg_stroke_benchmark.py", "examples/svg/stroke-clip-science.svg"],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: strict SVG document, path-data and local-reference cases only",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed strict document, path-data, local-reference, clipped-fill and clipped-solid-stroke cases only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "SVG有限几何、viewBox、继承纯色/RGB/RGBA/透明度/描边、有界defs/use及本地clipPath已接入；实例独立且保留来源。裁剪需可选几何环境，限纯色填充、受限nonzero/evenodd与userSpaceOnUse/objectBoundingBox，输出可编辑孔岛轮廓；被裁可见描边/渐变、任意交叉或相接填充环仍拒绝。展平容限不包含较早SVG弧转cubic误差。默认strict拒绝使用渐变；显式native-approximation映射受限渐变但PowerPoint插值不等价于SVG sRGB，显示误差未校准。外部/循环引用、CSS样式表、symbol视口、文字、图片、非1组opacity及非均匀/剪切可见描边仍拒绝。不是完整SVG转换器。下列历史证据不包含新增裁剪，裁剪实机资格由独立技法记录。",
+      "limitations": "SVG有限几何、viewBox、继承纯色/RGB/RGBA/透明度、defs/use及本地clipPath已接入；实例独立且保留来源。裁剪需可选几何环境：纯色填充与有限纯色描边子集输出可编辑轮廓、孔岛，原描边在局部空间展开实体后经完整仿射变换再裁剪。仅支持受限nonzero/evenodd与userSpaceOnUse/objectBoundingBox；dash/marker/vector-effect/paint-order/context paint、零长点帽及被裁渐变仍拒绝。展平容限不包含较早SVG弧转cubic误差；曲线/圆头误差不证明Boolean理想拓扑或显示精度。默认strict拒绝使用渐变；显式native-approximation映射受限渐变但PowerPoint插值不等价于SVG sRGB，显示误差未校准。外部/循环引用、CSS样式表、symbol视口、文字、图片及非1组opacity等仍拒绝。不是完整SVG转换器。独立技法证据分别限定文档/本地引用、纯填充裁剪与描边裁剪案例。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["svg-local-components"], "scope": "Original local-reference SVG fixture expands three independent native component groups; macOS display and save/reopen only. Earlier document/path cases remain in their technique records; no complete SVG renderer claim."}
+      "evidence": {"path": "assets/validation/round4-svg-stroke-macos-20261203.json", "cases": ["svg-clipped-strokes"], "scope": "Three conceptual classes × two SVG variants; clipped local-space stroke outlines and independent native paint leaves rendered, edited and saved in PowerPoint. This selected case supplements, and does not replace or broaden, earlier document/path/local-reference evidence; not a complete SVG renderer claim."}
     },
     {
       "id": "C019",
@@ -1663,8 +1664,10 @@
         "scripts/scene_update.py",
         "scripts/scene_baseline.py",
         "scripts/scene_versions.py",
+        "scripts/scene_resolution.py",
         "references/scene-baseline.md",
-        "references/scene-versions.md"
+        "references/scene-versions.md",
+        "references/scene-resolution.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -1676,7 +1679,8 @@
         "examples/build_capability_benchmark.py",
         "examples/build_scene_diff_example.py",
         "examples/build_guarded_update_benchmark.py",
-        "examples/build_baseline_benchmark.py"
+        "examples/build_baseline_benchmark.py",
+        "examples/build_resolution_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -1686,15 +1690,15 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "保留baseline并以源场景哈希和scene_id分析三方差异；scene_baseline/scene_versions提供显式seed、逐项接受token、local override、受限writeback、历史/lineage哈希及runtime/dependency迁移dry-run。仅根级二维直接位置、独立且无依赖的简单不透明RGB或单run单行文本在满足各自条件时可写回；不反解表达式、布局依赖、组、路径/mesh/3D或任意科研参数。任何local override或包上下文变化使full_regeneration_allowed=false并阻止全量再生，除非后续有证据地消除覆盖并重新接受。C047整体保持partial；accepted-scene-baselines尚待本轮PowerPoint证据，不由旧guarded-updates记录自动通过。",
+      "limitations": "保留baseline并以源场景哈希和scene_id分析三方差异；scene_baseline/scene_versions提供显式seed、逐项接受token、local override、受限writeback、历史/lineage哈希及runtime/dependency迁移dry-run。scene_resolution另以独立B/A/C/D协议处理合格根级二维完整位置、已有显式RGB与简单单run文本冲突，keep_local保留当前C，take_source采用修订D；默认updater仍拒绝冲突，保存包差异不能由冲突token批准。writeback另受直接源值和依赖条件限制；不反解表达式、布局依赖、组、路径/mesh/3D或任意科研参数。任何local override或包上下文变化使full_regeneration_allowed=false并阻止全量再生，除非后续有证据地消除覆盖并重新接受。C047整体保持partial；历史guarded-update、accepted-baseline和新resolution技法各自限定证据范围。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
-        "path": "assets/validation/round2-integration-macos-20261203.json",
+        "path": "assets/validation/round4-resolution-macos-20261203.json",
         "cases": [
-          "guarded-updates"
+          "finite-conflict-resolution"
         ],
-        "scope": "Bounded guarded-update fixtures displayed, visually inspected and saved/reopened on macOS; finite property preservation, refusal, journal and exact-output revert are separately checked programmatically. No general PowerPoint model recovery or arbitrary object merge. Earlier targeted-editor and analysis-only evidence remains separate."
+        "scope": "Six authored variants rendered/saved/reopened on PowerPoint 16.115.2; two fluid variants additionally completed actual native cell edits, independent exact save-token review and acceptance, then a later finite source resolution preserving native cell and note overrides. No arbitrary parameter recovery, group/path/mesh reconstruction or general merge; earlier editor/baseline techniques retain their own evidence."
       }
     },
     {
@@ -2676,7 +2680,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 native shapes and semantic groups plus JSON identity mapping",
-      "limitations": "Finite JSON v1 plus bounded SVG geometry/local-reference import and solid-fill clipPath contours, explicit caps/joins/miter, root declared-bounds anchors, native connectors and explicit mesh_scene layers with opt-in model-space processing. Mesh scenes default to centroid sorting; explicit opaque_visibility.mode=local_depth dispatches to orthographic opaque convex-face splitting and complete native visible-face/source-edge/generated-boundary emission. Companion scene_diff checks exact built-in payloads and distinguishes visible geometry/style from raw/resolved/processed/depth evidence, preserving source maps and actual costs; unknown adapters remain refused. No perspective/transparent visibility, general CSG or finite-width stroke-envelope occlusion. scene_baseline/scene_versions add an explicit accepted-bundle and version-review lifecycle around scene_update; baseline local overrides or package-context changes block full regeneration. Finite writeback only uses qualifying direct root position, opaque RGB or one-run text values; no arbitrary equation/constraint/3D or scientific-parameter inversion. No full scientific graph, general constraint/collision solver, automatic data/file adapters, complete SVG/CSS/text importer, clipped visible strokes/gradients, arbitrary incremental reconstruction, automatic conflict resolution or general reverse edit sync. Standalone path_regions does not add a new JSON expression type; clipping arc conversion and flattening errors remain separate. Accepted-baseline and new opaque Scene IR qualification use their separate technique evidence; prior capability evidence does not qualify them.",
+      "limitations": "Finite JSON v1 plus bounded SVG geometry/local-reference import and solid-fill/limited solid-stroke clipPath contours, explicit caps/joins/miter, root declared-bounds anchors, native connectors and explicit mesh_scene layers with opt-in model-space processing. Mesh scenes default to centroid sorting; explicit opaque_visibility.mode=local_depth dispatches to orthographic opaque convex-face splitting and complete native visible-face/source-edge/generated-boundary emission. Companion scene_diff checks exact built-in payloads and distinguishes visible geometry/style from raw/resolved/processed/depth evidence, preserving source maps and actual costs; unknown adapters remain refused. No perspective/transparent visibility, general CSG or finite-width stroke-envelope occlusion. scene_baseline/scene_versions add an explicit accepted-bundle and version-review lifecycle around scene_update; baseline local overrides or package-context changes block full regeneration. Finite writeback only uses qualifying direct root position, opaque RGB or one-run text values; no arbitrary equation/constraint/3D or scientific-parameter inversion. No full scientific graph, general constraint/collision solver, automatic data/file adapters, complete SVG/CSS/text importer, clipped gradients, arbitrary incremental reconstruction, automatic conflict resolution or general reverse edit sync. Standalone path_regions does not add a new JSON expression type; SVG stroke outlines are static editable geometry, and arc/flatten/offset/Boolean errors remain separate. Accepted-baseline and new opaque Scene IR and SVG clipped-stroke qualification use their separate technique evidence; prior capability evidence does not qualify them.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {

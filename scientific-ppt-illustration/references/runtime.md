@@ -33,6 +33,7 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 正交不透明凸面局部深度、可见复合面、源边/生成边与隐线 | `scripts/mesh_visibility.py`，见 [mesh-visibility.md](mesh-visibility.md)；可选几何环境，Scene IR 接口保留来源和精确输出成本 |
 | 网格诊断、显式清理、受控减面与共面合并 | `scripts/mesh_processing.py`，见 [mesh-processing.md](mesh-processing.md)；不新增第三方依赖 |
 | 受限 SVG 文档与本地组件引用 | `scripts/svg_import.py` / `scripts/compile_svg.py`，见 [svg-documents.md](svg-documents.md) |
+| 本地 SVG 纯色描边展开、完整仿射与裁剪 | `scripts/svg_clip.py`，见 [svg-stroke-clipping.md](svg-stroke-clipping.md)；需可选几何环境，输出为静态 paint 轮廓 |
 | SVG RGB/RGBA 与受限原生渐变转换 | `scripts/svg_paint.py`，见 [svg-gradients.md](svg-gradients.md)；渐变遵循所选模式与显式近似选项 |
 | PPTX 对象盘点、哈希保护、定点属性修改 | `scripts/edit_native.py` |
 | 场景版本、人工改动与重生成覆盖风险分析 | `scripts/scene_diff.py` / `scripts/scene_diff_mesh.py`，见 [scene-diff.md](scene-diff.md) / [scene-diff-mesh.md](scene-diff-mesh.md)；网格实际输出与来源/处理/深度证据分别比较，不启用 mesh 更新 |
@@ -85,15 +86,17 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 
 `examples/build_region_benchmark.py --out-dir <新目录>` 需使用可选 Shapely 几何环境，将板件真实孔洞、分流实体和多岛电极通过同一编译器生成两版。协议见 [scene-regions.md](scene-regions.md)。基础场景仍可在没有 Shapely 的 Office 环境运行；区域 prepare 会明确提示可选依赖，不自动安装或替换共享环境。
 
-曲线面积使用 `path_regions.fill_path` / `stroke_path` → `region_boolean` → `prepare_native`，需要绘制时调用 `draw_path_region`。输入坐标先完成所需变换，采样、圆盘误差、布尔拓扑与原生量化分别记录。受限 SVG clipPath 通过独立 [裁剪适配器](svg-clipping.md) 复用这些接口；Scene IR 尚无通用曲线 region 表达式。使用几何环境运行 `examples/build_curve_region_benchmark.py --out-dir <新目录>`，再运行 `examples/probe_curve_region_benchmark.py <该目录>/benchmark-manifest.json`；详细预算、空结果和拒绝边界见 [path-regions.md](path-regions.md)。
+曲线面积使用 `path_regions.fill_path` / `stroke_path` → `region_boolean` → `prepare_native`，需要绘制时调用 `draw_path_region`。填充可先变换控制点再采样；要变形原始描边时须先在局部坐标展开面积，再以 `transform_region` 变换面积，不能以页面平均线宽替代。采样、圆盘误差、布尔拓扑与原生量化分别记录。受限 SVG clipPath 通过独立 [裁剪适配器](svg-clipping.md) 和 [描边实体适配](svg-stroke-clipping.md) 复用这些接口；Scene IR 尚无通用曲线 region 表达式。使用几何环境运行 `examples/build_curve_region_benchmark.py --out-dir <新目录>`，再运行 `examples/probe_curve_region_benchmark.py <该目录>/benchmark-manifest.json`；详细预算、空结果和拒绝边界见 [path-regions.md](path-regions.md)。
 
 `examples/build_svg_path_benchmark.py --out-dir <新目录>` 在已有 Office 环境即可运行，将 SVG path d、椭圆弧、相对平滑曲线和几何矩阵通过同一协议生成两版。见 [svg-paths.md](svg-paths.md)。路径解析仅依赖标准库，不读取外部文件、网络资源或 SVG XML。
 
-`scripts/compile_svg.py --svg <本地文件> --output <新PPTX>` 读取受支持的 SVG 文档，保留分组/坐标/样式并生成原生路径；API与拒绝范围见 [svg-documents.md](svg-documents.md)。`examples/build_svg_document_benchmark.py --out-dir <新目录>` 提供三份原创输入及编译验证入口。均复用现有 Office 环境，不另装 SVG 渲染器。
+`scripts/compile_svg.py --svg <本地文件> --output <新PPTX>` 读取受支持的 SVG 文档，保留分组/坐标/样式并生成原生路径；API与拒绝范围见 [svg-documents.md](svg-documents.md)。`examples/build_svg_document_benchmark.py --out-dir <新目录>` 提供三份原创输入及编译验证入口。未裁剪子集可复用现有 Office 环境；实际求裁剪使用可选几何环境，不另装 SVG 渲染器。
 
 SVG 文档内的受限 `defs/use` 引用和实例来源见 [svg-local-references.md](svg-local-references.md)；`examples/build_svg_reference_benchmark.py --out-dir <新目录>` 验证独立原生实例。`symbol` 和外部引用仍拒绝。源树与展开结果均受元素、层级和路径命令预算限制。
 
-本地 `clipPath` 使用 `import_svg(..., clip_options=ClipOptions(...))`，或 CLI 的 `--clip-tolerance / --clip-min-feature / --clip-max-points / --clip-max-instances / --clip-max-output-commands`。仅实际求裁剪时需要几何环境；支持范围与预算见 [svg-clipping.md](svg-clipping.md)。输出为纯色填充的原生复合轮廓，支持受限 nonzero/evenodd、局部 userSpaceOnUse/objectBoundingBox 及嵌套裁剪；可见被裁描边与被裁渐变拒绝。误差容限针对最终页面坐标的 cubic/quadratic 展平，较早的 SVG 椭圆弧转 cubic 误差单独声明。`examples/build_svg_clip_benchmark.py --out-dir <新目录>` 生成六个概念组件实例及独立几何比较。`assets/validation/round3-geometry-macos-20261203.json` 的 `svg-clipping` 已记录本批显示、视觉和保存重开通过；代表性 film/particle 叶路径在独立任务副本中解除祖先分组后移动/改色，原件保留，不代表鼠标控制点编辑或 live clip 重算。
+本地 `clipPath` 使用 `import_svg(..., clip_options=ClipOptions(...))`，或 CLI 的 `--clip-tolerance / --clip-min-feature / --clip-max-points / --clip-max-instances / --clip-max-output-commands`。仅实际求裁剪时需要几何环境；支持范围与预算见 [svg-clipping.md](svg-clipping.md)。输出为纯色填充和受支持描边实体的原生复合轮廓，支持受限 nonzero/evenodd、局部 userSpaceOnUse/objectBoundingBox 及嵌套裁剪。描边先在局部坐标展开，按完整仿射矩阵变换后求交，fill→stroke 各角色保留独立 alpha、来源与空结果原因；未裁可见描边仍保持 similarity 变换限制。新增 `--stroke-round-tolerance / --clip-max-round-vertices / --clip-max-transformed-vertices / --clip-max-paint-entities` 及误差范围见 [svg-stroke-clipping.md](svg-stroke-clipping.md)。被裁渐变、dash/markers/vector-effect/paint-order/context paint、零长度点端帽仍拒绝。中心线/圆盘容差、源弧转 cubic、布尔与原生量化分别记录；输出是静态轮廓，不重算 clip 或线宽。
+
+`examples/build_svg_clip_benchmark.py --out-dir <新目录>` 生成六个纯填充概念组件实例及独立几何比较；第三轮 `svg-clipping` 显示、视觉和保存重开记录仍限其列明案例。`examples/build_svg_stroke_benchmark.py --out-dir <新目录>` 提供三类各两变体。[第四轮记录](../assets/validation/round4-svg-stroke-macos-20261203.json) 的 `svg-clipped-strokes` 覆盖该批显示与保存重开，以及四个代表性 paint 叶在独立副本解除分组后的移动/改色和独立重开。原件保留；这些记录不代表鼠标控制点编辑、live clip 重算、全部 SVG 语义或显示等价性。
 
 SVG 颜色语法和渐变坐标模式按 [svg-gradients.md](svg-gradients.md) 调用。RGB/RGBA 解析与渐变转换的验收分开：原生渐变的插值显示可与 SVG sRGB 不同，渐变必须按该文档列出的模式及显式近似选项启用，不能将坐标或 stop 数值一致解释为颜色忠实。相应 benchmark 仍须分别检查结构、实际色彩显示和编辑；不因使用原生 `gradFill` 就宣称完整 SVG 渲染等价。
 
@@ -143,3 +146,5 @@ SVG 颜色语法和渐变坐标模式按 [svg-gradients.md](svg-gradients.md) �
 单独查看保存证据可调用 `scene_versions.py inspect-save --before <PPTX> --after <保存PPTX> --scene-sha256 <源SHA> --scene-id <ID> ... --report <新JSON>`，再用 `validate-acceptance --report <JSON> --token <已审阅token> ... --result <新JSON>`；应检查返回的 `accepted`，已知正常化也不自动接受。bundle 普通加载与计划要求成员、历史链和 runtime 精确匹配；版本变更先运行 `scene_baseline.py migration-report --bundle accepted-1 --report migration.json`，审阅后以 `migrate --bundle accepted-1 --report-sha256 <报告SHA> --output-bundle accepted-2 --actor <姓名> --reason <原因>` 建立新状态。底层 `scene_versions.py migration-dry-run --recorded <版本JSON> --result <新JSON>` 仅报告兼容性，不改写旧 bundle。哈希用于完整性与过期检查，不是签名或任意参数恢复证明。
 
 `examples/build_baseline_benchmark.py --out-dir <新目录>` 提供多轮有限更新、接受覆盖与冲突拒绝的文件级案例；涉及 region 时使用几何解释器。本能力仍为 partial；`accepted-scene-baselines` 技法仅在 `assets/validation/round3-baseline-macos-20261203.json` 列出的两种单页 PowerPoint 案例范围内通过，不能外推为通用参数反解或全量合并。
+
+已有基线的合格有限属性冲突使用独立 [scene_resolution.py](scene-resolution.md) 流程：`preview --bundle <B/A> --revised-scene <D> --latest <C> --report <新JSON>`，审阅 B/A/C/D 后以 `resolve --report <报告> --selection <精确token的keep/take选择> --plan <新计划>` 建立解析计划，再 `apply --plan <计划> --output <新PPTX>`。以该计划和 journal 独立 inspect/accept 才能前移源；`keep_local` 保留 C，`take_source` 只写合格叶属性 D。保存/包差异的 token 不由冲突选择批准。默认 guarded updater 仍拒绝冲突，组/路径/网格与复杂文本不反解，覆盖使全量再生继续受阻。六种显示案例及两个真实编辑后接受并继续更新的范围见 [第四轮证据](../assets/validation/round4-resolution-macos-20261203.json)。

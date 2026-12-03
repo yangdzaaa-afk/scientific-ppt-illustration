@@ -572,3 +572,33 @@ synchronization backed up 13 replaced files and added 5 files without deletions.
 Independent review also identified a pre-existing SVG rollback check-to-unlink
 race. The SVG clipping reference now states this residual concurrency boundary;
 identity checks are not claimed to make that deletion atomic.
+
+## Fourth-round SVG stroke and conflict-resolution acceptance (2026-12-03)
+
+Clipped solid SVG strokes now become local outline areas before the complete
+affine transform and clip. Fill and stroke remain separate editable native paint
+paths with independent alpha and source roles. Three authored concept families
+with two variants each were rendered and saved/reopened in PowerPoint 16.115.2;
+four representative paint leaves also survived native movement/recoloring and
+independent reopening. [The SVG acceptance record](scientific-ppt-illustration/assets/validation/round4-svg-stroke-macos-20261203.json)
+keeps numerical case tolerances separate from ideal-SVG or rendered-pixel error
+claims. Clipped gradients, dashed/marker strokes and live stroke/clip editing are
+outside this slice. The previously documented rollback check-to-unlink race
+remains open; the atime identity-check defect was reproduced and corrected.
+
+The separate finite conflict-resolution protocol verifies B/A/C/D and requires
+an exact keep-local or take-source decision for every eligible conflict. The
+default guarded updater still refuses conflicts. Six authored variants were
+rendered/saved/reopened; two fluid variants completed actual native cell edits,
+independent review and explicit acceptance of 42 save tokens each, followed by a
+later source resolution retaining cell and note overrides. Their final tool
+outputs passed exact revert; PowerPoint-rewritten copies correctly refused that
+revert. [The resolution record](scientific-ppt-illustration/assets/validation/round4-resolution-macos-20261203.json)
+documents task-local printer/core preservation and the continued refusal of
+full regeneration. This does not qualify arbitrary merge or geometric inversion.
+
+The combined source suites ran 646 tests each with an actual PowerPoint-save
+fixture: geometry passed 645 with one optional skip; Office passed 533 with 113
+optional geometry skips. The 110-item requirements catalog retains 2 implemented,
+59 partial, 30 workflow and 19 planned entries. New technique records describe
+bounded verified slices rather than promote complete capability families.

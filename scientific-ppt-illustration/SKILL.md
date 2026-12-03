@@ -36,7 +36,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 对最终页面坐标的 M/L/C/Q/Z 路径估计曲线边界，或按有界误差自适应转为折线 | [path-geometry.md](references/path-geometry.md) |
 | 从闭合曲线填充或描边生成面积、按 nonzero/evenodd 保留孔与岛，再做布尔及原生量化预检 | [path-regions.md](references/path-regions.md)，使用可选几何环境 |
 | 将受支持的 SVG 文档、viewBox、嵌套组、基本几何和继承样式导入原生图形 | [svg-documents.md](references/svg-documents.md) |
-| 将受限本地 SVG clipPath 的纯色填充裁剪成原生复合轮廓、孔与岛 | [svg-clipping.md](references/svg-clipping.md)，需可选几何环境；可见被裁描边和被裁渐变仍拒绝，SVG 弧转 cubic 误差另计 |
+| 将受限本地 SVG clipPath 的纯色填充和支持的实心描边裁成原生轮廓/孔岛 | [svg-clipping.md](references/svg-clipping.md)；描边在局部空间实体化后经完整仿射变换再裁剪，误差/预算/拒绝范围见 [svg-stroke-clipping.md](references/svg-stroke-clipping.md)，需可选几何环境；被裁渐变仍拒绝 |
 | 展开 SVG 文档内受限的 defs/use 本地组件引用 | [svg-local-references.md](references/svg-local-references.md) |
 | 解析 SVG RGB/RGBA 或将受限渐变转换为原生填充 | [svg-gradients.md](references/svg-gradients.md)，渐变按模式限制显式选择近似转换，不能据原生结构认定 SVG 颜色忠实 |
 | 动态控制柄、描边/简单效果、统一数学相机、旋转体、放样或变宽路径 | [advanced-geometry.md](references/advanced-geometry.md) |
@@ -58,6 +58,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 比较场景版本、识别 PPTX 人工改动，或分析重新生成的覆盖风险 | [scene-diff.md](references/scene-diff.md)；内置显式网格的比较协议见 [scene-diff-mesh.md](references/scene-diff-mesh.md) |
 | 将源修订中的根级二维位置、已有纯色 RGB 或单 run 文本应用到最新手改 PPTX 的新副本 | [scene-update.md](references/scene-update.md)，先生成三方计划；冲突或超出白名单时拒绝，保留其他用户内容 |
 | 逐项接受保存差异、保留 local override、有限写回直接源值，或连续前移接受基线 | [scene-baseline.md](references/scene-baseline.md)，新 bundle 绑定源/PPTX/历史与哈希；有覆盖时阻止全量再生，不反解任意参数 |
+| 对已接受基线的有限属性冲突逐项选择保留人工值或采用修订源 | [scene-resolution.md](references/scene-resolution.md)，核对 B/A/C/D 后显式 keep/take；默认更新仍拒绝冲突，保存差异另行审阅 |
 | 检查 PowerPoint 保存字段与包资源差异、review token、运行时指纹及版本迁移 dry-run | [scene-versions.md](references/scene-versions.md)，具体变化逐项接受，已知正常化也不自动忽略 |
 | 自由曲线、语义分组、组件复用、阵列、机理连接或吸收新实例 | [components.md](references/components.md) |
 | 器皿口、前后壁、液面、内部电极、玻璃与刻度 | [glassware.md](references/glassware.md) |
