@@ -265,6 +265,11 @@ class SceneLabelTests(unittest.TestCase):
         invalid=GeneratorRegistry()
         with self.assertRaisesRegex(ValueError,'font'):
             register_label_scene(invalid,PreparedGeometry,font_faces={'bad':FontFace('/no/font.ttf','Bad','Regular')})
+        real_arial=resolve_font('Arial')
+        forged=FontFace(real_arial.path,'Invented Family','Invented Style',real_arial.index,
+                        real_arial.requested_family,real_arial.fallback)
+        with self.assertRaisesRegex(ValueError,'family/style does not match'):
+            register_label_scene(GeneratorRegistry(),PreparedGeometry,font_faces={'sans':forged})
         with tempfile.TemporaryDirectory() as temp:
             copy_path=Path(temp)/'Arial.ttf';shutil.copyfile(self.fonts['sans'].path,copy_path)
             face=font_face(copy_path)
@@ -277,6 +282,21 @@ class SceneLabelTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'hash changed'):
                 registry.get('label_scene').emit(Canvas(),'label-scene',label.geometry.payload,
                     {'text_color':'333333','stroke':None})
+
+    def test_multipart_holes_share_one_128_hole_region_limit(self):
+        def holes(offset):
+            rows=[]
+            for index in range(65):
+                x=5+(index%13)*10+offset;y=5+(index//13)*10
+                rows.append([[x,y],[x+3,y],[x+3,y+3],[x,y+3]])
+            return rows
+        scene=shell_scene()
+        geometry=scene['objects'][0]['children'][1]['geometry']
+        geometry['obstacles']=[{'id':'multi','source_id':'device:multi','parts':[
+            {'outer':[[0,0],[400,0],[400,400],[0,400]],'holes':holes(0)},
+            {'outer':[[450,0],[850,0],[850,400],[450,400]],'holes':holes(450)}]}]
+        with self.assertRaisesRegex(ValueError,'total hole count exceeds 128'):
+            SceneCompiler(registry=self.registry).prepare(scene)
 
     def test_optional_scene_adapter_import_does_not_require_shapely(self):
         self.assertTrue(callable(register_label_scene))
