@@ -628,3 +628,22 @@ clearance-route helpers and their third-round evidence. C020 is partial rather
 than workflow; the 110 requirements now comprise 2 implemented, 60 partial,
 29 workflow and 19 planned. This catalog correction adds no claim of general
 automatic composition or live rerouting.
+
+## Sixth-round explicit Scene IR label adapter (2026-12-03)
+
+`scene_label.py` adapts contour-aware placement and clearance-aware routes to
+nested Scene IR output through explicit registry registration; the default
+registry and compiler protocol are unchanged. Six native pages across a
+perforated device, crowded multipart material islands and a four-link network
+were rendered, visually inspected, saved and reopened in PowerPoint 16.115.2.
+A device root group and an editable pore-label leaf were separately moved in
+disposable copies and reopened. [The label Scene IR acceptance record](scientific-ppt-illustration/assets/validation/round6-label-scene-macos-20261203.json)
+records true-hole probes, zero routed intersections, five-point measured network
+clearance, native costs and limitations; these measurements do not calibrate
+PowerPoint glyph bounds.
+
+Independent review found and the fix commit closed two bounded-data issues:
+font family/style claims must match the registered file and TTC face, and the
+128-hole ceiling now accumulates across multipart pieces. Integrated suites ran
+670 tests each: geometry passed 668 with two skips; Office passed 539 with 131
+optional skips. The adapter and text metrics remain partial capabilities.

@@ -486,6 +486,7 @@
         "scripts/scientific_components.py",
         "scripts/projected_illustration.py",
         "scripts/route_paths.py",
+        "scripts/scene_label.py",
         "references/label-layout-routing.md"
       ],
       "parameters": [
@@ -496,17 +497,17 @@
       ],
       "examples": ["examples/build_labels_routing_benchmark.py"],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: listed conceptual network routes only",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed conceptual helper routes and explicit Scene IR adapter pages only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "已有锚点引线、曲线宽带与显式PolygonRegion障碍/孔洞的可见性图折线路由；端口、目标箭头末段和净空分别检查，候选/节点/边/状态有预算，失败显式返回。没有平滑曲线自动路由、动态重排、自动共享干线、鱼钩箭头或化学机理语义求解；仅列明两个概念网络参数变体和代表性原生路径编辑经过实机检查。",
+      "limitations": "已有锚点引线、曲线宽带与显式PolygonRegion障碍/孔洞的可见性图折线路由；Scene IR 显式注册适配器可以组合节点、真实障碍/孔洞、标签、引线和路线并保留原生子身份。端口、目标箭头末段和净空分别检查，候选/节点/边/状态有预算，失败显式返回。没有平滑曲线自动路由、动态重排、自动共享干线、鱼钩箭头或化学机理语义求解；实机范围仅列明helper和适配器案例。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {"path": "assets/validation/round3-label-layout-macos-20261203.json", "cases": ["scientific-network-layout"], "scope": "Two authored conceptual network variants with four links each, independent obstacle/clearance probes and representative native route movement/save/reopen; no automatic chemistry or general network-layout qualification."}
+      "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicit-Scene-IR pages include eight routed conceptual links; no adapter route-leaf native-edit claim. Earlier helper-route rendering/edit evidence remains in round3-label-layout."}
     },
     {
       "id": "C014",
@@ -722,23 +723,24 @@
         "scripts/font_metrics.py",
         "scripts/label_layout.py",
         "scripts/route_paths.py",
+        "scripts/scene_label.py",
         "references/label-layout-routing.md"
       ],
       "parameters": ["Explicit page, PolygonRegion/PathRegion obstacles/holes, candidate positions, conservative text-frame estimates, pinned frames and bounded layout costs."],
       "dependencies": ["Optional Shapely geometry; local FreeType/Pillow and optional RAQM for text-frame estimates."],
       "examples": ["examples/build_labels_routing_benchmark.py"],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: listed six concept layouts only",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed helper layouts and six Scene IR adapter pages only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 static native text frames and leader paths",
-      "limitations": "轮廓/孔洞感知的候选标签位置、页面/禁止区、固定框保护和引线代价已实现；文字采用保守框估算，不是PowerPoint真实字形边界。预算不足会返回未安放，不保证全局最优；没有实时重排、曲线引线、通用科学叙事/场景自动构图或跨平台字体校准。新Scene IR适配另待独立验收，不能由旧helper证据继承。",
+      "limitations": "轮廓/孔洞感知的候选标签位置、页面/禁止区、固定框保护和引线代价已实现；显式注册的Scene IR适配器可组合锚点、multipart真实孔洞与受限路线，并保留标签/引线/路线身份。文字采用保守框估算，不是PowerPoint真实字形边界。预算不足返回未安放，不保证全局最优；没有实时重排、曲线引线、通用科学叙事/场景自动构图或跨平台字体校准。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {"path": "assets/validation/round3-label-layout-macos-20261203.json", "cases": ["scientific-text-layout"], "scope": "Six authored concept layouts with true contour/hole obstacle probes and representative native label movement/save/reopen; local text-frame estimate evidence is not quantitative PowerPoint glyph calibration."}
+      "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicitly registered Scene IR pages across three families, with actual save/reopen and representative native device/label edits; separate helper evidence remains in round3-label-layout."}
     },
     {
       "id": "C021",
