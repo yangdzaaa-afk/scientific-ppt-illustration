@@ -29,7 +29,7 @@ group = emit_texture(canvas, "Alloy / brushed texture", plan)
 
 ## Budgets and interpretation
 
-`TextureBudget` independently caps candidate segments, vertices, aggregate work vertices, emitted shapes, and DrawingML path commands. Budgets are hard limits; lowering them can cause a deterministic preflight rejection. The default limits are implementation safety bounds rather than performance guarantees.
+`TextureBudget` independently caps candidate segments, vertices, aggregate work vertices, emitted shapes, and DrawingML path commands. The projected row count and the full fiber row/column product are checked against `max_segments` before allocating candidate offsets or calling the region Boolean kernel; nonfinite projected ratios refuse explicitly. Budgets are hard limits; lowering them can cause a deterministic preflight rejection. The default limits are implementation safety bounds rather than performance guarantees.
 
 These marks are conceptual appearance cues. Their seed, spacing, width, length, and jitter are authoring controls; they do not represent measured pore sizes, fibre distributions, grain boundaries, physical microstructures, optical response, or simulated material behavior. The current API does not create finite pores, grains, or crystallographic boundaries. It does not infer microstructure from a photograph or derive statistics from data.
 
