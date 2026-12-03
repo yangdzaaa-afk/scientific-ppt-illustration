@@ -31,8 +31,10 @@ edge-on end faces. This is a closed-form view-dependent silhouette for this
 frustum, not general hidden-surface removal.
 
 The near end is selected by the sign of `dx`. Its circular disk is projected
-through the affine camera map and represented by four native cubic quarter
-arcs. The visible side interval is divided into narrow angular strips; the
+through the affine camera map and represented by `ceil(360 / max_arc_degrees)`
+native cubic arcs, so `ObliqueTubeTolerance.max_arc_degrees` applies to the cap
+as well as side and underlay arcs. Every emitted arc contributes its actual
+Bezier command to the same path-command budget. The visible side interval is divided into narrow angular strips; the
 longitudinal generators remain exact straight lines, while the two cross-end
 arcs use cubic circle approximations. Each strip uses three bounded native
 gradient stops from the declared `SurfaceStyle` shader. The output remains
@@ -59,9 +61,11 @@ color-managed pixel matching are not claimed.
 
 The focused suite uses an independently expanded camera projection and a dense
 front-visible ring mesh (with a sampled near-end disk). It compares support
-functions of the projected mesh and native cubic boundaries over 720
-directions; this is measured sampled evidence, not a global Hausdorff bound.
-The benchmark uses 1,440 support directions, native audit, ZIP CRC and XML /
+functions of the projected mesh and pre-quantized prepared cubic-plan
+boundaries over 720 directions. Native control displacement is recorded
+separately; the support comparison does not include DrawingML quantization.
+Both are measured finite evidence, not a global Hausdorff bound. The benchmark
+uses 1,440 support directions, native audit, ZIP CRC and XML /
 relationship parsing, and `python-pptx` readback for all three labelled
 concept plates. PowerPoint rendering, visual calibration, native editing, and
 save/reopen were not performed in the worker.
@@ -77,4 +81,5 @@ OFFICE=/Users/yangz/Python/venvs/office/bin/python
 ```
 
 The resulting `benchmark-manifest.json` records each PPTX hash, native object
-and command counts, dense ring-mesh support error, audit and readback results.
+and command counts, dense pre-quantized plan support error, separate native
+control displacement, audit and readback results.
