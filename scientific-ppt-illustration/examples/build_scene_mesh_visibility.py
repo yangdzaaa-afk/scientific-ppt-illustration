@@ -35,6 +35,9 @@ def main(argv=None):
         painter=deepcopy(data)
         for raw in painter['objects']:
             if raw['type']=='mesh_scene':raw['geometry'].pop('opaque_visibility');raw['geometry']['seam_width']=0
+            elif raw['id']=='heading':raw['geometry']['text']='Scene IR / centroid painter comparison'
+            elif raw['id']=='cross-caption':raw['geometry']['text']='Centroid ordering: one plane covers the full overlap.'
+            elif raw['id']=='compound-caption':raw['geometry']['text']='Rear panel and front occluders: unsplit source faces.'
         sources[name.replace('opaque','centroid')]=painter
     for name,data in sources.items():
         start=perf_counter();compiler=SceneCompiler();prepared=compiler.prepare(data)

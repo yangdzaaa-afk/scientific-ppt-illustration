@@ -29,12 +29,13 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 等弧长折线采样、简化、变宽闭合带 | `scripts/path_algorithms.py` |
 | 曲线极值边界估计、有误差预算的自适应折线 | `scripts/path_geometry.py`，见 [path-geometry.md](path-geometry.md) |
 | 曲线填充规则、描边面积、区域布尔与原生量化预检 | `scripts/path_regions.py`，见 [path-regions.md](path-regions.md)；使用可选几何环境 |
-| JSON 场景编译与显式网格适配 | `scripts/scene_compiler.py` / `scripts/scene_mesh.py`，见 [scene-compiler.md](scene-compiler.md) / [scene-mesh.md](scene-mesh.md) |
+| JSON 场景编译与显式网格适配 | `scripts/scene_compiler.py` / `scripts/scene_mesh.py`，见 [scene-compiler.md](scene-compiler.md) / [scene-mesh.md](scene-mesh.md)；可显式选择 `opaque_visibility.mode=local_depth`，省略保持 centroid |
+| 正交不透明凸面局部深度、可见复合面、源边/生成边与隐线 | `scripts/mesh_visibility.py`，见 [mesh-visibility.md](mesh-visibility.md)；可选几何环境，Scene IR 接口保留来源和精确输出成本 |
 | 网格诊断、显式清理、受控减面与共面合并 | `scripts/mesh_processing.py`，见 [mesh-processing.md](mesh-processing.md)；不新增第三方依赖 |
 | 受限 SVG 文档与本地组件引用 | `scripts/svg_import.py` / `scripts/compile_svg.py`，见 [svg-documents.md](svg-documents.md) |
 | SVG RGB/RGBA 与受限原生渐变转换 | `scripts/svg_paint.py`，见 [svg-gradients.md](svg-gradients.md)；渐变遵循所选模式与显式近似选项 |
 | PPTX 对象盘点、哈希保护、定点属性修改 | `scripts/edit_native.py` |
-| 场景版本、人工改动与重生成覆盖风险分析 | `scripts/scene_diff.py` / `scripts/scene_diff_mesh.py`，见 [scene-diff.md](scene-diff.md) / [scene-diff-mesh.md](scene-diff-mesh.md) |
+| 场景版本、人工改动与重生成覆盖风险分析 | `scripts/scene_diff.py` / `scripts/scene_diff_mesh.py`，见 [scene-diff.md](scene-diff.md) / [scene-diff-mesh.md](scene-diff-mesh.md)；网格实际输出与来源/处理/深度证据分别比较，不启用 mesh 更新 |
 | 保留人工编辑的三方计划、有限属性应用与显式撤回 | `scripts/scene_update.py`，见 [scene-update.md](scene-update.md) |
 | 连续接受基线、local override、有限源值写回与历史 bundle | `scripts/scene_baseline.py`，见 [scene-baseline.md](scene-baseline.md) |
 | 保存差异逐项接受、资源完整性和运行时迁移检查 | `scripts/scene_versions.py`，见 [scene-versions.md](scene-versions.md) |
@@ -96,13 +97,13 @@ SVG 文档内的受限 `defs/use` 引用和实例来源见 [svg-local-references
 
 SVG 颜色语法和渐变坐标模式按 [svg-gradients.md](svg-gradients.md) 调用。RGB/RGBA 解析与渐变转换的验收分开：原生渐变的插值显示可与 SVG sRGB 不同，渐变必须按该文档列出的模式及显式近似选项启用，不能将坐标或 stop 数值一致解释为颜色忠实。相应 benchmark 仍须分别检查结构、实际色彩显示和编辑；不因使用原生 `gradFill` 就宣称完整 SVG 渲染等价。
 
-`examples/build_mesh_scene_benchmark.py --out-dir <新目录>` 将显式网格、相机、参数与锚点接入同一编译器，见 [scene-mesh.md](scene-mesh.md)。`examples/build_curve_geometry_benchmark.py --out-dir <新目录>` 比较原生曲线、固定采样与自适应折线，见 [path-geometry.md](path-geometry.md)；该模块不自动替换编译器现有路径布局边界。
+`examples/build_mesh_scene_benchmark.py --out-dir <新目录>` 将显式网格、相机、参数与锚点接入同一编译器；`examples/build_scene_mesh_visibility.py --out-dir <新目录>` 对比 centroid 与显式 `opaque_visibility.mode=local_depth`，并复核来源映射、孔岛和实际输出成本，见 [scene-mesh.md](scene-mesh.md)。新场景的 PowerPoint 实机状态应以 round4 独立记录为准。`examples/build_curve_geometry_benchmark.py --out-dir <新目录>` 比较原生曲线、固定采样与自适应折线，见 [path-geometry.md](path-geometry.md)；该模块不自动替换编译器现有路径布局边界。
 
 网格处理通过 `mesh_processing.inspect_mesh` 诊断，再显式调用 `clean_mesh` / `simplify_mesh` / `merge_coplanar_faces`，或用 `process_mesh` 运行固定顺序的选定阶段。Scene IR 可在层上指定可选 `processing`；省略时保持原网格路径。来源映射、锁定点、拓扑前后报告和 measured 误差的含义见 [mesh-processing.md](mesh-processing.md)。`examples/build_mesh_processing_benchmark.py --out-dir <新目录>` 输出原始/处理后的原生成本与几何比较，不需要 Shapely。
 
-不透明表面局部深度切分使用独立 `mesh_visibility.prepare_opaque_scene(layers,camera,...)` → `emit_opaque_scene(canvas,name,prepared)`，或 `draw_opaque_scene`；需要可选 Shapely 几何环境。仅正交相机、明确不透明 RGB、可靠凸平面/三角面，支持跨层交叠/相交与可见边/隐线区间；共面归属歧义、同层自交、透视和透明合成仍拒绝。`VisibilityBudget / VisibilityTolerance` 控制工作、叠加网格、深度和原生量化边界，详见 [mesh-visibility.md](mesh-visibility.md)。原 `draw_mesh_scene` centroid 排序与 JSON `mesh_scene` 保持原入口；新可见性管线尚未接入 Scene IR、差分或受保护更新。`examples/build_mesh_visibility_benchmark.py --out-dir <新目录>` 生成配对比较与独立射线测量。上述第三轮证据的 `opaque-visibility` 已记录六对概念曲面的显示、视觉和保存重开通过；代表性 Rear panel 叶路径在独立任务副本中解除分组后移动/改色，不扩大到透视/透明、有限宽描边遮挡或鼠标控制点编辑。
+不透明表面局部深度切分可通过独立 `mesh_visibility.prepare_opaque_scene(layers,camera,...)` → `emit_opaque_scene(canvas,name,prepared)` / `draw_opaque_scene` 调用，也可在 JSON `mesh_scene.geometry.opaque_visibility` 显式设 `mode:"local_depth"`；需要可选 Shapely 几何环境。仅正交相机、明确不透明 RGB、可靠凸平面/三角面，支持跨层交叠/相交与可见边/隐线区间；共面归属歧义、同层自交、透视和透明合成仍拒绝。Scene IR 先执行层 processing，再求深度并发射完整可见面/源边/生成边；`scene_diff_mesh` 将实际输出与 raw/resolved/processed/depth 证据分开比较，隐藏源面改动可列为声明变化而不误报可见几何变化。`VisibilityBudget / VisibilityTolerance` 控制工作、叠加网格、深度和原生量化边界，详见 [mesh-visibility.md](mesh-visibility.md) 和 [scene-diff-mesh.md](scene-diff-mesh.md)。未提供 `opaque_visibility` 时，原 centroid 排序和默认输出保持不变；`scene_update` 仍拒绝网格重建。第三轮证据中的独立入口六对概念曲面显示、视觉和代表性保存重开已通过，但不能替代第四轮 Scene IR 案例的独立实机记录；有限宽描边遮挡、鼠标控制点编辑、透视和透明合成不在资格范围。
 
-`scripts/scene_diff.py scene/pptx/analyze` 分别输出场景差分、人工编辑和重生成风险 JSON；命令与输入基线要求见 [scene-diff.md](scene-diff.md)。内置 `mesh_scene` 的源模型、相机和实际准备后输出通过 [scene-diff-mesh.md](scene-diff-mesh.md) 的显式协议比较；网格面片没有独立场景身份，也不能由 PPTX 反解为模型。差分命令保持分析用途并拒绝覆盖报告。`examples/build_scene_diff_example.py --out-dir <新目录>` 生成文件级复现，不能代替 PowerPoint 显示或编辑验收。
+`scripts/scene_diff.py scene/pptx/analyze` 分别输出场景差分、人工编辑和重生成风险 JSON；命令与输入基线要求见 [scene-diff.md](scene-diff.md)。内置 `mesh_scene` 按 [scene-diff-mesh.md](scene-diff-mesh.md) 的版本化协议比较实际输出与源模型、处理映射、选项和深度证据；隐藏面/来源变化不会误报为当前可见几何改变。网格面片没有独立场景身份，也不能由 PPTX 反解为模型。差分命令保持分析用途并拒绝覆盖报告，mesh 自动更新仍不支持。`examples/build_scene_diff_example.py --out-dir <新目录>` 生成文件级复现，不能代替 PowerPoint 显示或编辑验收。
 
 受限写回使用独立的 `scene_update` 三方流程，四份输入为已接受的基线 Scene IR、修订 Scene IR、基线 PPTX 和最新手改 PPTX。输出及默认同目录 journal 必须使用新路径：
 

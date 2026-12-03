@@ -1,0 +1,614 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "integration_commit": "4c73f77",
+  "worker_commit": "4bcb256e09c5a955ec504bc195af8473231d0bc1",
+  "cases": {
+    "scene-mesh-opaque-visibility": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "variants": {
+        "opaque-base": {
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "source": {
+            "sha256": "5f2310deb1b13e7ff136718ecf301c4f00d3347b27dbc6067c414c58df5dd4ed",
+            "bytes": 31210,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 34
+          },
+          "roundtrip": {
+            "sha256": "fc6a22e0585f5dda0980c8dd8a3fabf89d861f1f461f3300018476655397d3dd",
+            "bytes": 35577,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 34
+          },
+          "preview_sha256": "f4bcfc27454c466f34c92cb250c9c1946d250790f5193739a7fd32a7d9dbc5bd",
+          "paths_text_order_hierarchy_bounds_retained": true,
+          "observation": "Local depth switches the two planar sources at the equality line; rear compound path has two islands/two holes, with no visible unexpected gap at the checked view."
+        },
+        "opaque-probe": {
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "source": {
+            "sha256": "c433669abba4381c01dc51c696cbb0f7c153cfe162ac5592870997001b2ded86",
+            "bytes": 31225,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 34
+          },
+          "roundtrip": {
+            "sha256": "5d7f58ef036c70fb190c6df6a1aa9063baef65d6ebc596c8de2d406f9a5ec543",
+            "bytes": 35594,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 34
+          },
+          "preview_sha256": "f3ea3299233d619aa56bb3d608e6558ea818ae7e2fbbc48bd296e2c011382046",
+          "paths_text_order_hierarchy_bounds_retained": true,
+          "observation": "Local depth switches the two planar sources at the equality line; rear compound path has two islands/two holes, with no visible unexpected gap at the checked view."
+        },
+        "centroid-base": {
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "source": {
+            "sha256": "a5cd8814442d6631153b6de482ce970dc25f6f7c2df7a6cea56682b5802226cf",
+            "bytes": 29466,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 10
+          },
+          "roundtrip": {
+            "sha256": "8b89f8a4daf227c0a21e08d07fa07fb5d2db1bfb96de0b1536d181d08ef69cc4",
+            "bytes": 33799,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 10
+          },
+          "preview_sha256": "9e704b9a008e65178f85b432943ba22b1d67db736a120365ad116e79d416e189",
+          "paths_text_order_hierarchy_bounds_retained": true,
+          "observation": "Expected centroid baseline: one plane covers the crossing; explicitly labelled as comparison, not qualified local-depth output."
+        },
+        "centroid-probe": {
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "source": {
+            "sha256": "fe5f6029aeaea510b38bd2a11a5ec02eaf92175ec81ff40494eba17b30b2214e",
+            "bytes": 29465,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 10
+          },
+          "roundtrip": {
+            "sha256": "e2d1963d27a197e285ed863582f6a970e8947ee2bde2b1303cefbeabe982708f",
+            "bytes": 33793,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 10
+          },
+          "preview_sha256": "8ce5d3a90695ba212f908ae3475cfef7edf7777f38c3c94d96f430fef35856bc",
+          "paths_text_order_hierarchy_bounds_retained": true,
+          "observation": "Expected centroid baseline: one plane covers the crossing; explicitly labelled as comparison, not qualified local-depth output."
+        }
+      },
+      "native_moves": {
+        "crossing": {
+          "native": {
+            "source_sha256": "5f2310deb1b13e7ff136718ecf301c4f00d3347b27dbc6067c414c58df5dd4ed",
+            "shape": "crossing",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 6,
+              "bounds_pt": [
+                144.0,
+                152.0,
+                176.080001831055,
+                176.080001831055
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 6,
+              "bounds_pt": [
+                156.0,
+                160.0,
+                176.080001831055,
+                176.080001831055
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 6,
+              "bounds_pt": [
+                156.0,
+                160.0,
+                176.080001831055,
+                176.080001831055
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "e33d4e1f07361ec7f8e00c573b86755ba2ea556b295f6a4bb1f75e0195125a2c",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "audit": {
+            "sha256": "e33d4e1f07361ec7f8e00c573b86755ba2ea556b295f6a4bb1f75e0195125a2c",
+            "bytes": 37494,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 34
+          },
+          "unrelated_structure_retained_on_move": true
+        },
+        "compound": {
+          "native": {
+            "source_sha256": "c433669abba4381c01dc51c696cbb0f7c153cfe162ac5592870997001b2ded86",
+            "shape": "compound",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 6,
+              "bounds_pt": [
+                552.0,
+                108.0,
+                264.079986572266,
+                264.079986572266
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 6,
+              "bounds_pt": [
+                564.0,
+                116.0,
+                264.079986572266,
+                264.079986572266
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 6,
+              "bounds_pt": [
+                564.0,
+                116.0,
+                264.079986572266,
+                264.079986572266
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "3a7cf3213571eae55e178d17ad538b383df653b147ce4d06452e114cde19280e",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0
+          },
+          "audit": {
+            "sha256": "3a7cf3213571eae55e178d17ad538b383df653b147ce4d06452e114cde19280e",
+            "bytes": 37506,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 2,
+            "shapes": 34
+          },
+          "unrelated_structure_retained_on_move": true
+        }
+      },
+      "native_leaf_edits": {
+        "crossing-leaf-edit": {
+          "native": {
+            "status": "pass",
+            "source_sha256": "5f2310deb1b13e7ff136718ecf301c4f00d3347b27dbc6067c414c58df5dd4ed",
+            "output_sha256": "4c278862e9a727448e5362741742754cb695c9c746b5abfe0474e3caace1b2ba",
+            "source_unchanged": true,
+            "shape": "crossing / Rising plane / face 0",
+            "ungrouped_ancestors": [
+              "crossing"
+            ],
+            "before_pt": [
+              232.0,
+              152.0
+            ],
+            "after_pt": [
+              238.0,
+              156.0
+            ],
+            "reopened_pt": [
+              238.0,
+              156.0
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "audit": {
+            "sha256": "4c278862e9a727448e5362741742754cb695c9c746b5abfe0474e3caace1b2ba",
+            "bytes": 37534,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 1,
+            "shapes": 34
+          },
+          "path_command_count_retained": true,
+          "closed_contours_retained": 1
+        },
+        "compound-leaf-edit": {
+          "native": {
+            "status": "pass",
+            "source_sha256": "c433669abba4381c01dc51c696cbb0f7c153cfe162ac5592870997001b2ded86",
+            "output_sha256": "c1b4cb2b2f446bf01dfafd351a9810b8d8b0bb1d6924e79b236a95e51fd38458",
+            "source_unchanged": true,
+            "shape": "compound / Rear panel / face 0",
+            "ungrouped_ancestors": [
+              "compound"
+            ],
+            "before_pt": [
+              552.0,
+              134.399993896484
+            ],
+            "after_pt": [
+              558.0,
+              138.399993896484
+            ],
+            "reopened_pt": [
+              558.0,
+              138.399993896484
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed"
+          },
+          "audit": {
+            "sha256": "c1b4cb2b2f446bf01dfafd351a9810b8d8b0bb1d6924e79b236a95e51fd38458",
+            "bytes": 37814,
+            "slides": 1,
+            "errors": 0,
+            "warnings": 0,
+            "pictures": 0,
+            "media": 0,
+            "groups": 1,
+            "shapes": 34
+          },
+          "path_command_count_retained": true,
+          "closed_contours_retained": 4
+        }
+      },
+      "benchmark": {
+        "schema_version": 1,
+        "generator": "examples/build_scene_mesh_visibility.py",
+        "scope": "Analytic conceptual surfaces; no physical union or experimental source claimed.",
+        "source_sha256": {
+          "examples/build_scene_mesh_visibility.py": "2d04f27550f4ddc6534a389cbc5f54c9d603d67ba84c987b9e317d58b053035f",
+          "examples/scenes/mesh-opaque-visibility.json": "40924341151fd0221da90854f707a647c16d9de092c73924e59975664659f5f9",
+          "scripts/scene_mesh.py": "c14f7fbd878da85b5b3a6f6b5cd3342c331168be6067975d80021d54070002ac",
+          "scripts/scene_diff_mesh.py": "b29ccc7966cf504a4e0b18b38c05a095ff805949ee675763a0909d0e62d427c2",
+          "scripts/mesh_visibility.py": "fc88c45488bdaa0d9490a5318680a2120bfac37279c95958d88448f43b2bb6aa",
+          "scripts/scene_update.py": "051ada37aa546258eb4017989d3b7e2f36a9ed37331364188f120bba577d7d07",
+          "examples/mesh_visibility_oracle.py": "348469b686afa064ef19ac66b686a1c32f3982de1b6ba4207cc3817dc43ac4f9"
+        },
+        "variants": {
+          "opaque-base": {
+            "pptx_sha256": "5f2310deb1b13e7ff136718ecf301c4f00d3347b27dbc6067c414c58df5dd4ed",
+            "bytes": 31210,
+            "compile_prepare_save_seconds": 0.05100112498621456,
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "media_files": 0,
+            "python_readback": "pass",
+            "objects": [
+              {
+                "scene_id": "crossing",
+                "shapes": 10,
+                "commands": 24,
+                "oracle": {
+                  "oracle": "independent_world_ray_plane_convex_halfspaces",
+                  "grid": 81,
+                  "samples_checked": 6561,
+                  "ambiguous_ray_ties_excluded": 0,
+                  "native_boundary_samples_excluded": 0,
+                  "surface_source_mismatches": 0,
+                  "native_surface_source_mismatches": 0,
+                  "centroid_source_mismatches": 3240,
+                  "edge_samples_checked": 184,
+                  "hidden_interval_mismatches": 0,
+                  "max_affine_vs_ray_depth_error": 2.220446049250313e-16,
+                  "sampled_visible_area_px2": 48400.0,
+                  "exact_visible_union_area_px2": 48400.0,
+                  "native_visible_union_area_px2": 48400.0,
+                  "ray_boundary_distance_measured_px": 8.856204658513889e-11,
+                  "ray_outline_distance_measured_px": 8.856204658513889e-11,
+                  "boundary_samples": 85,
+                  "outline_samples": 68,
+                  "limits": [
+                    "sampled_ray_checks_not_global_proof",
+                    "near_boundary_exclusions_reported",
+                    "scanline_bisection_can_miss_thin_unsampled_features"
+                  ]
+                }
+              },
+              {
+                "scene_id": "compound",
+                "shapes": 22,
+                "commands": 91,
+                "oracle": {
+                  "oracle": "independent_world_ray_plane_convex_halfspaces",
+                  "grid": 81,
+                  "samples_checked": 6561,
+                  "ambiguous_ray_ties_excluded": 0,
+                  "native_boundary_samples_excluded": 0,
+                  "surface_source_mismatches": 0,
+                  "native_surface_source_mismatches": 0,
+                  "centroid_source_mismatches": 0,
+                  "edge_samples_checked": 368,
+                  "hidden_interval_mismatches": 0,
+                  "max_affine_vs_ray_depth_error": 0.0,
+                  "sampled_visible_area_px2": 88716.7352537723,
+                  "exact_visible_union_area_px2": 88572.0,
+                  "native_visible_union_area_px2": 88572.0,
+                  "ray_boundary_distance_measured_px": 7.833477866370231e-09,
+                  "ray_outline_distance_measured_px": 5.710489858756773e-09,
+                  "boundary_samples": 118,
+                  "outline_samples": 68,
+                  "limits": [
+                    "sampled_ray_checks_not_global_proof",
+                    "near_boundary_exclusions_reported",
+                    "scanline_bisection_can_miss_thin_unsampled_features"
+                  ]
+                },
+                "rear_islands": 2,
+                "rear_holes": 2
+              }
+            ],
+            "powerpoint_render": "not run",
+            "powerpoint_edit": "not run",
+            "powerpoint_save_reopen": "not run"
+          },
+          "opaque-probe": {
+            "pptx_sha256": "c433669abba4381c01dc51c696cbb0f7c153cfe162ac5592870997001b2ded86",
+            "bytes": 31225,
+            "compile_prepare_save_seconds": 0.023187250015325844,
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "media_files": 0,
+            "python_readback": "pass",
+            "objects": [
+              {
+                "scene_id": "crossing",
+                "shapes": 10,
+                "commands": 24,
+                "oracle": {
+                  "oracle": "independent_world_ray_plane_convex_halfspaces",
+                  "grid": 81,
+                  "samples_checked": 6561,
+                  "ambiguous_ray_ties_excluded": 0,
+                  "native_boundary_samples_excluded": 0,
+                  "surface_source_mismatches": 0,
+                  "native_surface_source_mismatches": 0,
+                  "centroid_source_mismatches": 3240,
+                  "edge_samples_checked": 184,
+                  "hidden_interval_mismatches": 0,
+                  "max_affine_vs_ray_depth_error": 4.440892098500626e-16,
+                  "sampled_visible_area_px2": 48400.0,
+                  "exact_visible_union_area_px2": 48400.0,
+                  "native_visible_union_area_px2": 48400.0,
+                  "ray_boundary_distance_measured_px": 3.518607627484016e-11,
+                  "ray_outline_distance_measured_px": 3.518607627484016e-11,
+                  "boundary_samples": 85,
+                  "outline_samples": 68,
+                  "limits": [
+                    "sampled_ray_checks_not_global_proof",
+                    "near_boundary_exclusions_reported",
+                    "scanline_bisection_can_miss_thin_unsampled_features"
+                  ]
+                }
+              },
+              {
+                "scene_id": "compound",
+                "shapes": 22,
+                "commands": 91,
+                "oracle": {
+                  "oracle": "independent_world_ray_plane_convex_halfspaces",
+                  "grid": 81,
+                  "samples_checked": 6561,
+                  "ambiguous_ray_ties_excluded": 0,
+                  "native_boundary_samples_excluded": 0,
+                  "surface_source_mismatches": 0,
+                  "native_surface_source_mismatches": 0,
+                  "centroid_source_mismatches": 0,
+                  "edge_samples_checked": 368,
+                  "hidden_interval_mismatches": 0,
+                  "max_affine_vs_ray_depth_error": 0.0,
+                  "sampled_visible_area_px2": 88716.7352537723,
+                  "exact_visible_union_area_px2": 88572.0,
+                  "native_visible_union_area_px2": 88572.0,
+                  "ray_boundary_distance_measured_px": 5.710489858756773e-09,
+                  "ray_outline_distance_measured_px": 5.710489858756773e-09,
+                  "boundary_samples": 122,
+                  "outline_samples": 68,
+                  "limits": [
+                    "sampled_ray_checks_not_global_proof",
+                    "near_boundary_exclusions_reported",
+                    "scanline_bisection_can_miss_thin_unsampled_features"
+                  ]
+                },
+                "rear_islands": 2,
+                "rear_holes": 2
+              }
+            ],
+            "powerpoint_render": "not run",
+            "powerpoint_edit": "not run",
+            "powerpoint_save_reopen": "not run"
+          },
+          "centroid-base": {
+            "pptx_sha256": "a5cd8814442d6631153b6de482ce970dc25f6f7c2df7a6cea56682b5802226cf",
+            "bytes": 29466,
+            "compile_prepare_save_seconds": 0.00797791700460948,
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "media_files": 0,
+            "python_readback": "pass",
+            "objects": [
+              {
+                "scene_id": "crossing",
+                "shapes": 3,
+                "commands": 10
+              },
+              {
+                "scene_id": "compound",
+                "shapes": 5,
+                "commands": 20
+              }
+            ],
+            "powerpoint_render": "not run",
+            "powerpoint_edit": "not run",
+            "powerpoint_save_reopen": "not run"
+          },
+          "centroid-probe": {
+            "pptx_sha256": "fe5f6029aeaea510b38bd2a11a5ec02eaf92175ec81ff40494eba17b30b2214e",
+            "bytes": 29465,
+            "compile_prepare_save_seconds": 0.007377999980235472,
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "media_files": 0,
+            "python_readback": "pass",
+            "objects": [
+              {
+                "scene_id": "crossing",
+                "shapes": 3,
+                "commands": 10
+              },
+              {
+                "scene_id": "compound",
+                "shapes": 5,
+                "commands": 20
+              }
+            ],
+            "powerpoint_render": "not run",
+            "powerpoint_edit": "not run",
+            "powerpoint_save_reopen": "not run"
+          }
+        }
+      },
+      "scope": "Two analytic mesh structures, each with two geometric variants, plus centroid comparisons. Orthographic opaque local-depth Scene IR only; no scientific simulation, optical composition or physical union.",
+      "costs": {
+        "crossing": {
+          "objects": 10,
+          "path_commands": 24
+        },
+        "compound": {
+          "objects": 22,
+          "path_commands": 91,
+          "rear_holes": 2,
+          "rear_islands": 2
+        }
+      },
+      "independent_geometry": "26244 world-ray checks and 1104 hidden-edge samples; zero sampled visible/native ownership or interval mismatches; centroid crossing has 3240 mismatches per variant. Sampled evidence is not a global error certificate."
+    }
+  },
+  "runtime_source_sha256": {
+    "scripts/scene_mesh.py": "c14f7fbd878da85b5b3a6f6b5cd3342c331168be6067975d80021d54070002ac",
+    "scripts/scene_diff_mesh.py": "b29ccc7966cf504a4e0b18b38c05a095ff805949ee675763a0909d0e62d427c2",
+    "scripts/mesh_visibility.py": "fc88c45488bdaa0d9490a5318680a2120bfac37279c95958d88448f43b2bb6aa",
+    "scripts/mesh_processing.py": "18734b83d2f8abf058c49bc92e0332eb982c91f56ee49b8e0e2129f59b0c6ef2",
+    "scripts/spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "scripts/scene_diff.py": "96156d0c14d4eb355866bbc5bd828a2abe6416e0511cde2eca5a52d291a45b93",
+    "scripts/scene_update.py": "051ada37aa546258eb4017989d3b7e2f36a9ed37331364188f120bba577d7d07"
+  },
+  "regression": {
+    "main_geometry": {
+      "run": 597,
+      "passed": 596,
+      "skipped": 1
+    },
+    "main_office": {
+      "run": 597,
+      "passed": 499,
+      "skipped": 98
+    },
+    "real_powerpoint_save_fixture_executed": true,
+    "logs_sha256": {
+      "main-geometry-regression.log": "20d097c9f35fb4fd188b01065bfb06f7ec65436c997d033dfb25a6102af88f7b",
+      "main-office-regression.log": "959e58c6059407387dd06fcbd2236dab29ef4b4237bcd77df5ae41abf6c3240e"
+    }
+  },
+  "integration_fixes": [
+    "Shortened two captions and reduced their font size after actual PowerPoint overflow/overlap was observed; original failing preview retained.",
+    "Centroid comparison headings/captions now explicitly describe the reference painter instead of claiming local-depth output."
+  ],
+  "verification_artifacts_packaged": false,
+  "limitations": [
+    "Only explicit orthographic opaque validated convex planar faces; no perspective/transparency/general CSG/exact predicates/finite-width stroke-envelope occlusion.",
+    "Independent per-face native quantization may retain microseams; checked displays do not certify every scale or parameter.",
+    "Native leaf API edits ungrouped separate disposable copies. No mouse control-point editing, live geometry recomputation or arbitrary reverse parameter inference.",
+    "Current evidence is macOS PowerPoint 16.115.2 and developer-authored conceptual fixtures; no Windows/web/WPS or unfamiliar-object blind test."
+  ]
+}

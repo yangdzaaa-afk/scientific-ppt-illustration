@@ -544,3 +544,31 @@ The accepted-baseline case is in
 [`round3-baseline-macos-20261203.json`](scientific-ppt-illustration/assets/validation/round3-baseline-macos-20261203.json).
 The user-local skill package is synchronized separately with a before-copy
 backup; no repository files are deleted during install synchronization.
+
+## Fourth-round mesh Scene IR acceptance (2026-12-03)
+
+Explicit `mesh_scene.geometry.opaque_visibility.mode=local_depth` now integrates
+the bounded orthographic opaque renderer after optional per-layer processing.
+Mesh diff separates emitted geometry/style from source, processing maps and
+depth evidence. Omitting the option preserves the existing centroid path;
+guarded updates still refuse mesh reconstruction.
+
+PowerPoint 16.115.2 rendered four authored variants (two opaque plus two centroid
+comparisons). Both opaque root groups survived native movement, and named
+crossing/rear-panel paths survived recoloring, saving and independent reopening.
+The rear compound path retains two holes and two islands. An observed caption
+overflow was corrected and rendered again. The exact scope and source hashes are
+in [the mesh Scene IR acceptance record](scientific-ppt-illustration/assets/validation/round4-mesh-scene-macos-20261203.json).
+These observations do not qualify perspective, transparency, exact predicates,
+general CSG, every scale or finite-width stroke-envelope occlusion.
+
+The source suites each ran 597 tests, including a real PowerPoint save fixture:
+geometry passed 596 with one optional skip; Office passed 499 with 98 optional
+geometry skips. The catalog retains 110 requirements: 2 implemented, 59 partial,
+30 workflow and 19 planned. C064/C065 were corrected to partial for already
+implemented bounded behavior, not promoted to complete solvers. Installation
+synchronization backed up 13 replaced files and added 5 files without deletions.
+
+Independent review also identified a pre-existing SVG rollback check-to-unlink
+race. The SVG clipping reference now states this residual concurrency boundary;
+identity checks are not claimed to make that deletion atomic.

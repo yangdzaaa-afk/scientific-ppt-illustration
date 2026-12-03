@@ -50,8 +50,8 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 读取单标量 Cube、保留单位/来源、仿射坐标或物理切片 | [cube-data.md](references/cube-data.md) |
 | 单标量 Cube 等值面、面片预算、开放采样边界或网格方向 | [volume-geometry.md](references/volume-geometry.md) |
 | 多个不透明网格共享相机、光源与面片排序 | [mesh-scenes.md](references/mesh-scenes.md) |
-| 在固定正交视图中按局部深度切分不透明凸面、计算可见边和遮挡边界 | [mesh-visibility.md](references/mesh-visibility.md)，独立显式入口，需可选几何环境；尚无 Scene IR/差分适配，原 centroid 路径继续保留 |
-| 在 Scene IR 中用显式顶点/面、参数与相机编译原生网格场景 | [scene-mesh.md](references/scene-mesh.md) |
+| 在固定正交视图中按局部深度切分不透明凸面、计算可见边和遮挡边界 | [mesh-visibility.md](references/mesh-visibility.md)；Scene IR 显式选择入口见 [scene-mesh.md](references/scene-mesh.md)，需可选几何环境；省略选项保留 centroid 路径 |
+| 在 Scene IR 中用显式顶点/面、参数与相机编译原生网格场景 | [scene-mesh.md](references/scene-mesh.md)，可显式选择 `opaque_visibility.mode=local_depth`；来源/处理/深度证据与实际输出的差分见 [scene-diff-mesh.md](references/scene-diff-mesh.md) |
 | 诊断索引网格、显式清理、受控端点减面或合并凸共面邻面，并保留来源与误差记录 | [mesh-processing.md](references/mesh-processing.md) |
 | 科学关系与来源、多方案构图、多尺度、图例、文章一致性或细节预算 | [scientific-design.md](references/scientific-design.md) |
 | 继续编辑人工修改过的 PPTX、按对象定位或检查变更范围 | [local-editing.md](references/local-editing.md) |

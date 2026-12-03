@@ -205,7 +205,10 @@
         "references/mesh-scenes.md",
         "scripts/scene_mesh.py",
         "scripts/mesh_visibility.py",
-        "references/mesh-visibility.md"
+        "references/mesh-visibility.md",
+        "references/scene-mesh.md",
+        "scripts/scene_diff_mesh.py",
+        "references/scene-diff-mesh.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -218,6 +221,8 @@
         "examples/build_signed_surface_benchmark.py",
         "examples/build_mesh_scene_benchmark.py",
         "examples/build_mesh_visibility_benchmark.py",
+        "examples/build_scene_mesh_visibility.py",
+        "examples/scenes/mesh-opaque-visibility.json",
         "examples/scenes/mesh-polyhedra.json",
         "examples/scenes/mesh-surface-patches.json"
       ],
@@ -229,7 +234,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "Existing draw_mesh_scene and JSON mesh_scene keep centroid sorting; scene transforms affect projected origin/scale and seam width, not model depth. Separate opt-in mesh_visibility.prepare_opaque_scene/emit_opaque_scene splits orthographic opaque convex-face overlaps by local depth and computes visible-edge intervals, using optional Shapely with explicit numeric/quantization budgets. It has no Scene IR/diff adapter; perspective, transparency, coplanar ownership ambiguity and invalid same-layer intersections are refused. Per-face native viewports may retain measured microseams. Mesh processing is separate from visibility. No mesh file import or interactive native 3D solid; guarded updates refuse mesh replacement. Historical evidence below covers the centroid fixtures only; the separate opaque-visibility technique records PowerPoint evidence for six bounded orthographic examples and representative disposable-copy edits, not universal visibility or every option.",
+      "limitations": "Existing draw_mesh_scene and mesh_scene without opaque_visibility keep centroid sorting. Explicit opaque_visibility.mode=local_depth applies model processing before orthographic opaque convex-face splitting and full native emission; scene_diff separately compares visible output and raw/resolved/processed/depth evidence, retaining source maps and exact output costs. Optional Shapely and finite numeric/quantization budgets are required. Scene transforms affect projected origin/scale and edge width, not model depth; overlay/min_feature remain page units. Perspective, transparency, coplanar ownership ambiguity and invalid same-layer intersections refuse. Per-face native viewports may retain microseams; hidden-line output concerns centerlines, not finite-width stroke envelopes. No general CSG, mesh file import, interactive native 3D solid or guarded mesh replacement. Historical evidence below covers centroid fixtures; opaque-visibility records third-round standalone cases, while the separate scene-mesh-opaque-visibility technique tracks the new Scene IR integration independently.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -2213,50 +2218,52 @@
       "source_number": 64,
       "name": "精确隐线与遮挡",
       "category": "spatial",
-      "description": "处理精确隐线与遮挡相关的科研插图任务。",
+      "description": "对受限正交不透明凸面按局部深度切分可见区域，并计算源几何边的可见与隐藏区间。",
       "trigger": "任务需要精确隐线与遮挡时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": ["scripts/mesh_visibility.py", "scripts/scene_mesh.py", "scripts/scene_diff_mesh.py", "references/mesh-visibility.md", "references/scene-mesh.md", "references/scene-diff-mesh.md"],
+      "parameters": ["Orthographic Camera; opaque convex planar MeshLayer faces; edge_mode, depth_clip, VisibilityBudget and VisibilityTolerance; explicit Scene IR opaque_visibility.mode=local_depth."],
+      "dependencies": ["Optional Shapely geometry environment; float64 depth/overlay predicates and native quantization checks."],
+      "examples": ["examples/build_mesh_visibility_benchmark.py", "examples/build_scene_mesh_visibility.py", "examples/scenes/mesh-opaque-visibility.json"],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed standalone orthographic opaque cases only; new Scene IR qualification tracked separately",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E3 visible fill regions and geometric line paths within semantic groups",
+      "limitations": "Numeric local-depth visibility is implemented only for validated orthographic opaque convex planar faces. It is not an exact-predicate, arbitrary-scene or BSP visibility solver. Perspective, transparency, same-layer self-intersection and ambiguous coplanar ownership refuse. Hidden intervals concern zero-width geometric centerlines; finite-width stroke-envelope occlusion is not solved. Scene IR opt-in preserves processing maps and compares visible output separately from provenance; mesh reconstruction remains refused. Third-round evidence below qualifies the standalone fixtures and representative disposable-copy edits only; new Scene IR evidence is tracked by its separate technique.",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {"path": "assets/validation/round3-geometry-macos-20261203.json", "cases": ["opaque-visibility"], "scope": "Six listed standalone orthographic opaque conceptual pairs and representative scene/leaf edits; not all visibility options, finite-width strokes or the new Scene IR adapter."}
     },
     {
       "id": "C065",
       "source_number": 65,
       "name": "轮廓边界提取",
       "category": "spatial",
-      "description": "处理轮廓边界提取相关的科研插图任务。",
+      "description": "提取受限正交不透明网格的有效剪影、源边类别与明确标注来源的可见性切分边。",
       "trigger": "任务需要轮廓边界提取时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": ["scripts/mesh_visibility.py", "scripts/scene_mesh.py", "scripts/scene_diff_mesh.py", "references/mesh-visibility.md", "references/scene-mesh.md", "references/scene-diff-mesh.md"],
+      "parameters": ["edge_mode=none/features/all; sharp_angle_degrees; source-edge categories; generated boundary kind/role; effective outline polygons and explicit numeric/output budgets."],
+      "dependencies": ["Optional Shapely geometry environment; validated opaque local-depth input."],
+      "examples": ["examples/build_mesh_visibility_benchmark.py", "examples/build_scene_mesh_visibility.py", "examples/scenes/mesh-opaque-visibility.json"],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed standalone orthographic opaque cases only; new Scene IR qualification tracked separately",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E3 native source-edge and generated-boundary paths with source roles",
+      "limitations": "Effective outline and source-edge extraction apply to the numeric orthographic opaque visibility result, not arbitrary photographs, smooth mathematical silhouettes or perspective/transparent meshes. Generated depth cuts and slab boundaries remain distinct from true source geometry edges. Independent native face viewports can retain microseams; sampled boundary checks are not a global Hausdorff certificate. Scene IR compares these emitted paths and styles while retaining raw/processed/depth evidence separately; no automatic mesh replacement or general CSG. Third-round evidence below covers the standalone fixtures, not the new Scene IR integration.",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "evidence": {"path": "assets/validation/round3-geometry-macos-20261203.json", "cases": ["opaque-visibility"], "scope": "Effective outlines, source-edge paths and generated boundary roles in six standalone conceptual pairs; representative native edits only, no global curve/visibility error certification."}
     },
     {
       "id": "C066",
@@ -2628,13 +2635,16 @@
         "scripts/scene_baseline.py",
         "scripts/scene_versions.py",
         "references/scene-baseline.md",
-        "references/scene-versions.md"
+        "references/scene-versions.md",
+        "scripts/mesh_visibility.py",
+        "references/scene-mesh.md",
+        "references/scene-diff-mesh.md"
       ],
       "parameters": [
         "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles."
       ],
       "dependencies": [
-        "Existing native Canvas/python-pptx/lxml; optional Shapely for region preparation only; no YAML or code loading from JSON."
+        "Existing native Canvas/python-pptx/lxml; optional Shapely for region and explicit opaque-visibility preparation; no YAML or code loading from JSON."
       ],
       "examples": [
         "examples/build_scene_benchmark.py",
@@ -2654,17 +2664,19 @@
         "examples/build_mesh_processing_benchmark.py",
         "examples/scenes/mesh-processing.json",
         "examples/build_guarded_update_benchmark.py",
-        "examples/build_baseline_benchmark.py"
+        "examples/build_baseline_benchmark.py",
+        "examples/build_scene_mesh_visibility.py",
+        "examples/scenes/mesh-opaque-visibility.json"
       ],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: listed bounded composition, anchor, region, SVG/document/local-reference, explicit processed mesh and guarded-update fixtures only",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed bounded composition, anchor, region, SVG/document/local-reference, explicit processed-mesh and guarded-update fixtures; opaque Scene IR acceptance is tracked separately",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 native shapes and semantic groups plus JSON identity mapping",
-      "limitations": "Finite JSON v1 plus bounded SVG geometry/local-reference import and solid-fill clipPath contours, explicit caps/joins/miter, root declared-bounds anchors, native connectors and explicit mesh_scene layers with opt-in model-space processing and default centroid sorting. Companion scene_diff compares the built-in mesh payload and processing evidence; unknown adapters remain refused. Separate mesh_visibility offers opt-in orthographic opaque convex-face splitting and hidden-line intervals but has no Scene IR/diff adapter. scene_baseline/scene_versions add an explicit accepted-bundle and version-review lifecycle around scene_update; baseline local overrides or package-context changes block full regeneration. Finite writeback only uses qualifying direct root position, opaque RGB or one-run text values; no arbitrary equation/constraint/3D or scientific-parameter inversion. No full scientific graph, general constraint/collision solver, automatic data/file adapters, complete SVG/CSS/text importer, clipped visible strokes/gradients, arbitrary incremental reconstruction, automatic conflict resolution or general reverse edit sync. Standalone path_regions does not add a new JSON expression type; clipping arc conversion and flattening errors remain separate. Accepted-baseline qualification is pending its own listed PowerPoint case; prior capability evidence does not qualify it.",
+      "limitations": "Finite JSON v1 plus bounded SVG geometry/local-reference import and solid-fill clipPath contours, explicit caps/joins/miter, root declared-bounds anchors, native connectors and explicit mesh_scene layers with opt-in model-space processing. Mesh scenes default to centroid sorting; explicit opaque_visibility.mode=local_depth dispatches to orthographic opaque convex-face splitting and complete native visible-face/source-edge/generated-boundary emission. Companion scene_diff checks exact built-in payloads and distinguishes visible geometry/style from raw/resolved/processed/depth evidence, preserving source maps and actual costs; unknown adapters remain refused. No perspective/transparent visibility, general CSG or finite-width stroke-envelope occlusion. scene_baseline/scene_versions add an explicit accepted-bundle and version-review lifecycle around scene_update; baseline local overrides or package-context changes block full regeneration. Finite writeback only uses qualifying direct root position, opaque RGB or one-run text values; no arbitrary equation/constraint/3D or scientific-parameter inversion. No full scientific graph, general constraint/collision solver, automatic data/file adapters, complete SVG/CSS/text importer, clipped visible strokes/gradients, arbitrary incremental reconstruction, automatic conflict resolution or general reverse edit sync. Standalone path_regions does not add a new JSON expression type; clipping arc conversion and flattening errors remain separate. Accepted-baseline and new opaque Scene IR qualification use their separate technique evidence; prior capability evidence does not qualify them.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -3690,7 +3702,10 @@
         "scripts/scene_compiler.py",
         "references/scene-compiler.md",
         "scripts/scene_mesh.py",
-        "scripts/path_geometry.py"
+        "scripts/path_geometry.py",
+        "scripts/mesh_visibility.py",
+        "references/scene-mesh.md",
+        "references/scene-diff-mesh.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -3698,7 +3713,7 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": ["examples/build_mesh_scene_benchmark.py", "examples/build_curve_geometry_benchmark.py"],
+      "examples": ["examples/build_mesh_scene_benchmark.py", "examples/build_curve_geometry_benchmark.py", "examples/build_scene_mesh_visibility.py"],
       "compatibility": {
         "powerpoint_macos": "not-tested",
         "powerpoint_windows": "not-tested",
@@ -3707,7 +3722,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "Existing low-level APIs plus an explicit trusted prepare/emit adapter registry and finite JSON scene protocol, now including bounded explicit mesh_scene geometry. Independent path_geometry helpers analyze/flatten absolute paths. Not all scientific generators are integrated; no unrestricted shader, JSON dynamic code loading, general mesh importer or automatic diff application.",
+      "limitations": "Existing low-level APIs plus an explicit trusted prepare/emit adapter registry and finite JSON scene protocol include bounded mesh_scene geometry and explicit orthographic opaque local-depth visibility. Built-in mesh comparison keeps source/processing/depth reports separate from actual native visible output; this does not add an open comparison-plugin protocol or automatic mesh application. Independent path_geometry helpers analyze/flatten absolute paths. Not all scientific generators are integrated; no unrestricted shader, JSON dynamic code loading, general mesh importer, perspective/transparent visibility, general CSG or finite-width stroke-envelope solver.",
       "validation": "not-qualified",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },

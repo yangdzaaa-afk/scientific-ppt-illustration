@@ -23,8 +23,8 @@
           {"name": "Right hole occluder", "fill": "BC7964", "vertices": [["1.5-hole_half_width",-0.55,1.5],["1.5+hole_half_width",-0.55,1.5],["1.5+hole_half_width",0.55,1.5],["1.5-hole_half_width",0.55,1.5]], "faces": [[0,1,2,3]]}
         ]}},
     {"id": "heading", "type": "text", "geometry": {"x": 45, "y": 30, "width": 1110, "height": 55, "text": "Scene IR / explicit opaque local depth"}, "style": {"font_size": 27}},
-    {"id": "cross-caption", "type": "text", "geometry": {"x": 60, "y": 500, "width": 460, "height": 60, "text": "Crossed planes: both sides follow local depth, independent of centroid order."}, "style": {"font_size": 17}},
-    {"id": "compound-caption", "type": "text", "geometry": {"x": 610, "y": 500, "width": 535, "height": 65, "text": "One rear compound face: two holes, two islands, and source maps from explicit clean/merge."}, "style": {"font_size": 17}},
+    {"id": "cross-caption", "type": "text", "geometry": {"x": 60, "y": 500, "width": 460, "height": 60, "text": "Crossed planes: local depth selects each visible side."}, "style": {"font_size": 14}},
+    {"id": "compound-caption", "type": "text", "geometry": {"x": 610, "y": 500, "width": 535, "height": 65, "text": "Rear panel: two holes, two islands after processing."}, "style": {"font_size": 14}},
     {"id": "scope", "type": "text", "geometry": {"x": 45, "y": 610, "width": 1110, "height": 35, "text": "Conceptual surfaces only. Orthographic opaque visibility; native geometry and source evidence remain separate."}, "style": {"font_size": 13}}
   ]
 }
