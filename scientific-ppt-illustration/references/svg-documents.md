@@ -16,14 +16,17 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 | 文档 | 外层 svg、title/desc 元数据 | 嵌套 svg、DOCTYPE、实体、处理指令、SVG 外的元素命名空间 |
 | 几何 | path、rect及圆角、circle、ellipse、line、polyline、polygon | text、image、滤镜、遮罩 |
 | 层级 | g 的实际层级、绘制顺序、原始 ID 元数据；根级 defs 与受限 use 本地引用 | symbol 视口、外部引用、悬空/循环引用 |
-| 坐标 | viewBox、九种 meet 对齐、none | slice、内部裁剪、百分比或物理长度 |
+| 坐标 | viewBox、九种 meet 对齐、none；线性/径向 paint-server 坐标和 transform 的受限映射 | slice、内部裁剪、几何百分比/物理长度 |
 | 变换 | matrix/translate/scale/rotate/skewX/skewY | 完整 CSS transform 语法、奇异矩阵 |
-| 颜色 | #RGB/#RRGGBB、基本16色加 orange、currentColor/inherit | rgb()/其他颜色函数、渐变/图案引用 |
-| 样式 | presentation 属性继承、局部 inline style 覆盖、独立填充/描边透明度、描边宽度/端帽/连接/miter limit | CSS 样式表、class、evenodd、dash、vector-effect、非1对象/组 opacity |
+| 颜色 | #RGB/#RRGGBB、原有基本色、currentColor/inherit、受限逗号 rgb()/rgba() 数值/百分数；独立 alpha 与 fill-opacity 合成 | CSS4 空格/slash 语法、HSL/颜色配置文件、未知颜色 token |
+| 渐变 | 同文档 linearGradient/radialGradient、stop、同类本地 href 继承；受限的 DrawingML 原生线性及同心圆形渐变 | 外部 paint server、重复/循环/悬空引用、渐变描边、pad 以外扩展、精确子集以外径向场 |
+| 样式 | presentation 属性继承、局部 inline style 覆盖、stop-opacity/fill-opacity 合成、描边宽度/端帽/连接/miter limit | CSS 样式表、class、evenodd、dash、vector-effect、非1对象/组 opacity |
 
 未知元素、属性和样式字段均拒绝。空组、零尺寸几何和无可绘制路径也拒绝。SVG 内的 title/desc 保存为元数据，不会变成页面可见文字；非空白文本不会被静默丢弃。要加标注，使用已有原生文本对象。
 
 仅在涉及组件复用时读取 [svg-local-references.md](svg-local-references.md)：根级 `defs` 保存定义，`use` 通过一个 `href="#id"` 或 `xlink:href="#id"` 引用同文档的 `g` 或基本几何，每次展开为独立原生实例。use 的 unitless/px x/y、变换和继承样式参与计算；`symbol`、其他 use 或 svg 不能作为引用目标。所有定义也先验证，未显示的循环或未知语义不会被跳过。
+
+需要颜色解析、渐变坐标/alpha、paint-server 继承与原生路径渐变边界时，读取 [svg-gradients.md](svg-gradients.md)。实现通过投影/仿射矩阵把渐变场映射到最终原生路径填充框，不将任意 SVG 起止向量假装成 DrawingML 角度；不能精确表达的径向焦点或形状会被拒绝。
 
 组 opacity 需要整组合成，与每个子对象独立透明不同；当前不作替代。fill-opacity/stroke-opacity 则正确继承并分别映射到原生颜色 alpha。fill 默认 black，stroke 默认 none。颜色解析及声明优先级仅覆盖表内子集，不构成通用 CSS 级联实现。
 
@@ -37,7 +40,7 @@ transform 列表按 SVG 属性矩阵顺序累计，包含嵌套组和旋转中�
 
 填充轮廓可用一般可逆仿射变换。可见描边当前只接受旋转、反射和平移加均匀缩放；剪切/非均匀缩放需要展开描边实体或更完整的描边变换，当前明确拒绝。可接受的描边宽度按累计缩放映射到原生线宽；butt 对应 flat，miter 比例映射到 DrawingML 的 lim。没有将一条非均匀变形线错误地处理成单一等宽描边。
 
-根、g 和 use 实例层级保留为原生组合，叶几何转为原生自由路径。生成 ID 为确定的 svg_N，原 ID 保存在 metadata.source_id；根为 svg_root。use 另记录 reference_source_id、instance_id，实例后代带 instance_path，以区分同一来源的多次展开。不要根据生成序号猜原对象身份，遍历元数据建立映射。渐变、裁剪和文字尚需后续实现，不通过栅格化降级。
+根、g 和 use 实例层级保留为原生组合，叶几何转为原生自由路径。生成 ID 为确定的 svg_N，原 ID 保存在 metadata.source_id；根为 svg_root。use 另记录 reference_source_id、instance_id，实例后代带 instance_path，以区分同一来源的多次展开。渐变叶节点还带 `metadata.paint_gradient` 数值证据。不要根据生成序号猜原对象身份，遍历元数据建立映射。裁剪和文字尚需后续实现，不通过栅格化降级。
 
 ## 输入边界与验证
 
