@@ -9,7 +9,7 @@ Shapely is optional and is imported only when preparing visibility.
 from collections import defaultdict
 from dataclasses import asdict,dataclass
 from itertools import islice
-from math import cos,hypot,isfinite,radians
+from math import cos,hypot,isfinite,radians,nextafter,inf
 
 from spatial_geometry import (Camera,MeshLayer,PreparedMeshScene,_scene_budget,
     _scene_name,_scene_rgb,_scene_emu,_scene_unit,_vector,_subtract,_cross,_dot)
@@ -57,9 +57,149 @@ class VisibilityTolerance:
             raise ValueError('overlay_grid_px must be <= min_feature_px / 10')
 
 
+@dataclass(frozen=True)
+class VisibilityIndexBudget:
+    """Low-level Python execution caps; no Scene IR schema expansion.
+
+    Work units are conservative structural visits/sort charges, not CPU
+    instructions. Storage slots count coordinates/references/indices; they
+    are an auditable estimate, never process RSS or exact allocated bytes.
+    """
+    max_entries: int = 40000
+    max_build_work: int = 5000000
+    max_query_work: int = 50000000
+    max_candidates: int = 2000000
+    max_storage_slots: int = 2000000
+
+    def __post_init__(self):
+        for key in self.__dataclass_fields__:
+            value=getattr(self,key)
+            if type(value) is not int or not 1<=value<=getattr(type(self),key):
+                raise ValueError(key+' must be a positive integer no greater than the default cap')
+
+
+class _Execution:
+    def __init__(self,mode,budget):
+        self.mode=mode;self.budget=budget;self.counts=defaultdict(int);self.live_slots=0
+    def add(self,key,value=1):self.counts[key]+=value
+    def charge(self,key,value=1):
+        self.add('index_'+key,value)
+        if self.counts['index_'+key]>getattr(self.budget,'max_'+key):
+            raise VisibilityBudgetError('visibility index '+key+' budget exceeded')
+    def storage(self,change):
+        self.live_slots+=change
+        self.counts['index_peak_storage_slots']=max(self.counts['index_peak_storage_slots'],self.live_slots)
+        if self.live_slots>self.budget.max_storage_slots:
+            raise VisibilityBudgetError('visibility index storage_slots budget exceeded')
+    def record(self):
+        return (('mode',self.mode),('budget',tuple(asdict(self.budget).items())),
+                ('counts',tuple(sorted(self.counts.items()))))
+
+
+def _box(points):
+    dimension=len(points[0])
+    return tuple(min(point[k] for point in points) for k in range(dimension))+tuple(
+        max(point[k] for point in points) for k in range(dimension))
+
+
+def _boxes_overlap(a,b):
+    d=len(a)//2
+    return all(a[k]<=b[k+d] and b[k]<=a[k+d] for k in range(d))
+
+
+class _AABBIndex:
+    """Median split AABB tree; inclusive queries return unique sorted IDs.
+
+    No backend tree order, callback or unbounded all-pair materialization.
+    Each query stores at most one candidate per input entry. Build, traversal,
+    sorts, candidates and live structural slots have independent finite caps.
+    """
+    def __init__(self,boxes,execution):
+        self.execution=execution;self.nodes=[];self.slots=0
+        # Bound ingestion before materializing even a caller-supplied generator.
+        incoming=[]
+        for box in boxes:
+            execution.charge('entries');self._store(1);incoming.append(box)
+        self._store(len(incoming));self.boxes=tuple(incoming)
+        execution.counts['index_peak_entries']=max(execution.counts['index_peak_entries'],len(self.boxes))
+        if not self.boxes:self.root=None;return
+        dimension=len(self.boxes[0])//2;self.dimension=dimension
+        execution.charge('build_work',len(self.boxes)*(2*dimension+1))
+        if dimension not in (2,3) or any(len(b)!=2*dimension or
+            any(type(v) not in (int,float) or not isfinite(v) for v in b) or
+            any(b[k]>b[k+dimension] for k in range(dimension)) for b in self.boxes):
+            raise ValueError('index boxes must have finite ordered 2D/3D bounds')
+        # Reserved structural envelope: box coordinates, <=2n tree nodes,
+        # leaves, recursive ID slices, keyed-sort scratch, query stack/list
+        # and returned tuple. Coordinates/references are units, not bytes.
+        # Keep this reservation live through queries so returned IDs remain
+        # accounted while callers accumulate their own ordered candidates.
+        self._store(len(self.boxes)*(6*dimension+30))
+        self.root=self._build(list(range(len(self.boxes))))
+    def _store(self,count):self.execution.storage(count);self.slots+=count
+    def _build(self,ids):
+        e=self.execution;d=self.dimension;n=len(ids)
+        e.charge('build_work',n*(2*d+3+n.bit_length()))
+        bounds=tuple(min(self.boxes[i][k] for i in ids) for k in range(d))+tuple(
+            max(self.boxes[i][k+d] for i in ids) for k in range(d))
+        index=len(self.nodes);self.nodes.append(None);e.add('index_built_nodes')
+        if n<=8:
+            leaf=tuple(sorted(ids));self.nodes[index]=(bounds,None,None,leaf)
+        else:
+            axis=max(range(d),key=lambda k:(bounds[k+d]-bounds[k],-k))
+            ids.sort(key=lambda i:(self.boxes[i][axis]+self.boxes[i][axis+d],i))
+            middle=n//2;left=self._build(ids[:middle]);right=self._build(ids[middle:])
+            self.nodes[index]=(bounds,left,right,())
+        return index
+    def query(self,bounds):
+        if self.root is None:return ()
+        if (len(bounds)!=2*self.dimension or any(type(v) not in (int,float) or not isfinite(v) for v in bounds)
+                or any(bounds[k]>bounds[k+self.dimension] for k in range(self.dimension))):
+            raise ValueError('query bounds must be finite and ordered')
+        e=self.execution;stack=[self.root];result=[]
+        while stack:
+            node=stack.pop();e.charge('query_work');e.add('index_query_node_visits')
+            box,left,right,leaf=self.nodes[node]
+            if not _boxes_overlap(box,bounds):continue
+            if leaf:
+                for i in leaf:
+                    e.charge('query_work')
+                    e.add('index_query_entry_visits')
+                    if _boxes_overlap(self.boxes[i],bounds):
+                        e.charge('candidates');result.append(i)
+                        e.counts['index_peak_query_candidates']=max(e.counts['index_peak_query_candidates'],len(result))
+            else:stack.extend((right,left))
+        e.charge('query_work',len(result)*(1+len(result).bit_length()))
+        result.sort()
+        return tuple(result)
+    def close(self):
+        self.execution.storage(-self.slots);self.slots=0
+
+
+def _collision_expansion(vertices,triangles):
+    """Layer-global upper bound of the unchanged pair-specific epsilon.
+
+    Each pair's largest edge/absolute coordinate is no larger than these
+    maxima. Outward nextafter prevents an inward rounded AABB boundary.
+    Only the index boxes expand; narrow predicates keep their original eps.
+    """
+    extent=max((hypot(*_subtract(vertices[a],vertices[b])) for face in triangles for tri in face
+                for a,b in zip(tri,tri[1:]+tri[:1])),default=0.)
+    largest=max((abs(v) for point in vertices for v in point),default=0.)
+    return max(1e-12,extent*1e-10,largest*2e-15)
+
+
+def _expanded(box,epsilon):
+    d=len(box)//2
+    return tuple(nextafter(v-epsilon,-inf) for v in box[:d])+tuple(nextafter(v+epsilon,inf) for v in box[d:])
+
+
 class _Counter:
-    def __init__(self,budget):self.budget=budget;self.counts=defaultdict(int)
+    def __init__(self,budget,execution=None):
+        self.budget=budget;self.counts=defaultdict(int)
+        self.execution=execution or _Execution('brute_force',VisibilityIndexBudget())
     def use(self,key,count=1):
+        if not count:return  # Preserve absent zero-count keys in old records.
         self.counts[key]+=count
         if self.counts[key]>getattr(self.budget,'max_'+key):
             raise VisibilityBudgetError('visibility '+key+' budget exceeded')
@@ -242,6 +382,44 @@ def _convex(vertices,face,normal,tolerance):
                 raise VisibilityError('visibility supports only reliably convex planar faces')
 
 
+def _collision_candidates(triangles,vertices,counter):
+    e=counter.execution;sizes=tuple(map(len,triangles));total=sum(sizes)
+    logical=(total*total-sum(n*n for n in sizes))//2
+    counter.use('collision_tests',logical)
+    if e.mode=='brute_force':
+        for i in range(len(triangles)):
+            for j in range(i):
+                for ta in triangles[i]:
+                    for tb in triangles[j]:
+                        e.add('collision_candidate_visits');yield i,j,ta,tb
+        return
+    e.charge('build_work',len(vertices)+3*total)
+    epsilon=_collision_expansion(vertices,triangles)
+    # Flat source/fan references plus raw bounds and expansion scratch.
+    scratch=24*total;e.storage(scratch)
+    flat=tuple((fi,ti,tri) for fi,face in enumerate(triangles) for ti,tri in enumerate(face))
+    boxes=tuple(_box(tuple(vertices[v] for v in tri)) for _,_,tri in flat)
+    index=_AABBIndex(tuple(_expanded(box,epsilon) for box in boxes),e)
+    try:
+        offset=0
+        for i,face in enumerate(triangles):
+            candidates=[]
+            for ai,_ in enumerate(face):
+                for other in index.query(boxes[offset+ai]):
+                    j,bi,_=flat[other]
+                    if j<i:
+                        # Triple, list reference and sort scratch reserved
+                        # before allocation; no all-layer pair array.
+                        e.storage(8);candidates.append((j,ai,bi))
+            e.charge('query_work',len(candidates)*(1+len(candidates).bit_length()))
+            e.counts['index_peak_collision_candidates']=max(e.counts['index_peak_collision_candidates'],len(candidates))
+            candidates.sort()
+            for j,ai,bi in candidates:
+                e.add('collision_candidate_visits');yield i,j,face[ai],triangles[j][bi]
+            e.storage(-8*len(candidates));offset+=len(face)
+    finally:index.close();e.storage(-scratch)
+
+
 def _validate_layer(layer,counter,tolerance):
     from mesh_processing import _triangle_collision
     vertices=layer.mesh.vertices;faces=layer.mesh.faces;adjacency=defaultdict(list);triangles=[]
@@ -274,14 +452,11 @@ def _validate_layer(layer,counter,tolerance):
             raise VisibilityAmbiguity('layer has a nonmanifold vertex fan: '+layer.name)
     # Same-layer surfaces must be embedded; across-layer intersections are
     # intentional and are resolved by local depth, never interpreted as CSG.
-    for i in range(len(faces)):
-        for j in range(i):
-            for ta in triangles[i]:
-                for tb in triangles[j]:
-                    counter.use('collision_tests')
-                    shared=tuple(vertices[v] for v in sorted(set(ta)&set(tb)))
-                    if len(shared)>=3 or _triangle_collision(tuple(vertices[v] for v in ta),tuple(vertices[v] for v in tb),shared):
-                        raise VisibilityAmbiguity(f'same-layer self-intersection/contact unsupported: {layer.name} faces {j},{i}')
+    for i,j,ta,tb in _collision_candidates(triangles,vertices,counter):
+        shared=tuple(vertices[v] for v in sorted(set(ta)&set(tb)))
+        counter.execution.add('collision_exact_calls')
+        if len(shared)>=3 or _triangle_collision(tuple(vertices[v] for v in ta),tuple(vertices[v] for v in tb),shared):
+            raise VisibilityAmbiguity(f'same-layer self-intersection/contact unsupported: {layer.name} faces {j},{i}')
     return adjacency
 
 
@@ -340,13 +515,18 @@ def _project(layers,camera,light,ambient,depth_clip,tolerance,counter):
     return faces,all_adjacency,all_normals,tuple(diagnostics)
 
 
-def _occluders(faces,tolerance,counter):
+def _occluders(faces,tolerance,counter,face_index=None):
     Polygon,*_=_backend();blockers=[[] for _ in faces];evidence=[]
+    counter.use('pair_tests',len(faces)*(len(faces)-1)//2)
     for i,(a,pa) in enumerate(faces):
-        for j in range(i):
-            b,pb=faces[j];counter.use('pair_tests')
-            if any(pa.bounds[k+2]<pb.bounds[k] or pb.bounds[k+2]<pa.bounds[k] for k in (0,1)):continue
+        candidates=range(i) if face_index is None else (j for j in face_index.query(pa.bounds) if j<i)
+        for j in candidates:
+            b,pb=faces[j];counter.execution.add('face_candidate_visits')
+            counter.execution.add('face_bbox_scans')
+            if any(pa.bounds[k+2]<pb.bounds[k] or pb.bounds[k+2]<pa.bounds[k] for k in (0,1)):
+                counter.execution.add('face_scanned_bbox_rejects');continue
             from shapely import intersection,set_precision
+            counter.execution.add('face_intersection_calls')
             overlap=intersection(pa,pb,grid_size=tolerance.overlay_grid_px);_charge(overlap,counter)
             if overlap.area<=tolerance.area_px2:continue
             if overlap.geom_type!='Polygon':raise VisibilityAmbiguity('convex overlap has unexpected topology')
@@ -390,13 +570,19 @@ def _complement(intervals):
     return tuple(result)
 
 
-def _segment_intervals(a,b,z0,z1,faces,incident,tolerance,counter):
+def _segment_intervals(a,b,z0,z1,faces,incident,tolerance,counter,index=None,source_indices=None):
     _,LineString,*_=_backend();line=LineString((a,b));delta=(b[0]-a[0],b[1]-a[1]);length2=sum(v*v for v in delta)
     hidden=[]
-    for face,polygon in faces:
+    incident_count=sum(source in source_indices for source in incident) if source_indices is not None else sum(face.source in incident for face,_ in faces)
+    counter.use('edge_face_tests',len(faces)-incident_count)
+    candidates=range(len(faces)) if index is None else index.query(_box((a,b)))
+    for fi in candidates:
+        face,polygon=faces[fi]
         if face.source in incident:continue
-        counter.use('edge_face_tests')
-        if any(max(a[k],b[k])<polygon.bounds[k] or min(a[k],b[k])>polygon.bounds[k+2] for k in (0,1)):continue
+        counter.execution.add('edge_candidate_visits');counter.execution.add('edge_bbox_scans')
+        if any(max(a[k],b[k])<polygon.bounds[k] or min(a[k],b[k])>polygon.bounds[k+2] for k in (0,1)):
+            counter.execution.add('edge_scanned_bbox_rejects');continue
+        counter.execution.add('edge_intersection_calls')
         overlap=line.intersection(polygon);_charge(overlap,counter)
         for part in _geometries(overlap,1):
             coords=tuple(part.coords)
@@ -437,8 +623,9 @@ def _native_lines(segments,budget):
     return tuple(commands),tuple(native),displacement
 
 
-def _visible_edges(layers,camera,faces,adjacency,normals,cull,depth_clip,edge_mode,sharp_angle,tolerance,counter):
+def _visible_edges(layers,camera,faces,adjacency,normals,cull,depth_clip,edge_mode,sharp_angle,tolerance,counter,index=None):
     edges=[];threshold=cos(radians(sharp_angle));origin=camera.origin
+    source_indices={face.source:i for i,(face,_) in enumerate(faces)}
     coordinate_edges=defaultdict(set)
     for layer in layers:
         for a,b in adjacency[layer.name]:
@@ -474,7 +661,7 @@ def _visible_edges(layers,camera,faces,adjacency,normals,cull,depth_clip,edge_mo
             if length==0:continue
             if length<=tolerance.min_feature_px:
                 raise VisibilityError('projected source edge is below the declared min_feature_px')
-            visible,hidden=_segment_intervals(a,b,pa[2],pb[2],faces,incident,tolerance,counter)
+            visible,hidden=_segment_intervals(a,b,pa[2],pb[2],faces,incident,tolerance,counter,index,source_indices)
             length=hypot(b[0]-a[0],b[1]-a[1]);contact=2*tolerance.overlay_grid_px
             unresolved=sum((t1-t0)*length for t0,t1 in visible if (t1-t0)*length<=contact)
             visible=tuple(interval for interval in visible if (interval[1]-interval[0])*length>contact)
@@ -528,7 +715,8 @@ def _boundaries(candidates,geometry,camera,tolerance,counter):
 
 def prepare_opaque_scene(layers,camera,*,light=(-1,1,2),ambient=.35,cull_backfaces=True,
                          depth_clip=None,edge_mode='features',edge_color='344B58',edge_width=.6,
-                         sharp_angle_degrees=30,budget=VisibilityBudget(),tolerance=VisibilityTolerance()):
+                         sharp_angle_degrees=30,budget=VisibilityBudget(),tolerance=VisibilityTolerance(),
+                         execution_mode='indexed',index_budget=VisibilityIndexBudget()):
     """Prepare one orthographic opaque scene without adding any shapes.
 
     Optional depth_clip=(far,near) is a camera-depth slab, inclusive and in
@@ -539,6 +727,9 @@ def prepare_opaque_scene(layers,camera,*,light=(-1,1,2),ambient=.35,cull_backfac
         raise VisibilityError('opaque visibility supports orthographic Camera only; perspective is unsupported')
     if not isinstance(budget,VisibilityBudget) or not isinstance(tolerance,VisibilityTolerance):
         raise ValueError('visibility budget/tolerance type is invalid')
+    if type(execution_mode) is not str or execution_mode not in ('indexed','brute_force'):
+        raise ValueError('execution_mode must be indexed/brute_force')
+    if type(index_budget) is not VisibilityIndexBudget:raise ValueError('index_budget must be VisibilityIndexBudget')
     if type(cull_backfaces) is not bool:raise ValueError('cull_backfaces must be bool')
     if edge_mode not in ('none','features','all'):raise ValueError('edge_mode must be none/features/all')
     from drawingml import finite_numbers
@@ -561,12 +752,14 @@ def prepare_opaque_scene(layers,camera,*,light=(-1,1,2),ambient=.35,cull_backfac
         raise VisibilityBudgetError('visibility input face/vertex/index budget exceeded')
     if any(abs(v)>1e9 for layer in layers for p in layer.mesh.vertices for v in p):
         raise VisibilityError('model coordinates exceed +/-1e9 visibility domain')
-    Polygon,LineString,MultiPolygon,GeometryCollection,unary_union=_backend();counter=_Counter(budget)
+    Polygon,LineString,MultiPolygon,GeometryCollection,unary_union=_backend()
+    execution=_Execution(execution_mode,index_budget);counter=_Counter(budget,execution)
     from shapely import difference,union_all
     projected,adjacency,normals,diagnostics=_project(layers,camera,light,ambient,depth_clip,tolerance,counter)
     faces=[pair for pair in projected if not cull_backfaces or pair[0].front_facing]
     if not faces:raise VisibilityError('scene has no nondegenerate projected front faces')
-    blockers,evidence=_occluders(faces,tolerance,counter)
+    face_index=_AABBIndex(tuple(polygon.bounds for _,polygon in faces),execution) if execution_mode=='indexed' else None
+    blockers,evidence=_occluders(faces,tolerance,counter,face_index)
     from planar_geometry import PolygonRegion
     from path_regions import prepare_native,RegionBudget
     native_budget=RegionBudget(max_vertices=min(200000,budget.max_output_vertices),
@@ -605,7 +798,12 @@ def prepare_opaque_scene(layers,camera,*,light=(-1,1,2),ambient=.35,cull_backfac
         visible_geometry.append(page);native_geometry.append(native_shape)
     if not visible:raise VisibilityError('scene has no visible positive-area regions')
     edges=() if edge_mode=='none' else _visible_edges(layers,camera,faces,adjacency,normals,cull_backfaces,
-        depth_clip,edge_mode,sharp_angle_degrees,tolerance,counter)
+        depth_clip,edge_mode,sharp_angle_degrees,tolerance,counter,face_index)
+    if face_index is not None:face_index.close()
+    if execution_mode=='indexed':
+        for logical,actual,label in (('collision_tests','collision_exact_calls','collision'),
+                ('pair_tests','face_candidate_visits','face'),('edge_face_tests','edge_candidate_visits','edge')):
+            execution.add(label+'_index_bbox_rejects',counter.counts.get(logical,0)-execution.counts.get(actual,0))
     geometry=union_all(visible_geometry,grid_size=tolerance.overlay_grid_px);encoded=unary_union(native_geometry)
     boundaries,omitted_boundaries=((),0.) if edge_mode=='none' else _boundaries(boundary_candidates,geometry,camera,tolerance,counter)
     outline=PolygonRegion.from_geometry(geometry,max_vertices=budget.max_output_vertices)
@@ -621,6 +819,7 @@ def prepare_opaque_scene(layers,camera,*,light=(-1,1,2),ambient=.35,cull_backfac
         ('omitted_generated_boundary_length_below_min_feature_px',omitted_boundaries),
         ('unresolved_source_edge_numeric_contact_length_px',sum(edge.unresolved_numeric_contact_length_px for edge in edges)),
         ('diagnostics',diagnostics),('counters',tuple(sorted(counter.counts.items()))),
+        ('execution',execution.record()),
         ('GEOS_arithmetic','float64_no_exact_predicate_or_global_error_bound'))
     result=PreparedOpaqueScene(tuple(payload),geometry.bounds,0,tuple(face for face,_ in faces),tuple(visible),
         edges,evidence,statistics,edge_color,edge_width,camera.origin,tolerance,depth_clip,boundaries,outline.polygons)
