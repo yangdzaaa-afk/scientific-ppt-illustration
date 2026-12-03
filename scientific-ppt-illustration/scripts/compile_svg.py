@@ -1,13 +1,38 @@
 # SPDX-License-Identifier: MIT
 """Import a strict SVG vector subset and write a native editable PPTX + sidecar."""
 import argparse
+from hashlib import sha256
 import json
 import os
+import stat
 import tempfile
 from pathlib import Path
 from svg_import import import_svg,MAX_BYTES
 from svg_clip import ClipOptions
 from scene_compiler import SceneCompiler
+
+
+def _file_identity(path):
+    info=path.lstat()
+    if not stat.S_ISREG(info.st_mode):raise ValueError('published SVG output must remain a regular file')
+    digest=sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b''):digest.update(chunk)
+    if path.lstat()!=info:raise ValueError('SVG output changed during publication check')
+    return info.st_dev,info.st_ino,digest.hexdigest()
+
+
+def _matches_identity(path,identity):
+    try:return _file_identity(path)==identity
+    except (OSError,ValueError):return False
+
+
+def _rollback_link(path,identity):
+    # A user may replace the link or edit the same inode while another link
+    # fails to publish. Only remove bytes still owned by this transaction.
+    if _matches_identity(path,identity):
+        try:path.unlink()
+        except FileNotFoundError:pass
 
 
 def main(argv=None):
@@ -42,6 +67,7 @@ def main(argv=None):
         print('SVG subset valid; source SHA-256 '+scene['metadata']['source_sha256']);return
     compiled=SceneCompiler().compile(scene)
     output_temp=None;sidecar_temp=None;sidecar_installed=False;output_installed=False
+    output_identity=None;sidecar_identity=None
     try:
         with tempfile.NamedTemporaryFile(prefix='.'+args.output.stem+'-',suffix='.pptx',
                 dir=args.output.parent,delete=False) as stream:
@@ -54,17 +80,16 @@ def main(argv=None):
             stream.write('\n')
         if args.output.exists() or sidecar.exists():
             raise FileExistsError('PPTX or scene sidecar was created during compilation')
+        output_identity=_file_identity(output_temp);sidecar_identity=_file_identity(sidecar_temp)
         os.link(sidecar_temp,sidecar);sidecar_installed=True
-        sidecar_temp.unlink();sidecar_temp=None
         os.link(output_temp,args.output);output_installed=True
+        if not (_matches_identity(sidecar,sidecar_identity) and _matches_identity(args.output,output_identity)):
+            raise ValueError('SVG output changed during publication')
+        sidecar_temp.unlink();sidecar_temp=None
         output_temp.unlink();output_temp=None
     except Exception:
-        if output_installed:
-            try:args.output.unlink()
-            except FileNotFoundError:pass
-        if sidecar_installed:
-            try:sidecar.unlink()
-            except FileNotFoundError:pass
+        if output_installed:_rollback_link(args.output,output_identity)
+        if sidecar_installed:_rollback_link(sidecar,sidecar_identity)
         raise
     finally:
         for temporary in (output_temp,sidecar_temp):
