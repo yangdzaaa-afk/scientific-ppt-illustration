@@ -120,6 +120,62 @@ class SurfaceCoordinateTests(unittest.TestCase):
                         self.assertAlmostEqual(inverse.v, s.v, delta=1e-11)
                         self.assertLessEqual(inverse.world_residual, 1e-7)
 
+    def test_small_pose_scale_boundary_roundtrip_and_distinct_outside_reject(self):
+        geometry = GeometryFrame('plane',(0,0),(100,80))
+        camera = Camera(azimuth=0,elevation=0,scale=1e6,origin=(-9999400,10000325))
+        mapping = SurfaceMap(geometry,camera,CoordinatePose((10,10,0),scale=1e-6))
+        sample = mapping.evaluate(.3,0.)
+        self.assertEqual(sample.projected,(580.,365.))
+        inverse = mapping.inverse_world(sample.world)
+        self.assertEqual(inverse.v,0.)
+        self.assertEqual(inverse.world_residual,0.)
+        # This point is close enough for the residual tolerance but clearly
+        # outside the chart; world_tolerance must not become a domain epsilon.
+        for outside in ((sample.world[0],sample.world[1]-1e-10,0.),
+                        mapping.pose.point((-50-1e-4,0,0))):
+            with self.assertRaises(CoordinateError):mapping.inverse_world(outside,world_tolerance=1e-2)
+        for scale in (1e-6,1e-3,1.,1e3):
+            for translation in ((0,0,0),(10,10,0),(-100,30,2)):
+                equivalent = SurfaceMap(geometry,pose=CoordinatePose(translation,scale=scale))
+                for u,v in ((0.,.3),(1.,.7),(.3,0.),(.7,1.)):
+                    point = equivalent.point(u,v)
+                    recovered = equivalent.inverse_world(point)
+                    self.assertVector(equivalent.point(recovered.u,recovered.v),point,1e-10)
+                    self.assertAlmostEqual(recovered.u,u,delta=1e-8)
+                    self.assertAlmostEqual(recovered.v,v,delta=1e-8)
+
+    def test_ribbon_domain_is_invariant_under_compensated_source_translation(self):
+        camera = Camera(scale=5e8,origin=(600,325))
+        for shift in (0.,1000.,-1000.):
+            geometry = BentRibbon(tuple((shift+x,0,0) for x in (0,1e-7,2e-7,3e-7)),1e-6)
+            mapping = SurfaceMap(geometry,camera,CoordinatePose((-shift,0,0)))
+            for outside in ((-9e-10,0,0),(-9e-10,2e-7,0),
+                            (mapping.point(1.,.5)[0]+9e-10,0,0)):
+                with self.assertRaises(CoordinateError):mapping.inverse_world(outside)
+                with self.assertRaises(CoordinateError):mapping.inverse_world(outside,world_tolerance=1e-2)
+            for u,v in ((0.,.5),(0.,.2),(1.,.5),(1.,.8)):
+                point = mapping.point(u,v)
+                recovered = mapping.inverse_world(point)
+                self.assertEqual(recovered.u,u)
+                self.assertVector(mapping.point(recovered.u,recovered.v),point,1e-12)
+        # A large unrelated Y coordinate must not widen the X-domain guard.
+        for shift in (0.,1000.):
+            geometry = BentRibbon(tuple((shift+x,0,0) for x in (0,1e-7,2e-7,3e-7)),1e-6)
+            mapping = SurfaceMap(geometry,Camera(scale=1),CoordinatePose((-shift,1e4,0)))
+            with self.assertRaises(CoordinateError):mapping.inverse_world((-9e-12,1e4,0))
+
+    def test_unresolved_endpoint_domain_refuses_instead_of_snapping(self):
+        # At this source origin, the axis span is comparable to a few ULPs.
+        # The inverse translation rounds an observable negative world x to the
+        # exact local lower endpoint. A tolerance-only clamp would hide it.
+        shift = 99999.
+        geometry = BentRibbon(tuple((shift+x,0,0) for x in (0,1.1e-9,2.2e-9,3.3e-9)),1e-6)
+        mapping = SurfaceMap(geometry,Camera(scale=5e8,origin=(600,325)),CoordinatePose((-shift,0,0)))
+        with self.assertRaises(CoordinateError):mapping.inverse_world((-3e-12,0,0))
+        collapsed = SurfaceMap(GeometryFrame('plane',(0,0),(.1,.1)),
+                               pose=CoordinatePose((1e8,1e8,0),scale=1e-6))
+        with self.assertRaises(CoordinateSingularity):collapsed.inverse_world(collapsed.point(0.,.5))
+
     def test_explicit_projection_and_derivative_jacobian(self):
         for base in self.maps():
             for camera in (Camera(azimuth=0, elevation=0, origin=(20, 30), scale=2),

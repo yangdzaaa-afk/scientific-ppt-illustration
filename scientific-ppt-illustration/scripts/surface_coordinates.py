@@ -6,7 +6,7 @@ for the different angular conventions and GeometryFrame's page-space default.
 Only standard-library math is used by this module and its existing sources.
 """
 from dataclasses import asdict, dataclass
-from math import asin, atan2, cos, hypot, isfinite, pi, radians, sin, sqrt
+from math import asin, atan2, cos, hypot, isfinite, pi, radians, sin, sqrt, ulp
 
 from material_compiler import GeometryFrame
 from oblique_tube_surface import ObliqueTube
@@ -60,6 +60,17 @@ def _cross(a, b):
 
 def _norm(a):
     return sqrt(_dot(a, a))
+
+
+def _roundoff(*values):
+    """Small arithmetic envelope in the values' units, not a geometry tolerance.
+
+    Eight ULPs per operand form the fixed short rotation / centering envelope.
+    Boundary recovery also requires an independent
+    forward-world tangential check, so a large source origin cannot by itself
+    authorize snapping an observable off-domain point.
+    """
+    return 8*sum(ulp(value) for value in values)
 
 
 def _unit(a):
@@ -362,27 +373,38 @@ class SurfaceMap:
         point = _vector(point, 3, 'inverse world point')
         tolerance = _number(world_tolerance, 'world tolerance', 1e-12, 1e-2)
         p, g, iterations = self.pose.inverse_point(point), self.geometry, 0
+        delta = _sub(point, self.pose.translation)
+        local_tail = (_roundoff(*point, *self.pose.translation, *delta)/self.pose.scale
+                      + _roundoff(*p))
         if type(g) is GeometryFrame:
             x, y, z = _sub(p, (*g.center, 0.))
             a = radians(g.rotation_deg)
             x, y = x*cos(a)+y*sin(a), -x*sin(a)+y*cos(a)
             width, height = g.size
+            local_tail += _roundoff(*p, *g.center, x, y, z)
             if g.kind == 'plane':
                 u, v = x/width+.5, y/height+.5
+                u_span, v_span = width, height
             elif g.kind == 'cylinder_side':
                 u, v = atan2(x, z)/pi+.5, y/height+.5
+                u_span, v_span = pi*width/2, height
             else:
                 radial = hypot(x, z)
                 if radial <= 1e-12*max(1., width):
                     raise CoordinateSingularity('sphere pole has no unique longitude inverse')
                 u, v = (atan2(x, z)/(2*pi)+.5) % 1., atan2(y, radial)/pi+.5
+                u_span, v_span = 2*pi*radial, pi*width/2
         elif type(g) is BentRibbon:
-            endpoint_epsilon = 1e-12*max(1., abs(g.controls[0][0]), abs(g.controls[-1][0]))
-            if not g.controls[0][0]-endpoint_epsilon <= p[0] <= g.controls[-1][0]+endpoint_epsilon:
+            lower, upper = g.controls[0][0], g.controls[-1][0]
+            u_span, v_span = upper-lower, g.width
+            local_tail += _roundoff(*g.controls[0], *g.controls[-1])
+            if not lower-local_tail <= p[0] <= upper+local_tail:
                 raise CoordinateError('point outside ribbon axial domain')
-            axial = min(g.controls[-1][0], max(g.controls[0][0], p[0]))
-            if axial in (g.controls[0][0], g.controls[-1][0]):
-                u = 0. if axial == g.controls[0][0] else 1.
+            axial = min(upper, max(lower, p[0]))
+            axial_excursion = ((p[0]-lower)/u_span if p[0]<lower else
+                               1+(p[0]-upper)/u_span if p[0]>upper else None)
+            if axial in (lower, upper):
+                u = 0. if axial == lower else 1.
             else:
                 lo, hi = 0., 1.
                 speed_bound = max(_norm(_mul(_sub(b, a), 3)) for a, b in zip(g.controls, g.controls[1:]))
@@ -400,16 +422,37 @@ class SurfaceMap:
                 u = (lo+hi)/2
             center = _cubic(g.controls, u)
             v = (p[1]-center[1])/g.width+.5
+            if axial_excursion is not None:
+                u = axial_excursion
         else:
             x, y, z = _sub(p, g.center)
+            local_tail += _roundoff(*p, *g.center, x, y, z)
             u = x/g.length+.5
             v = atan2(y, z)/pi+.5 if type(g) is RadiusTube else (atan2(z, y)/(2*pi)) % 1.
-        # Permit roundoff at closed endpoints, then verify against the original
-        # post-pose point. This is not an off-surface projection algorithm.
-        if not -1e-12 <= u <= 1+1e-12 or not -1e-12 <= v <= 1+1e-12:
-            raise CoordinateError('point outside chart domain')
-        u, v = min(1., max(0., u)), min(1., max(0., v))
-        sample = self.evaluate(u, v)
+            u_span = g.length
+            v_span = pi*min(g.radii) if type(g) is RadiusTube else 2*pi*min(g.radius_start,g.radius_end)
+        raw = (u,v)
+        sample = self.evaluate(min(1.,max(0.,u)), min(1.,max(0.,v)))
+        for axis, value, span, tangent in zip(('u','v'),raw,(u_span,v_span),(sample.du,sample.dv)):
+            parameter_tail = 2*local_tail/span + _roundoff(value,.5,1.)
+            if axis != self.periodic_axis and parameter_tail >= .5:
+                raise CoordinateSingularity('floating arithmetic cannot distinguish chart endpoints')
+            if 0 < value < 1 or axis == self.periodic_axis:
+                continue
+            # First gate: only a local inverse-arithmetic tail can cross the
+            # domain. The world residual tolerance never widens the UV domain.
+            if max(-value,value-1) > parameter_tail:
+                raise CoordinateError('point outside chart domain')
+            # Second, independent gate in post-pose world coordinates. Recover
+            # only an endpoint whose tangential coordinate agrees to local
+            # output ULPs. This rejects source-origin-dependent ribbon snaps.
+            direction = _unit(tangent)
+            products = tuple(x*y for x,y in zip(_sub(point,sample.world),direction))
+            tangential_gap = abs(sum(products))
+            world_tail = (8*sum(abs(d)*(ulp(a)+ulp(b)) for d,a,b in zip(direction,point,sample.world))
+                          + _roundoff(*products,sum(products)))
+            if tangential_gap > world_tail:
+                raise CoordinateError('point outside chart domain; endpoint differs in world tangent coordinate')
         residual = _norm(_sub(sample.world, point))
         if residual > tolerance:
             raise CoordinateError(f'point is off the declared surface; world residual {residual} exceeds {tolerance}')
