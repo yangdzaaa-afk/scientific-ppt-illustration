@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"radius": 1, "separation": 3.6, "pixels_per_unit": 70, "gap": 26},
+  "style": {"fill": "7298AB", "stroke": null, "text_color": "263F50"},
+  "metadata": {"scope": "Conceptual polyhedra with explicit vertices; no crystal or measured particle structure is implied."},
+  "objects": [
+    {"id": "heading", "type": "text", "geometry": {"x": 65, "y": 45, "width": 1060, "height": 50, "text": "Explicit polyhedra / one shared camera"}, "style": {"font_size": 28}},
+    {"id": "particles", "type": "mesh_scene", "transform": {"translate": [610, 305], "scale": 1.2},
+      "geometry": {
+        "camera": {"azimuth": 28, "elevation": 19, "origin": [0, 0], "scale": "pixels_per_unit"},
+        "light": [-1, 1, 2], "ambient": 0.42, "seam_width": 0.2,
+        "layers": [
+          {"name": "Octahedral mesh", "vertices": [
+            ["-separation / 2 + radius", 0, 0], ["-separation / 2 - radius", 0, 0],
+            ["-separation / 2", "radius", 0], ["-separation / 2", "-radius", 0],
+            ["-separation / 2", 0, "radius"], ["-separation / 2", 0, "-radius"]
+          ], "faces": [[0,2,4],[4,2,1],[1,2,5],[5,2,0],[4,3,0],[1,3,4],[5,3,1],[0,3,5]]},
+          {"name": "Tetrahedral mesh", "fill": "BC7964", "vertices": [
+            ["separation / 2", 1.2, 0], ["separation / 2 - radius", -0.6, 0.8],
+            ["separation / 2 + radius", -0.6, 0.8], ["separation / 2", -0.6, -1]
+          ], "faces": [[0,1,2],[0,2,3],[0,3,1],[1,3,2]]}
+        ]
+      }
+    },
+    {"id": "caption", "type": "text", "geometry": {"x": 0, "y": 0, "width": 700, "height": 50, "text": "Inherited blue + explicit terracotta / native face paths"},
+      "style": {"font_size": 18}, "layout": {"target": "particles", "self_anchor": "top", "target_anchor": "bottom", "offset": [0, "gap"]}},
+    {"id": "note", "type": "text", "geometry": {"x": 65, "y": 570, "width": 1060, "height": 45, "text": "Conceptual meshes. Screen scale changes the projection; vertex coordinates retain model units."}, "style": {"font_size": 16, "text_color": "5C6C76"}}
+  ]
+}

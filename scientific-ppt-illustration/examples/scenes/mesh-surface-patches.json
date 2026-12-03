@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"depth_gap": 0.8, "pixels_per_unit": 115, "anchor_gap": 55},
+  "style": {"fill": "91B4BE", "stroke": null, "text_color": "263F50"},
+  "metadata": {"scope": "Two disjoint illustrative triangulated patches; arbitrary model units, not simulation output."},
+  "objects": [
+    {"id": "heading", "type": "text", "geometry": {"x": 65, "y": 45, "width": 1060, "height": 50, "text": "Triangulated patches / shared perspective"}, "style": {"font_size": 28}},
+    {"id": "reference", "type": "rect", "geometry": {"x": 130, "y": 240, "width": 110, "height": 180}, "style": {"fill": "E5EEF0"}},
+    {"id": "patches", "type": "mesh_scene", "transform": {"translate": [450, 330], "scale": 0.9},
+      "layout": {"target": "reference", "self_anchor": "left", "target_anchor": "right", "offset": ["anchor_gap", 0]},
+      "geometry": {
+        "camera": {"projection": "perspective", "azimuth": 24, "elevation": 20, "origin": [0, 0], "scale": "pixels_per_unit", "focal_distance": 8, "near": 0.5},
+        "light": [-1, 1, 2], "ambient": 0.5, "seam_width": 0.3, "cull_backfaces": false,
+        "layers": [
+          {"name": "Rear patch", "vertices": [
+            [-1, -1, "-depth_gap"], [0, -1, "-depth_gap + 0.15"], [1, -1, "-depth_gap"],
+            [-1, 0, "-depth_gap + 0.15"], [0, 0, "-depth_gap + 0.3"], [1, 0, "-depth_gap + 0.15"],
+            [-1, 1, "-depth_gap"], [0, 1, "-depth_gap + 0.15"], [1, 1, "-depth_gap"]
+          ], "faces": [[0,1,4],[0,4,3],[1,2,5],[1,5,4],[3,4,7],[3,7,6],[4,5,8],[4,8,7]]},
+          {"name": "Front patch", "fill": "BA896A", "vertices": [
+            [-1, -1, "depth_gap"], [0, -1, "depth_gap + 0.15"], [1, -1, "depth_gap"],
+            [-1, 0, "depth_gap + 0.15"], [0, 0, "depth_gap + 0.3"], [1, 0, "depth_gap + 0.15"],
+            [-1, 1, "depth_gap"], [0, 1, "depth_gap + 0.15"], [1, 1, "depth_gap"]
+          ], "faces": [[0,1,4],[0,4,3],[1,2,5],[1,5,4],[3,4,7],[3,7,6],[4,5,8],[4,8,7]]}
+        ]
+      }
+    },
+    {"id": "caption", "type": "text", "geometry": {"x": 0, "y": 0, "width": 650, "height": 55, "text": "Two disjoint patches / centroid depth sorting / opaque colors"},
+      "style": {"font_size": 18}, "layout": {"target": "patches", "self_anchor": "top", "target_anchor": "bottom", "offset": [80, 30]}},
+    {"id": "note", "type": "text", "geometry": {"x": 65, "y": 575, "width": 1060, "height": 45, "text": "Illustrative geometry. Focal distance, near plane and depth gap stay in model units."}, "style": {"font_size": 16, "text_color": "5C6C76"}}
+  ]
+}
