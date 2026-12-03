@@ -241,3 +241,39 @@ The final suite ran 257 tests: all passed in the optional geometry environment;
 the shared Office environment passed 248 and skipped nine optional-Shapely
 tests. The scene tests exercise real compiled coordinates, inheritance,
 arithmetic rejection, extension output limits and native save/readback.
+
+## Root anchor dependencies and native site correction (2026-12-03)
+
+Scene IR v1 now supports root translations from nine declared-bounds anchors,
+including forward references and targets inside other roots. An iterative DAG
+resolves transitive movements without changing draw order. Adapter preparation
+is repeated with translated context and its bounds are checked, so opaque
+adapter payloads are not guessed or rewritten. JSON output records resolved
+bounds, anchors, root dependencies and translations alongside the source hash.
+
+Two conceptual flow-chain variants change upstream width by 90 logical pixels;
+downstream shapes, nested sensor and labels follow during full recompilation.
+Native attached connectors are emitted after shape layout. PowerPoint 16.115.2
+exports were inspected, and moving the cell in each variant passed automatic
+following of two connections, save and independent reopen. Existing three JSON
+composition previews remain byte-identical after the compiler changes.
+
+The native movement probe exposed an earlier ellipse-site assumption error.
+Ellipses have eight zero-based native sites (cardinals 0/2/4/6), while rectangles
+have four. All eight ellipse sites were numerically calibrated by native
+movement and saved endpoint inspection; the general geometry connector page
+was corrected and re-rendered. This does not claim visual inspection of the
+separate numeric calibration probe. A half-EMU rounding regression also now
+uses the original rectangle payload when prevalidating native endpoints.
+
+Layout is over declared boxes, not true glyph, Bézier or projected-3D footprints.
+It is a root-translation dependency solver, not a general CAD constraint or
+collision engine. Labels update on full recompilation, not when dragging in
+PowerPoint. Incremental compilation and manual-edit merge remain unimplemented.
+Evidence: `scientific-ppt-illustration/assets/validation/anchor-scene-macos-20261203.json`.
+
+The final suite ran 274 tests: all passed in the geometry environment, while
+the Office environment passed 265 and skipped nine optional-Shapely tests.
+Scene-layout tests cover forward/nested targets, cycle rejection, dependency
+depth, adapter translation consistency, preserved order, EMU bounds and native
+connection relations after saving. No runtime dependency was added.

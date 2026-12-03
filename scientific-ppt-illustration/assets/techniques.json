@@ -413,13 +413,15 @@
       "editability": "E4 with native stCxn/endCxn",
       "validation": "powerpoint-case-passed",
       "evidence": {
-        "path": "assets/validation/general-geometry-macos-20261203.json",
+        "path": "assets/validation/anchor-scene-macos-20261203.json",
         "cases": [
-          "native_connectors"
+          "anchor_baseline",
+          "anchor_resized",
+          "corrected_connector_benchmark"
         ]
       },
       "example": "examples/verify_general_geometry.py",
-      "limitations": "macOS 16.115.2 only, no global obstacle routing, groups or native 3D projection."
+      "limitations": "Native zero-based sites differ: rect/roundRect four, ellipse eight. Default site 1 is upper-left on ellipse; left cardinal is 2. Root 2D shapes only; no group/3D/obstacle routing."
     },
     {
       "id": "native-scalar-field",
@@ -535,7 +537,7 @@
         ]
       },
       "example": "examples/build_scene_benchmark.py",
-      "limitations": "Bounded built-in rect/ellipse/path/text/group/native3d adapters. No constraints, arbitrary transforms, all-module dispatch or reverse editing sync."
+      "limitations": "Finite primitive/native3d adapters plus root-bound anchor translations and attached 2D connectors; no full constraints, all-module dispatch, incremental recompile or reverse edit sync."
     },
     {
       "id": "signed-cube-scene",
@@ -564,6 +566,37 @@
       },
       "example": "examples/build_signed_surface_benchmark.py",
       "limitations": "Single scalar; both levels must exist; exact-level samples rejected. Shared opaque centroid order cannot solve intersections, depth cycles or transparency."
+    },
+    {
+      "id": "root-anchor-layout",
+      "name": "根对象锚点依赖与参数联动",
+      "category": "scene",
+      "tags": [
+        "anchor",
+        "dependency",
+        "layout",
+        "锚点",
+        "依赖",
+        "定位",
+        "前向引用"
+      ],
+      "entry": "scripts/scene_layout.py:resolve_layout",
+      "parameters": {
+        "anchors": "nine declared-bounds points",
+        "offset": "global Canvas px; parameter arithmetic",
+        "max_depth": 64
+      },
+      "editability": "E4 native object/groups; full scene regeneration from dependency sidecar",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/anchor-scene-macos-20261203.json",
+        "cases": [
+          "anchor_baseline",
+          "anchor_resized"
+        ]
+      },
+      "example": "examples/build_anchor_benchmark.py",
+      "limitations": "Root translation only; may target nested descendants of other roots. Layout bounds are declared boxes, not true glyph/curve/3D footprints; not a general CAD or real-time PowerPoint solver."
     }
   ]
 }

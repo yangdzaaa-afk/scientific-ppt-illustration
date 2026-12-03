@@ -19,9 +19,9 @@
   ],
   "checks": {
     "unit_tests": {
-      "count": 257,
-      "geometry_environment": {"passed": 257},
-      "office_environment": {"total": 257, "passed": 248, "skipped": 9, "skip_reason": "optional Shapely tests"}
+      "count": 274,
+      "geometry_environment": {"passed": 274},
+      "office_environment": {"total": 274, "passed": 265, "skipped": 9, "skip_reason": "optional Shapely tests"}
     },
     "skill_quick_validate": "passed",
     "cache_hits": [],
@@ -66,6 +66,15 @@
       "bounded_cases": 3
     },
     "capability_catalog": {"valid": true, "requirements": 110},
+    "anchor_dependencies": {
+      "evidence": "scientific-ppt-illustration/assets/validation/anchor-scene-macos-20261203.json",
+      "variants": 2,
+      "upstream_width_change_logical_px": 90,
+      "native_connections_checked_per_move": 2,
+      "ellipse_sites_calibrated": 8,
+      "previous_composition_previews_unchanged": 3,
+      "scope": "Declared-bounds root translation DAG and qualified root 2D connectors; no general CAD, incremental compile or manual-edit merge"
+    },
     "scene_compiler": {
       "evidence": "scientific-ppt-illustration/assets/validation/scene-compiler-macos-20261203.json",
       "compositions": 3,
@@ -83,7 +92,7 @@
   "hash_manifest": {
     "file": "SHA256SUMS",
     "excludes_self": true,
-    "file_count": 203,
+    "file_count": 210,
     "includes": ["existing public-candidate entries", "all package files", "all evidence files"],
     "excludes_development_directories": ["work/", "outputs/"]
   }

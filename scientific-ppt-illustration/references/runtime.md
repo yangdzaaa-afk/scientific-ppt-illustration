@@ -62,3 +62,5 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 数据模块 `scalar_fields.py` 与 `cube_data.py` 使用标准库，无需 Shapely。`examples/build_scientific_data_benchmark.py --out-dir <新目录>` 创建解析函数和解析 Cube 测试文件，再输出原生热图、等值线和色标；这些测试数据不代表实验或电子结构结果。真实数据任务必须保留来源、坐标单位、标量单位和显示聚合方式。
 
 `examples/build_signed_surface_benchmark.py --out-dir <新目录>` 生成解析正负双叶体与原生金属颗粒三页案例；多网格共享排序和场景编译均不依赖 Shapely。`examples/build_scene_benchmark.py --out-dir <新目录>` 用同一编译器运行 `examples/scenes/` 的三种 JSON 构造。`examples/verify_compiled_scene.py <PPTX> --out-dir <新目录> --shape <唯一顶层对象名> [--slide 1]` 仅在隔离副本上原生移动指定形状/组、保存并独立重开，不写回场景参数，不修改源文件或其他窗口。
+
+`examples/build_anchor_benchmark.py --out-dir <新目录>` 生成两个锚点依赖场景：上游宽度相差 90 逻辑 px，其他关联对象和文字按依赖重新定位。对该专用案例原生移动 `cell` 后，`verify_compiled_scene.py` 还会核对保存文件中真实附着端点与当前连接点位置。它不在 PowerPoint 内更新 JSON 布局标签，不验证复杂避障或约束联动。

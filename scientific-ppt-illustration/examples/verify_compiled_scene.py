@@ -14,6 +14,7 @@ sys.path.insert(0,str(ROOT/'scripts'))
 from pptx import Presentation
 from audit_pptx import audit
 from render_powerpoint import _default_stage_root,_open_task_copy
+from native_connections import connection_sites
 
 
 def _state(text):
@@ -58,10 +59,27 @@ def verify(source,out_dir,shape_name,slide=1):
         target=next(x for x in persisted.slides[slide-1].shapes if x.name==shape_name)
         if len(target._element.xpath('.//p:sp'))!=len(matches[0]._element.xpath('.//p:sp')):
             raise ValueError('group child count changed')
+        # A move probe can also qualify real attached 2D connectors. Check the
+        # saved automatic endpoint geometry against each current native site.
+        slide_shapes=list(persisted.slides[slide-1].shapes)
+        by_id={shape.shape_id:shape for shape in slide_shapes};connections_checked=0
+        for edge in slide_shapes:
+            if edge._element.tag.rsplit('}',1)[-1]!='cxnSp':continue
+            expected=[]
+            for tag in ('stCxn','endCxn'):
+                refs=edge._element.xpath('.//a:'+tag)
+                if len(refs)!=1:raise ValueError('connector must retain both endpoint relations')
+                ref=refs[0];endpoint=by_id[int(ref.get('id'))]
+                expected.append(connection_sites(endpoint)[int(ref.get('idx'))])
+            actual=((edge.begin_x,edge.begin_y),(edge.end_x,edge.end_y))
+            if any(abs(a-b)>635 for p,q in zip(actual,expected) for a,b in zip(p,q)):
+                raise ValueError('attached connector did not follow native move')
+            connections_checked+=1
         if digest(source)!=source_hash:raise ValueError('source changed')
         shutil.copy2(saved,out/'native-moved.pptx')
         report.update(status='pass',before=before,after=after,reopened=reopened,
-                      source_unchanged=True,output_sha256=digest(saved),audit_errors=0,audit_warnings=0)
+                      source_unchanged=True,output_sha256=digest(saved),audit_errors=0,audit_warnings=0,
+                      native_attached_connectors_checked=connections_checked)
         for path in paths:path.unlink(missing_ok=True)
     except Exception as error:
         report.update(status='fail',error=str(error),retained_stage=[str(x) for x in paths])

@@ -144,7 +144,7 @@ def build(cube_path=None):
     label(c,'Target caption','Target',865,305,180)
     frame=adjustable_frame(c,'Custom connector frame',360,460,210,115,.16)
     circle=c.ellipse('Auxiliary circle',775,480,90,90,'ADBEC7')
-    connect_shapes(c,'Custom-site transfer',frame,circle,source_site=0,target_site=1,tail='arrow')
+    connect_shapes(c,'Custom-site transfer',frame,circle,source_site=0,target_site=2,tail='arrow')
     label(c,'Connector note','Top-level 2D targets; custom site order is read from cxnLst',75,180,1070)
 
     page(c,'A new object composed from general tools','Conceptual perforated manifold: Boolean body, native ports, sampled 3D lead and repeated details')

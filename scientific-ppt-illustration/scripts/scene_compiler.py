@@ -21,6 +21,9 @@ from pptx.oxml.xmlchemy import OxmlElement
 from pptx_primitives import Canvas,U,paint,native3d
 from advanced_drawingml import _checked_fill
 from edit_native import set_semantic_metadata
+from native_connections import connect_shapes,preset_connection_sites
+from advanced_drawingml import ENDS
+from scene_layout import resolve_layout
 
 
 def _keys(value,allowed,label,required=()):
@@ -247,13 +250,21 @@ class CompiledScene:
     parameters: object
     source_sha256: str
     source: dict
+    layout: object = None
+    connections: tuple = ()
 
     def record(self):
         return {'schema_version':1,'source_sha256':self.source_sha256,
                 'parameters':dict(self.parameters),
                 'objects':{key:{'shape_id':shape.shape_id,'name':shape.name}
                            for key,shape in self.objects.items()},
-                'source_scene':self.source}
+                'source_scene':self.source,
+                'layout':None if self.layout is None else {
+                    'translations':dict(self.layout.translations),
+                    'dependencies':dict(self.layout.dependencies),
+                    'bounds':dict(self.layout.bounds),
+                    'anchors':{key:dict(value) for key,value in self.layout.anchors.items()}},
+                'connections':list(self.connections)}
 
 
 class SceneCompiler:
@@ -265,11 +276,15 @@ class SceneCompiler:
         self.max_nodes=max_nodes;self.max_depth=max_depth;self.max_shapes=max_shapes;self.max_path_commands=max_path_commands
 
     def prepare(self,scene):
+        """Keep the original five-item prepared-scene API and final digest."""
+        return self._prepare(scene)[:5]
+
+    def _prepare(self,scene):
         try:encoded=json.dumps(scene,allow_nan=False,ensure_ascii=False,sort_keys=True)
         except (ValueError,TypeError,RecursionError) as error:raise ValueError('scene must be finite JSON data') from error
         if len(encoded.encode())>2000000:raise ValueError('scene exceeds 2 MB input budget')
         scene=json.loads(encoded)
-        _keys(scene,('schema_version','page','parameters','objects','style','metadata'),'scene',('schema_version','page','objects'))
+        _keys(scene,('schema_version','page','parameters','objects','style','metadata','connections'),'scene',('schema_version','page','objects'))
         if type(scene['schema_version']) is not int or scene['schema_version']!=1:raise ValueError('unsupported scene schema')
         if not isinstance(scene.get('metadata',{}),dict):raise ValueError('scene metadata must be a JSON object')
         parameters=Parameters(scene.get('parameters',{}))
@@ -295,7 +310,8 @@ class SceneCompiler:
         def walk(raw,parent_transform,inherited,depth):
             nonlocal path_count
             if depth>self.max_depth:raise ValueError('scene nesting depth exceeds budget')
-            _keys(raw,('id','type','geometry','transform','style','native3d','metadata','children'),'object',('id','type'))
+            _keys(raw,('id','type','geometry','transform','style','native3d','metadata','children','layout'),'object',('id','type'))
+            if 'layout' in raw and depth!=1:raise ValueError('layout binding is supported on root objects only')
             identity=_text(raw['id'],'object id',128)
             if not identity.strip() or identity in ids:raise ValueError('empty or duplicate object id')
             ids.add(identity)
@@ -357,10 +373,67 @@ class SceneCompiler:
             return PreparedNode(identity,kind,geometry,style,settings,metadata,())
         if not isinstance(scene['objects'],list) or not scene['objects']:raise ValueError('scene requires objects')
         nodes=tuple(walk(row,(0,0,1),root_style,1) for row in scene['objects'])
-        return scene,parameters,page,nodes,hashlib.sha256(encoded.encode()).hexdigest()
+        bounds={};owners={};prepared={}
+        def index(node,root):
+            bounds[node.identity]=node.geometry.bounds;owners[node.identity]=root;prepared[node.identity]=node
+            for child in node.children:index(child,root)
+        for node in nodes:index(node,node.identity)
+        bindings={row['id']:row['layout'] for row in scene['objects'] if 'layout' in row}
+        layout=resolve_layout(bounds,owners,bindings,parameters.numeric)
+        if bindings:
+            # Adapter payloads are opaque. Reprepare at the translated root
+            # origin rather than guessing which payload coordinates to mutate.
+            ids.clear();path_count=0
+            nodes=tuple(walk(row,(*layout.translations[row['id']],1),root_style,1) for row in scene['objects'])
+            expected=layout.bounds;bounds={};owners={};prepared={}
+            for node in nodes:index(node,node.identity)
+            for identity,box in bounds.items():
+                if any(abs(a-b)>max(1e-8,abs(b)*1e-12) for a,b in zip(box,expected[identity])):
+                    raise ValueError('generator does not preserve translation of declared layout bounds: '+identity)
+        connections=scene.get('connections',[])
+        if not isinstance(connections,list) or len(connections)>self.max_nodes:
+            raise ValueError('connections must be a bounded array')
+        if len(ids)+len(connections)>min(self.max_nodes,self.max_shapes):
+            raise ValueError('scene nodes/connections exceed budget')
+        result=[];root_ids={node.identity for node in nodes}
+        def endpoint(identity,site):
+            if not isinstance(identity,str) or identity not in root_ids:
+                raise ValueError('connector target must be a known root object')
+            node=prepared[identity]
+            if node.kind not in ('rect','ellipse') or node.native:
+                raise ValueError('connector target must be a root 2D rect or ellipse')
+            # Match Canvas encoding of the actual rectangle payload. Recovering
+            # width from right-left may round differently at half-EMU ties.
+            x,y,w,h=(round(value*U) for value in node.geometry.payload)
+            sites=preset_connection_sites('ellipse' if node.kind=='ellipse' else 'rect',w,h)
+            if isinstance(site,bool) or not isinstance(site,int) or not 0<=site<len(sites):
+                raise ValueError('connector site is outside the native preset site range')
+            px,py=sites[site];return round(x+px),round(y+py)
+        for raw in connections:
+            _keys(raw,('id','source','target','source_site','target_site','kind','color','width_pt','tail','metadata'),
+                  'connection',('id','source','target'))
+            identity=_text(raw['id'],'connection id',128)
+            if not identity.strip() or identity in ids:raise ValueError('empty or duplicate object/connection id')
+            ids.add(identity)
+            source_site=raw.get('source_site',3);target_site=raw.get('target_site',1)
+            begin=endpoint(raw['source'],source_site);end=endpoint(raw['target'],target_site)
+            if begin==end:raise ValueError('connection endpoints coincide at EMU precision')
+            if (raw.get('kind','straight') not in ('straight','elbow') or
+                    not isinstance(raw.get('tail','triangle'),str) or raw.get('tail','triangle') not in ENDS):
+                raise ValueError('unsupported connector kind or tail')
+            width=parameters.numeric(raw.get('width_pt',1.2))
+            if not 0<width<=100:raise ValueError('connector width_pt must be in (0,100]')
+            metadata=raw.get('metadata',{})
+            if not isinstance(metadata,dict) or len(json.dumps(metadata,ensure_ascii=False).encode())>15000:
+                raise ValueError('connection metadata must be a small JSON object')
+            result.append({'id':identity,'source':raw['source'],'target':raw['target'],
+                           'source_site':source_site,'target_site':target_site,
+                           'kind':raw.get('kind','straight'),'color':_rgb(raw.get('color','526976')),
+                           'width_pt':width,'tail':raw.get('tail','triangle'),'metadata':metadata})
+        return scene,parameters,page,nodes,hashlib.sha256(encoded.encode()).hexdigest(),layout,tuple(result)
 
     def compile(self,scene):
-        scene,parameters,page,nodes,digest=self.prepare(scene)
+        scene,parameters,page,nodes,digest,layout,connections=self._prepare(scene)
         canvas=Canvas(*page);objects={}
         def count_shapes():return len(canvas.slide._element.xpath('.//p:sp | .//p:grpSp | .//p:pic | .//p:cxnSp'))
         def emit(node):
@@ -389,7 +462,16 @@ class SceneCompiler:
             objects[node.identity]=shape
             return shape
         for node in nodes:emit(node)
-        return CompiledScene(canvas,MappingProxyType(objects),MappingProxyType(dict(parameters.values)),digest,scene)
+        for connection in connections:
+            shape=connect_shapes(canvas,connection['id'],objects[connection['source']],objects[connection['target']],
+                source_site=connection['source_site'],target_site=connection['target_site'],kind=connection['kind'],
+                color=connection['color'],width=connection['width_pt'],tail=connection['tail'])
+            if count_shapes()>self.max_shapes:raise ValueError('actual emitted shape budget exceeded')
+            set_semantic_metadata(shape,{'scene_id':connection['id'],'scene_type':'connector',
+                'source_sha256':digest,'metadata':connection['metadata']})
+            objects[connection['id']]=shape
+        return CompiledScene(canvas,MappingProxyType(objects),MappingProxyType(dict(parameters.values)),
+                             digest,scene,layout,connections)
 
 
 def _unique_pairs(pairs):
