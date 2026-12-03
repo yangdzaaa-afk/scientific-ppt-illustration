@@ -83,6 +83,25 @@ class MeshVisibilityTests(unittest.TestCase):
             x,y,z=camera.project(p)
             self.assertAlmostEqual(face.depth_at(x-camera.origin[0],y-camera.origin[1]),z,places=12)
 
+    def test_coarser_overlay_grid_does_not_invent_generated_boundaries(self):
+        camera=Camera(azimuth=23,elevation=19,origin=(320,220),scale=75)
+        layer=patch_layer('plane',lambda x,y:.4*x-.2*y)
+        for grid in (1e-7,1e-5,1e-4):
+            tolerance=VisibilityTolerance(overlay_grid_px=grid)
+            with self.subTest(grid=grid):
+                result=prepare_opaque_scene((layer,),camera,tolerance=tolerance)
+                self.assertEqual(result.depth_evidence,())
+                self.assertIsNone(result.depth_clip)
+                self.assertEqual(len(result.edges),4)
+                self.assertEqual(result.generated_boundaries,())
+                clipped=prepare_opaque_scene((layer,),camera,depth_clip=(-.5,.5),tolerance=tolerance)
+                self.assertTrue(any(b.kind=='depth_slab_clip' for b in clipped.generated_boundaries))
+                self.assertFalse(any(b.kind=='depth_occlusion_cut' for b in clipped.generated_boundaries))
+                occluded=prepare_opaque_scene((patch_layer('Rear',lambda x,y:0),
+                    patch_layer('Front',lambda x,y:1,1)),self.camera,tolerance=tolerance)
+                self.assertTrue(any(b.kind=='depth_occlusion_cut' for b in occluded.generated_boundaries))
+                self.assertFalse(any(b.kind=='depth_slab_clip' for b in occluded.generated_boundaries))
+
     def test_explicit_depth_slab_clips_faces_and_source_edges_without_reusing_camera_near(self):
         layer=patch_layer('plane',lambda x,y:x)
         full=prepare_opaque_scene((layer,),self.camera,edge_mode='none')

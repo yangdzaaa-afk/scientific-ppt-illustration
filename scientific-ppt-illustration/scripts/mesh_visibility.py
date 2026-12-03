@@ -491,7 +491,11 @@ def _boundaries(candidates,geometry,camera,tolerance,counter):
     """Deduplicate generated cuts while keeping their source faces explicit."""
     _,_,_,_,unary_union=_backend();groups=defaultdict(list);sources=defaultdict(set);omitted=0.
     # Tolerance only classifies edge provenance. It never changes filled area.
-    provenance_epsilon=min(1e-7,tolerance.min_feature_px/100)
+    # GEOS retains the overlay precision on local regions. A classification
+    # buffer narrower than that grid can collapse to empty and falsely turn
+    # every source edge into an occlusion cut. Keep it representable while
+    # remaining below min_feature_px; it never alters the filled regions.
+    provenance_epsilon=max(2*tolerance.overlay_grid_px,min(1e-7,tolerance.min_feature_px/100))
     outline_band=geometry.boundary.buffer(provenance_epsilon)
     from shapely.affinity import translate
     for source,region,polygon,original_line in candidates:
