@@ -5,7 +5,8 @@ Vertices and camera distances stay in model space. Scene transforms act on
 the camera's projected origin/scale and on seam width, never on model depth.
 No filenames, generators, imports or callbacks are accepted in JSON.
 """
-from spatial_geometry import Camera,Mesh,MeshLayer,prepare_mesh_scene,emit_mesh_scene
+from dataclasses import dataclass
+from spatial_geometry import Camera,Mesh,MeshLayer,PreparedMeshScene,prepare_mesh_scene,emit_mesh_scene
 
 
 MAX_LAYERS=32
@@ -16,6 +17,12 @@ MAX_INDICES=400000
 MAX_SHAPES=5000
 MAX_PATH_COMMANDS=20000
 MODEL_LIMIT=1e9
+
+
+@dataclass(frozen=True)
+class PreparedProcessedMeshScene(PreparedMeshScene):
+    """Only explicit processing adds immutable per-layer provenance reports."""
+    processing_reports: tuple = ()
 
 
 def _keys(value,allowed,required,label):
@@ -36,6 +43,34 @@ def _budget(value,context,ceiling,label):
     return int(value)
 
 
+def _process(vertices,faces,specification,context):
+    from mesh_processing import MeshData,ProcessingLimits,process_mesh
+    _keys(specification,('clean','simplify','merge_coplanar','max_work','face_materials'),(), 'mesh processing')
+    work=_budget(specification.get('max_work',10000000),context,10000000,'processing max_work')
+    options={}
+    schemas={
+        'clean':(('weld_exact','remove_duplicate_faces','compact_unused','repair_winding'),()),
+        'simplify':(('target_faces','max_error','sharp_angle_degrees','max_normal_change_degrees','min_area_ratio','protected_vertices','max_attempts'),('target_faces','max_error')),
+        'merge_coplanar':(('plane_tolerance','normal_tolerance_degrees','max_merges'),())}
+    for stage,(allowed,required) in schemas.items():
+        if stage not in specification:continue
+        raw=specification[stage];_keys(raw,allowed,required,'processing '+stage)
+        options[stage]={}
+        for key,value in raw.items():
+            if stage=='clean':
+                if type(value) is not bool:raise ValueError('mesh cleanup switches must be bool')
+                options[stage][key]=value
+            elif key=='protected_vertices':
+                if not isinstance(value,list):raise ValueError('protected_vertices must be an index array')
+                options[stage][key]=tuple(value)
+            elif key in ('target_faces','max_attempts','max_merges'):
+                options[stage][key]=_budget(value,context,100000,'processing '+key)
+            else:options[stage][key]=context.numeric(value)
+    tags=specification.get('face_materials',[])
+    if not isinstance(tags,list):raise ValueError('processing face_materials must be an array')
+    return process_mesh(MeshData(vertices,faces,tuple(tags)),limits=ProcessingLimits(max_work=work),**options)
+
+
 def prepare_scene_mesh(geometry,context):
     """Return the kernel's immutable prepared scene; no Canvas is created."""
     _keys(geometry,('layers','camera','light','ambient','cull_backfaces','seam_width',
@@ -50,7 +85,7 @@ def prepare_scene_mesh(geometry,context):
     # Bound all input work before evaluating coordinates or constructing Mesh.
     vertex_count=face_count=index_count=0
     for layer in raw_layers:
-        _keys(layer,('name','vertices','faces','fill'),('name','vertices','faces'),'mesh layer')
+        _keys(layer,('name','vertices','faces','fill','processing'),('name','vertices','faces'),'mesh layer')
         if not isinstance(layer['name'],str) or not 1<=len(layer['name'])<=128:
             raise ValueError('mesh layer name must contain 1..128 characters')
         vertices,faces=layer['vertices'],layer['faces']
@@ -70,7 +105,7 @@ def prepare_scene_mesh(geometry,context):
     style=context.style or {}
     if style.get('stroke') is not None:
         raise ValueError('mesh_scene uses same-color seams; style.stroke must be null')
-    layers=[]
+    layers=[];reports=[]
     for layer in raw_layers:
         vertices=[]
         for raw in layer['vertices']:
@@ -78,8 +113,12 @@ def prepare_scene_mesh(geometry,context):
             if any(abs(value)>MODEL_LIMIT for value in point):
                 raise ValueError('mesh vertex exceeds model coordinate range +/-1e9')
             vertices.append(point)
+        faces=tuple(map(tuple,layer['faces']))
+        if 'processing' in layer:
+            result=_process(tuple(vertices),faces,layer['processing'],context)
+            vertices,faces=result.data.vertices,result.data.faces;reports.append((layer['name'],result))
         # MeshLayer enforces opaque RGB/XML labels; kernel checks uniqueness.
-        layers.append(MeshLayer(layer['name'],Mesh(tuple(vertices),tuple(map(tuple,layer['faces']))),
+        layers.append(MeshLayer(layer['name'],Mesh(tuple(vertices),faces),
                                 layer.get('fill',style.get('fill','A8BBC6'))))
 
     raw_camera=geometry.get('camera',{})
@@ -91,13 +130,15 @@ def prepare_scene_mesh(geometry,context):
     settings['origin']=context.point(*_array(raw_camera.get('origin',[0,0]),2,'camera origin'))
     settings['scale']=context.numeric(raw_camera.get('scale',1))*context.scale
     light=tuple(context.numeric(value) for value in _array(geometry.get('light',[-1,1,2]),3,'light'))
-    return prepare_mesh_scene(layers,Camera(**settings),light=light,
+    prepared=prepare_mesh_scene(layers,Camera(**settings),light=light,
         ambient=context.numeric(geometry.get('ambient',.35)),
         cull_backfaces=geometry.get('cull_backfaces',True),
         seam_width=context.numeric(geometry.get('seam_width',.4))*context.scale,
         max_layers=budgets['max_layers'],max_faces=budgets['max_faces'],
         max_shapes=min(budgets['max_shapes'],context.max_shapes),
         max_path_commands=min(budgets['max_path_commands'],context.max_path_commands))
+    return (PreparedProcessedMeshScene(prepared.faces,prepared.bounds,prepared.seam_width,tuple(reports))
+            if reports else prepared)
 
 
 def register_mesh_scene(registry,prepared_geometry):
