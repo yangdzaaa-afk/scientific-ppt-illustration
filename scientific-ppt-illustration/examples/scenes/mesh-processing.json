@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "page": {"width": 900, "height": 550},
+  "parameters": {"unit": 1, "plane_tolerance": 1e-10},
+  "style": {"fill": "719CAC", "stroke": null},
+  "metadata": {"scope": "Illustrative indexed sheet with explicit duplicate cleanup and convex coplanar merge."},
+  "objects": [
+    {"id": "processed-sheet", "type": "mesh_scene", "transform": {"translate": [450, 290]},
+      "geometry": {"camera": {"azimuth": 24, "elevation": 18, "scale": 95}, "seam_width": 0.2,
+        "layers": [{"name": "Sheet", "vertices": [
+          [-1,-1,0],[0,-1,0],[1,-1,0],[-1,0,0],[0,0,0],[1,0,0],[-1,1,0],[0,1,0],["unit",1,0],[-1,-1,0],[9,9,9]
+        ], "faces": [[0,1,4],[0,4,3],[1,2,5],[1,5,4],[3,4,7],[3,7,6],[4,5,8],[4,8,7],[9,1,4]],
+          "processing": {"clean": {"weld_exact": true, "remove_duplicate_faces": true, "compact_unused": true},
+                         "merge_coplanar": {"plane_tolerance": "plane_tolerance"}}
+        }]}},
+    {"id": "heading", "type": "text", "geometry": {"x": 55, "y": 35, "width": 790, "height": 55, "text": "Explicit mesh processing / native Scene IR"}, "style": {"font_size": 25}},
+    {"id": "caption", "type": "text", "geometry": {"x": 55, "y": 450, "width": 790, "height": 55, "text": "Exact duplicate weld and face deduplication, then same-material convex coplanar merging."}, "style": {"font_size": 17}}
+  ]
+}
