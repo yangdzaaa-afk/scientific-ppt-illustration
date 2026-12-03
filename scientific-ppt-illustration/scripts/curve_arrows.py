@@ -55,6 +55,7 @@ class CurveArrowSpec:
 
 @dataclass(frozen=True)
 class PreparedCurveArrow:
+    spec: CurveArrowSpec
     route_id: str
     source_id: str
     target_id: str
@@ -433,6 +434,11 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
     shaft = _match_split_join(_trim_tail(tuple(curves), values["head_length"], work))
     if not shaft or len(shaft) + 6 > spec.max_commands:
         raise ValueError("curve arrow command budget exceeded")
+    terminal_tangent = _unit(_sub(shaft[-1].p3, shaft[-1].p2), "trimmed shaft terminal tangent")
+    terminal_angle = math.acos(max(-1.0, min(1.0,
+        terminal_tangent[0] * target_direction[0] + terminal_tangent[1] * target_direction[1])))
+    if terminal_angle > angle_limit + 1e-10:
+        raise ValueError("trimmed shaft terminal tangent misses the declared target direction")
     head_base = shaft[-1].p3
     arrow_vector = _sub(tip, head_base)
     arrow_length = hypot(*arrow_vector)
@@ -503,6 +509,7 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
             raise ValueError(f"smoothed arrow footprint collides with route {route_id}")
 
     return PreparedCurveArrow(
+        spec=spec,
         route_id=spec.route.route_id, source_id=spec.route.source_id, target_id=spec.route.target_id,
         shaft=shaft, centerline_samples=tuple(samples), head_tip=tip, head_base=head_base,
         head_polygon=head_polygon, width=values["width"], clearance=values["clearance"],
@@ -518,6 +525,11 @@ def emit_curve_arrow(canvas, prepared: PreparedCurveArrow, *, name: str):
     from pptx_primitives import Canvas
     if not isinstance(canvas, Canvas) or not isinstance(prepared, PreparedCurveArrow):
         raise ValueError("emit_curve_arrow requires Canvas and PreparedCurveArrow")
+    if not isinstance(prepared.spec, CurveArrowSpec):
+        raise ValueError("prepared curve arrow must retain its source specification")
+    expected = prepare_curve_arrow(prepared.spec)
+    if expected != prepared:
+        raise ValueError("prepared curve arrow does not match deterministic source preparation")
     if (not isinstance(prepared.shaft, tuple) or not prepared.shaft or
             len(prepared.shaft) > 512 or any(not isinstance(segment, CubicSegment) for segment in prepared.shaft)):
         raise ValueError("prepared arrow shaft has invalid bounded cubic geometry")
