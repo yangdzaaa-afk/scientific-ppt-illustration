@@ -33,6 +33,8 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 正交不透明凸面局部深度、可见复合面、源边/生成边与隐线 | `scripts/mesh_visibility.py`，见 [mesh-visibility.md](mesh-visibility.md) / [mesh-visibility-index.md](mesh-visibility-index.md)；显式 local_depth 路径默认使用确定性候选索引，可选几何环境，保留来源和精确输出成本 |
 | 显式截面的静态玻璃/液体层计划与原生发射 | `scripts/optical_layers.py` / `scripts/scene_optical.py`，见 [optical-layers.md](optical-layers.md)；前视开口圆柱/平板窗口，不等于物理光线追踪 |
 | 跨平面、圆柱侧带、球面的原生矢量材质层 | `scripts/material_compiler.py` / `scripts/scene_material.py`，见 [material-compiler.md](material-compiler.md)；固定视图艺术近似，不是 PBR |
+| 在显式 PathRegion 内裁切拉丝线或有限纤维并输出独立可编辑路径 | `scripts/procedural_texture.py`，见 [procedural-textures.md](procedural-textures.md)；需要可选 Shapely/GEOS，无裁剪后备输出 |
+| 将已放置的 RouteResult 平滑为单源/单目标 C1 曲线箭头 | `scripts/curve_arrows.py`，见 [curve-arrows.md](curve-arrows.md)；对用户提供障碍复核线宽和箭头足迹，不推断科学语义 |
 | 解析曲面投影、有限渐变区与自适应发射计划 | `scripts/smooth_surface.py` / `scripts/surface_shading.py` 与 `scripts/oblique_tube_surface.py`，见 [smooth-surfaces.md](smooth-surfaces.md)；侧视 RadiusTube/BentRibbon 和有限正交相机的凸直轴锥台为两组独立域 |
 | 网格诊断、显式清理、受控减面与共面合并 | `scripts/mesh_processing.py`，见 [mesh-processing.md](mesh-processing.md)；不新增第三方依赖 |
 | 受限 SVG 文档与本地组件引用 | `scripts/svg_import.py` / `scripts/compile_svg.py`，见 [svg-documents.md](svg-documents.md) |
@@ -72,6 +74,10 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 维护 helpers 或审计/渲染脚本后，按改动运行相关测试；需要完整回归时从 skill 根运行 `"$SKILL_PYTHON" -B -m unittest discover -s tests -v`。改几何、分组或材质后还需重建受影响示例并在 PowerPoint 检查；纯文字修订不扩大成绘图验收。
 
 第六轮示例与实机范围：`examples/build_material_benchmark.py --out-dir <新目录>` 生成跨几何材质基准，`examples/build_smooth_surface_benchmark.py --out-dir <新目录> --preview` 生成六幅侧视解析曲面案例；其记录见[材质](../assets/validation/round6-material-compiler-macos-20261203.json)、[光学](../assets/validation/round6-optical-layers-macos-20261203.json)和[侧视曲面](../assets/validation/round6-smooth-surfaces-macos-20261203.json)。第七轮 `examples/build_oblique_tube_benchmark.py --out-dir <新目录>` 生成三幅斜视直轴锥台案例，范围见[第七轮记录](../assets/validation/round7-oblique-tubes-macos-20261203.json)。集成后完整回归运行 731 项：geometry 728 通过/3 条件跳过，Office 599 通过/132 可选几何跳过；资格仍只对应各记录列出的对象和编辑动作。
+
+需要在孔洞、凹边或多岛二维材料区域内生成拉丝/纤维标记时，使用几何解释器运行 `examples/build_procedural_texture_benchmark.py --out-dir <全新目录>`，并查看[第七轮 PowerPoint 记录](../assets/validation/round7-procedural-texture-macos-20261204.json)。当前只实现确定性的拉丝与有限纤维；纹理只是示意，实机观察到拉丝较密。Office 解释器缺少可选 Shapely/GEOS 时，这条裁剪功能应返回明确拒绝。
+
+已有折线路由需要平滑显示时，使用 `examples/build_curve_arrow_benchmark.py --out-dir <全新目录>` 生成反应弧、器件流线和网络连接三个单终点例子；主机 PowerPoint 16.115.2 检查、C1/净空 oracle 与代表性箭头头改色保存重开见[曲线箭头验收记录](../assets/validation/round7-curve-arrows-macos-20261204.json)。此编译器不负责规划初始路线，也不处理分支、合流或反应语义。
 
 本轮新增能力探针：`"$SKILL_PYTHON" -B examples/build_capability_benchmark.py --out-dir <不存在的新目录>`，再用默认沙盒路径的 `render_powerpoint.py` 导出，实际看图、往返审计并单独记录编辑动作。生成器不自动把检索目录中的验证状态改成通过。
 

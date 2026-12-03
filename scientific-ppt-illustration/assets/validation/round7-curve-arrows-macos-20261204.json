@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "smooth-scientific-arrow-clearance": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "figures": {
+        "reaction-arc": {
+          "source_sha256": "0c31fbd1b974af7417e767cece87238498d4d9122b498183bd0540b552eeda5c",
+          "roundtrip_sha256": "cb452379b0bd65035d280c02310a9e502482f2045aaa467d41b985ff63c8be86",
+          "preview_sha256": [
+            "0b61a893a3687b2d50064323b99d5e4117534e3f274999f9fc51d8b87b2d46e6"
+          ],
+          "saved_reopened": true,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0
+        },
+        "device-flowline": {
+          "source_sha256": "be532d8e85c728b3324943824632827a02702dccd5d45708bee8e670d848cfb6",
+          "roundtrip_sha256": "6cb0589761569420e0019def62cfec06049b4dbb129317d0e01c917c451c1aae",
+          "preview_sha256": [
+            "799507314c73858959f3f76cd5af63422930e20f9e2188abf47cfdf4c286d33d"
+          ],
+          "saved_reopened": true,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0
+        },
+        "network-connection": {
+          "source_sha256": "34cca3ea63d7498eb93ff5c47508461afb4343fe95bcc015b873ab6a11efa846",
+          "roundtrip_sha256": "a9e225d19976c5a9865e0b8a4b3c9ad2da1c0714752ca6a9ef5ee757ceb06a3f",
+          "preview_sha256": [
+            "0bf8eff2a8e32227557bd762424a2cdc2934fb1e8cb817ad3949ec4192b0284f"
+          ],
+          "saved_reopened": true,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0
+        }
+      },
+      "arrowhead_leaf_edit": {
+        "edit": {
+          "status": "pass",
+          "source_sha256": "0c31fbd1b974af7417e767cece87238498d4d9122b498183bd0540b552eeda5c",
+          "output_sha256": "d93b39f3a9ee2369e65dfaa328c3dbe7586ba4fd0becac346ad29faa1e7205bb",
+          "source_unchanged": true,
+          "shape": "reaction-interface-arc / arrowhead",
+          "ungrouped_ancestors": [],
+          "before_pt": [
+            122.400001525879,
+            121.0
+          ],
+          "after_pt": [
+            128.399993896484,
+            125.0
+          ],
+          "reopened_pt": [
+            128.399993896484,
+            125.0
+          ],
+          "rgb": "2878B4",
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+          "grouping_changed_in_disposable_copy": false,
+          "mouse_control_point_edit": "not performed"
+        },
+        "saved_reopened": {
+          "source_sha256": "d93b39f3a9ee2369e65dfaa328c3dbe7586ba4fd0becac346ad29faa1e7205bb",
+          "roundtrip_sha256": "15107715f6569b941b04df9617cbc95786766936e9e38826759c0e0fde3f617f",
+          "preview_sha256": [
+            "11ba52c59e823bd15f001945d963edaf591e78e838337cb2509da2dd8208bd24"
+          ],
+          "saved_reopened": true,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0
+        }
+      },
+      "scope": "Three caller-directed figures were rendered, visually inspected, saved/reopened in PowerPoint 16.115.2. One standalone triangular arrowhead was moved/recolored in a disposable copy and independently reopened. Native text boxes were checked for visible unclipped titles/captions/port labels.",
+      "visual_notes": [
+        "Reaction arc bends around catalyst and terminates at product port.",
+        "Device flowline clears housing and reaches outlet.",
+        "Network route clears the lower component and its header/labels are visible."
+      ],
+      "limits": [
+        "Only single-origin/single-target C1 arrow with caller-supplied route and obstacles. No semantic inference, branches/merges, automatic shared trunks or C2 guarantee.",
+        "Clearance is checked for line width and arrowhead against supplied polygons and routes; missing obstacles are not inferred.",
+        "Limited to listed macOS PowerPoint 16.115.2 pages and edit; no live rerouting after native edits."
+      ]
+    }
+  },
+  "benchmark_manifest_sha256": "fc67a6b619e083f41250d7150b6766638b6f450edde063aa69467103654ba753",
+  "verification_artifacts_packaged": false
+}

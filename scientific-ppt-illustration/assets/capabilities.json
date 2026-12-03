@@ -489,8 +489,10 @@
         "scripts/scientific_components.py",
         "scripts/projected_illustration.py",
         "scripts/route_paths.py",
+        "scripts/curve_arrows.py",
         "scripts/scene_label.py",
-        "references/label-layout-routing.md"
+        "references/label-layout-routing.md",
+        "references/curve-arrows.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -498,7 +500,7 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": ["examples/build_labels_routing_benchmark.py"],
+      "examples": ["examples/build_labels_routing_benchmark.py", "examples/build_curve_arrow_benchmark.py"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed conceptual helper routes and explicit Scene IR adapter pages only",
         "powerpoint_windows": "not-tested",
@@ -507,10 +509,13 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "已有锚点引线、曲线宽带与显式PolygonRegion障碍/孔洞的可见性图折线路由；Scene IR 显式注册适配器可以组合节点、真实障碍/孔洞、标签、引线和路线并保留原生子身份。端口、目标箭头末段和净空分别检查，候选/节点/边/状态有预算，失败显式返回。没有平滑曲线自动路由、动态重排、自动共享干线、鱼钩箭头或化学机理语义求解；实机范围仅列明helper和适配器案例。",
+      "limitations": "已有锚点引线、显式PolygonRegion障碍/孔洞的可见性图折线路由，以及独立的 RouteResult→C1贝塞尔箭杆/三角箭头适配器；后者重验篡改计划并检查平滑后的描边、端点切线、箭头足迹和净空，失败明确拒绝。Scene IR显式注册适配器可组合标签/引线/折线路线。没有自动生成初始路线、动态重排、自动共享干线、分支/合流或化学机理语义推断；只有所列PowerPoint案例经实机检查。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicit-Scene-IR pages include eight routed conceptual links; no adapter route-leaf native-edit claim. Earlier helper-route rendering/edit evidence remains in round3-label-layout."}
+      "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicit-Scene-IR pages include eight routed conceptual links; no adapter route-leaf native-edit claim. Earlier helper-route rendering/edit evidence remains in round3-label-layout."},
+      "additional_evidence": [
+        {"path": "assets/validation/round7-curve-arrows-macos-20261204.json", "cases": ["smooth-scientific-arrow-clearance"], "scope": "Three listed single-source/single-target C1 arrows were visually checked and saved/reopened in PowerPoint 16.115.2; one standalone triangle head was moved/recolored in a disposable copy. No semantic inference, branching or C2 guarantee."}
+      ]
     },
     {
       "id": "C014",
@@ -995,7 +1000,9 @@
         "scripts/material_compiler.py",
         "scripts/scene_material.py",
         "assets/material-recipes-v1.json",
-        "references/material-compiler.md"
+        "references/material-compiler.md",
+        "scripts/procedural_texture.py",
+        "references/procedural-textures.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -1014,9 +1021,12 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "光学层recipe只在固定前视圆柱/平板视图中工作；矢量材质编译器只支持显式plane/cylinder_side/sphere帧，二者均非PBR或任意透明网格材质系统。视觉参数不是实测物理属性，且通用PowerPoint填充颜色修改渐变stop时可能丢失该stop显式alpha。",
+      "limitations": "光学层recipe只在固定前视圆柱/平板视图中工作；矢量材质编译器只支持显式plane/cylinder_side/sphere帧；程序纹理只在显式PathRegion内生成拉丝线/有限纤维并依赖可选Shapely/GEOS裁剪。均为视觉近似，非PBR或实测微结构统计。通用PowerPoint填充颜色修改渐变stop时可能丢失该stop显式alpha。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Three listed full conceptual figures and a native solid wall-role edit passed; gradient RGB ForeColor alpha loss remains documented as a negative compatibility probe, not a passing alpha-preservation edit."},
+      "additional_evidence": [
+        {"path": "assets/validation/round7-procedural-texture-macos-20261204.json", "cases": ["native-procedural-texture-clipping"], "scope": "Three listed texture domains were visually checked and saved/reopened in PowerPoint 16.115.2; one texture group and one strand path were moved/recolored in copies. Marks are conceptual, not measured microstructure; brushing density is visually strong."}
+      ],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {

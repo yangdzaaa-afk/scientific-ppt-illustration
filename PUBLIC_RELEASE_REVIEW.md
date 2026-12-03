@@ -718,3 +718,35 @@ conditional skips; Office passed 594 with 131 optional geometry skips. These
 counts describe one shared full-suite run, not the sum of module-specific
 tests. Each implementation remains a partial capability slice with the
 limits and exact cases listed in its evidence record.
+
+## Seventh-round vector textures and smooth clearance arrows (2026-12-04)
+
+`procedural_texture.py` creates deterministic, finite brushed-line or fiber
+marks from caller-supplied `PathRegion` geometry and clips each mark through
+region Boolean operations. The perforated alloy, notched ceramic and separate
+fiber-island figures were rendered, inspected, saved and reopened in PowerPoint
+16.115.2. A semantic texture group and one strand were moved in disposable
+copies; the strand was also recolored and reopened. The [texture acceptance
+record](scientific-ppt-illustration/assets/validation/round7-procedural-texture-macos-20261204.json)
+records that the brushed pattern appears dense at this presentation size.
+These are conceptual marks, not measured pore, fiber or grain statistics.
+Clipping requires optional Shapely/GEOS; environments without it refuse the
+operation rather than emit unclipped marks. Candidate row and aggregate fiber
+budgets are checked before offsets, path construction or Boolean calls.
+
+`curve_arrows.py` converts caller-provided placed routes to C1 cubic shafts and
+separate editable triangle arrowheads. It replays and compares the complete
+prepared plan before writing and checks the trimmed terminal tangent, stroke
+footprint, arrowhead footprint and declared obstacle clearance. Three single
+source/target examples were rendered, visually inspected, saved and reopened in
+PowerPoint 16.115.2; a triangle head was moved/recolored and independently
+reopened. [The arrow acceptance record](scientific-ppt-illustration/assets/validation/round7-curve-arrows-macos-20261204.json)
+documents the cases. It does not infer reaction semantics, generate initial
+routes, or support branches, merges or C2 continuity. Both capabilities remain
+partial.
+
+The final combined regression for this release ran 752 tests in each
+interpreter: geometry passed 748 with four conditional skips; Office passed
+605 with 147 optional geometry skips. Both suites had zero failures. This is
+one full-suite count per interpreter, not the sum of each feature's focused
+tests. Claims remain bounded by the individual PowerPoint records above.

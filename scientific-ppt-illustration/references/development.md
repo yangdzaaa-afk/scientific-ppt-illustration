@@ -10,6 +10,7 @@
 | 4 | [路径几何](path-geometry.md) 提供双精度边界估计及预算折线；[网格处理](mesh-processing.md) 提供诊断、显式清理、受控端点减面和凸共面合并；[不透明可见性](mesh-visibility.md) 经 [Scene IR](scene-mesh.md) 接入完整发射，[差分](scene-diff-mesh.md) 分离输出与来源；[确定性索引](mesh-visibility-index.md) 减少稀疏配对扫描，保留暴力参考 | centroid 路径保留；透视、透明、有限宽描边实体遮挡、共享量化微缝仍待实现。密集区域由GEOS/量化支配，索引无普遍加速承诺。可见性重放有额外有界成本；减面非 QEM，无全曲面 Hausdorff 严格界，数值检查不替代精确嵌入/可见性证明 |
 | 5 | [字体度量、轮廓感知标签布局和端口/净空路由](label-layout-routing.md) 已作为通用二维 helper 提供 | FreeType/RAQM 不是 PowerPoint 字形边界；仅六种概念布局和代表性对象移动经过本机 PowerPoint 检查。缺少跨平台字体替换校准、动态重排、曲线路由/自动共享干线和盲测 |
 | 6 | [跨几何原生矢量材质编译器](material-compiler.md)、[玻璃/液体光学分层](optical-layers.md)、[侧视解析曲面](smooth-surfaces.md) 和独立斜视直轴锥台 helper 已提供四种受限视觉切片，并完成列出范围的 PowerPoint 验收 | 材质不是 PBR；光学为固定截面视觉 proxy；曲面分段渐变有细微可见带界，误差是预量化路径支撑实测和单独native位移，不是全域连续误差界或任意扫掠支持 |
+| 7 | [PathRegion 程序化拉丝/纤维纹理](procedural-textures.md) 与[净空核验的 C1 科研箭头](curve-arrows.md) 已提供独立 Canvas helper，均有明确预算、拒绝和 PowerPoint 案例 | 纹理是二维概念标记且裁剪依赖可选 Shapely/GEOS；箭头只接受调用方给定 RouteResult 与单源/单目标，不规划新路线、不推断反应语义、不处理分支合流；两者都不自动随 PowerPoint 手工编辑重算 |
 | 7 | 统一科学输入协议、原生组件移植与双向编辑 | 科学文件目前仅有界输入子集，复杂资源/主题/连接关系移植尚待专项验证 |
 
 用户新增的 C111–C150 建议纳入这些工作流的规划范围；当前能力目录继续采用原 110 项维护编号，未为尚未实现的新标题添加“完成”记录。完成一个切片后再更新相应实现、参数与实机证据，避免重复计数。
@@ -31,3 +32,7 @@
 后续优先改进这些已验收切片的显示质量与适用范围，并继续开发可互组合的陌生科研图构造能力。固定视图矢量材质、光学层、解析曲面和离散网格应按科学含义、误差、文件成本与编辑方式选择；它们是独立接口，尚未形成自动选渲染策略的统一引擎。几何安全和版本保护继续作为支持条件，不占据主要新功能开发比例。
 
 第六轮补齐静态光学层、跨几何原生矢量材质编译器和两类解析连续曲面。第七轮增加斜视正交下凸直轴圆锥台的可见曲面投影与原生端盖，并通过三页 PowerPoint 检查。实机记录分别见[光学](../assets/validation/round6-optical-layers-macos-20261203.json)、[材质](../assets/validation/round6-material-compiler-macos-20261203.json)、[侧视曲面](../assets/validation/round6-smooth-surfaces-macos-20261203.json)和[斜视锥台](../assets/validation/round7-oblique-tubes-macos-20261203.json)。主线集成回归 731 项：geometry 728 通过/3 条件跳过，Office 599 通过/132 可选几何跳过。条带边界在当前 PowerPoint 尺寸仍略可见；透视、透明、自遮挡和一般扫掠保持未实现，示意光照参数也不代表真实材料常数。
+
+第七轮随后补齐[区域纹理](../assets/validation/round7-procedural-texture-macos-20261204.json)与[曲线箭头](../assets/validation/round7-curve-arrows-macos-20261204.json)两份实机证据：三种材料域在 PowerPoint 中保存重开，纹理组及单根纤维可编辑；三类单终点 C1 箭头视觉/净空检查通过，代表性箭头头改色保存重开。材料拉丝较密，Office 缺少 Shapely 时纹理裁剪会明确拒绝；曲线箭头仅对显式障碍与用户给定路线生效。上述范围均保持 partial。
+
+纹理预算前置检查与箭头发射重放/终端切线缺陷已在并行集成前关闭。最新主线全套回归为 752 项：geometry 通过 748、4 条件跳过；Office 通过 605、147 可选几何跳过；两套均零失败。测试数不能代替对应的 PowerPoint 外观、编辑和保存重开范围。
