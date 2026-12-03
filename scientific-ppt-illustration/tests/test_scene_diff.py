@@ -338,6 +338,41 @@ class PptxEditDetectionTests(unittest.TestCase):
         self.assertEqual(report['manual_edits']['unanalyzed_slide_contexts'], ['ppt/slides/slide1.xml'])
         self.assertTrue(report['has_conflicts'])
 
+    def test_deleted_unknown_baseline_shapes_still_require_review(self):
+        cases = (
+            ('unidentified', {}, 'unidentified_source_shapes'),
+            ('invalid-provenance', {'scene_id': 'baseline-extra', 'source_sha256': 'invalid',
+                                    'scene_type': 'rect'}, 'unidentified_source_shapes'),
+            ('foreign', {'scene_id': 'baseline-extra', 'source_sha256': 'f' * 64,
+                         'scene_type': 'rect'}, 'foreign_source_shapes'),
+        )
+        # The edited copy retains only the original compiler output: the extra
+        # baseline shape was manually deleted without changing known objects.
+        self.edited.write_bytes(self.original_bytes)
+        for name, metadata, source_key in cases:
+            baseline = self.root / (name + '-baseline.pptx')
+            def mutate(root):
+                extra = deepcopy(shape(root, 'feed'))
+                identity = extra.find('p:nvSpPr/p:cNvPr', N)
+                identity.set('id', '999')
+                identity.set('name', 'Baseline extra')
+                set_semantic_metadata(extra, metadata)
+                root.find('p:cSld/p:spTree', N).append(extra)
+            rewrite(self.source, baseline, mutate)
+            for scope in ('full_scene', 'affected_objects'):
+                with self.subTest(identity=name, scope=scope):
+                    report = analyze_regeneration(scene(), scene(), baseline, self.edited, scope=scope)
+                    manual = report['manual_edits']
+                    self.assertEqual(manual['manual_change_ids'], [])
+                    self.assertEqual(manual['changed_package_parts'], ['ppt/slides/slide1.xml'])
+                    self.assertEqual(manual['unanalyzed_slide_contexts'], [])
+                    self.assertEqual(manual['unanalyzed_changed_parts'], [])
+                    self.assertTrue(report['has_conflicts'])
+                    self.assertTrue(report['unidentified_shapes_require_review'])
+                    self.assertEqual(manual[source_key][0]['shape_id'], 999)
+                    self.assertEqual(manual['unidentified_edited_shapes'], [])
+                    self.assertEqual(manual['foreign_edited_shapes'], [])
+
     def test_new_tagged_child_of_replaced_group_is_an_overwrite_risk(self):
         def mutate(root):
             child = deepcopy(shape(root, 'plate'))

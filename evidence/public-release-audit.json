@@ -19,9 +19,9 @@
   ],
   "checks": {
     "unit_tests": {
-      "count": 328,
-      "geometry_environment": {"passed": 328},
-      "office_environment": {"total": 328, "passed": 310, "skipped": 18, "skip_reason": "optional Shapely tests"}
+      "count": 390,
+      "geometry_environment": {"passed": 390},
+      "office_environment": {"total": 390, "passed": 371, "skipped": 19, "skip_reason": "optional Shapely tests"}
     },
     "skill_quick_validate": "passed",
     "cache_hits": [],
@@ -66,12 +66,20 @@
       "bounded_cases": 3
     },
     "capability_catalog": {"valid": true, "requirements": 110},
+    "parallel_integration": {
+      "evidence": "scientific-ppt-illustration/assets/validation/parallel-integration-macos-20261203.json",
+      "rendered_and_inspected_pages": 8,
+      "native_move_save_reopen_checks": 5,
+      "previous_scenes_structurally_unchanged": 3,
+      "acceptance_fixes": ["unknown baseline deletion conflicts", "direction-invariant extreme Bezier bounds"],
+      "scope": "Bounded local SVG references, explicit opaque mesh Scene IR, read-only scene/manual-edit analysis and adaptive path geometry; no exact visibility, general SVG, automatic merge or cross-platform claim"
+    },
     "svg_document_import": {
       "evidence": "scientific-ppt-illustration/assets/validation/svg-document-macos-20261203.json",
       "documents": 3,
       "native_edit": "imported root groups moved, saved and independently reopened; native stroke widths/caps/joins preserved",
       "independent_native_coordinate_probes": 120,
-      "scope": "Strict SVG geometry XML subset, viewBox/groups/basic shapes/transforms/inherited paint. No CSS stylesheets/references/gradients/clip/text/images or nonunit group opacity"
+      "scope": "Historical strict SVG geometry probe, viewBox/groups/basic shapes/transforms/inherited paint. Local defs/use added in parallel_integration; CSS stylesheets/gradients/clip/text/images and nonunit group opacity remain open"
     },
     "svg_path_scene_adapter": {
       "evidence": "scientific-ppt-illustration/assets/validation/svg-path-scene-macos-20261203.json",
@@ -116,7 +124,7 @@
   "hash_manifest": {
     "file": "SHA256SUMS",
     "excludes_self": true,
-    "file_count": 243,
+    "file_count": 263,
     "includes": ["existing public-candidate entries", "all package files", "all evidence files"],
     "excludes_development_directories": ["work/", "outputs/"]
   }

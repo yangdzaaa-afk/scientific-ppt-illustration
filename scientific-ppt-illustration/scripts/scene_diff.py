@@ -498,6 +498,7 @@ def compare_pptx(source, edited, *, expected_source_sha256=None, expected_edited
             'objects': objects, 'manual_change_ids': [r['scene_id'] for r in objects if r['status'] != 'unchanged'],
             'unidentified_source_shapes': [r['locator'] for r in old['rows'] if not _identified(r)],
             'unidentified_edited_shapes': [r['locator'] for r in new['rows'] if not _identified(r)],
+            'foreign_source_shapes': [r['locator'] for r in old['rows'] if _identified(r) and r['source_sha256'] != expected_scene_sha256],
             'foreign_edited_shapes': [r['locator'] for r in new['rows'] if _identified(r) and r['source_sha256'] != expected_scene_sha256],
             'changed_package_parts': changed_parts,
             'unanalyzed_slide_contexts': sorted(k for k in set(old['slide_contexts']) | set(new['slide_contexts'])
@@ -529,7 +530,12 @@ def analyze_regeneration(base, revised, source, edited, *, scope='full_scene', *
         (risks if row['scene_id'] in replacement or parent_replaced or
          (scope == 'full_scene' and row['status'] == 'added') else outside).append(
             {'scene_id': row['scene_id'], 'status': row['status'], 'fields': row['fields']})
-    unidentified_risk = bool(manual['unidentified_edited_shapes'] or manual['foreign_edited_shapes'])
+    # Unknown baseline shapes may disappear entirely from the edited copy.
+    # Both sides require review because these shapes have no matched identity
+    # whose missing/changed status could otherwise expose the deletion.
+    unidentified_risk = any(manual[key] for key in (
+        'unidentified_source_shapes', 'unidentified_edited_shapes',
+        'foreign_source_shapes', 'foreign_edited_shapes'))
     return {'schema_version': 1, 'kind': 'regeneration_analysis', 'scope': scope,
             'scene_diff': scene, 'manual_edits': manual, 'replacement_ids': sorted(replacement),
             'overwrite_risks': risks, 'manual_changes_outside_scope': outside,

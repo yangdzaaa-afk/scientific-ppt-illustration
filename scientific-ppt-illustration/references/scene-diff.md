@@ -41,7 +41,7 @@
 
 `replacement_ids` 在 `affected_ids` 上再展开受影响组的旧/新后代。若某个子对象改变组边界，整个组可能需要替换；另一个几何未变的子对象也会被列入替换范围。数值比较采用已准备场景数据，不以实际 PowerPoint 渲染结果或像素相等作为判断依据。
 
-侧车必须含可验证的 `source_scene`、匹配的 `source_sha256`，且 `objects` 的键必须覆盖相同场景 ID；侧车缓存的参数、布局和名称不被直接信任。当前支持 `group/rect/ellipse/text/path/svg_path/region` 及顶层连接符。未知扩展适配器被明确拒绝，不猜测其不透明 payload。场景继续使用编译器现有节点、嵌套、路径与 2 MB 源场景预算；CLI 侧车文件上限为 8 MB。
+侧车必须含可验证的 `source_scene`、匹配的 `source_sha256`，且 `objects` 的键必须覆盖相同场景 ID；侧车缓存的参数、布局和名称不被直接信任。当前类型白名单仅含 `group/rect/ellipse/text/path/svg_path/region` 及顶层连接符。编译器已注册的 `mesh_scene` 也不在差分白名单中；它与其他扩展适配器均被明确拒绝，不猜测其不透明 payload。场景继续使用编译器现有节点、嵌套、路径与 2 MB 源场景预算；CLI 侧车文件上限为 8 MB。
 
 ## PPTX 比较与身份
 
@@ -66,7 +66,7 @@ PPTX 侧复用 `edit_native.read_inventory()` 和现有加载、形状及元数�
 
 包成员与 XML 命名空间都按实际结构读取；属性顺序、前缀和纯格式空白不会构成形状属性差异。包成员字节变化仍会出现在 `changed_package_parts`。文字 run、填充编码、几何等用结构哈希比较，前后快照保留文本、显式填充摘要和父坐标系 EMU 边界。组自身变换变化时，子对象即使局部边界未变也会标记 `ancestor_transform`。
 
-未带有效身份的形状会列入 `unidentified_*_shapes`；其他来源形状列入 `foreign_edited_shapes`，不会尝试通过名称补配。备注、主题、关系、核心属性等未做语义分析的包成员变化，以及背景、时间线等非形状幻灯片上下文变化，分别列为 `unanalyzed_changed_parts` 和 `unanalyzed_slide_contexts`。不解析主题/继承后的最终视觉颜色，也不计算旋转/组变换后的页面包围框。PPTX 输入上限为 64 MB，展开成员合计上限为 256 MB，形状上限为 10000。
+未带有效身份的形状分别列入 `unidentified_source_shapes` / `unidentified_edited_shapes`；其他来源形状分别列入 `foreign_source_shapes` / `foreign_edited_shapes`，不会尝试通过名称补配。两侧任何一类非空都会在重生成分析中要求保守复核，即使基线中的未知或其他来源对象已在修改副本中消失。备注、主题、关系、核心属性等未做语义分析的包成员变化，以及背景、时间线等非形状幻灯片上下文变化，分别列为 `unanalyzed_changed_parts` 和 `unanalyzed_slide_contexts`。不解析主题/继承后的最终视觉颜色，也不计算旋转/组变换后的页面包围框。PPTX 输入上限为 64 MB，展开成员合计上限为 256 MB，形状上限为 10000。
 
 ## 重生成覆盖风险
 
