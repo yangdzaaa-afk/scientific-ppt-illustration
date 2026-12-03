@@ -17,7 +17,7 @@ from font_metrics import FontFace,font_face,resolve_font
 from label_scene_cases import build_cases
 from scene_compiler import (GeneratorRegistry,PreparationContext,PreparedGeometry,
                             Parameters,SceneCompiler,default_registry)
-from scene_label import register_label_scene
+from scene_label import register_label_scene,make_label_scene_preparer
 from pptx_primitives import Canvas
 
 HAS_SHAPELY=importlib.util.find_spec('shapely') is not None
@@ -63,6 +63,25 @@ class SceneLabelTests(unittest.TestCase):
     def setUpClass(cls):
         cls.fonts={'sans':resolve_font('Arial'),'han':resolve_font('Hiragino Sans GB')}
         cls.registry=simple_registry(cls.fonts)
+
+    def test_optional_shared_preparation_hook_preserves_default_payload(self):
+        geometry=shell_scene()['objects'][0]['children'][1]['geometry']
+        context=PreparationContext(Parameters({}),(100,120),1.2,
+            {'fill':'A9BDC4','stroke':'526E77','line_width':1.2,'text_color':'293F49'})
+        prepare=make_label_scene_preparer(PreparedGeometry,font_faces=self.fonts)
+        default=prepare(geometry,context);captured=[]
+        def hook(prepared,shared,actual_context):
+            captured.append(shared)
+            self.assertIs(actual_context,context)
+            return prepared
+        alternate=prepare(geometry,context,preparation_hook=hook)
+        self.assertEqual(default,alternate)
+        shared=captured[0]
+        self.assertEqual({row.source_id for row in shared.obstacles},{'obstacle:shell','label:pore'})
+        self.assertEqual(shared.routes,())
+        self.assertEqual(shared.leaders[0].points,default.payload.paths[0].points)
+        shell=next(item.region for item in shared.obstacles if item.source_id=='obstacle:shell')
+        self.assertEqual(len(shell.polygons[0][1]),1)
 
     def test_end_to_end_true_hole_fallback_font_native_metadata_costs_and_audit(self):
         compiler=SceneCompiler(registry=self.registry)

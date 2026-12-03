@@ -83,6 +83,22 @@ class PreparedLabelScene:
     scale: float
 
 
+@dataclass(frozen=True)
+class LabelRoutingPreparation:
+    """Optional composition hook; local routes/real contours after label layout.
+
+    The normal label_scene adapter never requests this hook and keeps its
+    existing payload, diagnostics and native output. Hook consumers own routing
+    and aggregate accounting; all source/font/layout validation already ran.
+    """
+    routes: tuple
+    obstacles: tuple
+    leaders: tuple
+    item_sources: tuple
+    budgets: tuple
+    canvas: tuple
+
+
 def _keys(value,allowed,required,label):
     if not isinstance(value,dict) or set(value)-allowed or required-set(value):
         raise ValueError(f'{label} has unknown or missing fields')
@@ -239,7 +255,7 @@ def _font_alias(alias,table):
     return table[alias]
 
 
-def _resolve_geometry(geometry,context,registered_fonts,prepared_geometry):
+def _resolve_geometry(geometry,context,registered_fonts,prepared_geometry,*,preparation_hook=None):
     _keys(geometry,{'canvas','obstacles','forbidden','labels','routes','budgets','leader_width'},
           {'canvas','obstacles','labels'},'label_scene geometry')
     _keys(geometry.get('budgets',{}),_BUDGET_KEYS,frozenset(),'label_scene budgets')
@@ -425,7 +441,7 @@ def _resolve_geometry(geometry,context,registered_fonts,prepared_geometry):
                               ('points',page_points)))
             leader_paths.append(path);used_routes.append(('leader:'+path.local_id,points))
     explicit_paths=[]
-    for row in raw_routes:
+    for row in (() if preparation_hook is not None else raw_routes):
         identity,source,target,source_ports,target_ports,clearance,tolerance,width_value,bend,max_nodes,max_edges,max_states=row
         remaining=budgets['max_visibility_edges']-route_edges
         states_left=budgets['max_search_states']-route_state_budget_reserved
@@ -538,8 +554,13 @@ def _resolve_geometry(geometry,context,registered_fonts,prepared_geometry):
           ('costs',_freeze_pairs(costs)),('budgets',_freeze_pairs(budgets)),
           ('fonts',tuple(sorted((font.alias,font.path,font.index,font.family,font.style,font.sha256)
                                 for text in texts for font in text.fonts))))
-    return prepared_geometry(PreparedLabelScene(tuple(texts),paths,diag,_freeze_pairs(costs),_freeze_pairs(budgets),context.scale),
+    prepared=prepared_geometry(PreparedLabelScene(tuple(texts),paths,diag,_freeze_pairs(costs),_freeze_pairs(budgets),context.scale),
         bounds,path_commands,shape_count)
+    if preparation_hook is not None:
+        shared=LabelRoutingPreparation(tuple(raw_routes),tuple(route_obstacles),tuple(leader_paths),
+            item_sources,_freeze_pairs(budgets),(width,height))
+        return preparation_hook(prepared,shared,context)
+    return prepared
 
 
 def _emit(canvas,name,payload,style,registered_fonts):
@@ -610,8 +631,8 @@ def canvas_color(value):
     return RGBColor.from_string(value.lstrip('#'))
 
 
-def register_label_scene(registry,prepared_geometry,*,font_faces):
-    """Register ``label_scene`` on the provided registry only.
+def make_label_scene_preparer(prepared_geometry,*,font_faces):
+    """Validate/pin fonts once; return the existing parser with an optional hook.
 
     ``font_faces`` maps safe JSON aliases to already-resolved FontFace values.
     Alias paths never appear in JSON. Face-file SHA-256 is pinned at registration,
@@ -630,6 +651,15 @@ def register_label_scene(registry,prepared_geometry,*,font_faces):
             raise ValueError('FontFace family/style does not match the registered font file face')
         digest=_face_digest(face)
         registered[alias]=PreparedFont(face,alias,digest)
-    def prepare(geometry,context):return _resolve_geometry(geometry,context,registered,prepared_geometry)
+    def prepare(geometry,context,*,preparation_hook=None):
+        if preparation_hook is not None and not callable(preparation_hook):
+            raise ValueError('preparation_hook must be callable')
+        return _resolve_geometry(geometry,context,registered,prepared_geometry,preparation_hook=preparation_hook)
+    return prepare
+
+
+def register_label_scene(registry,prepared_geometry,*,font_faces):
+    """Register ``label_scene`` only; the optional composition hook stays off."""
+    prepare=make_label_scene_preparer(prepared_geometry,font_faces=font_faces)
     return registry.register('label_scene',prepare,
-        lambda canvas,name,payload,style:_emit(canvas,name,payload,style,registered))
+        lambda canvas,name,payload,style:_emit(canvas,name,payload,style,{}))
