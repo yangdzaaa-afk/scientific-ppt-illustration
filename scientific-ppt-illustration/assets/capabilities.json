@@ -3072,7 +3072,9 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
-        "scripts/spatial_geometry.py"
+        "scripts/spatial_geometry.py",
+        "scripts/oblique_tube_surface.py",
+        "references/smooth-surfaces.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -3081,7 +3083,8 @@
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
       "examples": [
-        "examples/build_capability_benchmark.py"
+        "examples/build_capability_benchmark.py",
+        "examples/build_oblique_tube_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -3091,7 +3094,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "基础旋转体与放样；没有所有隐式/超二次曲面。",
+      "limitations": "除基础解析旋转体与放样外，新增有限正交相机下正半径线性锥台的直轴斜视投影；仅发射凸不透明单体可见侧面和近端盖。没有通用弯轴扫掠、空心截面、透视、透明、自遮挡、CSG或所有隐式/超二次曲面。误差为预量化路径的有限采样结果，不是全域Hausdorff界；条带分界在所列PowerPoint尺寸略可见。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -3099,8 +3102,15 @@
         "cases": [
           "shared_camera_revolve"
         ],
-        "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
-      }
+        "scope": "该既有记录只覆盖shared_camera_revolve历史案例，不扩展到同标题全部子功能。"
+      },
+      "additional_evidence": [
+        {
+          "path": "assets/validation/round7-oblique-tubes-macos-20261203.json",
+          "cases": ["oblique-analytic-tube-surfaces"],
+          "scope": "Three listed convex opaque circular-frustum concepts rendered/visually inspected/saved/reopened in PowerPoint 16.115.2; one semantic root and one lateral-gradient path were moved and reopened. No recoloring or UI point editing was performed."
+        }
+      ]
     },
     {
       "id": "C089",

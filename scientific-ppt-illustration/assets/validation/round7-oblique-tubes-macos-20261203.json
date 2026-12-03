@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "oblique-analytic-tube-surfaces": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "cases": {
+        "microreactor-channel": {
+          "rendered_saved_reopened": {
+            "source": {
+              "sha256": "b2bb6312f35d231c5f72a9fd654e1723bec38249733c3020a43fc9b329fcde3b",
+              "bytes": 36140,
+              "slides": 1,
+              "native_audit_errors": 0,
+              "native_audit_warnings": 0,
+              "pictures": 0,
+              "media": 0
+            },
+            "saved_reopened": {
+              "sha256": "5ac93e657364a0b7ccc53345cc8f7220678f56dc4adc9075424ae3c262c2c572",
+              "bytes": 40838,
+              "slides": 1,
+              "native_audit_errors": 0,
+              "native_audit_warnings": 0,
+              "pictures": 0,
+              "media": 0
+            },
+            "preview_sha256": [
+              "d7b7cec7d0cb5e36f601fd223e2c1e3ede4bd52f18932525ce0d73b316163da0"
+            ],
+            "powerpoint_version": "16.115.2",
+            "native_structure_retained": true
+          },
+          "case_sha256": "b2bb6312f35d231c5f72a9fd654e1723bec38249733c3020a43fc9b329fcde3b",
+          "components": [
+            "Channel body"
+          ],
+          "pre_quantized_support_error_px": 0.0013321323197885704
+        },
+        "electrode-cartridge": {
+          "rendered_saved_reopened": {
+            "source": {
+              "sha256": "fa1819a08a39ef9e7c07896ec714bdb2d1f308c83fdab86c80ff8cd7e8a762e8",
+              "bytes": 42167,
+              "slides": 1,
+              "native_audit_errors": 0,
+              "native_audit_warnings": 0,
+              "pictures": 0,
+              "media": 0
+            },
+            "saved_reopened": {
+              "sha256": "9142f03c3ecfd9364913153f893ba4d610b6c3ce7352e62b4697dd4af7f4c9c1",
+              "bytes": 47174,
+              "slides": 1,
+              "native_audit_errors": 0,
+              "native_audit_warnings": 0,
+              "pictures": 0,
+              "media": 0
+            },
+            "preview_sha256": [
+              "b8f554ab7f01701af2ad9c28a2b29a4817aa8ba5ed686df1cd95ff4372fb4e37"
+            ],
+            "powerpoint_version": "16.115.2",
+            "native_structure_retained": true
+          },
+          "case_sha256": "fa1819a08a39ef9e7c07896ec714bdb2d1f308c83fdab86c80ff8cd7e8a762e8",
+          "components": [
+            "Porous support",
+            "Active coating"
+          ],
+          "pre_quantized_support_error_px": 0.0014150904535057407
+        },
+        "filament-feedthrough": {
+          "rendered_saved_reopened": {
+            "source": {
+              "sha256": "c5b06e37a677089c296850a3af809b29c519073808e03dd027665023b901c921",
+              "bytes": 36170,
+              "slides": 1,
+              "native_audit_errors": 0,
+              "native_audit_warnings": 0,
+              "pictures": 0,
+              "media": 0
+            },
+            "saved_reopened": {
+              "sha256": "9c9606553f084cf5e83b5db26e47153d466e10754442dc3306a28374e5219e80",
+              "bytes": 40835,
+              "slides": 1,
+              "native_audit_errors": 0,
+              "native_audit_warnings": 0,
+              "pictures": 0,
+              "media": 0
+            },
+            "preview_sha256": [
+              "4bc914960973871122d546812e0fb6bbcbd17c16fcd622718c8c2aed3005eb4f"
+            ],
+            "powerpoint_version": "16.115.2",
+            "native_structure_retained": true
+          },
+          "case_sha256": "c5b06e37a677089c296850a3af809b29c519073808e03dd027665023b901c921",
+          "components": [
+            "Filament jacket"
+          ],
+          "pre_quantized_support_error_px": 0.0004794640187242294
+        }
+      },
+      "root_group_move": {
+        "edit": {
+          "source_sha256": "b2bb6312f35d231c5f72a9fd654e1723bec38249733c3020a43fc9b329fcde3b",
+          "shape": "Channel body",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 21,
+            "bounds_pt": [
+              339.176055908203,
+              203.184875488281,
+              288.953948974609,
+              141.986450195312
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 21,
+            "bounds_pt": [
+              351.176055908203,
+              211.184875488281,
+              288.953948974609,
+              141.986450195312
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 21,
+            "bounds_pt": [
+              351.176055908203,
+              211.184875488281,
+              288.953948974609,
+              141.986450195312
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "6443a88fd2d369fb3666b0fb28f837149e6b78d72a8bda28f1f462e4f6d39d71",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        "output": {
+          "sha256": "6443a88fd2d369fb3666b0fb28f837149e6b78d72a8bda28f1f462e4f6d39d71",
+          "bytes": 41690,
+          "slides": 1,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "pictures": 0,
+          "media": 0
+        },
+        "saved_reopened": {
+          "source": {
+            "sha256": "6443a88fd2d369fb3666b0fb28f837149e6b78d72a8bda28f1f462e4f6d39d71",
+            "bytes": 41690,
+            "slides": 1,
+            "native_audit_errors": 0,
+            "native_audit_warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "a05faad4bede118f923ff17fb4fadf779b82b7185225cc031b5c8bd77bcba500",
+            "bytes": 41690,
+            "slides": 1,
+            "native_audit_errors": 0,
+            "native_audit_warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "preview_sha256": [
+            "b6c1b09583630b7109f69e1b8365fce07c0ba99f6b32c638bba1db0476fd5e1a"
+          ],
+          "powerpoint_version": "16.115.2",
+          "native_structure_retained": true
+        }
+      },
+      "gradient_strip_move": {
+        "status": "pass",
+        "method": "PowerPoint native document API ungrouped disposable Channel body, moved the gradient patch by +6/+4 pt, saved and independently reopened. Stops were unchanged.",
+        "shape": "Channel body / lateral-gradient-01 1",
+        "ancestor_ungrouped": "Channel body",
+        "move_delta_pt": [
+          6.0,
+          4.0
+        ],
+        "stop_count": 3,
+        "stops_preserved": true,
+        "output": {
+          "sha256": "d63d51378481186af8a6e798f91c9e644a080cae6fda44882babdfe458c98b78",
+          "bytes": 41562,
+          "slides": 1,
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "pictures": 0,
+          "media": 0
+        },
+        "saved_reopened": {
+          "source": {
+            "sha256": "d63d51378481186af8a6e798f91c9e644a080cae6fda44882babdfe458c98b78",
+            "bytes": 41562,
+            "slides": 1,
+            "native_audit_errors": 0,
+            "native_audit_warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "6585d27ff6ddf12401c90828ddd2550c7b3e58999fea1747772c97b542b5c3ea",
+            "bytes": 41564,
+            "slides": 1,
+            "native_audit_errors": 0,
+            "native_audit_warnings": 0,
+            "pictures": 0,
+            "media": 0
+          },
+          "preview_sha256": [
+            "e237c899570c97510e7a23e444cfab60fcccbf7a389b3f59514732222e121e44"
+          ],
+          "powerpoint_version": "16.115.2",
+          "native_structure_retained": true
+        },
+        "edit_scope": "move-only; gradient recoloring was not performed"
+      },
+      "manifest_sha256": "67534c3f62fce20b11ada403e6a57c80b36f7028b77b7d2874c09b8cbf4ed0ca",
+      "integrated_regression": {
+        "geometry": {
+          "total": 731,
+          "passed": 728,
+          "skipped": 3,
+          "failed": 0,
+          "log_sha256": "4a737a52096ced22364827dce0a5fbffc22606ef87a5314dd370263c7c3e79db"
+        },
+        "office": {
+          "total": 731,
+          "passed": 599,
+          "skipped": 132,
+          "failed": 0,
+          "log_sha256": "95c0a07c6aa1d4938ee2446505f774702e6f66048735ddef85abb082d871f347"
+        }
+      },
+      "scope": "Three complete conceptual figures: tapered microreactor channel, layered electrode cartridge, and mirrored filament feed-through. All were rendered, visually inspected, saved and reopened in PowerPoint 16.115.2. A semantic root group and one editable lateral-gradient path were moved in disposable copies, saved and independently reopened. This qualifies static native movement/save preservation; no gradient recoloring or UI control-point edit was performed.",
+      "visual_notes": [
+        "The lateral surface is emitted as 23 finite native gradient strips; subtle strip bands are visible in PowerPoint at this display scale.",
+        "Text and arrows are authored conceptual annotations, not measured device dimensions or transport data."
+      ],
+      "limits": [
+        "Convex straight-axis circular frusta with positive affine endpoint radii only; arbitrary curved sweeps, bores and intersections are unsupported.",
+        "Finite orthographic views only; perspective, edge-on end caps, transparent composition, general self-occlusion, CSG and ray tracing are not supported.",
+        "Gradients are native editable DrawingML approximations with uncalibrated PowerPoint color interpolation.",
+        "Dense support-oracle difference applies to pre-quantized plan commands; control displacement is reported separately. These are finite measurements, not global Hausdorff or PowerPoint pixel guarantees.",
+        "PowerPoint qualification covers only the listed pages/edits on macOS 16.115.2."
+      ]
+    }
+  },
+  "verification_artifacts_packaged": false
+}

@@ -131,6 +131,40 @@ cubic 控制点、EMU viewport、停靠点与渐变角，在至少257轴向×97�
   说明 ang 的顺时针色变方向及 scaled 对 `(cos x,sin x)` 的矩形宽高缩放。
   规范证明可表达，不能证明 PowerPoint 当前版本的颜色或接缝显示。
 
-下一项有价值的扩展是斜视变径旋转体的真实可见包络与端面裁剪，以及更少渐变区的连续着色；
-它们需要独立几何合同和误差验证。透视、任意闭合扫掠、自遮挡、透明、CSG、任意网格重建
-与全域网格简化均不在本模块支持域内。
+第六轮原始 `smooth_surface.py` 尚未覆盖斜视端面、透视和一般自遮挡；第七轮的独立锥台入口只补足
+有限正交斜视下的直轴圆锥台，不会扩大原始 RadiusTube/BentRibbon 合同。后续可研究更少渐变区的
+连续着色与端盖/侧带的像素校准；透视、任意闭合扫掠、自遮挡、透明、CSG、任意网格重建和全域
+网格简化仍需独立几何合同与误差验证。
+
+## 斜视直轴锥台切片
+
+`oblique_tube_surface.py` 是独立 API，提供 `ObliqueTube`、`prepare_oblique_tube`、
+`emit_oblique_tube` 和 `draw_oblique_tube`。它只接受半径沿直世界 X 轴线性变化、端点半径为正
+的圆形凸锥台和有限正交相机；根据观察方向计算切线母线，输出朝向相机的一侧和一个可见端盖。
+侧带与端盖都转为原生三次曲线，侧带使用有限的 DrawingML 渐变条带。此模块不更改上面
+RadiusTube/BentRibbon 几何域或默认 Scene registry。
+
+```python
+from spatial_geometry import Camera
+from oblique_tube_surface import ObliqueTube, prepare_oblique_tube, emit_oblique_tube
+
+plan = prepare_oblique_tube(
+    ObliqueTube(length=7.1, radius_start=.72, radius_end=1.02),
+    Camera(azimuth=35, elevation=24, origin=(600, 335), scale=53),
+)
+component = emit_oblique_tube(canvas, 'Channel body', plan)
+```
+
+`ObliqueTubeTolerance.max_arc_degrees` 同时约束侧带和端盖弧的三次段跨度；更严的上限会增加
+端盖命令，命令及形状成本在发射前按 `ObliqueTubeBudget` 检查。默认预算为48侧带、1200路径命令、
+56形状。冻结计划在 emit 前按输入和预算重新准备并逐字段比较，伪造的 stop、路径、成本或可见区间
+会在第一次 Canvas 调用前拒绝；Canvas 中途失败只回滚本次新增对象。
+
+第七轮三个完整概念图在 PowerPoint 16.115.2 中逐页渲染、检查、保存并重开；`Channel body` 根组
+和一个 `lateral-gradient` 叶路径在独立副本中移动 +12/+8 pt 与 +6/+4 pt，并分别保存、独立重开。
+叶路径的三个渐变 stop 和复合路径数量保持不变；没有执行改色或鼠标控制点编辑。当前渲染尺寸下，
+23个有限渐变条带之间可见细微带界，因此不能宣称无缝曲面。独立 161×721 环网格、端盖与1440方向
+支撑比较针对**Canvas 序列化前的计划路径**；原生控制点位移单独记录。两者均为有限测量，不是全域
+Hausdorff界或PowerPoint像素误差界。详情见[斜视锥台实机记录](../assets/validation/round7-oblique-tubes-macos-20261203.json)。
+
+仍不支持透视、轴向/端边退化、空心管、弯曲轴线、相交体、透明、自遮挡、CSG、光追或一般扫掠曲面。

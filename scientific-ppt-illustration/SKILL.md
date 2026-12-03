@@ -66,7 +66,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 器皿口、前后壁、液面、内部电极、玻璃与刻度 | [glassware.md](references/glassware.md) |
 | 从显式前视截面参数生成可编辑玻璃、液体、液面、厚度和内部插入物层 | [optical-layers.md](references/optical-layers.md)，限开口圆柱/平板窗口；透明效果含外部视觉近似 |
 | 跨平面、圆柱侧带与球面生成参数化原生矢量材质层 | [material-compiler.md](references/material-compiler.md)，固定视图着色近似，不是 PBR 或任意三维材质引擎 |
-| 以解析轮廓与有界渐变表达变径管体或弯曲薄带 | [smooth-surfaces.md](references/smooth-surfaces.md)，只支持文档声明的正交几何域 |
+| 以解析轮廓与有界渐变表达侧视变径管体/弯曲薄带，或斜视直轴锥台管体 | [smooth-surfaces.md](references/smooth-surfaces.md)，各入口有独立的几何合同、相机限制及验收证据 |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |
 | 材质与透明度，或标注与构图 | 按需选 [materials.md](references/materials.md) 或 [composition.md](references/composition.md) |

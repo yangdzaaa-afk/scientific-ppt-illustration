@@ -33,7 +33,7 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 正交不透明凸面局部深度、可见复合面、源边/生成边与隐线 | `scripts/mesh_visibility.py`，见 [mesh-visibility.md](mesh-visibility.md) / [mesh-visibility-index.md](mesh-visibility-index.md)；显式 local_depth 路径默认使用确定性候选索引，可选几何环境，保留来源和精确输出成本 |
 | 显式截面的静态玻璃/液体层计划与原生发射 | `scripts/optical_layers.py` / `scripts/scene_optical.py`，见 [optical-layers.md](optical-layers.md)；前视开口圆柱/平板窗口，不等于物理光线追踪 |
 | 跨平面、圆柱侧带、球面的原生矢量材质层 | `scripts/material_compiler.py` / `scripts/scene_material.py`，见 [material-compiler.md](material-compiler.md)；固定视图艺术近似，不是 PBR |
-| 解析曲面投影、有限渐变区与自适应发射计划 | `scripts/smooth_surface.py` / `scripts/surface_shading.py`，见 [smooth-surfaces.md](smooth-surfaces.md)；仅支持声明的 RadiusTube/BentRibbon 几何域 |
+| 解析曲面投影、有限渐变区与自适应发射计划 | `scripts/smooth_surface.py` / `scripts/surface_shading.py` 与 `scripts/oblique_tube_surface.py`，见 [smooth-surfaces.md](smooth-surfaces.md)；侧视 RadiusTube/BentRibbon 和有限正交相机的凸直轴锥台为两组独立域 |
 | 网格诊断、显式清理、受控减面与共面合并 | `scripts/mesh_processing.py`，见 [mesh-processing.md](mesh-processing.md)；不新增第三方依赖 |
 | 受限 SVG 文档与本地组件引用 | `scripts/svg_import.py` / `scripts/compile_svg.py`，见 [svg-documents.md](svg-documents.md) |
 | 本地 SVG 纯色描边展开、完整仿射与裁剪 | `scripts/svg_clip.py`，见 [svg-stroke-clipping.md](svg-stroke-clipping.md)；需可选几何环境，输出为静态 paint 轮廓 |
@@ -71,7 +71,7 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 
 维护 helpers 或审计/渲染脚本后，按改动运行相关测试；需要完整回归时从 skill 根运行 `"$SKILL_PYTHON" -B -m unittest discover -s tests -v`。改几何、分组或材质后还需重建受影响示例并在 PowerPoint 检查；纯文字修订不扩大成绘图验收。
 
-第六轮完整示例与实机范围：`examples/build_material_benchmark.py --out-dir <新目录>` 生成跨几何材质基准，`examples/build_smooth_surface_benchmark.py --out-dir <新目录> --preview` 生成六幅解析曲面案例。材质、光学和曲面的 PowerPoint 16.115.2 记录分别见[round6-material-compiler](../assets/validation/round6-material-compiler-macos-20261203.json)、[round6-optical-layers](../assets/validation/round6-optical-layers-macos-20261203.json)和[round6-smooth-surfaces](../assets/validation/round6-smooth-surfaces-macos-20261203.json)。最新完整集成回归运行 725 项，geometry 723 通过/2 条件跳过，Office 594 通过/131 条可选几何跳过；各记录仍只对其列出的版本、页面和编辑动作有效。
+第六轮示例与实机范围：`examples/build_material_benchmark.py --out-dir <新目录>` 生成跨几何材质基准，`examples/build_smooth_surface_benchmark.py --out-dir <新目录> --preview` 生成六幅侧视解析曲面案例；其记录见[材质](../assets/validation/round6-material-compiler-macos-20261203.json)、[光学](../assets/validation/round6-optical-layers-macos-20261203.json)和[侧视曲面](../assets/validation/round6-smooth-surfaces-macos-20261203.json)。第七轮 `examples/build_oblique_tube_benchmark.py --out-dir <新目录>` 生成三幅斜视直轴锥台案例，范围见[第七轮记录](../assets/validation/round7-oblique-tubes-macos-20261203.json)。集成后完整回归运行 731 项：geometry 728 通过/3 条件跳过，Office 599 通过/132 可选几何跳过；资格仍只对应各记录列出的对象和编辑动作。
 
 本轮新增能力探针：`"$SKILL_PYTHON" -B examples/build_capability_benchmark.py --out-dir <不存在的新目录>`，再用默认沙盒路径的 `render_powerpoint.py` 导出，实际看图、往返审计并单独记录编辑动作。生成器不自动把检索目录中的验证状态改成通过。
 
