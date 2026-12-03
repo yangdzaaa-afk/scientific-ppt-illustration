@@ -171,7 +171,37 @@ def _candidate_segments(region, spec, budget):
     t_span = t_max - t_min
     if not isfinite(n_span) or not isfinite(t_span) or min(n_span, t_span) <= 0:
         raise TextureError("PathRegion has a degenerate projected extent")
-    row_count = max(1, floor(n_span / spec.spacing) + 1)
+    row_ratio = n_span / spec.spacing
+    if not isfinite(row_ratio):
+        raise TextureBudgetError("projected texture row count is nonfinite")
+    # row_count=floor(row_ratio)+1, so a ratio at the segment ceiling already
+    # implies one too many rows. Reject before creating or enumerating offsets.
+    if row_ratio >= budget.max_segments:
+        raise TextureBudgetError("texture row candidate budget exceeded")
+    row_count = max(1, floor(row_ratio) + 1)
+
+    # Fibres add a longitudinal lattice. Preflight its aggregate count before
+    # the offset list is allocated; very small spacing must remain bounded even
+    # when no Shapely/GEOS operation will ultimately be needed.
+    maximum_length = None
+    column_count = None
+    if spec.kind == "fibers":
+        maximum_length = min(spec.fiber_length, max(0.1, t_span * 0.82))
+        requested_pitch = maximum_length + spec.fiber_gap
+        longitudinal_span = t_span + spec.fiber_gap
+        if (not isfinite(requested_pitch) or requested_pitch <= 0 or
+                not isfinite(longitudinal_span)):
+            raise TextureBudgetError("projected fiber candidate extent is nonfinite")
+        column_ratio = longitudinal_span / requested_pitch
+        if not isfinite(column_ratio):
+            raise TextureBudgetError("projected fiber column count is nonfinite")
+        max_columns = budget.max_segments // row_count
+        if column_ratio >= max_columns + 1:
+            raise TextureBudgetError("fiber candidate segment budget exceeded")
+        column_count = max(1, floor(column_ratio))
+        if row_count * column_count > budget.max_segments:
+            raise TextureBudgetError("fiber candidate segment budget exceeded")
+
     offsets = []
     if row_count == 1:
         offsets.append((n_min + n_max) / 2.0)
@@ -183,9 +213,6 @@ def _candidate_segments(region, spec, budget):
                 center += (2.0 * _unit(spec.seed, row, 0, 0) - 1.0) * spec.jitter
             offsets.append(center)
     if spec.kind == "brushed":
-        total = row_count
-        if total > budget.max_segments:
-            raise TextureBudgetError("brushed candidate segment budget exceeded")
         padding = spec.width + 0.01
         for row, offset in enumerate(offsets):
             p0 = ((t_min - padding) * tangent[0] + offset * normal[0],
@@ -197,12 +224,7 @@ def _candidate_segments(region, spec, budget):
 
     # Fibres use a staggered, bounded lattice.  Their finite lengths and
     # reserved gaps keep neighbouring filled strokes from colliding.
-    maximum_length = min(spec.fiber_length, max(0.1, t_span * 0.82))
-    requested_pitch = maximum_length + spec.fiber_gap
-    column_count = max(1, floor((t_span + spec.fiber_gap) / requested_pitch))
-    total = row_count * column_count
-    if total > budget.max_segments:
-        raise TextureBudgetError("fiber candidate segment budget exceeded")
+    assert maximum_length is not None and column_count is not None
     if column_count == 1:
         centers = ((t_min + t_max) / 2.0,)
         cell_gaps = (max(0.0, t_span - maximum_length),)

@@ -15,6 +15,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "examples")]
 
 from path_regions import PathRegion
 from pptx_primitives import Canvas
+import procedural_texture
 from procedural_texture import (
     TextureBudget, TextureBudgetError, TextureError, TextureSpec,
     draw_texture, emit_texture, prepare_texture,
@@ -123,6 +124,44 @@ class ProceduralTextureTests(unittest.TestCase):
                 path.assert_not_called()
             self.assertEqual(canvas.slide._element.xml, before)
             self.assertIs(canvas.slide.shapes[0]._element, prior._element)
+
+    def test_candidate_grid_budget_rejects_before_offsets_or_geometry(self):
+        region = PathRegion(((shell(((0, 0), (20, 0), (20, 20), (0, 20))), ()),), (), 16)
+        budget = TextureBudget(max_segments=512)
+        cases = (
+            ("brushed", TextureSpec("brushed", "FFFFFF", 1, 0, 0.001, 0.0001,
+                                     fiber_length=12, fiber_gap=3, jitter=0.0001), budget),
+            ("fibers-row-count", TextureSpec("fibers", "FFFFFF", 1, 0, 0.001, 0.0001,
+                                              fiber_length=12, fiber_gap=3, jitter=0.0001), budget),
+            ("fibers-aggregate", TextureSpec("fibers", "FFFFFF", 1, 0, 8, 0.05,
+                                              fiber_length=2, fiber_gap=0.2, jitter=0.01),
+             TextureBudget(max_segments=10)),
+        )
+        for label, spec, case_budget in cases:
+            with self.subTest(kind=label), \
+                    patch.object(procedural_texture, "_unit",
+                                 wraps=procedural_texture._unit) as unit, \
+                    patch.object(procedural_texture, "_rectangle_region",
+                                 wraps=procedural_texture._rectangle_region) as rectangle, \
+                    patch.object(procedural_texture, "region_boolean",
+                                 wraps=procedural_texture.region_boolean) as boolean:
+                with self.assertRaises(TextureBudgetError):
+                    prepare_texture(region, spec, budget=case_budget)
+                unit.assert_not_called()
+                rectangle.assert_not_called()
+                boolean.assert_not_called()
+
+    def test_nonfinite_candidate_ratio_is_rejected_before_floor_or_iteration(self):
+        region = PathRegion(((shell(((0, 0), (20, 0), (20, 20), (0, 20))), ()),), (), 16)
+        spec = TextureSpec("brushed", "FFFFFF", 1, 0, 1e-308, 1e-309)
+        with patch.object(procedural_texture, "_unit",
+                          wraps=procedural_texture._unit) as unit, \
+                patch.object(procedural_texture, "_rectangle_region",
+                             wraps=procedural_texture._rectangle_region) as rectangle:
+            with self.assertRaises(TextureBudgetError):
+                prepare_texture(region, spec)
+            unit.assert_not_called()
+            rectangle.assert_not_called()
 
     @unittest.skipIf(HAS_SHAPELY, "only exercises the no-Shapely refusal path")
     def test_optional_geometry_backend_refusal_is_explicit(self):
