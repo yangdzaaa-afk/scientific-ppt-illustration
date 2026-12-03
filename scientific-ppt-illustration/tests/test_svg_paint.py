@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """SVG paint grammar, native mapping, and scientific pointwise references."""
 from pathlib import Path
-from math import sqrt
+from math import cos,radians,sin,sqrt
 import sys
 import tempfile
 import unittest
@@ -35,6 +35,30 @@ def apply(matrix,point):
 
 def field_value(evidence,point):
     a,b,offset=evidence['field'];return a*point[0]+b*point[1]+offset
+
+
+def native_linear_rgba(shape,point):
+    """Evaluate emitted DrawingML independently of importer metadata/IR."""
+    fill=shape._element.xpath('./p:spPr/a:gradFill')[0]
+    linear=fill.xpath('./a:lin')[0]
+    if linear.get('scaled')!='0':raise AssertionError('test expects absolute native angle')
+    angle=radians(int(linear.get('ang'))/60000);dx,dy=cos(angle),sin(angle)
+    x,y,w,h=(value/U for value in (shape.left,shape.top,shape.width,shape.height))
+    projections=[dx*px+dy*py for px,py in ((x,y),(x+w,y),(x,y+h),(x+w,y+h))]
+    fraction=(dx*point[0]+dy*point[1]-min(projections))/(max(projections)-min(projections))
+    stops=[]
+    for stop in fill.xpath('./a:gsLst/a:gs'):
+        color=stop.xpath('./a:srgbClr')[0];hex_color=color.get('val')
+        alpha=color.xpath('./a:alpha')
+        stops.append((int(stop.get('pos'))/100000,
+            [int(hex_color[i:i+2],16) for i in (0,2,4)]+
+            [int(alpha[0].get('val'))/100000 if alpha else 1]))
+    if fraction<stops[0][0]:return stops[0][1]
+    for left,right in zip(stops,stops[1:]):
+        if fraction<right[0]:
+            ratio=(fraction-left[0])/(right[0]-left[0])
+            return [a+(b-a)*ratio for a,b in zip(left[1],right[1])]
+    return stops[-1][1]
 
 
 class SvgPaintTests(unittest.TestCase):
@@ -138,6 +162,95 @@ class SvgPaintTests(unittest.TestCase):
             self.assertEqual(native.xpath('./a:path')[0].get('path'),'circle')
             focus=native.xpath('./a:path/a:fillToRect')[0]
             self.assertEqual([focus.get(key) for key in ('l','t','r','b')],['50000','50000','50000','50000'])
+
+    def test_radial_rejects_non_square_bbox_and_nonuniform_elliptical_fields(self):
+        # Both examples used to pass the x-radius check while their y field
+        # differed by a factor of two from the native circumscribing circle.
+        cases=[
+            ('objectBoundingBox','55.90169943749474%',
+             '<rect width="200" height="100" fill="url(#radial)"/>',''),
+            ('userSpaceOnUse','55.90169943749474',
+             '<rect width="100" height="100" fill="url(#radial)" transform="scale(2 1)"/>',
+             'cx="50" cy="50"'),
+        ]
+        for units,radius,geometry,attributes in cases:
+            with self.subTest(units=units):
+                source=document('<defs><radialGradient id="radial" gradientUnits="'+units+'" r="'+radius+'" '+attributes+'>'
+                    '<stop stop-color="black"/><stop offset="1" stop-color="white"/>'
+                    '</radialGradient></defs>'+geometry,'width="200" height="100"')
+                with self.assertRaisesRegex(ValueError,'circular'):
+                    import_svg(source)
+
+    def test_radial_accepts_circular_field_on_rectangle_and_compensated_transform(self):
+        # A non-square native shape is valid when the paint field itself is
+        # circular; compensate a nonuniform geometry transform in paint space.
+        cases=[
+            ('cx="100" cy="50" r="111.80339887498948"','',
+             '<rect width="200" height="100" fill="url(#radial)"/>'),
+            ('cx="100" cy="50" r="111.80339887498948"','',
+             '<rect width="200" height="100" fill="url(#radial)" transform="translate(200 0) scale(-1 1)"/>'),
+            ('cx="50" cy="50" r="111.80339887498948"','gradientTransform="translate(25 0) scale(.5 1)"',
+             '<rect width="100" height="100" fill="url(#radial)" transform="scale(2 1)"/>'),
+        ]
+        for attributes,transform,geometry in cases:
+            with self.subTest(attributes=attributes,transform=transform):
+                source=document('<defs><radialGradient id="radial" gradientUnits="userSpaceOnUse" '+attributes+' '+transform+'>'
+                    '<stop stop-color="black"/><stop offset="1" stop-color="white"/>'
+                    '</radialGradient></defs>'+geometry,'width="200" height="100"')
+                shape=leaves(import_svg(source))[0]
+                evidence=shape['metadata']['paint_gradient']
+                qxx,qxy,qyy=evidence['radial_metric']
+                self.assertAlmostEqual(qxx,.00008,places=14)
+                self.assertAlmostEqual(qyy,.00008,places=14)
+                self.assertAlmostEqual(qxy,0,places=14)
+                self.assertAlmostEqual(50*sqrt(qyy),.4472135954999579,places=12)
+                self.assertEqual(shape['style']['fill']['path'],'circle')
+
+    def test_radial_rejects_nonfinite_or_numerically_singular_metric(self):
+        for radius in ('1e-300','1e-160'):
+            with self.subTest(radius=radius),self.assertRaisesRegex(ValueError,'positive definite'):
+                import_svg(document('<defs><radialGradient id="g" r="'+radius+'">'
+                    '<stop/><stop offset="1"/></radialGradient></defs>'
+                    '<circle cx="50" cy="50" r="40" fill="url(#g)"/>'))
+
+    def test_linear_native_stops_alpha_and_reflections_match_forward_coordinates(self):
+        cases=[
+            ('translate(200 15) scale(-1 1)','',lambda t:(200-100*t,35)),
+            ('matrix(1.5 .2 .4 .8 30 10)','',lambda t:(150*t+38,20*t+26)),
+            ('translate(30 10)','translate(100 0) scale(-1 1)',lambda t:(130-100*t,30)),
+            ('matrix(0 -2 -1 0 150 220)','',lambda t:(130,220-200*t)),
+        ]
+        for geometry_transform,paint_transform,forward in cases:
+            with self.subTest(geometry=geometry_transform,paint=paint_transform):
+                source=document('<defs><linearGradient id="field" gradientUnits="userSpaceOnUse"'
+                    ' x1="0" y1="0" x2="100" y2="0" gradientTransform="'+paint_transform+'">'
+                    '<stop offset="0" stop-color="rgba(255,0,0,.8)" stop-opacity=".5"/>'
+                    '<stop offset=".4" stop-color="rgba(0,255,0,.4)" stop-opacity=".5"/>'
+                    '<stop offset="1" stop-color="rgba(0,0,255,.6)"/>'
+                    '</linearGradient></defs><path d="M0 0H100V60H0Z" transform="'+geometry_transform+'"'
+                    ' fill="url(#field)" fill-opacity=".5"/>','width="400" height="300"')
+                scene=import_svg(source);leaf=leaves(scene)[0]
+                native=SceneCompiler().compile(scene).objects[leaf['id']]
+                for t,expected in [(.2,(127.5,127.5,0,.15)),(.7,(0,127.5,127.5,.20))]:
+                    point=forward(t)
+                    self.assertAlmostEqual(field_value(leaf['metadata']['paint_gradient'],point),t,places=11)
+                    rgba=native_linear_rgba(native,point)
+                    for actual,wanted in zip(rgba[:3],expected[:3]):self.assertAlmostEqual(actual,wanted,delta=.003)
+                    self.assertAlmostEqual(rgba[3],expected[3],delta=.00001)
+
+    def test_linear_clipped_stop_endpoints_preserve_color_and_alpha_under_reflection(self):
+        # Source [0,100] occupies the middle half of the 200 px shape. Source
+        # endpoint clipping therefore has two pad regions in native coordinates.
+        source=document('<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="50" x2="150">'
+            '<stop stop-color="rgba(255,0,0,.4)"/><stop offset="1" stop-color="rgba(0,0,255,.8)"/>'
+            '</linearGradient></defs><rect width="200" height="60" transform="translate(300 0) scale(-1 1)"'
+            ' fill="url(#g)" fill-opacity=".5"/>')
+        scene=import_svg(source);leaf=leaves(scene)[0]
+        native=SceneCompiler().compile(scene).objects[leaf['id']]
+        self.assertEqual([row[0] for row in leaf['style']['fill']['stops']],[0,25,75,100])
+        for source_x,expected in [(25,(255,0,0,.2)),(100,(127.5,0,127.5,.3)),(175,(0,0,255,.4))]:
+            rgba=native_linear_rgba(native,(300-source_x,30))
+            for actual,wanted in zip(rgba,expected):self.assertAlmostEqual(actual,wanted,places=8)
 
     def test_gradient_href_inheritance_rejects_cycles_missing_targets_and_type_changes(self):
         source=document('<defs><linearGradient id="base" x1="10%" x2="90%">'

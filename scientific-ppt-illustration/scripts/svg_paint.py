@@ -281,11 +281,18 @@ def compile_gradient(registry,identity,commands,matrix,viewport,alpha=1):
             raise ValueError('SVG radial gradient requires positive r, fr=0, and a concentric focus')
         center=_point(effective,cx,cy)
         a,b,c,d,_,_=inverse
-        qxx,qxy,qyy=(a*a+b*b)/(r*r),(a*c+b*d)/(r*r),(c*c+d*d)/(r*r)
+        a,b,c,d=a/r,b/r,c/r,d/r
+        qxx,qxy,qyy=a*a+b*b,a*c+b*d,c*c+d*d
+        if (not all(isfinite(value) for value in (qxx,qxy,qyy)) or min(qxx,qyy)<=0):
+            raise ValueError('SVG radial metric must be finite and positive definite')
+        metric_scale=max(qxx,qyy)
+        if (qxx/metric_scale)*(qyy/metric_scale)-(qxy/metric_scale)**2<=0:
+            raise ValueError('SVG radial metric must be finite and positive definite')
+        if abs(qxx-qyy)>1e-10*metric_scale or abs(qxy)>1e-10*metric_scale:
+            raise ValueError('SVG radial field must be circular in page coordinates')
         if (abs(center[0]-(nx+nw/2))>1e-8*max(nw,1) or
-            abs(center[1]-(ny+nh/2))>1e-8*max(nh,1) or
-            abs(qxy)>1e-10*sqrt(qxx*qyy)):
-            raise ValueError('SVG radial field must be concentric and axis aligned with native fill box')
+            abs(center[1]-(ny+nh/2))>1e-8*max(nh,1)):
+            raise ValueError('SVG radial field must be concentric with native fill box')
         svg_radius=1/sqrt(qxx)
         native_radius=hypot(nw,nh)/2
         if abs(svg_radius-native_radius)>1e-9*max(svg_radius,native_radius):
