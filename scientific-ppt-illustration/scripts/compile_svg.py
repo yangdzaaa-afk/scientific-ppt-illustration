@@ -18,7 +18,12 @@ def _file_identity(path):
     digest=sha256()
     with path.open('rb') as stream:
         for chunk in iter(lambda:stream.read(1024*1024),b''):digest.update(chunk)
-    if path.lstat()!=info:raise ValueError('SVG output changed during publication check')
+    # Reading the digest may update atime. Identity/content mutation indicators
+    # still compare at nanosecond precision, excluding that read-side effect.
+    after=path.lstat()
+    fields=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+    if any(getattr(after,key)!=getattr(info,key) for key in fields):
+        raise ValueError('SVG output changed during publication check')
     return info.st_dev,info.st_ino,digest.hexdigest()
 
 
@@ -49,6 +54,11 @@ def main(argv=None):
     parser.add_argument('--clip-max-points',type=int,default=100000)
     parser.add_argument('--clip-max-instances',type=int,default=2000)
     parser.add_argument('--clip-max-output-commands',type=int,default=20000)
+    parser.add_argument('--stroke-round-tolerance',type=float,default=.05,
+        help='round cap/join sagitta tolerance after affine amplification, before Boolean/native quantization')
+    parser.add_argument('--clip-max-round-vertices',type=int,default=100000)
+    parser.add_argument('--clip-max-transformed-vertices',type=int,default=100000)
+    parser.add_argument('--clip-max-paint-entities',type=int,default=2000)
     parser.add_argument('--validate-only',action='store_true');args=parser.parse_args(argv)
     if args.svg.stat().st_size>MAX_BYTES:raise ValueError('SVG file exceeds 1 MB input budget')
     if not args.validate_only:
@@ -59,7 +69,9 @@ def main(argv=None):
     scene=import_svg(args.svg.read_bytes(),width=args.width,height=args.height,gradient_mode=args.gradient_mode,
         clip_options=ClipOptions(tolerance=args.clip_tolerance,min_feature=args.clip_min_feature,
             max_points=args.clip_max_points,max_instances=args.clip_max_instances,
-            max_output_commands=args.clip_max_output_commands))
+            max_output_commands=args.clip_max_output_commands,stroke_round_tolerance=args.stroke_round_tolerance,
+            max_round_vertices=args.clip_max_round_vertices,
+            max_transformed_vertices=args.clip_max_transformed_vertices,max_paint_entities=args.clip_max_paint_entities))
     if args.gradient_mode=='native-approximation':
         print('Gradient mode: native-approximation; PowerPoint interpolation is not calibrated to SVG; '
               'rendered error bound is not established.')

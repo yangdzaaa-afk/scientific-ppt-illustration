@@ -137,7 +137,8 @@ def _properties(node,inherited):
     return result
 
 
-def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewport=None,gradient_mode='strict'):
+def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewport=None,gradient_mode='strict',
+                 stroke_outline=False):
     evidence={}
     def paint(key):
         value=properties[key].lower()
@@ -159,7 +160,8 @@ def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewpo
     embedded_alpha=(stroke[1]/100 if isinstance(stroke,list) else 1) if stroke is not None else 0
     visible_stroke=(stroke is not None and width>0 and embedded_alpha>0
                     and _alpha(properties['stroke-opacity'],'stroke-opacity')>0)
-    if visible_stroke:width*=similarity_scale(matrix)
+    if visible_stroke:
+        if not stroke_outline:width*=similarity_scale(matrix)
     else:stroke=None;width=0
     return {'fill':fill,'stroke':stroke,'line_width':width,
         'line_cap':{'butt':'flat','round':'round','square':'square'}[properties['stroke-linecap']],
@@ -210,7 +212,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     Gradients reject by default; native-approximation explicitly opts into
     native output whose rendered interpolation is not calibrated to SVG.
     Local clipPath references use optional bounded sampled-region geometry;
-    clipped leaves require solid fills without visible strokes.
+    clipped solid strokes become local outline areas before affine mapping;
+    fill and stroke remain independently painted in default SVG order.
     """
     validate_gradient_mode(gradient_mode)
     if clip_options is None:clip_options=ClipOptions()
@@ -445,7 +448,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         if instance_path:result['instance_path']=list(instance_path)
         return result
 
-    def walk(node,parent_matrix,inherited,depth,instance_path=()):
+    def walk(node,parent_matrix,inherited,depth,instance_path=(),clipped=False):
         nonlocal commands
         if not isinstance(node.tag,str):return None
         if depth>max_depth:raise ValueError('SVG expanded nesting depth budget exceeded')
@@ -456,6 +459,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             metadata_text.append({'tag':tag,'text':node.text or ''})
             return None
         properties=_properties(node,inherited)
+        clipped=clipped or clip_reference(properties['clip-path']) is not None
         if tag=='use':
             identity=next_id();target_id=references[node]
             translation=(1,0,0,1,_number(node.get('x','0'),'use x',unit=True),
@@ -465,7 +469,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
                 reference_source_id=target_id,instance_id=identity)}
             contexts[identity]={'matrix':current,
                                 'clip':clip_reference(properties['clip-path'])}
-            child=walk(ids[target_id],current,properties,depth+1,instance_path+(identity,))
+            child=walk(ids[target_id],current,properties,depth+1,instance_path+(identity,),clipped)
             if child is None:raise ValueError('SVG use reference produced no drawable geometry')
             result['children']=[child]
             return result
@@ -474,7 +478,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         result={'id':identity,'metadata':source_metadata(node,tag,instance_path)}
         contexts[identity]={'matrix':current,'clip':clip_reference(properties['clip-path'])}
         if tag=='g':
-            children=[value for child in node if (value:=walk(child,current,properties,depth+1,instance_path)) is not None]
+            children=[value for child in node if (value:=walk(child,current,properties,depth+1,instance_path,clipped)) is not None]
             if not children:raise ValueError('SVG empty groups are unsupported')
             result.update(type='group',children=children)
         else:
@@ -483,12 +487,15 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             commands+=len(parsed)
             if commands>max_path_commands:raise ValueError('SVG expanded path command budget exceeded')
             style,paint_evidence=_scene_style(properties,current,gradient_registry=gradients,
-                                               commands=parsed,viewport=viewbox,gradient_mode=gradient_mode)
+                commands=parsed,viewport=viewbox,gradient_mode=gradient_mode,stroke_outline=clipped)
+            if clipped and isinstance(style['fill'],dict):
+                raise ValueError('SVG clipped gradients are unsupported; original paint frame must be preserved')
             result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},style=style)
             if paint_evidence:result['metadata']['paint_gradient']=paint_evidence
         return result
 
-    children=[value for child in root if (value:=walk(child,matrix,root_properties,2)) is not None]
+    children=[value for child in root if (value:=walk(child,matrix,root_properties,2,
+        clipped=clip_reference(root_properties['clip-path']) is not None)) is not None]
     if not children:raise ValueError('SVG document requires drawable geometry')
     scene={'schema_version':1,'page':{'width':page[0],'height':page[1]},
         'metadata':{'source_format':('SVG strict vector subset' if gradient_mode=='strict' else
