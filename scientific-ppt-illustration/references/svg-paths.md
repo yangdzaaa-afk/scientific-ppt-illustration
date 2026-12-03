@@ -1,6 +1,6 @@
 # SVG 路径数据到原生图形
 
-需要接入外部矢量几何的 path d 数据，或绘制相对路径、平滑曲线和椭圆弧时，使用 scripts/svg_paths.py 与 Scene IR 的 svg_path 适配器。输出为真正的 DrawingML 自定义路径，不插入 SVG 图片。此入口只解析路径数据；完整 SVG 文件的 XML/CSS、viewBox、defs/use、裁剪、文字、图片及特效尚未接入。
+需要接入外部矢量几何的 path d 数据，或绘制相对路径、平滑曲线和椭圆弧时，使用 scripts/svg_paths.py 与 Scene IR 的 svg_path 适配器。输出为真正的 DrawingML 自定义路径，不插入 SVG 图片。此入口只解析路径数据；受支持的 XML 文档、viewBox、分组和样式通过独立的 [SVG 文档导入器](svg-documents.md) 处理，CSS样式表、defs/use、裁剪、文字、图片及特效仍未接入。
 
 ```python
 from svg_paths import parse_svg_path

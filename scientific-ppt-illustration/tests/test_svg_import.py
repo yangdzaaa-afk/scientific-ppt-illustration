@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: MIT
+"""Document import validates semantic boundaries before native compilation."""
+import hashlib
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+from audit_pptx import audit
+from pptx import Presentation
+from pptx_primitives import U
+from scene_compiler import SceneCompiler
+from svg_import import import_svg
+
+
+def document(content,attributes='width="400" height="300"'):
+    return '<svg xmlns="http://www.w3.org/2000/svg" '+attributes+'>'+content+'</svg>'
+
+
+def leaves(scene):
+    def visit(node):
+        if node['type']=='group':
+            for child in node['children']:yield from visit(child)
+        else:yield node
+    return list(visit(scene['objects'][0]))
+
+
+class SvgImportTests(unittest.TestCase):
+    def test_defaults_metadata_and_original_group_hierarchy(self):
+        source=document('<title>Original geometry</title><desc>Conceptual only</desc>'
+            '<g id="module"><path id="outline" d="M10 20H90V80H10Z"/></g>')
+        scene=import_svg(source);group=scene['objects'][0]['children'][0];shape=leaves(scene)[0]
+        self.assertEqual(group['metadata'],{'source_tag':'g','source_id':'module'})
+        self.assertEqual(shape['metadata'],{'source_tag':'path','source_id':'outline'})
+        self.assertEqual(shape['style']['fill'],'000000');self.assertIsNone(shape['style']['stroke'])
+        self.assertEqual(scene['metadata']['source_sha256'],hashlib.sha256(source.encode()).hexdigest())
+        self.assertEqual([x['text'] for x in scene['metadata']['source_text']],['Original geometry','Conceptual only'])
+        self.assertEqual(len(SceneCompiler().compile(scene).objects),3)
+
+    def test_viewbox_default_meet_alignment_and_explicit_override(self):
+        source=document('<rect x="10" y="20" width="100" height="50"/>',
+                        'width="400" height="300" viewBox="10 20 100 50"')
+        scene=import_svg(source);compiled=SceneCompiler().compile(scene)
+        shape=compiled.objects[leaves(scene)[0]['id']]
+        self.assertEqual((shape.left,shape.top,shape.width,shape.height),(0,50*U,400*U,200*U))
+        changed=import_svg(source,width=500,height=400)
+        node=SceneCompiler().compile(changed).objects[leaves(changed)[0]['id']]
+        self.assertEqual((node.left,node.top,node.width,node.height),(0,75*U,500*U,250*U))
+        self.assertEqual(import_svg('<svg viewBox="0 0 180 120"><rect width="10" height="10"/></svg>')['page'],
+                         {'width':180,'height':120})
+        self.assertEqual(import_svg('<svg><rect width="10" height="10"/></svg>')['page'],{'width':300,'height':150})
+
+    def test_nested_transform_order_and_similarity_stroke_width(self):
+        source=document('<g transform="translate(30 40) scale(2)">'
+            '<g transform="rotate(90)"><rect x="5" y="10" width="20" height="30"'
+            ' fill="none" stroke="#369" stroke-width="3"/></g></g>')
+        scene=import_svg(source);leaf=leaves(scene)[0];compiled=SceneCompiler().compile(scene)
+        shape=compiled.objects[leaf['id']]
+        self.assertEqual((shape.left,shape.top,shape.width,shape.height),(-50*U,50*U,60*U,40*U))
+        self.assertEqual(leaf['style']['line_width'],6)
+        self.assertEqual(int(shape._element.xpath('.//a:ln')[0].get('w')),6*U)
+
+    def test_presentation_inheritance_inline_override_opacity_and_currentcolor(self):
+        source=document('<g color="#123" fill="currentColor" fill-opacity=".5" stroke="red"'
+            ' stroke-opacity="25%" stroke-width="2px" stroke-linecap="square" stroke-linejoin="bevel">'
+            '<rect x="10" y="10" width="40" height="40" style="fill:#abc;fill-opacity:.75"/>'
+            '<circle cx="90" cy="30" r="20" color="blue" fill="inherit"/>'
+            '<line x1="10" y1="80" x2="100" y2="80" stroke="none"/>'
+            '</g>')
+        scene=import_svg(source);first,second,third=leaves(scene)
+        self.assertEqual(first['style']['fill'],['AABBCC',75])
+        self.assertEqual(first['style']['stroke'],['FF0000',25])
+        self.assertEqual(second['style']['fill'],['0000FF',50])
+        self.assertIsNone(third['style']['stroke'])
+        self.assertEqual(first['style']['line_cap'],'square');self.assertEqual(first['style']['line_join'],'bevel')
+
+    def test_supported_shape_families_compile_native_and_survive_readback(self):
+        source=document('<rect id="round" x="10" y="10" width="70" height="50" rx="8"/>'
+            '<ellipse cx="130" cy="40" rx="30" ry="15"/>'
+            '<line x1="10" y1="100" x2="90" y2="100" stroke="black"/>'
+            '<polyline points="110,100 140,80 170,100" fill="none" stroke="#123456"/>'
+            '<polygon points="210 20 250 70 180 70"/>'
+            '<circle cx="240" cy="140" r="25"/>')
+        scene=import_svg(source);compiled=SceneCompiler().compile(scene)
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'import.pptx';compiled.canvas.save(path)
+            report=audit(path,require_native=True)
+            self.assertFalse(report['errors']);self.assertFalse(report['warnings'])
+            self.assertEqual(report['package_image_usage'],{'pictures':0,'picture_fills':0,'blips':0})
+            restored=Presentation(path)
+            self.assertEqual(len(restored.slides[0].shapes[0].shapes),6)
+            self.assertEqual(len(restored.slides[0].shapes[0]._element.xpath('.//a:custGeom')),6)
+
+    def test_nonsimilarity_transforms_are_allowed_for_fills_but_visible_strokes_rejected(self):
+        source=document('<rect width="60" height="40" fill="#369" transform="skewX(20)"/>')
+        self.assertEqual(len(leaves(import_svg(source))),1)
+        for attributes in ('transform="scale(2 1)"','transform="skewX(20)"'):
+            with self.subTest(attributes=attributes),self.assertRaisesRegex(ValueError,'transform'):
+                import_svg(document('<rect width="60" height="40" stroke="black" '+attributes+'/>'))
+        # An invisible stroke does not need its anisotropic width reconstructed.
+        scene=import_svg(document('<rect width="60" height="40" stroke="black" stroke-opacity="0" transform="scale(2 1)"/>'))
+        self.assertIsNone(leaves(scene)[0]['style']['stroke'])
+
+    def test_unsupported_content_cannot_be_silently_discarded(self):
+        contents=['<text x="10" y="20">Label</text>','<image href="x.png"/>','<defs/>','<use href="#x"/>',
+            '<svg/>','<script/>','<g opacity=".5"><rect width="20" height="20"/></g>',
+            '<rect width="20" height="20" fill="url(#gradient)"/>',
+            '<rect width="20" height="20" fill-rule="evenodd"/>',
+            '<rect width="20" height="20" style="clip-path:url(#clip)"/>',
+            '<rect width="20" height="20" onclick="anything"/>',
+            '<g>Lost label<rect width="20" height="20"/></g>',
+            '<rect width="20" height="20"/>Lost label',
+            '<g/>','<rect width="0" height="20"/>',
+            '<rect width="20" height="20" style="fill:red !important"/>',
+            '<rect width="20" height="20" vector-effect="non-scaling-stroke"/>',
+            '<polyline points="0-1 20 30"/>',
+            '<foreignObject/>','<x:rect xmlns:x="urn:foreign" width="10" height="10"/>']
+        for content in contents:
+            with self.subTest(content=content),self.assertRaises(ValueError):import_svg(document(content))
+
+    def test_xml_entities_processing_instructions_and_malformed_sources_fail(self):
+        invalid=['<!DOCTYPE svg [<!ENTITY x "hello">]><svg><title>&x;</title><rect width="10" height="10"/></svg>',
+            '<?xml-stylesheet href="style.css"?><svg><rect width="10" height="10"/></svg>',
+            '<svg><?unknown data?><rect width="10" height="10"/></svg>',
+            '<svg><rect></svg>','<html/>','\ud800',b'\xff',object(),'<svg/>']
+        for source in invalid:
+            with self.subTest(source=repr(source)),self.assertRaises(ValueError):import_svg(source)
+
+    def test_budgets_duplicate_ids_dimensions_and_viewport_policy(self):
+        source=document('<g><rect id="one" width="20" height="20"/></g>')
+        with self.assertRaisesRegex(ValueError,'element budget'):import_svg(source,max_elements=2)
+        with self.assertRaisesRegex(ValueError,'depth'):import_svg(source,max_depth=1)
+        with self.assertRaisesRegex(ValueError,'command budget'):import_svg(source,max_path_commands=4)
+        with self.assertRaisesRegex(ValueError,'duplicate id'):
+            import_svg(document('<g id="same"><rect id="same" width="20" height="20"/></g>'))
+        with self.assertRaisesRegex(ValueError,'1 MB'):import_svg(document(' '*1000000))
+        for attributes in ('width="100%" height="200"','width="10cm" height="200"',
+            'width="50" height="200"','viewBox="0 0 100"','viewBox="0 0 -100 200"',
+            'width="200" height="200" viewBox="0-1 100 200"',
+            'width="200" height="200" viewBox="0 0 100 200" preserveAspectRatio="xMidYMid slice"',
+            'width="200" height="200" x="10"'):
+            with self.subTest(attributes=attributes),self.assertRaises(ValueError):
+                import_svg(document('<rect width="20" height="20"/>',attributes))
+        for option in ({'max_elements':True},{'max_depth':0},{'max_path_commands':20001},{'width':float('nan')}):
+            with self.subTest(option=option),self.assertRaises(ValueError):import_svg(source,**option)
+
+    def test_depth_budget_includes_returned_root_group_and_remains_default_compilable(self):
+        leaf='<rect width="20" height="20"/>'
+        accepted=document('<g>'*14+leaf+'</g>'*14)
+        scene=import_svg(accepted)
+        self.assertEqual(len(SceneCompiler().compile(scene).objects),16)
+        rejected=document('<g>'*15+leaf+'</g>'*15)
+        with self.assertRaisesRegex(ValueError,'depth'):import_svg(rejected)
+
+    def test_unicode_text_and_encoded_bytes_do_not_corrupt_source_identity(self):
+        body='<svg width="200" height="200"><rect id="é" width="20" height="20"/></svg>'
+        self.assertEqual(leaves(import_svg(body))[0]['metadata']['source_id'],'é')
+        declaration='<?xml version="1.0" encoding="ISO-8859-1"?>'
+        with self.assertRaisesRegex(ValueError,'encoding declaration'):import_svg(declaration+body)
+        self.assertEqual(leaves(import_svg((declaration+body).encode('latin1')))[0]['metadata']['source_id'],'é')
+        self.assertEqual(leaves(import_svg('<?xml version="1.0" encoding="UTF-8"?>'+body))[0]['metadata']['source_id'],'é')
+
+
+if __name__=='__main__':unittest.main()

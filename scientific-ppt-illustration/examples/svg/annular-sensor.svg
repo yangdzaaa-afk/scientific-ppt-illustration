@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="-300 -168.75 600 337.5">
+  <title>Conceptual annular sensor</title>
+  <desc>Original shape fixture with a real aperture and independently transparent support.</desc>
+  <g id="sensor" transform="translate(0 15) rotate(-8) scale(0.8)">
+    <line id="backing-trace" x1="-175" y1="0" x2="175" y2="0" stroke="#bd936b" stroke-width="13" stroke-linecap="square"/>
+    <path id="annulus" d="M140 0A140 90 0 1 1-140 0A140 90 0 1 1 140 0Z M95 0A95 48 0 1 0-95 0A95 48 0 1 0 95 0Z" fill="#8faab6"/>
+    <ellipse id="support" cx="0" cy="0" rx="170" ry="115" fill="#cfe7eb" fill-opacity="0.16" stroke="#64818e" stroke-opacity="0.65" stroke-width="1.5"/>
+    <g id="contacts" fill="#456c7c" transform="translate(0 0)">
+      <polygon id="contact-left" points="-185,-12 -150,-12 -150,12 -185,12"/>
+      <polygon id="contact-right" points="150,-12 185,-12 185,12 150,12"/>
+    </g>
+  </g>
+</svg>

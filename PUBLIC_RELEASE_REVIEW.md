@@ -341,3 +341,35 @@ universal screen-space error bound. The full suite ran 303 tests: geometry
 passed all; Office passed 285 with 18 optional-Shapely skips. No new dependency
 was introduced. Complete SVG XML/CSS/viewBox/defs/use/clipPath/text import,
 evenodd conversion and adaptive screen-error control remain development work.
+
+## Strict SVG document import and native line semantics (2026-12-03)
+
+The document importer now converts a strict SVG geometry subset into Scene IR:
+root viewBox/meet/none mapping, actual nested groups, basic shapes including
+rounded rectangles, transform lists and inherited presentation/inline paint.
+CurrentColor, solid paint opacity and explicit caps/joins/miter limits map to
+native paths and lines. Visible strokes require similarity transforms; general
+affine filled geometry remains available. Unsupported semantics fail explicitly.
+The CLI writes a new PPTX and source-mapped scene sidecar, protecting existing
+output files. Unitless/px dimensions follow Canvas logical units at 90/in.
+
+Compiler line style fields are optional and preserve existing output when absent.
+Independent review found and fixed two real importer errors: generated root
+groups previously exceeded default compiler depth, and conflicting Unicode XML
+encoding declarations corrupted non-ASCII IDs. Both have focused regressions.
+Independent checks decoded actual native paths for 120 randomized nested/viewBox
+cases; the maximum measured coordinate error was 0.000874525 logical px.
+
+Three original SVG documents (microchannel, annular sensor, curved interface)
+were imported, rendered and inspected in PowerPoint 16.115.2. Root group movement,
+save and independent reopen preserved hierarchy, paths and native stroke widths,
+caps and joins. The sensor fixture was resized after its initial visual check to
+keep the illustration clear of its annotation. Three existing Scene IR examples
+retain the same structure and line properties as previously rendered sources.
+Evidence: scientific-ppt-illustration/assets/validation/svg-document-macos-20261203.json.
+
+The complete suite ran 328 tests: all passed in the geometry environment, while
+Office passed 310 and skipped 18 optional-Shapely cases. No dependency was added.
+CSS stylesheets, defs/use, gradients, clipping, text, images, nonunit object/group
+opacity and nonuniform/sheared visible strokes remain unsupported. This is a
+bounded vector importer, not a complete SVG renderer or an unseen-task benchmark.

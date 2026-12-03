@@ -1,0 +1,46 @@
+# SVG 文档导入原生 PowerPoint
+
+需要把一份受支持的 SVG 文档转换为原生 PPT 图形时，使用 scripts/svg_import.py 的 import_svg，再由现有 SceneCompiler 编译。它建立在 [SVG 路径编译](svg-paths.md) 上，进一步处理根画布、分组、基本几何、变换和样式。它不是完整 SVG 渲染器；未支持的语义会明确报错，不跳过后继续交付。
+
+```bash
+"$SKILL_PYTHON" -B scripts/compile_svg.py --svg source.svg --validate-only
+"$SKILL_PYTHON" -B scripts/compile_svg.py --svg source.svg --output new-figure.pptx
+```
+
+CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；任一目标已存在即拒绝。可用 --width/--height 覆盖页面大小。API `import_svg(source,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000)` 只接收 XML 字符串或字节内容，不读取文件、URL或外部资源。返回值是标准 Scene IR，可另存、加入原生标注，或与其他场景对象组合。
+
+## 支持的文档子集
+
+| 类别 | 已支持 | 明确拒绝的相关能力 |
+| --- | --- | --- |
+| 文档 | 外层 svg、title/desc 元数据 | 嵌套 svg、DOCTYPE、实体、处理指令、外部命名空间 |
+| 几何 | path、rect及圆角、circle、ellipse、line、polyline、polygon | text、image、滤镜、遮罩 |
+| 层级 | g 的实际层级、绘制顺序、原始 ID 元数据 | defs/use/symbol 及引用 |
+| 坐标 | viewBox、九种 meet 对齐、none | slice、内部裁剪、百分比或物理长度 |
+| 变换 | matrix/translate/scale/rotate/skewX/skewY | 完整 CSS transform 语法、奇异矩阵 |
+| 颜色 | #RGB/#RRGGBB、基本16色加 orange、currentColor/inherit | rgb()/其他颜色函数、渐变/图案引用 |
+| 样式 | presentation 属性继承、局部 inline style 覆盖、独立填充/描边透明度、描边宽度/端帽/连接/miter limit | CSS 样式表、class、evenodd、dash、vector-effect、非1对象/组 opacity |
+
+未知元素、属性和样式字段均拒绝。空组、零尺寸几何和无可绘制路径也拒绝。SVG 内的 title/desc 保存为元数据，不会变成页面可见文字；非空白文本不会被静默丢弃。要加标注，使用已有原生文本对象。
+
+组 opacity 需要整组合成，与每个子对象独立透明不同；当前不作替代。fill-opacity/stroke-opacity 则正确继承并分别映射到原生颜色 alpha。fill 默认 black，stroke 默认 none。颜色解析及声明优先级仅覆盖表内子集，不构成通用 CSS 级联实现。
+
+## 坐标和描边
+
+页面宽高和基本几何长度只接受 unitless/px，解释为 Canvas 逻辑 px（90/in），不自动按浏览器96px/in转换物理尺寸。页面每边须在90–5040之间。缺失宽或高时用对应 viewBox 尺寸；没有 viewBox 时缺省300×150。显式 width/height 覆盖源页面尺寸，来源及单位策略写入元数据。
+
+viewBox 默认 xMidYMid meet，等比例居中；支持其他八种对齐及 none。根视口映射整个 PPT 页面，页外几何保留以便编辑，导出按页面边界裁切；不实现子视口裁剪，也不宣称 overflow/slice 兼容。
+
+transform 列表按 SVG 属性矩阵顺序累计，包含嵌套组和旋转中心。此入口采用 SVG1.1 transform 属性的逗号/空白分隔语法；路径数字的紧凑符号写法不适用于 transform 列表。每个列表最多64个变换、4096字符，数值及乘积有限且有界。
+
+填充轮廓可用一般可逆仿射变换。可见描边当前只接受旋转、反射和平移加均匀缩放；剪切/非均匀缩放需要展开描边实体或更完整的描边变换，当前明确拒绝。可接受的描边宽度按累计缩放映射到原生线宽；butt 对应 flat，miter 比例映射到 DrawingML 的 lim。没有将一条非均匀变形线错误地处理成单一等宽描边。
+
+根与 g 层级保留为原生组合，叶几何转为原生自由路径。生成 ID 为确定的 svg_N，原 ID 保存在 metadata.source_id；根为 svg_root。不要根据生成序号猜原对象身份，遍历元数据建立映射。渐变、裁剪和文字尚需后续实现，不通过栅格化降级。
+
+## 输入边界与验证
+
+最大源文件1 MB、2000元素、16层（包含生成根组）、20000输出路径命令。路径、元素及场景预算共同生效；输入超过范围会在生成 PPTX 前拒绝。XML 解析不加载网络或外部实体。字符串仅接受无编码声明或UTF-8声明；实际字节输入遵循其真实编码声明，避免重复编码破坏非ASCII标识。源 SHA-256、尺寸策略和 title/desc 均保存在场景元数据。
+
+`examples/build_svg_document_benchmark.py --out-dir <新目录>` 通过同一导入器处理微流道、环形传感器和曲面界面三份原创 SVG。它们是开发者构造的集成案例，不是陌生对象盲测或真实科研数据。实际 PowerPoint 显示、移动和保存重开范围见 assets/validation/svg-document-macos-20261203.json。只有移动/保存检查时，不宣称已验证手工拖动控制点。
+
+算法依据：[SVG2 视口变换](https://www.w3.org/TR/SVG2/coords.html#ComputingAViewportsTransform)、[SVG1.1 transform 属性语法](https://www.w3.org/TR/SVG11/coords.html#TransformAttribute)、[SVG2 填充与描边](https://www.w3.org/TR/SVG2/painting.html)。

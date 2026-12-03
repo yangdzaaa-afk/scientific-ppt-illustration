@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+"""Import a strict SVG vector subset and write a native editable PPTX + sidecar."""
+import argparse
+import json
+from pathlib import Path
+from svg_import import import_svg,MAX_BYTES
+from scene_compiler import SceneCompiler
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--svg',required=True,type=Path)
+    parser.add_argument('--output',type=Path)
+    parser.add_argument('--width',type=float);parser.add_argument('--height',type=float)
+    parser.add_argument('--validate-only',action='store_true');args=parser.parse_args(argv)
+    if args.svg.stat().st_size>MAX_BYTES:raise ValueError('SVG file exceeds 1 MB input budget')
+    if not args.validate_only:
+        if args.output is None:parser.error('--output is required unless --validate-only')
+        if args.output.suffix.lower()!='.pptx':raise ValueError('output must use .pptx extension')
+        sidecar=args.output.with_suffix('.scene.json')
+        if args.output.exists() or sidecar.exists():raise FileExistsError('PPTX or scene sidecar exists')
+    scene=import_svg(args.svg.read_bytes(),width=args.width,height=args.height)
+    if args.validate_only:
+        print('SVG subset valid; source SHA-256 '+scene['metadata']['source_sha256']);return
+    compiled=SceneCompiler().compile(scene);compiled.canvas.save(args.output)
+    with sidecar.open('x') as stream:json.dump(compiled.record(),stream,ensure_ascii=False,indent=2)
+    print(f'{len(compiled.objects)} native scene objects -> {args.output}')
+
+
+if __name__=='__main__':main()

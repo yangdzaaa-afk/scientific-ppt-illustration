@@ -298,7 +298,8 @@ class SceneCompiler:
         page=tuple(parameters.numeric(scene['page'][key]) for key in ('width','height'))
         if any(not 90<=value<=5040 for value in page):raise ValueError('page dimensions must be 90..5040 logical px')
         ids=set();path_count=0
-        base={'fill':'A8BBC6','stroke':None,'line_width':1,'font_size':14,'text_color':'333333'}
+        base={'fill':'A8BBC6','stroke':None,'line_width':1,'font_size':14,'text_color':'333333',
+              'line_cap':None,'line_join':None,'miter_limit':None}
         def style_for(raw,inherited):
             _keys(raw,base,'style')
             result={**inherited,**raw}
@@ -309,6 +310,13 @@ class SceneCompiler:
             for key in ('line_width','font_size'):result[key]=parameters.numeric(result[key])
             if not 0<=result['line_width']<=100 or not 1<=result['font_size']<=400:
                 raise ValueError('scene line width or font size out of range')
+            if result['line_cap'] is not None and result['line_cap'] not in ('flat','round','square'):
+                raise ValueError('scene line_cap must be flat, round or square')
+            if result['line_join'] is not None and result['line_join'] not in ('miter','round','bevel'):
+                raise ValueError('scene line_join must be miter, round or bevel')
+            if result['miter_limit'] is not None:
+                result['miter_limit']=parameters.numeric(result['miter_limit'])
+                if not 1<=result['miter_limit']<=1000:raise ValueError('scene miter_limit must be in [1,1000]')
             return result
         # Keep inherited styles in JSON syntax; materialize after inheritance.
         _keys(scene.get('style',{}),base,'scene style')
@@ -352,6 +360,9 @@ class SceneCompiler:
                 return PreparedNode(identity,kind,PreparedGeometry(None,box),style,{},metadata,child_nodes)
             if 'children' in raw:raise ValueError('only group may contain children')
             adapter=self.registry.get(kind)
+            if (any(style[key] is not None for key in ('line_cap','line_join','miter_limit'))
+                    and kind not in ('rect','ellipse','path','region','svg_path')):
+                raise ValueError('explicit native line styles require a built-in geometric shape')
             geometry=adapter.prepare(raw.get('geometry',{}),PreparationContext(parameters,current[:2],current[2]))
             if not isinstance(geometry,PreparedGeometry):raise ValueError('adapter must return PreparedGeometry')
             if not isinstance(geometry.bounds,(tuple,list)) or len(geometry.bounds)!=4:raise ValueError('adapter bounds invalid')
@@ -465,6 +476,13 @@ class SceneCompiler:
                         shape._element.xpath('.//p:pic | .//a:blip | .//a:blipFill | .//p:graphicFrame | .//p:oleObj')):
                     raise ValueError('scene adapters must emit native shapes, paths, text or groups')
                 if node.native:native3d(shape,**node.native)
+                if any(node.style[key] is not None for key in ('line_cap','line_join','miter_limit')):
+                    from advanced_drawingml import set_stroke
+                    set_stroke(shape,node.style['stroke'],width=node.style['line_width']*U/12700,
+                        cap=node.style['line_cap'] or 'flat',join=node.style['line_join'] or 'miter')
+                    if node.style['miter_limit'] is not None:
+                        for item in shape._element.xpath('.//a:ln/a:miter'):
+                            item.set('lim',str(round(node.style['miter_limit']*100000)))
             if count_shapes()>self.max_shapes:raise ValueError('actual emitted shape budget exceeded')
             set_semantic_metadata(shape,{'scene_id':node.identity,'scene_type':node.kind,
                                         'source_sha256':digest,'metadata':node.metadata})

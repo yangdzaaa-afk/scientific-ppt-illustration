@@ -39,6 +39,8 @@
 
 `svg_path` 进一步支持 SVG path d 的全部命令、相对坐标和平滑曲线，并将椭圆弧近似为原生三次贝塞尔。可选六值 matrix 作用于几何，随后应用场景变换；具体语法、预算和样式边界见 [svg-paths.md](svg-paths.md)。这不是完整 SVG 文档导入。
 
+受支持的 SVG 文档可先经 [svg_import](svg-documents.md) 转为本协议。基本几何对象还可显式设置 line_cap=flat/round/square、line_join=miter/round/bevel 和 miter_limit=1–1000；均可继承，miter_limit 可引用参数。未设置时保持原先输出，避免改变既有场景。线宽随场景均匀 scale 改变，miter比例不缩放；这些显式线条样式不适用于文字或未声明支持的扩展生成器。
+
 数值字段可以直接用数字或参数名/算术表达式字符串（可用 `=` 前缀）。只允许数字、参数名、括号、`+ - * /` 和正负号；禁止属性、调用、索引、乘方、动态导入与 `eval`。依赖按需计算，检测未知参数、循环、除零及非有限结果。最多 256 参数、32 层参数依赖、每表达式 256 字符/64 AST 节点/16 层。协议中未知字段会拒绝，不静默忽略。
 
 API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=5000, max_path_commands=20000)`；`prepare(scene)` 验证并求值整个场景，`compile(scene)` 返回 `CompiledScene`，其 `canvas` 为新建独立 Canvas、`objects` 为 ID 到原生对象的只读映射，`record()` 生成可保存的侧车记录。场景文件最多 2 MB，页面每边 90–5040 逻辑 px；坐标和正尺寸检查 DrawingML 范围及 EMU 精度。预算包括嵌套组；扩展生成器的实际输出也递归计数。
