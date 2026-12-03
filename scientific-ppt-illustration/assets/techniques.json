@@ -25,6 +25,61 @@
       "limitations": "分层与alpha视觉近似，无折射或容量标定。"
     },
     {
+      "id": "editable-glass-liquid-optical-layers",
+      "name": "固定前视截面的可编辑玻璃/液体光学分层",
+      "category": "material",
+      "tags": ["glass", "liquid", "transparent vessel", "meniscus", "layer plan", "玻璃", "液面", "分层"],
+      "entry": "scripts/optical_layers.py:prepare_optical",
+      "parameters": {
+        "geometry": "explicit open centered cylinder section or rectangular flat window with an explicit inner cavity",
+        "layers": "rear glass, mouth/frame, liquid bulk/surface/front tint, front wall, thickness, edge reflection, highlights, meniscus and contact cue",
+        "light": "finite 2D projected direction; bounded Fresnel/grazing proxy",
+        "inserts": "caller-selected behind_liquid/interior/in_front slots with explicit projected cavity bounds",
+        "anchors": "mouth, bottom, ports, liquid edge/surface and interior center in final page coordinates",
+        "emission": "frozen prepare plan; native editable paths/gradients/roles; optional plan_node for standard Scene groups; no compiler registry change"
+      },
+      "editability": "E3 independent optical paths and gradients under a semantic editable group; edits are static and do not recompute the layer plan",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Three full concept figures × two variants across open cylinders, observation windows and paired compartments; all three PowerPoint pages inspected/save-reopened, one root group and one opaque solid wall-role edit also saved/reopened. A gradient ForeColor edit losing alpha is recorded as a compatibility limitation."},
+      "example": "examples/build_optical_benchmark.py",
+      "limitations": "Static front view only; no refraction, ray tracing, shader, arbitrary transparent mesh, exact multi-body transparency visibility, physical Fresnel/absorption or volume fraction. Native gradient interpolation is uncalibrated. Fresnel/grazing, depth and meniscus values are visual proxies. Gradient stops can lose explicit alpha under a generic PowerPoint ForeColor edit; re-check every stop after manual save."
+    },
+    {
+      "id": "native-vector-material-compiler",
+      "name": "跨解析几何的原生矢量材质层编译",
+      "category": "material",
+      "tags": ["material compiler", "vector shading", "gradient", "sphere", "cylinder", "材质编译", "矢量着色"],
+      "entry": "scripts/material_compiler.py:prepare_material / emit_material; scripts/scene_material.py:register_material_scene",
+      "parameters": {
+        "geometry": "caller-declared plane, orthographic cylinder_side or sphere frame; no arbitrary path inversion",
+        "recipes": "metal, matte-polymer or ceramic with explicit base RGB, light direction and bounded appearance controls",
+        "output": "frozen role-specific native path/gradient layer plan; Scene IR adapter is opt-in and separately registered",
+        "budgets": "batch-aggregated layer, shape, path-command, gradient-stop and texture-mark costs; emit revalidates plans before Canvas calls"
+      },
+      "editability": "E3 native paths and gradient fills grouped by semantic role; manual edits are static and do not regenerate the material plan",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round6-material-compiler-macos-20261203.json", "cases": ["cross-geometry-native-vector-material-compiler"], "scope": "Seven listed conceptual pages with three material recipes across three analytic frame types; a root group move and one base-role path edit were saved and independently reopened in PowerPoint 16.115.2."},
+      "example": "examples/build_material_benchmark.py",
+      "limitations": "固定视图的矢量视觉近似，不是PowerPoint PBR、测量物性、真实光线/阴影或任意三维遮挡。渐变像素插值和材质参数未作物理或颜色管理校准；单层编辑不更新其余材质层。"
+    },
+    {
+      "id": "analytic-smooth-surfaces",
+      "name": "有界解析曲面的连续原生矢量表达",
+      "category": "geometry",
+      "tags": ["analytic surface", "Bezier outline", "smooth gradient", "continuous surface", "解析曲面", "连续曲面"],
+      "entry": "scripts/smooth_surface.py:prepare_surface / emit_surface",
+      "parameters": {
+        "domains": "positive-radius X-axis RadiusTube under strict side-on orthographic view; injective front-facing BentRibbon on a fixed-Y plane",
+        "shading": "finite gradient patches from a declared stylized world-light model; bounded adaptive curve/color subdivision",
+        "integrity": "exact output costs checked and the complete prepared plan deterministically rebuilt before emission"
+      },
+      "editability": "E3 semantic group of native cubic paths and gradient bands; a manually edited band is a static object and does not refresh the plan",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round6-smooth-surfaces-macos-20261203.json", "cases": ["analytic-smooth-native-surfaces"], "scope": "Six full conceptual figures rendered/inspected/saved/reopened in PowerPoint 16.115.2; one root group and one gradient patch were independently moved/recolored and reopened."},
+      "example": "examples/build_smooth_surface_benchmark.py",
+      "limitations": "仅限两个明示几何域，不支持任意曲面、透视、透明、CSG或自遮挡；颜色/接缝误差为采样实测而非全域界。渐变编辑可行不表示lighting plan重算或原生渐变像素校准。"
+    },
+    {
       "id": "metal-cylinder",
       "name": "多节点渐变金属圆柱",
       "category": "material",

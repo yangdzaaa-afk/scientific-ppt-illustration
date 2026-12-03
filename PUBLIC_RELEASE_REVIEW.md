@@ -647,3 +647,74 @@ font family/style claims must match the registered file and TTC face, and the
 128-hole ceiling now accumulates across multipart pieces. Integrated suites ran
 670 tests each: geometry passed 668 with two skips; Office passed 539 with 131
 optional skips. The adapter and text metrics remain partial capabilities.
+
+## Sixth-round editable optical layer plans (2026-12-03)
+
+The new optical helper prepares native role-specific layer plans for explicit
+front-view open-cylinder and flat-window sections, including glass walls,
+liquid level/surface, wall thickness, meniscus cues, edge reflection and
+caller-ordered inserts. It drove three full concept figures across six variants:
+reaction interfaces, an electrochemical observation window, and paired vessels
+with transfer direction. All three pages rendered and saved/reopened on
+PowerPoint 16.115.2; a container root group and a solid wall role were also
+moved/recolored and independently reopened. [The optical acceptance record](scientific-ppt-illustration/assets/validation/round6-optical-layers-macos-20261203.json)
+includes a negative gradient-edit probe: the generic PowerPoint ForeColor API
+changed a gradient stop's RGB while removing its explicit alpha, so this is not
+recorded as successful opacity-preserving editing.
+
+The interface remains a static front-view recipe. Fresnel, depth absorption,
+meniscus and lighting are bounded visual proxies; there is no ray tracing,
+physical optics, PBR shader, arbitrary transparent mesh or exact multi-body
+visibility. C029, C027 and C091 remain partial; overall catalog counts are
+unchanged. The optical layer and provenance claims are limited to the listed
+cases.
+
+## Sixth-round cross-geometry vector material compiler (2026-12-03)
+
+`material_compiler.py` now compiles explicit plane, orthographic cylinder-side
+and sphere frames into semantic native vector layers for three bounded
+appearance recipes. Its seven-page benchmark covers the three material/frame
+combinations, opposite light directions and white/colored backgrounds, plus
+two assembled conceptual figures and a Scene IR anchor example. PowerPoint
+16.115.2 rendered and saved/reopened all seven pages; a semantic root group was
+moved, and a base-role native path was moved/recolored in a disposable copy,
+saved and independently reopened. The [material acceptance record](scientific-ppt-illustration/assets/validation/round6-material-compiler-macos-20261203.json)
+contains package hashes, page previews, native audits and edit results.
+
+This compiler uses gradients and paths as a fixed-view visual model. It does
+not emit native 3D material properties or claim PBR, measured physical
+roughness, ray-traced visibility, cast shadows, exact lighting or arbitrary
+transparent compositing. Manual edits do not recompute dependent layers. A
+bounded stop correction now keeps valid planar highlight plans inside the
+native gradient domain and validates every stop during prepare; emission also
+replays the plan and exact cost checks before writing. Gradient interpolation
+and its pixel appearance remain PowerPoint-specific and uncalibrated.
+
+## Sixth-round analytic smooth native surfaces (2026-12-03)
+
+`smooth_surface.py` adds two explicitly bounded domains: positive-radius
+side-on `RadiusTube` profiles and injective front-facing `BentRibbon` sheets.
+It keeps cubic outlines and emits finite editable gradient patches rather than
+replacing the analytic outline with a dense triangle mesh. Six complete
+conceptual figures—fluid channel, flexible membrane and filament assembly,
+two variants each—were rendered, visually inspected and saved/reopened on
+PowerPoint 16.115.2. A channel root group and one standalone gradient patch
+were moved; the patch's first opaque stop color was changed and the saved copy
+reopened with the remaining stops unchanged. This edit demonstrates static
+native editability only; it does not refresh the lighting plan. See the
+[surface acceptance record](scientific-ppt-illustration/assets/validation/round6-smooth-surfaces-macos-20261203.json)
+for render hashes and the separate curve, color and seam measurements.
+
+The P2 emission hardening rejects altered same-type plans before any Canvas
+write by recomputing exact costs, replaying bounded preparation and comparing
+all prepared fields. It adds bounded preparation work at emission. The surface
+model remains limited to the declared camera/geometry domains; sampled color
+and seam differences are not global error bounds, and patch joins can retain
+measured micro-seams.
+
+The final combined regression gate for the optical, material and smooth-surface
+integration ran 725 tests in each interpreter: geometry passed 723 with two
+conditional skips; Office passed 594 with 131 optional geometry skips. These
+counts describe one shared full-suite run, not the sum of module-specific
+tests. Each implementation remains a partial capability slice with the
+limits and exact cases listed in its evidence record.

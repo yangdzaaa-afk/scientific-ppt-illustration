@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "cross-geometry-native-vector-material-compiler": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "seven_page_deck": {
+        "source": {
+          "sha256": "bc0bb6fcb6d27b4ac11a890aa60a2f13826510be7dad1a18898aa05315d0594b",
+          "bytes": 99433,
+          "slides": 7,
+          "errors": 0,
+          "warnings": 0,
+          "images": 0,
+          "media": 0
+        },
+        "saved_reopened": {
+          "sha256": "b62057e596208209479702b65da9662ea8017986630ba999d85e02cea46e4180",
+          "bytes": 104969,
+          "slides": 7,
+          "errors": 0,
+          "warnings": 0,
+          "images": 0,
+          "media": 0
+        },
+        "preview_sha256": [
+          "e9fcddb18276d5c2977a4517fd555c7b29f51482d8a5b32b9e01f4eb8353b035",
+          "6c6423a8045d358a344d6b09d4c7284c641a40b7e30d372ccea3979db560e8e6",
+          "27196b43d116ab20b3cff808771d201da3f943352687d243977af5d2474203f7",
+          "f376f33a9d1b3461cee0998ab92843cacd12a67a28f32ae265fca8393d09996a",
+          "c569339edac9e6812807964693fdb38fb4c407ffba6683ea2659d4d9d47a9ba8",
+          "e3d71aa54738b403559b84743366a15a4b484fd5824ecd75c9b8c31818ea624c",
+          "2173e6aa0e4b5b311a36154aa9f1d6c23045adc639b83215785ceb34703e3e71"
+        ],
+        "powerpoint_version": "16.115.2",
+        "opened_saved_reopened": true,
+        "native_structure_retained": true
+      },
+      "representative_root_group_edit": {
+        "edit": {
+          "source_sha256": "bc0bb6fcb6d27b4ac11a890aa60a2f13826510be7dad1a18898aa05315d0594b",
+          "shape": "warm-left-white-metal-sphere",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 7,
+            "top_level_shapes": 26,
+            "bounds_pt": [
+              716.799987792969,
+              112.0,
+              86.400001525879,
+              86.400001525879
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 7,
+            "top_level_shapes": 26,
+            "bounds_pt": [
+              728.799987792969,
+              120.0,
+              86.400001525879,
+              86.400001525879
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 7,
+            "top_level_shapes": 26,
+            "bounds_pt": [
+              728.799987792969,
+              120.0,
+              86.400001525879,
+              86.400001525879
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "c90c694c267b451c0bb69ab95a5cdf60e58685b7fdd5bf14589bc89ee5909fe3",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        "output": {
+          "sha256": "c90c694c267b451c0bb69ab95a5cdf60e58685b7fdd5bf14589bc89ee5909fe3",
+          "bytes": 108852,
+          "slides": 7,
+          "errors": 0,
+          "warnings": 0,
+          "images": 0,
+          "media": 0
+        },
+        "saved_reopened": {
+          "source": {
+            "sha256": "c90c694c267b451c0bb69ab95a5cdf60e58685b7fdd5bf14589bc89ee5909fe3",
+            "bytes": 108852,
+            "slides": 7,
+            "errors": 0,
+            "warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "80f4d2169c65ff294d6b58aff1cf4ce76cd97407e14cb660b510d73b452c70f7",
+            "bytes": 108855,
+            "slides": 7,
+            "errors": 0,
+            "warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": [
+            "2e5badce3dbc299c1fcb39094b164937c0b1c74ee8074e6d3ac686a4aa8d0476",
+            "6c6423a8045d358a344d6b09d4c7284c641a40b7e30d372ccea3979db560e8e6",
+            "27196b43d116ab20b3cff808771d201da3f943352687d243977af5d2474203f7",
+            "f376f33a9d1b3461cee0998ab92843cacd12a67a28f32ae265fca8393d09996a",
+            "c569339edac9e6812807964693fdb38fb4c407ffba6683ea2659d4d9d47a9ba8",
+            "e3d71aa54738b403559b84743366a15a4b484fd5824ecd75c9b8c31818ea624c",
+            "2173e6aa0e4b5b311a36154aa9f1d6c23045adc639b83215785ceb34703e3e71"
+          ],
+          "powerpoint_version": "16.115.2",
+          "opened_saved_reopened": true,
+          "native_structure_retained": true
+        }
+      },
+      "representative_solid_base_leaf_edit": {
+        "edit": {
+          "status": "pass",
+          "source_sha256": "bc0bb6fcb6d27b4ac11a890aa60a2f13826510be7dad1a18898aa05315d0594b",
+          "output_sha256": "cbf788c9cc181f58ecb884fee7eee06a4f31daef560833ac75817ca4a532e7ea",
+          "source_unchanged": true,
+          "shape": "warm-left-white-metal-sphere / base-00",
+          "ungrouped_ancestors": [
+            "warm-left-white-metal-sphere"
+          ],
+          "before_pt": [
+            716.799987792969,
+            112.0
+          ],
+          "after_pt": [
+            722.799987792969,
+            116.0
+          ],
+          "reopened_pt": [
+            722.799987792969,
+            116.0
+          ],
+          "rgb": "2878B4",
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "mouse_control_point_edit": "not performed"
+        },
+        "output": {
+          "sha256": "cbf788c9cc181f58ecb884fee7eee06a4f31daef560833ac75817ca4a532e7ea",
+          "bytes": 109385,
+          "slides": 7,
+          "errors": 0,
+          "warnings": 0,
+          "images": 0,
+          "media": 0
+        },
+        "saved_reopened": {
+          "source": {
+            "sha256": "cbf788c9cc181f58ecb884fee7eee06a4f31daef560833ac75817ca4a532e7ea",
+            "bytes": 109385,
+            "slides": 7,
+            "errors": 0,
+            "warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "saved_reopened": {
+            "sha256": "1a5c6b8e32b16c499b87004d2f01e0da17d09f94dba1a197da14595e531b84ae",
+            "bytes": 109388,
+            "slides": 7,
+            "errors": 0,
+            "warnings": 0,
+            "images": 0,
+            "media": 0
+          },
+          "preview_sha256": [
+            "08b61bde754c4ac4fd27c11c12ecde8757f84b6712782030a6b2fdeffb92d059",
+            "6c6423a8045d358a344d6b09d4c7284c641a40b7e30d372ccea3979db560e8e6",
+            "27196b43d116ab20b3cff808771d201da3f943352687d243977af5d2474203f7",
+            "f376f33a9d1b3461cee0998ab92843cacd12a67a28f32ae265fca8393d09996a",
+            "c569339edac9e6812807964693fdb38fb4c407ffba6683ea2659d4d9d47a9ba8",
+            "e3d71aa54738b403559b84743366a15a4b484fd5824ecd75c9b8c31818ea624c",
+            "2173e6aa0e4b5b311a36154aa9f1d6c23045adc639b83215785ceb34703e3e71"
+          ],
+          "powerpoint_version": "16.115.2",
+          "opened_saved_reopened": true,
+          "native_structure_retained": true
+        }
+      },
+      "scope": "Seven original conceptual pages covered three visual recipes (metal, matte polymer, ceramic) across declared plane/cylinder-side/sphere frames, light directions and white/colored panels, plus layered-material scenes and explicit Scene IR anchors. All seven pages were rendered and visually inspected in PowerPoint 16.115.2; one semantic material group and one solid base leaf were moved/recolored in disposable copies, saved, reopened and audited.",
+      "limits": [
+        "Appearance controls are fixed-view native vector art approximations, not physical constants or PowerPoint PBR; no scene3d/sp3d, ray tracing, cast-shadow or arbitrary surface reconstruction.",
+        "Cylinder-side is only an orthographic front half-side band without endcaps; sphere/rolled-plane gradients fit the declared views and do not prove pointwise physical illumination or SVG/sRGB pixel equivalence.",
+        "Opacity is applied per layer; overlaps do not implement group transmittance. A manually changed base layer does not recompute other material roles or write back Scene IR.",
+        "The native edit qualifies only the listed root and solid base leaf on macOS PowerPoint 16.115.2. UI control-point editing, other platforms and all parameter combinations are not qualified."
+      ]
+    }
+  },
+  "source_regressions": {
+    "geometry": {
+      "total": 725,
+      "passed": 723,
+      "optional_skips": 2,
+      "failed": 0,
+      "log_sha256": "0a2e491c7055d826a02c2c69e221ba295d121b74ee24e1ca3e58894017c810ee",
+      "real_powerpoint_save_fixture_enabled": true
+    },
+    "office": {
+      "total": 725,
+      "passed": 594,
+      "optional_skips": 131,
+      "failed": 0,
+      "log_sha256": "36314fbadd38708d6bd1c0885cfe1ed995b5a9b5a5a3fbc9e91a493a573f651c",
+      "real_powerpoint_save_fixture_enabled": true
+    }
+  },
+  "benchmark_manifest_sha256": "48e0ee2adcd0a74c8f0faaf083a7b7d72cdb81245994209cb04699ab3ad659a8",
+  "presentation_visual_review_sha256": "745bf712576900c4cbfb83e63b699ed38dcfdb4f59bcd2b8be1cc58b5738dfc6",
+  "material_compiler_source_sha256": "66328dc19f326b3d3b2904d2b14830b3701880f8dd90a093f2c35d3c0e51216e",
+  "p1_prepare_emit_stops": "covered by final source-bound regression and independent prepared-stop oracle in the benchmark; randomized candidate plans scanned separately by worker",
+  "verification_artifacts_packaged": false
+}
