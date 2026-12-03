@@ -14,7 +14,7 @@ from math import hypot,isfinite
 from pathlib import Path
 import re
 
-from font_metrics import FontFace,TextRun,measure_text
+from font_metrics import FontFace,TextRun,font_face,measure_text
 from label_layout import ForbiddenZone,LabelSpec,layout_labels
 from planar_geometry import PolygonRegion
 from route_paths import NamedObstacle,RoutePort,route_connector
@@ -160,6 +160,7 @@ def _region_input(context,raw,label,max_vertices):
         count+=len(outer)+sum(map(len,holes));hole_count+=len(holes)
         parts.append((outer,holes))
     if count>max_vertices:raise ValueError(f'{label} ring vertex budget exceeded')
+    if hole_count>128:raise ValueError(f'{label} total hole count exceeds 128')
     return identity,source,tuple(parts),count,hole_count
 
 
@@ -623,6 +624,10 @@ def register_label_scene(registry,prepared_geometry,*,font_faces):
     for alias,face in font_faces.items():
         if not isinstance(alias,str) or not _ID.fullmatch(alias) or not isinstance(face,FontFace):
             raise ValueError('font font_faces entries require stable aliases and FontFace values')
+        resolved=font_face(face.path,index=face.index,requested_family=face.requested_family,
+                           fallback=face.fallback)
+        if resolved.family!=face.family or resolved.style!=face.style:
+            raise ValueError('FontFace family/style does not match the registered font file face')
         digest=_face_digest(face)
         registered[alias]=PreparedFont(face,alias,digest)
     def prepare(geometry,context):return _resolve_geometry(geometry,context,registered,prepared_geometry)

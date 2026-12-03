@@ -16,7 +16,7 @@ compiler = SceneCompiler(registry=registry)
 compiled = compiler.compile(scene)
 ```
 
-The aliases passed by Python are the only font choices JSON can make. Registration resolves each `FontFace` and records its content SHA-256. Preparation and emission verify that digest again. JSON `font.family` names an alias; `font.fallbacks` is an ordered list of registered aliases. Each editable text leaf records the alias, path, TTC index, actual family/style, requested alias, fallback flag and SHA-256 for every font file its measured runs use. Font bounds use local FreeType/RAQM measurements and an explicit layout margin. They are not PowerPoint glyph measurements or calibrated confidence bounds.
+The aliases passed by Python are the only font choices JSON can make. Registration reparses the font at the declared path/TTC index and rejects a `FontFace` whose claimed family or style differs from that file. It records the file-content SHA-256, which preparation and emission verify again. JSON `font.family` names an alias; `font.fallbacks` is an ordered list of registered aliases. Each editable text leaf records the alias, path, TTC index, actual family/style, requested alias and registered face identity, fallback flag, and SHA-256 for every font file its measured runs use. Font bounds use local FreeType/RAQM measurements and an explicit layout margin. They are not PowerPoint glyph measurements or calibrated confidence bounds.
 
 ## Geometry
 
@@ -86,7 +86,7 @@ Preparation calculates labels, routes, fonts, bounds and costs before the compil
 
 `PreparedLabelScene` is frozen and carries the local-to-source identity map, layout scores/violations, route lengths/costs/bends/clearances/ports and tested node/edge counts, font evidence, budgets, input rings/holes, a measured maximum route-point quantization displacement, and exact native shape/path-command costs. Search-state consumption is not exposed by the existing route kernel; the adapter reserves a disjoint bounded A* state allowance per route and records the reserved total rather than claiming a measured expansion count. Before emission it mirrors the Canvas path local-grid/EMU mapping and rejects collapsed route segments. Route clearance expands the requested centerline clearance by half the native line width before visibility-graph planning.
 
-Default ceilings are 128 obstacles, 128 forbidden zones, 128 labels, 128 routes, 16 source/target ports per route end, 32 polygon parts and 128 holes per obstacle/zone, 5,000 vertices per obstacle/zone, 20,000 input ring vertices total, 10,000 text characters total, 50,000 candidates, 2,000 route graph nodes total, 1,000,000 visibility edges and reserved search states, 20,000 path commands, and 2,000 output shapes. The compiler's `max_shapes` and `max_path_commands` further constrain the adapter's output. Budgets are not process-isolation limits.
+Default ceilings are 128 obstacles, 128 forbidden zones, 128 labels, 128 routes, 16 source/target ports per route end, 32 polygon parts and 128 holes cumulatively per obstacle/zone across all its parts, 5,000 vertices per obstacle/zone, 20,000 input ring vertices total, 10,000 text characters total, 50,000 candidates, 2,000 route graph nodes total, 1,000,000 visibility edges and reserved search states, 20,000 path commands, and 2,000 output shapes. The compiler's `max_shapes` and `max_path_commands` further constrain the adapter's output. Budgets are not process-isolation limits.
 
 ## Benchmark and limits
 
