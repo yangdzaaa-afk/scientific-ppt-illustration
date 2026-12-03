@@ -73,7 +73,7 @@ result = simplify_mesh(mesh, target_faces=400, max_error=0.08,
 
 可选相机测量边界边及相邻法向朝向发生变化的投影候选轮廓边，采样其端点和中点。它**未经过遮挡过滤**，可包含被其他面遮住的边，也不是 PowerPoint 像素或精确可见轮廓比较。发生近裁剪时记录遗漏数并不提供该项度量。字段均带 measured，并保留采样数、预算和限制；未采样处的误差可能更大。
 
-`process_mesh(mesh,clean=None,simplify=None,merge_coplanar=None)` 固定顺序 clean → simplify → merge，仅执行显式提供的阶段，返回 `MeshPipelineResult`。管线合成原始到最终映射，并保留每一阶段的移除原因和拓扑报告；输入和输出始终不可变。
+`process_mesh(mesh,clean=None,simplify=None,merge_coplanar=None)` 固定顺序 clean → simplify → merge，仅执行显式提供的阶段，返回 `MeshPipelineResult`。管线合成原始到最终映射，并保留每一阶段的移除原因和拓扑报告；输入和输出始终不可变。管线中的 `simplify.protected_vertices` 使用本次管线原始输入的索引，经过 clean 的焊接和重排映射后再锁定；若 clean 已移除某个指定点，管线明确拒绝。简化的保护点须被面引用，不能指定随后会被压缩掉的孤立未使用顶点。
 
 ## Scene IR 的显式可选 hook
 

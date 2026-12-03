@@ -440,6 +440,8 @@ def simplify_mesh(mesh,*,target_faces,max_error,sharp_angle_degrees=35,
     protected=_bounded(protected_vertices,len(data.vertices),'protected_vertices')
     if any(type(i) is not int or not 0<=i<len(data.vertices) for i in protected):
         raise ValueError('protected_vertices must be in-range integer indices')
+    if set(protected)&set(before.unused_vertices):
+        raise ValueError('protected_vertices must reference vertices used by faces')
     boundary,creases,materials=_protected(data,edges,sharp);locked=boundary|creases|materials|set(protected)
     original_normals=[_normal(data.vertices,f) for f in data.faces];threshold=cos(radians(angle))
     faces=list(data.faces);tags=list(data.face_materials);sources=list(range(len(faces)))
@@ -526,8 +528,10 @@ def _triangles(data,work):
     for face in data.faces:
         work.spend(len(face)*len(face))
         normal,_=_normal(data.vertices,face)
+        extent=max(_distance(data.vertices[v],data.vertices[face[0]]) for v in face)
         # Fan triangulation is only valid for convex planar polygons.
-        if any(_dot(_cross(_sub(data.vertices[b],data.vertices[a]),_sub(data.vertices[v],data.vertices[a])),normal)<-1e-10
+        if any(_dot(_cross(_sub(data.vertices[b],data.vertices[a]),_sub(data.vertices[v],data.vertices[a])),normal)
+               <-1e-12*extent*_distance(data.vertices[a],data.vertices[b])
                for a,b in _edges(face) for v in face):
             raise ValueError('error measurement requires triangles or convex planar polygons')
         for a,b in zip(face[1:],face[2:]):
@@ -658,6 +662,13 @@ def process_mesh(mesh,*,clean=None,simplify=None,merge_coplanar=None,limits=Proc
     for options,operation in ((clean,clean_mesh),(simplify,simplify_mesh),(merge_coplanar,merge_coplanar_faces)):
         if options is None:continue
         if not isinstance(options,dict):raise ValueError('processing options must be dictionaries')
+        if operation is simplify_mesh and 'protected_vertices' in options:
+            protected=_bounded(options['protected_vertices'],len(vertices),'protected_vertices')
+            if any(type(i) is not int or not 0<=i<len(vertices) for i in protected):
+                raise ValueError('protected_vertices must be in-range source integer indices')
+            mapped=tuple(vertices[i] for i in protected)
+            if any(i is None for i in mapped):raise ValueError('protected vertex was removed by cleanup')
+            options={**options,'protected_vertices':tuple(sorted(set(mapped)))}
         try:result=operation(data,limits=limits,**options)
         except TypeError as error:raise ValueError('unknown or missing mesh processing option') from error
         vertices=tuple(None if i is None else result.vertex_map[i] for i in vertices)
@@ -673,7 +684,7 @@ def _require_processable(data,report,triangles=False):
         raise ValueError('edge-collapse simplification requires explicit triangles')
 
 
-def _convex_boundary(vertices,first,second,normal,tolerance,work):
+def _convex_boundary(vertices,first,second,normal,work):
     uses=Counter(_edges(first));uses.update(_edges(second))
     shared=[edge for edge in uses if (edge[1],edge[0]) in uses]
     if len(shared)!=2:return None
@@ -687,11 +698,12 @@ def _convex_boundary(vertices,first,second,normal,tolerance,work):
     for _ in range(len(outgoing)):
         loop.append(current);current=outgoing[current]
     if current!=start or len(set(loop))!=len(outgoing):return None
+    extent=max(_distance(vertices[vi],vertices[loop[0]]) for vi in loop)
     for a,b in _edges(tuple(loop)):
         edge=_sub(vertices[b],vertices[a])
         for vi in loop:
             work.spend()
-            if _dot(_cross(edge,_sub(vertices[vi],vertices[a])),normal)<-tolerance*max(1,hypot(*edge)):
+            if _dot(_cross(edge,_sub(vertices[vi],vertices[a])),normal)<-1e-12*extent*hypot(*edge):
                 return None
     # Canvas Mesh uses its first three vertices to establish the face plane.
     for start in range(len(loop)):
@@ -726,7 +738,7 @@ def merge_coplanar_faces(mesh,*,plane_tolerance=1e-10,normal_tolerance_degrees=1
                 base=data.vertices[faces[a][0]]
                 if any(abs(_dot(normals[a],_sub(data.vertices[v],base)))>tolerance for v in faces[a]+faces[b]):
                     rejected['plane_distance']+=1;continue
-                polygon=_convex_boundary(data.vertices,faces[a],faces[b],normals[a],tolerance,work)
+                polygon=_convex_boundary(data.vertices,faces[a],faces[b],normals[a],work)
                 if polygon is None:rejected['nonconvex_or_ambiguous_union']+=1;continue
                 if len(polygon)>limits.max_face_vertices:rejected['face_vertex_budget']+=1;continue
                 merged.append((sources[a],sources[b]));faces[a]=polygon;sources[a]=tuple(sorted(sources[a]+sources[b]))
