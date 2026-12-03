@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "page": {"width": 1200, "height": 675},
+  "parameters": {"ring_stretch": 1, "shear": 0.25},
+  "metadata": {"scientific_scope": "Conceptual geometry only; no electrode specifications, deformation data or wetting calculation"},
+  "style": {"fill": "A8BBC6", "stroke": null, "line_width": 1, "text_color": "354F60"},
+  "objects": [
+    {"id": "Title", "type": "text", "geometry": {"x": 48, "y": 24, "width": 1100, "height": 62, "text": "SVG path data, native PowerPoint geometry"}, "style": {"font_size": 26}},
+    {"id": "Scope", "type": "text", "geometry": {"x": 50, "y": 94, "width": 1100, "height": 48, "text": "Elliptical apertures, smooth contours and affine geometry in one parameterized scene"}, "style": {"font_size": 14}},
+    {"id": "backing-detail", "type": "path", "geometry": {"commands": [["M", 155, 355], ["L", 305, 325]]}, "style": {"fill": null, "stroke": "C69D71", "line_width": 15}},
+    {"id": "annular-electrode", "type": "svg_path", "geometry": {
+      "d": "M130 0A130 90 0 1 1-130 0A130 90 0 1 1 130 0Z M90 0A90 44 0 1 0-90 0A90 44 0 1 0 90 0Z",
+      "matrix": ["ring_stretch", 0, 0, 1, 0, 0]
+    }, "transform": {"translate": [230, 340]}, "style": {"fill": {"stops": [[0, "C5D1D6", 100], [100, "78939E", 100]], "angle": 90}}, "metadata": {"role": "conceptual annular electrode with a true aperture"}},
+    {"id": "ring-heading", "type": "text", "geometry": {"x": 0, "y": 0, "width": 300, "height": 40, "text": "Annular electrode"}, "style": {"font_size": 18}, "layout": {"target": "annular-electrode", "self_anchor": "bottom", "target_anchor": "top", "offset": [0, -30]}},
+    {"id": "ring-caption", "type": "text", "geometry": {"x": 0, "y": 0, "width": 300, "height": 65, "text": "Opposite arc directions preserve\nthe aperture and backing detail."}, "style": {"font_size": 12}, "layout": {"target": "annular-electrode", "self_anchor": "top", "target_anchor": "bottom", "offset": [0, 45]}},
+    {"id": "curved-film", "type": "group", "transform": {"scale": 0.85}, "layout": {"target": "annular-electrode", "self_anchor": "left", "target_anchor": "right", "offset": [80, 0]}, "children": [
+      {"id": "film-body", "type": "svg_path", "geometry": {"d": "M0 45C45-15 90-15 135 45S225 105 270 45L270 100C225 160 180 160 135 100S45 40 0 100Z"}, "style": {"fill": {"stops": [[0, "A6D0CB", 100], [100, "4D8A92", 100]], "angle": 90}}},
+      {"id": "film-trace", "type": "svg_path", "geometry": {"d": "m0 72.5c45-60 90-60 135 0s90 60 135 0"}, "style": {"fill": null, "stroke": "E9F5F3", "line_width": 2.5}}
+    ]},
+    {"id": "film-heading", "type": "text", "geometry": {"x": 0, "y": 0, "width": 260, "height": 40, "text": "Curved film"}, "style": {"font_size": 18}, "layout": {"target": "curved-film", "self_anchor": "bottom", "target_anchor": "top", "offset": [0, -45]}},
+    {"id": "film-caption", "type": "text", "geometry": {"x": 0, "y": 0, "width": 285, "height": 65, "text": "Smooth relative curves remain\nseparate editable native paths."}, "style": {"font_size": 12}, "layout": {"target": "curved-film", "self_anchor": "top", "target_anchor": "bottom", "offset": [0, 60]}},
+    {"id": "deformed-droplet", "type": "svg_path", "geometry": {
+      "d": "M0 90C0 45 45 15 75-45C105 15 150 45 150 90A75 65 0 0 1 0 90Z",
+      "matrix": [1, 0.15, "-shear", 1, 0, 0]
+    }, "layout": {"target": "curved-film", "self_anchor": "left", "target_anchor": "right", "offset": [95, 0]}, "style": {"fill": {"stops": [[0, "A8CADD", 100], [100, "467D9A", 100]], "angle": 90}}, "metadata": {"role": "conceptual affine deformation; not a fluid simulation"}},
+    {"id": "droplet-heading", "type": "text", "geometry": {"x": 0, "y": 0, "width": 270, "height": 40, "text": "Deformed droplet"}, "style": {"font_size": 18}, "layout": {"target": "deformed-droplet", "self_anchor": "bottom", "target_anchor": "top", "offset": [0, -18]}},
+    {"id": "droplet-caption", "type": "text", "geometry": {"x": 0, "y": 0, "width": 290, "height": 65, "text": "A parameterized affine matrix\nchanges the contour geometry."}, "style": {"font_size": 12}, "layout": {"target": "deformed-droplet", "self_anchor": "top", "target_anchor": "bottom", "offset": [0, 30]}},
+    {"id": "Source", "type": "text", "geometry": {"x": 50, "y": 607, "width": 1100, "height": 40, "text": "Conceptual geometry. Elliptical arcs use cubic approximation; all geometry and text are native PowerPoint objects."}, "style": {"font_size": 11}}
+  ]
+}

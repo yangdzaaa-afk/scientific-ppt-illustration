@@ -37,13 +37,15 @@
 
 `native3d` 仅用于 `rect/ellipse`，接受 `depth`、`bevel_top`、`bevel_bottom`、`material`、`camera`、`rotation`、`light`、`direction`、`light_rotation`，调用已有 `native3d()`。局部默认倒角为 `(1,1)` pt、深度 10 pt，也会随累计 scale 调整。它不是与数学 Mesh 相机自动对齐的全局三维场景。
 
+`svg_path` 进一步支持 SVG path d 的全部命令、相对坐标和平滑曲线，并将椭圆弧近似为原生三次贝塞尔。可选六值 matrix 作用于几何，随后应用场景变换；具体语法、预算和样式边界见 [svg-paths.md](svg-paths.md)。这不是完整 SVG 文档导入。
+
 数值字段可以直接用数字或参数名/算术表达式字符串（可用 `=` 前缀）。只允许数字、参数名、括号、`+ - * /` 和正负号；禁止属性、调用、索引、乘方、动态导入与 `eval`。依赖按需计算，检测未知参数、循环、除零及非有限结果。最多 256 参数、32 层参数依赖、每表达式 256 字符/64 AST 节点/16 层。协议中未知字段会拒绝，不静默忽略。
 
 API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=5000, max_path_commands=20000)`；`prepare(scene)` 验证并求值整个场景，`compile(scene)` 返回 `CompiledScene`，其 `canvas` 为新建独立 Canvas、`objects` 为 ID 到原生对象的只读映射，`record()` 生成可保存的侧车记录。场景文件最多 2 MB，页面每边 90–5040 逻辑 px；坐标和正尺寸检查 DrawingML 范围及 EMU 精度。预算包括嵌套组；扩展生成器的实际输出也递归计数。
 
 扩展通过显式 Python 注册，不允许 JSON 加载模块。`default_registry()` 提供默认适配器，`registry.register(kind, prepare, emit)` 添加新类型；重名、保留类型和非法名称拒绝。`prepare(geometry, context)` 返回 `PreparedGeometry(payload,bounds,path_commands=0)`，`context.point(x,y)` 和 `context.numeric(value)` 用于参数求值/变换。`bounds` 为页面坐标的 left/top/right/bottom，`path_commands` 声明需要合计计入场景预算的非负整数命令数；旧双参数构造保持兼容。`emit(canvas,id,payload,style)` 必须返回一个新顶层原生对象；复杂对象先把自身所有新对象分组。不能改写、重组先前对象或添加额外幻灯片，也不能返回图片或 OLE。适配器是受信任的 Python 代码，调用者负责真实几何边界、科学语义、资源声明和自身计算预算；它不是隔离不可信代码的沙箱。
 
-目前三个基础 JSON 案例为微流控分流、折叠光路和层状传感器，锚点集成案例为概念流动测量链。它们证明同一协议能够组合不同对象；它们不是独立盲测，亦不证明任意科研对象的自动创作能力。PowerPoint 实测仅覆盖证据中指定的显示、移动和保存重开。完整约束求解、Mesh/科学数据适配、自动布局、SVG、局部编译、场景差分和人工修改合并仍待实现。修改已有 PPTX 继续使用 [local-editing.md](local-editing.md)，不能用重新编译覆盖用户文件。
+目前三个基础 JSON 案例为微流控分流、折叠光路和层状传感器，锚点集成案例为概念流动测量链；区域与 SVG 路径案例进一步验证孔洞、曲线和矩阵组合。它们证明同一协议能够组合不同对象；它们不是独立盲测，亦不证明任意科研对象的自动创作能力。PowerPoint 实测仅覆盖证据中指定的显示、移动和保存重开。完整约束求解、Mesh/科学数据适配、自动布局、完整SVG文档导入、局部编译、场景差分和人工修改合并仍待实现。修改已有 PPTX 继续使用 [local-editing.md](local-editing.md)，不能用重新编译覆盖用户文件。
 
 ## 锚点定位与依赖传播
 

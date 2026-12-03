@@ -66,3 +66,5 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 `examples/build_anchor_benchmark.py --out-dir <新目录>` 生成两个锚点依赖场景：上游宽度相差 90 逻辑 px，其他关联对象和文字按依赖重新定位。对该专用案例原生移动 `cell` 后，`verify_compiled_scene.py` 还会核对保存文件中真实附着端点与当前连接点位置。它不在 PowerPoint 内更新 JSON 布局标签，不验证复杂避障或约束联动。
 
 `examples/build_region_benchmark.py --out-dir <新目录>` 需使用可选 Shapely 几何环境，将板件真实孔洞、分流实体和多岛电极通过同一编译器生成两版。协议见 [scene-regions.md](scene-regions.md)。基础场景仍可在没有 Shapely 的 Office 环境运行；区域 prepare 会明确提示可选依赖，不自动安装或替换共享环境。
+
+`examples/build_svg_path_benchmark.py --out-dir <新目录>` 在已有 Office 环境即可运行，将 SVG path d、椭圆弧、相对平滑曲线和几何矩阵通过同一协议生成两版。见 [svg-paths.md](svg-paths.md)。路径解析仅依赖标准库，不读取外部文件、网络资源或 SVG XML。

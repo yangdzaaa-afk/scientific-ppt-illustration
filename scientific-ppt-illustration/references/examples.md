@@ -30,6 +30,7 @@
 | 任一指定顶层原生对象/组的隔离副本移动、保存和独立重开 | `examples/verify_compiled_scene.py <PPTX> --shape <名称> --out-dir <新目录>`，不表示场景参数反向同步 |
 | 根对象锚点定位、前向/嵌套目标依赖、参数改动联动和原生连接符 | `examples/build_anchor_benchmark.py --out-dir <新目录>`，基准/加宽两版均读取 `examples/scenes/anchored-flow.json` |
 | JSON 区域布尔、真实孔洞、描边实体、分离岛及参数/锚点组合 | `examples/build_region_benchmark.py --out-dir <新目录>`，读取 `examples/scenes/region-geometry.json` 并生成两版 |
+| SVG 路径命令、相对/平滑曲线、椭圆弧孔洞及矩阵几何变换 | `examples/build_svg_path_benchmark.py --out-dir <新目录>`，读取 `examples/scenes/svg-path-geometry.json` 并生成两版 |
 
 不依赖参考图也能构造新场景；按科学含义组织部件、几何母本、样式、连接和文字，而不是复制示例整机。只在当前任务需要时查看所选示例源码。
 

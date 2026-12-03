@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "generator": "examples/build_svg_path_benchmark.py",
+  "generator_sha256": "220d5f085382ba758c65cb9224cfe8c5b0a2a02be2ea1d7addef91c644d5fa32",
+  "input_sha256": "40227f5ba1650a0609a47a9366f4ddd392037fc18f759bf2600ec83ef4e878fc",
+  "runtime_source_sha256": {
+    "scripts/scene_compiler.py": "34262402914e00350af8c2ad904c2ce0a16683e355c4f06d55fd4ad050f3d756",
+    "scripts/scene_svg_paths.py": "45371dec2acb6a686066b8fea2a2b0e6b0a706118bb9119fa5965f7232064e4a",
+    "scripts/svg_paths.py": "ff07dae8742eb7ce683dcb351f1b63c483d2a5887914195e1535246213dbdea8"
+  },
+  "verification_artifacts_packaged": false,
+  "dependency_regeneration": {
+    "status": "pass",
+    "changed_parameters": [
+      "ring_stretch",
+      "shear"
+    ],
+    "film_translation_logical_px": 26
+  },
+  "cases": {
+    "svg_baseline": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "Conceptual annular electrode aperture, smooth relative film and affine droplet; native move/save/reopen of annular-electrode",
+      "audits": {
+        "generated": {
+          "sha256": "3817a28944b0048862d9f951a547e73376c24804b0f0696b8746e6e7af284f56",
+          "bytes": 30558,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        },
+        "roundtrip": {
+          "sha256": "059becefe20e8804470dbd2bf5db85982f75cd9ad80cda9545a057b072f72050",
+          "bytes": 34917,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        },
+        "native_moved": {
+          "sha256": "63cd13e8e42be4b84b26fbf9756a38abccd12d2641f473eb08367f3708c44816",
+          "bytes": 38635,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        }
+      },
+      "native_edit": {
+        "source_sha256": "3817a28944b0048862d9f951a547e73376c24804b0f0696b8746e6e7af284f56",
+        "shape": "annular-electrode",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            80.0,
+            200.0,
+            208.0,
+            144.0
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            92.0,
+            208.0,
+            208.0,
+            144.0
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            92.0,
+            208.0,
+            208.0,
+            144.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "63cd13e8e42be4b84b26fbf9756a38abccd12d2641f473eb08367f3708c44816",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 0
+      },
+      "preview_sha256": "1ed4f8db9ae49fb78bbcdce150e8897f0070ee170fc6dcacf7183a3dfb3d557b",
+      "parameters": {
+        "ring_stretch": 1.0,
+        "shear": 0.25
+      },
+      "topology": {
+        "annular-electrode": {
+          "closed_subpaths": 2,
+          "cubic_segments": 16
+        },
+        "film-body": {
+          "closed_subpaths": 1,
+          "cubic_segments": 4
+        },
+        "film-trace": {
+          "closed_subpaths": 0,
+          "cubic_segments": 2
+        },
+        "deformed-droplet": {
+          "closed_subpaths": 1,
+          "cubic_segments": 6
+        }
+      },
+      "path_and_unrelated_structure_preserved_on_move": true
+    },
+    "svg_transformed": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "Conceptual annular electrode aperture, smooth relative film and affine droplet; native move/save/reopen of curved-film",
+      "audits": {
+        "generated": {
+          "sha256": "6bd5d4de06c7b44783726c18b003366ca78f65478dee4609e689c1fc71b1b2ca",
+          "bytes": 30574,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        },
+        "roundtrip": {
+          "sha256": "69dc523628e143704ed41b8124d949dd1e40d0d33f0acbe680843160269c3906",
+          "bytes": 34942,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        },
+        "native_moved": {
+          "sha256": "003585f182fc1e2d60fea88bac5aa15f8f593eb8c77e97973c2166cb92cc15ec",
+          "bytes": 38833,
+          "errors": 0,
+          "warnings": 0,
+          "shapes": 14,
+          "groups": 1,
+          "image_objects": 0
+        }
+      },
+      "native_edit": {
+        "source_sha256": "6bd5d4de06c7b44783726c18b003366ca78f65478dee4609e689c1fc71b1b2ca",
+        "shape": "curved-film",
+        "slide": 1,
+        "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+        "ui_dragging": "not performed",
+        "status": "pass",
+        "before": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            372.799987792969,
+            212.5,
+            183.600006103516,
+            119.0
+          ]
+        },
+        "after": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            384.799987792969,
+            220.5,
+            183.600006103516,
+            119.0
+          ]
+        },
+        "reopened": {
+          "version": "16.115.2",
+          "slides": 1,
+          "top_level_shapes": 13,
+          "bounds_pt": [
+            384.799987792969,
+            220.5,
+            183.600006103516,
+            119.0
+          ]
+        },
+        "source_unchanged": true,
+        "output_sha256": "003585f182fc1e2d60fea88bac5aa15f8f593eb8c77e97973c2166cb92cc15ec",
+        "audit_errors": 0,
+        "audit_warnings": 0,
+        "native_attached_connectors_checked": 0
+      },
+      "preview_sha256": "91cec91a3c28facb8bd2e44e07a654be9a723970dd71c662945058a623243ddb",
+      "parameters": {
+        "ring_stretch": 1.2,
+        "shear": 0.45
+      },
+      "topology": {
+        "annular-electrode": {
+          "closed_subpaths": 2,
+          "cubic_segments": 16
+        },
+        "film-body": {
+          "closed_subpaths": 1,
+          "cubic_segments": 4
+        },
+        "film-trace": {
+          "closed_subpaths": 0,
+          "cubic_segments": 2
+        },
+        "deformed-droplet": {
+          "closed_subpaths": 1,
+          "cubic_segments": 6
+        }
+      },
+      "path_and_unrelated_structure_preserved_on_move": true
+    }
+  },
+  "independent_numeric_probe": {
+    "parser_sha256": "ff07dae8742eb7ce683dcb351f1b63c483d2a5887914195e1535246213dbdea8",
+    "analytic_ellipse_cases": 72,
+    "samples_per_cubic": 101,
+    "maximum_normalized_radial_error": 1.9097020322877967e-06,
+    "corrected_radii_maximum_radial_error": 4.245260053492572e-06,
+    "strict_malformed_cases": 14,
+    "extreme_numeric_cases": 3000,
+    "finite_extreme_arc_outputs": 987,
+    "explicit_extreme_numeric_rejections": 2013,
+    "scope": "Analytic geometric probes only; 45 degree default cubic arcs. No universal screen error bound, topology inference or PowerPoint claim."
+  },
+  "previous_scene_regression": {
+    "microfluidic-splitter": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "180651533dd6b2ed320e2614eeac5121feac67d7e29e71b4804589427e490935",
+      "new_audit": {
+        "sha256": "2ecdd5ad2e046132cdbf40b589194a04b83c08ceb9f3647f487d196efcf80b2f",
+        "bytes": 29743,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 13,
+        "groups": 1,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    },
+    "anchored-flow": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "172f3e93275c93d116eced0cc15e3aad5e54e82a4c2c145d5d67f14e0dd3b8d9",
+      "new_audit": {
+        "sha256": "695242cde5ece32f7fc86332fc5e9f6dc61ad3dde3326a80170a5e10c1e61d69",
+        "bytes": 29867,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 12,
+        "groups": 1,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    },
+    "region-geometry": {
+      "structure_equal_to_previous_rendered_source": true,
+      "previous_sha256": "3ba78cf5c3385fcf1ddd805855002207ec6ea1c17f4674b01037d6067d42fb5b",
+      "new_audit": {
+        "sha256": "50648e5188a69713f20b1a16db8af94bb16fd27f87b1c5ba435e503b10165bcd",
+        "bytes": 30736,
+        "errors": 0,
+        "warnings": 0,
+        "shapes": 14,
+        "groups": 1,
+        "image_objects": 0
+      },
+      "repeat_powerpoint_render": "not performed"
+    }
+  },
+  "sources": [
+    "https://www.w3.org/TR/SVG2/paths.html",
+    "https://www.w3.org/TR/SVG/implnote.html#ArcImplementationNotes"
+  ],
+  "limitations": [
+    "Path d geometry only; no SVG XML/CSS/viewBox/defs/use/clipPath/text/image/filter importer.",
+    "Arcs are fixed-angle cubic approximations; the sampled probe errors are bounded evidence, not universal screen error guarantees.",
+    "Six-value matrix changes geometry only; stroke/gradient semantics follow scene styles, not full SVG transforms.",
+    "Move/save/reopen verified through native API, not direct control-point UI editing; no Windows/Web/WPS validation.",
+    "Developer-authored conceptual scenes, no scientific simulation or independent unseen-object benchmark."
+  ]
+}
