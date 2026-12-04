@@ -215,7 +215,7 @@ def main(argv=None):
             'negative_probes':negative_probes(xml,case),'plan_sha256':plan.sha256,
             'representative_shifts':plan.representative_shifts,'camera':asdict(case['camera']),'display_supercell':asdict(case['supercell']),
             'cost':{'group_shapes_including_root':expected_shapes,'path_commands':expected_commands,
-                'point_glyphs':len(plan.crystal.atoms),'parameter_text_shapes':len(lines)+1,'total_file_shapes':len(etree.fromstring(xml).xpath('.//p:sp | .//p:grpSp',namespaces=N))},
+                'point_glyphs':len(plan.crystal.atoms),'parameter_text_shapes':len(lines)+(2 if args.coordinated_labels else 1),'total_file_shapes':len(etree.fromstring(xml).xpath('.//p:sp | .//p:grpSp',namespaces=N))},
             'seconds':{'prepare':prepare_seconds,'emit':emit_seconds,'complete':perf_counter()-started},
             'file':path.name,'bytes':path.stat().st_size,'sha256':digest(path),
             'native_audit':{'errors':0,'warnings':0,'media':0},'PowerPoint_render':'not run','PowerPoint_edit':'not run','PowerPoint_save_reopen':'not run'}
