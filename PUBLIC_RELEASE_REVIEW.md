@@ -979,6 +979,21 @@ the user explicitly resumed development for this round.
 
 ## R12 native visual integration
 
+The subsequent [dependency-completion record](scientific-ppt-illustration/assets/validation/round12-dependencies.json)
+supersedes the environment coverage numbers below for the final equipped
+runtimes. Geometry and Office each reran the current **1080-test collection**:
+**1072 passed / 8 intentional absence-only skips**, zero failures or errors.
+Those eight no-Shapely refusal tests separately ran **8/8 with zero skips**
+under controlled import isolation, so all 1080 distinct tests executed across
+the two modes. Missing feature dependencies are installed under the user's
+standing authorization rather than accepted as a completion condition.
+Existing package versions were preserved. Both drawing environments now include
+Pymatgen, and Office also includes Shapely/PyYAML and same-version RAQM support.
+The scientific main environment gained native PPTX/geometry output. Each of the
+three environments regenerated all six periodic input/native cases; all 18
+packages match the accepted native content byte for byte outside core timestamps.
+The earlier full-suite results below remain the original release snapshot.
+
 R12 preserves the R11 baseline and adds six bounded, explicit visual/data paths:
 curved-field interior undercoats; continuous cylinder-wall fields on true hollow
 geometry; finite circular cylindrical bonds; arc-length Bernstein-width arrows;

@@ -93,6 +93,12 @@ unchanged in the imported scientific record.
 
 ## CIF1 P1 subset and optional runtime
 
+Selecting CIF input makes its parser a required task dependency. With existing
+installation authorization, install the missing compatible packages and continue;
+an ImportError or dependency-conditioned skip does not complete CIF validation.
+`requirements-scientific.txt` includes the tested parser versions and native
+drawing dependencies so import, source checks and PPTX emission can run together.
+
 ```python
 structure = read_periodic('/absolute/full-cell.cif', format='cif')
 ```

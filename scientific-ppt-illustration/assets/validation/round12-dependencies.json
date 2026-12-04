@@ -1,0 +1,865 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "event": "Task dependency completion after explicit user correction",
+  "base_release_commit": "8b9eb76cd3fd69ccf68282cb9b9920ba3e089dc5",
+  "authorization": "User reiterated existing authorization to install missing task dependencies; installation proceeds without asking again.",
+  "prior_records": "round12-integration.json and family records retain their original build/runtime snapshots. This subsequent record reports the fully equipped runtime rerun, without rewriting earlier evidence.",
+  "environment_completion": {
+    "geometry": {
+      "packages_before": 7,
+      "packages_after": 42,
+      "new_packages": {
+        "ruamel.yaml": "0.19.1",
+        "kiwisolver": "1.5.1",
+        "pymatgen": "2026.5.4",
+        "networkx": "3.7",
+        "joblib": "1.6.0",
+        "requests": "2.34.2",
+        "plotly": "7.2.0",
+        "fonttools": "4.69.1",
+        "orjson": "3.13.0",
+        "cloudpickle": "3.1.3",
+        "palettable": "3.3.3",
+        "spglib": "2.8.0",
+        "packaging": "26.4",
+        "uncertainties": "3.2.3",
+        "contourpy": "1.4.0",
+        "sympy": "1.14.0",
+        "tqdm": "4.70.1",
+        "urllib3": "2.8.0",
+        "mpmath": "1.3.0",
+        "pyyaml": "6.0.3",
+        "narwhals": "2.30.0",
+        "matplotlib": "3.11.2",
+        "certifi": "2026.11.20",
+        "bibtexparser": "1.4.4",
+        "charset-normalizer": "3.5.3",
+        "cycler": "0.12.1",
+        "idna": "3.21",
+        "tzdata": "2026.6",
+        "tabulate": "0.10.0",
+        "pandas": "3.1.2",
+        "python-dateutil": "4.0.0",
+        "pyparsing": "3.3.3",
+        "pymatgen-core": "2026.10.16",
+        "scipy": "1.18.1",
+        "monty": "2026.10.21"
+      },
+      "all_existing_package_versions_preserved": true,
+      "raqm": true,
+      "prior_pillow_features_preserved": true,
+      "dependency_consistency": "pass",
+      "direct_feature_packages": {
+        "python-pptx": "1.0.2",
+        "shapely": "2.1.2",
+        "pymatgen": "2026.5.4",
+        "pymatgen-core": "2026.10.16",
+        "pyyaml": "6.0.3",
+        "pillow": "13.0.0",
+        "numpy": "2.5.5"
+      }
+    },
+    "office": {
+      "packages_before": 24,
+      "packages_after": 57,
+      "new_packages": {
+        "ruamel.yaml": "0.19.1",
+        "kiwisolver": "1.5.1",
+        "pymatgen": "2026.5.4",
+        "networkx": "3.7",
+        "joblib": "1.6.0",
+        "requests": "2.34.2",
+        "plotly": "7.2.0",
+        "fonttools": "4.69.1",
+        "orjson": "3.13.0",
+        "cloudpickle": "3.1.3",
+        "palettable": "3.3.3",
+        "shapely": "2.1.2",
+        "spglib": "2.8.0",
+        "packaging": "26.4",
+        "uncertainties": "3.2.3",
+        "contourpy": "1.4.0",
+        "sympy": "1.14.0",
+        "tqdm": "4.70.1",
+        "urllib3": "2.8.0",
+        "mpmath": "1.3.0",
+        "pyyaml": "6.0.3",
+        "narwhals": "2.30.0",
+        "matplotlib": "3.11.2",
+        "certifi": "2026.11.20",
+        "bibtexparser": "1.4.4",
+        "charset-normalizer": "3.5.3",
+        "cycler": "0.12.1",
+        "idna": "3.21",
+        "tabulate": "0.10.0",
+        "pyparsing": "3.3.3",
+        "pymatgen-core": "2026.10.16",
+        "scipy": "1.18.1",
+        "monty": "2026.10.21"
+      },
+      "all_existing_package_versions_preserved": true,
+      "raqm": true,
+      "prior_pillow_features_preserved": true,
+      "dependency_consistency": "pass",
+      "direct_feature_packages": {
+        "python-pptx": "1.0.2",
+        "shapely": "2.1.2",
+        "pymatgen": "2026.5.4",
+        "pymatgen-core": "2026.10.16",
+        "pyyaml": "6.0.3",
+        "pillow": "13.0.0",
+        "numpy": "2.5.4"
+      }
+    },
+    "main": {
+      "packages_before": 386,
+      "packages_after": 389,
+      "new_packages": {
+        "xlsxwriter": "3.3.5",
+        "python-pptx": "1.0.2",
+        "shapely": "2.1.2"
+      },
+      "all_existing_package_versions_preserved": true,
+      "raqm": true,
+      "prior_pillow_features_preserved": true,
+      "dependency_consistency": "pass",
+      "direct_feature_packages": {
+        "python-pptx": "1.0.2",
+        "shapely": "2.1.2",
+        "pymatgen": "2026.5.4",
+        "pymatgen-core": "2026.10.16",
+        "pyyaml": "6.0.3",
+        "pillow": "12.3.0",
+        "numpy": "2.5.1"
+      }
+    }
+  },
+  "installation_receipt_sha256": "b6674c2f95958acc7541e6b5e61943f03cda426f61e4d940e299cc7cefc116b8",
+  "installation_receipt_file": "Machine-local Python/records/scidraw-dependency-completion-r12/installation-final-receipt.json; immutable installation-only bindings, separate from subsequent verification logs.",
+  "local_installation_records": "Machine-local Python/records/scidraw-dependency-completion-r12 contains package lists, constraints, hash locks, the local RAQM feature wheel and original extension.",
+  "office_pillow_feature_build": {
+    "version": "13.0.0",
+    "raqm": true,
+    "wheel_sha256": "d7fec9544d0bd93f9597f7c28dc077e575e897cd2ab3ceb0f65a6ebe1ab48a37",
+    "feature_build": "Original Office Pillow wheel plus the already-built matching CPython312/arm64/Pillow13 RAQM imagingft extension from the existing geometry runtime; wheel RECORD regenerated.",
+    "source_extension_sha256": "4195d5eb0e3ed5660a1277cfeb0b11530b13bd3ebf2c3f8d2559b655dbbf0d1a",
+    "previous_extension_sha256": "bbd5e4c25140c7c3b476e14ee613457c55da2694029e9a4b0805ed6711fdfd2c",
+    "all_other_package_payload_files_preserved": true,
+    "checks": "RAQM Latin/Arabic and JPEG/PNG/TIFF/WebP encode/decode pass"
+  },
+  "complete_suites": {
+    "geometry": {
+      "total": 1080,
+      "passed": 1072,
+      "skipped": 8,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 431.45,
+      "log_sha256": "e9c5aaaf4977fe75ef78382227d17639a3188b7bd99c9087f36e326e0dbc58e9",
+      "historical_real_powerpoint_save_fixture": "explicitly enabled",
+      "skips_by_reason": {
+        "actual no-Shapely interpreter only": 1,
+        "optional backend refusal is Office-specific": 1,
+        "geometry runtime present": 1,
+        "exercise fallback in Office interpreter": 1,
+        "only exercises the no-Shapely refusal path": 1,
+        "the Office interpreter exercises this optional-dependency path": 1,
+        "only exercises explicit optional backend refusal": 1,
+        "missing-backend protocol belongs to no-Shapely interpreter": 1
+      },
+      "skip_scope": "All eight are dedicated no-Shapely refusal tests. They were separately executed with zero skips using controlled import isolation."
+    },
+    "office": {
+      "total": 1080,
+      "passed": 1072,
+      "skipped": 8,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 430.956,
+      "log_sha256": "ba42ad9d3b3eae57603f15b596f6e0e64168166e07b288a411053dc681c30a94",
+      "historical_real_powerpoint_save_fixture": "explicitly enabled",
+      "skips_by_reason": {
+        "actual no-Shapely interpreter only": 1,
+        "optional backend refusal is Office-specific": 1,
+        "geometry runtime present": 1,
+        "exercise fallback in Office interpreter": 1,
+        "only exercises the no-Shapely refusal path": 1,
+        "the Office interpreter exercises this optional-dependency path": 1,
+        "only exercises explicit optional backend refusal": 1,
+        "missing-backend protocol belongs to no-Shapely interpreter": 1
+      },
+      "skip_scope": "All eight are dedicated no-Shapely refusal tests. They were separately executed with zero skips using controlled import isolation."
+    }
+  },
+  "controlled_refusal_verification": {
+    "report_scope": "Paths in the embedded report are normalized for publication. report_sha256 binds the exact original local report, not a serialization of this embedded copy.",
+    "method": "Each selected test runs in a fresh subprocess: Shapely module discovery returns None, real imports explicitly fail, and no usable Shapely module remains cached. Installed dependencies are not removed.",
+    "report_sha256": "899a0a8b4e4c144cfe9bc76202190a8beaddbeeaccd526dfe535423556a868f4",
+    "script_sha256": "4f900e97fb7b5642d4a8428a1de19c7700bb6e43d2f8253827b76a338f86bfa9",
+    "portable_report": {
+      "schema_version": 1,
+      "scope": "eight explicit no-Shapely refusal tests, each in a fresh child process",
+      "method": "controlled import isolation; not physical uninstall or a new environment",
+      "blocking": [
+        "find_spec(shapely and descendants) returns None",
+        "first MetaPathFinder raises ModuleNotFoundError for actual Shapely imports",
+        "remove any preloaded shapely modules before loading tests",
+        "require no cached shapely modules after each test"
+      ],
+      "interpreter": "<local-runtime>/python",
+      "python_version": "3.12.14 (main, Sep 29 2026, 14:50:19) [Clang 22.1.3 ]",
+      "installed_shapely_version": "2.1.2",
+      "script": "work/r12-dependency-completion/controlled_refusals.py",
+      "script_sha256": "4f900e97fb7b5642d4a8428a1de19c7700bb6e43d2f8253827b76a338f86bfa9",
+      "selected_test_ids": [
+        "test_grain_texture.GrainTextureTests.test_office_actual_backend_absence_is_explicit",
+        "test_hollow_revolution.HollowSourceTests.test_import_and_source_mesh_work_without_optional_geometry",
+        "test_hollow_surface.Records.test_lazy_runtime_refusal",
+        "test_labels_routing.OptionalDependencyTests.test_modules_import_without_shapely_and_call_refuses",
+        "test_procedural_texture.ProceduralTextureTests.test_optional_geometry_backend_refusal_is_explicit",
+        "test_scene_label.SceneLabelOptionalDependencyTests.test_import_and_registration_work_without_shapely_then_prepare_refuses",
+        "test_surface_texture.SurfaceTextureValidationTests.test_missing_geometry_backend_refuses_lazily",
+        "test_variable_arrows.ProtocolTests.test_optional_backend_refusal_is_explicit"
+      ],
+      "test_source_sha256": {
+        "scientific-ppt-illustration/tests/test_grain_texture.py": "edf902129edd0798da6a14b07a90dd035641b077c85e868118db34d4b0de1269",
+        "scientific-ppt-illustration/tests/test_hollow_revolution.py": "fc399d73be8e12f32ed2f66c335e5b838fa002f00d4b5e87988f22efedb48358",
+        "scientific-ppt-illustration/tests/test_hollow_surface.py": "28711c65a94023907e43c27aedaed08ad0f98ccd0913d7a66a2b40722b43182f",
+        "scientific-ppt-illustration/tests/test_labels_routing.py": "3f7c7a0ac31db7a1556baadac8a325793f4abc2575053ce6dc609e85c3bf06c7",
+        "scientific-ppt-illustration/tests/test_procedural_texture.py": "153db08d3297275c3d847839be02f24737435755cb23f24f37b7318c7d9c59c0",
+        "scientific-ppt-illustration/tests/test_scene_label.py": "5c50fff6f5f391fb514aa12c7a2d1393d94ee0b17d9f97fdbc5812693a875cee",
+        "scientific-ppt-illustration/tests/test_surface_texture.py": "affc37ca61d6ba46dd08b8d14a9b0ffaa0746da3fd6bfbf8ffc53bfb36d89f16",
+        "scientific-ppt-illustration/tests/test_variable_arrows.py": "18aa7fdf4df497414e5a7a197a30e15022dba8653b075aa5cb1e061cffb65735"
+      },
+      "timeout_seconds_per_child": 30,
+      "elapsed_seconds": 0.8653715420005028,
+      "passed": 8,
+      "executed": 8,
+      "skipped": 0,
+      "complete": true,
+      "results": [
+        {
+          "actual_import_checks": {
+            "shapely": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.geometry": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.ops": {
+              "blocked": true,
+              "exception_name": "shapely"
+            }
+          },
+          "blocked_import_events": [
+            "shapely",
+            "shapely",
+            "shapely",
+            "shapely"
+          ],
+          "cached_shapely_names_after_test": [],
+          "cached_shapely_names_removed": [],
+          "discovery_events": [
+            "shapely",
+            "shapely.geometry",
+            "shapely.ops",
+            "shapely"
+          ],
+          "errors": [],
+          "failures": [],
+          "find_spec_checks": {
+            "shapely": true,
+            "shapely.geometry": true,
+            "shapely.ops": true
+          },
+          "installed_shapely_discoverable_before_isolation": true,
+          "interpreter": "<local-runtime>/python",
+          "isolation": "controlled import isolation; no physical uninstall or new environment",
+          "loaded_test_ids": [
+            "test_grain_texture.GrainTextureTests.test_office_actual_backend_absence_is_explicit"
+          ],
+          "passed": true,
+          "skipped": [],
+          "test_id": "test_grain_texture.GrainTextureTests.test_office_actual_backend_absence_is_explicit",
+          "test_module_dependency_flags": {
+            "HAS_SHAPELY": false
+          },
+          "tests_run": 1,
+          "unittest_output": "test_office_actual_backend_absence_is_explicit (test_grain_texture.GrainTextureTests.test_office_actual_backend_absence_is_explicit) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.005s\n\nOK\n",
+          "returncode": 0,
+          "command": [
+            "<local-runtime>/python",
+            "-B",
+            "work/r12-dependency-completion/controlled_refusals.py",
+            "--isolated-test",
+            "test_grain_texture.GrainTextureTests.test_office_actual_backend_absence_is_explicit"
+          ],
+          "log": "work/r12-dependency-completion/controlled-refusals-geometry-01.log",
+          "log_sha256": "d4f25656f4d5e564b3917fba52a0650b8ed339ed2403bbc2f1a7e7ed86078420"
+        },
+        {
+          "actual_import_checks": {
+            "shapely": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.geometry": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.ops": {
+              "blocked": true,
+              "exception_name": "shapely"
+            }
+          },
+          "blocked_import_events": [
+            "shapely",
+            "shapely",
+            "shapely",
+            "shapely"
+          ],
+          "cached_shapely_names_after_test": [],
+          "cached_shapely_names_removed": [],
+          "discovery_events": [
+            "shapely",
+            "shapely.geometry",
+            "shapely.ops",
+            "shapely"
+          ],
+          "errors": [],
+          "failures": [],
+          "find_spec_checks": {
+            "shapely": true,
+            "shapely.geometry": true,
+            "shapely.ops": true
+          },
+          "installed_shapely_discoverable_before_isolation": true,
+          "interpreter": "<local-runtime>/python",
+          "isolation": "controlled import isolation; no physical uninstall or new environment",
+          "loaded_test_ids": [
+            "test_hollow_revolution.HollowSourceTests.test_import_and_source_mesh_work_without_optional_geometry"
+          ],
+          "passed": true,
+          "skipped": [],
+          "test_id": "test_hollow_revolution.HollowSourceTests.test_import_and_source_mesh_work_without_optional_geometry",
+          "test_module_dependency_flags": {
+            "HAS_SHAPELY": false
+          },
+          "tests_run": 1,
+          "unittest_output": "test_import_and_source_mesh_work_without_optional_geometry (test_hollow_revolution.HollowSourceTests.test_import_and_source_mesh_work_without_optional_geometry) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.002s\n\nOK\n",
+          "returncode": 0,
+          "command": [
+            "<local-runtime>/python",
+            "-B",
+            "work/r12-dependency-completion/controlled_refusals.py",
+            "--isolated-test",
+            "test_hollow_revolution.HollowSourceTests.test_import_and_source_mesh_work_without_optional_geometry"
+          ],
+          "log": "work/r12-dependency-completion/controlled-refusals-geometry-02.log",
+          "log_sha256": "0f1104c5219bc3583b10ca448fdd0b9c537f896a52996a4a37259c0654b41175"
+        },
+        {
+          "actual_import_checks": {
+            "shapely": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.geometry": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.ops": {
+              "blocked": true,
+              "exception_name": "shapely"
+            }
+          },
+          "blocked_import_events": [
+            "shapely",
+            "shapely",
+            "shapely",
+            "shapely"
+          ],
+          "cached_shapely_names_after_test": [],
+          "cached_shapely_names_removed": [],
+          "discovery_events": [
+            "shapely",
+            "shapely.geometry",
+            "shapely.ops",
+            "shapely"
+          ],
+          "errors": [],
+          "failures": [],
+          "find_spec_checks": {
+            "shapely": true,
+            "shapely.geometry": true,
+            "shapely.ops": true
+          },
+          "installed_shapely_discoverable_before_isolation": true,
+          "interpreter": "<local-runtime>/python",
+          "isolation": "controlled import isolation; no physical uninstall or new environment",
+          "loaded_test_ids": [
+            "test_hollow_surface.Records.test_lazy_runtime_refusal"
+          ],
+          "passed": true,
+          "skipped": [],
+          "test_id": "test_hollow_surface.Records.test_lazy_runtime_refusal",
+          "test_module_dependency_flags": {
+            "HAS_GEOMETRY": false
+          },
+          "tests_run": 1,
+          "unittest_output": "test_lazy_runtime_refusal (test_hollow_surface.Records.test_lazy_runtime_refusal) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nOK\n",
+          "returncode": 0,
+          "command": [
+            "<local-runtime>/python",
+            "-B",
+            "work/r12-dependency-completion/controlled_refusals.py",
+            "--isolated-test",
+            "test_hollow_surface.Records.test_lazy_runtime_refusal"
+          ],
+          "log": "work/r12-dependency-completion/controlled-refusals-geometry-03.log",
+          "log_sha256": "a3c590a1bc93bdcc979e1db0bc628f351c6006dbc6f579ce3e5433aaff2d7a73"
+        },
+        {
+          "actual_import_checks": {
+            "shapely": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.geometry": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.ops": {
+              "blocked": true,
+              "exception_name": "shapely"
+            }
+          },
+          "blocked_import_events": [
+            "shapely",
+            "shapely",
+            "shapely",
+            "shapely",
+            "shapely"
+          ],
+          "cached_shapely_names_after_test": [],
+          "cached_shapely_names_removed": [],
+          "discovery_events": [
+            "shapely",
+            "shapely.geometry",
+            "shapely.ops",
+            "shapely"
+          ],
+          "errors": [],
+          "failures": [],
+          "find_spec_checks": {
+            "shapely": true,
+            "shapely.geometry": true,
+            "shapely.ops": true
+          },
+          "installed_shapely_discoverable_before_isolation": true,
+          "interpreter": "<local-runtime>/python",
+          "isolation": "controlled import isolation; no physical uninstall or new environment",
+          "loaded_test_ids": [
+            "test_labels_routing.OptionalDependencyTests.test_modules_import_without_shapely_and_call_refuses"
+          ],
+          "passed": true,
+          "skipped": [],
+          "test_id": "test_labels_routing.OptionalDependencyTests.test_modules_import_without_shapely_and_call_refuses",
+          "test_module_dependency_flags": {
+            "HAS_SHAPELY": false
+          },
+          "tests_run": 1,
+          "unittest_output": "test_modules_import_without_shapely_and_call_refuses (test_labels_routing.OptionalDependencyTests.test_modules_import_without_shapely_and_call_refuses) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.030s\n\nOK\n",
+          "returncode": 0,
+          "command": [
+            "<local-runtime>/python",
+            "-B",
+            "work/r12-dependency-completion/controlled_refusals.py",
+            "--isolated-test",
+            "test_labels_routing.OptionalDependencyTests.test_modules_import_without_shapely_and_call_refuses"
+          ],
+          "log": "work/r12-dependency-completion/controlled-refusals-geometry-04.log",
+          "log_sha256": "92d0c92905f47c7610715f38ce0ed2774053c5d2c8ce9f406a6a1ac795b7350e"
+        },
+        {
+          "actual_import_checks": {
+            "shapely": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.geometry": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.ops": {
+              "blocked": true,
+              "exception_name": "shapely"
+            }
+          },
+          "blocked_import_events": [
+            "shapely",
+            "shapely",
+            "shapely",
+            "shapely"
+          ],
+          "cached_shapely_names_after_test": [],
+          "cached_shapely_names_removed": [],
+          "discovery_events": [
+            "shapely",
+            "shapely.geometry",
+            "shapely.ops",
+            "shapely"
+          ],
+          "errors": [],
+          "failures": [],
+          "find_spec_checks": {
+            "shapely": true,
+            "shapely.geometry": true,
+            "shapely.ops": true
+          },
+          "installed_shapely_discoverable_before_isolation": true,
+          "interpreter": "<local-runtime>/python",
+          "isolation": "controlled import isolation; no physical uninstall or new environment",
+          "loaded_test_ids": [
+            "test_procedural_texture.ProceduralTextureTests.test_optional_geometry_backend_refusal_is_explicit"
+          ],
+          "passed": true,
+          "skipped": [],
+          "test_id": "test_procedural_texture.ProceduralTextureTests.test_optional_geometry_backend_refusal_is_explicit",
+          "test_module_dependency_flags": {
+            "HAS_SHAPELY": false
+          },
+          "tests_run": 1,
+          "unittest_output": "test_optional_geometry_backend_refusal_is_explicit (test_procedural_texture.ProceduralTextureTests.test_optional_geometry_backend_refusal_is_explicit) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "returncode": 0,
+          "command": [
+            "<local-runtime>/python",
+            "-B",
+            "work/r12-dependency-completion/controlled_refusals.py",
+            "--isolated-test",
+            "test_procedural_texture.ProceduralTextureTests.test_optional_geometry_backend_refusal_is_explicit"
+          ],
+          "log": "work/r12-dependency-completion/controlled-refusals-geometry-05.log",
+          "log_sha256": "ad89ed99b2232a73bc4bcd49e74ee2d305670d8eaddd4823f9c4c550475216a0"
+        },
+        {
+          "actual_import_checks": {
+            "shapely": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.geometry": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.ops": {
+              "blocked": true,
+              "exception_name": "shapely"
+            }
+          },
+          "blocked_import_events": [
+            "shapely",
+            "shapely",
+            "shapely",
+            "shapely"
+          ],
+          "cached_shapely_names_after_test": [],
+          "cached_shapely_names_removed": [],
+          "discovery_events": [
+            "shapely",
+            "shapely.geometry",
+            "shapely.ops",
+            "shapely"
+          ],
+          "errors": [],
+          "failures": [],
+          "find_spec_checks": {
+            "shapely": true,
+            "shapely.geometry": true,
+            "shapely.ops": true
+          },
+          "installed_shapely_discoverable_before_isolation": true,
+          "interpreter": "<local-runtime>/python",
+          "isolation": "controlled import isolation; no physical uninstall or new environment",
+          "loaded_test_ids": [
+            "test_scene_label.SceneLabelOptionalDependencyTests.test_import_and_registration_work_without_shapely_then_prepare_refuses"
+          ],
+          "passed": true,
+          "skipped": [],
+          "test_id": "test_scene_label.SceneLabelOptionalDependencyTests.test_import_and_registration_work_without_shapely_then_prepare_refuses",
+          "test_module_dependency_flags": {
+            "HAS_SHAPELY": false
+          },
+          "tests_run": 1,
+          "unittest_output": "test_import_and_registration_work_without_shapely_then_prepare_refuses (test_scene_label.SceneLabelOptionalDependencyTests.test_import_and_registration_work_without_shapely_then_prepare_refuses) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.037s\n\nOK\n",
+          "returncode": 0,
+          "command": [
+            "<local-runtime>/python",
+            "-B",
+            "work/r12-dependency-completion/controlled_refusals.py",
+            "--isolated-test",
+            "test_scene_label.SceneLabelOptionalDependencyTests.test_import_and_registration_work_without_shapely_then_prepare_refuses"
+          ],
+          "log": "work/r12-dependency-completion/controlled-refusals-geometry-06.log",
+          "log_sha256": "8ba941b8aa6f179abe54db5be3b6135e03c94eebc21b42cb3ab3acf1099021c8"
+        },
+        {
+          "actual_import_checks": {
+            "shapely": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.geometry": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.ops": {
+              "blocked": true,
+              "exception_name": "shapely"
+            }
+          },
+          "blocked_import_events": [
+            "shapely",
+            "shapely",
+            "shapely",
+            "shapely"
+          ],
+          "cached_shapely_names_after_test": [],
+          "cached_shapely_names_removed": [],
+          "discovery_events": [
+            "shapely",
+            "shapely.geometry",
+            "shapely.ops",
+            "shapely"
+          ],
+          "errors": [],
+          "failures": [],
+          "find_spec_checks": {
+            "shapely": true,
+            "shapely.geometry": true,
+            "shapely.ops": true
+          },
+          "installed_shapely_discoverable_before_isolation": true,
+          "interpreter": "<local-runtime>/python",
+          "isolation": "controlled import isolation; no physical uninstall or new environment",
+          "loaded_test_ids": [
+            "test_surface_texture.SurfaceTextureValidationTests.test_missing_geometry_backend_refuses_lazily"
+          ],
+          "passed": true,
+          "skipped": [],
+          "test_id": "test_surface_texture.SurfaceTextureValidationTests.test_missing_geometry_backend_refuses_lazily",
+          "test_module_dependency_flags": {
+            "HAS_SHAPELY": false
+          },
+          "tests_run": 1,
+          "unittest_output": "test_missing_geometry_backend_refuses_lazily (test_surface_texture.SurfaceTextureValidationTests.test_missing_geometry_backend_refuses_lazily) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "returncode": 0,
+          "command": [
+            "<local-runtime>/python",
+            "-B",
+            "work/r12-dependency-completion/controlled_refusals.py",
+            "--isolated-test",
+            "test_surface_texture.SurfaceTextureValidationTests.test_missing_geometry_backend_refuses_lazily"
+          ],
+          "log": "work/r12-dependency-completion/controlled-refusals-geometry-07.log",
+          "log_sha256": "1700aaf8a213d409d58c9c8f49c6992c922bca12746edec7ec7589b0d0aa3669"
+        },
+        {
+          "actual_import_checks": {
+            "shapely": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.geometry": {
+              "blocked": true,
+              "exception_name": "shapely"
+            },
+            "shapely.ops": {
+              "blocked": true,
+              "exception_name": "shapely"
+            }
+          },
+          "blocked_import_events": [
+            "shapely",
+            "shapely",
+            "shapely",
+            "shapely"
+          ],
+          "cached_shapely_names_after_test": [],
+          "cached_shapely_names_removed": [],
+          "discovery_events": [
+            "shapely",
+            "shapely.geometry",
+            "shapely.ops",
+            "shapely"
+          ],
+          "errors": [],
+          "failures": [],
+          "find_spec_checks": {
+            "shapely": true,
+            "shapely.geometry": true,
+            "shapely.ops": true
+          },
+          "installed_shapely_discoverable_before_isolation": true,
+          "interpreter": "<local-runtime>/python",
+          "isolation": "controlled import isolation; no physical uninstall or new environment",
+          "loaded_test_ids": [
+            "test_variable_arrows.ProtocolTests.test_optional_backend_refusal_is_explicit"
+          ],
+          "passed": true,
+          "skipped": [],
+          "test_id": "test_variable_arrows.ProtocolTests.test_optional_backend_refusal_is_explicit",
+          "test_module_dependency_flags": {
+            "HAS_SHAPELY": false
+          },
+          "tests_run": 1,
+          "unittest_output": "test_optional_backend_refusal_is_explicit (test_variable_arrows.ProtocolTests.test_optional_backend_refusal_is_explicit) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.006s\n\nOK\n",
+          "returncode": 0,
+          "command": [
+            "<local-runtime>/python",
+            "-B",
+            "work/r12-dependency-completion/controlled_refusals.py",
+            "--isolated-test",
+            "test_variable_arrows.ProtocolTests.test_optional_backend_refusal_is_explicit"
+          ],
+          "log": "work/r12-dependency-completion/controlled-refusals-geometry-08.log",
+          "log_sha256": "9eada18e74ee07cb540d454f3749dd8a89a66262cb9008b443a43ef25d3ccf48"
+        }
+      ]
+    }
+  },
+  "test_coverage_statement": "Each complete runtime executes 1072 of the current 1080 collected tests. The remaining eight intentional absence-only tests execute separately with zero skips; together all 1080 distinct tests execute. No required feature is skipped because a dependency is missing.",
+  "same_interpreter_scientific_pipeline": {
+    "geometry": {
+      "runtime": "<local-runtime>/python",
+      "import_and_native_output_same_interpreter": true,
+      "six_cases": 6,
+      "scope": "Actual local CIF/POSCAR parsing plus native six-case generation, saved-OOXML/scientific/label oracles and native audits. Headless pipeline check, not new PowerPoint appearance acceptance."
+    },
+    "office": {
+      "runtime": "<local-runtime>/python",
+      "import_and_native_output_same_interpreter": true,
+      "six_cases": 6,
+      "scope": "Actual local CIF/POSCAR parsing plus native six-case generation, saved-OOXML/scientific/label oracles and native audits. Headless pipeline check, not new PowerPoint appearance acceptance."
+    },
+    "main": {
+      "runtime": "<local-runtime>/python",
+      "import_and_native_output_same_interpreter": true,
+      "six_cases": 6,
+      "scope": "Actual local CIF/POSCAR parsing plus native six-case generation, saved-OOXML/scientific/label oracles and native audits. Headless pipeline check, not new PowerPoint appearance acceptance."
+    }
+  },
+  "native_pipeline_equivalence": {
+    "cases": 18,
+    "comparison": "All ZIP members except docProps/core.xml compared byte for byte against the previously accepted six main-source periodic files.",
+    "all_noncore_members_equal": true,
+    "report_sha256": "9d21d79bbab2d2aeec787189008fe71379ed376cded177fe0f3084426c15e74e",
+    "rows": [
+      {
+        "runtime": "geometry",
+        "file": "cod-nacl-1.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "geometry",
+        "file": "cod-nacl-2.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "geometry",
+        "file": "partial-p1-1.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "geometry",
+        "file": "partial-p1-2.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "geometry",
+        "file": "skew-selective-1.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "geometry",
+        "file": "skew-selective-2.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "office",
+        "file": "cod-nacl-1.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "office",
+        "file": "cod-nacl-2.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "office",
+        "file": "partial-p1-1.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "office",
+        "file": "partial-p1-2.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "office",
+        "file": "skew-selective-1.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "office",
+        "file": "skew-selective-2.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "main",
+        "file": "cod-nacl-1.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "main",
+        "file": "cod-nacl-2.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "main",
+        "file": "partial-p1-1.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "main",
+        "file": "partial-p1-2.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "main",
+        "file": "skew-selective-1.pptx",
+        "noncore_changed": []
+      },
+      {
+        "runtime": "main",
+        "file": "skew-selective-2.pptx",
+        "noncore_changed": []
+      }
+    ],
+    "existing_powerpoint_qualification": "assets/validation/round12-periodic.json; the unchanged native content supports reuse of its actual render/edit/save/reopen evidence."
+  },
+  "runtime_inventory_refreshed": true,
+  "guidance_source_sha256": {
+    "SKILL.md": "fdd84e58321cc42a4030a3c481b563aed98deab5c4d76b4af4fe7fc6963b6581",
+    "requirements-geometry.txt": "ffac2f445901b5380a7e85cfbec168201fc407040bfc78d0e5057de186bff77f",
+    "requirements-scientific.txt": "45eab88c0405999e2426fc50fd34db55f36aed8fc2b8f78e6ec2c895115a3c58",
+    "references/runtime.md": "bc5fff0fc76819c2ebeb3e6007c40680def2eba815665c7bb31e44ca06c60364",
+    "references/periodic-structures.md": "8c980bb3b3f2654288d4236781003b21d81e001e879020cb1d5a56de3a8a6210",
+    "references/development.md": "5cd01cfba2eea3f208ddd6213c7d237017fb8cd110435feace7ad24ad6bdf831"
+  },
+  "project_authorization_source_sha256": "02606f2d02f22cfdee02a29f64be4e5dff8b1728c0bf16c487fec4f2a02571fe",
+  "remaining_domain_limits": "Dependency installation does not extend the documented scientific/geometry domains: the P1 subset, opaque visibility, finite shape budgets and visual approximations remain unchanged."
+}

@@ -1,0 +1,8 @@
+# Complete scientific drawing/input path; constrain existing shared packages
+# before installation as described in references/runtime.md.
+-r requirements-geometry.txt
+# R12 CIF tokenizer/internal API versions actually verified together.
+pymatgen==2026.5.4
+pymatgen-core==2026.10.16
+# Skill frontmatter validator.
+PyYAML>=6,<7

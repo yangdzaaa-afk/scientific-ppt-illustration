@@ -4,13 +4,13 @@
 
 ## 环境与输出
 
-R12 新入口为 `build_curved_field_benchmark.py`、`build_hollow_surface_benchmark.py`、`build_cylinder_bond_benchmark.py`、`build_variable_arrow_benchmark.py`、`build_shadow_feather_benchmark.py`、`build_periodic_structure_benchmark.py --records-dir <导入记录目录> --coordinated-labels` 及 `build_r12_integrated_benchmark.py`，均在 `examples/`，输出到全新 `--out-dir`。按 [作品库](figure-gallery.md)和专属 reference 选择有限域。周期源解析与原生绘图可分别在含可选 Pymatgen 的科学环境和已有 Shapely/PowerPoint 工具环境执行，不混装共享环境；POSCAR 位置子集无需 Pymatgen。非零阴影羽化和曲管内部覆盖均显式启用，默认旧行为保留；示意箭带的颜色是页面仿射场，宽度按弧长变化。原生手动修改后不自动重算几何、路由、光照或阴影。
+R12 新入口为 `build_curved_field_benchmark.py`、`build_hollow_surface_benchmark.py`、`build_cylinder_bond_benchmark.py`、`build_variable_arrow_benchmark.py`、`build_shadow_feather_benchmark.py`、`build_periodic_structure_benchmark.py --records-dir <导入记录目录> --coordinated-labels` 及 `build_r12_integrated_benchmark.py`，均在 `examples/`，输出到全新 `--out-dir`。按 [作品库](figure-gallery.md)和专属 reference 选择有限域。周期源解析与原生绘图可在具备 Pymatgen、Shapely 和原生输出依赖的同一兼容环境执行；也可按任务分环境传递已校验记录，但不能借此省略 CIF 回归。POSCAR 位置子集无需 Pymatgen。非零阴影羽化和曲管内部覆盖均显式启用，默认旧行为保留；示意箭带的颜色是页面仿射场，宽度按弧长变化。原生手动修改后不自动重算几何、路由、光照或阴影。
 
 第十一轮入口为 `build_curved_sweep_benchmark.py`、`build_hollow_revolution_benchmark.py` 和 `build_planar_shadow_benchmark.py`，均位于 `examples/`，使用 `--out-dir <全新目录>`。连续弯管可用 Office 解释器；真实空腔与阴影 prepare 需可选 Shapely/GEOS 环境，导入/注册仍保持 lazy。三者通过显式注册组合，不进入 default_registry；世界几何保留模型单位，光向保持世界坐标，Scene 页面变换只作用于相机 origin/scale。三组各六页及两个原生编辑探针的实际范围见[弯管](../assets/validation/round11-curved.json)、[空腔](../assets/validation/round11-hollow.json)、[阴影](../assets/validation/round11-shadows.json)；亮缝、分层 penumbra 和原生边界误差按专属 reference 保留。
 
 第九轮组合入口：`examples/build_visual_region_ab.py`、`examples/build_curve_scene_ab_benchmark.py`、`examples/build_shared_color_benchmark.py --geometry-mode shared-grid-cover`、`examples/build_integrated_scientific_figure.py`，均输出到全新目录。前两项和完整组合需可选Shapely几何环境；shared-color生成器在Office解释器也可用。显式注册`register_visual_scene`／`register_curve_arrow_scene`，不改变default_registry。原生A/B、真实PowerPoint PNG与源参数已公开于[图册](figure-gallery.md)；[第九轮集成记录](../assets/validation/round9-integration.json)保留当轮回归与有限实机范围。
 
-先核对本机 Office / Codex bundled Python 和渲染工具；有 Python 环境清单时遵循清单。仅当所选环境确实缺依赖且任务允许时，在隔离环境安装 `requirements.txt`，不自动升级共享环境或安装可选工具。
+先核对本机环境清单、目标解释器和渲染工具。任务所需依赖缺失且用户已授权安装时，沿用该授权补齐并继续，不重复询问、不以缺依赖跳过所需验收。优先复用兼容环境，保存已装包清单和约束，保留原有版本，验证导入与依赖一致性后刷新本机清单。`requirements.txt` 为核心、`requirements-geometry.txt` 为几何扩展、`requirements-scientific.txt` 为完整科研输入/绘制与 Skill 校验入口；按实际功能配置，不用项目默认同步删除共享环境中的其他包。
 
 `SKILL_PYTHON` 表示已核验且包含 `python-pptx`、`lxml` 的解释器，`TASK_OUTPUT` 表示任务输出目录。以下命令从 skill 根目录运行；先设置这些变量并创建输出目录，确保文件名尚未使用。不把运行产物写回 skill。macOS 的 PowerPoint 输入副本和输出使用应用自有沙盒中的固定目录，由 Python 将完成的结果复制回任务目录。
 
@@ -98,7 +98,7 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 
 ## 可选平面几何环境
 
-核心绘图、空间扫掠、阵列和连接符沿用现有 Office Python。只有二维布尔/offset/stroke展开依赖 Shapely；首次环境配置按 `requirements-geometry.txt` 在独立虚拟环境中安装，不修改共享 Office 或科学计算环境。将已验证的几何环境解释器赋给 `SKILL_GEOMETRY_PYTHON` 后运行；本轮验证版本为 Shapely 2.1.2 / GEOS 3.13.1。其他机器按其实际环境选择，不把开发机路径视为可移植依赖。
+区域布尔、网格可见性、轮廓标签/路由、纹理、空腔和投影阴影等扩展使用 Shapely/GEOS；按 `requirements-geometry.txt` 配置兼容环境，优先复用已验证解释器。用户已授权时为目标验证环境补齐依赖，保留原包版本与锁定组合。将已验证解释器赋给 `SKILL_GEOMETRY_PYTHON` 后运行；R12 补齐环境使用 Shapely 2.1.2 / GEOS 3.13.1。其他机器按其实际环境选择，不把开发机路径视为可移植依赖。
 
 使用几何环境运行 `examples/build_general_geometry_benchmark.py --out-dir <新目录>`；PowerPoint 导出仍可由原 Office 环境执行。`examples/verify_general_geometry.py` 只验证这一专用八页基准中的目标移动、连接符自动跟随和独立保存重开，保护原文件及其他窗口。结构与显示、动态跟随分别记录。
 
@@ -110,7 +110,7 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 
 `examples/build_anchor_benchmark.py --out-dir <新目录>` 生成两个锚点依赖场景：上游宽度相差 90 逻辑 px，其他关联对象和文字按依赖重新定位。对该专用案例原生移动 `cell` 后，`verify_compiled_scene.py` 还会核对保存文件中真实附着端点与当前连接点位置。它不在 PowerPoint 内更新 JSON 布局标签，不验证复杂避障或约束联动。
 
-`examples/build_region_benchmark.py --out-dir <新目录>` 需使用可选 Shapely 几何环境，将板件真实孔洞、分流实体和多岛电极通过同一编译器生成两版。协议见 [scene-regions.md](scene-regions.md)。基础场景仍可在没有 Shapely 的 Office 环境运行；区域 prepare 会明确提示可选依赖，不自动安装或替换共享环境。
+`examples/build_region_benchmark.py --out-dir <新目录>` 需使用 Shapely 几何环境，将板件真实孔洞、分流实体和多岛电极通过同一编译器生成两版。协议见 [scene-regions.md](scene-regions.md)。库函数在依赖缺失时明确拒绝，不在函数内部安装包；执行代理按本节已有安装授权补齐后继续验证。
 
 曲线面积使用 `path_regions.fill_path` / `stroke_path` → `region_boolean` → `prepare_native`，需要绘制时调用 `draw_path_region`。填充可先变换控制点再采样；要变形原始描边时须先在局部坐标展开面积，再以 `transform_region` 变换面积，不能以页面平均线宽替代。采样、圆盘误差、布尔拓扑与原生量化分别记录。受限 SVG clipPath 通过独立 [裁剪适配器](svg-clipping.md) 和 [描边实体适配](svg-stroke-clipping.md) 复用这些接口；Scene IR 尚无通用曲线 region 表达式。使用几何环境运行 `examples/build_curve_region_benchmark.py --out-dir <新目录>`，再运行 `examples/probe_curve_region_benchmark.py <该目录>/benchmark-manifest.json`；详细预算、空结果和拒绝边界见 [path-regions.md](path-regions.md)。
 
