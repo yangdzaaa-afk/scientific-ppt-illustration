@@ -181,6 +181,17 @@ class CurvedSweepTests(unittest.TestCase):
         for bad in (True,float('inf'),-1):
             with self.assertRaises(ValueError):SweepBudget(max_work=bad)
 
+    def test_default_emitter_does_not_apply_optional_color_undercoats(self):
+        plan=self.plans[0];canvas=Canvas()
+        with patch('curved_color_field.prepare_curved_color_field',side_effect=AssertionError('unexpected opt-in')):
+            group=emit_curved_sweep(canvas,'Legacy default',plan)
+        self.assertEqual(len(group.shapes)+1,plan.cost.shapes)
+        self.assertTrue(all('field-interface-undercoat' not in shape.name for shape in group.shapes))
+        meta=json.loads(group._element.xpath('./p:nvGrpSpPr/p:cNvPr')[0].get('descr'))
+        self.assertNotIn('color_field',meta['evidence'])
+        solid=group.shapes[0]._element.xpath('./p:spPr/a:solidFill/a:srgbClr')[0].get('val')
+        self.assertEqual(solid,plan.appearance.base_rgb)
+
     def test_small_join_derivatives_reject_relative_tangent_and_speed_mismatch(self):
         # Each segment is straight with zero curvature; an absolute 1e-9
         # handle test used to accept a 3.576 degree direction discontinuity.
