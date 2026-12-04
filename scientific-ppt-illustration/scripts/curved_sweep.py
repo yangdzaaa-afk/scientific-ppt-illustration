@@ -80,7 +80,13 @@ class CurvedSweep:
                 or abs(_dot(self.plane_u,self.plane_v))>1e-10):
             raise ValueError('plane axes must be explicit orthonormal directions')
         for a,b in zip(cubics,cubics[1:]):
-            if _length(_sub(a[3],b[0]))>1e-9 or _length(_sub(_sub(a[3],a[2]),_sub(b[1],b[0])))>1e-9:
+            # The common cubic factor 3 cancels. An absolute handle delta can
+            # hide a large angle/speed mismatch when both derivatives are tiny.
+            da,db=_sub(a[3],a[2]),_sub(b[1],b[0])
+            la,lb=_length(da),_length(db)
+            if (min(la,lb)==0 or _length(_sub(a[3],b[0]))>1e-9
+                    or _length(_sub(da,db))>1e-10*max(la,lb)
+                    or _length(_sub(_mul(da,1/la),_mul(db,1/lb)))>1e-10):
                 raise ValueError('cubic chain must be position-continuous and C1, not merely tangent aligned')
 
     @classmethod

@@ -15,7 +15,7 @@ contour, bounds, anchors = plan.contour, plan.bounds, dict(plan.anchors)
 
 世界坐标是调用者的示意模型单位；`Camera.scale` 将一模型单位映射为逻辑 px，Canvas 为 90 px/in。`plane_origin`、`plane_u`、`plane_v` 明确给出平面嵌入，u/v 必须单位且正交。负向轴可以表达反射，源法向、视向投影与端面照明一起重算，不在 PPT 中后加未核验的 flip。world Y 和共同 Camera 沿用 `spatial_geometry`；默认中心线位于 world XY 平面，Z=0。不推断实测长度、导电性、流速、变形或管壁厚度。
 
-一个源包含 1–8 段 cubic，每段四个二维控制点；相邻位置与导数必须连续（C1），不接受仅 G1 的尖接。恒半径正圆截面位于切向 T 的正交平面；设平面 binormal 为 B、平面横法向为 N，管面为 `X=C+r*(N*cos(theta)+B*sin(theta))`。在局部未折叠条件下其法向即径向 n，侧剪影满足 `n·V=0`，故 `e=normalize(T×V)` 给出两支 `C±r*e`。前半环使用 `f=normalize(V-T*(T·V))`，`n=e*sin(phi)+f*cos(phi)`，phi 在 ±π/2 内。端面是法向 ±T 的完整圆盘；只有朝向相机的端盘在侧面后绘制。它们不是球形封头，也不是空心管口。
+一个源包含 1–8 段 cubic，每段四个二维控制点；相邻位置与完整参数导数必须连续（C1），不接受仅 G1 的尖接。位置容差为 `1e-9` 模型单位；两侧非零导数的向量差不超过较大模长的 `1e-10`，单位切向差也不超过 `1e-10`。该相对检查避免低导数处把明显方向/速度跳变当作 C1，不做隐式 bridge 或重参数化。恒半径正圆截面位于切向 T 的正交平面；设平面 binormal 为 B、平面横法向为 N，管面为 `X=C+r*(N*cos(theta)+B*sin(theta))`。在局部未折叠条件下其法向即径向 n，侧剪影满足 `n·V=0`，故 `e=normalize(T×V)` 给出两支 `C±r*e`。前半环使用 `f=normalize(V-T*(T·V))`，`n=e*sin(phi)+f*cos(phi)`，phi 在 ±π/2 内。端面是法向 ±T 的完整圆盘；只有朝向相机的端盘在侧面后绘制。它们不是球形封头，也不是空心管口。
 
 剪影曲线一般不是 cubic。实现用端点及解析导数构造 Hermite cubic，在同一自适应区间的七个内点测量误差；圆环用每段 π/8 的 conic cubic。默认 `contour_px=.08` 是有限测量目标，不是全域 Hausdorff 证明。`plan.contour` 为未着色的连续侧面轮廓，`bounds` 是所有实际路径控制点的保守页面框，`anchors` 为端点的页面位置。
 
@@ -61,6 +61,8 @@ compiled = SceneCompiler(registry=registry).compile(scene)
 独立 oracle 从最终 ZIP 读取 XML、解码完整路径及实际原生角度/stop，按另一组沿程/圆周点比较原始 cubic 的 silhouette、单位法向与径向端圆残差；核验实际对象/命令/stop成本。它没有调用生产 `_frame/_side_curve/_ring/_fill`。独立颜色/接缝网格另留2.5 RGB有限测量容差，用于探测采样间差异，不升级为一般误差界。所有 worker 的 PowerPoint render/edit 状态为 `not run`。
 
 主会话实机需查看六页是否保持连续曲边、圆截面体积与正确可见端盘，逐一检查弯曲处的渐变片区接缝与色带；在独立副本移动命名 `*-continuous` 根组并单叶改色，保存后独立重开。Mesh 对照不能代表 B 的实机显示。
+
+R11 主会话预验收的真实 PowerPoint `transport-1` 和 `fiber-1` PNG 已只读查看：B 的整体曲边及主体明暗比 Mesh 连续，但底部仍能看到细小分区亮缝。因此共享整数控制点和上述有限颜色差检查没有取得“实机无缝”资格。低导数接点的 C1 修复只加强源几何校验，不会修掉该渲染现象；它也不提高片区预算或添加描边盖缝。保留这些失败外观供下一项有界着色/栅格边界研究。
 
 ## 方法与格式来源
 
