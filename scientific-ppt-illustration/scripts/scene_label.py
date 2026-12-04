@@ -255,7 +255,7 @@ def _font_alias(alias,table):
     return table[alias]
 
 
-def _resolve_geometry(geometry,context,registered_fonts,prepared_geometry,*,preparation_hook=None):
+def _resolve_geometry(geometry,context,registered_fonts,prepared_geometry,*,preparation_hook=None,layout_budget_hook=None):
     _keys(geometry,{'canvas','obstacles','forbidden','labels','routes','budgets','leader_width'},
           {'canvas','obstacles','labels'},'label_scene geometry')
     _keys(geometry.get('budgets',{}),_BUDGET_KEYS,frozenset(),'label_scene budgets')
@@ -415,6 +415,11 @@ def _resolve_geometry(geometry,context,registered_fonts,prepared_geometry,*,prep
         measurements[identity]=(metrics,tuple(evidence))
         labels.append(LabelSpec(identity,source,metrics,anchor,preferred,fixed,leader,gap,candidates))
     raw_forbidden_zones=tuple(forbidden)
+    if layout_budget_hook is not None:
+        # Expose only validated search-count data before the legacy layout can
+        # invoke its fixed-cap leader router. Default label_scene is unchanged.
+        layout_budget_hook(tuple((label.label_id,0 if label.leader_anchor is None else
+            1 if label.fixed_top_left is not None else label.max_candidates) for label in labels))
     layout=layout_labels(tuple(labels),obstacles=tuple(obstacles),forbidden=raw_forbidden_zones,
         canvas=(width,height),max_candidates=budgets['max_candidates'],max_shapes=budgets['max_shapes'],
         preserve_manual=True)
@@ -651,10 +656,13 @@ def make_label_scene_preparer(prepared_geometry,*,font_faces):
             raise ValueError('FontFace family/style does not match the registered font file face')
         digest=_face_digest(face)
         registered[alias]=PreparedFont(face,alias,digest)
-    def prepare(geometry,context,*,preparation_hook=None):
+    def prepare(geometry,context,*,preparation_hook=None,layout_budget_hook=None):
         if preparation_hook is not None and not callable(preparation_hook):
             raise ValueError('preparation_hook must be callable')
-        return _resolve_geometry(geometry,context,registered,prepared_geometry,preparation_hook=preparation_hook)
+        if layout_budget_hook is not None and not callable(layout_budget_hook):
+            raise ValueError('layout_budget_hook must be callable')
+        return _resolve_geometry(geometry,context,registered,prepared_geometry,preparation_hook=preparation_hook,
+            layout_budget_hook=layout_budget_hook)
     return prepare
 
 

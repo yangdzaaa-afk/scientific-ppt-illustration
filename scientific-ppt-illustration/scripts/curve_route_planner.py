@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Bounded route -> C1 composition over one shared page-space obstacle set."""
 from dataclasses import dataclass, replace
-from math import fsum, hypot
+from math import acos, fsum, hypot, isfinite
 
 from curve_arrows import ArrowPort, CurveArrowSpec, prepare_curve_arrow
 from planar_geometry import PolygonRegion
@@ -33,6 +33,7 @@ class ArrowOptions:
     samples: int
     segments: int
     commands: int
+    quality_evaluations: int=20000
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,17 @@ class RouteAttempt:
     reserved: tuple
     nodes_examined: int
     edges_examined: int
+    quality: object=None
+
+
+@dataclass(frozen=True)
+class Naturalness:
+    policy: str
+    score: float
+    metrics: tuple
+    components: tuple
+    proximity: tuple
+    evaluations: int
 
 
 @dataclass(frozen=True)
@@ -59,6 +71,8 @@ class PlannedEdge:
     attempts: tuple
     arrow: object
     native_checks: tuple=()
+    selected_quality: object=None
+    selection_policy: str='naturalness'
 
 
 @dataclass(frozen=True)
@@ -70,6 +84,8 @@ class RouteComposition:
     budgets: tuple
     reservations: tuple
     measured: tuple
+    leader_reservations: tuple=()
+    combined_reservations: tuple=()
 
 
 def _point(context, p):
@@ -137,7 +153,107 @@ def _native_region(region):
     return PolygonRegion.from_polygons(tuple(parts),max_vertices=region.max_vertices)
 
 
-def compose_routes(shared, options, context, extra_budgets, *, draw_obstacles=True):
+def _native_curves(arrow):
+    mapped=_native_map((arrow.shaft[0].p0,*(p for s in arrow.shaft for p in (s.p1,s.p2,s.p3))))
+    return tuple(mapped[3*i:3*i+4] for i in range(len(arrow.shaft)))
+
+
+def _differential(controls,t):
+    a,b,c,d=controls;s=1-t
+    point=tuple(s*s*s*a[k]+3*s*s*t*b[k]+3*s*t*t*c[k]+t*t*t*d[k] for k in (0,1))
+    first=tuple(3*(s*s*(b[k]-a[k])+2*s*t*(c[k]-b[k])+t*t*(d[k]-c[k])) for k in (0,1))
+    second=tuple(6*(s*(c[k]-2*b[k]+a[k])+t*(d[k]-2*c[k]+b[k])) for k in (0,1))
+    speed=hypot(*first)
+    if speed<=1e-10:raise ValueError('native curve has an unresolved zero-speed point in naturalness sampling')
+    cross=abs(first[0]*second[1]-first[1]*second[0])
+    return point,first,speed,cross/(speed*speed),cross*cross/(speed**5),cross/(speed**3)
+
+
+def evaluate_naturalness(arrow, *, scale, proximity_obstacles, competing, max_evaluations=20000):
+    """Numerical native-cubic quality; never a control-polygon curvature proxy.
+
+    Bounded adaptive Simpson on actual derivatives integrates ds, |k|ds and
+    k^2 ds. Estimated errors are diagnostics, not certified quadrature bounds.
+    A denser independent saved-XML oracle checks the selected output. Length
+    and curvature use local px so weights commute with uniform scaling.
+    """
+    from shapely.geometry import LineString,Polygon
+    curves=_native_curves(arrow);fine_points=[];totals=[0.,0.,0.];estimated_errors=[0.,0.,0.]
+    evaluations=0;max_curvature=0.;minimum_speed=float('inf');max_depth=0
+    def simpson(a,b,fa,fm,fb):return tuple((b-a)*(fa[k]+4*fm[k]+fb[k])/6 for k in range(3))
+    for controls in curves:
+        cache={}
+        def at(t):
+            nonlocal evaluations,max_curvature,minimum_speed
+            if t not in cache:
+                if evaluations>=max_evaluations:raise ValueError('naturalness evaluation budget exhausted')
+                row=_differential(controls,t);evaluations+=1;cache[t]=row
+                max_curvature=max(max_curvature,row[5]*scale);minimum_speed=min(minimum_speed,row[2])
+            row=cache[t]
+            return row[2]/scale,row[3],row[4]*scale
+        # A fixed initial subdivision avoids relying on one global Simpson
+        # stencil to detect narrow turning peaks. Each refinement stays bounded.
+        for i in range(16):
+            a,b=i/16,(i+1)/16;m=(a+b)/2
+            fa,fm,fb=at(a),at(m),at(b)
+            stack=[(a,b,fa,fm,fb,simpson(a,b,fa,fm,fb),0,1e-5/(16*len(curves)))]
+            while stack:
+                a,b,fa,fm,fb,whole,depth,tolerance=stack.pop();m=(a+b)/2
+                fl,fr=at((a+m)/2),at((m+b)/2)
+                left=simpson(a,m,fa,fl,fm);right=simpson(m,b,fm,fr,fb)
+                refined=tuple(x+y for x,y in zip(left,right))
+                errors=tuple(abs(x-y)/15 for x,y in zip(refined,whole));max_depth=max(max_depth,depth)
+                if all(e<=tolerance+1e-6*abs(v) for e,v in zip(errors,refined)):
+                    for k in range(3):totals[k]+=refined[k]+(refined[k]-whole[k])/15;estimated_errors[k]+=errors[k]
+                else:
+                    if depth>=16:raise ValueError('naturalness integration depth exhausted')
+                    stack.extend(((m,b,fm,fr,fb,right,depth+1,tolerance/2),(a,m,fa,fl,fm,left,depth+1,tolerance/2)))
+        # Proximity footprint sampling is independent of curvature integration;
+        # it is a measured soft penalty, never the hard clearance certificate.
+        for i in range(129):
+            at(i/128)
+            if not fine_points or i:fine_points.append(cache[i/128][0])
+    for a,b in zip(curves,curves[1:]):
+        before=tuple(x-y for x,y in zip(a[3],a[2]));after=tuple(x-y for x,y in zip(b[1],b[0]))
+        totals[1]+=acos(max(-1.,min(1.,fsum(x*y for x,y in zip(before,after))/hypot(*before)/hypot(*after))))
+    head=_native_map(arrow.head_polygon)
+    head_base=tuple((head[1][k]+head[2][k])/2 for k in (0,1))
+    head_axis=hypot(*(a-b for a,b in zip(head[0],head_base)))
+    shaft_length=totals[0];path_length=shaft_length+head_axis/scale
+    chord=hypot(*(a-b for a,b in zip(curves[0][0],head[0])))/scale
+    if chord<=1e-10:raise ValueError('naturalness requires separated endpoints')
+    width=round(arrow.width*10160)/10160
+    ink=LineString(fine_points).buffer(width/2,cap_style='round',join_style='round',quad_segs=32).union(Polygon(head))
+    preferred_gap=20. # local px; proximity is soft and never replaces hard clearance.
+    proximity=[]
+    for name,region in proximity_obstacles:
+        gap=ink.distance(region)/scale
+        penalty=max(0.,1-gap/preferred_gap)**2
+        proximity.append((name,gap,penalty))
+    for name,points,other_width in competing:
+        region=LineString(points).buffer(other_width/2,cap_style='round',join_style='round',quad_segs=32)
+        gap=ink.distance(region)/scale;proximity.append((name,gap,max(0.,1-gap/preferred_gap)**2))
+    proximity_penalty=fsum(row[2] for row in proximity)
+    # Dimensionless explicit weighted terms. 100 local px is the length scale;
+    # radians are dimensionless; integral k^2 ds has units 1/local-px.
+    components=(('length',path_length/100),('turning',2*totals[1]),
+                ('bending',.15*100*totals[2]),('detour',4*max(0.,path_length/chord-1)),
+                ('near_text_or_ink',3*proximity_penalty))
+    score=fsum(value for _,value in components)
+    metrics=(('shaft_length_local_px',shaft_length),('head_axis_length_local_px',head_axis/scale),
+             ('path_length_local_px',path_length),('endpoint_chord_local_px',chord),('detour_ratio',path_length/chord),
+             ('total_turn_radians',totals[1]),('bending_energy_inverse_local_px',totals[2]),
+             ('maximum_sampled_curvature_inverse_local_px',max_curvature),('minimum_sampled_speed_page_px',minimum_speed),
+             ('estimated_length_error_local_px',estimated_errors[0]),
+             ('estimated_turn_error_radians',estimated_errors[1]),
+             ('estimated_bending_error_inverse_local_px',estimated_errors[2]),('adaptive_max_depth',max_depth),
+             ('proximity_preferred_gap_local_px',preferred_gap),('proximity_penalty',proximity_penalty),
+             ('proximity_panels_per_cubic',128),('metrics_are_measured_not_certified',True))
+    if not all(isfinite(value) for _,value in metrics) or not isfinite(score):raise ValueError('nonfinite curve quality metric')
+    return Naturalness('native-cubic-adaptive-simpson-v1',score,metrics,components,tuple(proximity),evaluations)
+
+
+def compose_routes(shared, options, context, extra_budgets, *, draw_obstacles=True, selection_policy='naturalness'):
     """Reserve disjoint per-attempt caps, including failed fitter work.
 
     The existing kernels do not expose work counters on every failure. Reserved
@@ -145,14 +261,16 @@ def compose_routes(shared, options, context, extra_budgets, *, draw_obstacles=Tr
     No clearance is reduced and no polyline fallback is emitted.
     """
     if len(options)!=len(shared.routes):raise ValueError('one curve option set is required per parsed route')
+    if selection_policy not in ('naturalness','first_feasible'):raise ValueError('unknown candidate selection policy')
     budgets=dict(shared.budgets)
     budgets.update(extra_budgets)
     reservations={k:0 for k in ('route_nodes','visibility_edges','search_states','curve_evaluations',
-                               'curve_samples','curve_segments','curve_commands','attempts')}
+                               'curve_samples','curve_segments','curve_commands','quality_evaluations','attempts')}
     caps={'route_nodes':budgets['max_route_nodes'],'visibility_edges':budgets['max_visibility_edges'],
           'search_states':budgets['max_search_states'],'curve_evaluations':budgets['max_curve_evaluations'],
           'curve_samples':budgets['max_curve_samples'],'curve_segments':budgets['max_curve_segments'],
-          'curve_commands':budgets['max_curve_commands'],'attempts':budgets['max_attempts']}
+          'curve_commands':budgets['max_curve_commands'],'quality_evaluations':budgets['max_quality_evaluations'],
+          'attempts':budgets['max_attempts']}
     obstacles=tuple(NamedObstacle(item.source_id,_page_region(item.region,context)) for item in shared.obstacles)
     left,top=context.point(0,0);right,bottom=context.point(*shared.canvas)
     pad=max(right-left,bottom-top)+100
@@ -165,15 +283,16 @@ def compose_routes(shared, options, context, extra_budgets, *, draw_obstacles=Tr
     current_obstacles=[NamedObstacle(item.source_id,_native_region(item.region))
         if draw_obstacles and item.source_id.startswith('obstacle:') else item for item in obstacles]
     protected_obstacles=tuple(current_obstacles)
-    edges=[];nodes_measured=edges_measured=evaluations_measured=samples_measured=0
+    edges=[];nodes_measured=edges_measured=evaluations_measured=samples_measured=quality_measured=0
     for row, option in zip(shared.routes, options):
         identity,source,target,source_ports,target_ports,clearance,tolerance,width,bend,node_cap,edge_cap,state_cap=row
         source_direction,target_direction=_unit(option.source_direction),_unit(option.target_direction)
-        attempts=[];selected=None;selected_index=None;native_checks=()
+        attempts=[];feasible=[];selected=None;selected_index=None;native_checks=();selected_quality=None
         for index,strategy in enumerate(option.strategies[:option.max_attempts]):
             reserve={'route_nodes':node_cap,'visibility_edges':edge_cap,'search_states':state_cap,
                      'curve_evaluations':option.evaluations,'curve_samples':option.samples,
-                     'curve_segments':option.segments,'curve_commands':option.commands,'attempts':1}
+                     'curve_segments':option.segments,'curve_commands':option.commands,
+                     'quality_evaluations':option.quality_evaluations,'attempts':1}
             if any(reservations[key]+amount>caps[key] for key,amount in reserve.items()):
                 attempts.append(RouteAttempt(index,strategy.margin,strategy.source_index,strategy.target_index,
                     'budget_refused','aggregate attempt reservation exhausted',None,(),0,0))
@@ -233,12 +352,27 @@ def compose_routes(shared, options, context, extra_budgets, *, draw_obstacles=Tr
                 attempts.append(RouteAttempt(index,strategy.margin,strategy.source_index,strategy.target_index,
                     'curve_refused',str(error),result,tuple(sorted(reserve.items())),nodes,vis_edges))
                 continue
-            selected=candidate;native_checks=candidate_native
-            cost=dict(selected.costs)
+            nearby=tuple((item.source_id,item.region.to_geometry()) for item in current_obstacles
+                         if item.source_id.startswith(('label:','forbidden:','edge:')))
+            try:
+                quality=evaluate_naturalness(candidate,scale=context.scale,proximity_obstacles=nearby,competing=tuple(competing),
+                    max_evaluations=option.quality_evaluations)
+            except ValueError as error:
+                attempts.append(RouteAttempt(index,strategy.margin,strategy.source_index,strategy.target_index,
+                    'quality_refused',str(error),result,tuple(sorted(reserve.items())),nodes,vis_edges))
+                continue
+            cost=dict(candidate.costs)
             evaluations_measured+=cost['evaluations'];samples_measured+=cost['dense_samples']
+            quality_measured+=quality.evaluations
             attempts.append(RouteAttempt(index,strategy.margin,strategy.source_index,strategy.target_index,
-                'placed',None,result,tuple(sorted(reserve.items())),nodes,vis_edges))
-            selected_index=index
+                'feasible',None,result,tuple(sorted(reserve.items())),nodes,vis_edges,quality))
+            feasible.append((quality.score,index,candidate,candidate_native,quality))
+        # Partial search cannot establish the best declared candidate. Keep all
+        # evidence, but refuse this edge if its aggregate cap prevented a try.
+        if feasible and not any(a.status in ('budget_refused','quality_refused') for a in attempts):
+            winner=min(feasible,key=(lambda item:(item[0],item[1])) if selection_policy=='naturalness' else (lambda item:item[1]))
+            _,selected_index,selected,native_checks,selected_quality=winner
+            attempts=[replace(a,status='placed') if a.strategy_index==selected_index and a.quality is not None else a for a in attempts]
             competing.append(('edge:'+identity,selected.centerline_samples,
                 selected.width+2*(selected.curve_error_bound+selected.native_quantization_bound)))
             # Include the previous head's own serialization displacement as
@@ -246,8 +380,8 @@ def compose_routes(shared, options, context, extra_budgets, *, draw_obstacles=Tr
             from shapely.geometry import Polygon
             head=Polygon(selected.head_polygon).buffer(selected.native_quantization_bound*1.01,quad_segs=8)
             current_obstacles.append(NamedObstacle('edge:'+identity+':head',PolygonRegion.from_geometry(head)))
-            break
-        edges.append(PlannedEdge(identity,source,target,'placed' if selected else 'unplaced',selected_index,tuple(attempts),selected,native_checks))
+        edges.append(PlannedEdge(identity,source,target,'placed' if selected else 'unplaced',selected_index,tuple(attempts),selected,native_checks,selected_quality,selection_policy))
     return RouteComposition(tuple(edges),obstacles,protected_obstacles,obstacle_sources,tuple(sorted(budgets.items())),
         tuple(sorted(reservations.items())),(('route_nodes',nodes_measured),('visibility_edges',edges_measured),
-            ('successful_curve_evaluations',evaluations_measured),('successful_curve_samples',samples_measured)))
+            ('successful_curve_evaluations',evaluations_measured),('successful_curve_samples',samples_measured),
+            ('successful_quality_evaluations',quality_measured)))

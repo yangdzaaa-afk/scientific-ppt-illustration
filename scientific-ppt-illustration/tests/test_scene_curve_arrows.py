@@ -64,13 +64,13 @@ class CurveSceneTests(unittest.TestCase):
         payload=node(self.compiler(),build_cases()[0]).geometry.payload
         edge=payload.routing.edges[0]
         self.assertEqual(edge.selected_strategy,1)
-        self.assertEqual([a.status for a in edge.attempts],['curve_refused','placed'])
+        self.assertEqual([a.status for a in edge.attempts],['curve_refused','placed','feasible'])
         self.assertIn('violates clearance',edge.attempts[0].reason)
         self.assertNotEqual(edge.attempts[0].route.points,edge.attempts[1].route.points)
         self.assertGreater(edge.attempts[1].margin,edge.attempts[0].margin)
         reservations=dict(payload.routing.reservations)
-        self.assertEqual(reservations['attempts'],2)
-        self.assertEqual(reservations['curve_evaluations'],40000)
+        self.assertEqual(reservations['attempts'],3)
+        self.assertEqual(reservations['curve_evaluations'],60000)
         self.assertGreaterEqual(reservations['route_nodes'],dict(payload.routing.measured)['route_nodes'])
 
     def test_all_failed_report_has_no_polyline_fallback_and_reject_has_no_canvas_effect(self):
@@ -96,6 +96,132 @@ class CurveSceneTests(unittest.TestCase):
         p=node(self.compiler(),source).geometry.payload
         self.assertEqual(p.unplaced,('conversion',))
         self.assertEqual(dict(p.routing.reservations)['curve_evaluations'],20000)
+
+    def test_naturalness_evaluates_every_candidate_and_selects_lowest_score(self):
+        source=deepcopy(build_cases()[1]);geometry=source['objects'][1]['geometry']
+        p=node(self.compiler(),source).geometry.payload.routing.edges[0]
+        feasible=[a for a in p.attempts if a.quality is not None]
+        self.assertEqual(len(feasible),3)
+        self.assertEqual(p.selected_strategy,min(feasible,key=lambda a:(a.quality.score,a.strategy_index)).strategy_index)
+        self.assertNotEqual(p.selected_strategy,feasible[0].strategy_index)
+        self.assertLess(p.selected_quality.score,feasible[0].quality.score)
+        for attempt in feasible:
+            quality=attempt.quality
+            self.assertAlmostEqual(quality.score,sum(v for _,v in quality.components))
+            self.assertEqual(dict(quality.metrics)['metrics_are_measured_not_certified'],True)
+            self.assertLessEqual(quality.evaluations,dict(attempt.reserved)['quality_evaluations'])
+        geometry['selection_policy']='first_feasible'
+        legacy=node(self.compiler(),source).geometry.payload.routing.edges[0]
+        self.assertEqual(legacy.selected_strategy,0)
+        self.assertEqual([a.quality for a in legacy.attempts],[a.quality for a in p.attempts])
+
+    def test_naturalness_budget_and_incomplete_search_do_not_publish_partial_winner(self):
+        source=deepcopy(build_cases()[1]);geometry=source['objects'][1]['geometry']
+        geometry['failure_policy']='report';geometry['curve_budgets']={'max_attempts':1}
+        p=node(self.compiler(),source).geometry.payload.routing.edges[0]
+        self.assertIsNone(p.arrow);self.assertEqual(p.status,'unplaced')
+        self.assertEqual([a.status for a in p.attempts],['feasible','budget_refused'])
+        geometry.pop('curve_budgets');geometry['routes'][0]['max_quality_evaluations']=256
+        p=node(self.compiler(),source).geometry.payload.routing.edges[0]
+        self.assertIsNone(p.arrow)
+        self.assertTrue(any('naturalness evaluation budget exhausted' in (a.reason or '') for a in p.attempts))
+        geometry['routes'][0]['max_quality_evaluations']=1500
+        p=node(self.compiler(),source).geometry.payload.routing.edges[0]
+        self.assertIsNone(p.arrow)
+        self.assertTrue(any(a.quality is not None for a in p.attempts))
+        self.assertTrue(any(a.status=='quality_refused' for a in p.attempts))
+
+    def test_differential_naturalness_on_a_straight_cubic_and_uniform_scale(self):
+        from curve_arrows import CubicSegment
+        from curve_route_planner import evaluate_naturalness
+        prepared=node(self.compiler(),build_cases()[1]).geometry.payload.routing.edges[0].arrow
+        signatures=[]
+        for scale in (1.,2.):
+            shaft=(CubicSegment((0.,0.),(100/3*scale,0.),(200/3*scale,0.),(100*scale,0.)),)
+            arrow=replace(prepared,shaft=shaft,head_polygon=((110*scale,0.),(100*scale,-3*scale),(100*scale,3*scale)),width=scale)
+            q=evaluate_naturalness(arrow,scale=scale,proximity_obstacles=(),competing=())
+            metrics=dict(q.metrics)
+            self.assertAlmostEqual(metrics['shaft_length_local_px'],100.,delta=.001)
+            self.assertEqual(metrics['total_turn_radians'],0.)
+            self.assertEqual(metrics['bending_energy_inverse_local_px'],0.)
+            signatures.append(q.score)
+        self.assertAlmostEqual(*signatures,delta=1e-6)
+
+    def test_prior_pinned_leader_cannot_cross_a_later_pinned_label(self):
+        from curve_scene_cases import label,edge,scene
+        a=label('A','source:A','A',[240,90]);a['leader_anchor']=[20,100]
+        b=label('B','source:B','B',[100,90])
+        source=scene('pinned-conflict','Pinned labels',{'canvas':[340,280],'obstacles':[],
+            'labels':[a,b],'routes':[edge('bottom','source:A','source:B',(35,240),(300,240))]},scale=1.,translation=(0,0))
+        canvas=Canvas();old=canvas.rect('prior',1,2,30,40,'FFFFFF');before=canvas.slide._element.xml
+        with self.assertRaisesRegex(ValueError,'label leader ink intersects'):
+            self.compiler().prepare(source)
+        self.assertEqual(canvas.slide._element.xml,before);self.assertIs(canvas.slide.shapes[0]._element,old._element)
+        source['objects'][1]['geometry']['labels'][1]['fixed_top_left']=[100,150]
+        self.compiler().compile(source)
+
+    def test_wide_leader_ink_cannot_cross_text_without_a_centerline_hit(self):
+        from curve_scene_cases import label,edge,scene
+        a=label('A','source:A','A',[240,90]);a['leader_anchor']=[20,100]
+        b=label('B','source:B','B',[100,105])
+        source=scene('wide-conflict','Wide pinned leaders',{'canvas':[340,280],'obstacles':[],
+            'leader_width':30,'labels':[a,b],'routes':[edge('bottom','source:A','source:B',(35,240),(300,240))]},scale=1.,translation=(0,0))
+        with self.assertRaisesRegex(ValueError,'label leader ink intersects actual text frame'):self.compiler().prepare(source)
+        # Narrower ink misses its own inner text but still enters the later
+        # conservative frame even though the y=100 centerline misses it.
+        geometry=source['objects'][1]['geometry'];geometry['leader_width']=8
+        geometry['labels'][1]['fixed_top_left']=[100,103]
+        with self.assertRaisesRegex(ValueError,'another label protection frame'):self.compiler().prepare(source)
+
+    def test_leader_search_is_pre_reserved_independently_and_in_combined_totals(self):
+        from curve_scene_cases import label,edge,scene
+        import route_paths
+        a=label('A','source:A','A',[240,90]);a['leader_anchor']=[20,100]
+        b=label('B','source:B','B',[100,150])
+        row=edge('bottom','source:A','source:B',(35,240),(300,240),strategies=(0,))
+        row.update(max_nodes=2,max_visibility_edges=1,max_search_states=1)
+        source=scene('tiny-arrow-budget','Independent leader budget',{'canvas':[340,280],'obstacles':[],
+            'labels':[a,b],'routes':[row],'failure_policy':'report',
+            'budgets':{'max_route_nodes':2,'max_visibility_edges':1,'max_search_states':1}},scale=1.,translation=(0,0))
+        real=route_paths.route_connector;calls=[]
+        def track(*a,**kw):
+            result=real(*a,**kw);calls.append((kw,result));return result
+        with patch.object(route_paths,'route_connector',side_effect=track):payload=node(self.compiler(),source).geometry.payload
+        self.assertTrue(calls)
+        leaders=dict(payload.routing.leader_reservations);combined=dict(payload.routing.combined_reservations)
+        self.assertEqual(leaders['max_leader_route_calls'],1)
+        self.assertEqual(leaders['max_leader_route_nodes'],180)
+        self.assertEqual(leaders['max_leader_visibility_edges'],12000)
+        self.assertEqual(leaders['max_leader_search_states'],50000)
+        self.assertGreaterEqual(leaders['max_leader_route_nodes'],sum(result[1] for _,result in calls))
+        self.assertGreaterEqual(leaders['max_leader_visibility_edges'],sum(result[2] for _,result in calls))
+        self.assertEqual(combined['route_nodes'],182)
+        self.assertEqual(combined['visibility_edges'],12001)
+        self.assertEqual(combined['search_states'],50001)
+        source['objects'][1]['geometry']['leader_budgets']={'max_leader_route_calls':0}
+        with patch.object(route_paths,'route_connector',side_effect=AssertionError('leader budget must preflight')) as spy:
+            with self.assertRaisesRegex(ValueError,'leader search reservation'):self.compiler().prepare(source)
+            spy.assert_not_called()
+
+    def test_source_arrow_tip_or_exemption_is_never_silently_discarded(self):
+        for extra in ({'arrow_tip':[50,100],'obstacle_id':'body'},
+                      {'arrow_tip':[9999,9999],'obstacle_id':'body'},
+                      {'arrow_tip':None},{'obstacle_id':None}):
+            source=deepcopy(build_cases()[0]);source['objects'][1]['geometry']['routes'][0]['source_ports'][0].update(extra)
+            with self.assertRaisesRegex(ValueError,'source port.*unsupported'):self.compiler().prepare(source)
+
+    def test_same_input_ab_final_xml_curvature_footprints_and_external_composition(self):
+        from build_curve_scene_ab_benchmark import build
+        with tempfile.TemporaryDirectory() as tmp:
+            result=build(Path(tmp)/'ab')
+            self.assertEqual(len(result['comparisons']),3)
+            self.assertTrue(all(c['same_candidate_reservations'] for c in result['comparisons']))
+            self.assertTrue(any(c['score_gain']>1 and c['A_selected']!=c['B_selected'] for c in result['comparisons']))
+            self.assertTrue(result['composition_example']['final_native_oracle']['all_clear'])
+            for artifact in result['artifacts']:
+                self.assertTrue(artifact['geometry_oracle']['all_clear'])
+                self.assertTrue(any(row['obstacle']=='label:parameters' for row in artifact['geometry_oracle']['clearances']))
+                self.assertEqual(artifact['cost']['gradient_stops'],0)
 
     def test_port_candidates_and_low_attempt_limit_are_explicit(self):
         source=deepcopy(build_cases()[0]);row=source['objects'][1]['geometry']['routes'][0]
@@ -139,6 +265,8 @@ class CurveSceneTests(unittest.TestCase):
                   replace(p,routing=replace(p.routing,edges=(replace(first,arrow=replace(arrow,width=True)),))),
                   replace(p,routing=replace(p.routing,reservations=())),
                   replace(p,drawn_obstacles=()),
+                  replace(p,routing=replace(p.routing,edges=(replace(first,
+                      selected_quality=replace(first.selected_quality,score=first.selected_quality.score+1)),))),
                   replace(p,drawn_obstacles=(replace(p.drawn_obstacles[0],region=altered_region),)))
         adapter=self.registry.get('curve_arrow_scene')
         for forged in variants:
@@ -225,6 +353,9 @@ class CurveSceneTests(unittest.TestCase):
                        lambda g:g['routes'][0].update(strategies=[{'routing_margin':-1}]),
                        lambda g:g['routes'][0].update(strategies=[{'routing_margin':0,'source_port_index':15}]),
                        lambda g:g.update(curve_budgets={'max_attempts':129}),
+                       lambda g:g.update(curve_budgets={'max_quality_evaluations':2000001}),
+                       lambda g:g['routes'][0].update(max_quality_evaluations=True),
+                       lambda g:g.update(selection_policy='approximate'),
                        lambda g:g.update(draw_obstacles=1),
                        lambda g:g['labels'][0]['font'].update(family='missing')):
             source=deepcopy(build_cases()[0]);mutate(source['objects'][1]['geometry'])
