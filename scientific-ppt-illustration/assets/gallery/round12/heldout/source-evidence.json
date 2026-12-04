@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "challenge_id": "R12-heldout-tandem-CO2-electrolyzer-Fig1c-v1",
+  "selected_figure": {
+    "title": "Illustration of the tandem electrolyzer cell system used for efficient CO2 valorization.",
+    "selected_panel": "c only: Detailed Process scheme of tandem cell set up",
+    "article_title": "A CO2 electrolyzer tandem cell system for CO2-CO co-feed valorization in a Ni-N-C/Cu-catalyzed reaction cascade",
+    "authors": [
+      "Möller, Tim",
+      "Filippi, Michael",
+      "Brückner, Sven",
+      "Ju, Wen",
+      "Strasser, Peter"
+    ],
+    "journal": "Nature Communications",
+    "volume": 14,
+    "article_number": 5680,
+    "year": 2023,
+    "published": "2023-09-14",
+    "article_doi": "10.1038/s41467-023-41278-7",
+    "article_page": "https://www.nature.com/articles/s41467-023-41278-7",
+    "figure_page": "https://www.nature.com/articles/s41467-023-41278-7/figures/1",
+    "downloaded_url": "https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41467-023-41278-7/MediaObjects/41467_2023_41278_Fig1_HTML.png",
+    "original": {
+      "path": "reference/tandem-cell-figure1-original.png",
+      "width_px": 1500,
+      "height_px": 1786,
+      "sha256": "6cf5a141f6ceb0a97fb033655e77dcd15c3f9df6dfc6197b9c615135f0fb90d7"
+    },
+    "selected_crop": {
+      "path": "reference/tandem-cell-figure1c.png",
+      "width_px": 1500,
+      "height_px": 751,
+      "original_xyxy": [
+        0,
+        1035,
+        1500,
+        1786
+      ],
+      "resampling": false,
+      "content_changes": "None; panel crop only",
+      "sha256": "96f3c5720ed400ded8fddbd38d93b13432975b44449bb8d4991161e572309b3c"
+    }
+  },
+  "license": {
+    "reuse_basis": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "evidence_url": "https://www.nature.com/articles/s41467-023-41278-7#rightslink",
+    "original_license_text": "**Open Access** This article is licensed under a Creative Commons Attribution 4.0 International License, which permits use, sharing, adaptation, distribution and reproduction in any medium or format, as long as you give appropriate credit to the original author(s) and the source, provide a link to the Creative Commons license, and indicate if changes were made. The images or other third party material in this article are included in the article’s Creative Commons license, unless indicated otherwise in a credit line to the material. If material is not included in the article’s Creative Commons license and your intended use is not permitted by statutory regulation or exceeds the permitted use, you will need to obtain permission directly from the copyright holder. To view a copy of this license, visit [http://creativecommons.org/licenses/by/4.0/](http://creativecommons.org/licenses/by/4.0/).",
+    "third_party_credit_line_check": "Figure 1 article caption and figure-page caption contain no third-party credit or exclusion. Figure c is the article's process scheme. Article's image-inclusion clause therefore applies.",
+    "share_excerpt": "Share — copy and redistribute the material in any medium or format for any purpose, even commercially.",
+    "adapt_excerpt": "Adapt — remix, transform, and build upon the material for any purpose, even commercially.",
+    "attribution_excerpt": "Attribution — You must give appropriate credit, provide a link to the license, and indicate if changes were made.",
+    "source_attribution": "Möller T, Filippi M, Brückner S, Ju W, Strasser P (2023). Figure 1c, Nature Communications 14, 5680. https://doi.org/10.1038/s41467-023-41278-7. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Selected by panel crop; no content change.",
+    "reconstruction_attribution": "Redrawn/adapted from Möller et al. (2023), Fig. 1c, Nature Communications 14, 5680, https://doi.org/10.1038/s41467-023-41278-7. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Modified: native PowerPoint reconstruction with local layout/text-size adjustments."
+  },
+  "scientific_evidence": {
+    "original_figure1_caption_markdown": "**a** Concept of coupled Tandem CO2 Electrolyzer Cells highlighting the flows of gas (red) and liquid (blue) reactants and products. Additional information on the detailed reaction conditions can be found in Supplementary Fig. [2](https://www.nature.com/articles/s41467-023-41278-7#MOESM1). **b** Photographs of the two electrolysis reactors used for coupled CO2-to-CO electrolysis and CO2/CO-to-C2+ electrolysis, with inserts showing an enlargement of the cells used in each case. **c** Detailed Process scheme of tandem cell set up with information on gas (red) and liquid (blue) flow directions and the most important components of the investigated tandem system.",
+    "original_article_relationships_markdown": "The numbering of the cells refers to the order in which they were deployed in the tandem system electrolyzer cascade and is used as a denomination throughout this work. Cell-1, the first electrolyzer in the reaction cascade, converts CO2 to CO and is the point of entry for the CO2 feed. At the cathode Gas Diffusion Electrode (GDE) of cell-1, we use a previously developed noble metal-free single Ni atom site electrocatalyst (NiNC) deployed into a neutral anode-pH, zero-cathode-gap electrode design[43](https://www.nature.com/articles/s41467-023-41278-7#ref-CR43 \"Brückner, S. et al. Design and diagnosis of high-performance CO2-to-CO electrolyzer cells. ChemRxiv (2023).                    https://doi.org/10.26434/chemrxiv-2023-z6v6m                                    .\"). Since the stoichiometric CO2 ratio, λstoich, remains above one, the cathodic CO2 to CO conversion in cell-1 invariably results in mixed CO2/CO exit feeds, even if the cathode is operated at 100% faradaic CO efficiency. This mixed CO2/CO gas feed is directly used as input feed for a Cu-based electrolyzer “cell-2” to efficiently produce C2+ products, as schematically depicted in Fig. [1a](https://www.nature.com/articles/s41467-023-41278-7#Fig1). Note, that while within this work we refer to the commercial Cu catalysts as “Cu” for simplicity, XRD analysis showed that the material is partially oxidized and shows a presence of a Cu2O phase, see Supplementary Fig. [1](https://www.nature.com/articles/s41467-023-41278-7#MOESM1).\n\nFigure [1b](https://www.nature.com/articles/s41467-023-41278-7#Fig1) shows photographs of our experimental setup with inserts of the individual electrolysis cells used during electrochemical characterization.\n\nThe detailed tandem cell process scheme is given in Fig. [1c](https://www.nature.com/articles/s41467-023-41278-7#Fig1). Note how cell-1 and cell-2 were connected in series by the CO2 gas flow to enable an enrichment with CO in the gas stream before entering cell-2. A more detailed discussion on the geometry of the individual cells and testing setup including operational parameters can be found in Supplementary Fig. [2](https://www.nature.com/articles/s41467-023-41278-7#MOESM1).",
+    "extraction_note": "Science graph is read from the actually downloaded Figure 1c; catalyst/mixture context is checked against Results and Discussion. No PDF was downloaded.",
+    "context": "Cell1 Ni-N-C CO2-to-CO-rich CO2/CO mixed-feed electrolyzer; direct mixed gas to Cu-based Cell2 toward C2+ products, without intermediate separation or purification."
+  },
+  "conflicts_and_ambiguities": [
+    {
+      "topic": "License",
+      "finding": "No selected-source license conflict found. Article explicitly CC BY 4.0; figure caption has no exclusion."
+    },
+    {
+      "topic": "Literal Cu label versus actual material phase",
+      "finding": "Article uses Cu as shorthand although XRD detects a Cu2O phase. Panel c has no catalyst-phase label; challenge does not add a pure-Cu structural claim."
+    },
+    {
+      "topic": "CO2/CO mixed gas versus pure CO",
+      "finding": "Article explains Cell1 outlet remains mixed CO2/CO; Figure c line itself has no composition text. Brief states mixed gas and rejects an invented pure-CO separator."
+    },
+    {
+      "topic": "Crossings",
+      "finding": "Red/blue paths visually overlap near Cell2 without junction symbols. They remain distinct circuits. The black Crosspiece is the intentional four-arm gas junction."
+    },
+    {
+      "topic": "Scale/3D/material",
+      "finding": "Panel c is a process scheme, not to scale and not a transparent vessel CAD view. Cylinder/bottle silhouettes convey component type; no inferred liquid level, dip tube depth, pipe bore or electrode microstructure is required."
+    },
+    {
+      "topic": "Source lower border",
+      "finding": "T1 sits at the original image's lower edge. Reconstruction may make this label fully readable rather than imitate edge crowding."
+    }
+  ],
+  "retrieval": {
+    "method": "Firecrawl search discovery + Firecrawl scrape article and figure page + curl discovered original image + deterministic Pillow crop; no literature PDF.",
+    "conversation_id": "25afc2fe-7396-8d11-9cbf-04fd9f2ac0a0",
+    "successful_search_id": "01a241a9-0c88-72e5-a2d7-771133559014",
+    "article_scrape_id": "01a241a9-634e-705d-9511-4ffb22c6a4e8",
+    "figure_scrape_id": "01a241a9-f7cd-754a-b8d8-9063ee595eb7",
+    "license_deed_scrape_id": "01a241ac-2968-75b8-b045-5b63db690c47",
+    "pdf_downloaded": false,
+    "image_downloaded": true,
+    "image_viewed": true,
+    "selected_crop_viewed": true
+  }
+}

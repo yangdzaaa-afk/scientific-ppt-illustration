@@ -32,6 +32,8 @@ C018/C019 另包含[显式三维结构输入与球棍](ball-stick-scene.md)：�
 
 一般几何案例涵盖多岛/真实孔洞、开放样条扫掠、语义实例组、带间隙概念粒子、顶层二维附着连接符及解析单标量 Cube 等值面。连接符在 Mac PowerPoint 内实际移动目标并保存重开后端点跟随，尚不外推到分组、三维或复杂避障。等值面案例把已提取三角网格投影为固定视角的原生形状组；仅用解析球体夹具，不表示真实 DFT 或实验数据，亦不支持交互式三维编辑或网格修复。数据案例不是实验或真实 DFT/CFD 结果。Cube 单位约定冲突、非正交局部切片、标量数值不随长度单位转换及轨道/多数据集限制见 `cube-data.md` 和 `volume-geometry.md`。
 
+R12 在原 110 个编号内增加 `subcapabilities`：每个有独立 ID、限定 scope、状态和逐例证据。检索可命中这些子范围；校验拒绝外属/重复 ID、planned 冒称实机通过、缺失案例或 pending/fail 阶段。新增等径空腔连续角色场、弯管内部覆盖、圆柱键杆、周期输入、弧长变宽箭带和单方向原生羽化的范围见各专属 reference；主目录状态保持 **2 implemented、64 partial、29 workflow、15 planned**。旧轮次段落及模块级拒绝仍表示原接口当时范围，不否定独立新入口。
+
 ## 可编辑粒度
 
 最新扩展将 C077 从 planned 改为 partial：已有可执行 JSON Scene IR v1、参数依赖、局部平移/均匀缩放、样式继承、显式生成器注册及原生身份映射。微流控分流、折叠光路和层状传感器经同一编译器生成，完成 PowerPoint 显示、组件移动及保存重开；它们不是独立陌生任务盲测。正负 Cube 等值面也已接入多网格共享相机和共同面片排序。当前目录为 **2 implemented、55 partial、30 workflow、23 planned**。对应证据为 `assets/validation/scene-compiler-macos-20261203.json` 和 `assets/validation/signed-surfaces-macos-20261203.json`。下一阶段按 [development.md](development.md) 优先接入约束、锚点、依赖与其他模块；不会将有限适配器称为全功能统一引擎。

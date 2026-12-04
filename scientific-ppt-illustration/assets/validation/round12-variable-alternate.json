@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "powerpoint_version": "16.115.2",
+  "platform": "macOS",
+  "method": "Actual Microsoft PowerPoint native AppleScript document API, PDF export + pdftoppm; independent actual reopen",
+  "cases": {
+    "variable-arrows-ab-alternate:1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "d8eed0459c2178291bd7431d2f3e68cd54e289632d1d15b010e255bdb5e72e03",
+      "actual_png_sha256": "2fa05e50676d6d94be467f9cad6e490162770b6d06ef755884425d99b929bd91",
+      "reopen_png_sha256": "0a53a482bd5bc416f04578e49536d83fb44558f3f1084d7fe5a2451b3f8fc953",
+      "saved_roundtrip_sha256": "a98e62bfa6b8d25658bc0eeccfc0b126051d0278fb6bd9a3d0669305fc554e19",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 27,
+        "path_commands": 1580,
+        "gradient_stops": 20,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+        "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+        "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "variable-arrows-ab-alternate:2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 2,
+      "source_sha256": "d8eed0459c2178291bd7431d2f3e68cd54e289632d1d15b010e255bdb5e72e03",
+      "actual_png_sha256": "91e411b2b3fcbe373619d9249454e27ad7eaad7efb4b56ebd95cfd5d3a73d01d",
+      "reopen_png_sha256": "1b2d05ffd3484be7320f71229e268c69c1b0549d7ebaf1a34ee658ae75d5fcde",
+      "saved_roundtrip_sha256": "a98e62bfa6b8d25658bc0eeccfc0b126051d0278fb6bd9a3d0669305fc554e19",
+      "native_page_cost": {
+        "slide": 2,
+        "native_shapes_including_groups": 27,
+        "path_commands": 1580,
+        "gradient_stops": 20,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+        "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+        "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "variable-arrows-ab-alternate:3": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 3,
+      "source_sha256": "d8eed0459c2178291bd7431d2f3e68cd54e289632d1d15b010e255bdb5e72e03",
+      "actual_png_sha256": "386c744c55dba611b3395ccd1386ad82a1c1f2261272ede89fa372bba7f14881",
+      "reopen_png_sha256": "970494cd8c84d69f05c0611cfbe8aa99cc4c5227703d2d7a9f6e17c4ebf47171",
+      "saved_roundtrip_sha256": "a98e62bfa6b8d25658bc0eeccfc0b126051d0278fb6bd9a3d0669305fc554e19",
+      "native_page_cost": {
+        "slide": 3,
+        "native_shapes_including_groups": 27,
+        "path_commands": 1532,
+        "gradient_stops": 24,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+        "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+        "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "variable-arrows-ab-alternate:4": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 4,
+      "source_sha256": "d8eed0459c2178291bd7431d2f3e68cd54e289632d1d15b010e255bdb5e72e03",
+      "actual_png_sha256": "9a14a0344e8a4a70f2eb8c8a51d181a77b99a46d0ab734d75e4faf3e0a7c218d",
+      "reopen_png_sha256": "fdf506229b6a96d7015354bcb4eba26abac9fcac0142228913d2d2512edac447",
+      "saved_roundtrip_sha256": "a98e62bfa6b8d25658bc0eeccfc0b126051d0278fb6bd9a3d0669305fc554e19",
+      "native_page_cost": {
+        "slide": 4,
+        "native_shapes_including_groups": 27,
+        "path_commands": 1628,
+        "gradient_stops": 24,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+        "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+        "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "variable-arrows-ab-alternate:5": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 5,
+      "source_sha256": "d8eed0459c2178291bd7431d2f3e68cd54e289632d1d15b010e255bdb5e72e03",
+      "actual_png_sha256": "a2985ae35ae571a0c8ec5b47aac5276bf1c982faec039eef38fb621044967910",
+      "reopen_png_sha256": "dfb7e35e9efd5c202ef3c062cebffa77771bc8b46a2a89e3ebba104123032d2c",
+      "saved_roundtrip_sha256": "a98e62bfa6b8d25658bc0eeccfc0b126051d0278fb6bd9a3d0669305fc554e19",
+      "native_page_cost": {
+        "slide": 5,
+        "native_shapes_including_groups": 27,
+        "path_commands": 1332,
+        "gradient_stops": 24,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+        "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+        "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "variable-arrows-ab-alternate:6": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 6,
+      "source_sha256": "d8eed0459c2178291bd7431d2f3e68cd54e289632d1d15b010e255bdb5e72e03",
+      "actual_png_sha256": "37d896aca8206db57356c958a263cea7548223785899bb29ca80143c6a20d24e",
+      "reopen_png_sha256": "496fb7e687850db483335e309c608d53ac9ccf69bbe3aaf426256525269eb812",
+      "saved_roundtrip_sha256": "a98e62bfa6b8d25658bc0eeccfc0b126051d0278fb6bd9a3d0669305fc554e19",
+      "native_page_cost": {
+        "slide": 6,
+        "native_shapes_including_groups": 27,
+        "path_commands": 1212,
+        "gradient_stops": 24,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+        "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+        "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    }
+  },
+  "native_edits": {
+    "variable-root": {
+      "source_sha256": "50891f354a522998597ecc3e6208e388abded0a12ec7b24f30c4a84912c17a4d",
+      "shape": "mechanism",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 2,
+        "bounds_pt": [
+          63.840000152588,
+          101.080001831055,
+          713.0,
+          393.079986572266
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 2,
+        "bounds_pt": [
+          71.839996337891,
+          96.279998779297,
+          713.0,
+          393.079986572266
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 2,
+        "bounds_pt": [
+          71.839996337891,
+          96.279998779297,
+          713.0,
+          393.079986572266
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "34310411d626b8211bf1fc127ea755e69c91b314c371eaf2b53e4d3470b7cc21",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    },
+    "variable-band": {
+      "status": "pass",
+      "source_sha256": "50891f354a522998597ecc3e6208e388abded0a12ec7b24f30c4a84912c17a4d",
+      "output_sha256": "a2a7f0acae2359f0e4fcc33ace859e6b9d9f07ecf19ea76b04c4d36749de8f34",
+      "source_unchanged": true,
+      "shape": "mechanism/edge:conversion/band",
+      "ungrouped_ancestors": [
+        "mechanism"
+      ],
+      "before_pt": [
+        81.199996948242,
+        195.234008789062
+      ],
+      "after_pt": [
+        87.199996948242,
+        199.234008789062
+      ],
+      "reopened_pt": [
+        87.199996948242,
+        199.234008789062
+      ],
+      "first_gradient_stop_rgb": "2878B4",
+      "gradient_positions_preserved": [
+        "0",
+        "11",
+        "49911",
+        "99811",
+        "100000"
+      ],
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "control_point_edit": "not performed"
+    }
+  },
+  "actual_powerpoint_pages": 6,
+  "limits": [
+    "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+    "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+    "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+  ],
+  "benchmark_manifest_sha256": "85d35f2c1e8423e5ffb04f3b1192ec35bbc42e47e16a5963dbd150dba344c323",
+  "source_code_and_resources": {
+    "scripts/variable_arrows.py": "785e217dc5ca5d0f0725886dc6288476bf9d0effec8d61c44dc09c40e48718e7",
+    "scripts/scene_variable_arrows.py": "5ae96fa02e2ee0a256ba36c57de386670999013a5393282905f3e59806782eb7",
+    "examples/build_variable_arrow_benchmark.py": "57ea9310a82dee86ba59e42e2a1ae8a5f7eff3e91329f400d4add1bd394ff0a2",
+    "examples/variable_arrow_cases.py": "8a8b1a5d02f6756d58af22d801224efb06416a4455c7cfe25c5662330f982944"
+  },
+  "generation_readonly_dependencies": {},
+  "source_binding_scope": "Original benchmark build snapshot retained. Current release hashes are separately recorded; this is not a regeneration claim.",
+  "release_source_sha256": {
+    "scripts/variable_arrows.py": "785e217dc5ca5d0f0725886dc6288476bf9d0effec8d61c44dc09c40e48718e7",
+    "scripts/scene_variable_arrows.py": "5ae96fa02e2ee0a256ba36c57de386670999013a5393282905f3e59806782eb7",
+    "examples/build_variable_arrow_benchmark.py": "57ea9310a82dee86ba59e42e2a1ae8a5f7eff3e91329f400d4add1bd394ff0a2",
+    "examples/variable_arrow_cases.py": "8a8b1a5d02f6756d58af22d801224efb06416a4455c7cfe25c5662330f982944"
+  },
+  "documentation_only_snapshot_differences": [],
+  "gallery_manifest": "assets/gallery/round12/manifest.json"
+}

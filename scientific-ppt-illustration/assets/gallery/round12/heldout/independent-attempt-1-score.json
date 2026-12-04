@@ -1,0 +1,1198 @@
+{
+  "schema_version": 1,
+  "challenge_id": "R12-heldout-tandem-CO2-electrolyzer-Fig1c-v1",
+  "review_kind": "independent first score of frozen attempt-1; no revision",
+  "scored_at_utc": "2026-12-04T17:06:13.576132+00:00",
+  "scorer_role": "heldout_scorer_r12; independent from execution/implementation workers",
+  "runtime_commit": "bd5bee40e07134c3bf2b714db401ffc5ac54face",
+  "frozen_original_pptx_sha256": "8135e5ba8c25857ecbda993955bc4e46dd5bcb3399cb60bddc2506baa50777e5",
+  "decision": "PASS",
+  "total_score": 99,
+  "total_possible": 100,
+  "thresholds": {
+    "total_min": 80,
+    "science_min": 30,
+    "visual_min": 22,
+    "text_min": 8,
+    "all_hard_gates_required": true,
+    "real_powerpoint_display_and_edit_required": true
+  },
+  "all_hard_gates_passed": true,
+  "hard_gates": [
+    {
+      "id": "HG1",
+      "gate": "固定 R11 / 仅 task-local / 无 R12/core 修改",
+      "status": "pass",
+      "finding": "686 个文件与 bd5bee4 git HEAD 和 before/after 哈希完全一致；runtime detached 且 clean；build.py 的路径与导入审查限定独立 runtime。",
+      "evidence_keys": [
+        "independent_package_checks",
+        "build",
+        "input_before",
+        "input_after"
+      ],
+      "evidence_paths": [
+        "work/round12-heldout-scoring/independent-package-checks-v2.json",
+        "work/round12-heldout-execution/attempt-1/build.py",
+        "work/round12-heldout-execution/attempt-1/input-freeze-before.json",
+        "work/round12-heldout-execution/attempt-1/input-freeze-after.json"
+      ]
+    },
+    {
+      "id": "HG2",
+      "gate": "完整面板与部件/线路角色数量",
+      "status": "pass",
+      "finding": "两槽/三罐/三流程瓶/三泵/三MFC/两BPR/唯一主十字/GC/两热源/图例与17路线齐全。",
+      "evidence_keys": [
+        "full_same_crop_comparison",
+        "independent_package_checks"
+      ],
+      "evidence_paths": [
+        "work/round12-heldout-scoring/same-crop-comparison/comparison-1.png",
+        "work/round12-heldout-scoring/independent-package-checks-v2.json"
+      ]
+    },
+    {
+      "id": "HG3",
+      "gate": "零图面图片/媒体替代/OLE；文字可编辑且非碎片伪原生",
+      "status": "pass",
+      "finding": "零 forbidden nodes、ppt/media、外部关系；43 a:t 文本。空白 docProps thumbnail 作为行政预览完整披露，未用作科学主体。",
+      "evidence_keys": [
+        "strict_native_audit",
+        "independent_package_checks",
+        "administrative_thumbnail"
+      ],
+      "evidence_paths": [
+        "work/round12-heldout-scoring/frozen-runtime-strict-native-audit.json",
+        "work/round12-heldout-scoring/independent-package-checks-v2.json",
+        "work/round12-heldout-scoring/administrative-thumbnail.jpeg"
+      ]
+    },
+    {
+      "id": "HG4",
+      "gate": "无严重科学拓扑错误",
+      "status": "pass",
+      "finding": "S1..S6 逐项核查，17路线实际颜色/端点/方向一致；非连接红蓝交叉无节点；槽内蓝线终点落 Catholyte。",
+      "evidence_keys": [
+        "reference",
+        "first_actual_png",
+        "independent_package_checks"
+      ],
+      "evidence_paths": [
+        "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+        "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+        "work/round12-heldout-scoring/independent-package-checks-v2.json"
+      ]
+    },
+    {
+      "id": "HG5",
+      "gate": "首稿/题包/评分阈值保留",
+      "status": "pass",
+      "finding": "原 PPTX/script/parameters 哈希与首次 build-record 一致；10冻结题包成员校验一致；本首评 exclusive 创建，未修首稿或题目。",
+      "evidence_keys": [
+        "build_record",
+        "input_before",
+        "input_after",
+        "freeze_manifest",
+        "independent_package_checks"
+      ],
+      "evidence_paths": [
+        "work/round12-heldout-execution/attempt-1/build-record.json",
+        "work/round12-heldout-execution/attempt-1/input-freeze-before.json",
+        "work/round12-heldout-execution/attempt-1/input-freeze-after.json",
+        "work/round12-heldout-selection/freeze-manifest.json",
+        "work/round12-heldout-scoring/independent-package-checks-v2.json"
+      ]
+    },
+    {
+      "id": "HG6",
+      "gate": "真实 PowerPoint 显示/编辑/保存重开",
+      "status": "pass",
+      "finding": "16.115.2 原生文档接口实际导出和两次独立重开；四项编辑有日志/图面/163叶独立解码。评分人本人未操作 Office。",
+      "evidence_keys": [
+        "first_actual_manifest",
+        "actual_reopened_manifest",
+        "native_edit_actions",
+        "native_edit_reopen_manifest",
+        "independent_leaf_checks"
+      ],
+      "evidence_paths": [
+        "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/render-manifest.json",
+        "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/reopened/render-manifest.json",
+        "work/round12-acceptance/heldout-native-edit/native-edit.json",
+        "work/round12-acceptance/heldout-native-edit/independent-reopen/render-manifest.json",
+        "work/round12-heldout-scoring/independent-edit-and-identity.json"
+      ]
+    },
+    {
+      "id": "HG7",
+      "gate": "对象/命令/stop 硬上限",
+      "status": "pass",
+      "finding": "210 <=600，386 <=8000，0页内gradient stops <=600；包含所有嵌套组/形状/文本。",
+      "evidence_keys": [
+        "independent_package_checks"
+      ],
+      "evidence_paths": [
+        "work/round12-heldout-scoring/independent-package-checks-v2.json"
+      ]
+    },
+    {
+      "id": "HG8",
+      "gate": "所有硬门槛及首次分项阈值",
+      "status": "pass",
+      "finding": "HG1..HG7全过；99>=80，science35>=30，visual29>=22，text10>=8，真实显示与编辑齐备。",
+      "evidence_keys": [
+        "rubric",
+        "independent_package_checks",
+        "independent_leaf_checks"
+      ],
+      "evidence_paths": [
+        "work/round12-heldout-selection/scoring-rubric.json",
+        "work/round12-heldout-scoring/independent-package-checks-v2.json",
+        "work/round12-heldout-scoring/independent-edit-and-identity.json"
+      ]
+    }
+  ],
+  "category_scores": [
+    {
+      "category": "science",
+      "title": "科学关系与拓扑",
+      "score": 35,
+      "possible": 35,
+      "items": [
+        {
+          "id": "S1",
+          "points_awarded": 5,
+          "points_possible": 5,
+          "criterion": "两槽顺序及Cell2独立catholyte compartment；Cell1 Anode/Membrane/Cathode，Cell2 Anode/Membrane/Catholyte/Cathode。",
+          "reference_region_1500x751": {
+            "box": [
+              290,
+              330,
+              1032,
+              485
+            ],
+            "description": "Cell 1 三隔室与 Cell 2 四隔室"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              291,
+              331,
+              1030,
+              484
+            ],
+            "objects": [
+              "Cell 1",
+              "Cell 2"
+            ]
+          },
+          "observation_and_difference": "Cell 1 为 Anode / Membrane / Cathode；Cell 2 为 Anode / Membrane / Catholyte / Cathode。原生文本和竖向分隔均保留，未把两槽复制为相同结构。",
+          "evidence_keys": [
+            "reference",
+            "first_actual_png",
+            "actual_reopened_png",
+            "independent_package_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/reopened/slide-1.png",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "S2",
+          "points_awarded": 7,
+          "points_possible": 7,
+          "criterion": "CO2→MFC G1→Cell1 cathode→Cell2 cathode的连续红色串联；Cell2 cathode→BPR ΔP1→Crosspiece→GC。",
+          "reference_region_1500x751": {
+            "box": [
+              410,
+              164,
+              1304,
+              646
+            ],
+            "description": "G1、两槽 cathode 串联底部红线与 DeltaP1 出口"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              414,
+              167,
+              1303,
+              643
+            ],
+            "routes": [
+              "G1 CO2 supply",
+              "Cell 1 to Cell 2 mixed gas",
+              "Cell 2 gas outlet DeltaP1",
+              "Combined gas to GC"
+            ]
+          },
+          "observation_and_difference": "CO2 气瓶经左向 MFC G1 箭头进入 Cell 1 cathode；底部连续红线由 Cell 1 cathode 到 Cell 2 cathode，未画中间分离器、纯 CO 或液体身份。Cell 2 cathode 出口经 DeltaP1 BPR 向十字左臂，右臂进入 GC。独立解码起终点分别为 (414,355)→(1030,424) 与 (1030,392)→(1191,220)。",
+          "evidence_keys": [
+            "reference",
+            "first_actual_png",
+            "full_same_crop_comparison",
+            "independent_package_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-heldout-scoring/same-crop-comparison/comparison-1.png",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "S3",
+          "points_awarded": 7,
+          "points_possible": 7,
+          "criterion": "两个各自独立的anolyte循环及向外vent；L1/L2泵喂入本槽anode，另一蓝支返回本罐。",
+          "reference_region_1500x751": {
+            "box": [
+              78,
+              312,
+              878,
+              622
+            ],
+            "description": "两 anolyte 蓝循环与向上 vent"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              79,
+              317,
+              876,
+              623
+            ],
+            "routes": [
+              "L1 anolyte feed",
+              "L1 anolyte return",
+              "L2 anolyte feed",
+              "L2 anolyte return",
+              "Cell 1 anolyte vent",
+              "Cell 2 anolyte vent"
+            ]
+          },
+          "observation_and_difference": "两罐分别通过 L1/L2 圆泵向各自 anode 送液，上支蓝线分别回各自罐。两个红色 vent 独立向上朝外，无跨罐连接。六路线的实际箭头和保存端点均与该关系一致。",
+          "evidence_keys": [
+            "reference",
+            "first_actual_png",
+            "publication_200percent",
+            "independent_package_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-200percent.png",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "S4",
+          "points_awarded": 6,
+          "points_possible": 6,
+          "criterion": "Catholyte罐→L3→Cell2 catholyte compartment→罐的独立循环；G2 CO2供罐和ΔP2 offgas去Crosspiece。",
+          "reference_region_1500x751": {
+            "box": [
+              950,
+              282,
+              1440,
+              623
+            ],
+            "description": "L3、Catholyte 罐与隔室，G2/DeltaP2"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              953,
+              286,
+              1439,
+              623
+            ],
+            "routes": [
+              "L3 catholyte feed",
+              "L3 catholyte return",
+              "G2 CO2 reservoir supply",
+              "Catholyte offgas DeltaP2"
+            ]
+          },
+          "observation_and_difference": "L3 向左送液，蓝线终点 (973,474) 在 Cell 2 的 Catholyte 隔室 x=953..991 内；回流从 (973,341) 到罐顶 (1233,481)。为明确归属而增加的槽内短折线与源图有局部差别，未连接 membrane/anode。第二 CO2 瓶经 G2 入右顶口，另一头空间口经 DeltaP2 到十字下臂。未补浸没管或气泡。",
+          "evidence_keys": [
+            "reference",
+            "first_actual_png",
+            "publication_200percent",
+            "independent_package_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-200percent.png",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "S5",
+          "points_awarded": 6,
+          "points_possible": 6,
+          "criterion": "N2→G3→Crosspiece上臂；四臂汇合唯此为明确节点；其它gas/liquid交叉不连接；T1/T2仅对应两热流。",
+          "reference_region_1500x751": {
+            "box": [
+              1028,
+              15,
+              1499,
+              647
+            ],
+            "description": "N2 顶部回路、四臂汇合、非连接交叉；另 T1/T2"
+          },
+          "actual_region_1500x751": {
+            "boxes": [
+              [
+                1030,
+                16,
+                1498,
+                643
+              ],
+              [
+                109,
+                484,
+                379,
+                750
+              ]
+            ],
+            "description": "G3/Crosspiece、红蓝交叉、T1/T2"
+          },
+          "observation_and_difference": "N2 经 G3 左向控制器及顶部长回路进十字上臂；左/下/上入、右出至 GC，图面仅主 Crosspiece 为黑节点。红蓝在 (1166,597)、(1045,355) 相交但没有节点或支路。T1/T2 灰线仅加热 Cell 1 罐和槽体。参数中另报的 (1264,355) 不是实际交点，作为注释缺陷保留，不构成图面误汇合。",
+          "evidence_keys": [
+            "reference",
+            "first_actual_png",
+            "full_same_crop_comparison",
+            "independent_package_checks",
+            "parameters"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-heldout-scoring/same-crop-comparison/comparison-1.png",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json",
+            "work/round12-heldout-execution/attempt-1/parameters.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "S6",
+          "points_awarded": 4,
+          "points_possible": 4,
+          "criterion": "无额外性能、结构、材料相、尺寸或反应路径；图例气/液/热语义、仪器角色数量完整。",
+          "reference_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "完整 c 面板与图例"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "整页及原生 notes 署名"
+          },
+          "observation_and_difference": "气红/液蓝/热浅灰；两不同槽、三罐、三流程气瓶、三泵、三 MFC、两 BPR、四臂汇合、GC、两热源及图例完整。没有性能、膜型号、液位、气泡、物理管径或材料微观结构。未强加正文材料名，符合题包。",
+          "evidence_keys": [
+            "reference",
+            "first_actual_png",
+            "independent_package_checks",
+            "build_record"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json",
+            "work/round12-heldout-execution/attempt-1/build-record.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        }
+      ]
+    },
+    {
+      "category": "visual",
+      "title": "外观与流程可读性",
+      "score": 29,
+      "possible": 30,
+      "items": [
+        {
+          "id": "V1",
+          "points_awarded": 7,
+          "points_possible": 7,
+          "criterion": "等裁切可立即识别源图左右布局、图例、两槽、三圆柱罐及右上色谱汇合；相对层级/间距清楚。",
+          "reference_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "图例在左上，两槽居中，三罐在下，右上 GC"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "相同画幅与裁切"
+          },
+          "observation_and_difference": "源图特征可立即识别，总体左右位置和层级保留。字体、泵内部折线、局部线端与图例虚线节奏有微差；T1 被完整收在页内，面板 c 字母省略，均在题包许可内。没有改为泛化装置框图。",
+          "evidence_keys": [
+            "reference",
+            "full_same_crop_comparison",
+            "first_actual_png",
+            "actual_reopened_png"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-heldout-scoring/same-crop-comparison/comparison-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/reopened/slide-1.png"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "V2",
+          "points_awarded": 7,
+          "points_possible": 8,
+          "criterion": "整条红/蓝/灰线路和箭头清楚连续，折角不撞文字/仪器；非连接交叉和唯一Crosspiece区别清楚。",
+          "reference_region_1500x751": {
+            "box": [
+              78,
+              106,
+              1499,
+              648
+            ],
+            "description": "全部红蓝灰路线，Cell 2 右侧、底部交叉"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              79,
+              111,
+              1498,
+              643
+            ],
+            "description": "17 路线，Cell 2 Catholyte 内侧上下短折线"
+          },
+          "observation_and_difference": "整条路线可连续追踪，仪器用白底遮盖所在线段，红蓝交叉与唯一黑十字可区分。扣 1 分：Cell 2 上下新增蓝色端口短折线穿过 Cathode 侧窄带，靠近分隔线，180 mm 下比源图更密集；端点及颜色仍清楚，不计科学误接。没有发生撞字、路径消失或多支路无法追踪。",
+          "evidence_keys": [
+            "full_same_crop_comparison",
+            "lower_same_crop_comparison",
+            "publication_180mm_96dpi",
+            "publication_200percent",
+            "independent_package_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-scoring/same-crop-comparison/comparison-1.png",
+            "work/round12-heldout-scoring/same-crop-comparison/comparison-3.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-at-96dpi.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-200percent.png",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "V3",
+          "points_awarded": 6,
+          "points_possible": 6,
+          "criterion": "泵圆形+内部方向轮廓、MFC/BPR方形及箭头、heater波形、gas bottles、圆柱罐口/侧壁和槽分隔均保持来源风格。",
+          "reference_region_1500x751": {
+            "box": [
+              78,
+              31,
+              1499,
+              713
+            ],
+            "description": "图例与重复泵/MFC/BPR/加热器/气瓶/圆柱罐/隔室"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              79,
+              32,
+              1498,
+              712
+            ],
+            "description": "对应全部原生仪器符号"
+          },
+          "observation_and_difference": "泵保留圆形和内部方向折线；MFC/BPR 有方体、底座和内部箭头，DeltaP2 竖向；heater 波形、气瓶肩颈、罐顶椭圆与三个口、槽分隔均可对应。泵三角线略宽于源图但不失真或混淆。",
+          "evidence_keys": [
+            "reference",
+            "full_same_crop_comparison",
+            "first_actual_png",
+            "publication_200percent"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-heldout-scoring/same-crop-comparison/comparison-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-200percent.png"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "V4",
+          "points_awarded": 5,
+          "points_possible": 5,
+          "criterion": "克制黑灰线稿、红气/蓝液/浅灰热色，线宽与箭头/管道层级合理；不加多余高光、透明液面或材质噪声。",
+          "reference_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "黑灰线稿，气/液/热颜色和线宽"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "实际 PowerPoint 完整图面"
+          },
+          "observation_and_difference": "克制的黑灰轮廓、红气、蓝液、浅灰热层级一致；彩线比器壁粗，箭头足以识别，未添加高光、材质、半透明液位或纹理。",
+          "evidence_keys": [
+            "reference",
+            "full_same_crop_comparison",
+            "first_actual_png",
+            "publication_180mm_96dpi"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-heldout-scoring/same-crop-comparison/comparison-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-at-96dpi.png"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "V5",
+          "points_awarded": 4,
+          "points_possible": 4,
+          "criterion": "真实PowerPoint在180mm宽和fit/200%下无破线、形状接缝、裁切或挡字；source/output同裁切比较。",
+          "reference_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "完整同裁切面板"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "初次实际渲染、保存后独立重开和出版检查"
+          },
+          "observation_and_difference": "144 dpi 全图、保存后 90 dpi 重开、180 mm/96 dpi 与其 200% 检查图均已实际查看。首稿未见破线、自由曲线接缝、形状丢失、挡字或关键裁切；T1 完整。此项判断针对未编辑首稿；指定向右移动后 N2 轮廓越出画布属于编辑副本的已知结果，不回写首稿。",
+          "evidence_keys": [
+            "first_actual_manifest",
+            "first_actual_png",
+            "actual_reopened_manifest",
+            "actual_reopened_png",
+            "publication_180mm_96dpi",
+            "publication_200percent",
+            "full_same_crop_comparison"
+          ],
+          "evidence_paths": [
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/render-manifest.json",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/reopened/render-manifest.json",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/reopened/slide-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-at-96dpi.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-200percent.png",
+            "work/round12-heldout-scoring/same-crop-comparison/comparison-1.png"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        }
+      ]
+    },
+    {
+      "category": "text",
+      "title": "文字与科学符号",
+      "score": 10,
+      "possible": 10,
+      "items": [
+        {
+          "id": "T1",
+          "points_awarded": 7,
+          "points_possible": 7,
+          "criterion": "槽内标签、三罐、气瓶CO2/N2、GC、MFC/BPR与完整图例准确；L1/2/3、G1/2/3、ΔP1/2、T1/2及V上点/下标可辨。",
+          "reference_region_1500x751": {
+            "box": [
+              78,
+              14,
+              1499,
+              751
+            ],
+            "description": "全部槽/罐/仪器/化学式/变量/图例文字"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              79,
+              16,
+              1498,
+              750
+            ],
+            "description": "43 个可编辑文本对象"
+          },
+          "observation_and_difference": "两槽隔室、两处 Anolyte、槽内与罐上的 Catholyte、GC、CO2/CO2/N2、全套 MFC/BPR 与图例文字准确。六个 V 保留 U+0307 上点；L1..L3/G1..G3、DeltaP1/2、T1/2、CO2/N2 的数字/索引保留原生下标 run。保存 XML 的 baseline=-25000，与实际图面均可核。",
+          "evidence_keys": [
+            "reference",
+            "first_actual_png",
+            "publication_200percent",
+            "independent_package_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-200percent.png",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "T2",
+          "points_awarded": 3,
+          "points_possible": 3,
+          "criterion": "180mm宽的PowerPoint实际文字可读，竖排槽标签、仪器小字和上下标不被裁切、不与线重叠。",
+          "reference_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "竖向槽标签、仪器小字、下标"
+          },
+          "actual_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "180 mm 实际 PDF 缩放图与 200%"
+          },
+          "observation_and_difference": "180 mm 宽时槽标签、六流量变量、DeltaP 和 T 数字可读，MFC/BPR 身份可辨；图例内气瓶的微小化学式保持与源图相同的次要层级。没有文字被线遮住、截去上点/下标或顶端变量裁切。",
+          "evidence_keys": [
+            "publication_180mm_96dpi",
+            "publication_200percent",
+            "first_actual_png",
+            "independent_package_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-at-96dpi.png",
+            "work/round12-acceptance/heldout-first-powerpoint/180mm-200percent.png",
+            "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        }
+      ]
+    },
+    {
+      "category": "native_edit",
+      "title": "原生结构与编辑",
+      "score": 15,
+      "possible": 15,
+      "items": [
+        {
+          "id": "N1",
+          "points_awarded": 5,
+          "points_possible": 5,
+          "criterion": "Strict native audit+独立ZIP/XML清单零media/图片替代；文本是文本。",
+          "reference_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "科学主体、细节与文字全部原生要求"
+          },
+          "actual_region_1500x751": {
+            "package": "original_pptx",
+            "description": "全包 ZIP/XML + strict native audit"
+          },
+          "observation_and_difference": "独立 ZIP CRC/41 XML/rels 解析通过，页内零 pic/graphicFrame/blip/blipFill/svgBlip/OLE，全包无 ppt/media 或外部关系；43 文本对象为真实 a:t。独立重跑 strict/native-only audit 零错误警告。包存在一张空白 docProps/thumbnail.jpeg 行政预览，已抽取查看并明列，不在图面、不是主体媒体替代；不能把该包称为字节级完全无 JPEG。",
+          "evidence_keys": [
+            "independent_package_checks",
+            "strict_native_audit",
+            "administrative_thumbnail",
+            "original_pptx"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-scoring/independent-package-checks-v2.json",
+            "work/round12-heldout-scoring/frozen-runtime-strict-native-audit.json",
+            "work/round12-heldout-scoring/administrative-thumbnail.jpeg",
+            "work/round12-heldout-execution/attempt-1/tandem-cell-figure1c-native.pptx"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "N2",
+          "points_awarded": 5,
+          "points_possible": 5,
+          "criterion": "语义根组与槽/罐/仪器/线路/图例角色清楚；一条路线和一个泵可独立选取，无无意义碎片。",
+          "reference_region_1500x751": {
+            "box": [
+              0,
+              0,
+              1500,
+              751
+            ],
+            "description": "按科学部件而非栅格碎片组织"
+          },
+          "actual_region_1500x751": {
+            "groups": [
+              "Tandem CO2 electrolyzer process",
+              "Cell 1",
+              "Cell 2",
+              "Cell 2 Catholyte reservoir",
+              "Gas routes",
+              "Liquid routes",
+              "Heat routes",
+              "Pump Vdot L3",
+              "Legend"
+            ]
+          },
+          "observation_and_difference": "原件 47 语义组包含完整根、两槽、三罐、各仪器、每条线路及文字/图例。单路线是独立线+方向头、单泵是圆轮廓+内部方向+文本的有意义单位；可由名称/ID 选取，未以高密度无意义碎片伪装原生。参数交叉注释一处不实不改变组/叶的实际独立选择性。",
+          "evidence_keys": [
+            "independent_package_checks",
+            "original_pptx",
+            "native_edit_actions",
+            "independent_leaf_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-scoring/independent-package-checks-v2.json",
+            "work/round12-heldout-execution/attempt-1/tandem-cell-figure1c-native.pptx",
+            "work/round12-acceptance/heldout-native-edit/native-edit.json",
+            "work/round12-heldout-scoring/independent-edit-and-identity.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "N3",
+          "points_awarded": 5,
+          "points_possible": 5,
+          "criterion": "实际PowerPoint副本root+10/-6px；Catholyte罐+6px；标题改Catholyte*；L3泵轮廓改色；新路径保存重开并复核。",
+          "reference_region_1500x751": {
+            "description": "题包规定的四项实际 PowerPoint 编辑，不要求静态管线联动"
+          },
+          "actual_region_1500x751": {
+            "objects": [
+              "Tandem CO2 electrolyzer process",
+              "Cell 2 Catholyte reservoir",
+              "Cell 2 Catholyte reservoir / title",
+              "Pump Vdot L3 / outline"
+            ]
+          },
+          "observation_and_difference": "PowerPoint 16.115.2 原生文档接口日志与真实 PNG/保存/独立重开齐全。独立核对全部 163 叶：普通叶 +10/-6 px，Catholyte 罐 11 叶 +16/-6 px，最大误差 1.42e-14 px；名称/ID 全保留。仅该标题变 Catholyte*，仅 L3 轮廓 111111→2878B4，重开不变。编辑副本为接近叶而显式解开根/罐/泵三组，原件和未编辑 roundtrip 仍 47 组；不宣称保留编辑副本全部原分组或自动路线联动。",
+          "evidence_keys": [
+            "native_edit_actions",
+            "native_edited_pptx",
+            "native_edited_png",
+            "native_edit_reopen_pptx",
+            "native_edit_reopen_png",
+            "native_edit_reopen_manifest",
+            "independent_leaf_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-acceptance/heldout-native-edit/native-edit.json",
+            "work/round12-acceptance/heldout-native-edit/native-edited.pptx",
+            "work/round12-acceptance/heldout-native-edit/powerpoint/slide-1.png",
+            "work/round12-acceptance/heldout-native-edit/powerpoint/powerpoint-roundtrip.pptx",
+            "work/round12-acceptance/heldout-native-edit/independent-reopen/slide-1.png",
+            "work/round12-acceptance/heldout-native-edit/independent-reopen/render-manifest.json",
+            "work/round12-heldout-scoring/independent-edit-and-identity.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        }
+      ]
+    },
+    {
+      "category": "cost",
+      "title": "成本与可复现",
+      "score": 10,
+      "possible": 10,
+      "items": [
+        {
+          "id": "C1",
+          "points_awarded": 4,
+          "points_possible": 4,
+          "criterion": "全页所有嵌套shape/group/text/line计入对象数；仪器保持有意义单位。",
+          "reference_region_1500x751": {
+            "description": "成本阈值 <=260 满分，硬上限 <=600"
+          },
+          "actual_region_1500x751": {
+            "package": "original_pptx",
+            "count": 210,
+            "groups": 47,
+            "native_leaves": 163,
+            "text_objects_in_leaves": 43
+          },
+          "observation_and_difference": "按实际 slide1.xml 递归计数每个 p:grpSp 和 p:sp，组、线路、文字全部计入，共 210，而非仅顶层根。低于 260 满分档及 600 硬上限。未编辑 PowerPoint roundtrip 成本相同；编辑副本因解开三组为 207。",
+          "evidence_keys": [
+            "independent_package_checks",
+            "strict_native_audit"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-scoring/independent-package-checks-v2.json",
+            "work/round12-heldout-scoring/frozen-runtime-strict-native-audit.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "C2",
+          "points_awarded": 3,
+          "points_possible": 3,
+          "criterion": "实际序列化path M/L/C/Q/Z命令及gradient stops完整计数。",
+          "reference_region_1500x751": {
+            "description": "<=4000 commands / <=300 stops 满分；8000/600 硬限"
+          },
+          "actual_region_1500x751": {
+            "commands": 386,
+            "M": 86,
+            "L": 208,
+            "C": 25,
+            "Q": 21,
+            "Z": 46,
+            "page_gradient_stops": 0
+          },
+          "observation_and_difference": "独立对实际序列化的自定义路径命令计数 386，页内渐变 stops=0。全包 theme 中另有 20 个未被该页使用的配色渐变站点，已另列；即便把它们额外计入也远低于门槛。不得将 theme 定义冒称页内材质或漏掉嵌套命令。",
+          "evidence_keys": [
+            "independent_package_checks",
+            "original_pptx"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-scoring/independent-package-checks-v2.json",
+            "work/round12-heldout-execution/attempt-1/tandem-cell-figure1c-native.pptx"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        },
+        {
+          "id": "C3",
+          "points_awarded": 3,
+          "points_possible": 3,
+          "criterion": "脚本/参数、runtime/source/resource/reference/output SHA、命令、环境、实测耗时和not verified清单齐全。",
+          "reference_region_1500x751": {
+            "description": "脚本/参数/源与资源/输出 hash、命令/环境/耗时/边界"
+          },
+          "actual_region_1500x751": {
+            "files": [
+              "build.py",
+              "parameters.json",
+              "build-record.json",
+              "input-freeze-before.json",
+              "input-freeze-after.json",
+              "README.txt"
+            ]
+          },
+          "observation_and_difference": "task-local 脚本、参数、冻结 runtime 完整 commit、686 跟踪文件与资源、题包/参考/输出哈希齐备；独立逐文件核对磁盘和 git HEAD，无差异且 runtime clean。命令、Office Python 3.12.14/pptx1.0.2/lxml6.1.3 和实测生成 .07170275 s 明列。脚本未引用当前 main/安装版，初始 not verified 列表被后续实机证据独立补齐。参数的一处交叉注释是明确保留的元数据缺陷，但不妨碍现有脚本精确再现首稿或所需溯源字段。",
+          "evidence_keys": [
+            "build",
+            "parameters",
+            "build_record",
+            "input_before",
+            "input_after",
+            "freeze_manifest",
+            "independent_package_checks"
+          ],
+          "evidence_paths": [
+            "work/round12-heldout-execution/attempt-1/build.py",
+            "work/round12-heldout-execution/attempt-1/parameters.json",
+            "work/round12-heldout-execution/attempt-1/build-record.json",
+            "work/round12-heldout-execution/attempt-1/input-freeze-before.json",
+            "work/round12-heldout-execution/attempt-1/input-freeze-after.json",
+            "work/round12-heldout-selection/freeze-manifest.json",
+            "work/round12-heldout-scoring/independent-package-checks-v2.json"
+          ],
+          "verification": "verified",
+          "scoring_method": "independent visual assessment plus relevant serialized evidence; not image-similarity score"
+        }
+      ]
+    }
+  ],
+  "defects": [
+    {
+      "id": "D1",
+      "severity": "minor visual",
+      "score_impact": {
+        "V2": -1
+      },
+      "region": [
+        953,
+        331,
+        1061,
+        484
+      ],
+      "description": "Cell 2 的 Catholyte 内侧上下蓝短折线穿过右侧 Cathode 窄带并增加局部密度。其端点明确在 Catholyte，未误连；180 mm 下比源图略繁密。",
+      "evidence_keys": [
+        "full_same_crop_comparison",
+        "publication_180mm_96dpi",
+        "publication_200percent"
+      ]
+    },
+    {
+      "id": "D2",
+      "severity": "metadata accuracy",
+      "score_impact": {},
+      "description": "parameters.json nonconnecting_crossings[1] 和根 descr 注释把 Catholyte offgas/L3 return 的 (1264,355) 报为交点；实际 L3 return 仅横到 x=1233 后向下，故此处不相交。实际另一个红蓝交叉是 DeltaP1 outlet/L3 return 的 (1045,355)。注释不驱动额外节点/路线，未改变图面拓扑；本首评保留缺陷，不修改参数。",
+      "evidence_keys": [
+        "parameters",
+        "independent_package_checks"
+      ]
+    },
+    {
+      "id": "D3",
+      "severity": "editing-probe consequence",
+      "score_impact": {},
+      "description": "指定根+10px后右端N2瓶越出原画布约8px；Catholyte罐额外+6px后其静态线路不自动联动。仅编辑副本，原首稿未裁切；编辑任务未要求自动重排/改画幅，故不作为首稿显示失败。",
+      "evidence_keys": [
+        "native_edit_reopen_png",
+        "independent_leaf_checks"
+      ]
+    }
+  ],
+  "evidence": {
+    "brief": {
+      "path": "work/round12-heldout-selection/heldout-brief.zh.txt",
+      "sha256": "ec0dec8086d88218b8e8f6abeb31ddb8af63a7edf62f4ff3730550b6d943b9d6",
+      "bytes": 7361
+    },
+    "rubric": {
+      "path": "work/round12-heldout-selection/scoring-rubric.json",
+      "sha256": "6795e1eac5a8c59864285c26a68cbc7981a6c50ca19fb1cfa402a3cdd046acb5",
+      "bytes": 8596
+    },
+    "source_evidence": {
+      "path": "work/round12-heldout-selection/source-evidence.json",
+      "sha256": "87863064a230a9424838811532b467b78c45784e2cf9f91695648bcf6d845a23",
+      "bytes": 9434
+    },
+    "freeze_manifest": {
+      "path": "work/round12-heldout-selection/freeze-manifest.json",
+      "sha256": "9debd8396b91711e2c7fde20ea59a44dbe8019e5243c2187e43ce797d3917425",
+      "bytes": 3317
+    },
+    "reference": {
+      "path": "work/round12-heldout-selection/reference/tandem-cell-figure1c.png",
+      "sha256": "96f3c5720ed400ded8fddbd38d93b13432975b44449bb8d4991161e572309b3c",
+      "bytes": 162451
+    },
+    "original_pptx": {
+      "path": "work/round12-heldout-execution/attempt-1/tandem-cell-figure1c-native.pptx",
+      "sha256": "8135e5ba8c25857ecbda993955bc4e46dd5bcb3399cb60bddc2506baa50777e5",
+      "bytes": 43592
+    },
+    "build": {
+      "path": "work/round12-heldout-execution/attempt-1/build.py",
+      "sha256": "32f3e219399e815af5359dfa0c43cdb813318a0fc76b40c630beef75b4a060ba",
+      "bytes": 16013
+    },
+    "parameters": {
+      "path": "work/round12-heldout-execution/attempt-1/parameters.json",
+      "sha256": "7e428c8c5690d9fe066367ea2b6b8b6e2049ebd771ca3ed68c802d5d7d05fca1",
+      "bytes": 6915
+    },
+    "build_record": {
+      "path": "work/round12-heldout-execution/attempt-1/build-record.json",
+      "sha256": "4726118bc198876f20b013e2e66aa50dc6f7c22589306d438e4db53594bad430",
+      "bytes": 6582
+    },
+    "input_before": {
+      "path": "work/round12-heldout-execution/attempt-1/input-freeze-before.json",
+      "sha256": "743d74258044d43c86c0c11ba75ac804118a575b60613e8c05eaf8b2d330ea80",
+      "bytes": 135800
+    },
+    "input_after": {
+      "path": "work/round12-heldout-execution/attempt-1/input-freeze-after.json",
+      "sha256": "0e7b85bf21b2d05e8ac1d8668e85b556ce483feead78a96d85829cda25a3be1b",
+      "bytes": 135834
+    },
+    "first_actual_png": {
+      "path": "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/slide-1.png",
+      "sha256": "d633b5c7bdbb4cff890e2e75fbe2a01b77d9fac31e8587d7b601ba80525fd921",
+      "bytes": 146848
+    },
+    "first_actual_manifest": {
+      "path": "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/render-manifest.json",
+      "sha256": "1add47db91a1ea4091112deba8d09e74a09d4ef01958593aa97ff2c5a2f66ff0",
+      "bytes": 632
+    },
+    "actual_roundtrip": {
+      "path": "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/powerpoint-roundtrip.pptx",
+      "sha256": "c2a43d032151bfa036f19d14bbe18b8fcc2a2fa539368b86d196276870948da4",
+      "bytes": 47910
+    },
+    "actual_reopened_png": {
+      "path": "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/reopened/slide-1.png",
+      "sha256": "3f9f77494b56ba4876859d312904928b3ca56c13e00ca3e0e901f5a93d6fa022",
+      "bytes": 81290
+    },
+    "actual_reopened_manifest": {
+      "path": "work/round12-acceptance/heldout-first-powerpoint/tandem-cell-figure1c-native/reopened/render-manifest.json",
+      "sha256": "3ec5a2da729df3442ef9191118b667636b417e2a26317a7a6a98a744e217d889",
+      "bytes": 661
+    },
+    "publication_180mm_96dpi": {
+      "path": "work/round12-acceptance/heldout-first-powerpoint/180mm-at-96dpi.png",
+      "sha256": "251091b7fbe0dc0f6ded361ee672b7af6f6abdf063bc5963d0fb480dc373abdc",
+      "bytes": 38404
+    },
+    "publication_200percent": {
+      "path": "work/round12-acceptance/heldout-first-powerpoint/180mm-200percent.png",
+      "sha256": "2960e25f9f49a2f7dd05a64abfcee94f953f093d1cbcdd7205ab5cbc64cb9444",
+      "bytes": 83565
+    },
+    "native_edit_actions": {
+      "path": "work/round12-acceptance/heldout-native-edit/native-edit.json",
+      "sha256": "cf19c69ea3ae6620e87bc759a6ad47b898fe8f02771862c0f4bbc59dcd21f743",
+      "bytes": 2163
+    },
+    "native_edited_pptx": {
+      "path": "work/round12-acceptance/heldout-native-edit/native-edited.pptx",
+      "sha256": "3f03238228f96e1c4631bcc92206fe3cf90f62b3b85071dd620f68b08fd84782",
+      "bytes": 55023
+    },
+    "native_edited_png": {
+      "path": "work/round12-acceptance/heldout-native-edit/powerpoint/slide-1.png",
+      "sha256": "7d78b0c1fce35cae254cd4e8247bcaf70a73ded891ca9e68415014e1a697b323",
+      "bytes": 148452
+    },
+    "native_edit_reopen_pptx": {
+      "path": "work/round12-acceptance/heldout-native-edit/powerpoint/powerpoint-roundtrip.pptx",
+      "sha256": "a407c1fd4e098a8463de9e4947a5e9b73efe9a98456534242e979e9ba6cd0501",
+      "bytes": 55023
+    },
+    "native_edit_reopen_png": {
+      "path": "work/round12-acceptance/heldout-native-edit/independent-reopen/slide-1.png",
+      "sha256": "04061545ce0374582e826cf494efc3fc94796d9d1e30618d5fb4dab3138b3258",
+      "bytes": 81896
+    },
+    "native_edit_reopen_manifest": {
+      "path": "work/round12-acceptance/heldout-native-edit/independent-reopen/render-manifest.json",
+      "sha256": "056435f20ec1fa49360944b2b80c98e836201e526255d1db9b96eb2d291ce61c",
+      "bytes": 639
+    },
+    "independent_inspector": {
+      "path": "work/round12-heldout-scoring/independent-package-checks.py",
+      "sha256": "7f8109a1608c0b1ca0acc19c6505742641120650a96435c3013151c882bbb32c",
+      "bytes": 10360
+    },
+    "independent_package_checks": {
+      "path": "work/round12-heldout-scoring/independent-package-checks-v2.json",
+      "sha256": "2804912e5ba68b79f89dc92cf7650e7767d314c452aebed49d949b79ab6a44a4",
+      "bytes": 791613
+    },
+    "independent_leaf_checks": {
+      "path": "work/round12-heldout-scoring/independent-edit-and-identity.json",
+      "sha256": "a993aabc70aeb57cd91b426403bd924ef8cb7bb835b6e41d5cf4a6fc2d19e70c",
+      "bytes": 772
+    },
+    "independent_leaf_inspector": {
+      "path": "work/round12-heldout-scoring/verify-leaf-edit.py",
+      "sha256": "78b180ad0927609161906745d5a1f3bad95a907949c4095495f25bdc84544f74",
+      "bytes": 2841
+    },
+    "strict_native_audit": {
+      "path": "work/round12-heldout-scoring/frozen-runtime-strict-native-audit.json",
+      "sha256": "495dd835ecdc2104d172c2363c0113bfa7d41dee05e75b4e7c7b78861e00eef7",
+      "bytes": 28579
+    },
+    "full_same_crop_comparison": {
+      "path": "work/round12-heldout-scoring/same-crop-comparison/comparison-1.png",
+      "sha256": "b8100d04f7fc9456d589a451737a92d5f8057746fa6071489c0396dfccca2689",
+      "bytes": 252456
+    },
+    "top_same_crop_comparison": {
+      "path": "work/round12-heldout-scoring/same-crop-comparison/comparison-2.png",
+      "sha256": "4f9087e9de871e4a4a47f35a023b6c376f467e09fd6d1a391e4233a4e038eed4",
+      "bytes": 105602
+    },
+    "lower_same_crop_comparison": {
+      "path": "work/round12-heldout-scoring/same-crop-comparison/comparison-3.png",
+      "sha256": "d7986ce0f7fcabbc30c5d8339b9e588ea9c8df95f85f5392bd0cc49f8f9d2587",
+      "bytes": 150896
+    },
+    "administrative_thumbnail": {
+      "path": "work/round12-heldout-scoring/administrative-thumbnail.jpeg",
+      "sha256": "116f9aa8ea038e39ef47ee99a23592ab569cf77feafecd0a30e222369e931d25",
+      "bytes": 4067
+    }
+  },
+  "visual_protocol": {
+    "source_crop": [
+      0,
+      0,
+      1500,
+      751
+    ],
+    "actual_first_png": "PowerPoint 16.115.2 native export, 144 dpi, full slide",
+    "actual_reopened_png": "PowerPoint independent reopen/export, 90 dpi, 1500x751; same aspect/crop",
+    "viewed": [
+      "source reference",
+      "full first actual",
+      "full unedited independent reopen",
+      "180mm at 96dpi",
+      "180mm 200percent",
+      "full actual edited independent reopen",
+      "same-crop comparison panels 1/2/3"
+    ],
+    "no_SSIM_or_model_renderer_used_for_score": true,
+    "comparison_panel_labels_note": "Frozen generic helper labels comparison-2 as Reaction pathway and comparison-3 as Surface and molecules. Those are generic crop captions, not new scientific content; scoring refers to their actual top/lower process regions."
+  },
+  "independence": {
+    "no_generation_or_artifact_changes": true,
+    "no_executor_or_implementation_worker_contact": true,
+    "no_Office_operations_by_scorer": true,
+    "only_scoring_work_directory_written": true,
+    "did_not_import_generator_or_saved_native_oracle": true,
+    "executor_readme_and_build_record_read_as_provenance_not_as_scoring_authority": true
+  },
+  "limitations": [
+    "仅本次一题首次迁移的结论；不是统计泛化或外部双盲证明。",
+    "显示证据来自主会话真实 PowerPoint 原生接口日志/导出，评分人独立审图与解码保存包，没有再次操作 Office。",
+    "未要求、未声称静态线路随部件自动联动；编辑副本解组范围已明确披露。",
+    "页内原生stop=0；全包未使用theme定义stop=20；空白docProps thumbnail并非图面媒体替代。",
+    "independent-package-checks.json 为最初检查产物，曾把20个theme站点汇入无范围字段。保留该文件；正式计数以 independent-package-checks-v2.json 的page=0 / theme=20字段为准。"
+  ],
+  "first_score_immutable_policy": "This first-score.json is exclusively created once. Any future authorized revision must use a new run and must not replace this first score."
+}

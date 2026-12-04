@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "client_date_local": "2026-12-04",
+  "base_commit": "bd5bee40e07134c3bf2b714db401ffc5ac54face",
+  "implementation_commits": [
+    "8d9b674373bbf28e94c0bd1ec7fee4955e5941af",
+    "c0056e821d0fbbbce6f5b40015c2850b27900978",
+    "5939ca23f123d0b9cdec79ed1d965e73d77dbc20",
+    "f3b054bb7183758de7f485f911589b5938a524df",
+    "36dd6b7dc778415b767fb5e59c76f3b58d29d6a8",
+    "17567c41cd0ad96657b8831c3656fd3fc80a01ad",
+    "176852dfdee36dd6630c8c0518cb53f5c85d0c59",
+    "7c47df6c42323f24fa1faa15391948fb7d26e10f",
+    "d4b960cb6c15183c138aa4ca9c1c68c2e420b3ed"
+  ],
+  "tests": {
+    "geometry": {
+      "total": 1072,
+      "passed": 1061,
+      "skipped": 11,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 479.136,
+      "log_sha256": "393284dad306be02c63539265de55695b2d543dfb8af0505194710b158f2d432",
+      "historical_real_powerpoint_save_fixture": "explicitly enabled",
+      "skips_by_reason": {
+        "actual no-Shapely interpreter only": 1,
+        "optional backend refusal is Office-specific": 1,
+        "geometry runtime present": 1,
+        "exercise fallback in Office interpreter": 1,
+        "optional installed pymatgen parser": 3,
+        "only exercises the no-Shapely refusal path": 1,
+        "the Office interpreter exercises this optional-dependency path": 1,
+        "only exercises explicit optional backend refusal": 1,
+        "missing-backend protocol belongs to no-Shapely interpreter": 1
+      }
+    },
+    "office": {
+      "total": 1072,
+      "passed": 759,
+      "skipped": 313,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 243.401,
+      "log_sha256": "56a0789ae13778e9fcf4e61d3329d3578e09fd4c2d58f0b8d368662861a9aa7d",
+      "historical_real_powerpoint_save_fixture": "explicitly enabled",
+      "skips_by_reason": {
+        "optional Shapely geometry runtime": 62,
+        "prepare_annotations requires optional Shapely geometry runtime": 1,
+        "optional Shapely geometry runtime is unavailable": 34,
+        "optional Shapely interior-clip runtime": 3,
+        "optional Shapely geometry environment": 35,
+        "optional Shapely/GEOS geometry backend": 9,
+        "integrated region and route example requires optional Shapely": 2,
+        "independent GEOS self-crossing regression in geometry interpreter": 1,
+        "optional Shapely is only present in geometry runtime": 18,
+        "optional installed pymatgen parser": 3,
+        "Optional Shapely geometry runtime is unavailable": 18,
+        "optional Shapely/GEOS clipping backend": 7,
+        "native seam profile masks require optional Shapely": 4,
+        "optional Shapely geometry runtime required": 37,
+        "region subcase needs the geometry interpreter": 1,
+        "optional Shapely visibility environment": 13,
+        "optional Shapely/GEOS area backend": 15,
+        "optional geometry backend": 35,
+        "optional Shapely/GEOS backend": 15
+      }
+    }
+  },
+  "test_scope": "1072-test combined core freeze before the integrated example and bounded catalog additions. Later focused checks are separate and are not reported as an expanded full-suite rerun.",
+  "later_focused_and_release_checks": {
+    "commands": [
+      {
+        "name": "geometry-catalog",
+        "command": [
+          "/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_capability_catalog.py",
+          "-v"
+        ],
+        "exit": 0,
+        "log_sha256": "f001040fb71267e4c2c0bf9dc403acca5232889def5fe9429bc57d5ed77bac48",
+        "total": 14,
+        "passed": 14,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.187
+      },
+      {
+        "name": "geometry-integrated",
+        "command": [
+          "/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_r12_integrated.py",
+          "-v"
+        ],
+        "exit": 0,
+        "log_sha256": "33f2b422f5e135ca8d3c5b811f1d78714fd42a7e466aff5cea3bdaf4d1cd8491",
+        "total": 5,
+        "passed": 5,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 29.055
+      },
+      {
+        "name": "office-catalog",
+        "command": [
+          "/Users/yangz/Python/venvs/office/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_capability_catalog.py",
+          "-v"
+        ],
+        "exit": 0,
+        "log_sha256": "b8206c51a757aedb6a516b4a6f2c639f80aaf2489e64889adc3a06ac3d037976",
+        "total": 14,
+        "passed": 14,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.133
+      },
+      {
+        "name": "office-integrated",
+        "command": [
+          "/Users/yangz/Python/venvs/office/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_r12_integrated.py",
+          "-v"
+        ],
+        "exit": 0,
+        "log_sha256": "978bc4b89edd95cd023a554663c075356f8c2a26775cb9000e709e6b04102fa6",
+        "total": 5,
+        "passed": 1,
+        "skipped": 4,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.14
+      },
+      {
+        "name": "scientific-periodic",
+        "command": [
+          "/Users/yangz/Python/bin/python-main",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_periodic_structure.py",
+          "-v"
+        ],
+        "exit": 0,
+        "log_sha256": "b89c1650b2d438bd38b4869562fbf0d51fa4d78513d20e699e6401551fd0c6d3",
+        "total": 11,
+        "passed": 8,
+        "skipped": 3,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.276
+      },
+      {
+        "name": "catalog-validate",
+        "command": [
+          "/Users/yangz/Python/venvs/office/bin/python",
+          "-B",
+          "scripts/query_capabilities.py",
+          "--validate"
+        ],
+        "exit": 0,
+        "log_sha256": "c0d9a7f2f0cfe16e7980e99e7bc20be449c27c08a598538da3957466c3acae99"
+      },
+      {
+        "name": "skill-validate",
+        "command": [
+          "/Users/yangz/Python/bin/python-main",
+          "-B",
+          "/Users/yangz/.codex/skills/.system/skill-creator/scripts/quick_validate.py",
+          "."
+        ],
+        "exit": 0,
+        "log_sha256": "db349825903d66adffea3ecf1bd8e1803043e8a71cf1a051235dabc5371f5bb0"
+      }
+    ],
+    "syntax": "All changed/new release Python parsed without execution",
+    "gallery": {
+      "native_pptx": 21,
+      "actual_powerpoint_png": 31,
+      "hashes_costs_zip_native_audit": "pass"
+    },
+    "source_bindings": "Current release source hashes pass; original generation snapshots retained",
+    "whitespace": "pass, exact downloaded COD HTML bytes excluded from whitespace normalization",
+    "prior_validator_environment_note": "Office interpreter lacks optional PyYAML for skill-creator validator; validator passed in existing scientific main runtime without package changes."
+  },
+  "final_main_powerpoint_pages": 48,
+  "page_breakdown": {
+    "curved": 6,
+    "hollow": 7,
+    "cylinder": 7,
+    "variable": 7,
+    "variable-alternate": 6,
+    "periodic": 6,
+    "shadow": 6,
+    "integrated": 2,
+    "heldout": 1
+  },
+  "exploratory_or_failed_outputs_not_counted": [
+    "Original six periodic pages with crowded long site labels",
+    "Native blur and excessive soft-edge candidates",
+    "Curved ambient-only underlay",
+    "Intermediate layout/probe pages and duplicate exports"
+  ],
+  "public_native_pptx": 21,
+  "public_actual_powerpoint_png": 31,
+  "native_edit_copies": {
+    "component_copies": 17,
+    "heldout_copy": 1,
+    "heldout_operations_on_that_copy": 4,
+    "total_copies": 18,
+    "scope": "Actual native document API on isolated copies, save and independent reopen; some leaf edits explicitly ungroup ancestors in disposable copies only. No mouse control-point or live reflow qualification."
+  },
+  "powerpoint_version": "16.115.2",
+  "platform": "macOS only",
+  "gallery": "assets/gallery/round12/manifest.json",
+  "gallery_manifest_sha256": "bae50ceca6b17ec491bfdf08104ff40f3f211f04235768138e1bd7f958c8f2a6",
+  "family_evidence": {
+    "curved": {
+      "cases": 6,
+      "path": "assets/validation/round12-curved.json",
+      "sha256": "ed401c408b2b3f6ba0f2f13ad3810eb5f9e74c4d74b8d1aa7e46688b0c73e40a"
+    },
+    "hollow": {
+      "cases": 7,
+      "path": "assets/validation/round12-hollow.json",
+      "sha256": "fbc96592a9b2c5f604b4210f14f9a83689d558750205ddc82b304fc0cff8199a"
+    },
+    "cylinder": {
+      "cases": 7,
+      "path": "assets/validation/round12-cylinder.json",
+      "sha256": "084cac713ff512bdc181d54316178bd002716f8e8eccd116e5ee6da2b1fdc169"
+    },
+    "variable": {
+      "cases": 7,
+      "path": "assets/validation/round12-variable.json",
+      "sha256": "3a41a9d48eabb87f71df4ddbad5825b3276fd93ea14593b5807a7266469a4c1c"
+    },
+    "variable-alternate": {
+      "cases": 6,
+      "path": "assets/validation/round12-variable-alternate.json",
+      "sha256": "58ad547f1977368a4f78919ca27ac70ab851d13792270f51360195d25ef943ad"
+    },
+    "periodic": {
+      "cases": 6,
+      "path": "assets/validation/round12-periodic.json",
+      "sha256": "03c6ca62750e8922837d4725ff9f966b4437adce3e7a3b474d6b96ce2dbcea4c"
+    },
+    "shadow": {
+      "cases": 6,
+      "path": "assets/validation/round12-shadow.json",
+      "sha256": "a3a86adfc067a160024c139b9d884c0860d3562460ddae46921e14f80fd7f686"
+    },
+    "integrated": {
+      "cases": 2,
+      "path": "assets/validation/round12-integrated.json",
+      "sha256": "2c0da766397ab5391727a212e81f80f7e89ff1231d7ad69803af77910fd3b57a"
+    },
+    "heldout": {
+      "cases": 1,
+      "path": "assets/validation/round12-heldout.json",
+      "sha256": "76634129a96dba1782b86071183e680541ae3835c17bfa08b45d637de26f3cfd"
+    }
+  },
+  "independent_heldout_first_attempt": {
+    "points": 99,
+    "maximum": 100,
+    "decision": "PASS",
+    "science": 35,
+    "visual": 29,
+    "text": 10,
+    "native_edit": 15,
+    "cost": 10,
+    "original_score_sha256": "bb0d4bd03ddd4b751985d701e3cb980df4654a890f98b8ebe632b990e1663b29",
+    "public_score": "assets/gallery/round12/heldout/independent-attempt-1-score.json",
+    "scope": "Internally independent selection/execution/scoring, frozen R11, one fixed-view reference. No post-score repair and no external double-blind or statistical generalization claim.",
+    "target": "Möller et al. 2023 Nature Communications 14, 5680 Figure 1c; DOI 10.1038/s41467-023-41278-7",
+    "runtime": {
+      "commit": "bd5bee40e07134c3bf2b714db401ffc5ac54face",
+      "tracked_files": 686,
+      "no_R12_modules": true,
+      "task_local_composition_only": true,
+      "core_unchanged": true
+    }
+  },
+  "capability_catalog": {
+    "parents": 110,
+    "implementation_status": {
+      "implemented": 2,
+      "partial": 64,
+      "workflow": 29,
+      "planned": 15
+    },
+    "bounded_subcapabilities": 7,
+    "techniques": 70,
+    "verified_query": "Parent qualification cannot qualify a child-only match without that matching child's independently validated selected-case evidence."
+  },
+  "visual_results_and_limits": [
+    "Curved interior covers visibly reduce bright seams without changing original silhouette/strip count; extra editable paths and small dark residuals remain.",
+    "Hollow role fields preserve the same true mesh and shared 10EMU boundaries; 4-5 component shapes replace 24-35 flat pieces. Constant world-Y radii and original polygonal source silhouette only.",
+    "Cylindrical bonds have finite circular sections, full-width endpoint trimming and local front-depth with transverse normal shading. Strict separated-solid sufficient domain; no inferred bonding or general CSG.",
+    "Variable arrow width follows shaft arc length; color is one page affine RGB field. One closed native band/head; no branches, C2/G2, electron-transfer inference or live reroute.",
+    "Strict positions-only POSCAR/CONTCAR and one-block P1 CIF import preserve source lattice/coordinates/occupancy/PBC/SU/selective flags. Optional existing Pymatgen handles the supported CIF lexer/parser path. No general symmetry or disorder expansion.",
+    "Real COD NaCl retains its original Fm-3m symmetry source and an explicit audited full-cell P1 encoding. Other skew/partial-occupancy cases are authored scientific protocol examples, not measured phases.",
+    "Final periodic local IDs and complete source tables improve original label/grid overlaps while preserving scientific geometry/view. Some label association distances remain relatively long; no leader shapes.",
+    "Explicit 1.2 page-px native softEdge retains guarded thin cores; artistic effect, not physical area-light shadow, continuous AO or a universal pixel clipping bound.",
+    "Two complete figures use the same assembly mesh/light for the real cavity, grained aperture, curved feed, shadow, surface marks, automatic labels and variable bands. RCSB ideal water is an independent inset, not an adsorption or kinetic claim."
+  ],
+  "independent_review": {
+    "gallery_hashes_costs_and_sources": "All 21 PPTX, 31 actual PNG, parameters, per-page native costs and 133 release source bindings independently checked. Original build snapshots retained separately from qualification prose changes.",
+    "cylinder_ray_review": {
+      "path": "work/round12-acceptance/cylinder-independent-review/review-results-final.json",
+      "sha256": "77e0aede3a0e4d3cc058b1a7d7f9571506b1c4b8ca08cec79dafe97852cc338e",
+      "scope": "Three independent finite non-tangent ray cases: 0 admitted-point front-depth mismatches; exact tangencies reported separately. No all-point certification."
+    }
+  },
+  "installation": {
+    "tracked_files": 826,
+    "updated_files": 155,
+    "backed_up_files": 15,
+    "new_files": 140,
+    "no_deletions": true,
+    "tracked_files_only": true,
+    "installed_tracked_hashes_verified": true
+  },
+  "installation_receipt_sha256": "2b6619003359bfd04ac3eb816a56d1aed246b1e20d7fef163d592932b2cad2c1",
+  "installation_scope": "Tracked package files only, changed previous files backed up locally, unrelated installed files preserved. The final integration record is added in a final synchronization pass; all tracked package hashes are rechecked after that pass.",
+  "installed_example_smoke": "Installed build_r12_integrated_benchmark.py regenerated both full figures and combined deck with source/science/OOXML/native audits. Existing optional geometry environment; no environment upgrade.",
+  "release_checks": [
+    "Skill and catalog validators passed in their existing supported runtimes.",
+    "21 public PPTX: native audit zero errors/warnings/media, ZIP CRC and actual native cost checks passed.",
+    "Source/parameter/actual PNG hashes checked; original source snapshots and public portable score binding are distinct.",
+    "All changed/new Python parses; release whitespace check passes except exact downloaded COD HTML bytes retained."
+  ],
+  "new_or_remaining_gaps": [
+    "Nonplanar parallel-transport and variable-radius sweeps",
+    "Nonlinear/tapered continuous hollow materials and transparent cavity optics",
+    "General periodic symmetry/disorder and structure-to-bond protocols",
+    "Curved receivers, contact AO and physically motivated penumbra",
+    "General surface UV and grain-orientation material coupling",
+    "C2/branch/electron arrows and dynamic label/route regeneration",
+    "Quantitative PowerPoint gradient, alpha and glyph calibration"
+  ],
+  "preservation": "All original work/outputs, failed visual candidates, task clones and first heldout draft/score retained. No unrelated application/window/document cleanup.",
+  "installation_and_release_work_not_distributed": "Task logs, dev outputs, installation backups and receipts remain in ignored work/; released hashes cover explicitly tracked files only."
+}

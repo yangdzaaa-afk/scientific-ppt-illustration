@@ -367,8 +367,12 @@
         "references/advanced-geometry.md",
         "scripts/planar_shadows.py",
         "scripts/scene_planar_shadows.py",
-        "references/planar-shadows.md"
+        "references/planar-shadows.md",
+        "scripts/shadow_feather.py",
+        "scripts/scene_shadow_feather.py",
+        "references/shadow-feather.md"
       ],
+      "subcapabilities": [{"id":"C010.native-feather","status":"partial","scope":"Single hard-shadow direction plus explicit page-space native softEdge; per-component valid unsplit >=50% eroded core. Listed 1.2px artistic cases only, not area-light or AO.","evidence":{"path":"assets/validation/round12-shadow.json","cases":["supported-particles-1","supported-particles-2","suspended-bridge-1","suspended-bridge-2","perforated-receiver-1","perforated-receiver-2"]}}],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
       ],
@@ -486,7 +490,7 @@
       "source_number": 13,
       "name": "科研箭头",
       "category": "information",
-      "description": "从共同轮廓、孔洞、标签框、完整引线和端口规划有界 C1 科研箭头，并按长度、转向、弯曲能量、绕行与邻近代价选择候选。",
+      "description": "从共同轮廓、孔洞、标签框、完整引线和端口规划有界 C1 科研箭头；另支持按弧长连续变宽的单路径渐变箭带与整带净空，颜色是页面仿射场。",
       "trigger": "任务需要科研箭头时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -500,8 +504,12 @@
         "references/curve-arrows.md",
         "scripts/scene_curve_arrows.py",
         "scripts/curve_route_planner.py",
-        "references/curve-arrow-scene.md"
+        "references/curve-arrow-scene.md",
+        "scripts/variable_arrows.py",
+        "scripts/scene_variable_arrows.py",
+        "references/variable-arrows.md"
       ],
+      "subcapabilities": [{"id":"C013.arc-width-band","status":"partial","scope":"One closed native shaft+head, Bernstein width over shaft arc length, one affine RGB field. Explicit regular C1 domain; finite route retries protect labels, true holes, complete leaders and previous bands. No C2/G2, branches or electron semantics.","evidence":{"path":"assets/validation/round12-variable.json","cases":["variable-arrows-ab:1","variable-arrows-ab:2","variable-arrows-ab:3","variable-arrows-ab:4","variable-arrows-ab:5","variable-arrows-ab:6","mechanism"]}}],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
       ],
@@ -654,7 +662,7 @@
       "source_number": 18,
       "name": "外部资源导入",
       "category": "import",
-      "description": "处理外部资源导入相关的科研插图任务。",
+      "description": "导入受限 SVG、显式非周期结构及位置 POSCAR/CONTCAR、严格 P1 CIF；保持科学源、晶格、单位、占位率、周期性与显示参数分离。",
       "trigger": "任务需要外部资源导入时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -672,8 +680,12 @@
         "scripts/compile_svg.py",
         "references/svg-documents.md",
         "scripts/structure_data.py",
-        "references/ball-stick-scene.md"
+        "references/ball-stick-scene.md",
+        "scripts/periodic_structure.py",
+        "scripts/scene_periodic_structure.py",
+        "references/periodic-structures.md"
       ],
+      "subcapabilities": [{"id":"C018.periodic-source","status":"partial","scope":"Positions-only POSCAR/CONTCAR with scalar/negative-volume/axis scaling and Selective dynamics. One-block P1 CIF via optional Pymatgen. Preserve source bytes, lattice, frac/cart, occupancy, full PBC, scalar SU, direct-axis flags and provenance; no general symmetry expansion, dynamics tail or bond inference.","evidence":{"path":"assets/validation/round12-periodic.json","cases":["cod-nacl-1","cod-nacl-2","skew-selective-1","skew-selective-2","partial-p1-1","partial-p1-2"]}}],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
       ],
@@ -710,8 +722,12 @@
         "scripts/structure_data.py",
         "scripts/ball_stick_scene.py",
         "scripts/scene_ball_stick.py",
-        "references/ball-stick-scene.md"
+        "references/ball-stick-scene.md",
+        "scripts/cylinder_bonds.py",
+        "scripts/scene_cylinder_bonds.py",
+        "references/cylindrical-bonds.md"
       ],
+      "subcapabilities": [{"id":"C019.finite-cylinders","status":"partial","scope":"Real finite circular bond solids, cross-section normals and transverse quadratic front depth. Source coordinates/topology unchanged; strict separated display solids and full-width endpoint trim. No inferred chemistry, intersecting display balls, perspective or transparency.","evidence":{"path":"assets/validation/round12-cylinder.json","cases":["water-1","water-2","coordination-1","coordination-2","network-1","network-2","explicit-structure-composition"]}}],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
       ],
@@ -730,7 +746,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "有限原创组件；没有穷举所有仪器、晶体和细胞。ball_stick_scene将已提供的三维原子坐标/显式键表与显示半径、球面材质及正交相机分开。原子显示球需世界分离；键为有限宽三维平面ribbon而非圆柱，按完整墨迹与球面前深度/其他ribbon局部深度求遮挡。离散圆锥曲线、显式精度网格、简化和原生量化有独立限制，不是全域可见性证明。半径/宽度为示意显示量，不是共价/离子/van der Waals测量。没有透视、透明、相交显示球、自动键推断、构象生成、周期结构或二维化学结构解析；原生编辑不自动重算来源关系。",
+      "limitations": "有限原创组件；没有穷举所有仪器、晶体和细胞。ball_stick_scene 保留原有限宽三维平面 ribbon；独立 cylinder_bonds 另提供真实圆柱键杆、横向法向材质及全宽球/杆局部深度，严格分离条件见子范围。显示半径/宽度不是实测原子半径，不改科学坐标或显式拓扑。periodic_structure 的有限选择必须保留周期父记录，不以非周期 XYZ 静默丢弃 occupancy/PBC。离散轮廓、浮点布尔与原生量化不是全域可见性证明；无透视、透明、相交显示球、自动键推断、构象生成或二维化学结构解析。手工原生编辑不自动重算。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round11-ball-stick.json", "cases": ["water-1", "water-2", "coordination-1", "coordination-2", "lattice-1", "lattice-2"], "scope": "Six fixed orthographic explicit-source sphere/finite-ribbon scenes and three native edit probes. Legacy A retains different fixed lighting. No cylinder-volume, intersecting-display-sphere, arbitrary molecular or other historical-component qualification."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
@@ -834,7 +850,16 @@
         "references/curved-sweep.md",
         "scripts/hollow_revolution.py",
         "scripts/scene_hollow_revolution.py",
-        "references/hollow-revolution.md"
+        "references/hollow-revolution.md",
+        "scripts/hollow_surface.py",
+        "scripts/scene_hollow_surface.py",
+        "scripts/curved_color_field.py",
+        "references/hollow-surfaces.md",
+        "references/curved-color-fields.md"
+      ],
+      "subcapabilities": [
+        {"id":"C022.continuous-hollow-cylinder","status":"partial","scope":"Constant outer/inner opaque world-Y profiles, orthographic abs elevation5..80deg. Same closed source mesh and real holes/floor; role unions and one shared10EMU partition, analytic cylinder normal fields. Source polygonal silhouette remains; general tapered field not implemented.","evidence":{"path":"assets/validation/round12-hollow.json","cases":["conduit-1","conduit-2","collar-1","collar-2","vessel-1","vessel-2","integrated-continuous-cavity"]}},
+        {"id":"C022.curved-interior-cover","status":"partial","scope":"Opt-in opaque undercoats clipped to original adjacent patch union/interior contour, same normal field/ramp and original surface partitions. Extra native paths/cost, bright seams reduced with small dark residuals; no universal seamless or nonplanar sweep claim.","evidence":{"path":"assets/validation/round12-curved.json","cases":["transport-1-ab","transport-2-ab","wire-1-ab","wire-2-ab","fiber-1-ab","fiber-2-ab"]}}
       ],
       "parameters": [
         "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
@@ -1906,7 +1931,7 @@
       "trigger": "任务需要渐变网格近似时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": ["scripts/native_color_field.py", "scripts/oblique_tube_surface.py", "references/shared-color-fields.md"],
+      "implementation": ["scripts/native_color_field.py", "scripts/oblique_tube_surface.py", "references/shared-color-fields.md", "scripts/curved_color_field.py", "scripts/hollow_surface.py", "references/curved-color-fields.md", "references/hollow-surfaces.md"],
       "parameters": ["Explicit shared color mode, lowerable SharedTubeOptions, shared-grid-cover geometry mode, native color/patch/stop budgets"],
       "dependencies": ["python-pptx/lxml; optional Shapely only for independent measurement examples"],
       "examples": ["examples/build_shared_color_benchmark.py", "examples/measure_shared_color_pixels.py"],
@@ -2466,7 +2491,8 @@
       "trigger": "任务需要晶体学表达时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": ["scripts/crystal_geometry.py", "references/crystal-geometry.md", "scripts/crystal_annotations.py", "references/crystal-annotations.md"],
+      "implementation": ["scripts/crystal_geometry.py", "references/crystal-geometry.md", "scripts/crystal_annotations.py", "references/crystal-annotations.md", "scripts/periodic_structure.py", "scripts/scene_periodic_structure.py", "references/periodic-structures.md"],
+      "subcapabilities": [{"id":"C070.imported-periodic-crystal","status":"partial","scope":"Full scientific periodic parent feeds half-open source replicas, native point-glyph X-ray cell/Miller sections and finite explicit StructureData selections. Occupancy retained as metadata/text, never converted to an invented atomic realization. COD NaCl P1 full-cell encoding preserves original Fm-3m provenance.","evidence":{"path":"assets/validation/round12-periodic.json","cases":["cod-nacl-1","cod-nacl-2","skew-selective-1","skew-selective-2","partial-p1-1","partial-p1-2"]}}],
       "parameters": ["Lattice direct vectors/unit/origin, BasisSite, integer Supercell, MillerPlane/MillerSlice, explicit reciprocal two_pi, Camera, DefectMarker"],
       "dependencies": ["Scientific crystal geometry uses existing Canvas/Camera without optional geometry; coordinated labels require Shapely and identified local font files."],
       "examples": ["examples/build_crystal_geometry_benchmark.py", "examples/build_crystal_annotation_benchmark.py"],
@@ -2478,7 +2504,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 native grid/section paths, point glyphs and editable site labels",
-      "limitations": "晶格/基元/截面由调用者明确提供，不读 CIF 或推断相、空间群、键、缺陷。固定正交 X-ray 层序无隐藏线/原子遮挡，glyph 不是物理半径。科学标注适配器保持站点/Miller 几何不动，协调真实线宽、glyph、固定文字和整条引线；文字框不得压线，允许并报告引线跨 X-ray 网格。有限候选非全局最优，字体度量不是 PowerPoint 字形校准，手改不重排。",
+      "limitations": "crystal_geometry 接受显式晶格/基元/截面；独立 periodic_structure 可读位置 POSCAR/CONTCAR 和严格 P1 CIF，保留完整周期父记录，不推断相、一般空间群、键或缺陷。固定正交 X-ray 层序无隐藏线/原子遮挡，glyph 不是物理半径。科学标注适配器保持站点/Miller 几何不动，协调真实线宽、glyph、固定文字和整条引线；文字框不得压线，允许并报告引线跨 X-ray 网格。有限候选非全局最优，字体度量不是 PowerPoint 字形校准，手改不重排。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round8-crystal-geometry-macos.json", "cases": ["explicit-lattice-miller-sections"], "scope": "Three two-variant metric pages rendered/inspected/saved/reopened; representative cubic/hexagonal/monoclinic group and point/section edits. Synthetic Si/O labels are author input, not an asserted real compound."},
       "additional_evidence": [{"path": "assets/validation/round10-crystal-macos.json", "cases": ["fixed-scientific-geometry-crystal-label-coordination"], "scope": "Six fixed-source A/B pairs; actual final-source render/save/reopen, font-style probe and six root/text/leader edits. Fixed text cannot become an attachment exemption; font identity/style is verified."}],

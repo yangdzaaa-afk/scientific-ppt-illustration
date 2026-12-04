@@ -1,0 +1,250 @@
+{
+  "attempt": 1,
+  "status": "first draft frozen; unscored",
+  "runtime_commit": "bd5bee40e07134c3bf2b714db401ffc5ac54face",
+  "output": "work/round12-heldout-execution/attempt-1/tandem-cell-figure1c-native.pptx",
+  "output_sha256": "8135e5ba8c25857ecbda993955bc4e46dd5bcb3399cb60bddc2506baa50777e5",
+  "script_sha256": "32f3e219399e815af5359dfa0c43cdb813318a0fc76b40c630beef75b4a060ba",
+  "parameters_sha256": "7e428c8c5690d9fe066367ea2b6b8b6e2049ebd771ca3ed68c802d5d7d05fca1",
+  "elapsed_seconds": 0.07170274999953108,
+  "python": "<local-resource>/python",
+  "python_version": "3.12.14 (main, Sep 29 2026, 14:50:19) [Clang 22.1.3 ]",
+  "platform": "macOS-27.2-arm64-arm-64bit",
+  "runtime_imports": {
+    "drawingml": {
+      "path": "work/round12-heldout-execution/runtime/scientific-ppt-illustration/scripts/drawingml.py",
+      "sha256": "473ea048c9e7361e68cadeec6094cad9bd5a86915a30f0df89e6e10cfb24a712"
+    },
+    "native3d": {
+      "path": "work/round12-heldout-execution/runtime/scientific-ppt-illustration/scripts/native3d.py",
+      "sha256": "734a9c5f02eacde23ca5092928a195144bb788dddcce41072e19ce5eeb9ff8fa"
+    },
+    "chemistry": {
+      "path": "work/round12-heldout-execution/runtime/scientific-ppt-illustration/scripts/chemistry.py",
+      "sha256": "e71529114afc275b741245450d895fc282d3b2728e695caa39596ffd4df1ec3c"
+    },
+    "pptx_primitives": {
+      "path": "work/round12-heldout-execution/runtime/scientific-ppt-illustration/scripts/pptx_primitives.py",
+      "sha256": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f"
+    },
+    "advanced_drawingml": {
+      "path": "work/round12-heldout-execution/runtime/scientific-ppt-illustration/scripts/advanced_drawingml.py",
+      "sha256": "cdf72c0b040c782b9efbeb93f88195373b057610b8a13cd2a4c1bdc6bdcb4b30"
+    }
+  },
+  "semantic_groups": [
+    {
+      "name": "G1 CO2 supply",
+      "role": "gas route"
+    },
+    {
+      "name": "Cell 1 to Cell 2 mixed gas",
+      "role": "gas route"
+    },
+    {
+      "name": "Cell 2 gas outlet DeltaP1",
+      "role": "gas route"
+    },
+    {
+      "name": "G2 CO2 reservoir supply",
+      "role": "gas route"
+    },
+    {
+      "name": "Catholyte offgas DeltaP2",
+      "role": "gas route"
+    },
+    {
+      "name": "G3 N2 reference supply",
+      "role": "gas route"
+    },
+    {
+      "name": "Combined gas to GC",
+      "role": "gas route"
+    },
+    {
+      "name": "Cell 1 anolyte vent",
+      "role": "gas route"
+    },
+    {
+      "name": "Cell 2 anolyte vent",
+      "role": "gas route"
+    },
+    {
+      "name": "Gas routes",
+      "role": "gas circuit collection"
+    },
+    {
+      "name": "L1 anolyte feed",
+      "role": "liquid route"
+    },
+    {
+      "name": "L1 anolyte return",
+      "role": "liquid route"
+    },
+    {
+      "name": "L2 anolyte feed",
+      "role": "liquid route"
+    },
+    {
+      "name": "L2 anolyte return",
+      "role": "liquid route"
+    },
+    {
+      "name": "L3 catholyte feed",
+      "role": "liquid route"
+    },
+    {
+      "name": "L3 catholyte return",
+      "role": "liquid route"
+    },
+    {
+      "name": "Liquid routes",
+      "role": "liquid circuit collection"
+    },
+    {
+      "name": "T1 anolyte heat",
+      "role": "heat route"
+    },
+    {
+      "name": "T2 cell heat",
+      "role": "heat route"
+    },
+    {
+      "name": "Heat routes",
+      "role": "heat circuit collection"
+    },
+    {
+      "name": "Cell 1",
+      "role": "electrolyzer cell"
+    },
+    {
+      "name": "Cell 2",
+      "role": "electrolyzer cell"
+    },
+    {
+      "name": "Cell 1 Anolyte reservoir",
+      "role": "reservoir"
+    },
+    {
+      "name": "Cell 2 Anolyte reservoir",
+      "role": "reservoir"
+    },
+    {
+      "name": "Cell 2 Catholyte reservoir",
+      "role": "reservoir"
+    },
+    {
+      "name": "Pump Vdot L1",
+      "role": "pump"
+    },
+    {
+      "name": "Pump Vdot L2",
+      "role": "pump"
+    },
+    {
+      "name": "Pump Vdot L3",
+      "role": "pump"
+    },
+    {
+      "name": "MFC Vdot G1",
+      "role": "MFC"
+    },
+    {
+      "name": "MFC Vdot G2",
+      "role": "MFC"
+    },
+    {
+      "name": "MFC Vdot G3",
+      "role": "MFC"
+    },
+    {
+      "name": "BPR DeltaP1",
+      "role": "BPR"
+    },
+    {
+      "name": "BPR DeltaP2",
+      "role": "BPR"
+    },
+    {
+      "name": "CO2 bottle G1",
+      "role": "gas bottle"
+    },
+    {
+      "name": "CO2 bottle G2",
+      "role": "gas bottle"
+    },
+    {
+      "name": "N2 bottle G3",
+      "role": "gas bottle"
+    },
+    {
+      "name": "Heater T1",
+      "role": "heater"
+    },
+    {
+      "name": "Heater T2",
+      "role": "heater"
+    },
+    {
+      "name": "Crosspiece",
+      "role": "four arm gas junction"
+    },
+    {
+      "name": "Gas chromatography",
+      "role": "gas analysis instrument"
+    },
+    {
+      "name": "Legend BPR",
+      "role": "legend controller"
+    },
+    {
+      "name": "Legend MFC",
+      "role": "legend controller"
+    },
+    {
+      "name": "Legend Pump",
+      "role": "pump"
+    },
+    {
+      "name": "Legend Heater",
+      "role": "heater"
+    },
+    {
+      "name": "Legend Gas Bottle",
+      "role": "gas bottle"
+    },
+    {
+      "name": "Legend",
+      "role": "process legend"
+    },
+    {
+      "name": "Tandem CO2 electrolyzer process",
+      "role": "complete process schematic"
+    }
+  ],
+  "native_edit_targets": {
+    "root": "Tandem CO2 electrolyzer process",
+    "root_move_logical_px": [
+      10,
+      -6
+    ],
+    "tank": "Cell 2 Catholyte reservoir",
+    "tank_move_logical_px": [
+      6,
+      0
+    ],
+    "tank_title": "Cell 2 Catholyte reservoir / title",
+    "new_title": "Catholyte*",
+    "pump_outline": "Pump Vdot L3 / outline",
+    "pump_outline_edit": "change stroke color only",
+    "route": "Cell 1 to Cell 2 mixed gas / line"
+  },
+  "not_verified": [
+    "real Microsoft PowerPoint display",
+    "180 mm publication and fit/200% review",
+    "real Microsoft PowerPoint native edits",
+    "PowerPoint save/reopen",
+    "independent first scoring"
+  ],
+  "attribution": "Redrawn/adapted from Möller et al. (2023), Fig. 1c, Nature Communications 14, 5680, https://doi.org/10.1038/s41467-023-41278-7. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Modified: native PowerPoint reconstruction with local layout/text-size adjustments."
+}

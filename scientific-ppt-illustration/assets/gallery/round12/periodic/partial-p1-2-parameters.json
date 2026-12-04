@@ -1,0 +1,336 @@
+{
+  "generation": {
+    "name": "partial-p1-2",
+    "periodic_structure": {
+      "cell_su": [
+        0.02,
+        0.03,
+        0.04,
+        null,
+        0.2,
+        null
+      ],
+      "integrity_sha256": "5c12a24d633bebb37f54defd139004a1c3c4cf174a69f56666cced3bd3c14a34",
+      "lattice": [
+        [
+          4.0,
+          0.0,
+          0.0
+        ],
+        [
+          3.061616997868383e-16,
+          5.0,
+          0.0
+        ],
+        [
+          -1.552914270615125,
+          4.62482614287159e-16,
+          5.79555495773441
+        ]
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pbc": [
+        true,
+        true,
+        true
+      ],
+      "provenance": [
+        "Declared fractional site model and scalar uncertainty example, not experimental measurements."
+      ],
+      "sites": [
+        {
+          "cartesian": [
+            -0.2764571353075625,
+            1.2500000000000002,
+            2.897777478867205
+          ],
+          "element": "Na",
+          "fractional": [
+            0.125,
+            0.25,
+            0.5
+          ],
+          "fractional_su": [
+            0.002,
+            0.03,
+            0.01
+          ],
+          "identity": "Na1",
+          "occupancy": 0.75,
+          "occupancy_su": 0.05,
+          "oxidation_number": null,
+          "selective": null
+        },
+        {
+          "cartesian": [
+            2.5000000000000004,
+            3.75,
+            0.0
+          ],
+          "element": "Cl",
+          "fractional": [
+            0.625,
+            0.75,
+            0.0
+          ],
+          "fractional_su": [
+            0.001,
+            0.02,
+            0.01
+          ],
+          "identity": "Cl1",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": null,
+          "selective": null
+        },
+        {
+          "cartesian": [
+            3.611771432346219,
+            -0.6249999999999999,
+            1.4488887394336025
+          ],
+          "element": "O",
+          "fractional": [
+            1.0,
+            -0.125,
+            0.25
+          ],
+          "fractional_su": [
+            0.01,
+            0.002,
+            0.03
+          ],
+          "identity": "O1",
+          "occupancy": 0.5,
+          "occupancy_su": 0.02,
+          "oxidation_number": null,
+          "selective": null
+        }
+      ],
+      "source_details": "{\"basis_convention\":\"a along +x, b in xy with +y, c with +z; source fractional origin unchanged\",\"block\":\"partial_concept\",\"cell_parameters\":[4.0,5.0,6.0,90.0,105.0,90.0],\"fields\":{\"_atom_site_fract_x\":[\"0.125(2)\",\"0.625(1)\",\"1.00(1)\"],\"_atom_site_fract_y\":[\"0.25(3)\",\"0.75(2)\",\"-0.125(2)\"],\"_atom_site_fract_z\":[\"0.50(1)\",\"0.00(1)\",\"0.25(3)\"],\"_atom_site_label\":[\"Na1\",\"Cl1\",\"O1\"],\"_atom_site_occupancy\":[\"0.75(5)\",\"1.00\",\"0.50(2)\"],\"_atom_site_type_symbol\":[\"Na\",\"Cl\",\"O\"],\"_cell_angle_alpha\":\"90\",\"_cell_angle_beta\":\"105.0(2)\",\"_cell_angle_gamma\":\"90\",\"_cell_length_a\":\"4.00(2)\",\"_cell_length_b\":\"5.00(3)\",\"_cell_length_c\":\"6.00(4)\",\"_space_group_it_number\":\"1\",\"_space_group_name_h-m_alt\":\"P 1\",\"_space_group_symop_operation_xyz\":[\"x,y,z\"]},\"loops\":[[\"_space_group_symop_operation_xyz\"],[\"_atom_site_label\",\"_atom_site_type_symbol\",\"_atom_site_fract_x\",\"_atom_site_fract_y\",\"_atom_site_fract_z\",\"_atom_site_occupancy\"]],\"uncertainty_semantics\":\"individual CIF scalar standard uncertainties retained; covariance/cartesian propagation not computed\"}",
+      "source_format": "cif1-p1",
+      "source_name": "package-authored partial occupancy CIF",
+      "source_sha256": "1b7e76eb1b0c3a4455fdc43b1d9faad2bd1ea1874a909c8e9232ea1f281729f5",
+      "source_text": "# Package-authored partial occupancy and SU example, not experimental\ndata_partial_concept\n_cell_length_a 4.00(2)\n_cell_length_b 5.00(3)\n_cell_length_c 6.00(4)\n_cell_angle_alpha 90\n_cell_angle_beta 105.0(2)\n_cell_angle_gamma 90\n_space_group_IT_number 1\n_space_group_name_H-M_alt 'P 1'\nloop_\n_space_group_symop_operation_xyz\n'x,y,z'\nloop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\n_atom_site_occupancy\nNa1 Na 0.125(2) 0.25(3) 0.50(1) 0.75(5)\nCl1 Cl 0.625(1) 0.75(2) 0.00(1) 1.00\nO1 O 1.00(1) -0.125(2) 0.25(3) 0.50(2)\n",
+      "symmetry": "P 1 explicit full-cell identity",
+      "unit": "angstrom"
+    },
+    "source_numeric_oracle": {
+      "errors": [],
+      "signed_determinant": 115.9110991546882,
+      "volume": 115.9110991546882,
+      "sites": 3,
+      "source_sha256": "1b7e76eb1b0c3a4455fdc43b1d9faad2bd1ea1874a909c8e9232ea1f281729f5",
+      "unit": "angstrom",
+      "symmetry": "P 1 explicit full-cell identity",
+      "occupancy_sum": 2.25,
+      "uncertainty": "nominal scalar and independent metric checks; no covariance propagation"
+    },
+    "source_saved_xml_oracle": {
+      "errors": [],
+      "point_glyphs": 6,
+      "cell_edges": 20,
+      "sections": 3,
+      "max_point_displacement_px": 4.5200898625807895e-05,
+      "actual_path_commands": 56,
+      "scope": "independent source replication/projection and saved native coordinates/complete scientific fields; no PowerPoint rendering"
+    },
+    "label_layout": {
+      "shape_count": 46,
+      "path_commands": 56,
+      "geometry_native_signature_equal": true,
+      "requests": 6,
+      "placed": 6,
+      "unplaced": [],
+      "fixed_scientific_statements": 6,
+      "maximum_anchor_to_text_frame_distance_px": 61.39999999999998,
+      "leader_shapes": 0,
+      "fixed_obstacle_frames": [
+        [
+          "header",
+          [
+            44.0,
+            20.0,
+            1384.0,
+            103.0
+          ]
+        ],
+        [
+          "source",
+          [
+            44.0,
+            650.0,
+            1389.0,
+            839.0
+          ]
+        ],
+        [
+          "site_table",
+          [
+            905.0,
+            220.0,
+            1385.0,
+            550.0
+          ]
+        ],
+        [
+          "interpretation",
+          [
+            905.0,
+            570.0,
+            1385.0,
+            635.0
+          ]
+        ],
+        [
+          "miller_relation",
+          [
+            905.0,
+            135.0,
+            1385.0,
+            207.0
+          ]
+        ],
+        [
+          "axis_definitions",
+          [
+            58.0,
+            235.0,
+            310.0,
+            340.0
+          ]
+        ],
+        [
+          "plane_statements",
+          [
+            58.0,
+            106.0,
+            418.0,
+            184.0
+          ]
+        ]
+      ],
+      "meaning": "all source labels have visible disposition: site ID at every glyph, axes and full plane statements in fixed zones; not full R10 automatic leader layout"
+    },
+    "label_saved_xml_oracle": {
+      "errors": [],
+      "text_geometry_intersections": [],
+      "leader_text_intersections": [],
+      "permitted_xray_leader_geometry_crossings": [],
+      "labels": 0,
+      "old_labels": 12,
+      "leaders": 0,
+      "max_site_projection_residual_px": 4.691744317544905e-05,
+      "max_cell_edge_residual_px": 9.465606781120318e-05,
+      "cell_edges_checked": 20,
+      "decoded_widths_px": [
+        0.5,
+        0.8,
+        0.9,
+        1.3
+      ],
+      "native_objects": 66,
+      "path_commands": 56,
+      "gradient_stops": 0,
+      "oracle": "Final OOXML page/group transforms, actual textbox rectangles, integer path grids and native line widths; no production layout/route/metrics calls",
+      "limits": [
+        "whole native text frame is conservative; FreeType not PowerPoint glyph calibration",
+        "X-ray leader/grid crossings explicitly counted",
+        "not exact X-ray occlusion"
+      ],
+      "controlled_label_sources": 12,
+      "scope": "independent actual OOXML text/grid/glyph frames plus explicit source label disposition; no full R10 automatic leader success claim"
+    },
+    "negative_probes": {
+      "moved_glyph": [
+        "saved point glyph moved"
+      ],
+      "occupancy_changed": [
+        "source occupancy/SU/flags/identity differs"
+      ],
+      "periodicity_changed": [
+        "saved complete scientific record differs"
+      ]
+    },
+    "plan_sha256": "9193cad4130f090081d2da27640477372b66593a9f279e5b0d96ce85a7417672",
+    "representative_shifts": [
+      [
+        "Na1",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "Cl1",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "O1",
+        [
+          1,
+          -1,
+          0
+        ]
+      ]
+    ],
+    "camera": {
+      "projection": "orthographic",
+      "azimuth": 57,
+      "elevation": 32,
+      "origin": [
+        480,
+        380
+      ],
+      "scale": 30,
+      "focal_distance": 600,
+      "near": 1
+    },
+    "display_supercell": {
+      "counts": [
+        2,
+        1,
+        1
+      ],
+      "start": [
+        0,
+        0,
+        0
+      ]
+    },
+    "cost": {
+      "group_shapes_including_root": 46,
+      "path_commands": 56,
+      "point_glyphs": 6,
+      "parameter_text_shapes": 9,
+      "total_file_shapes": 66
+    },
+    "seconds": {
+      "prepare": 0.0010455829979036935,
+      "emit": 0.08426550000149291,
+      "complete": 0.12359216600088985
+    },
+    "file": "partial-p1-2.pptx",
+    "bytes": 35581,
+    "sha256": "57f35ba1c627479b50aa641b95940269586378e621e6c16d37adaa8400a903e6",
+    "native_audit": {
+      "errors": 0,
+      "warnings": 0,
+      "media": 0
+    },
+    "PowerPoint_render": "not run",
+    "PowerPoint_edit": "not run",
+    "PowerPoint_save_reopen": "not run"
+  },
+  "final_application_qualification": "See assets/validation/round12-periodic.json. Historical headless fields remain historical; these are source controls, not an accepted-baseline bundle."
+}

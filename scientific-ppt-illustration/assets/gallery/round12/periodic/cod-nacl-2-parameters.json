@@ -1,0 +1,495 @@
+{
+  "generation": {
+    "name": "cod-nacl-2",
+    "periodic_structure": {
+      "cell_su": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "integrity_sha256": "2e2f02d5d1da1ba28a488012ab12f73fa210f822ff9cff603e9bf79735bd77f6",
+      "lattice": [
+        [
+          5.62,
+          0.0,
+          0.0
+        ],
+        [
+          3.4412575056040625e-16,
+          5.62,
+          0.0
+        ],
+        [
+          3.4412575056040625e-16,
+          3.4412575056040625e-16,
+          5.62
+        ]
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pbc": [
+        true,
+        true,
+        true
+      ],
+      "provenance": [
+        "https://qiserver.ugr.es/cod/1000041.cif",
+        "CC0-1.0",
+        "All data in the COD and the database itself are dedicated to the public domain and licensed under the CC0 License. Users of the data should acknowledge the original authors of the structural data.",
+        "Original F m -3 m (225); full-cell P1 encoding derived by exact listed operations. Original SHA 911f3d4dd6681af3e650ab3ca24644cef99f6e985cce77dc1d00bc7431272797",
+        "https://doi.org/10.1107/S0365110X65002244"
+      ],
+      "sites": [
+        {
+          "cartesian": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "element": "Na",
+          "fractional": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "Na1",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": 1.0,
+          "selective": null
+        },
+        {
+          "cartesian": [
+            3.4412575056040625e-16,
+            2.81,
+            2.81
+          ],
+          "element": "Na",
+          "fractional": [
+            0.0,
+            0.5,
+            0.5
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "Na2",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": 1.0,
+          "selective": null
+        },
+        {
+          "cartesian": [
+            2.81,
+            1.7206287528020313e-16,
+            2.81
+          ],
+          "element": "Na",
+          "fractional": [
+            0.5,
+            0.0,
+            0.5
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "Na3",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": 1.0,
+          "selective": null
+        },
+        {
+          "cartesian": [
+            2.81,
+            2.81,
+            0.0
+          ],
+          "element": "Na",
+          "fractional": [
+            0.5,
+            0.5,
+            0.0
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "Na4",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": 1.0,
+          "selective": null
+        },
+        {
+          "cartesian": [
+            1.7206287528020313e-16,
+            1.7206287528020313e-16,
+            2.81
+          ],
+          "element": "Cl",
+          "fractional": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "Cl1",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": -1.0,
+          "selective": null
+        },
+        {
+          "cartesian": [
+            1.7206287528020313e-16,
+            2.81,
+            0.0
+          ],
+          "element": "Cl",
+          "fractional": [
+            0.0,
+            0.5,
+            0.0
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "Cl2",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": -1.0,
+          "selective": null
+        },
+        {
+          "cartesian": [
+            2.81,
+            0.0,
+            0.0
+          ],
+          "element": "Cl",
+          "fractional": [
+            0.5,
+            0.0,
+            0.0
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "Cl3",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": -1.0,
+          "selective": null
+        },
+        {
+          "cartesian": [
+            2.8100000000000005,
+            2.81,
+            2.81
+          ],
+          "element": "Cl",
+          "fractional": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "Cl4",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": -1.0,
+          "selective": null
+        }
+      ],
+      "source_details": "{\"basis_convention\":\"a along +x, b in xy with +y, c with +z; source fractional origin unchanged\",\"block\":\"r12_cod1000041_explicit_p1\",\"cell_parameters\":[5.62,5.62,5.62,90.0,90.0,90.0],\"fields\":{\"_atom_site_fract_x\":[\"0\",\"0\",\"0.5\",\"0.5\",\"0\",\"0\",\"0.5\",\"0.5\"],\"_atom_site_fract_y\":[\"0\",\"0.5\",\"0\",\"0.5\",\"0\",\"0.5\",\"0\",\"0.5\"],\"_atom_site_fract_z\":[\"0\",\"0.5\",\"0.5\",\"0\",\"0.5\",\"0\",\"0\",\"0.5\"],\"_atom_site_label\":[\"Na1\",\"Na2\",\"Na3\",\"Na4\",\"Cl1\",\"Cl2\",\"Cl3\",\"Cl4\"],\"_atom_site_occupancy\":[\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\"],\"_atom_site_type_symbol\":[\"Na\",\"Na\",\"Na\",\"Na\",\"Cl\",\"Cl\",\"Cl\",\"Cl\"],\"_atom_type_oxidation_number\":[\"1\",\"-1\"],\"_atom_type_symbol\":[\"Na\",\"Cl\"],\"_audit_creation_method\":\"Exact rational full-cell expansion of COD 1000041; see r12-cod1000041-source.json\",\"_cell_angle_alpha\":\"90\",\"_cell_angle_beta\":\"90\",\"_cell_angle_gamma\":\"90\",\"_cell_formula_units_z\":\"4\",\"_cell_length_a\":\"5.62\",\"_cell_length_b\":\"5.62\",\"_cell_length_c\":\"5.62\",\"_cell_volume\":\"177.504328\",\"_chemical_formula_sum\":\"Cl Na\",\"_chemical_name_systematic\":\"Sodium chloride\",\"_journal_paper_doi\":\"10.1107/S0365110X65002244\",\"_space_group_it_number\":\"1\",\"_space_group_name_h-m_alt\":\"P 1\",\"_space_group_symop_operation_xyz\":[\"x,y,z\"],\"_symmetry_int_tables_number\":\"1\",\"_symmetry_space_group_name_h-m\":\"P 1\"},\"loops\":[[\"_space_group_symop_operation_xyz\"],[\"_atom_site_label\",\"_atom_site_type_symbol\",\"_atom_site_fract_x\",\"_atom_site_fract_y\",\"_atom_site_fract_z\",\"_atom_site_occupancy\"],[\"_atom_type_symbol\",\"_atom_type_oxidation_number\"]],\"uncertainty_semantics\":\"individual CIF scalar standard uncertainties retained; covariance/cartesian propagation not computed\"}",
+      "source_format": "cif1-p1",
+      "source_name": "COD1000041 explicit P1",
+      "source_sha256": "9fde58f36643d4f007cc88f9a7e3b758b2c43e41c2d07ac6bf0d957fd49c8269",
+      "source_text": "# Package-authored, exact explicit-P1 unit-cell representation of COD 1000041.\n# This is a declared P1 encoding of all eight sites, not a symmetry determination.\n# Original physical symmetry: F m -3 m (No. 225); retained in source JSON and raw CIF.\n# Original source SHA256: 911f3d4dd6681af3e650ab3ca24644cef99f6e985cce77dc1d00bc7431272797\n# Every original symmetry operation was applied exactly; unit-cell origin unchanged.\n# Coordinates and cell are imported; no bonds, relaxation or material properties inferred.\n# Source and derived data: CC0 1.0; cite Abrahams and Bernstein (1965), DOI below.\ndata_r12_cod1000041_explicit_p1\n_audit_creation_method 'Exact rational full-cell expansion of COD 1000041; see r12-cod1000041-source.json'\n_chemical_name_systematic 'Sodium chloride'\n_chemical_formula_sum 'Cl Na'\n_journal_paper_doi 10.1107/S0365110X65002244\n_cell_length_a 5.62\n_cell_length_b 5.62\n_cell_length_c 5.62\n_cell_angle_alpha 90\n_cell_angle_beta 90\n_cell_angle_gamma 90\n_cell_formula_units_Z 4\n_cell_volume 177.504328\n_space_group_IT_number 1\n_space_group_name_H-M_alt 'P 1'\n_symmetry_Int_Tables_number 1\n_symmetry_space_group_name_H-M 'P 1'\nloop_\n_space_group_symop_operation_xyz\n'x,y,z'\nloop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\n_atom_site_occupancy\nNa1 Na 0 0 0 1\nNa2 Na 0 0.5 0.5 1\nNa3 Na 0.5 0 0.5 1\nNa4 Na 0.5 0.5 0 1\nCl1 Cl 0 0 0.5 1\nCl2 Cl 0 0.5 0 1\nCl3 Cl 0.5 0 0 1\nCl4 Cl 0.5 0.5 0.5 1\nloop_\n_atom_type_symbol\n_atom_type_oxidation_number\nNa 1\nCl -1\n",
+      "symmetry": "P 1 explicit full-cell identity",
+      "unit": "angstrom"
+    },
+    "source_numeric_oracle": {
+      "errors": [],
+      "signed_determinant": 177.50432800000002,
+      "volume": 177.50432800000002,
+      "sites": 8,
+      "source_sha256": "9fde58f36643d4f007cc88f9a7e3b758b2c43e41c2d07ac6bf0d957fd49c8269",
+      "unit": "angstrom",
+      "symmetry": "P 1 explicit full-cell identity",
+      "occupancy_sum": 8.0,
+      "uncertainty": "nominal scalar and independent metric checks; no covariance propagation"
+    },
+    "source_saved_xml_oracle": {
+      "errors": [],
+      "point_glyphs": 16,
+      "cell_edges": 20,
+      "sections": 3,
+      "max_point_displacement_px": 4.7008282081151265e-05,
+      "actual_path_commands": 56,
+      "scope": "independent source replication/projection and saved native coordinates/complete scientific fields; no PowerPoint rendering"
+    },
+    "label_layout": {
+      "shape_count": 70,
+      "path_commands": 56,
+      "geometry_native_signature_equal": true,
+      "requests": 16,
+      "placed": 16,
+      "unplaced": [],
+      "fixed_scientific_statements": 6,
+      "maximum_anchor_to_text_frame_distance_px": 47.80000000000001,
+      "leader_shapes": 0,
+      "fixed_obstacle_frames": [
+        [
+          "header",
+          [
+            44.0,
+            20.0,
+            1384.0,
+            103.0
+          ]
+        ],
+        [
+          "source",
+          [
+            44.0,
+            650.0,
+            1389.0,
+            839.0
+          ]
+        ],
+        [
+          "site_table",
+          [
+            905.0,
+            220.0,
+            1385.0,
+            550.0
+          ]
+        ],
+        [
+          "interpretation",
+          [
+            905.0,
+            570.0,
+            1385.0,
+            635.0
+          ]
+        ],
+        [
+          "miller_relation",
+          [
+            905.0,
+            135.0,
+            1385.0,
+            207.0
+          ]
+        ],
+        [
+          "axis_definitions",
+          [
+            58.0,
+            235.0,
+            310.0,
+            340.0
+          ]
+        ],
+        [
+          "plane_statements",
+          [
+            58.0,
+            106.0,
+            418.0,
+            184.0
+          ]
+        ]
+      ],
+      "meaning": "all source labels have visible disposition: site ID at every glyph, axes and full plane statements in fixed zones; not full R10 automatic leader layout"
+    },
+    "label_saved_xml_oracle": {
+      "errors": [],
+      "text_geometry_intersections": [],
+      "leader_text_intersections": [],
+      "permitted_xray_leader_geometry_crossings": [],
+      "labels": 0,
+      "old_labels": 22,
+      "leaders": 0,
+      "max_site_projection_residual_px": 5.9917204650050056e-05,
+      "max_cell_edge_residual_px": 8.158036298055687e-05,
+      "cell_edges_checked": 20,
+      "decoded_widths_px": [
+        0.5,
+        0.8,
+        0.9,
+        1.3
+      ],
+      "native_objects": 95,
+      "path_commands": 56,
+      "gradient_stops": 0,
+      "oracle": "Final OOXML page/group transforms, actual textbox rectangles, integer path grids and native line widths; no production layout/route/metrics calls",
+      "limits": [
+        "whole native text frame is conservative; FreeType not PowerPoint glyph calibration",
+        "X-ray leader/grid crossings explicitly counted",
+        "not exact X-ray occlusion"
+      ],
+      "controlled_label_sources": 22,
+      "scope": "independent actual OOXML text/grid/glyph frames plus explicit source label disposition; no full R10 automatic leader success claim"
+    },
+    "negative_probes": {
+      "moved_glyph": [
+        "saved point glyph moved"
+      ],
+      "occupancy_changed": [
+        "source occupancy/SU/flags/identity differs"
+      ],
+      "periodicity_changed": [
+        "saved complete scientific record differs"
+      ]
+    },
+    "plan_sha256": "34b8ed16e303708b9ae7114c7cd128105e840115d8544d2067f20fc329fb4c57",
+    "representative_shifts": [
+      [
+        "Na1",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "Na2",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "Na3",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "Na4",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "Cl1",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "Cl2",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "Cl3",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "Cl4",
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    ],
+    "camera": {
+      "projection": "orthographic",
+      "azimuth": 57,
+      "elevation": 32,
+      "origin": [
+        480,
+        380
+      ],
+      "scale": 33,
+      "focal_distance": 600,
+      "near": 1
+    },
+    "display_supercell": {
+      "counts": [
+        2,
+        1,
+        1
+      ],
+      "start": [
+        0,
+        0,
+        0
+      ]
+    },
+    "cost": {
+      "group_shapes_including_root": 70,
+      "path_commands": 56,
+      "point_glyphs": 16,
+      "parameter_text_shapes": 9,
+      "total_file_shapes": 95
+    },
+    "seconds": {
+      "prepare": 0.0012269170001673046,
+      "emit": 0.24491212499924586,
+      "complete": 0.293471375000081
+    },
+    "file": "cod-nacl-2.pptx",
+    "bytes": 37881,
+    "sha256": "dcfd4f75b5845fe4cc2ce39cb14631b3a19a2379f70a7a15462d1f5f597afca2",
+    "native_audit": {
+      "errors": 0,
+      "warnings": 0,
+      "media": 0
+    },
+    "PowerPoint_render": "not run",
+    "PowerPoint_edit": "not run",
+    "PowerPoint_save_reopen": "not run"
+  },
+  "final_application_qualification": "See assets/validation/round12-periodic.json. Historical headless fields remain historical; these are source controls, not an accepted-baseline bundle."
+}

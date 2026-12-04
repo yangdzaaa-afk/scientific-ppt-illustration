@@ -976,3 +976,68 @@ versions backed up locally and unrelated installed files preserved. `work/`,
 development outputs, logs and installation backups are excluded from the
 release checksum list. The historical R10 reboot pause checkpoint is preserved;
 the user explicitly resumed development for this round.
+
+## R12 native visual integration
+
+R12 preserves the R11 baseline and adds six bounded, explicit visual/data paths:
+curved-field interior undercoats; continuous cylinder-wall fields on true hollow
+geometry; finite circular cylindrical bonds; arc-length Bernstein-width arrows;
+strict periodic source import/lattice composition; and a thin-component-guarded
+native shadow feather. Existing defaults and scientific source coordinates are
+preserved. Two complete new diagrams combine the same assembly mesh, real cavity,
+grained receiver aperture, curved feed, source-linked shadow, independent ideal
+water inset, automatic annotations and editable variable arrow bands.
+
+The combined core suites ran **1072 tests** in each environment: Geometry
+**1061 passed / 11 skipped**, Office **759 passed / 313 skipped**, no failures or
+errors. Real historical PowerPoint-save fixtures were explicitly enabled. After
+that core freeze, the final integrated example ran five focused tests in each
+environment (Geometry 5 passed; Office 1 passed / 4 optional skips), and the
+complete final catalog test file ran 14 tests in each environment with no skips
+or failures. These are separately recorded checks, not a claim that the later
+expanded collection was rerun as a full suite. The existing scientific runtime
+also ran the periodic-input file: 8 passed / 3 native-render dependency skips,
+complementing the Geometry runtime's CIF-backend skips. No shared package stack
+was upgraded for release.
+
+Final main-source application acceptance covers **48 pages** in Microsoft
+PowerPoint **16.115.2**: 6 curved, 7 hollow, 7 cylindrical-bond, 13 variable-arrow,
+6 periodic, 6 shadow, 2 integrated, and 1 held-out page. Every counted page was
+actually rendered, inspected, saved and independently reopened. Seventeen
+component-edit copies passed representative root, path, pigment or text edits;
+one separate held-out copy passed its four predeclared native operations. The
+published gallery contains **21 native PPTX files and 31 actual PowerPoint PNGs**
+with source parameters, hashes and per-page object/command/stop/effect costs.
+These include A/B and parameter variants, rather than 48 independent artworks.
+See the [R12 integration record](scientific-ppt-illustration/assets/validation/round12-integration.json)
+and [native gallery](scientific-ppt-illustration/references/figure-gallery.md).
+
+Observed failures remain available: an ambient-only curved underlay makes dark
+dashes; large native shadow radii erase thin islands; native blur can bleed over
+receiver holes; and the original periodic example had long labels crossing grid
+ink. The final periodic example keeps geometry/camera fixed and uses concise
+local IDs plus complete scientific tables. Some IDs remain relatively distant,
+and no general automatic leader solution is claimed. The curved cover adds
+editing paths and leaves small dark residuals. Hollow fields retain the source
+polygonal silhouette and only support constant inner/outer radii. Native soft
+edges are artistic page-space effects, not area-light transport or AO.
+
+The new held-out task used frozen R11 `bd5bee4`, separately selected Figure 1c
+from Möller et al. (2023), and task-local composition without subject-specific
+core additions. Independent first scoring was **99/100**, with no repair after
+the first score. The retained deduction concerns crowded short catholyte legs
+at publication size. The source topology, 210 nested objects, 386 commands and
+zero page gradient stops are documented. The prescribed edit copy can detach
+static lines and move a far-right bottle partly off-page; these are recorded
+edit limitations, not hidden first-draft fixes. This remains an internally
+independent single fixed-view test, not external double-blind validation.
+Source attribution, CC BY 4.0 adaptation notices and the original score's hash
+are retained separately from the portable public score copy.
+
+The 110 parent capability statuses remain **2 implemented / 64 partial /
+29 workflow / 15 planned**. Seven bounded subcapabilities bind their own selected
+case evidence; verified searches cannot borrow an older parent's qualification
+for an unverified child. Six new techniques bring the catalog to 70. Nonplanar
+parallel-transport sweeps, nonlinear/tapered continuous hollow fields, general
+CIF symmetry/disorder, transparent CSG, curve-receiver AO, general mesh UV and
+quantitative native gradient/glyph calibration remain open work.

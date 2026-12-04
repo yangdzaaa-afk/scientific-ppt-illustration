@@ -1,6 +1,14 @@
 # 陌生科研参考图的保留测试
 
-此页记录一个已经执行的开发验收案例。普通绘图任务仍按用户指定的创作模式处理；不需要为每张图重复这一套基准流程。
+此页记录已经执行的开发验收案例。普通绘图任务仍按用户指定的创作模式处理；不需要为每张图重复这一套基准流程。
+
+R12 新增另一类保留题：Möller、Filippi、Brückner、Ju、Strasser（2023）串联 CO₂ 电解装置 Figure 1c。独立会话先冻结选题、十条科学关系和评分表，执行者只用冻结 R11 `bd5bee4` 的 Canvas/原生路径/文字，未使用 R12 入口，也未添加装置专用 Skill 内核。原稿保留两个不同隔室的槽、三液罐、三气瓶、三泵、三 MFC、两 BPR、四臂汇合、色谱和两热源；所有交叉不自动解释成连接。
+
+[原生首稿](../assets/gallery/round12/heldout/tandem-cell-figure1c.pptx)、[实际 PowerPoint 图面](../assets/gallery/round12/heldout/tandem-cell-figure1c-slide-1.png)、[源参数](../assets/gallery/round12/heldout/tandem-cell-figure1c-parameters.json)、[冻结评分表](../assets/gallery/round12/heldout/frozen-scoring-rubric.json)、[独立首评](../assets/gallery/round12/heldout/independent-attempt-1-score.json)及[实机证据](../assets/validation/round12-heldout.json)一并公开。实际导出在 180 mm 等宽及 200% 下核看，并在一个副本内完成根组 +10/-6 px、Catholyte 罐额外 +6 px、标题改字和 L3 泵轮廓改色，保存与独立重开。原稿及未编辑往返稿保留原分组。
+
+首评 99/100：科学 35、外观 29、文字 10、原生编辑 15、成本复现 10。210 个嵌套对象含 47 组、386 条页面路径命令、0 页面渐变停靠点；主题未使用的站点另计。扣分是 Cell2 catholyte 短折线在出版尺寸较拥挤；另保留一处参数交叉注释误报，实际线路没有误接。规定的根移动令编辑副本最右气瓶越界约 8 px，罐移动也不更新静态管线；这些后果不在原始首稿中。没有在首评后修稿或把修后分数冒充首评。
+
+这是第二个内部独立选题/执行/评分的固定视图单例；99 分不表示三维材质或任意装置已经成熟。改编图按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名，原文和许可检查见[来源记录](../assets/gallery/round12/heldout/source-evidence.json)及[原 Figure1](https://www.nature.com/articles/s41467-023-41278-7/figures/1)。下文保留 R11 首次案例。
 
 R11 在实现任务开始后，由另一会话选择了一幅外部科研图，并先冻结目标范围、科学关系、评分规则和参考来源。执行会话使用未改动的 R10 `acb4ada`，只编写任务局部组合脚本，未添加装置专用 Skill 生成器。R11 的弯管、空心体、阴影或球棍实现没有参与这次重绘。首次输出随后由主会话在 PowerPoint 16.115.2 渲染、保存和独立重开，再由独立评分会话查看实际图面和编辑证据。
 

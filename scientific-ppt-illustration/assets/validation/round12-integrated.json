@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "powerpoint_version": "16.115.2",
+  "platform": "macOS",
+  "method": "Actual Microsoft PowerPoint native AppleScript document API, PDF export + pdftoppm; independent actual reopen",
+  "cases": {
+    "r12-integrated-white": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "47cf820b832589564c433dffec19a151d78903f9bb3aa9b40fdebefed8b10743",
+      "actual_png_sha256": "27023db1d568a94bb1c8249a107dd8538af5bd7fa1623122c549bd614a75f28b",
+      "reopen_png_sha256": "6756bb14ac00dc615515e97d0d047e885c302fb7cae01be3569b531880de2e37",
+      "saved_roundtrip_sha256": "a56c12dad78b6745831dabd4dc9b99986758b5fe0c8dd4a6dd017ee38fdbe54c",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 145,
+        "path_commands": 3148,
+        "gradient_stops": 804,
+        "native_soft_edges": 1
+      },
+      "limits": [
+        "Explicit new constant-radius cavity and planar constant-radius feed; shared assembly camera/light and same source mesh for receiver shadows.",
+        "Grains, surface marks and arrow widths are authored concepts. RCSB HOH is an independent ideal-coordinate inset, not an adsorption pose or measured kinetics.",
+        "Native edits do not recompute world shadows, labels, material fields or local visibility."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "r12-integrated-color": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "0be387ec037b42ad7dc67cbf5cdcfae2d10b60c4ffe96f59d3f631991789f866",
+      "actual_png_sha256": "a2e74ab7e8f8d08cd9882eca2fbbea8078d491a36f0658fd2dfe9704fa609b81",
+      "reopen_png_sha256": "65b72e2fb4632b041027e5cf54e055abe8b7aee2c1d5d9a49dc960c0bb0a1c3d",
+      "saved_roundtrip_sha256": "c5a2d4418cd523b9b8ac9a24936a57d8c8b238bfa68d5e023a7098acd19e4c45",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 145,
+        "path_commands": 3152,
+        "gradient_stops": 804,
+        "native_soft_edges": 1
+      },
+      "limits": [
+        "Explicit new constant-radius cavity and planar constant-radius feed; shared assembly camera/light and same source mesh for receiver shadows.",
+        "Grains, surface marks and arrow widths are authored concepts. RCSB HOH is an independent ideal-coordinate inset, not an adsorption pose or measured kinetics.",
+        "Native edits do not recompute world shadows, labels, material fields or local visibility."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    }
+  },
+  "native_edits": {
+    "integrated-band": {
+      "status": "pass",
+      "source_sha256": "0be387ec037b42ad7dc67cbf5cdcfae2d10b60c4ffe96f59d3f631991789f866",
+      "output_sha256": "dc561a0449eae8f57f48e19dad21e442833bad809fe472e17fa95e3f08f0a9b7",
+      "source_unchanged": true,
+      "shape": "Annotations/edge:conceptual-transfer/band",
+      "ungrouped_ancestors": [
+        "Annotations"
+      ],
+      "before_pt": [
+        416.0,
+        197.372207641602
+      ],
+      "after_pt": [
+        422.0,
+        201.372207641602
+      ],
+      "reopened_pt": [
+        422.0,
+        201.372207641602
+      ],
+      "first_gradient_stop_rgb": "2878B4",
+      "gradient_positions_preserved": [
+        "0",
+        "762",
+        "39808",
+        "98375",
+        "100000"
+      ],
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "control_point_edit": "not performed"
+    },
+    "integrated-root": {
+      "source_sha256": "47cf820b832589564c433dffec19a151d78903f9bb3aa9b40fdebefed8b10743",
+      "shape": "Cavity",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 7,
+        "bounds_pt": [
+          485.191345214844,
+          305.059051513672,
+          176.128341674805,
+          230.319686889648
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 7,
+        "bounds_pt": [
+          493.191345214844,
+          300.259063720703,
+          176.128341674805,
+          230.319686889648
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 7,
+        "bounds_pt": [
+          493.191345214844,
+          300.259063720703,
+          176.128341674805,
+          230.319686889648
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "964403eef4c340f84accdad4a2bb5d5d393df5276ca2c2472927fca59df4d6b4",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    }
+  },
+  "actual_powerpoint_pages": 2,
+  "limits": [
+    "Explicit new constant-radius cavity and planar constant-radius feed; shared assembly camera/light and same source mesh for receiver shadows.",
+    "Grains, surface marks and arrow widths are authored concepts. RCSB HOH is an independent ideal-coordinate inset, not an adsorption pose or measured kinetics.",
+    "Native edits do not recompute world shadows, labels, material fields or local visibility."
+  ],
+  "benchmark_manifest_sha256": "54e95986edf7efc51f60400f4eae3628780c51694974fc3050d94e25b7634099",
+  "source_code_and_resources": {
+    "examples/build_r12_integrated_benchmark.py": "c9b3dc4b45f42156e9a19070b666a193acf4e40ed27c920f1dd8fd4ef0c90c52",
+    "examples/r12_integrated_cases.py": "b7564d5795462b24b155689236c927c0ef6e4be07a29b1371704c99e8a03165e",
+    "tests/test_r12_integrated.py": "618121aabed97cf4637b4046598398bdeccab1923eb088de4d4da3a488026e60",
+    "references/round12-integrated.md": "1704a91230f67541727ff95da122ed4ee24fa2479c2551b7f89c909b6b1bca03"
+  },
+  "generation_readonly_dependencies": {
+    "scripts/curved_sweep.py": "25b7eaa7ac5e859f33afe8f8e195c32bcbb966d4e7645fd235722d40bad983a7",
+    "scripts/curved_color_field.py": "488ea28473d1b98bc1e11d1a83973265b23a8ba1b7f13f308bbed21baa0bd303",
+    "scripts/hollow_surface.py": "91037ed090ad0874985cf284ceb7571534ca448b11273321b8dd316ac0544b74",
+    "scripts/hollow_revolution.py": "c76cb1488de1f310c8fa81d2aa7f6f9735ce2b602455011bbb97afb20cbb103e",
+    "scripts/cylinder_bonds.py": "a2fae5646981a2404691f05022d0ea7f4a7a265ec9f1b8d98b962f08790b2564",
+    "scripts/ball_stick_scene.py": "142cf83c7173205475bc3f65bc33f5547dc36ba7b10a7fe8caeaec7dc50392ed",
+    "scripts/sphere_material.py": "bb461bca784a478c5713b30884db1ccc16a5b917de727e4bde8c97b6c1128040",
+    "scripts/visual_region.py": "a4c14447a897c32ff39e4a031750f54078ca0ba584a823dec31c06ea99967866",
+    "scripts/material_compiler.py": "66328dc19f326b3d3b2904d2b14830b3701880f8dd90a093f2c35d3c0e51216e",
+    "scripts/grain_texture.py": "69582ee0b646816b204de8dcde15d200fb0f102b0497843f34cdbc883ab0a7c9",
+    "scripts/planar_shadows.py": "8a406286b705f42c0ebf9a072585fc9b295d2fe3861d87dde1b8fa1dc6a62555",
+    "scripts/shadow_feather.py": "ea5cfeee31151a6fb327159c8b45f26d5b642c289854735a09cbcf6c9907aa93",
+    "scripts/spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3",
+    "scripts/native_color_field.py": "9e8c3aa1c988fccb15d954421aa5fb5c32cc613050a1ec896cc6f1fa9e8fd060",
+    "scripts/path_geometry.py": "cead10c99a0829deaedfc86b706530c053ea76cc331570012cb1f37044c92d77",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/scene_variable_arrows.py": "5ae96fa02e2ee0a256ba36c57de386670999013a5393282905f3e59806782eb7",
+    "scripts/variable_arrows.py": "785e217dc5ca5d0f0725886dc6288476bf9d0effec8d61c44dc09c40e48718e7",
+    "scripts/scene_curve_arrows.py": "46d1b9140b532d3c6241cacc04b4329572f455329461abe262081a1ba16e3362",
+    "scripts/scene_label.py": "1a78f95948940652ca79fff7ae2a86e7755ce67c72e641bc13bbe486c613e8ea",
+    "scripts/font_metrics.py": "244692eef28f5dc2615e5403f96bf3df7254e06724695dddc300567d4c1e24ea",
+    "scripts/label_layout.py": "6d469ed54a51e094da19b93998b2125efdecba4ee303b9b897a1f19eacdfb92f",
+    "scripts/route_paths.py": "c52ef1a56d9b1de19c9047b509e3990f67baf1f5ab960f071275cfef3fb6a3a9",
+    "scripts/curve_route_planner.py": "401eb9b9d96c7f84405a9bf4fce3e607197a636a9715cd23de8e90fbfdc06d25",
+    "scripts/curve_arrows.py": "d4da9c9e63a4d7d505f38d07c55bf7d630444b76e8b70b41982be9173cf571f2",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/advanced_drawingml.py": "cdf72c0b040c782b9efbeb93f88195373b057610b8a13cd2a4c1bdc6bdcb4b30",
+    "examples/r11_integrated_cases.py": "cc8dab8713aa4dceb63bfd91556e935f19959bec826840cc6d3c39196a675ba8",
+    "examples/build_r11_integrated_benchmark.py": "6f1df803b7d2925b185c696b550e29de98156b0211ff1b8c4c97631c8750d354",
+    "examples/build_hollow_surface_benchmark.py": "ca4e87100015bb5d3d27469ec60127619b0c195bb33f3bc9163e6079d331eb86",
+    "examples/hollow_surface_cases.py": "40fef9ef0849d8549bd9ba05d657de24397ed2fb10a4983ca5565236bf4a946e",
+    "examples/build_curved_field_benchmark.py": "a48ab4e76b103fcc07e4fd241fb68f84d92cda6cebdda04ffd047b104173034a",
+    "examples/cylinder_bond_cases.py": "5cc65108e62e08b13878b237b19845fae777a10cb64e63382ca14170af3586c7",
+    "examples/build_variable_arrow_benchmark.py": "57ea9310a82dee86ba59e42e2a1ae8a5f7eff3e91329f400d4add1bd394ff0a2",
+    "examples/build_curve_scene_benchmark.py": "23b45a3e9463175037d974effab4668b0699817d486dd8d24d14d8c1f4a9ba42",
+    "examples/curved_sweep_cases.py": "003ba70a29039415c381cbd23b25e35de65e36188dfbaa1c795384bc1948ea5d",
+    "examples/data/r11-water.xyz": "e5459194091412b80c4845724f8decc3ebfd64e1c33f3d14395e99078fe37bb7",
+    "examples/data/r11-water-bonds.json": "9eacd49365d7cd50d5d7e763f5a4e71026025396219f096c5fc1157787bc65a5",
+    "examples/data/r11-water-source.json": "9755754d07b35de2d3e33290c8733ddef1049f626b48d4ae13c87131ec4a45bc",
+    "assets/material-recipes-v1.json": "1ad86ab09e66c927fc6c48ba52e99d6e6f4f559d23688649d6dbabe48391e48a"
+  },
+  "source_binding_scope": "Original benchmark build snapshot retained. Current release hashes are separately recorded; this is not a regeneration claim.",
+  "release_source_sha256": {
+    "examples/build_r12_integrated_benchmark.py": "c9b3dc4b45f42156e9a19070b666a193acf4e40ed27c920f1dd8fd4ef0c90c52",
+    "examples/r12_integrated_cases.py": "b7564d5795462b24b155689236c927c0ef6e4be07a29b1371704c99e8a03165e",
+    "tests/test_r12_integrated.py": "618121aabed97cf4637b4046598398bdeccab1923eb088de4d4da3a488026e60",
+    "references/round12-integrated.md": "1a99a4cc0dee0722e424f8853ef60fd1999933bedffd1307496e1dc1c43d190a",
+    "scripts/curved_sweep.py": "25b7eaa7ac5e859f33afe8f8e195c32bcbb966d4e7645fd235722d40bad983a7",
+    "scripts/curved_color_field.py": "488ea28473d1b98bc1e11d1a83973265b23a8ba1b7f13f308bbed21baa0bd303",
+    "scripts/hollow_surface.py": "91037ed090ad0874985cf284ceb7571534ca448b11273321b8dd316ac0544b74",
+    "scripts/hollow_revolution.py": "c76cb1488de1f310c8fa81d2aa7f6f9735ce2b602455011bbb97afb20cbb103e",
+    "scripts/cylinder_bonds.py": "a2fae5646981a2404691f05022d0ea7f4a7a265ec9f1b8d98b962f08790b2564",
+    "scripts/ball_stick_scene.py": "142cf83c7173205475bc3f65bc33f5547dc36ba7b10a7fe8caeaec7dc50392ed",
+    "scripts/sphere_material.py": "bb461bca784a478c5713b30884db1ccc16a5b917de727e4bde8c97b6c1128040",
+    "scripts/visual_region.py": "a4c14447a897c32ff39e4a031750f54078ca0ba584a823dec31c06ea99967866",
+    "scripts/material_compiler.py": "66328dc19f326b3d3b2904d2b14830b3701880f8dd90a093f2c35d3c0e51216e",
+    "scripts/grain_texture.py": "69582ee0b646816b204de8dcde15d200fb0f102b0497843f34cdbc883ab0a7c9",
+    "scripts/planar_shadows.py": "8a406286b705f42c0ebf9a072585fc9b295d2fe3861d87dde1b8fa1dc6a62555",
+    "scripts/shadow_feather.py": "ea5cfeee31151a6fb327159c8b45f26d5b642c289854735a09cbcf6c9907aa93",
+    "scripts/spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3",
+    "scripts/native_color_field.py": "9e8c3aa1c988fccb15d954421aa5fb5c32cc613050a1ec896cc6f1fa9e8fd060",
+    "scripts/path_geometry.py": "cead10c99a0829deaedfc86b706530c053ea76cc331570012cb1f37044c92d77",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/scene_variable_arrows.py": "5ae96fa02e2ee0a256ba36c57de386670999013a5393282905f3e59806782eb7",
+    "scripts/variable_arrows.py": "785e217dc5ca5d0f0725886dc6288476bf9d0effec8d61c44dc09c40e48718e7",
+    "scripts/scene_curve_arrows.py": "46d1b9140b532d3c6241cacc04b4329572f455329461abe262081a1ba16e3362",
+    "scripts/scene_label.py": "1a78f95948940652ca79fff7ae2a86e7755ce67c72e641bc13bbe486c613e8ea",
+    "scripts/font_metrics.py": "244692eef28f5dc2615e5403f96bf3df7254e06724695dddc300567d4c1e24ea",
+    "scripts/label_layout.py": "6d469ed54a51e094da19b93998b2125efdecba4ee303b9b897a1f19eacdfb92f",
+    "scripts/route_paths.py": "c52ef1a56d9b1de19c9047b509e3990f67baf1f5ab960f071275cfef3fb6a3a9",
+    "scripts/curve_route_planner.py": "401eb9b9d96c7f84405a9bf4fce3e607197a636a9715cd23de8e90fbfdc06d25",
+    "scripts/curve_arrows.py": "d4da9c9e63a4d7d505f38d07c55bf7d630444b76e8b70b41982be9173cf571f2",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/advanced_drawingml.py": "cdf72c0b040c782b9efbeb93f88195373b057610b8a13cd2a4c1bdc6bdcb4b30",
+    "examples/r11_integrated_cases.py": "cc8dab8713aa4dceb63bfd91556e935f19959bec826840cc6d3c39196a675ba8",
+    "examples/build_r11_integrated_benchmark.py": "6f1df803b7d2925b185c696b550e29de98156b0211ff1b8c4c97631c8750d354",
+    "examples/build_hollow_surface_benchmark.py": "ca4e87100015bb5d3d27469ec60127619b0c195bb33f3bc9163e6079d331eb86",
+    "examples/hollow_surface_cases.py": "40fef9ef0849d8549bd9ba05d657de24397ed2fb10a4983ca5565236bf4a946e",
+    "examples/build_curved_field_benchmark.py": "a48ab4e76b103fcc07e4fd241fb68f84d92cda6cebdda04ffd047b104173034a",
+    "examples/cylinder_bond_cases.py": "5cc65108e62e08b13878b237b19845fae777a10cb64e63382ca14170af3586c7",
+    "examples/build_variable_arrow_benchmark.py": "57ea9310a82dee86ba59e42e2a1ae8a5f7eff3e91329f400d4add1bd394ff0a2",
+    "examples/build_curve_scene_benchmark.py": "23b45a3e9463175037d974effab4668b0699817d486dd8d24d14d8c1f4a9ba42",
+    "examples/curved_sweep_cases.py": "003ba70a29039415c381cbd23b25e35de65e36188dfbaa1c795384bc1948ea5d",
+    "examples/data/r11-water.xyz": "e5459194091412b80c4845724f8decc3ebfd64e1c33f3d14395e99078fe37bb7",
+    "examples/data/r11-water-bonds.json": "9eacd49365d7cd50d5d7e763f5a4e71026025396219f096c5fc1157787bc65a5",
+    "examples/data/r11-water-source.json": "9755754d07b35de2d3e33290c8733ddef1049f626b48d4ae13c87131ec4a45bc",
+    "assets/material-recipes-v1.json": "1ad86ab09e66c927fc6c48ba52e99d6e6f4f559d23688649d6dbabe48391e48a"
+  },
+  "documentation_only_snapshot_differences": [
+    {
+      "path": "references/round12-integrated.md",
+      "generation_sha256": "1704a91230f67541727ff95da122ed4ee24fa2479c2551b7f89c909b6b1bca03",
+      "release_sha256": "1a99a4cc0dee0722e424f8853ef60fd1999933bedffd1307496e1dc1c43d190a",
+      "scope": "Documentation-only final application qualification added after artifact generation; runtime and artifact bytes unchanged."
+    }
+  ],
+  "gallery_manifest": "assets/gallery/round12/manifest.json"
+}

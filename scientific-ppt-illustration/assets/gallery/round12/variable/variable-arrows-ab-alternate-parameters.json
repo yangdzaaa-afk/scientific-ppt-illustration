@@ -1,0 +1,4584 @@
+{
+  "generation": {
+    "matrix": [
+      {
+        "page": 1,
+        "records": [
+          {
+            "name": "interface-1 / A / band 0.98",
+            "source": {
+              "route_id": "interface-1",
+              "source_id": "interface:source",
+              "target_id": "interface:target",
+              "shaft": [
+                {
+                  "p0": [
+                    66.36,
+                    291.6
+                  ],
+                  "p1": [
+                    167.3,
+                    146.56
+                  ],
+                  "p2": [
+                    329.0,
+                    146.56
+                  ],
+                  "p3": [
+                    429.94,
+                    291.6
+                  ]
+                }
+              ],
+              "source_direction": [
+                103.0,
+                -148.0
+              ],
+              "target_direction": [
+                103.0,
+                148.0
+              ],
+              "width": {
+                "controls": [
+                  2.94,
+                  2.94,
+                  2.94,
+                  2.94
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            216.29999999999998,
+                            254.35999999999999
+                          ],
+                          [
+                            284.9,
+                            254.35999999999999
+                          ],
+                          [
+                            284.9,
+                            325.9
+                          ],
+                          [
+                            216.29999999999998,
+                            325.9
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 262,
+              "native_stops": 5,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.007026109560751432,
+              "source_length_dense_px": 440.85949114798734,
+              "source_width_range_dense_px": [
+                2.939999999999999,
+                2.940000000000001
+              ],
+              "source_max_curvature_dense": 0.005607054583918664,
+              "model_rgb_error_measured_255": 0.0015526601989250821,
+              "area_symmetric_difference_ratio": 0.002278604125702785,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  64.04315506798542
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "interface-1 / B / band 0.98",
+            "source": {
+              "route_id": "interface-1",
+              "source_id": "interface:source",
+              "target_id": "interface:target",
+              "shaft": [
+                {
+                  "p0": [
+                    596.36,
+                    291.6
+                  ],
+                  "p1": [
+                    697.3,
+                    146.56
+                  ],
+                  "p2": [
+                    859.0,
+                    146.56
+                  ],
+                  "p3": [
+                    959.94,
+                    291.6
+                  ]
+                }
+              ],
+              "source_direction": [
+                103.0,
+                -148.0
+              ],
+              "target_direction": [
+                103.0,
+                148.0
+              ],
+              "width": {
+                "controls": [
+                  2.94,
+                  5.88,
+                  17.64,
+                  10.78
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            746.3,
+                            254.35999999999999
+                          ],
+                          [
+                            814.9,
+                            254.35999999999999
+                          ],
+                          [
+                            814.9,
+                            325.9
+                          ],
+                          [
+                            746.3,
+                            325.9
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 518,
+              "native_stops": 5,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.0021859242348389383,
+              "source_length_dense_px": 440.8594911479866,
+              "source_width_range_dense_px": [
+                2.94,
+                12.896158138404775
+              ],
+              "source_max_curvature_dense": 0.005607054583918667,
+              "model_rgb_error_measured_255": 0.0006658240105750224,
+              "area_symmetric_difference_ratio": 0.00020892896628210431,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  59.43321930909662
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "interface-1 / A / band 0.55",
+            "source": {
+              "route_id": "interface-1",
+              "source_id": "interface:source",
+              "target_id": "interface:target",
+              "shaft": [
+                {
+                  "p0": [
+                    52.6,
+                    550.5
+                  ],
+                  "p1": [
+                    109.25,
+                    469.1
+                  ],
+                  "p2": [
+                    200.0,
+                    469.1
+                  ],
+                  "p3": [
+                    256.65,
+                    550.5
+                  ]
+                }
+              ],
+              "source_direction": [
+                103.0,
+                -148.0
+              ],
+              "target_direction": [
+                103.0,
+                148.0
+              ],
+              "width": {
+                "controls": [
+                  1.6500000000000001,
+                  1.6500000000000001,
+                  1.6500000000000001,
+                  1.6500000000000001
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            136.75,
+                            529.6
+                          ],
+                          [
+                            175.25,
+                            529.6
+                          ],
+                          [
+                            175.25,
+                            569.75
+                          ],
+                          [
+                            136.75,
+                            569.75
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 262,
+              "native_stops": 5,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.004188600839903639,
+              "source_length_dense_px": 247.42114299121698,
+              "source_width_range_dense_px": [
+                1.6499999999999995,
+                1.6500000000000008
+              ],
+              "source_max_curvature_dense": 0.009990751804073253,
+              "model_rgb_error_measured_255": 0.0014966551868980105,
+              "area_symmetric_difference_ratio": 0.002340994644955487,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  35.94240049265908
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "interface-1 / B / band 0.55",
+            "source": {
+              "route_id": "interface-1",
+              "source_id": "interface:source",
+              "target_id": "interface:target",
+              "shaft": [
+                {
+                  "p0": [
+                    582.6,
+                    550.5
+                  ],
+                  "p1": [
+                    639.25,
+                    469.1
+                  ],
+                  "p2": [
+                    730.0,
+                    469.1
+                  ],
+                  "p3": [
+                    786.65,
+                    550.5
+                  ]
+                }
+              ],
+              "source_direction": [
+                103.0,
+                -148.0
+              ],
+              "target_direction": [
+                103.0,
+                148.0
+              ],
+              "width": {
+                "controls": [
+                  1.6500000000000001,
+                  3.3000000000000003,
+                  9.9,
+                  6.050000000000001
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            666.75,
+                            529.6
+                          ],
+                          [
+                            705.25,
+                            529.6
+                          ],
+                          [
+                            705.25,
+                            569.75
+                          ],
+                          [
+                            666.75,
+                            569.75
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 518,
+              "native_stops": 5,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.0014166681296675161,
+              "source_length_dense_px": 247.42114299121678,
+              "source_width_range_dense_px": [
+                1.6500000000000001,
+                7.237639771553702
+              ],
+              "source_max_curvature_dense": 0.009990751804073248,
+              "model_rgb_error_measured_255": 0.0006461115624958325,
+              "area_symmetric_difference_ratio": 0.00019022985222569836,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  33.3556849551815
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          }
+        ]
+      },
+      {
+        "page": 2,
+        "records": [
+          {
+            "name": "interface-2 / A / band 0.98",
+            "source": {
+              "route_id": "interface-2",
+              "source_id": "interface:source",
+              "target_id": "interface:target",
+              "shaft": [
+                {
+                  "p0": [
+                    66.36,
+                    291.6
+                  ],
+                  "p1": [
+                    167.3,
+                    162.24
+                  ],
+                  "p2": [
+                    329.0,
+                    162.24
+                  ],
+                  "p3": [
+                    429.94,
+                    291.6
+                  ]
+                }
+              ],
+              "source_direction": [
+                103.0,
+                -132.0
+              ],
+              "target_direction": [
+                103.0,
+                132.0
+              ],
+              "width": {
+                "controls": [
+                  2.94,
+                  2.94,
+                  2.94,
+                  2.94
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            216.29999999999998,
+                            254.35999999999999
+                          ],
+                          [
+                            284.9,
+                            254.35999999999999
+                          ],
+                          [
+                            284.9,
+                            325.9
+                          ],
+                          [
+                            216.29999999999998,
+                            325.9
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 262,
+              "native_stops": 5,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.006365409350150559,
+              "source_length_dense_px": 426.9293925969395,
+              "source_width_range_dense_px": [
+                2.9399999999999986,
+                2.940000000000001
+              ],
+              "source_max_curvature_dense": 0.005000886520792321,
+              "model_rgb_error_measured_255": 0.0010778229082006874,
+              "area_symmetric_difference_ratio": 0.002166059960703628,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  53.6052492649399
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "interface-2 / B / band 0.98",
+            "source": {
+              "route_id": "interface-2",
+              "source_id": "interface:source",
+              "target_id": "interface:target",
+              "shaft": [
+                {
+                  "p0": [
+                    596.36,
+                    291.6
+                  ],
+                  "p1": [
+                    697.3,
+                    162.24
+                  ],
+                  "p2": [
+                    859.0,
+                    162.24
+                  ],
+                  "p3": [
+                    959.94,
+                    291.6
+                  ]
+                }
+              ],
+              "source_direction": [
+                103.0,
+                -132.0
+              ],
+              "target_direction": [
+                103.0,
+                132.0
+              ],
+              "width": {
+                "controls": [
+                  2.94,
+                  5.88,
+                  21.56,
+                  10.78
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            746.3,
+                            254.35999999999999
+                          ],
+                          [
+                            814.9,
+                            254.35999999999999
+                          ],
+                          [
+                            814.9,
+                            325.9
+                          ],
+                          [
+                            746.3,
+                            325.9
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 518,
+              "native_stops": 5,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.0020912338333405386,
+              "source_length_dense_px": 426.9293925969394,
+              "source_width_range_dense_px": [
+                2.94,
+                14.516249980464693
+              ],
+              "source_max_curvature_dense": 0.0050008865207923255,
+              "model_rgb_error_measured_255": 0.0009047251796658884,
+              "area_symmetric_difference_ratio": 0.0001809369478862732,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  48.19797080218272
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "interface-2 / A / band 0.55",
+            "source": {
+              "route_id": "interface-2",
+              "source_id": "interface:source",
+              "target_id": "interface:target",
+              "shaft": [
+                {
+                  "p0": [
+                    52.6,
+                    550.5
+                  ],
+                  "p1": [
+                    109.25,
+                    477.9
+                  ],
+                  "p2": [
+                    200.0,
+                    477.9
+                  ],
+                  "p3": [
+                    256.65,
+                    550.5
+                  ]
+                }
+              ],
+              "source_direction": [
+                103.0,
+                -132.0
+              ],
+              "target_direction": [
+                103.0,
+                132.0
+              ],
+              "width": {
+                "controls": [
+                  1.6500000000000001,
+                  1.6500000000000001,
+                  1.6500000000000001,
+                  1.6500000000000001
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            136.75,
+                            529.6
+                          ],
+                          [
+                            175.25,
+                            529.6
+                          ],
+                          [
+                            175.25,
+                            569.75
+                          ],
+                          [
+                            136.75,
+                            569.75
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 262,
+              "native_stops": 5,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.0038248041378248854,
+              "source_length_dense_px": 239.60323053909846,
+              "source_width_range_dense_px": [
+                1.6499999999999997,
+                1.6500000000000008
+              ],
+              "source_max_curvature_dense": 0.008910670527957232,
+              "model_rgb_error_measured_255": 0.001131000800057791,
+              "area_symmetric_difference_ratio": 0.0021177397145165635,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  30.0845096318279
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "interface-2 / B / band 0.55",
+            "source": {
+              "route_id": "interface-2",
+              "source_id": "interface:source",
+              "target_id": "interface:target",
+              "shaft": [
+                {
+                  "p0": [
+                    582.6,
+                    550.5
+                  ],
+                  "p1": [
+                    639.25,
+                    477.9
+                  ],
+                  "p2": [
+                    730.0,
+                    477.9
+                  ],
+                  "p3": [
+                    786.65,
+                    550.5
+                  ]
+                }
+              ],
+              "source_direction": [
+                103.0,
+                -132.0
+              ],
+              "target_direction": [
+                103.0,
+                132.0
+              ],
+              "width": {
+                "controls": [
+                  1.6500000000000001,
+                  3.3000000000000003,
+                  12.100000000000001,
+                  6.050000000000001
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            666.75,
+                            529.6
+                          ],
+                          [
+                            705.25,
+                            529.6
+                          ],
+                          [
+                            705.25,
+                            569.75
+                          ],
+                          [
+                            666.75,
+                            569.75
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 518,
+              "native_stops": 5,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.0014034182547749442,
+              "source_length_dense_px": 239.6032305390981,
+              "source_width_range_dense_px": [
+                1.6500000000000001,
+                8.146874989036307
+              ],
+              "source_max_curvature_dense": 0.008910670527957227,
+              "model_rgb_error_measured_255": 0.000850818457692526,
+              "area_symmetric_difference_ratio": 0.00017491656194952007,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  27.049938507013902
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          }
+        ]
+      },
+      {
+        "page": 3,
+        "records": [
+          {
+            "name": "device-1 / A / band 0.98",
+            "source": {
+              "route_id": "device-1",
+              "source_id": "device:source",
+              "target_id": "device:target",
+              "shaft": [
+                {
+                  "p0": [
+                    66.36,
+                    296.5
+                  ],
+                  "p1": [
+                    133.0,
+                    296.5
+                  ],
+                  "p2": [
+                    182.0,
+                    247.5
+                  ],
+                  "p3": [
+                    248.64,
+                    247.5
+                  ]
+                },
+                {
+                  "p0": [
+                    248.64,
+                    247.5
+                  ],
+                  "p1": [
+                    315.28,
+                    247.5
+                  ],
+                  "p2": [
+                    363.3,
+                    191.64
+                  ],
+                  "p3": [
+                    429.94,
+                    191.64
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  3.92,
+                  3.92,
+                  3.92,
+                  3.92
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            186.9,
+                            291.6
+                          ],
+                          [
+                            319.2,
+                            291.6
+                          ],
+                          [
+                            319.2,
+                            335.7
+                          ],
+                          [
+                            186.9,
+                            335.7
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 306,
+              "native_stops": 6,
+              "source_dense_points": 4097,
+              "max_boundary_distance_measured_px": 0.012286926707194194,
+              "source_length_dense_px": 381.6735497863512,
+              "source_width_range_dense_px": [
+                3.919999999999998,
+                3.9200000000000013
+              ],
+              "source_max_curvature_dense": 0.008385707224066102,
+              "model_rgb_error_measured_255": 0.0013934146656140456,
+              "area_symmetric_difference_ratio": 0.0014767111384287818,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  27.430129610371747
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "device-1 / B / band 0.98",
+            "source": {
+              "route_id": "device-1",
+              "source_id": "device:source",
+              "target_id": "device:target",
+              "shaft": [
+                {
+                  "p0": [
+                    596.36,
+                    296.5
+                  ],
+                  "p1": [
+                    663.0,
+                    296.5
+                  ],
+                  "p2": [
+                    712.0,
+                    247.5
+                  ],
+                  "p3": [
+                    778.64,
+                    247.5
+                  ]
+                },
+                {
+                  "p0": [
+                    778.64,
+                    247.5
+                  ],
+                  "p1": [
+                    845.28,
+                    247.5
+                  ],
+                  "p2": [
+                    893.3,
+                    191.64
+                  ],
+                  "p3": [
+                    959.94,
+                    191.64
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  3.92,
+                  16.66,
+                  8.82,
+                  4.9
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            716.9,
+                            291.6
+                          ],
+                          [
+                            849.2,
+                            291.6
+                          ],
+                          [
+                            849.2,
+                            335.7
+                          ],
+                          [
+                            716.9,
+                            335.7
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 450,
+              "native_stops": 6,
+              "source_dense_points": 4097,
+              "max_boundary_distance_measured_px": 0.0030371199959383765,
+              "source_length_dense_px": 381.6735497863521,
+              "source_width_range_dense_px": [
+                3.92,
+                10.900291260410851
+              ],
+              "source_max_curvature_dense": 0.008385707224065958,
+              "model_rgb_error_measured_255": 0.001700478263956029,
+              "area_symmetric_difference_ratio": 0.0002176817180606162,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  24.144476022629007
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "device-1 / A / band 0.55",
+            "source": {
+              "route_id": "device-1",
+              "source_id": "device:source",
+              "target_id": "device:target",
+              "shaft": [
+                {
+                  "p0": [
+                    52.6,
+                    553.25
+                  ],
+                  "p1": [
+                    90.0,
+                    553.25
+                  ],
+                  "p2": [
+                    117.5,
+                    525.75
+                  ],
+                  "p3": [
+                    154.9,
+                    525.75
+                  ]
+                },
+                {
+                  "p0": [
+                    154.9,
+                    525.75
+                  ],
+                  "p1": [
+                    192.3,
+                    525.75
+                  ],
+                  "p2": [
+                    219.25000000000003,
+                    494.4
+                  ],
+                  "p3": [
+                    256.65,
+                    494.4
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  2.2,
+                  2.2,
+                  2.2,
+                  2.2
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            120.25,
+                            550.5
+                          ],
+                          [
+                            194.5,
+                            550.5
+                          ],
+                          [
+                            194.5,
+                            575.25
+                          ],
+                          [
+                            120.25,
+                            575.25
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 306,
+              "native_stops": 6,
+              "source_dense_points": 4097,
+              "max_boundary_distance_measured_px": 0.007028695154023371,
+              "source_length_dense_px": 214.204543247442,
+              "source_width_range_dense_px": [
+                2.1999999999999993,
+                2.200000000000001
+              ],
+              "source_max_curvature_dense": 0.014941805599245114,
+              "model_rgb_error_measured_255": 0.0014099601811068396,
+              "area_symmetric_difference_ratio": 0.0014943825287248025,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  15.394627015418163
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "device-1 / B / band 0.55",
+            "source": {
+              "route_id": "device-1",
+              "source_id": "device:source",
+              "target_id": "device:target",
+              "shaft": [
+                {
+                  "p0": [
+                    582.6,
+                    553.25
+                  ],
+                  "p1": [
+                    620.0,
+                    553.25
+                  ],
+                  "p2": [
+                    647.5,
+                    525.75
+                  ],
+                  "p3": [
+                    684.9,
+                    525.75
+                  ]
+                },
+                {
+                  "p0": [
+                    684.9,
+                    525.75
+                  ],
+                  "p1": [
+                    722.3,
+                    525.75
+                  ],
+                  "p2": [
+                    749.25,
+                    494.4
+                  ],
+                  "p3": [
+                    786.65,
+                    494.4
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  2.2,
+                  9.350000000000001,
+                  4.95,
+                  2.75
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            650.25,
+                            550.5
+                          ],
+                          [
+                            724.5,
+                            550.5
+                          ],
+                          [
+                            724.5,
+                            575.25
+                          ],
+                          [
+                            650.25,
+                            575.25
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 450,
+              "native_stops": 6,
+              "source_dense_points": 4097,
+              "max_boundary_distance_measured_px": 0.0018269183042057017,
+              "source_length_dense_px": 214.20454324744216,
+              "source_width_range_dense_px": [
+                2.2,
+                6.117510401250989
+              ],
+              "source_max_curvature_dense": 0.014941805599245203,
+              "model_rgb_error_measured_255": 0.0016790869844953704,
+              "area_symmetric_difference_ratio": 0.00022083848554692062,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  13.550493362784996
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          }
+        ]
+      },
+      {
+        "page": 4,
+        "records": [
+          {
+            "name": "device-2 / A / band 0.98",
+            "source": {
+              "route_id": "device-2",
+              "source_id": "device:source",
+              "target_id": "device:target",
+              "shaft": [
+                {
+                  "p0": [
+                    66.36,
+                    296.5
+                  ],
+                  "p1": [
+                    133.0,
+                    296.5
+                  ],
+                  "p2": [
+                    182.0,
+                    263.18
+                  ],
+                  "p3": [
+                    248.64,
+                    263.18
+                  ]
+                },
+                {
+                  "p0": [
+                    248.64,
+                    263.18
+                  ],
+                  "p1": [
+                    315.28,
+                    263.18
+                  ],
+                  "p2": [
+                    363.3,
+                    191.64
+                  ],
+                  "p3": [
+                    429.94,
+                    191.64
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  3.92,
+                  3.92,
+                  3.92,
+                  3.92
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            186.9,
+                            291.6
+                          ],
+                          [
+                            319.2,
+                            291.6
+                          ],
+                          [
+                            319.2,
+                            335.7
+                          ],
+                          [
+                            186.9,
+                            335.7
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 266,
+              "native_stops": 6,
+              "source_dense_points": 4097,
+              "max_boundary_distance_measured_px": 0.020446004086236917,
+              "source_length_dense_px": 383.6461717891239,
+              "source_width_range_dense_px": [
+                3.9199999999999986,
+                3.9200000000000013
+              ],
+              "source_max_curvature_dense": 0.010739589953628512,
+              "model_rgb_error_measured_255": 0.001371219280827063,
+              "area_symmetric_difference_ratio": 0.0018969460844427536,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  17.272137286973273
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "device-2 / B / band 0.98",
+            "source": {
+              "route_id": "device-2",
+              "source_id": "device:source",
+              "target_id": "device:target",
+              "shaft": [
+                {
+                  "p0": [
+                    596.36,
+                    296.5
+                  ],
+                  "p1": [
+                    663.0,
+                    296.5
+                  ],
+                  "p2": [
+                    712.0,
+                    263.18
+                  ],
+                  "p3": [
+                    778.64,
+                    263.18
+                  ]
+                },
+                {
+                  "p0": [
+                    778.64,
+                    263.18
+                  ],
+                  "p1": [
+                    845.28,
+                    263.18
+                  ],
+                  "p2": [
+                    893.3,
+                    191.64
+                  ],
+                  "p3": [
+                    959.94,
+                    191.64
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  3.92,
+                  18.62,
+                  8.82,
+                  4.9
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            716.9,
+                            291.6
+                          ],
+                          [
+                            849.2,
+                            291.6
+                          ],
+                          [
+                            849.2,
+                            335.7
+                          ],
+                          [
+                            716.9,
+                            335.7
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 538,
+              "native_stops": 6,
+              "source_dense_points": 4097,
+              "max_boundary_distance_measured_px": 0.002858588235281747,
+              "source_length_dense_px": 383.6461717891234,
+              "source_width_range_dense_px": [
+                3.92,
+                11.74441310723218
+              ],
+              "source_max_curvature_dense": 0.010739589953628326,
+              "model_rgb_error_measured_255": 0.0011671246898998788,
+              "area_symmetric_difference_ratio": 0.00016711430099062907,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  13.527388399860929
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "device-2 / A / band 0.55",
+            "source": {
+              "route_id": "device-2",
+              "source_id": "device:source",
+              "target_id": "device:target",
+              "shaft": [
+                {
+                  "p0": [
+                    52.6,
+                    553.25
+                  ],
+                  "p1": [
+                    90.0,
+                    553.25
+                  ],
+                  "p2": [
+                    117.5,
+                    534.55
+                  ],
+                  "p3": [
+                    154.9,
+                    534.55
+                  ]
+                },
+                {
+                  "p0": [
+                    154.9,
+                    534.55
+                  ],
+                  "p1": [
+                    192.3,
+                    534.55
+                  ],
+                  "p2": [
+                    219.25000000000003,
+                    494.4
+                  ],
+                  "p3": [
+                    256.65,
+                    494.4
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  2.2,
+                  2.2,
+                  2.2,
+                  2.2
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            120.25,
+                            550.5
+                          ],
+                          [
+                            194.5,
+                            550.5
+                          ],
+                          [
+                            194.5,
+                            575.25
+                          ],
+                          [
+                            120.25,
+                            575.25
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 266,
+              "native_stops": 6,
+              "source_dense_points": 4097,
+              "max_boundary_distance_measured_px": 0.011546419450286938,
+              "source_length_dense_px": 215.3116270245079,
+              "source_width_range_dense_px": [
+                2.1999999999999993,
+                2.200000000000001
+              ],
+              "source_max_curvature_dense": 0.019135996644647213,
+              "model_rgb_error_measured_255": 0.0013877133601880587,
+              "area_symmetric_difference_ratio": 0.0018729005603121557,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  9.694121703382425
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "device-2 / B / band 0.55",
+            "source": {
+              "route_id": "device-2",
+              "source_id": "device:source",
+              "target_id": "device:target",
+              "shaft": [
+                {
+                  "p0": [
+                    582.6,
+                    553.25
+                  ],
+                  "p1": [
+                    620.0,
+                    553.25
+                  ],
+                  "p2": [
+                    647.5,
+                    534.55
+                  ],
+                  "p3": [
+                    684.9,
+                    534.55
+                  ]
+                },
+                {
+                  "p0": [
+                    684.9,
+                    534.55
+                  ],
+                  "p1": [
+                    722.3,
+                    534.55
+                  ],
+                  "p2": [
+                    749.25,
+                    494.4
+                  ],
+                  "p3": [
+                    786.65,
+                    494.4
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  2.2,
+                  10.450000000000001,
+                  4.95,
+                  2.75
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            650.25,
+                            550.5
+                          ],
+                          [
+                            724.5,
+                            550.5
+                          ],
+                          [
+                            724.5,
+                            575.25
+                          ],
+                          [
+                            650.25,
+                            575.25
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 538,
+              "native_stops": 6,
+              "source_dense_points": 4097,
+              "max_boundary_distance_measured_px": 0.001755685433746259,
+              "source_length_dense_px": 215.31162702450763,
+              "source_width_range_dense_px": [
+                2.2,
+                6.591252254058876
+              ],
+              "source_max_curvature_dense": 0.01913599664464733,
+              "model_rgb_error_measured_255": 0.0011860730632378136,
+              "area_symmetric_difference_ratio": 0.0001630448337760348,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  7.5917927222442785
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          }
+        ]
+      },
+      {
+        "page": 5,
+        "records": [
+          {
+            "name": "network-1 / A / band 0.98",
+            "source": {
+              "route_id": "network-1",
+              "source_id": "network:source",
+              "target_id": "network:target",
+              "shaft": [
+                {
+                  "p0": [
+                    66.36,
+                    286.7
+                  ],
+                  "p1": [
+                    185.92,
+                    286.7
+                  ],
+                  "p2": [
+                    307.44,
+                    188.7
+                  ],
+                  "p3": [
+                    427.0,
+                    188.7
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  11.76,
+                  11.76,
+                  11.76,
+                  11.76
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            231.0,
+                            286.7
+                          ],
+                          [
+                            304.5,
+                            286.7
+                          ],
+                          [
+                            304.5,
+                            335.7
+                          ],
+                          [
+                            231.0,
+                            335.7
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 138,
+              "native_stops": 6,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.050259713392609685,
+              "source_length_dense_px": 376.1228415383954,
+              "source_width_range_dense_px": [
+                11.759999999999996,
+                11.760000000000003
+              ],
+              "source_max_curvature_dense": 0.004570492534557495,
+              "model_rgb_error_measured_255": 0.0010599851714090391,
+              "area_symmetric_difference_ratio": 0.0016340478154885905,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  33.758211508371026
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "network-1 / B / band 0.98",
+            "source": {
+              "route_id": "network-1",
+              "source_id": "network:source",
+              "target_id": "network:target",
+              "shaft": [
+                {
+                  "p0": [
+                    596.36,
+                    286.7
+                  ],
+                  "p1": [
+                    715.92,
+                    286.7
+                  ],
+                  "p2": [
+                    837.44,
+                    188.7
+                  ],
+                  "p3": [
+                    957.0,
+                    188.7
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  11.76,
+                  21.56,
+                  3.92,
+                  2.94
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            761.0,
+                            286.7
+                          ],
+                          [
+                            834.5,
+                            286.7
+                          ],
+                          [
+                            834.5,
+                            335.7
+                          ],
+                          [
+                            761.0,
+                            335.7
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 518,
+              "native_stops": 6,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.001625684168636336,
+              "source_length_dense_px": 376.12284153839533,
+              "source_width_range_dense_px": [
+                2.94,
+                14.714104195930616
+              ],
+              "source_max_curvature_dense": 0.0045704925345575066,
+              "model_rgb_error_measured_255": 0.0016874287977231006,
+              "area_symmetric_difference_ratio": 7.738801489318982e-05,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  33.106802632432164
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "network-1 / A / band 0.55",
+            "source": {
+              "route_id": "network-1",
+              "source_id": "network:source",
+              "target_id": "network:target",
+              "shaft": [
+                {
+                  "p0": [
+                    52.6,
+                    547.75
+                  ],
+                  "p1": [
+                    119.7,
+                    547.75
+                  ],
+                  "p2": [
+                    187.9,
+                    492.75
+                  ],
+                  "p3": [
+                    255.00000000000003,
+                    492.75
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  6.6000000000000005,
+                  6.6000000000000005,
+                  6.6000000000000005,
+                  6.6000000000000005
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            145.0,
+                            547.75
+                          ],
+                          [
+                            186.25,
+                            547.75
+                          ],
+                          [
+                            186.25,
+                            575.25
+                          ],
+                          [
+                            145.0,
+                            575.25
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 138,
+              "native_stops": 6,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.028329657909398263,
+              "source_length_dense_px": 211.08934984297667,
+              "source_width_range_dense_px": [
+                6.599999999999998,
+                6.600000000000003
+              ],
+              "source_max_curvature_dense": 0.008143786697938816,
+              "model_rgb_error_measured_255": 0.001000472711581324,
+              "area_symmetric_difference_ratio": 0.0016406108668274124,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  18.94611805574322
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "network-1 / B / band 0.55",
+            "source": {
+              "route_id": "network-1",
+              "source_id": "network:source",
+              "target_id": "network:target",
+              "shaft": [
+                {
+                  "p0": [
+                    582.6,
+                    547.75
+                  ],
+                  "p1": [
+                    649.7,
+                    547.75
+                  ],
+                  "p2": [
+                    717.9,
+                    492.75
+                  ],
+                  "p3": [
+                    785.0,
+                    492.75
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  6.6000000000000005,
+                  12.100000000000001,
+                  2.2,
+                  1.6500000000000001
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            675.0,
+                            547.75
+                          ],
+                          [
+                            716.25,
+                            547.75
+                          ],
+                          [
+                            716.25,
+                            575.25
+                          ],
+                          [
+                            675.0,
+                            575.25
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 518,
+              "native_stops": 6,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.001088271555631791,
+              "source_length_dense_px": 211.08934984297713,
+              "source_width_range_dense_px": [
+                1.6500000000000001,
+                8.257915620165143
+              ],
+              "source_max_curvature_dense": 0.008143786697938802,
+              "model_rgb_error_measured_255": 0.0017486538382911476,
+              "area_symmetric_difference_ratio": 9.241452681918341e-05,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  18.58105158596909
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          }
+        ]
+      },
+      {
+        "page": 6,
+        "records": [
+          {
+            "name": "network-2 / A / band 0.98",
+            "source": {
+              "route_id": "network-2",
+              "source_id": "network:source",
+              "target_id": "network:target",
+              "shaft": [
+                {
+                  "p0": [
+                    66.36,
+                    286.7
+                  ],
+                  "p1": [
+                    185.92,
+                    286.7
+                  ],
+                  "p2": [
+                    307.44,
+                    206.34
+                  ],
+                  "p3": [
+                    427.0,
+                    206.34
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  11.76,
+                  11.76,
+                  11.76,
+                  11.76
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            231.0,
+                            286.7
+                          ],
+                          [
+                            304.5,
+                            286.7
+                          ],
+                          [
+                            304.5,
+                            335.7
+                          ],
+                          [
+                            231.0,
+                            335.7
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 114,
+              "native_stops": 6,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.04200523636521817,
+              "source_length_dense_px": 371.14986870930414,
+              "source_width_range_dense_px": [
+                11.759999999999994,
+                11.760000000000005
+              ],
+              "source_max_curvature_dense": 0.003747803878337144,
+              "model_rgb_error_measured_255": 0.001673965087050533,
+              "area_symmetric_difference_ratio": 0.0016091982540320572,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  27.356036508520884
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "network-2 / B / band 0.98",
+            "source": {
+              "route_id": "network-2",
+              "source_id": "network:source",
+              "target_id": "network:target",
+              "shaft": [
+                {
+                  "p0": [
+                    596.36,
+                    286.7
+                  ],
+                  "p1": [
+                    715.92,
+                    286.7
+                  ],
+                  "p2": [
+                    837.44,
+                    206.34
+                  ],
+                  "p3": [
+                    957.0,
+                    206.34
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  11.76,
+                  21.56,
+                  4.9,
+                  2.94
+                ]
+              },
+              "head_length": 22.54,
+              "head_width": 28.419999999999998,
+              "tip": null,
+              "clearance": 1.96,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            761.0,
+                            286.7
+                          ],
+                          [
+                            834.5,
+                            286.7
+                          ],
+                          [
+                            834.5,
+                            335.7
+                          ],
+                          [
+                            761.0,
+                            335.7
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.21559999999999999,
+              "arc_tolerance": 0.0098,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 482,
+              "native_stops": 6,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.0013307458902917198,
+              "source_length_dense_px": 371.1498687093038,
+              "source_width_range_dense_px": [
+                2.94,
+                14.82524902936727
+              ],
+              "source_max_curvature_dense": 0.0037478038783371566,
+              "model_rgb_error_measured_255": 0.0011214705011184378,
+              "area_symmetric_difference_ratio": 6.559158711458631e-05,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  26.68155394855504
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "network-2 / A / band 0.55",
+            "source": {
+              "route_id": "network-2",
+              "source_id": "network:source",
+              "target_id": "network:target",
+              "shaft": [
+                {
+                  "p0": [
+                    52.6,
+                    547.75
+                  ],
+                  "p1": [
+                    119.7,
+                    547.75
+                  ],
+                  "p2": [
+                    187.9,
+                    502.65
+                  ],
+                  "p3": [
+                    255.00000000000003,
+                    502.65
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  6.6000000000000005,
+                  6.6000000000000005,
+                  6.6000000000000005,
+                  6.6000000000000005
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            145.0,
+                            547.75
+                          ],
+                          [
+                            186.25,
+                            547.75
+                          ],
+                          [
+                            186.25,
+                            575.25
+                          ],
+                          [
+                            145.0,
+                            575.25
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 114,
+              "native_stops": 6,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.02343536765867459,
+              "source_length_dense_px": 208.2983957042018,
+              "source_width_range_dense_px": [
+                6.599999999999998,
+                6.600000000000003
+              ],
+              "source_max_curvature_dense": 0.0066779050923098495,
+              "model_rgb_error_measured_255": 0.0017189043513639035,
+              "area_symmetric_difference_ratio": 0.0016095986384541724,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  15.352406774250564
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          },
+          {
+            "name": "network-2 / B / band 0.55",
+            "source": {
+              "route_id": "network-2",
+              "source_id": "network:source",
+              "target_id": "network:target",
+              "shaft": [
+                {
+                  "p0": [
+                    582.6,
+                    547.75
+                  ],
+                  "p1": [
+                    649.7,
+                    547.75
+                  ],
+                  "p2": [
+                    717.9,
+                    502.65
+                  ],
+                  "p3": [
+                    785.0,
+                    502.65
+                  ]
+                }
+              ],
+              "source_direction": [
+                1.0,
+                0.0
+              ],
+              "target_direction": [
+                1.0,
+                0.0
+              ],
+              "width": {
+                "controls": [
+                  6.6000000000000005,
+                  12.100000000000001,
+                  2.75,
+                  1.6500000000000001
+                ]
+              },
+              "head_length": 12.65,
+              "head_width": 15.950000000000001,
+              "tip": null,
+              "clearance": 1.1,
+              "obstacles": [
+                {
+                  "source_id": "protected-body",
+                  "region": {
+                    "polygons": [
+                      [
+                        [
+                          [
+                            675.0,
+                            547.75
+                          ],
+                          [
+                            716.25,
+                            547.75
+                          ],
+                          [
+                            716.25,
+                            575.25
+                          ],
+                          [
+                            675.0,
+                            575.25
+                          ]
+                        ],
+                        []
+                      ]
+                    ],
+                    "max_vertices": 10000
+                  }
+                }
+              ],
+              "ramp": {
+                "knots": [
+                  [
+                    0.0,
+                    "28627B"
+                  ],
+                  [
+                    0.35,
+                    "2C9B9B"
+                  ],
+                  [
+                    0.7,
+                    "6ABBB2"
+                  ],
+                  [
+                    1.0,
+                    "D89847"
+                  ]
+                ]
+              },
+              "paint_axis": null,
+              "tolerance": 0.12100000000000001,
+              "arc_tolerance": 0.0055000000000000005,
+              "min_feature": 0.002,
+              "endpoint_angle_degrees": 8.0,
+              "budget": {
+                "max_segments": 64,
+                "max_samples": 512,
+                "max_commands": 1100,
+                "max_work": 50000,
+                "max_depth": 18,
+                "max_obstacles": 256
+              }
+            },
+            "oracle": {
+              "native_commands": 482,
+              "native_stops": 6,
+              "source_dense_points": 2049,
+              "max_boundary_distance_measured_px": 0.0008684340298972641,
+              "source_length_dense_px": 208.29839570420162,
+              "source_width_range_dense_px": [
+                1.6500000000000001,
+                8.320292822604081
+              ],
+              "source_max_curvature_dense": 0.006677905092309821,
+              "model_rgb_error_measured_255": 0.001169192667759944,
+              "area_symmetric_difference_ratio": 8.48726466672417e-05,
+              "native_obstacle_gaps": [
+                [
+                  "protected-body",
+                  14.974280987236575
+                ]
+              ],
+              "rendered_error_bound": null
+            }
+          }
+        ]
+      }
+    ],
+    "benchmark": {
+      "protocol": "continuous-width-arc-length-native-v1",
+      "pages": [
+        {
+          "id": "interface-1",
+          "targets": [
+            "interface-1 / A / band 0.98",
+            "interface-1 / B / band 0.98",
+            "interface-1 / A / band 0.55",
+            "interface-1 / B / band 0.55"
+          ]
+        },
+        {
+          "id": "interface-2",
+          "targets": [
+            "interface-2 / A / band 0.98",
+            "interface-2 / B / band 0.98",
+            "interface-2 / A / band 0.55",
+            "interface-2 / B / band 0.55"
+          ]
+        },
+        {
+          "id": "device-1",
+          "targets": [
+            "device-1 / A / band 0.98",
+            "device-1 / B / band 0.98",
+            "device-1 / A / band 0.55",
+            "device-1 / B / band 0.55"
+          ]
+        },
+        {
+          "id": "device-2",
+          "targets": [
+            "device-2 / A / band 0.98",
+            "device-2 / B / band 0.98",
+            "device-2 / A / band 0.55",
+            "device-2 / B / band 0.55"
+          ]
+        },
+        {
+          "id": "network-1",
+          "targets": [
+            "network-1 / A / band 0.98",
+            "network-1 / B / band 0.98",
+            "network-1 / A / band 0.55",
+            "network-1 / B / band 0.55"
+          ]
+        },
+        {
+          "id": "network-2",
+          "targets": [
+            "network-2 / A / band 0.98",
+            "network-2 / B / band 0.98",
+            "network-2 / A / band 0.55",
+            "network-2 / B / band 0.55"
+          ]
+        }
+      ],
+      "pptx": "work/round12-acceptance/variable-main-alternate/variable-arrows-ab-alternate.pptx",
+      "pptx_sha256": "d8eed0459c2178291bd7431d2f3e68cd54e289632d1d15b010e255bdb5e72e03",
+      "audit": {
+        "file": "work/round12-acceptance/variable-main-alternate/variable-arrows-ab-alternate.pptx",
+        "slides": [
+          {
+            "xml": "ppt/slides/slide1.xml",
+            "counts": {
+              "p:sp": 27,
+              "p:pic": 0,
+              "p:grpSp": 0,
+              "a:custGeom": 8,
+              "a:sp3d": 0,
+              "a:scene3d": 0,
+              "a:gradFill": 4,
+              "a:blipFill": 0,
+              "a:bevelT": 0,
+              "a:bevelB": 0,
+              "a:cubicBezTo": 0,
+              "a:softEdge": 0,
+              "a:innerShdw": 0
+            },
+            "shapes": [
+              {
+                "name": "title",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "A",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "B",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "color background",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "original",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "publication",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / body A 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / A / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / A / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / A / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / A / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / body B 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / B / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / B / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / B / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / B / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / body A 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / A / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / A / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / A / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / A / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / body B 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / B / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / B / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / B / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-1 / B / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "scope",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              }
+            ]
+          },
+          {
+            "xml": "ppt/slides/slide2.xml",
+            "counts": {
+              "p:sp": 27,
+              "p:pic": 0,
+              "p:grpSp": 0,
+              "a:custGeom": 8,
+              "a:sp3d": 0,
+              "a:scene3d": 0,
+              "a:gradFill": 4,
+              "a:blipFill": 0,
+              "a:bevelT": 0,
+              "a:bevelB": 0,
+              "a:cubicBezTo": 0,
+              "a:softEdge": 0,
+              "a:innerShdw": 0
+            },
+            "shapes": [
+              {
+                "name": "title",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "A",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "B",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "color background",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "original",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "publication",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / body A 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / A / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / A / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / A / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / A / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / body B 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / B / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / B / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / B / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / B / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / body A 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / A / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / A / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / A / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / A / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / body B 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / B / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / B / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / B / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "interface-2 / B / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "scope",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              }
+            ]
+          },
+          {
+            "xml": "ppt/slides/slide3.xml",
+            "counts": {
+              "p:sp": 27,
+              "p:pic": 0,
+              "p:grpSp": 0,
+              "a:custGeom": 8,
+              "a:sp3d": 0,
+              "a:scene3d": 0,
+              "a:gradFill": 4,
+              "a:blipFill": 0,
+              "a:bevelT": 0,
+              "a:bevelB": 0,
+              "a:cubicBezTo": 0,
+              "a:softEdge": 0,
+              "a:innerShdw": 0
+            },
+            "shapes": [
+              {
+                "name": "title",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "A",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "B",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "color background",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "original",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "publication",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / body A 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / A / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / A / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / A / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / A / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / body B 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / B / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / B / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / B / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / B / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / body A 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / A / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / A / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / A / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / A / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / body B 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / B / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / B / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / B / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-1 / B / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "scope",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              }
+            ]
+          },
+          {
+            "xml": "ppt/slides/slide4.xml",
+            "counts": {
+              "p:sp": 27,
+              "p:pic": 0,
+              "p:grpSp": 0,
+              "a:custGeom": 8,
+              "a:sp3d": 0,
+              "a:scene3d": 0,
+              "a:gradFill": 4,
+              "a:blipFill": 0,
+              "a:bevelT": 0,
+              "a:bevelB": 0,
+              "a:cubicBezTo": 0,
+              "a:softEdge": 0,
+              "a:innerShdw": 0
+            },
+            "shapes": [
+              {
+                "name": "title",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "A",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "B",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "color background",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "original",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "publication",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / body A 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / A / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / A / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / A / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / A / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / body B 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / B / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / B / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / B / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / B / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / body A 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / A / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / A / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / A / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / A / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / body B 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / B / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / B / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / B / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "device-2 / B / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "scope",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              }
+            ]
+          },
+          {
+            "xml": "ppt/slides/slide5.xml",
+            "counts": {
+              "p:sp": 27,
+              "p:pic": 0,
+              "p:grpSp": 0,
+              "a:custGeom": 8,
+              "a:sp3d": 0,
+              "a:scene3d": 0,
+              "a:gradFill": 4,
+              "a:blipFill": 0,
+              "a:bevelT": 0,
+              "a:bevelB": 0,
+              "a:cubicBezTo": 0,
+              "a:softEdge": 0,
+              "a:innerShdw": 0
+            },
+            "shapes": [
+              {
+                "name": "title",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "A",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "B",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "color background",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "original",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "publication",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / body A 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / A / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / A / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / A / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / A / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / body B 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / B / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / B / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / B / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / B / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / body A 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / A / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / A / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / A / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / A / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / body B 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / B / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / B / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / B / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-1 / B / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "scope",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              }
+            ]
+          },
+          {
+            "xml": "ppt/slides/slide6.xml",
+            "counts": {
+              "p:sp": 27,
+              "p:pic": 0,
+              "p:grpSp": 0,
+              "a:custGeom": 8,
+              "a:sp3d": 0,
+              "a:scene3d": 0,
+              "a:gradFill": 4,
+              "a:blipFill": 0,
+              "a:bevelT": 0,
+              "a:bevelB": 0,
+              "a:cubicBezTo": 0,
+              "a:softEdge": 0,
+              "a:innerShdw": 0
+            },
+            "shapes": [
+              {
+                "name": "title",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "A",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "B",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "color background",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "original",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "publication",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / body A 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / A / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / A / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / A / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / A / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / body B 0.98",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / B / band 0.98",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / B / band 0.98 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / B / band 0.98 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / B / band 0.98 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / body A 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / A / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / A / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / A / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / A / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / body B 0.55",
+                "custom_geometry": true,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / B / band 0.55",
+                "custom_geometry": true,
+                "gradient": true,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / B / band 0.55 / label 0",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / B / band 0.55 / label 1",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "network-2 / B / band 0.55 / label 2",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              },
+              {
+                "name": "scope",
+                "custom_geometry": false,
+                "gradient": false,
+                "picture_fill": false
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "errors": [],
+        "external_relationships": [],
+        "media_files": [],
+        "limitations": "ZIP/XML, relationship references, selected DrawingML rules and unrotated top-level transform bounds only; not full OOXML schema validation. Group-local coordinates, rendered 3D extents, text overflow, appearance, scientific accuracy and actual editability require separate inspection. External relationship targets are counted but are not accessed.",
+        "native_only_required": true,
+        "package_image_usage": {
+          "pictures": 0,
+          "picture_fills": 0,
+          "blips": 0
+        },
+        "3d_mechanism_counts": {
+          "package_xml": {
+            "scene3d": 1,
+            "sp3d": 1,
+            "camera": 1,
+            "lightRig": 1,
+            "bevelT": 1,
+            "bevelB": 0,
+            "contourClr": 0,
+            "extrusionClr": 0,
+            "backdrop": 0,
+            "flatTx": 0,
+            "prstTxWarp": 0
+          },
+          "slides": {
+            "scene3d": 0,
+            "sp3d": 0,
+            "camera": 0,
+            "lightRig": 0,
+            "bevelT": 0,
+            "bevelB": 0,
+            "contourClr": 0,
+            "extrusionClr": 0,
+            "backdrop": 0,
+            "flatTx": 0,
+            "prstTxWarp": 0
+          }
+        },
+        "group_scenes": []
+      },
+      "source_oracle_sha256": "a9d6467b956c113fd460feee8a8a7ae11b497851c94608e9e17573885ab0422a",
+      "powerpoint": {
+        "render": "NOT RUN",
+        "native_edit": "NOT RUN",
+        "save_reopen": "NOT RUN"
+      },
+      "source_files": {
+        "scripts/variable_arrows.py": "785e217dc5ca5d0f0725886dc6288476bf9d0effec8d61c44dc09c40e48718e7",
+        "scripts/scene_variable_arrows.py": "5ae96fa02e2ee0a256ba36c57de386670999013a5393282905f3e59806782eb7",
+        "examples/build_variable_arrow_benchmark.py": "57ea9310a82dee86ba59e42e2a1ae8a5f7eff3e91329f400d4add1bd394ff0a2",
+        "examples/variable_arrow_cases.py": "8a8b1a5d02f6756d58af22d801224efb06416a4455c7cfe25c5662330f982944"
+      },
+      "elapsed_seconds": 1.38473779099877
+    }
+  },
+  "final_application_qualification": "See assets/validation/round12-variable.json. Historical headless fields remain historical; these are source controls, not an accepted-baseline bundle."
+}

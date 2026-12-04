@@ -1,0 +1,219 @@
+{
+  "generation": {
+    "file": "water-1.pptx",
+    "sha256": "a2bdc82ce1d63dfd489f8ea6ff8d522a92762b99e82f8c583279f5f4f08a1e9f",
+    "source": {
+      "atoms": [
+        {
+          "index": 1,
+          "element": "O",
+          "position": [
+            -0.064,
+            0.0,
+            0.0
+          ],
+          "source_position": [
+            -0.064,
+            0.0,
+            0.0
+          ],
+          "charge": 0
+        },
+        {
+          "index": 2,
+          "element": "H",
+          "position": [
+            0.512,
+            0.0,
+            -0.776
+          ],
+          "source_position": [
+            0.512,
+            0.0,
+            -0.776
+          ],
+          "charge": 0
+        },
+        {
+          "index": 3,
+          "element": "H",
+          "position": [
+            0.512,
+            0.0,
+            0.776
+          ],
+          "source_position": [
+            0.512,
+            0.0,
+            0.776
+          ],
+          "charge": 0
+        }
+      ],
+      "bonds": [
+        {
+          "index": 1,
+          "a": 1,
+          "b": 2,
+          "order": 1
+        },
+        {
+          "index": 2,
+          "a": 1,
+          "b": 3,
+          "order": 1
+        }
+      ],
+      "name": "RCSB HOH ideal database conformer",
+      "source_format": "xyz+explicit-bond-sidecar",
+      "source_unit": "angstrom",
+      "source_sha256": "e5459194091412b80c4845724f8decc3ebfd64e1c33f3d14395e99078fe37bb7",
+      "source_name": "scientific-ppt-illustration/examples/data/r11-water.xyz",
+      "sidecar_sha256": "9eacd49365d7cd50d5d7e763f5a4e71026025396219f096c5fc1157787bc65a5",
+      "provenance": [
+        "https://files.rcsb.org/ligands/view/HOH_ideal.sdf",
+        "RCSB Chemical Component Dictionary ideal database coordinates, not experimental coordinates",
+        "CC0-1.0",
+        "https://www.rcsb.org/pages/policies",
+        "Original retrieved text SHA256 df2920cc0a8f577693c9f48294ed44f0db9b8c3cef135465dcdf527d129bbbe9"
+      ],
+      "transforms": [],
+      "source_records": [
+        "3",
+        "RCSB HOH ideal database geometry; Angstrom; not experimental coordinates",
+        "O -0.0640 0.0000 0.0000",
+        "H 0.5120 0.0000 -0.7760",
+        "H 0.5120 0.0000 0.7760"
+      ],
+      "length_unit": "angstrom",
+      "_integrity_sha256": "36998a0c3db6a2124c9d18d4c29163a66ceb3d8c9ca2ee2323377be60d3c8929"
+    },
+    "camera": {
+      "azimuth": 28.0,
+      "elevation": 18.0,
+      "origin": [
+        865.0,
+        330.0
+      ],
+      "scale": 155.0,
+      "screen_y_sign": 1
+    },
+    "displays": [
+      {
+        "identity": 1,
+        "radius": 0.19,
+        "color": "D96E66",
+        "material": "matte-polymer"
+      },
+      {
+        "identity": 2,
+        "radius": 0.155,
+        "color": "E7ECF0",
+        "material": "matte-polymer"
+      },
+      {
+        "identity": 3,
+        "radius": 0.155,
+        "color": "E7ECF0",
+        "material": "matte-polymer"
+      }
+    ],
+    "options": {
+      "radius": 0.032,
+      "multiple_spacing": 1.42,
+      "color": "718698",
+      "light": [
+        -0.65,
+        -0.55,
+        1.0
+      ],
+      "roughness": 0.28,
+      "chord_tolerance_px": 0.025
+    },
+    "plan_sha256": "cf1b126a42ed9039492361c0fcac04d21b421e1138fa7a648e4652d6318d1cf4",
+    "C_cost": [
+      18,
+      256,
+      165,
+      10,
+      2395
+    ],
+    "B_cost": [
+      18,
+      245,
+      111
+    ],
+    "oracle": {
+      "errors": [],
+      "checked_samples": 1696,
+      "wrong_samples": 0,
+      "excluded_boundary_samples": 10,
+      "exclusion_band_px": 0.09,
+      "grid_step_px": 2.0,
+      "color_stations_checked": 54,
+      "decoded_page_cost": [
+        43,
+        501,
+        276
+      ],
+      "native_cylinder_count": 2,
+      "boundaries": [
+        {
+          "bond": [
+            1,
+            0
+          ],
+          "native_bounds": [
+            884.2417322834646,
+            330.74852362204723,
+            972.435267273133,
+            353.1033937844444
+          ],
+          "area": 868.6933281904853
+        },
+        {
+          "bond": [
+            2,
+            0
+          ],
+          "native_bounds": [
+            855.6704528238902,
+            304.6126968503937,
+            872.7406496062993,
+            327.2922618020606
+          ],
+          "area": 207.12640108438373
+        }
+      ],
+      "max_encoded_rgb_model_error": 2.382133252219141,
+      "max_source_world_residual": 0.0,
+      "color_model_target": 8.0,
+      "scope": "independent source ray / saved OOXML and normal/RGB model, not Office pixels"
+    },
+    "finite_probe": null,
+    "seconds": 0.29812570799913374,
+    "audit": {
+      "errors": 0,
+      "warnings": 0,
+      "media": 0
+    },
+    "same_inputs": "B/C differ only ribbon versus circular-solid bond geometry, its true surface visibility and normal-derived transverse lighting; atom source/material/light unchanged",
+    "PowerPoint": {
+      "render": "not run",
+      "native_edit": "not run",
+      "save_reopen": "not run"
+    },
+    "targets": {
+      "root": "C water-1",
+      "bond": "C water-1 / bond 1 / cylinder 0",
+      "atom": "C water-1 / atom 1 / base-00",
+      "move_px": [
+        10,
+        -6
+      ],
+      "recolor": "E3A964"
+    },
+    "source_aware_geometry_sha256": "dad51de83a694431068c599ca0903c14f40041217a9ace20eb854b3f269b7c28"
+  },
+  "final_application_qualification": "See assets/validation/round12-cylinder.json. Historical headless fields remain historical; these are source controls, not an accepted-baseline bundle."
+}

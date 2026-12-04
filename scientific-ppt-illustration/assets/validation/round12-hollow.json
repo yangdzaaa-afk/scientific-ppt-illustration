@@ -1,0 +1,363 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "powerpoint_version": "16.115.2",
+  "platform": "macOS",
+  "method": "Actual Microsoft PowerPoint native AppleScript document API, PDF export + pdftoppm; independent actual reopen",
+  "cases": {
+    "collar-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "e0003cc1e173f72d9e892493db9c68b8e8a4b825c217b97a0b602af5d42ddc9a",
+      "actual_png_sha256": "4ff8ff592d54ed6dac816ce966fba1f22a7d5bfb85b8ce5f0be92aad20cc21ba",
+      "reopen_png_sha256": "08a089dc7c9a9491b6343e2272c626e6db855c48a75a8789234c347f7ae75d44",
+      "saved_roundtrip_sha256": "842ddaa9443b0b44f9ea50a260cb6133e92d1e0af0c4a86c30eae4a36a2c2389",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 72,
+        "path_commands": 661,
+        "gradient_stops": 69,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "collar-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "9ade2a7a6d35dac36ca82c3d19c14722417b9b15ddf8d5dd4296e93180e0429a",
+      "actual_png_sha256": "08da053902accd02fe03bf47305ba4167aa536b57eb61f84caeaef0dadddddb8",
+      "reopen_png_sha256": "9d7c94cae1b0babf49cb7e7d216f3b8f1c4fdf34ccacbd10016ac9c756f83d67",
+      "saved_roundtrip_sha256": "568e2dcd70ac2b8e2e1b8b2f77d61096fd83ac3b79d24d9b6aa9a5d2892d01e4",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 84,
+        "path_commands": 706,
+        "gradient_stops": 105,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "conduit-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "f5cd96ebaae6c7a7172183a1391125ca9b32ac2198cfae1dc119979051c70c88",
+      "actual_png_sha256": "cd99ece7098ac53ee9cf5f04ccafab592c0dbb6b7da3dadf87bee35acad14020",
+      "reopen_png_sha256": "0b03da4044bd0d4506c721a8e6cb0361082a7eb4275569ed8c28cfc718bc33f6",
+      "saved_roundtrip_sha256": "b3b686334b5ceae9cb542f13ca6a44b91b27c089e38eb0bef6536e4c2ff6cfd5",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 66,
+        "path_commands": 542,
+        "gradient_stops": 74,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "conduit-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "7f9e7210f8015bce16f1aef189ac4800c13992a83eded3327eb49ad076a52429",
+      "actual_png_sha256": "95254695e3b5a60d422d560e59b4d610359e3d03725c76b36d6785bbd4ded953",
+      "reopen_png_sha256": "4e30090c30b149cfe4c97b2abc8c37f6235c8f9edfb018eeb49543a2cd832e3a",
+      "saved_roundtrip_sha256": "65f14aff2d2b0f00729772a2f9247b982372c985c6a07b7ea52c21b2891d4a17",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 76,
+        "path_commands": 606,
+        "gradient_stops": 107,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "integrated-continuous-cavity": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "0486845542effa91793c555182d081d67737199c53ce3990e08b4139e68045c0",
+      "actual_png_sha256": "80b2087e17db0ea69dcc0b53b15bff089367c3e6d42aafbfa7bf8069bc00ff0c",
+      "reopen_png_sha256": "7aba810703d47eb6b5a5c906a449579ae3a75e0cd0868315f81ee7b4757a73dd",
+      "saved_roundtrip_sha256": "430e0738debf5fa4709cdafe8049425110bce8d136cc6e41fe0162c1c97840f3",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 131,
+        "path_commands": 1181,
+        "gradient_stops": 460,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "vessel-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "f28e26460fb282eb4d61bfeeb049a16b8a22cd2ccede93ff09ea621380aca31c",
+      "actual_png_sha256": "17ebf993a8091dcb791e2b2bc96223270982a20ae0404b980a7978f572d0cb7e",
+      "reopen_png_sha256": "8819c16f68c4c91acc53211c37b604e7d912959313e9f4f637243a6ad05e7254",
+      "saved_roundtrip_sha256": "1a99a45093852f7e61322d3d2e97dd5f709417b0175972e8994134c96320888c",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 66,
+        "path_commands": 542,
+        "gradient_stops": 72,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "vessel-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "1819b87ef7c5bfcc050d5bb384d8f67001ffc572b2b8d4b2db9a3837fe204d92",
+      "actual_png_sha256": "d469e330ca179e720784ef10e402e9ab9004865709cb42f9479890266206c2bc",
+      "reopen_png_sha256": "6b7f99db7447a8bed899edd9e74db76da6103e7b523168020ca9501a1cb0a46d",
+      "saved_roundtrip_sha256": "aa7d71ed1b6b5c6906fc4b8b13188eca1dc712faf5c0ce9f82c7088852da2156",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 88,
+        "path_commands": 747,
+        "gradient_stops": 91,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    }
+  },
+  "native_edits": {
+    "hollow-floor": {
+      "status": "pass",
+      "source_sha256": "1819b87ef7c5bfcc050d5bb384d8f67001ffc572b2b8d4b2db9a3837fe204d92",
+      "output_sha256": "69fba03d33e928c5900fe334939650868e77072981cb786425aea856f6ad0282",
+      "source_unchanged": true,
+      "shape": "B / floor:0",
+      "ungrouped_ancestors": [
+        "B"
+      ],
+      "before_pt": [
+        688.337768554688,
+        331.118896484375
+      ],
+      "after_pt": [
+        694.337768554688,
+        335.118896484375
+      ],
+      "reopened_pt": [
+        694.337768554688,
+        335.118896484375
+      ],
+      "rgb": "2878B4",
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "mouse_control_point_edit": "not performed"
+    },
+    "hollow-inner": {
+      "status": "pass",
+      "source_sha256": "e0003cc1e173f72d9e892493db9c68b8e8a4b825c217b97a0b602af5d42ddc9a",
+      "output_sha256": "4810b049afd7f83a65fffccba12ab64edcd44f91ca47df73a51154adccf5e713",
+      "source_unchanged": true,
+      "shape": "B / inner:0",
+      "ungrouped_ancestors": [
+        "B"
+      ],
+      "before_pt": [
+        682.560607910156,
+        310.021270751953
+      ],
+      "after_pt": [
+        688.560607910156,
+        314.021270751953
+      ],
+      "reopened_pt": [
+        688.560607910156,
+        314.021270751953
+      ],
+      "first_gradient_stop_rgb": "2878B4",
+      "gradient_positions_preserved": [
+        "0",
+        "12499",
+        "18749",
+        "21875",
+        "25000",
+        "37500",
+        "50000",
+        "62500",
+        "75000",
+        "87501",
+        "93751",
+        "96876",
+        "98438",
+        "99220",
+        "99610",
+        "99806",
+        "99903",
+        "100000"
+      ],
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "control_point_edit": "not performed"
+    },
+    "hollow-root": {
+      "source_sha256": "e0003cc1e173f72d9e892493db9c68b8e8a4b825c217b97a0b602af5d42ddc9a",
+      "shape": "B",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 20,
+        "bounds_pt": [
+          650.880310058594,
+          288.415740966797,
+          138.239364624023,
+          142.723617553711
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 20,
+        "bounds_pt": [
+          658.880310058594,
+          283.615753173828,
+          138.239364624023,
+          142.723617553711
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 20,
+        "bounds_pt": [
+          658.880310058594,
+          283.615753173828,
+          138.239364624023,
+          142.723617553711
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "c7b8d8743b52b6dc239f7a0eb35dc97a06905a5aa9899612888a38928e2242d0",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    }
+  },
+  "actual_powerpoint_pages": 7,
+  "limits": [
+    "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+    "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+    "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+  ],
+  "benchmark_manifest_sha256": "aafe8561113141d349aa709c74d585eaf293b8b3578ecd331cec9f09cf859b63",
+  "source_code_and_resources": {
+    "scripts/hollow_surface.py": "91037ed090ad0874985cf284ceb7571534ca448b11273321b8dd316ac0544b74",
+    "scripts/scene_hollow_surface.py": "30d090751c515fe2165f25b2a9c35228ef46683d9c5a70a7ab5d8efbde076bc1",
+    "examples/hollow_surface_cases.py": "40fef9ef0849d8549bd9ba05d657de24397ed2fb10a4983ca5565236bf4a946e",
+    "examples/build_hollow_surface_benchmark.py": "ca4e87100015bb5d3d27469ec60127619b0c195bb33f3bc9163e6079d331eb86",
+    "tests/test_hollow_surface.py": "28711c65a94023907e43c27aedaed08ad0f98ccd0913d7a66a2b40722b43182f",
+    "references/hollow-surfaces.md": "7bed1ff34ec777acf417c3e82ee8e35f1f456298c8ec613662b47c9aca2bb776"
+  },
+  "generation_readonly_dependencies": {
+    "scripts/hollow_revolution.py": "c76cb1488de1f310c8fa81d2aa7f6f9735ce2b602455011bbb97afb20cbb103e",
+    "scripts/scene_hollow_revolution.py": "ff63fd32a0134d5e855359a308b476f93fb7e9826a82318012b8ccd1a379a5ff",
+    "scripts/spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3",
+    "scripts/mesh_visibility.py": "1d1560a3a7963539cfb0d00bd23d854c14722371b50e1962711ef013dad50021",
+    "scripts/native_color_field.py": "9e8c3aa1c988fccb15d954421aa5fb5c32cc613050a1ec896cc6f1fa9e8fd060",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "scripts/planar_shadows.py": "8a406286b705f42c0ebf9a072585fc9b295d2fe3861d87dde1b8fa1dc6a62555",
+    "scripts/visual_region.py": "a4c14447a897c32ff39e4a031750f54078ca0ba584a823dec31c06ea99967866",
+    "scripts/curved_sweep.py": "25b7eaa7ac5e859f33afe8f8e195c32bcbb966d4e7645fd235722d40bad983a7",
+    "scripts/font_metrics.py": "244692eef28f5dc2615e5403f96bf3df7254e06724695dddc300567d4c1e24ea",
+    "scripts/scene_curve_arrows.py": "46d1b9140b532d3c6241cacc04b4329572f455329461abe262081a1ba16e3362",
+    "scripts/ball_stick_scene.py": "142cf83c7173205475bc3f65bc33f5547dc36ba7b10a7fe8caeaec7dc50392ed",
+    "examples/hollow_revolution_cases.py": "17619c7380ed6de8f472bf72e223a01979dc8640e1bc04b6179b9228cd1e4d5c",
+    "examples/r11_integrated_cases.py": "cc8dab8713aa4dceb63bfd91556e935f19959bec826840cc6d3c39196a675ba8",
+    "examples/build_r11_integrated_benchmark.py": "6f1df803b7d2925b185c696b550e29de98156b0211ff1b8c4c97631c8750d354"
+  },
+  "source_binding_scope": "Original benchmark build snapshot retained. Current release hashes are separately recorded; this is not a regeneration claim.",
+  "release_source_sha256": {
+    "scripts/hollow_surface.py": "91037ed090ad0874985cf284ceb7571534ca448b11273321b8dd316ac0544b74",
+    "scripts/scene_hollow_surface.py": "30d090751c515fe2165f25b2a9c35228ef46683d9c5a70a7ab5d8efbde076bc1",
+    "examples/hollow_surface_cases.py": "40fef9ef0849d8549bd9ba05d657de24397ed2fb10a4983ca5565236bf4a946e",
+    "examples/build_hollow_surface_benchmark.py": "ca4e87100015bb5d3d27469ec60127619b0c195bb33f3bc9163e6079d331eb86",
+    "tests/test_hollow_surface.py": "28711c65a94023907e43c27aedaed08ad0f98ccd0913d7a66a2b40722b43182f",
+    "references/hollow-surfaces.md": "158f4b064f6a1423b16263b04fe2e134f8cc467e3c860cb1fdae8e1fa174ef0a",
+    "scripts/hollow_revolution.py": "c76cb1488de1f310c8fa81d2aa7f6f9735ce2b602455011bbb97afb20cbb103e",
+    "scripts/scene_hollow_revolution.py": "ff63fd32a0134d5e855359a308b476f93fb7e9826a82318012b8ccd1a379a5ff",
+    "scripts/spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3",
+    "scripts/mesh_visibility.py": "1d1560a3a7963539cfb0d00bd23d854c14722371b50e1962711ef013dad50021",
+    "scripts/native_color_field.py": "9e8c3aa1c988fccb15d954421aa5fb5c32cc613050a1ec896cc6f1fa9e8fd060",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "scripts/planar_shadows.py": "8a406286b705f42c0ebf9a072585fc9b295d2fe3861d87dde1b8fa1dc6a62555",
+    "scripts/visual_region.py": "a4c14447a897c32ff39e4a031750f54078ca0ba584a823dec31c06ea99967866",
+    "scripts/curved_sweep.py": "25b7eaa7ac5e859f33afe8f8e195c32bcbb966d4e7645fd235722d40bad983a7",
+    "scripts/font_metrics.py": "244692eef28f5dc2615e5403f96bf3df7254e06724695dddc300567d4c1e24ea",
+    "scripts/scene_curve_arrows.py": "46d1b9140b532d3c6241cacc04b4329572f455329461abe262081a1ba16e3362",
+    "scripts/ball_stick_scene.py": "142cf83c7173205475bc3f65bc33f5547dc36ba7b10a7fe8caeaec7dc50392ed",
+    "examples/hollow_revolution_cases.py": "17619c7380ed6de8f472bf72e223a01979dc8640e1bc04b6179b9228cd1e4d5c",
+    "examples/r11_integrated_cases.py": "cc8dab8713aa4dceb63bfd91556e935f19959bec826840cc6d3c39196a675ba8",
+    "examples/build_r11_integrated_benchmark.py": "6f1df803b7d2925b185c696b550e29de98156b0211ff1b8c4c97631c8750d354"
+  },
+  "documentation_only_snapshot_differences": [
+    {
+      "path": "references/hollow-surfaces.md",
+      "generation_sha256": "7bed1ff34ec777acf417c3e82ee8e35f1f456298c8ec613662b47c9aca2bb776",
+      "release_sha256": "158f4b064f6a1423b16263b04fe2e134f8cc467e3c860cb1fdae8e1fa174ef0a",
+      "scope": "Documentation-only final application qualification added after artifact generation; runtime and artifact bytes unchanged."
+    }
+  ],
+  "gallery_manifest": "assets/gallery/round12/manifest.json"
+}

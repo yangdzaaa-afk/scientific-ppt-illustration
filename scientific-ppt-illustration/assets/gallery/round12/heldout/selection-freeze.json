@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "challenge_id": "R12-heldout-tandem-CO2-electrolyzer-Fig1c-v1",
+  "freeze_utc": "2026-12-04 15:40:45 UTC",
+  "freeze_stage": "before reconstruction and before scoring",
+  "status": "selection complete; implementation not started; unscored",
+  "selected_panel": "Nature Communications 14, 5680 (2023), Figure 1c",
+  "source_url": "https://www.nature.com/articles/s41467-023-41278-7/figures/1",
+  "runtime_commit": "bd5bee40e07134c3bf2b714db401ffc5ac54face",
+  "no_r12_modules": true,
+  "core_modifications_allowed": false,
+  "initial_pass_thresholds": {
+    "total": 80,
+    "science": 30,
+    "science_max": 35,
+    "visual": 22,
+    "visual_max": 30,
+    "text": 8,
+    "text_max": 10,
+    "all_hard_gates": true,
+    "real_powerpoint_display_and_edit_required": true
+  },
+  "files": {
+    "README.txt": {
+      "sha256": "e16690a833c3f77e05ba26939d95e31f1f80b4e60b85fb311041b58c7ea345a6"
+    },
+    "heldout-brief.zh.txt": {
+      "sha256": "ec0dec8086d88218b8e8f6abeb31ddb8af63a7edf62f4ff3730550b6d943b9d6"
+    },
+    "scoring-rubric.json": {
+      "sha256": "6795e1eac5a8c59864285c26a68cbc7981a6c50ca19fb1cfa402a3cdd046acb5"
+    },
+    "source-evidence.json": {
+      "sha256": "87863064a230a9424838811532b467b78c45784e2cf9f91695648bcf6d845a23"
+    },
+    "selection-provenance.json": {
+      "sha256": "a3d8410d9b5379d45550907bb3910b7533120920a39313ee1bb40d135f031230"
+    },
+    "reference/tandem-cell-figure1-original.png": {
+      "sha256": "6cf5a141f6ceb0a97fb033655e77dcd15c3f9df6dfc6197b9c615135f0fb90d7"
+    },
+    "reference/tandem-cell-figure1c.png": {
+      "sha256": "96f3c5720ed400ded8fddbd38d93b13432975b44449bb8d4991161e572309b3c"
+    },
+    "candidates/tandem-cell-figure1.png": {
+      "sha256": "6cf5a141f6ceb0a97fb033655e77dcd15c3f9df6dfc6197b9c615135f0fb90d7"
+    },
+    "evidence/article-caption-context-license.txt": {
+      "sha256": "3775e1f986d5ae9d7692074579cb7488e668148964fc6d3ae5fa0f0c2defac37"
+    },
+    "evidence/license-deed-excerpts.txt": {
+      "sha256": "2537439c1d6340967e1bfeda5de9b9e614ad8b013467fbbc162b62d0694a6ca5"
+    }
+  },
+  "self_hash_note": "This manifest is excluded from its own member-hash map. Report its SHA256 separately.",
+  "crop_reproduction": {
+    "interpreter": "<local-resource>/python",
+    "operation": "Pillow Image.open(original).crop((0,1035,1500,1786)).save(selected_crop)",
+    "input_dimensions": [
+      1500,
+      1786
+    ],
+    "output_dimensions": [
+      1500,
+      751
+    ],
+    "resampling": false,
+    "changes": "Only panel selection. Original bytes retained."
+  },
+  "verification": {
+    "json": "All JSON parsed; scoring category totals and item totals=100.",
+    "source_images": "Original full image and selected crop were visually inspected.",
+    "scientific_context": "Article Results/Discussion and exact caption read with Firecrawl, not inferred from search excerpts.",
+    "licence": "Article CC BY4.0 including images absent exceptions; no Figure1 exclusion line; CC deed share/adapt/attribution checked.",
+    "root_git": "Clean before and after; no tracked edits; work package is ignored and not committed.",
+    "no_pdf": true,
+    "no_pptx_created": true,
+    "no_powerpoint_activity": true,
+    "no_score": true,
+    "no_module_worker_contact": true
+  }
+}

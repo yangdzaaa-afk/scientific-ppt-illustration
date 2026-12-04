@@ -1,5 +1,13 @@
 # Explicit native feather on a same-source planar hard shadow
 
+Final main-source qualification: six A/B pages completed actual PowerPoint
+rendering, visual inspection, save and independent reopen. Shadow root movement
+and an individual coverage-path move/recolor passed on isolated copies. The
+[R12 evidence](../assets/validation/round12-shadow.json) and [gallery](figure-gallery.md)
+retain the exact cases. This qualifies the explicit 1.2 page-px artistic effect
+in those views, without certifying general hole clipping or physical soft shadows.
+Worker-stage pending records remain historical.
+
 `shadow_feather.py` wraps the existing `PreparedPlanarShadows` without changing
 its path, receiver clipping, world source, direction, RGB, fill alpha, native
 frame, shape count or path-command budget. A nonzero option appends one native

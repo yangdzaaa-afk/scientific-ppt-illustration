@@ -1,0 +1,855 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "native_pptx": 21,
+  "actual_powerpoint_png": 31,
+  "figures": [
+    {
+      "id": "tandem-cell-figure1c",
+      "family": "heldout",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_pptx": {
+        "path": "heldout/tandem-cell-figure1c.pptx",
+        "sha256": "8135e5ba8c25857ecbda993955bc4e46dd5bcb3399cb60bddc2506baa50777e5"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "heldout/tandem-cell-figure1c-slide-1.png",
+          "sha256": "d633b5c7bdbb4cff890e2e75fbe2a01b77d9fac31e8587d7b601ba80525fd921"
+        }
+      ],
+      "parameters": {
+        "path": "heldout/tandem-cell-figure1c-parameters.json",
+        "sha256": "229650d5a6a5932b28965b1ae66461f7edba887032777269c5ba987cdb571983"
+      },
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 210,
+          "path_commands": 386,
+          "gradient_stops": 0,
+          "native_soft_edges": 0
+        }
+      ],
+      "license": "CC BY4.0, adapted from Möller et al.(2023) Figure1c",
+      "limits": [
+        "Cell2 catholyte short return/feed segments are denser than source at180mm; V2 deducted1point.",
+        "One nonconnecting-crossing annotation is wrong at(1264,355); actual paths remain scientifically correct. Frozen first draft is preserved.",
+        "Root move pushes far-right N2 bottle8px outside the original page; extra reservoir movement does not update static lines. Original first draft has no clipping."
+      ]
+    },
+    {
+      "id": "fiber-2-ab",
+      "family": "curved",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 148,
+          "path_commands": 5507,
+          "gradient_stops": 2368,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+        "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+        "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+      ],
+      "native_pptx": {
+        "path": "curved/fiber-2-ab.pptx",
+        "sha256": "42ce6bc415fa124cf098995c7c1ce35feb3efd4c4e7626c9559dfe93c032ec0d"
+      },
+      "parameters": {
+        "path": "curved/fiber-2-ab-parameters.json",
+        "sha256": "41ca58f057668ee12f5831624ef33cfe9d7d4cc451b292a81f9be96ef0a57e13"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "curved/fiber-2-ab-slide-1.png",
+          "sha256": "457f8f60440e06981754ee2105e81cf04b9ed2bcb4c24e33e3e95e776de2ffe3"
+        }
+      ]
+    },
+    {
+      "id": "transport-1-ab",
+      "family": "curved",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 127,
+          "path_commands": 7395,
+          "gradient_stops": 1974,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+        "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+        "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+      ],
+      "native_pptx": {
+        "path": "curved/transport-1-ab.pptx",
+        "sha256": "aeeba0681d6ee686866480b1dc6f5ae4eae5fd24df7e7c3a63afc8227056b5d5"
+      },
+      "parameters": {
+        "path": "curved/transport-1-ab-parameters.json",
+        "sha256": "97f85efb6a3653b7d2a3906269f666e1b8e3e0a351c9e4008178601e964b8756"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "curved/transport-1-ab-slide-1.png",
+          "sha256": "055baaef4bd2a688b9c17cd6c3446aa9932e22affd8c635aa64ffe28ef6f5190"
+        }
+      ]
+    },
+    {
+      "id": "wire-1-ab",
+      "family": "curved",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 178,
+          "path_commands": 8474,
+          "gradient_stops": 2941,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+        "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+        "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+      ],
+      "native_pptx": {
+        "path": "curved/wire-1-ab.pptx",
+        "sha256": "ff1ca9778a3c865438d6227e4c233ed06a2088e9d56d204b0481d80c497e436f"
+      },
+      "parameters": {
+        "path": "curved/wire-1-ab-parameters.json",
+        "sha256": "cc4aae5f9c9d66375c31c33e610f3bdce182b3287011792e71197c2ae186aed0"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "curved/wire-1-ab-slide-1.png",
+          "sha256": "127b06096bc77aeebf980289994801d1b32db16a0861d8a5ba394497b36af5bb"
+        }
+      ]
+    },
+    {
+      "id": "collar-1",
+      "family": "hollow",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 72,
+          "path_commands": 661,
+          "gradient_stops": 69,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "native_pptx": {
+        "path": "hollow/collar-1.pptx",
+        "sha256": "e0003cc1e173f72d9e892493db9c68b8e8a4b825c217b97a0b602af5d42ddc9a"
+      },
+      "parameters": {
+        "path": "hollow/collar-1-parameters.json",
+        "sha256": "2de98daf4091be8a6cb236689d8739de1313e45822c5f506c5f30df2e6b948a9"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "hollow/collar-1-slide-1.png",
+          "sha256": "4ff8ff592d54ed6dac816ce966fba1f22a7d5bfb85b8ce5f0be92aad20cc21ba"
+        }
+      ]
+    },
+    {
+      "id": "integrated-continuous-cavity",
+      "family": "hollow",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 131,
+          "path_commands": 1181,
+          "gradient_stops": 460,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "native_pptx": {
+        "path": "hollow/integrated-continuous-cavity.pptx",
+        "sha256": "0486845542effa91793c555182d081d67737199c53ce3990e08b4139e68045c0"
+      },
+      "parameters": {
+        "path": "hollow/integrated-continuous-cavity-parameters.json",
+        "sha256": "6d0d2ebd910e91daf69313a0aa70549febbc11a40159db9b33b87b80d2857a3c"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "hollow/integrated-continuous-cavity-slide-1.png",
+          "sha256": "80b2087e17db0ea69dcc0b53b15bff089367c3e6d42aafbfa7bf8069bc00ff0c"
+        }
+      ]
+    },
+    {
+      "id": "vessel-2",
+      "family": "hollow",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 88,
+          "path_commands": 747,
+          "gradient_stops": 91,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Constant outer/inner world-Y cylinders only, opaque orthographic abs elevation 5..80 degrees; original polygonal source contour remains.",
+        "Shared 10EMU boundaries and merged analytic-normal role fields reduce vertical facets/seams. Retained native lattice crossing cases explicitly reject.",
+        "Tapered PL profiles, transparent walls, arbitrary CSG and gradient pixel calibration remain outside this adapter."
+      ],
+      "native_pptx": {
+        "path": "hollow/vessel-2.pptx",
+        "sha256": "1819b87ef7c5bfcc050d5bb384d8f67001ffc572b2b8d4b2db9a3837fe204d92"
+      },
+      "parameters": {
+        "path": "hollow/vessel-2-parameters.json",
+        "sha256": "4465ff649e020e8800d309af4a29781550171b8c473095338ae3af3448d32599"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "hollow/vessel-2-slide-1.png",
+          "sha256": "d469e330ca179e720784ef10e402e9ab9004865709cb42f9479890266206c2bc"
+        }
+      ]
+    },
+    {
+      "id": "coordination-2",
+      "family": "cylinder",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 91,
+          "path_commands": 1258,
+          "gradient_stops": 680,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "native_pptx": {
+        "path": "cylinder/coordination-2.pptx",
+        "sha256": "4e4662eb4b913e53b56816b6df4c43b44cad20c6ae6ca5808f30007dc9630f1f"
+      },
+      "parameters": {
+        "path": "cylinder/coordination-2-parameters.json",
+        "sha256": "9a89ab5a5f08f0f1b39a35c683bf6e76fa72e16aec534c317fea8c5cc4484522"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "cylinder/coordination-2-slide-1.png",
+          "sha256": "e7e3afc34f599a531c892dbb4c6d3cae1b10867dabadcdeb809bd3bbda1ee640"
+        }
+      ]
+    },
+    {
+      "id": "explicit-structure-composition",
+      "family": "cylinder",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 60,
+          "path_commands": 896,
+          "gradient_stops": 448,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "native_pptx": {
+        "path": "cylinder/explicit-structure-composition.pptx",
+        "sha256": "7ebe547480a35c2883a42fb10c5779f49a0fca38c9e9132cb85a6d308f56bf0e"
+      },
+      "parameters": {
+        "path": "cylinder/explicit-structure-composition-parameters.json",
+        "sha256": "cdcb4952e870da22b4db65aa80ee1999e200cf47587045202034bf127162cc4b"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "cylinder/explicit-structure-composition-slide-1.png",
+          "sha256": "18a85a768d2caa57b5b967dbbcf23b4287174cbc91fafea72bcbe19d31475a89"
+        }
+      ]
+    },
+    {
+      "id": "water-1",
+      "family": "cylinder",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 43,
+          "path_commands": 501,
+          "gradient_stops": 276,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "native_pptx": {
+        "path": "cylinder/water-1.pptx",
+        "sha256": "a2bdc82ce1d63dfd489f8ea6ff8d522a92762b99e82f8c583279f5f4f08a1e9f"
+      },
+      "parameters": {
+        "path": "cylinder/water-1-parameters.json",
+        "sha256": "840d70d73d28005dcdbc7f4f92a5306a017532239b4ade2502f56c2067390d2c"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "cylinder/water-1-slide-1.png",
+          "sha256": "f90b4525047999b606787876e913d7221da1607e7835d8c67a9741c1f7b67aea"
+        }
+      ]
+    },
+    {
+      "id": "mechanism",
+      "family": "variable",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 11,
+          "path_commands": 708,
+          "gradient_stops": 10,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+        "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+        "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+      ],
+      "native_pptx": {
+        "path": "variable/mechanism.pptx",
+        "sha256": "50891f354a522998597ecc3e6208e388abded0a12ec7b24f30c4a84912c17a4d"
+      },
+      "parameters": {
+        "path": "variable/mechanism-parameters.json",
+        "sha256": "7f7d227da7cbfaf78a1ff1670be55ac4ae4e8210a01615016e27a23f81e48ceb"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "variable/mechanism-slide-1.png",
+          "sha256": "f46a4dcae92e3f66ff2250c6d2720ce668b8d93553b43e8d019c584c30ddb037"
+        }
+      ]
+    },
+    {
+      "id": "variable-arrows-ab",
+      "family": "variable",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1580,
+          "gradient_stops": 20,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 2,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1580,
+          "gradient_stops": 20,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 3,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1532,
+          "gradient_stops": 24,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 4,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1628,
+          "gradient_stops": 24,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 5,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1332,
+          "gradient_stops": 24,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 6,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1212,
+          "gradient_stops": 24,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+        "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+        "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+      ],
+      "native_pptx": {
+        "path": "variable/variable-arrows-ab.pptx",
+        "sha256": "db7c24b5ffb4ca5bcc79dee06296a249e8e375fea32ddb622ab837cbf8282a54"
+      },
+      "parameters": {
+        "path": "variable/variable-arrows-ab-parameters.json",
+        "sha256": "4d538e6c96f285fc040319db8c5351e818ab3b35ddf8ea505eef784ee2ac5b08"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "variable/variable-arrows-ab-slide-1.png",
+          "sha256": "bc245a647f0c5e5f48f0a7a1b2b73fe18bc0eadff612910fe4e24bea7d68c0be"
+        },
+        {
+          "path": "variable/variable-arrows-ab-slide-2.png",
+          "sha256": "ec41864cc32c3be8d8c5268cc4dcfb955df788763b8e3479f43db8cba2a6b10c"
+        },
+        {
+          "path": "variable/variable-arrows-ab-slide-3.png",
+          "sha256": "c98fb227a7c9aa4969718e31452be8064720e70cd361857aeffa9ea6ad7d6262"
+        },
+        {
+          "path": "variable/variable-arrows-ab-slide-4.png",
+          "sha256": "c1e1512223c8b2fab189f0ea366a6a0aef8365d5bd06f6412e6b22091a687f6e"
+        },
+        {
+          "path": "variable/variable-arrows-ab-slide-5.png",
+          "sha256": "ed16f25dcede3c8a5e8b7e16ff3efec9a2767a747db341221fc324c61186fbc5"
+        },
+        {
+          "path": "variable/variable-arrows-ab-slide-6.png",
+          "sha256": "34fd1397dc9188764fce27856df53f1d525720b91baa62125b837103c685a57c"
+        }
+      ]
+    },
+    {
+      "id": "variable-arrows-ab-alternate",
+      "family": "variable",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1580,
+          "gradient_stops": 20,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 2,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1580,
+          "gradient_stops": 20,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 3,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1532,
+          "gradient_stops": 24,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 4,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1628,
+          "gradient_stops": 24,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 5,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1332,
+          "gradient_stops": 24,
+          "native_soft_edges": 0
+        },
+        {
+          "slide": 6,
+          "native_shapes_including_groups": 27,
+          "path_commands": 1212,
+          "gradient_stops": 24,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Continuous Bernstein width over shaft arc length; color uses one page affine field, not a longitudinal arc-length gradient.",
+        "One native closed band/head, regular C1 domain and complete band/text/obstacle checks; no C2/G2, branches, electron-transfer semantics or live reflow.",
+        "Original and .55 publication sizes, white and colored backgrounds are listed finite cases; gradient pixel interpolation remains uncalibrated."
+      ],
+      "native_pptx": {
+        "path": "variable/variable-arrows-ab-alternate.pptx",
+        "sha256": "d8eed0459c2178291bd7431d2f3e68cd54e289632d1d15b010e255bdb5e72e03"
+      },
+      "parameters": {
+        "path": "variable/variable-arrows-ab-alternate-parameters.json",
+        "sha256": "8b0489f90c419387d531728c4131d25330dccb1e1acc97ef9b321f112c046b13"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "variable/variable-arrows-ab-alternate-slide-1.png",
+          "sha256": "2fa05e50676d6d94be467f9cad6e490162770b6d06ef755884425d99b929bd91"
+        },
+        {
+          "path": "variable/variable-arrows-ab-alternate-slide-2.png",
+          "sha256": "91e411b2b3fcbe373619d9249454e27ad7eaad7efb4b56ebd95cfd5d3a73d01d"
+        },
+        {
+          "path": "variable/variable-arrows-ab-alternate-slide-3.png",
+          "sha256": "386c744c55dba611b3395ccd1386ad82a1c1f2261272ede89fa372bba7f14881"
+        },
+        {
+          "path": "variable/variable-arrows-ab-alternate-slide-4.png",
+          "sha256": "9a14a0344e8a4a70f2eb8c8a51d181a77b99a46d0ab734d75e4faf3e0a7c218d"
+        },
+        {
+          "path": "variable/variable-arrows-ab-alternate-slide-5.png",
+          "sha256": "a2985ae35ae571a0c8ec5b47aac5276bf1c982faec039eef38fb621044967910"
+        },
+        {
+          "path": "variable/variable-arrows-ab-alternate-slide-6.png",
+          "sha256": "37d896aca8206db57356c958a263cea7548223785899bb29ca80143c6a20d24e"
+        }
+      ]
+    },
+    {
+      "id": "perforated-receiver-2",
+      "family": "shadow",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 52,
+          "path_commands": 238,
+          "gradient_stops": 0,
+          "native_soft_edges": 3
+        }
+      ],
+      "limits": [
+        "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+        "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+        "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+      ],
+      "native_pptx": {
+        "path": "shadow/perforated-receiver-2.pptx",
+        "sha256": "31c2bb417b3eb8ec4f86e6c2f55dc2e51f94cced6bbd92d4ab4734d21545bfd6"
+      },
+      "parameters": {
+        "path": "shadow/perforated-receiver-2-parameters.json",
+        "sha256": "06b19d8f1ceb14660dbc75f729eb90982bccd3a0f6d951b15c69a8d476cb1010"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "shadow/perforated-receiver-2-slide-1.png",
+          "sha256": "bbd38f66775f84fbb1f4db56061526a1582c8617775bd39f891de508e6092169"
+        }
+      ]
+    },
+    {
+      "id": "supported-particles-2",
+      "family": "shadow",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 52,
+          "path_commands": 152,
+          "gradient_stops": 0,
+          "native_soft_edges": 3
+        }
+      ],
+      "limits": [
+        "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+        "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+        "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+      ],
+      "native_pptx": {
+        "path": "shadow/supported-particles-2.pptx",
+        "sha256": "2b25046cb6b2486235a95505f79020010ad4858dc9bdd79e438c33441a7b7ec6"
+      },
+      "parameters": {
+        "path": "shadow/supported-particles-2-parameters.json",
+        "sha256": "4b204e402414bee4160d88b32b58c0d31d77b00ea777e18bf0cdd67c88bb9139"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "shadow/supported-particles-2-slide-1.png",
+          "sha256": "a4f8aef833d8d730ce87cf5199314b7fef74d7004adefdf4036c62683f0efb21"
+        }
+      ]
+    },
+    {
+      "id": "suspended-bridge-1",
+      "family": "shadow",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 42,
+          "path_commands": 158,
+          "gradient_stops": 0,
+          "native_soft_edges": 1
+        }
+      ],
+      "limits": [
+        "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+        "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+        "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+      ],
+      "native_pptx": {
+        "path": "shadow/suspended-bridge-1.pptx",
+        "sha256": "e6c2f62279b377fb1653e8abf32e7844176577439cd56daa51edd053ef6a259f"
+      },
+      "parameters": {
+        "path": "shadow/suspended-bridge-1-parameters.json",
+        "sha256": "abfc597fea969f59532abeaf18743f91f073cf2af36b95a522e68e4817c1177c"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "shadow/suspended-bridge-1-slide-1.png",
+          "sha256": "2a9d038b34065ed486f80ab0096b2f0e1ea7ab631ca273d35ecb33671073be95"
+        }
+      ]
+    },
+    {
+      "id": "cod-nacl-2",
+      "family": "periodic",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 95,
+          "path_commands": 56,
+          "gradient_stops": 0,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+        "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+        "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+      ],
+      "native_pptx": {
+        "path": "periodic/cod-nacl-2.pptx",
+        "sha256": "dcfd4f75b5845fe4cc2ce39cb14631b3a19a2379f70a7a15462d1f5f597afca2"
+      },
+      "parameters": {
+        "path": "periodic/cod-nacl-2-parameters.json",
+        "sha256": "a43bfa96512e11856f6c30ccc6a935e7446eb13ee137100548ab1e61b8068f40"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "periodic/cod-nacl-2-slide-1.png",
+          "sha256": "710bed332986f713394e8ac35f7cb41deb6408f9603dff8fba7f02d369cc68ed"
+        }
+      ]
+    },
+    {
+      "id": "partial-p1-2",
+      "family": "periodic",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 66,
+          "path_commands": 56,
+          "gradient_stops": 0,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+        "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+        "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+      ],
+      "native_pptx": {
+        "path": "periodic/partial-p1-2.pptx",
+        "sha256": "57f35ba1c627479b50aa641b95940269586378e621e6c16d37adaa8400a903e6"
+      },
+      "parameters": {
+        "path": "periodic/partial-p1-2-parameters.json",
+        "sha256": "1886b026d563b7414b95428fbef623ab425059d38f7366e2129b00db0468671e"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "periodic/partial-p1-2-slide-1.png",
+          "sha256": "075615c06b59905cf4fd4e273f3d81649240a170dbe85c768c0690773e51412a"
+        }
+      ]
+    },
+    {
+      "id": "skew-selective-2",
+      "family": "periodic",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 64,
+          "path_commands": 56,
+          "gradient_stops": 0,
+          "native_soft_edges": 0
+        }
+      ],
+      "limits": [
+        "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+        "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+        "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+      ],
+      "native_pptx": {
+        "path": "periodic/skew-selective-2.pptx",
+        "sha256": "fc92fd7867dfb0f50279494c0f1093dd18ba65c56a0152baa20bdf962dce1943"
+      },
+      "parameters": {
+        "path": "periodic/skew-selective-2-parameters.json",
+        "sha256": "0d49505dccabec8a39842e73e7211c8ad8185f9747490c11e02c480a8507da8e"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "periodic/skew-selective-2-slide-1.png",
+          "sha256": "d20f0156d3ee3c0706461887b44f56b51e73b17e95143558de10b1a19afd66d7"
+        }
+      ]
+    },
+    {
+      "id": "r12-integrated-white",
+      "family": "integrated",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 145,
+          "path_commands": 3148,
+          "gradient_stops": 804,
+          "native_soft_edges": 1
+        }
+      ],
+      "limits": [
+        "Explicit new constant-radius cavity and planar constant-radius feed; shared assembly camera/light and same source mesh for receiver shadows.",
+        "Grains, surface marks and arrow widths are authored concepts. RCSB HOH is an independent ideal-coordinate inset, not an adsorption pose or measured kinetics.",
+        "Native edits do not recompute world shadows, labels, material fields or local visibility."
+      ],
+      "native_pptx": {
+        "path": "integrated/r12-integrated-white.pptx",
+        "sha256": "47cf820b832589564c433dffec19a151d78903f9bb3aa9b40fdebefed8b10743"
+      },
+      "parameters": {
+        "path": "integrated/r12-integrated-white-parameters.json",
+        "sha256": "acd13d47380478a5f4bbb3117a6a4ae3dddb34c2da2984d84d6896be0ce3233d"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "integrated/r12-integrated-white-slide-1.png",
+          "sha256": "27023db1d568a94bb1c8249a107dd8538af5bd7fa1623122c549bd614a75f28b"
+        }
+      ]
+    },
+    {
+      "id": "r12-integrated-color",
+      "family": "integrated",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 145,
+          "path_commands": 3152,
+          "gradient_stops": 804,
+          "native_soft_edges": 1
+        }
+      ],
+      "limits": [
+        "Explicit new constant-radius cavity and planar constant-radius feed; shared assembly camera/light and same source mesh for receiver shadows.",
+        "Grains, surface marks and arrow widths are authored concepts. RCSB HOH is an independent ideal-coordinate inset, not an adsorption pose or measured kinetics.",
+        "Native edits do not recompute world shadows, labels, material fields or local visibility."
+      ],
+      "native_pptx": {
+        "path": "integrated/r12-integrated-color.pptx",
+        "sha256": "0be387ec037b42ad7dc67cbf5cdcfae2d10b60c4ffe96f59d3f631991789f866"
+      },
+      "parameters": {
+        "path": "integrated/r12-integrated-color-parameters.json",
+        "sha256": "b313cd95cce88253e6cd7f50fde76e8e1806ace8d31a7a4c555d3b6673cedaa1"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "integrated/r12-integrated-color-slide-1.png",
+          "sha256": "a2e74ab7e8f8d08cd9882eca2fbbea8078d491a36f0658fd2dfe9704fa609b81"
+        }
+      ]
+    }
+  ],
+  "scope": "Representative same-source A/B and complete scientific figures; actual application rendering and static native edits, with explicit residual limitations."
+}

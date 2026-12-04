@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "tandem-cell-figure1c": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "original_sha256": "8135e5ba8c25857ecbda993955bc4e46dd5bcb3399cb60bddc2506baa50777e5",
+      "actual_png_sha256": "d633b5c7bdbb4cff890e2e75fbe2a01b77d9fac31e8587d7b601ba80525fd921",
+      "roundtrip_sha256": "c2a43d032151bfa036f19d14bbe18b8fcc2a2fa539368b86d196276870948da4",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 210,
+        "path_commands": 386,
+        "gradient_stops": 0,
+        "native_soft_edges": 0
+      }
+    }
+  },
+  "independent_first_score": {
+    "points": 99,
+    "maximum": 100,
+    "decision": "PASS",
+    "science": 35,
+    "visual": 29,
+    "text": 10,
+    "native_edit": 15,
+    "cost": 10,
+    "original_score_sha256": "bb0d4bd03ddd4b751985d701e3cb980df4654a890f98b8ebe632b990e1663b29",
+    "public_score": "assets/gallery/round12/heldout/independent-attempt-1-score.json"
+  },
+  "fixed_runtime": {
+    "commit": "bd5bee40e07134c3bf2b714db401ffc5ac54face",
+    "tracked_files": 686,
+    "no_R12_modules": true,
+    "task_local_composition_only": true,
+    "core_unchanged": true
+  },
+  "native_edits": {
+    "predeclared-four-on-one-copy": {
+      "status": "pass",
+      "source_sha256": "8135e5ba8c25857ecbda993955bc4e46dd5bcb3399cb60bddc2506baa50777e5",
+      "source_unchanged": true,
+      "output_sha256": "3f03238228f96e1c4631bcc92206fe3cf90f62b3b85071dd620f68b08fd84782",
+      "root_delta_pt": [
+        8.0,
+        -4.800000190735
+      ],
+      "reservoir_delta_pt": 4.800048828125,
+      "title": "Catholyte*",
+      "pump_outline_rgb": "2878B4",
+      "title_position_reopened_pt": [
+        978.400024414062,
+        433.600006103516
+      ],
+      "method": "Actual PowerPoint native document API on an isolated copy; root move, explicit disposable-copy ungroup, reservoir move, text and line edit, save and independent reopen",
+      "regrouping": "Root/reservoir/pump ungrouped only in the editing copy; original untouched",
+      "audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      },
+      "render": {
+        "source": "work/round12-acceptance/heldout-native-edit/native-edited.pptx",
+        "source_sha256": "3f03238228f96e1c4631bcc92206fe3cf90f62b3b85071dd620f68b08fd84782",
+        "renderer": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+        "powerpoint_version": "16.115.2",
+        "dpi": 144,
+        "page_count": 1,
+        "pages": [
+          "slide-1.png"
+        ],
+        "powerpoint_opened_and_exported": true,
+        "powerpoint_saved_roundtrip": true,
+        "powerpoint_staging": "app-container",
+        "visual_inspection": "pending",
+        "interactive_editing": "not performed by this export helper"
+      },
+      "independent_reopen": {
+        "source": "work/round12-acceptance/heldout-native-edit/powerpoint/powerpoint-roundtrip.pptx",
+        "source_sha256": "a407c1fd4e098a8463de9e4947a5e9b73efe9a98456534242e979e9ba6cd0501",
+        "renderer": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+        "powerpoint_version": "16.115.2",
+        "dpi": 90,
+        "page_count": 1,
+        "pages": [
+          "slide-1.png"
+        ],
+        "powerpoint_opened_and_exported": true,
+        "powerpoint_saved_roundtrip": false,
+        "powerpoint_staging": "app-container",
+        "visual_inspection": "pending",
+        "interactive_editing": "not performed by this export helper"
+      }
+    }
+  },
+  "repair_attempts_after_first_score": 0,
+  "remaining": [
+    "Cell2 catholyte short return/feed segments are denser than source at180mm; V2 deducted1point.",
+    "One nonconnecting-crossing annotation is wrong at(1264,355); actual paths remain scientifically correct. Frozen first draft is preserved.",
+    "Root move pushes far-right N2 bottle8px outside the original page; extra reservoir movement does not update static lines. Original first draft has no clipping."
+  ],
+  "interpretation": "One internally independent selected/executed/scored fixed-view diagram; not an external double-blind or statistical generalization result.",
+  "attribution": "Redrawn/adapted from Möller et al. (2023), Fig. 1c, Nature Communications 14, 5680, https://doi.org/10.1038/s41467-023-41278-7. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Modified: native PowerPoint reconstruction with local layout/text-size adjustments.",
+  "public_bindings": [
+    {
+      "path": "heldout/tandem-cell-figure1c.pptx",
+      "published_sha256": "8135e5ba8c25857ecbda993955bc4e46dd5bcb3399cb60bddc2506baa50777e5",
+      "original_sha256": "8135e5ba8c25857ecbda993955bc4e46dd5bcb3399cb60bddc2506baa50777e5",
+      "transformation": "exact byte copy"
+    },
+    {
+      "path": "heldout/tandem-cell-figure1c-slide-1.png",
+      "published_sha256": "d633b5c7bdbb4cff890e2e75fbe2a01b77d9fac31e8587d7b601ba80525fd921",
+      "original_sha256": "d633b5c7bdbb4cff890e2e75fbe2a01b77d9fac31e8587d7b601ba80525fd921",
+      "transformation": "exact byte copy"
+    },
+    {
+      "path": "heldout/tandem-cell-figure1c-parameters.json",
+      "published_sha256": "229650d5a6a5932b28965b1ae66461f7edba887032777269c5ba987cdb571983",
+      "original_sha256": "7e428c8c5690d9fe066367ea2b6b8b6e2049ebd771ca3ed68c802d5d7d05fca1",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    },
+    {
+      "path": "heldout/frozen-attempt-build.py",
+      "published_sha256": "32f3e219399e815af5359dfa0c43cdb813318a0fc76b40c630beef75b4a060ba",
+      "original_sha256": "32f3e219399e815af5359dfa0c43cdb813318a0fc76b40c630beef75b4a060ba",
+      "transformation": "exact byte copy"
+    },
+    {
+      "path": "heldout/reference-figure1c.png",
+      "published_sha256": "96f3c5720ed400ded8fddbd38d93b13432975b44449bb8d4991161e572309b3c",
+      "original_sha256": "96f3c5720ed400ded8fddbd38d93b13432975b44449bb8d4991161e572309b3c",
+      "transformation": "exact byte copy"
+    },
+    {
+      "path": "heldout/frozen-brief.zh.txt",
+      "published_sha256": "ec0dec8086d88218b8e8f6abeb31ddb8af63a7edf62f4ff3730550b6d943b9d6",
+      "original_sha256": "ec0dec8086d88218b8e8f6abeb31ddb8af63a7edf62f4ff3730550b6d943b9d6",
+      "transformation": "exact byte copy"
+    },
+    {
+      "path": "heldout/frozen-scoring-rubric.json",
+      "published_sha256": "6795e1eac5a8c59864285c26a68cbc7981a6c50ca19fb1cfa402a3cdd046acb5",
+      "original_sha256": "6795e1eac5a8c59864285c26a68cbc7981a6c50ca19fb1cfa402a3cdd046acb5",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    },
+    {
+      "path": "heldout/source-evidence.json",
+      "published_sha256": "87863064a230a9424838811532b467b78c45784e2cf9f91695648bcf6d845a23",
+      "original_sha256": "87863064a230a9424838811532b467b78c45784e2cf9f91695648bcf6d845a23",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    },
+    {
+      "path": "heldout/selection-freeze.json",
+      "published_sha256": "65a03120e1350e484f00b062e3aff5695d4ff268a0075127fc6869bddcded4b3",
+      "original_sha256": "9debd8396b91711e2c7fde20ea59a44dbe8019e5243c2187e43ce797d3917425",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    },
+    {
+      "path": "heldout/independent-attempt-1-score.json",
+      "published_sha256": "4e3baae719f581b081c3f7aa1282434fbd5fd7f64f4e49996cfc70179e5f4e08",
+      "original_sha256": "bb0d4bd03ddd4b751985d701e3cb980df4654a890f98b8ebe632b990e1663b29",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    },
+    {
+      "path": "heldout/independent-attempt-1-notes.zh.txt",
+      "published_sha256": "c1871c3c5cb6d1fe1c89d708f3d32becb6f1f4584888ecacbd7071e734b6cbef",
+      "original_sha256": "c1871c3c5cb6d1fe1c89d708f3d32becb6f1f4584888ecacbd7071e734b6cbef",
+      "transformation": "exact byte copy"
+    },
+    {
+      "path": "heldout/independent-package-checks.json",
+      "published_sha256": "d4f9f9e585c75f22db5bfdbd1bc2467fc61b6e2f740ebe37d08b013238eef946",
+      "original_sha256": "2804912e5ba68b79f89dc92cf7650e7767d314c452aebed49d949b79ab6a44a4",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    },
+    {
+      "path": "heldout/saved-native-oracle.json",
+      "published_sha256": "54b4ff24391edac1eaee591a761330548bc5fa4ec1de8e9d323c0fc630f4af48",
+      "original_sha256": "84ef31e619e78745a48587900ffa961e9cd8bf36714e3f1b7716d7d7a13b8fd6",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    },
+    {
+      "path": "heldout/build-record.json",
+      "published_sha256": "52f58d700678b6fa8b67814b3814560df0287352e1177421e4c040feaecf0c32",
+      "original_sha256": "4726118bc198876f20b013e2e66aa50dc6f7c22589306d438e4db53594bad430",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    },
+    {
+      "path": "heldout/runtime-freeze-before.json",
+      "published_sha256": "51fb62bddfec6d73a5aa5766fe0d3cd4d590d58c407c578e77a0698a57500482",
+      "original_sha256": "743d74258044d43c86c0c11ba75ac804118a575b60613e8c05eaf8b2d330ea80",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    },
+    {
+      "path": "heldout/runtime-freeze-after.json",
+      "published_sha256": "9c60d4927ff77329d91670a6495c1e7c3f0e451fed8aca7290dd72489c998562",
+      "original_sha256": "0e7b85bf21b2d05e8ac1d8668e85b556ce483feead78a96d85829cda25a3be1b",
+      "transformation": "Descriptive JSON absolute paths normalized; scientific values, score, original file hashes and source bytes unchanged."
+    }
+  ],
+  "reproduction": "The exact first-attempt script expects ../runtime checked out at frozen R11 bd5bee4. Place script and parameters in an attempt directory beside that isolated runtime; supply --out in a new directory. It is task-local archived composition, not a new Skill generator."
+}

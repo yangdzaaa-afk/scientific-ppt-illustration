@@ -1,0 +1,25 @@
+R12 陌生科研参考图：独立首评分
+
+结论：PASS，99/100。冻结首稿 SHA256 8135e5ba8c25857ecbda993955bc4e46dd5bcb3399cb60bddc2506baa50777e5。
+科学关系 35/35，外观与流程可读性 29/30，文字 10/10，原生结构与编辑 15/15，成本与可复现 10/10。全部硬门槛通过；总分>=80、science>=30、visual>=22、text>=8，真实PowerPoint显示和四项编辑/保存独立重开证据齐全。
+
+逐项分数：S1 5/5；S2 7/7；S3 7/7；S4 6/6；S5 6/6；S6 4/4；V1 7/7；V2 7/8；V3 6/6；V4 5/5；V5 4/4；T1 7/7；T2 3/3；N1 5/5；N2 5/5；N3 5/5；C1 4/4；C2 3/3；C3 3/3。
+
+科学与图面
+两槽结构不同，Cell2保留独立Catholyte隔室。红色G1与两槽cathode串联、DeltaP1出口、三个独立液循环、G2头空间供气/DeltaP2 offgas、N2/G3顶部长回路与唯一四臂汇合均可逐条追踪。17条实际保存路线的箭头均落各自末端。T1/T2只加热Cell1罐和槽；没有额外液位、材料微观结构或性能数字。
+已直接查看参考图、真实初次PowerPoint144dpi渲染、未编辑保存后独立重开、180mm/96dpi与200%图、同裁切并排图及实际编辑后的独立重开图。首稿没有关键破线、挡字、接缝或裁切。不是以XML、自动相似度、模型预览或测试数量替代视觉结论。
+唯一视觉扣分为Cell2内侧上下蓝短折线：端点正确，但穿过Cathode窄带并靠近分隔线，180mm下较源图繁密，V2扣1分。
+
+原生与实机编辑
+独立全包ZIP/XML检查与重新运行strict/native-only审计均通过。全页210对象=47组+163叶，含43文本；386路径命令=86M+208L+25C+21Q+46Z；页内渐变stop0。零图片对象/图片填充/blip/SVG/OLE/graphicFrame，零ppt/media和外部关系。存在空白docProps/thumbnail.jpeg行政预览，已提取目视；不在图面、不替代科学内容，因此不误报为媒体替代，也不称整个ZIP字节级无JPEG。主题另有20个未使用gradient stop，正式页成本不混入主题配色。
+主会话PowerPoint16.115.2原生文档接口完成四项操作，评分人本人不操作Office。独立比较原件、未编辑roundtrip、native-edited及其roundtrip全部163叶：普通叶+10/-6logicalpx，Catholyte罐11叶+16/-6logicalpx，最大误差1.42e-14px；全部叶名称与ID保持。仅Catholyte标题变Catholyte*，仅L3泵轮廓111111→2878B4，独立重开均保持。编辑副本显式解开根/罐/泵三组，原件和未编辑roundtrip保留47组。不声称编辑副本保留全部原分组或管线自动联动。
+
+保留缺陷与边界
+参数nonconnecting_crossings[1]及根descr错报(1264,355)为offgas/L3return交点。实际L3return在x1233转向，该处不相交；另一个真实红蓝交叉为DeltaP1出口/L3return的(1045,355)。它是元数据注释缺陷，未驱动多画路线/连接，不改变本次图面拓扑。按冻结要求未修参数。
+指定root向右移动后，最右N2瓶越界约8px；Catholyte再移动6px后静态线路不联动。这是编辑副本的后果，原始首稿未裁切，任务也未要求自动重排。
+本结论只针对这一题的冻结首次输出，不构成统计泛化或外部双盲证明。
+
+可复核文件
+first-score.json 包含19项各自参考/实际区域、具体差异、评分、硬门槛及所有证据绝对路径和SHA256。
+independent-package-checks-v2.json 为正式独立ZIP/变换/路线/文本/成本证据；independent-edit-and-identity.json为全部叶编辑比对。initial independent-package-checks.json曾把主题20stop汇入未分范围字段，保留但不用于正式页成本。
+固定runtime686个跟踪文件已逐一对磁盘和gitHEAD核对，题包10个冻结成员hash吻合，runtime clean，前后输入map一致。评分人只写work/round12-heldout-scoring，无首稿/题目/core/安装/main修改、无commit、无推送、无implementation worker联系。

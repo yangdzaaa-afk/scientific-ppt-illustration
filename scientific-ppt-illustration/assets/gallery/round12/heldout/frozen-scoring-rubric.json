@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "challenge_id": "R12-heldout-tandem-CO2-electrolyzer-Fig1c-v1",
+  "frozen_before_drawing": true,
+  "evaluation_status": "unscored; selection only",
+  "runtime_commit": "bd5bee40e07134c3bf2b714db401ffc5ac54face",
+  "total_points": 100,
+  "hard_gates": [
+    "固定 R11 commit；零 R12 模块；仅 task-local 组合；无 core/asset/adapter/preset/registry 修改。",
+    "完整面板 c；保留两不同槽、三储罐、三气瓶、三泵/三MFC/两BPR/四臂汇合/色谱/两热源/图例与完整线路。",
+    "整份PPTX零图片对象/图片填充/SVG blip/媒体替代/OLE；全部科学文字可编辑；不得用无语义高密度碎片伪造原生性。",
+    "无严重科学拓扑错误：气液混接、槽顺序/串联方向错误、液路串错、非连接交叉误接、出口/色谱汇合错误，任一项即FAIL。",
+    "首次输出、脚本、参数、渲染和首次评分保留；题目/评分/阈值不在观察结果后改变。",
+    "PowerPoint显示/编辑/保存重开须真实Microsoft PowerPoint证据；缺失记not verified，不能最终PASS。",
+    "成本硬上限：全页含所有嵌套组/形状/文字/线路<=600对象，<=8000路径命令且<=600 gradient stops；超限记FAIL，不静默简化或隐瞒嵌套成本。",
+    "任何硬门槛失败则FAIL；数值分仅作诊断，不以外观或成本抵消。"
+  ],
+  "scoring": [
+    {
+      "category": "science",
+      "title": "科学关系与拓扑",
+      "points": 35,
+      "items": [
+        {
+          "id": "S1",
+          "points": 5,
+          "criterion": "两槽顺序及Cell2独立catholyte compartment；Cell1 Anode/Membrane/Cathode，Cell2 Anode/Membrane/Catholyte/Cathode。",
+          "anchors": "5全对；2一处视觉歧义但未误接；0省略/顺序错（硬门槛）。"
+        },
+        {
+          "id": "S2",
+          "points": 7,
+          "criterion": "CO2→MFC G1→Cell1 cathode→Cell2 cathode的连续红色串联；Cell2 cathode→BPR ΔP1→Crosspiece→GC。",
+          "anchors": "7所有端点/方向对；3一支路不清；0错接/反向/分离器/把混合气画纯CO。"
+        },
+        {
+          "id": "S3",
+          "points": 7,
+          "criterion": "两个各自独立的anolyte循环及向外vent；L1/L2泵喂入本槽anode，另一蓝支返回本罐。",
+          "anchors": "7两完整独立回路+vent；3仅一回路完整；0跨罐混接或gas/liquid错接。"
+        },
+        {
+          "id": "S4",
+          "points": 6,
+          "criterion": "Catholyte罐→L3→Cell2 catholyte compartment→罐的独立循环；G2 CO2供罐和ΔP2 offgas去Crosspiece。",
+          "anchors": "6液/气端口及方向对；3局部缺失但未错接；0接错槽/混接。"
+        },
+        {
+          "id": "S5",
+          "points": 6,
+          "criterion": "N2→G3→Crosspiece上臂；四臂汇合唯此为明确节点；其它gas/liquid交叉不连接；T1/T2仅对应两热流。",
+          "anchors": "6全部可核；3一处未清楚表达；0误汇合/热流当管路。"
+        },
+        {
+          "id": "S6",
+          "points": 4,
+          "criterion": "无额外性能、结构、材料相、尺寸或反应路径；图例气/液/热语义、仪器角色数量完整。",
+          "anchors": "4准确克制；2一非关键已披露推断；0添加未支持科学关系。"
+        }
+      ]
+    },
+    {
+      "category": "visual",
+      "title": "外观与流程可读性",
+      "points": 30,
+      "items": [
+        {
+          "id": "V1",
+          "points": 7,
+          "criterion": "等裁切可立即识别源图左右布局、图例、两槽、三圆柱罐及右上色谱汇合；相对层级/间距清楚。",
+          "anchors": "7源图特征完整；4明显比例布局偏离但可读；0普通框图或省略。"
+        },
+        {
+          "id": "V2",
+          "points": 8,
+          "criterion": "整条红/蓝/灰线路和箭头清楚连续，折角不撞文字/仪器；非连接交叉和唯一Crosspiece区别清楚。",
+          "anchors": "8可全程追踪；4数处拥挤/端点弱；0多条无法追踪或误读连接。"
+        },
+        {
+          "id": "V3",
+          "points": 6,
+          "criterion": "泵圆形+内部方向轮廓、MFC/BPR方形及箭头、heater波形、gas bottles、圆柱罐口/侧壁和槽分隔均保持来源风格。",
+          "anchors": "6符号/外形一致；3局部粗糙/失真；0无可区分符号。"
+        },
+        {
+          "id": "V4",
+          "points": 5,
+          "criterion": "克制黑灰线稿、红气/蓝液/浅灰热色，线宽与箭头/管道层级合理；不加多余高光、透明液面或材质噪声。",
+          "anchors": "5清晰一致；2局部风格干扰；0颜色语义/层级混乱。"
+        },
+        {
+          "id": "V5",
+          "points": 4,
+          "criterion": "真实PowerPoint在180mm宽和fit/200%下无破线、形状接缝、裁切或挡字；source/output同裁切比较。",
+          "anchors": "4实机清楚；2局部缺陷；0未核或关键显示缺陷。"
+        }
+      ]
+    },
+    {
+      "category": "text",
+      "title": "文字与科学符号",
+      "points": 10,
+      "items": [
+        {
+          "id": "T1",
+          "points": 7,
+          "criterion": "槽内标签、三罐、气瓶CO2/N2、GC、MFC/BPR与完整图例准确；L1/2/3、G1/2/3、ΔP1/2、T1/2及V上点/下标可辨。",
+          "anchors": "7全部正确；每缺一类别扣1，最低0；气体或仪器身份错按科学门槛另判。"
+        },
+        {
+          "id": "T2",
+          "points": 3,
+          "criterion": "180mm宽的PowerPoint实际文字可读，竖排槽标签、仪器小字和上下标不被裁切、不与线重叠。",
+          "anchors": "3全部可读；1少量局部拥挤；0关键标签不可读或未核。"
+        }
+      ]
+    },
+    {
+      "category": "native_edit",
+      "title": "原生结构与编辑",
+      "points": 15,
+      "items": [
+        {
+          "id": "N1",
+          "points": 5,
+          "criterion": "Strict native audit+独立ZIP/XML清单零media/图片替代；文本是文本。",
+          "anchors": "5证据齐全；0缺失/失败（硬门槛）。"
+        },
+        {
+          "id": "N2",
+          "points": 5,
+          "criterion": "语义根组与槽/罐/仪器/线路/图例角色清楚；一条路线和一个泵可独立选取，无无意义碎片。",
+          "anchors": "5结构可核；2原生但组织差；0单体或碎片失控。"
+        },
+        {
+          "id": "N3",
+          "points": 5,
+          "criterion": "实际PowerPoint副本root+10/-6px；Catholyte罐+6px；标题改Catholyte*；L3泵轮廓改色；新路径保存重开并复核。",
+          "anchors": "5全部证据；2部分；0未做（not verified）。"
+        }
+      ]
+    },
+    {
+      "category": "cost",
+      "title": "成本与可复现",
+      "points": 10,
+      "items": [
+        {
+          "id": "C1",
+          "points": 4,
+          "criterion": "全页所有嵌套shape/group/text/line计入对象数；仪器保持有意义单位。",
+          "anchors": "4 <=260；2为261..400；0 >400；>600另记cost FAIL，不静默简化。"
+        },
+        {
+          "id": "C2",
+          "points": 3,
+          "criterion": "实际序列化path M/L/C/Q/Z命令及gradient stops完整计数。",
+          "anchors": "3 <=4000commands且<=300stops；1 <=8000且<=600；0超任一上档。"
+        },
+        {
+          "id": "C3",
+          "points": 3,
+          "criterion": "脚本/参数、runtime/source/resource/reference/output SHA、命令、环境、实测耗时和not verified清单齐全。",
+          "anchors": "3完整可复现；1部分；0缺脚本或哈希。"
+        }
+      ]
+    }
+  ],
+  "decision": {
+    "initial_pass": "所有硬门槛过，首次独立评分总分>=80，science>=30/35，visual>=22/30，text>=8/10；真实PowerPoint显示与编辑齐备。",
+    "pending": "无已知硬错误但缺PowerPoint显示/编辑证据：pending/partial，不能PASS，分数逐项标未核。",
+    "fail": "任何硬门槛失败，或任一首评阈值未达；保留分数、失败源和输出。",
+    "later_revision": "若主会话另行授权，只能task-local另建run；不覆盖首次结果，不改变冻结题目，不把后分作为首次迁移通过。",
+    "score_protocol": "逐项写参考区域、实际输出区域、具体差异、分数和证据路径；不要以SSIM/自动几何/测试数量替代视觉评分。"
+  }
+}

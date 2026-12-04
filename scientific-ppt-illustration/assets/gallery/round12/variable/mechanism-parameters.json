@@ -1,0 +1,418 @@
+{
+  "generation": {
+    "scene": {
+      "schema_version": 1,
+      "page": {
+        "width": 1100,
+        "height": 720
+      },
+      "parameters": {},
+      "style": {
+        "fill": "BCD0D5",
+        "stroke": "5C7A89",
+        "line_width": 0.8,
+        "text_color": "244655"
+      },
+      "objects": [
+        {
+          "id": "title",
+          "type": "text",
+          "geometry": {
+            "x": 45,
+            "y": 25,
+            "width": 1000,
+            "height": 45,
+            "text": "Coupled conversion and transfer around a true aperture"
+          },
+          "style": {
+            "font_size": 23
+          }
+        },
+        {
+          "id": "mechanism",
+          "type": "variable_arrow_scene",
+          "transform": {
+            "translate": [
+              55,
+              100
+            ],
+            "scale": 1.55
+          },
+          "geometry": {
+            "canvas": [
+              620,
+              340
+            ],
+            "obstacles": [
+              {
+                "id": "interface",
+                "source_id": "material:interface",
+                "outer": [
+                  [
+                    230,
+                    115
+                  ],
+                  [
+                    390,
+                    115
+                  ],
+                  [
+                    390,
+                    225
+                  ],
+                  [
+                    230,
+                    225
+                  ]
+                ],
+                "holes": [
+                  [
+                    [
+                      275,
+                      145
+                    ],
+                    [
+                      345,
+                      145
+                    ],
+                    [
+                      345,
+                      195
+                    ],
+                    [
+                      275,
+                      195
+                    ]
+                  ]
+                ]
+              }
+            ],
+            "labels": [
+              {
+                "id": "feed",
+                "source_id": "pool:feed",
+                "text": "Reactant feed",
+                "anchor": [
+                  10,
+                  12
+                ],
+                "fixed_top_left": [
+                  10,
+                  12
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "size": 10
+              },
+              {
+                "id": "product",
+                "source_id": "pool:product",
+                "text": "Converted pool",
+                "anchor": [
+                  495,
+                  12
+                ],
+                "fixed_top_left": [
+                  495,
+                  12
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "size": 10
+              },
+              {
+                "id": "secondary",
+                "source_id": "pool:secondary",
+                "text": "Secondary output",
+                "anchor": [
+                  475,
+                  290
+                ],
+                "fixed_top_left": [
+                  475,
+                  290
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "size": 10
+              },
+              {
+                "id": "interface-text",
+                "source_id": "material:interface",
+                "text": "Catalyst interface",
+                "anchor": [
+                  245,
+                  245
+                ],
+                "fixed_top_left": [
+                  245,
+                  245
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "size": 10
+              },
+              {
+                "id": "parameters",
+                "source_id": "parameters:author",
+                "text": "T = 298 K; p = 1 bar (authored)",
+                "anchor": [
+                  155,
+                  310
+                ],
+                "fixed_top_left": [
+                  155,
+                  310
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "size": 10
+              }
+            ],
+            "routes": [
+              {
+                "id": "conversion",
+                "source_id": "pool:feed",
+                "target_id": "pool:product",
+                "source_ports": [
+                  {
+                    "point": [
+                      30,
+                      145
+                    ]
+                  }
+                ],
+                "target_ports": [
+                  {
+                    "point": [
+                      590,
+                      110
+                    ]
+                  }
+                ],
+                "source_direction": [
+                  1,
+                  0
+                ],
+                "target_direction": [
+                  1,
+                  0
+                ],
+                "width_controls": [
+                  2,
+                  4,
+                  7,
+                  5
+                ],
+                "head_length": 16,
+                "head_width": 14,
+                "clearance": 4,
+                "smoothing": 12,
+                "lead_length": 22,
+                "curve_tolerance": 0.1,
+                "band_tolerance": 0.3,
+                "fit_spans": 3,
+                "handle_fraction": 0.4,
+                "strategies": [
+                  {
+                    "routing_margin": 10
+                  },
+                  {
+                    "routing_margin": 25
+                  }
+                ],
+                "max_nodes": 480,
+                "max_visibility_edges": 200000,
+                "max_search_states": 25000
+              },
+              {
+                "id": "transfer",
+                "source_id": "pool:feed",
+                "target_id": "pool:secondary",
+                "source_ports": [
+                  {
+                    "point": [
+                      30,
+                      205
+                    ]
+                  }
+                ],
+                "target_ports": [
+                  {
+                    "point": [
+                      590,
+                      260
+                    ]
+                  }
+                ],
+                "source_direction": [
+                  1,
+                  0
+                ],
+                "target_direction": [
+                  1,
+                  0
+                ],
+                "width_controls": [
+                  6,
+                  8,
+                  3,
+                  2
+                ],
+                "head_length": 16,
+                "head_width": 14,
+                "clearance": 4,
+                "smoothing": 12,
+                "lead_length": 22,
+                "curve_tolerance": 0.1,
+                "band_tolerance": 0.3,
+                "fit_spans": 3,
+                "handle_fraction": 0.4,
+                "strategies": [
+                  {
+                    "routing_margin": 10
+                  },
+                  {
+                    "routing_margin": 25
+                  }
+                ],
+                "max_nodes": 480,
+                "max_visibility_edges": 200000,
+                "max_search_states": 25000
+              }
+            ],
+            "curve_budgets": {
+              "max_curve_samples": 8192
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "scope": "authored schematic directions and relative widths; not kinetic data"
+      }
+    },
+    "saved_oracle": {
+      "bands": [
+        [
+          "conversion",
+          {
+            "native_commands": 272,
+            "native_stops": 5,
+            "source_dense_points": 6145,
+            "max_boundary_distance_measured_px": 0.02490320280956649,
+            "source_length_dense_px": 853.7511998692171,
+            "source_width_range_dense_px": [
+              3.1,
+              8.7723253675037
+            ],
+            "source_max_curvature_dense": 0.003029573803945107,
+            "model_rgb_error_measured_255": 0.0011318659075527648,
+            "area_symmetric_difference_ratio": 0.0016775338886122412,
+            "native_obstacle_gaps": [
+              [
+                "obstacle:interface",
+                20.2039560023659
+              ],
+              [
+                "label:feed",
+                138.69681533557994
+              ],
+              [
+                "label:interface-text",
+                223.02468829475808
+              ],
+              [
+                "label:parameters",
+                283.86340127675885
+              ],
+              [
+                "label:product",
+                101.18129099678765
+              ],
+              [
+                "label:secondary",
+                268.1506624326949
+              ],
+              [
+                "canvas:outside",
+                46.5
+              ]
+            ],
+            "rendered_error_bound": null
+          }
+        ],
+        [
+          "transfer",
+          {
+            "native_commands": 426,
+            "native_stops": 5,
+            "source_dense_points": 6145,
+            "max_boundary_distance_measured_px": 0.020114871835039284,
+            "source_length_dense_px": 870.5029807632629,
+            "source_width_range_dense_px": [
+              3.1,
+              10.024941792264734
+            ],
+            "source_max_curvature_dense": 0.004678112417359758,
+            "model_rgb_error_measured_255": 0.0010656466760110561,
+            "area_symmetric_difference_ratio": 0.0011161043865316098,
+            "native_obstacle_gaps": [
+              [
+                "obstacle:interface",
+                75.10719447569952
+              ],
+              [
+                "label:feed",
+                255.74655511811022
+              ],
+              [
+                "label:interface-text",
+                10.748526589607062
+              ],
+              [
+                "label:parameters",
+                33.84458661417318
+              ],
+              [
+                "label:product",
+                334.79947122737883
+              ],
+              [
+                "label:secondary",
+                24.48828704694354
+              ],
+              [
+                "edge:conversion",
+                84.81386222443794
+              ],
+              [
+                "canvas:outside",
+                46.5
+              ],
+              [
+                "edge:conversion:actual-ink",
+                86.38032339582121
+              ]
+            ],
+            "rendered_error_bound": null
+          }
+        ]
+      ],
+      "actual_native_text_frames": 5,
+      "band_text_intersections": [],
+      "whole_band_pair_gaps": [
+        [
+          "conversion",
+          "transfer",
+          86.79411202608259
+        ]
+      ]
+    }
+  },
+  "final_application_qualification": "See assets/validation/round12-variable.json. Historical headless fields remain historical; these are source controls, not an accepted-baseline bundle."
+}

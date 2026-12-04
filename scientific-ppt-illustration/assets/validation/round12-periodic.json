@@ -1,0 +1,297 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "powerpoint_version": "16.115.2",
+  "platform": "macOS",
+  "method": "Actual Microsoft PowerPoint native AppleScript document API, PDF export + pdftoppm; independent actual reopen",
+  "cases": {
+    "cod-nacl-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "66a670ba59752c1101da30deddfdd97cb949d07bf53467fa065e274fe44b1f63",
+      "actual_png_sha256": "ddcdadb06927e1b90074288de02928ebf00a6fe6728bd60fdf7e8d5ab947f96a",
+      "reopen_png_sha256": "9df3a15b1bb3ce68ba31810f1b82565a6a77fa4d7037c9911190621ed86dfbf7",
+      "saved_roundtrip_sha256": "6f3cc95b0c63e93d8d337bc1fed7439765e55a7d3546e4472a8976900d1f7f92",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 59,
+        "path_commands": 28,
+        "gradient_stops": 0,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+        "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+        "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "cod-nacl-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "dcfd4f75b5845fe4cc2ce39cb14631b3a19a2379f70a7a15462d1f5f597afca2",
+      "actual_png_sha256": "710bed332986f713394e8ac35f7cb41deb6408f9603dff8fba7f02d369cc68ed",
+      "reopen_png_sha256": "eeb74504bb4f842b853816dd82794470d5ca6069ade8d06c9d5fb4fd71d36ef5",
+      "saved_roundtrip_sha256": "a2f372d52913d46499e019a11f0ca817b1f594a116fda23faa214e4f5c964c12",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 95,
+        "path_commands": 56,
+        "gradient_stops": 0,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+        "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+        "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "partial-p1-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "556d8e6ddafd203f36fc13b65f2e0756867e43f287632c8cd18366d00f6b8cc8",
+      "actual_png_sha256": "d52ec0a68dfc4e4f414d75d864d7f40733d4d2281f85920cc21def330ae90b11",
+      "reopen_png_sha256": "aa57ddf14f68b3a96a79a469c47f3468c36c53dc9247cacffa1c5da0d374dd15",
+      "saved_roundtrip_sha256": "c4ff10937c5612c0b8ed35da6759f08945a8ce3a0ed9e4b0c63997d563dce004",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 44,
+        "path_commands": 28,
+        "gradient_stops": 0,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+        "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+        "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "partial-p1-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "57f35ba1c627479b50aa641b95940269586378e621e6c16d37adaa8400a903e6",
+      "actual_png_sha256": "075615c06b59905cf4fd4e273f3d81649240a170dbe85c768c0690773e51412a",
+      "reopen_png_sha256": "72858112c05c2719417b2d27ed13261821de60a92364c96db3961b0a5fbbbe21",
+      "saved_roundtrip_sha256": "f2c594970cf073d640df0ace83424978d529cf0d6e10bc2cebb99acceaaccf63",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 66,
+        "path_commands": 56,
+        "gradient_stops": 0,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+        "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+        "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "skew-selective-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "e3a4808f24ac12819275d789fa5790a594589429c7924f534334fab5daddc6af",
+      "actual_png_sha256": "04e7a0fb42d54cb105a02ce165fa22f51f676b305344035ec640b303fa53c01c",
+      "reopen_png_sha256": "c0e3982c4290a816f3c78660d984462c38e6d16964b7bf075e0fc36679b8330c",
+      "saved_roundtrip_sha256": "631026acb9e7bfca1574130b1c7ad1ee154607f4250e751a8b33e2a3272a39c6",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 44,
+        "path_commands": 28,
+        "gradient_stops": 0,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+        "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+        "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "skew-selective-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "fc92fd7867dfb0f50279494c0f1093dd18ba65c56a0152baa20bdf962dce1943",
+      "actual_png_sha256": "d20f0156d3ee3c0706461887b44f56b51e73b17e95143558de10b1a19afd66d7",
+      "reopen_png_sha256": "47ce8fe4555f849cb28d73e1dab97ed1ea7a8ff89c67f8e2466cf1074f93b2c0",
+      "saved_roundtrip_sha256": "210c92e138f1359cdc27c8f67f645e52257098224f28e334a628582d087f0187",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 64,
+        "path_commands": 56,
+        "gradient_stops": 0,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+        "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+        "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    }
+  },
+  "native_edits": {
+    "periodic-text": {
+      "status": "pass",
+      "source_sha256": "fc92fd7867dfb0f50279494c0f1093dd18ba65c56a0152baa20bdf962dce1943",
+      "output_sha256": "868781d652109467e831d55d1f548ea8736fdbae15f13df63a82f6f2615cede6",
+      "shape": "Periodic skew-selective-2 / atom_label 0",
+      "mode": "text",
+      "source_unchanged": true,
+      "ungrouped_ancestors": [
+        "Periodic skew-selective-2"
+      ],
+      "before_pt": [
+        328.959991455078,
+        297.200012207031
+      ],
+      "after_pt": [
+        334.959991455078,
+        301.200012207031
+      ],
+      "independent_reopened_pt": [
+        334.959991455078,
+        301.200012207031
+      ],
+      "text_before": "Si1",
+      "text_after": "Si1 [edit]",
+      "line_rgb": null,
+      "native_path_commands_preserved": true,
+      "path_comparison": "Expanded XML tags, sorted exact attributes, text/tail and child order; namespace declaration order excluded",
+      "method": "Native PowerPoint API, disposable-copy ungroup, move +6,+4pt and edit, save and independent reopen",
+      "dynamic_reflow": "not performed",
+      "mouse_control_points": "not performed"
+    },
+    "periodic-glyph": {
+      "status": "pass",
+      "source_sha256": "57f35ba1c627479b50aa641b95940269586378e621e6c16d37adaa8400a903e6",
+      "output_sha256": "736d92cd173285f322429cdc35e56db4694159001a01332705b880ae999bcd7e",
+      "source_unchanged": true,
+      "shape": "Periodic partial-p1-2 / atom_point 0",
+      "ungrouped_ancestors": [
+        "Periodic partial-p1-2"
+      ],
+      "before_pt": [
+        318.059600830078,
+        291.681976318359
+      ],
+      "after_pt": [
+        324.059600830078,
+        295.681976318359
+      ],
+      "reopened_pt": [
+        324.059600830078,
+        295.681976318359
+      ],
+      "rgb": "2878B4",
+      "compound_path_count_retained": 0,
+      "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "mouse_control_point_edit": "not performed"
+    },
+    "periodic-root": {
+      "source_sha256": "dcfd4f75b5845fe4cc2ce39cb14631b3a19a2379f70a7a15462d1f5f597afca2",
+      "shape": "Periodic cod-nacl-2",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 26,
+        "bounds_pt": [
+          46.400001525879,
+          88.0,
+          499.294006347656,
+          390.698883056641
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 26,
+        "bounds_pt": [
+          54.400001525879,
+          83.199996948242,
+          499.294006347656,
+          390.698883056641
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 26,
+        "bounds_pt": [
+          54.400001525879,
+          83.199996948242,
+          499.294006347656,
+          390.698883056641
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "bc4cb3f5f09ba87dbeca122e2ec64fc279998a20f5a19a6d2bbca33449f06afa",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    }
+  },
+  "actual_powerpoint_pages": 6,
+  "limits": [
+    "Positions-only POSCAR/CONTCAR and strict one-block P1 CIF subset; no generic symmetry expansion, velocities or implicit bonding.",
+    "Complete parent occupancy/PBC/scalar SU/selective flags/source bytes retained. Point glyphs/X-ray sections do not depict full atom solids or disorder realizations.",
+    "COD Fm-3m NaCl is explicitly pre-expanded into a separate audited full-cell P1 encoding; original physical symmetry is retained."
+  ],
+  "benchmark_manifest_sha256": "df398197bb3cac4f8ffabe9c8f61deeff4f13acb4fcd0c502fe600bb1067970f",
+  "source_code_and_resources": {
+    "scripts/periodic_structure.py": "067d2166ac4bc4925f0b7aa465eb80859fe234f4c3bd8e27bd2f61ce88735a75",
+    "scripts/scene_periodic_structure.py": "19c770466e5e46e64198a4b88d0ce6922bdb4b12bc0419b282106ba22e99f459",
+    "tests/test_periodic_structure.py": "b6bed89c43169743843c50b10ba4c2c13156e80bc9676dd58dab234368e485bd",
+    "examples/periodic_structure_cases.py": "a2182282795cc1613f2c0d736888b1d1e307ba00dd4074b744931683936136a0",
+    "examples/build_periodic_structure_benchmark.py": "54edadc2c99e280c380355e73c956f3a150dac8ea004fe3932013ced1f4a6719",
+    "references/periodic-structures.md": "964b8c47067b99256e551c4ad5a71042e3cd9b279499a79b0a39126c9fbde35b",
+    "examples/data/r12-cc0-1.0-legalcode.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    "examples/data/r12-cod1000041-card.html": "a91f30780a2c475a80888cb8d562ea866471f9df4f2946f0ca09e6c618a9ee4b",
+    "examples/data/r12-cod1000041-explicit-p1.cif": "9fde58f36643d4f007cc88f9a7e3b758b2c43e41c2d07ac6bf0d957fd49c8269",
+    "examples/data/r12-cod1000041-original.cif": "911f3d4dd6681af3e650ab3ca24644cef99f6e985cce77dc1d00bc7431272797",
+    "examples/data/r12-cod1000041-source.json": "ac7d3ac820a4b985ad40a6acd2b08b7a2482bfdf3bae359da16e33124a2f6669"
+  },
+  "generation_readonly_dependencies": {},
+  "source_binding_scope": "Original benchmark build snapshot retained. Current release hashes are separately recorded; this is not a regeneration claim.",
+  "release_source_sha256": {
+    "scripts/periodic_structure.py": "067d2166ac4bc4925f0b7aa465eb80859fe234f4c3bd8e27bd2f61ce88735a75",
+    "scripts/scene_periodic_structure.py": "19c770466e5e46e64198a4b88d0ce6922bdb4b12bc0419b282106ba22e99f459",
+    "tests/test_periodic_structure.py": "b6bed89c43169743843c50b10ba4c2c13156e80bc9676dd58dab234368e485bd",
+    "examples/periodic_structure_cases.py": "a2182282795cc1613f2c0d736888b1d1e307ba00dd4074b744931683936136a0",
+    "examples/build_periodic_structure_benchmark.py": "54edadc2c99e280c380355e73c956f3a150dac8ea004fe3932013ced1f4a6719",
+    "references/periodic-structures.md": "c8277faf7cb198ba82b2ae566aa43bc635f8ed067eebb2c65a1af7b7fe6521bf",
+    "examples/data/r12-cc0-1.0-legalcode.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    "examples/data/r12-cod1000041-card.html": "a91f30780a2c475a80888cb8d562ea866471f9df4f2946f0ca09e6c618a9ee4b",
+    "examples/data/r12-cod1000041-explicit-p1.cif": "9fde58f36643d4f007cc88f9a7e3b758b2c43e41c2d07ac6bf0d957fd49c8269",
+    "examples/data/r12-cod1000041-original.cif": "911f3d4dd6681af3e650ab3ca24644cef99f6e985cce77dc1d00bc7431272797",
+    "examples/data/r12-cod1000041-source.json": "ac7d3ac820a4b985ad40a6acd2b08b7a2482bfdf3bae359da16e33124a2f6669"
+  },
+  "documentation_only_snapshot_differences": [
+    {
+      "path": "references/periodic-structures.md",
+      "generation_sha256": "964b8c47067b99256e551c4ad5a71042e3cd9b279499a79b0a39126c9fbde35b",
+      "release_sha256": "c8277faf7cb198ba82b2ae566aa43bc635f8ed067eebb2c65a1af7b7fe6521bf",
+      "scope": "Documentation-only final application qualification added after artifact generation; runtime and artifact bytes unchanged."
+    }
+  ],
+  "gallery_manifest": "assets/gallery/round12/manifest.json"
+}

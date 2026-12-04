@@ -1,0 +1,348 @@
+{
+  "generation": {
+    "name": "skew-selective-2",
+    "periodic_structure": {
+      "cell_su": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "integrity_sha256": "d3f8f20afe41ed7edc514b447115fbb264b971efded166a771b37f1cd5af6841",
+      "lattice": [
+        [
+          2.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.6,
+          1.6500000000000001,
+          0.0
+        ],
+        [
+          0.4,
+          0.15000000000000002,
+          1.4
+        ]
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pbc": [
+        true,
+        true,
+        true
+      ],
+      "provenance": [
+        "Explicit illustrative cell/site/motion constraints, not experimental or calculated material data."
+      ],
+      "sites": [
+        {
+          "cartesian": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "element": "Si",
+          "fractional": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "Si1",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": null,
+          "selective": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "cartesian": [
+            0.7,
+            0.6000000000000001,
+            0.5
+          ],
+          "element": "O",
+          "fractional": [
+            0.17922077922077917,
+            0.33116883116883117,
+            0.35714285714285715
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "O2",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": null,
+          "selective": [
+            true,
+            false,
+            true
+          ]
+        },
+        {
+          "cartesian": [
+            2.4,
+            -0.15000000000000002,
+            0.2
+          ],
+          "element": "O",
+          "fractional": [
+            1.2025974025974024,
+            -0.1038961038961039,
+            0.14285714285714288
+          ],
+          "fractional_su": [
+            null,
+            null,
+            null
+          ],
+          "identity": "O3",
+          "occupancy": 1.0,
+          "occupancy_su": null,
+          "oxidation_number": null,
+          "selective": [
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "source_details": "{\"comment\":\"Package-authored skew selective concept; not a measured phase\",\"coordinate_mode\":\"cartesian\",\"counts\":[1,2],\"effective_cartesian_scale\":[2.0,1.5,1.0],\"external_species\":null,\"raw_lattice\":[[1.0,0.0,0.0],[0.3,1.1,0.0],[0.2,0.1,1.4]],\"scale_input\":[2.0,1.5,1.0],\"selective_axes\":\"direct lattice axes even for Cartesian input\",\"selective_enabled\":true,\"source_positions\":[[0.0,0.0,0.0],[0.35,0.4,0.5],[1.2,-0.1,0.2]],\"species\":[\"Si\",\"O\"],\"species_authority\":\"declared names or caller binding, not verified against POTCAR\"}",
+      "source_format": "poscar",
+      "source_name": "package-authored skew POSCAR",
+      "source_sha256": "ce091694965a5526094e80c8cc0e46a5e59ef385390f99ba6da4cde0c6befea4",
+      "source_text": "Package-authored skew selective concept; not a measured phase\n2 1.5 1\n1 0 0\n.3 1.1 0\n.2 .1 1.4\nSi O\n1 2\nSelective dynamics\nCartesian\n0 0 0 F F F\n.35 .4 .5 T F T\n1.2 -.1 .2 T T F\n",
+      "symmetry": "not determined; explicit full-cell sites",
+      "unit": "angstrom"
+    },
+    "source_numeric_oracle": {
+      "errors": [],
+      "signed_determinant": 4.62,
+      "volume": 4.62,
+      "sites": 3,
+      "source_sha256": "ce091694965a5526094e80c8cc0e46a5e59ef385390f99ba6da4cde0c6befea4",
+      "unit": "angstrom",
+      "symmetry": "not determined; explicit full-cell sites",
+      "occupancy_sum": 3.0,
+      "uncertainty": "nominal scalar and independent metric checks; no covariance propagation"
+    },
+    "source_saved_xml_oracle": {
+      "errors": [],
+      "point_glyphs": 6,
+      "cell_edges": 20,
+      "sections": 3,
+      "max_point_displacement_px": 4.0166117514672806e-05,
+      "actual_path_commands": 56,
+      "scope": "independent source replication/projection and saved native coordinates/complete scientific fields; no PowerPoint rendering"
+    },
+    "label_layout": {
+      "shape_count": 44,
+      "path_commands": 56,
+      "geometry_native_signature_equal": true,
+      "requests": 6,
+      "placed": 6,
+      "unplaced": [],
+      "fixed_scientific_statements": 6,
+      "maximum_anchor_to_text_frame_distance_px": 64.29949493661168,
+      "leader_shapes": 0,
+      "fixed_obstacle_frames": [
+        [
+          "header",
+          [
+            44.0,
+            20.0,
+            1384.0,
+            103.0
+          ]
+        ],
+        [
+          "source",
+          [
+            44.0,
+            650.0,
+            1389.0,
+            839.0
+          ]
+        ],
+        [
+          "site_table",
+          [
+            905.0,
+            220.0,
+            1385.0,
+            550.0
+          ]
+        ],
+        [
+          "interpretation",
+          [
+            905.0,
+            570.0,
+            1385.0,
+            635.0
+          ]
+        ],
+        [
+          "miller_relation",
+          [
+            905.0,
+            135.0,
+            1385.0,
+            207.0
+          ]
+        ],
+        [
+          "axis_definitions",
+          [
+            58.0,
+            235.0,
+            310.0,
+            340.0
+          ]
+        ],
+        [
+          "plane_statements",
+          [
+            58.0,
+            106.0,
+            418.0,
+            184.0
+          ]
+        ]
+      ],
+      "meaning": "all source labels have visible disposition: site ID at every glyph, axes and full plane statements in fixed zones; not full R10 automatic leader layout"
+    },
+    "label_saved_xml_oracle": {
+      "errors": [],
+      "text_geometry_intersections": [],
+      "leader_text_intersections": [],
+      "permitted_xray_leader_geometry_crossings": [],
+      "labels": 0,
+      "old_labels": 12,
+      "leaders": 0,
+      "max_site_projection_residual_px": 4.0712236935660564e-05,
+      "max_cell_edge_residual_px": 8.875341883858531e-05,
+      "cell_edges_checked": 20,
+      "decoded_widths_px": [
+        0.5,
+        0.8,
+        0.9,
+        1.3
+      ],
+      "native_objects": 64,
+      "path_commands": 56,
+      "gradient_stops": 0,
+      "oracle": "Final OOXML page/group transforms, actual textbox rectangles, integer path grids and native line widths; no production layout/route/metrics calls",
+      "limits": [
+        "whole native text frame is conservative; FreeType not PowerPoint glyph calibration",
+        "X-ray leader/grid crossings explicitly counted",
+        "not exact X-ray occlusion"
+      ],
+      "controlled_label_sources": 12,
+      "scope": "independent actual OOXML text/grid/glyph frames plus explicit source label disposition; no full R10 automatic leader success claim"
+    },
+    "negative_probes": {
+      "moved_glyph": [
+        "saved point glyph moved"
+      ],
+      "occupancy_changed": [
+        "source occupancy/SU/flags/identity differs"
+      ],
+      "periodicity_changed": [
+        "saved complete scientific record differs"
+      ]
+    },
+    "plan_sha256": "d40c584ced9ae387803a7415f97bb72d12ca5721c7d76d200aa8b9874cd59c62",
+    "representative_shifts": [
+      [
+        "Si1",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "O2",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        "O3",
+        [
+          1,
+          -1,
+          0
+        ]
+      ]
+    ],
+    "camera": {
+      "projection": "orthographic",
+      "azimuth": 57,
+      "elevation": 32,
+      "origin": [
+        480,
+        380
+      ],
+      "scale": 52,
+      "focal_distance": 600,
+      "near": 1
+    },
+    "display_supercell": {
+      "counts": [
+        2,
+        1,
+        1
+      ],
+      "start": [
+        0,
+        0,
+        0
+      ]
+    },
+    "cost": {
+      "group_shapes_including_root": 44,
+      "path_commands": 56,
+      "point_glyphs": 6,
+      "parameter_text_shapes": 9,
+      "total_file_shapes": 64
+    },
+    "seconds": {
+      "prepare": 0.0009795419973670505,
+      "emit": 0.09179841700097313,
+      "complete": 0.1313460839992331
+    },
+    "file": "skew-selective-2.pptx",
+    "bytes": 35064,
+    "sha256": "fc92fd7867dfb0f50279494c0f1093dd18ba65c56a0152baa20bdf962dce1943",
+    "native_audit": {
+      "errors": 0,
+      "warnings": 0,
+      "media": 0
+    },
+    "PowerPoint_render": "not run",
+    "PowerPoint_edit": "not run",
+    "PowerPoint_save_reopen": "not run"
+  },
+  "final_application_qualification": "See assets/validation/round12-periodic.json. Historical headless fields remain historical; these are source controls, not an accepted-baseline bundle."
+}

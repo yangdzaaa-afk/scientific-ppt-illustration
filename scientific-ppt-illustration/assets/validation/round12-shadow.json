@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "powerpoint_version": "16.115.2",
+  "platform": "macOS",
+  "method": "Actual Microsoft PowerPoint native AppleScript document API, PDF export + pdftoppm; independent actual reopen",
+  "cases": {
+    "perforated-receiver-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "29a73ae42d27b5b101685342e7df5618265947cd3a2f4e401af746af4e5e2b9b",
+      "actual_png_sha256": "d8feac1a36e1a7fd289c3d4397d4b7f14040fca53dbe11b6a5907276c897d2f0",
+      "reopen_png_sha256": "27de9f87cd9c6c6eddf728a9bccc0fb9ff74bbb0e8c3f79a6456fd29ec0b29b5",
+      "saved_roundtrip_sha256": "006a205ff4771b8d62f7e226e689bd7a4aa5727e3d721bf07028bccc513ea40f",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 52,
+        "path_commands": 246,
+        "gradient_stops": 0,
+        "native_soft_edges": 3
+      },
+      "limits": [
+        "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+        "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+        "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "perforated-receiver-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "31c2bb417b3eb8ec4f86e6c2f55dc2e51f94cced6bbd92d4ab4734d21545bfd6",
+      "actual_png_sha256": "bbd38f66775f84fbb1f4db56061526a1582c8617775bd39f891de508e6092169",
+      "reopen_png_sha256": "f11344059097d7b6746ab85adf0c76661b8a3b0c14950e2fe5f1e3e8bfbbd671",
+      "saved_roundtrip_sha256": "f0853b7c6fee215887cb1d47125332c6436b39caf09fa9a20b3b27f025eef850",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 52,
+        "path_commands": 238,
+        "gradient_stops": 0,
+        "native_soft_edges": 3
+      },
+      "limits": [
+        "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+        "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+        "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "supported-particles-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "446408efbeba5c6ff2b2f8ef5f393db0da8a9b4494431cf9ea48f2a8fd6f3042",
+      "actual_png_sha256": "efe6b4fa1610c2ba32e95aec8315987c66bcceae3f352cf11137522c359d6fbd",
+      "reopen_png_sha256": "6fbfc3384174ad4285668d6b19b205ba7261ce9143485987a345cfeb8c22b8ba",
+      "saved_roundtrip_sha256": "4809c25f2b174f59dfd3651d37ef08168d2c8b4008ef7cb20ffef79c213d4f95",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 52,
+        "path_commands": 152,
+        "gradient_stops": 0,
+        "native_soft_edges": 3
+      },
+      "limits": [
+        "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+        "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+        "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "supported-particles-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "2b25046cb6b2486235a95505f79020010ad4858dc9bdd79e438c33441a7b7ec6",
+      "actual_png_sha256": "a4f8aef833d8d730ce87cf5199314b7fef74d7004adefdf4036c62683f0efb21",
+      "reopen_png_sha256": "d486bac5b08a1c797955db1d5c8d6b390fcbf2182943e07c647ac0557845f769",
+      "saved_roundtrip_sha256": "33047381a2d03b088bae0daf456561e16ce397ebab6f42ee1dabdf46b9ea3b37",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 52,
+        "path_commands": 152,
+        "gradient_stops": 0,
+        "native_soft_edges": 3
+      },
+      "limits": [
+        "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+        "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+        "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "suspended-bridge-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "e6c2f62279b377fb1653e8abf32e7844176577439cd56daa51edd053ef6a259f",
+      "actual_png_sha256": "2a9d038b34065ed486f80ab0096b2f0e1ea7ab631ca273d35ecb33671073be95",
+      "reopen_png_sha256": "afbea3afa441ee1a581dd8481f10287a9d498a9773044e1a55ac155871940b0f",
+      "saved_roundtrip_sha256": "b25beffdbafeff81491e2f859919ff14e8fcfacd924565f742ca0cfe56a9e645",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 42,
+        "path_commands": 158,
+        "gradient_stops": 0,
+        "native_soft_edges": 1
+      },
+      "limits": [
+        "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+        "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+        "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "suspended-bridge-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "55c65b9c3c73e48638910133b798f1b8827bdc1eeb640d893746328e7688ac13",
+      "actual_png_sha256": "2f6116c233fd9c2ae152641ead47eb729048c7e829ca94b1e98a2d88d6cf1460",
+      "reopen_png_sha256": "44ab18b34330636d11641d3ce51a3065efa8c2a3ed309b78cd7577a087c2d4a8",
+      "saved_roundtrip_sha256": "64f319c239a6a95316887e0298fcd6b2b408baebbf8f2236cc58074c847bb6bb",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 42,
+        "path_commands": 158,
+        "gradient_stops": 0,
+        "native_soft_edges": 1
+      },
+      "limits": [
+        "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+        "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+        "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    }
+  },
+  "native_edits": {
+    "shadow-leaf": {
+      "status": "pass",
+      "source_sha256": "31c2bb417b3eb8ec4f86e6c2f55dc2e51f94cced6bbd92d4ab4734d21545bfd6",
+      "output_sha256": "bf4a51bbc8c8e2db399b916998a5bcf1a560215c7fd38f7695e6a96869c33a99",
+      "source_unchanged": true,
+      "shape": "B / Shadow / coverage 1 of 1 / island 1",
+      "ungrouped_ancestors": [
+        "B / Shadow"
+      ],
+      "before_pt": [
+        575.059692382812,
+        234.716064453125
+      ],
+      "after_pt": [
+        581.059692382812,
+        238.716064453125
+      ],
+      "reopened_pt": [
+        581.059692382812,
+        238.716064453125
+      ],
+      "rgb": "2878B4",
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "mouse_control_point_edit": "not performed"
+    },
+    "shadow-root": {
+      "source_sha256": "31c2bb417b3eb8ec4f86e6c2f55dc2e51f94cced6bbd92d4ab4734d21545bfd6",
+      "shape": "B / Shadow",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 22,
+        "bounds_pt": [
+          575.059692382812,
+          234.716064453125,
+          270.886779785156,
+          119.84716796875
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 22,
+        "bounds_pt": [
+          583.059692382812,
+          229.916061401367,
+          270.886779785156,
+          119.84716796875
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 22,
+        "bounds_pt": [
+          583.059692382812,
+          229.916061401367,
+          270.886779785156,
+          119.84716796875
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "6a7a4e2366bf25186764cc6c3a2daab70f850a87f93c7058c326fbf260325a7e",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    }
+  },
+  "actual_powerpoint_pages": 6,
+  "limits": [
+    "One fixed hard-shadow direction plus explicit 1.2 page px native softEdge, an artistic edge approximation, not area-light transport or AO.",
+    "Each actual native component must retain one valid >=50% eroded core; larger radii erase thin beams and reject. Effect radius is a page-space control.",
+    "Probe hole samples showed no additional darkness, but subpixel outer antialiasing differences remain. The encoded hard-path oracle does not certify effect alpha."
+  ],
+  "benchmark_manifest_sha256": "3612d0e121a75fc664f882a34cca937a00672d081b4077808ae703cda5bef860",
+  "source_code_and_resources": {
+    "scripts/shadow_feather.py": "ea5cfeee31151a6fb327159c8b45f26d5b642c289854735a09cbcf6c9907aa93",
+    "scripts/scene_shadow_feather.py": "0958259d19600a92a2016d80ab542b18a82c3e029ac55b532514d97e037e5a8f",
+    "tests/test_shadow_feather.py": "f2ff1abe8983b31cb544da49190e80fca2b18317392967ec9aa758af6cc82d4f",
+    "examples/shadow_feather_cases.py": "d21e3e71419876aa0c0eb34a6c89dda86a088bdea51d8de0f17835faeca951fb",
+    "examples/build_shadow_feather_benchmark.py": "791cc2a67d6a0613e251af425e121dbe84bc46e0e014db75f414a1a4001e0a61",
+    "references/shadow-feather.md": "ff5252a694dc597c89b365e86ffb49c4dda27e633fd3a21ba35f2e67c579caea"
+  },
+  "generation_readonly_dependencies": {
+    "planar_shadows.py": "8a406286b705f42c0ebf9a072585fc9b295d2fe3861d87dde1b8fa1dc6a62555",
+    "scene_planar_shadows.py": "b67b3ac8497adf6e7f543de504184db9b6acefc94fbfa9c870447171fc018c52",
+    "advanced_drawingml.py": "cdf72c0b040c782b9efbeb93f88195373b057610b8a13cd2a4c1bdc6bdcb4b30",
+    "pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3"
+  },
+  "source_binding_scope": "Original benchmark build snapshot retained. Current release hashes are separately recorded; this is not a regeneration claim.",
+  "release_source_sha256": {
+    "scripts/shadow_feather.py": "ea5cfeee31151a6fb327159c8b45f26d5b642c289854735a09cbcf6c9907aa93",
+    "scripts/scene_shadow_feather.py": "0958259d19600a92a2016d80ab542b18a82c3e029ac55b532514d97e037e5a8f",
+    "tests/test_shadow_feather.py": "f2ff1abe8983b31cb544da49190e80fca2b18317392967ec9aa758af6cc82d4f",
+    "examples/shadow_feather_cases.py": "d21e3e71419876aa0c0eb34a6c89dda86a088bdea51d8de0f17835faeca951fb",
+    "examples/build_shadow_feather_benchmark.py": "791cc2a67d6a0613e251af425e121dbe84bc46e0e014db75f414a1a4001e0a61",
+    "references/shadow-feather.md": "1a497db51d458a08bd7c44be39651017330d437b600b1656e4d369e2bee996b9",
+    "scripts/planar_shadows.py": "8a406286b705f42c0ebf9a072585fc9b295d2fe3861d87dde1b8fa1dc6a62555",
+    "scripts/scene_planar_shadows.py": "b67b3ac8497adf6e7f543de504184db9b6acefc94fbfa9c870447171fc018c52",
+    "scripts/advanced_drawingml.py": "cdf72c0b040c782b9efbeb93f88195373b057610b8a13cd2a4c1bdc6bdcb4b30",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "scripts/spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3"
+  },
+  "documentation_only_snapshot_differences": [
+    {
+      "path": "references/shadow-feather.md",
+      "generation_sha256": "ff5252a694dc597c89b365e86ffb49c4dda27e633fd3a21ba35f2e67c579caea",
+      "release_sha256": "1a497db51d458a08bd7c44be39651017330d437b600b1656e4d369e2bee996b9",
+      "scope": "Documentation-only final application qualification added after artifact generation; runtime and artifact bytes unchanged."
+    }
+  ],
+  "gallery_manifest": "assets/gallery/round12/manifest.json"
+}

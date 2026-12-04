@@ -1,0 +1,371 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "powerpoint_version": "16.115.2",
+  "platform": "macOS",
+  "method": "Actual Microsoft PowerPoint native AppleScript document API, PDF export + pdftoppm; independent actual reopen",
+  "cases": {
+    "coordination-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "55300484bd984823f313ab856ab55a0401bfe990c82753874563175d13d53dca",
+      "actual_png_sha256": "ed100744557c8696ea6b7fe275a5800e93ba0f73c314fa3254193b0e043cf903",
+      "reopen_png_sha256": "adb57662b312a39ed9925e8538155a803eef16b448c71fcad6695c4f8e9365a3",
+      "saved_roundtrip_sha256": "cb5c3f5d5010d9e360e97b780eacc11ee39d73319aa75af7f0927b01a0689907",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 91,
+        "path_commands": 1196,
+        "gradient_stops": 680,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "coordination-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "4e4662eb4b913e53b56816b6df4c43b44cad20c6ae6ca5808f30007dc9630f1f",
+      "actual_png_sha256": "e7e3afc34f599a531c892dbb4c6d3cae1b10867dabadcdeb809bd3bbda1ee640",
+      "reopen_png_sha256": "b6ae61c388c6d337de28b3a80164b33948e4315554c4dfd2d5b86ce706f8a5ea",
+      "saved_roundtrip_sha256": "b934bafb513617b14de8a63f04f014b684da2feda15194251b1038572662fdb7",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 91,
+        "path_commands": 1258,
+        "gradient_stops": 680,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "explicit-structure-composition": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "7ebe547480a35c2883a42fb10c5779f49a0fca38c9e9132cb85a6d308f56bf0e",
+      "actual_png_sha256": "18a85a768d2caa57b5b967dbbcf23b4287174cbc91fafea72bcbe19d31475a89",
+      "reopen_png_sha256": "cf34b2f60ffffde79b7efc8901cb044f03153cf9f262a27582875d15527bca4d",
+      "saved_roundtrip_sha256": "a54c2f1896ae0eb836940c78c79c3bbaf63c97bb8ae9fc462a40e57ae00e9e3d",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 60,
+        "path_commands": 896,
+        "gradient_stops": 448,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "network-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "f8822e6b5274127ef372f0896870ff058b184e419cc083bcac6a2cec0c1899bb",
+      "actual_png_sha256": "df19f7558142961ad9dc78e921ccbd612e0c671a7b531655fc69a736ac6b1cc0",
+      "reopen_png_sha256": "f0592b7a4b42cb4247251567a074c6099b10c8cf8c7a01a3d8cc9f6ccef82c2b",
+      "saved_roundtrip_sha256": "a96bbe2fb2a88af23bbd963e606c5f1a12baab9d76c087355d18c96ee1e96d18",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 91,
+        "path_commands": 1455,
+        "gradient_stops": 680,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "network-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "afb81c7a548e7e32f12e61b86bf39c4ac39e040e8ce611f2d0e0e044e8214d03",
+      "actual_png_sha256": "e0c4a05da56e65751abdf3361f5c0fb6eb07646ebbd20493715e52f66972606b",
+      "reopen_png_sha256": "37e1a04cc6d8d6f0bbe1fc000d77dbf7cc1d24d0433c613de17a7d4db858ad45",
+      "saved_roundtrip_sha256": "cd2fe6205ba3125851254e708a918e77971e99f306891add7df60f7a51f36739",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 91,
+        "path_commands": 1414,
+        "gradient_stops": 680,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "water-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "a2bdc82ce1d63dfd489f8ea6ff8d522a92762b99e82f8c583279f5f4f08a1e9f",
+      "actual_png_sha256": "f90b4525047999b606787876e913d7221da1607e7835d8c67a9741c1f7b67aea",
+      "reopen_png_sha256": "1becf571446deae92bf70085b60a37ccf2f6eb29eae4a7cc5ebd398075457cea",
+      "saved_roundtrip_sha256": "1ebc0583b488b6a1786476232a06affd7e976b5a9339a690329fd4dfb7fbdaef",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 43,
+        "path_commands": 501,
+        "gradient_stops": 276,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "water-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "ea97ab80d04f26ac709861eac9e408061fe81dfb0c0405c4ac323ab3a7a2ce31",
+      "actual_png_sha256": "c833cb1190612877ace242106bc0c751bf39d5e937ac13427afe1f035ecdaf9d",
+      "reopen_png_sha256": "e8975d1d193ad8f259cff990f10141f9d7235836d32b8ea795be5c03ea5996aa",
+      "saved_roundtrip_sha256": "f07964bc2535ac15d4e273efec748529af2f8f81d14c06f09a691f52a64f49a9",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 43,
+        "path_commands": 502,
+        "gradient_stops": 276,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+        "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+        "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    }
+  },
+  "native_edits": {
+    "cylinder-root": {
+      "source_sha256": "a2bdc82ce1d63dfd489f8ea6ff8d522a92762b99e82f8c583279f5f4f08a1e9f",
+      "shape": "C water-1",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 9,
+        "bounds_pt": [
+          661.432922363281,
+          209.315200805664,
+          151.018112182617,
+          90.948585510254
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 9,
+        "bounds_pt": [
+          669.432922363281,
+          204.515197753906,
+          151.018112182617,
+          90.948585510254
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 9,
+        "bounds_pt": [
+          669.432922363281,
+          204.515197753906,
+          151.018112182617,
+          90.948585510254
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "75c7a19f0542be2976704cc97a6ba0fa78cb8e5019d6f0f3409dcad2e4c00b50",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    },
+    "cylinder-rod": {
+      "status": "pass",
+      "source_sha256": "a2bdc82ce1d63dfd489f8ea6ff8d522a92762b99e82f8c583279f5f4f08a1e9f",
+      "output_sha256": "bace8a66adb80c2437cfb3101c66fb9389ab9db8457055d4dd70931213b03c95",
+      "source_unchanged": true,
+      "shape": "C water-1 / bond 1 / cylinder 0",
+      "ungrouped_ancestors": [
+        "C water-1"
+      ],
+      "before_pt": [
+        707.393371582031,
+        264.598815917969
+      ],
+      "after_pt": [
+        713.393371582031,
+        268.598815917969
+      ],
+      "reopened_pt": [
+        713.393371582031,
+        268.598815917969
+      ],
+      "first_gradient_stop_rgb": "2878B4",
+      "gradient_positions_preserved": [
+        "0",
+        "36053",
+        "36174",
+        "36537",
+        "37133",
+        "37954",
+        "38985",
+        "40208",
+        "41604",
+        "43147",
+        "44811",
+        "46568",
+        "48389",
+        "50240",
+        "52092",
+        "53912",
+        "55670",
+        "57334",
+        "58877",
+        "60272",
+        "61496",
+        "62527",
+        "63348",
+        "63944",
+        "64306",
+        "64428",
+        "100000"
+      ],
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "control_point_edit": "not performed"
+    },
+    "cylinder-atom": {
+      "status": "pass",
+      "source_sha256": "7ebe547480a35c2883a42fb10c5779f49a0fca38c9e9132cb85a6d308f56bf0e",
+      "output_sha256": "b0046296058678c9fbe22c6a85c35635b23dca2e8be0fc247b454a34d511dc8c",
+      "source_unchanged": true,
+      "shape": "Explicit structure / atom 5 / base-00",
+      "ungrouped_ancestors": [
+        "Explicit structure",
+        "Explicit structure / atom 5"
+      ],
+      "before_pt": [
+        332.480010986328,
+        236.547958374023
+      ],
+      "after_pt": [
+        338.480010986328,
+        240.547958374023
+      ],
+      "reopened_pt": [
+        338.480010986328,
+        240.547958374023
+      ],
+      "first_gradient_stop_rgb": "2878B4",
+      "gradient_positions_preserved": [
+        "0",
+        "25000",
+        "50000",
+        "75000",
+        "90000",
+        "100000"
+      ],
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "control_point_edit": "not performed"
+    }
+  },
+  "actual_powerpoint_pages": 7,
+  "limits": [
+    "Explicit supplied coordinates/bonds; finite circular rods with transverse normal shading and full-width local depth, not inferred connectivity.",
+    "Separated nontangent atom display spheres, strictly enclosed endpoint discs, exterior rod separation and k>=.12 sufficient domain. Ambiguous close/crossed solids reject.",
+    "Thin rods have few display pixels across; finite saved-OOXML/ray/RGB probes are not all-point or physical shader certification."
+  ],
+  "benchmark_manifest_sha256": "301bdd66c89962f823e0a73dbcaf6ef16aed0c743a585db5cb82fcd704f8d455",
+  "source_code_and_resources": {
+    "scripts/cylinder_bonds.py": "a2fae5646981a2404691f05022d0ea7f4a7a265ec9f1b8d98b962f08790b2564",
+    "scripts/scene_cylinder_bonds.py": "de1d0a5582d7be219fe04a81f955e0e755c3ae610eedda504c12908cbfde6da8",
+    "tests/test_cylinder_bonds.py": "12636434675e25f31064bc741fd8d00404340cebc5480cff4946506e6bfbbd3a",
+    "examples/cylinder_bond_cases.py": "5cc65108e62e08b13878b237b19845fae777a10cb64e63382ca14170af3586c7",
+    "examples/build_cylinder_bond_benchmark.py": "75e86d549b791d645ebbffe4b303f09d87d99db06f14ee4418fe544ca05c0cf8",
+    "references/cylindrical-bonds.md": "178992e43cb8196e401fedfb80f90a02f9fb4c540d09abf8053ec9b03524f278"
+  },
+  "generation_readonly_dependencies": {
+    "scripts/ball_stick_scene.py": "142cf83c7173205475bc3f65bc33f5547dc36ba7b10a7fe8caeaec7dc50392ed",
+    "scripts/structure_data.py": "56f73e01025835cbb104de14fa5b6a8b404720981b4272c09cfdeea4d57e8af0",
+    "scripts/sphere_material.py": "bb461bca784a478c5713b30884db1ccc16a5b917de727e4bde8c97b6c1128040",
+    "scripts/native_color_field.py": "9e8c3aa1c988fccb15d954421aa5fb5c32cc613050a1ec896cc6f1fa9e8fd060",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/path_geometry.py": "cead10c99a0829deaedfc86b706530c053ea76cc331570012cb1f37044c92d77",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/material_compiler.py": "66328dc19f326b3d3b2904d2b14830b3701880f8dd90a093f2c35d3c0e51216e",
+    "assets/material-recipes-v1.json": "1ad86ab09e66c927fc6c48ba52e99d6e6f4f559d23688649d6dbabe48391e48a",
+    "examples/data/r11-water.xyz": "e5459194091412b80c4845724f8decc3ebfd64e1c33f3d14395e99078fe37bb7",
+    "examples/data/r11-water-bonds.json": "9eacd49365d7cd50d5d7e763f5a4e71026025396219f096c5fc1157787bc65a5",
+    "examples/data/r11-water-source.json": "9755754d07b35de2d3e33290c8733ddef1049f626b48d4ae13c87131ec4a45bc"
+  },
+  "source_binding_scope": "Original benchmark build snapshot retained. Current release hashes are separately recorded; this is not a regeneration claim.",
+  "release_source_sha256": {
+    "scripts/cylinder_bonds.py": "a2fae5646981a2404691f05022d0ea7f4a7a265ec9f1b8d98b962f08790b2564",
+    "scripts/scene_cylinder_bonds.py": "de1d0a5582d7be219fe04a81f955e0e755c3ae610eedda504c12908cbfde6da8",
+    "tests/test_cylinder_bonds.py": "12636434675e25f31064bc741fd8d00404340cebc5480cff4946506e6bfbbd3a",
+    "examples/cylinder_bond_cases.py": "5cc65108e62e08b13878b237b19845fae777a10cb64e63382ca14170af3586c7",
+    "examples/build_cylinder_bond_benchmark.py": "75e86d549b791d645ebbffe4b303f09d87d99db06f14ee4418fe544ca05c0cf8",
+    "references/cylindrical-bonds.md": "db78066140a3db46a0bc0701d62ebd729666e29fd669ebc78c35c97b57ead98a",
+    "scripts/ball_stick_scene.py": "142cf83c7173205475bc3f65bc33f5547dc36ba7b10a7fe8caeaec7dc50392ed",
+    "scripts/structure_data.py": "56f73e01025835cbb104de14fa5b6a8b404720981b4272c09cfdeea4d57e8af0",
+    "scripts/sphere_material.py": "bb461bca784a478c5713b30884db1ccc16a5b917de727e4bde8c97b6c1128040",
+    "scripts/native_color_field.py": "9e8c3aa1c988fccb15d954421aa5fb5c32cc613050a1ec896cc6f1fa9e8fd060",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/path_geometry.py": "cead10c99a0829deaedfc86b706530c053ea76cc331570012cb1f37044c92d77",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/material_compiler.py": "66328dc19f326b3d3b2904d2b14830b3701880f8dd90a093f2c35d3c0e51216e",
+    "assets/material-recipes-v1.json": "1ad86ab09e66c927fc6c48ba52e99d6e6f4f559d23688649d6dbabe48391e48a",
+    "examples/data/r11-water.xyz": "e5459194091412b80c4845724f8decc3ebfd64e1c33f3d14395e99078fe37bb7",
+    "examples/data/r11-water-bonds.json": "9eacd49365d7cd50d5d7e763f5a4e71026025396219f096c5fc1157787bc65a5",
+    "examples/data/r11-water-source.json": "9755754d07b35de2d3e33290c8733ddef1049f626b48d4ae13c87131ec4a45bc"
+  },
+  "documentation_only_snapshot_differences": [
+    {
+      "path": "references/cylindrical-bonds.md",
+      "generation_sha256": "178992e43cb8196e401fedfb80f90a02f9fb4c540d09abf8053ec9b03524f278",
+      "release_sha256": "db78066140a3db46a0bc0701d62ebd729666e29fd669ebc78c35c97b57ead98a",
+      "scope": "Documentation-only final application qualification added after artifact generation; runtime and artifact bytes unchanged."
+    }
+  ],
+  "gallery_manifest": "assets/gallery/round12/manifest.json"
+}

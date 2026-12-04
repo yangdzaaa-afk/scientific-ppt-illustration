@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "round": 12,
+  "powerpoint_version": "16.115.2",
+  "platform": "macOS",
+  "method": "Actual Microsoft PowerPoint native AppleScript document API, PDF export + pdftoppm; independent actual reopen",
+  "cases": {
+    "fiber-1-ab": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "75776d3cf2286e4cad26e06c3897e92218663637b29a3b6476202523947f7041",
+      "actual_png_sha256": "2931df1edfb3b8839ec03f1a87dc4c86ce56b40b9d00d8c3a59c15e9e75d9db4",
+      "reopen_png_sha256": "f678090347129ef2df918a00fa5551005a16c7df545fcb34a2b8c183a8568f76",
+      "saved_roundtrip_sha256": "7cb71fc92794e4c7d57d4c9a758cf8219dd5e53785b8089bc42b3099f8b3eff9",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 157,
+        "path_commands": 7651,
+        "gradient_stops": 2544,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+        "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+        "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "fiber-2-ab": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "42ce6bc415fa124cf098995c7c1ce35feb3efd4c4e7626c9559dfe93c032ec0d",
+      "actual_png_sha256": "457f8f60440e06981754ee2105e81cf04b9ed2bcb4c24e33e3e95e776de2ffe3",
+      "reopen_png_sha256": "414749199d836ad2d9b8669419144273d9ff14af719166a70a8bd99967e8dc36",
+      "saved_roundtrip_sha256": "37c69da6bd207478786fc42a2ca56701c398c91aa7f5864062dac1abf16134b3",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 148,
+        "path_commands": 5507,
+        "gradient_stops": 2368,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+        "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+        "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "transport-1-ab": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "aeeba0681d6ee686866480b1dc6f5ae4eae5fd24df7e7c3a63afc8227056b5d5",
+      "actual_png_sha256": "055baaef4bd2a688b9c17cd6c3446aa9932e22affd8c635aa64ffe28ef6f5190",
+      "reopen_png_sha256": "5f62dd464a5c1c378932c5e56b9a353d563ff7b7bb49c47147ef616896f2fa1d",
+      "saved_roundtrip_sha256": "8a1c17d889d9532bb5714b29e68c9197edc5ff2180dabeb56d351c64c2ccb56c",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 127,
+        "path_commands": 7395,
+        "gradient_stops": 1974,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+        "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+        "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "transport-2-ab": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "b1fcdf6821af96ea0ce8a0be6cf0f7c25ad8bd0ad206e7afee6d7deeff45e49e",
+      "actual_png_sha256": "0f658a8b08822e4f101fe4cb9cab9f8a1be5ca518559f2ed3043618d269b8af0",
+      "reopen_png_sha256": "86db3399ea28af3b68a74c18e1ee52969d4490f2ddf6bd34c264fccdf2172754",
+      "saved_roundtrip_sha256": "500a0c4168b4009a9c93c187e72813aa4191cbe8ff1f2bf8877319f39e069875",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 130,
+        "path_commands": 5747,
+        "gradient_stops": 2024,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+        "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+        "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "wire-1-ab": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "ff1ca9778a3c865438d6227e4c233ed06a2088e9d56d204b0481d80c497e436f",
+      "actual_png_sha256": "127b06096bc77aeebf980289994801d1b32db16a0861d8a5ba394497b36af5bb",
+      "reopen_png_sha256": "c6979b7c00535a57adaac59e098d95b4a829dddada46e9f6f559215fbb742b4f",
+      "saved_roundtrip_sha256": "2da934b7e3148ba310989df233f2cfe594842b3a09bf74dab0b0d14896d23009",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 178,
+        "path_commands": 8474,
+        "gradient_stops": 2941,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+        "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+        "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    },
+    "wire-2-ab": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "slide": 1,
+      "source_sha256": "4c3bb02d3ca05297d6fed8d8b04671f520a24e7d4be7f2b408c1c96a0657eb17",
+      "actual_png_sha256": "f0188e2d59bbf44584cb5ac3f5f85cc08066d8baf31fecb524613f5181d11047",
+      "reopen_png_sha256": "4b30e9a0b4ff0eed6423b1bbd035f39649cd48652c0e1d5d1c99a91b0eaf6a1f",
+      "saved_roundtrip_sha256": "b3e9cc7380f6aa52b74ed25b9016336d2dd07869d1cfd864a8aec80c9d9d11bf",
+      "native_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 160,
+        "path_commands": 5590,
+        "gradient_stops": 2595,
+        "native_soft_edges": 0
+      },
+      "limits": [
+        "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+        "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+        "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+      ],
+      "visual_scope": "Main inspected actual PowerPoint PNG. Bounded display/relationship checks; not a professional aesthetic score or all-parameter qualification."
+    }
+  },
+  "native_edits": {
+    "curved-leaf-r2": {
+      "status": "pass",
+      "source_sha256": "42ce6bc415fa124cf098995c7c1ce35feb3efd4c4e7626c9559dfe93c032ec0d",
+      "output_sha256": "0c19fdd90d13da7be9578f9c920bed7df94e8c47e579788149222a24539ed062",
+      "source_unchanged": true,
+      "shape": "fiber-2-interior-cover / field-interface-undercoat-01",
+      "ungrouped_ancestors": [
+        "fiber-2-interior-cover"
+      ],
+      "before_pt": [
+        277.318908691406,
+        133.381103515625
+      ],
+      "after_pt": [
+        283.318908691406,
+        137.381103515625
+      ],
+      "reopened_pt": [
+        283.318908691406,
+        137.381103515625
+      ],
+      "first_gradient_stop_rgb": "2878B4",
+      "gradient_positions_preserved": [
+        "0",
+        "806",
+        "1052",
+        "1791",
+        "3759",
+        "8189",
+        "15571",
+        "25414",
+        "37718",
+        "50022",
+        "62326",
+        "74629",
+        "84473",
+        "91855",
+        "96284",
+        "98253",
+        "98991",
+        "99237",
+        "100000"
+      ],
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "control_point_edit": "not performed"
+    },
+    "curved-root": {
+      "source_sha256": "aeeba0681d6ee686866480b1dc6f5ae4eae5fd24df7e7c3a63afc8227056b5d5",
+      "shape": "transport-1-interior-cover",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 19,
+        "bounds_pt": [
+          547.329162597656,
+          199.899993896484,
+          297.341735839844,
+          80.21102142334
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 19,
+        "bounds_pt": [
+          555.329162597656,
+          195.100006103516,
+          297.341735839844,
+          80.21102142334
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 19,
+        "bounds_pt": [
+          555.329162597656,
+          195.100006103516,
+          297.341735839844,
+          80.21102142334
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "4b77727e6767c4431ec900705b6b2d0b63c5ad06064c48137ff2d07218ece6d2",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    }
+  },
+  "actual_powerpoint_pages": 6,
+  "limits": [
+    "Opt-in interior-cover on the original open planar constant-radius C1 sweep; defaults unchanged.",
+    "Bright seams visibly reduced, with small dark residuals. Extra undercoat paths increase native editing/cost; no new surface strip count or outer contour expansion.",
+    "Finite same-boundary pixel probes are observations, not universal seamlessness or a global color bound."
+  ],
+  "benchmark_manifest_sha256": "e342eb405d22bb839977fbf23084c0cca5947f18a5e611e02fca10039daa04b8",
+  "source_code_and_resources": {
+    "scripts/curved_sweep.py": "25b7eaa7ac5e859f33afe8f8e195c32bcbb966d4e7645fd235722d40bad983a7",
+    "scripts/curved_color_field.py": "488ea28473d1b98bc1e11d1a83973265b23a8ba1b7f13f308bbed21baa0bd303",
+    "scripts/scene_curved_sweep.py": "51b71daacfb6c940b7ce7d3d4d9d73edb270930167148f6b6804674497ef8f41",
+    "examples/curved_field_cases.py": "3e99d01b1c9497a45592bbf20fc5a02eac578c5c778e774299ba0270ebb3dacb",
+    "examples/build_curved_field_benchmark.py": "a48ab4e76b103fcc07e4fd241fb68f84d92cda6cebdda04ffd047b104173034a",
+    "examples/curved_sweep_cases.py": "003ba70a29039415c381cbd23b25e35de65e36188dfbaa1c795384bc1948ea5d",
+    "examples/build_curved_sweep_benchmark.py": "be747c720daa2a6537358e6d041a76be6b1bb5beace14d4b3601d5f12fe56d60",
+    "scripts/native_color_field.py": "9e8c3aa1c988fccb15d954421aa5fb5c32cc613050a1ec896cc6f1fa9e8fd060",
+    "scripts/path_geometry.py": "cead10c99a0829deaedfc86b706530c053ea76cc331570012cb1f37044c92d77",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/audit_pptx.py": "63f33c98a84f8816447ce62e10208ad492cc4da62fc32bbd4e7de065104d045f"
+  },
+  "generation_readonly_dependencies": {},
+  "source_binding_scope": "Original benchmark build snapshot retained. Current release hashes are separately recorded; this is not a regeneration claim.",
+  "release_source_sha256": {
+    "scripts/curved_sweep.py": "25b7eaa7ac5e859f33afe8f8e195c32bcbb966d4e7645fd235722d40bad983a7",
+    "scripts/curved_color_field.py": "488ea28473d1b98bc1e11d1a83973265b23a8ba1b7f13f308bbed21baa0bd303",
+    "scripts/scene_curved_sweep.py": "51b71daacfb6c940b7ce7d3d4d9d73edb270930167148f6b6804674497ef8f41",
+    "examples/curved_field_cases.py": "3e99d01b1c9497a45592bbf20fc5a02eac578c5c778e774299ba0270ebb3dacb",
+    "examples/build_curved_field_benchmark.py": "a48ab4e76b103fcc07e4fd241fb68f84d92cda6cebdda04ffd047b104173034a",
+    "examples/curved_sweep_cases.py": "003ba70a29039415c381cbd23b25e35de65e36188dfbaa1c795384bc1948ea5d",
+    "examples/build_curved_sweep_benchmark.py": "be747c720daa2a6537358e6d041a76be6b1bb5beace14d4b3601d5f12fe56d60",
+    "scripts/native_color_field.py": "9e8c3aa1c988fccb15d954421aa5fb5c32cc613050a1ec896cc6f1fa9e8fd060",
+    "scripts/path_geometry.py": "cead10c99a0829deaedfc86b706530c053ea76cc331570012cb1f37044c92d77",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/audit_pptx.py": "63f33c98a84f8816447ce62e10208ad492cc4da62fc32bbd4e7de065104d045f"
+  },
+  "documentation_only_snapshot_differences": [],
+  "gallery_manifest": "assets/gallery/round12/manifest.json"
+}

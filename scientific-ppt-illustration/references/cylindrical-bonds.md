@@ -1,5 +1,13 @@
 # Finite circular-cylinder chemical bonds
 
+R12 main integration has now rendered, inspected, saved and independently
+reopened all seven final-source pages in actual macOS PowerPoint 16.115.2,
+including native root movement, rod and atom gradient-stop edits. See
+[final application evidence](../assets/validation/round12-cylinder.json) and
+[public native gallery](figure-gallery.md). Later worker-only `not run`
+statements describe the earlier isolated handoff. The bounded solid-separation,
+native approximation and uncalibrated-gradient limits below remain in force.
+
 `cylinder_bonds.py` adds an explicit circular-solid alternative to the existing
 `ball_stick_scene` planar ribbons. Scientific input remains `StructureData`:
 source coordinates, units, atom identities, supplied bond orders and source-byte

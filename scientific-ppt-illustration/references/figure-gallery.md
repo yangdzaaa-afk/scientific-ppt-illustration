@@ -2,6 +2,21 @@
 
 图册把项目自己生成的可编辑 PPTX、Microsoft PowerPoint 导出的 PNG、生成参数和验证记录放在一起。PNG 用于查看实际显示；图中主体、纹理、点与文字在对应 PPTX 内仍是原生对象。它们是明示输入的科研概念图，不代表实验数据、真实晶相或生物结构。
 
+R12 继续保留同科学源的实际 A/B、出版尺寸与互补背景，并增加独立周期输入和新的陌生流程图测试。[R12 清单](../assets/gallery/round12/manifest.json)按文件列页面、嵌套对象、命令、stop 和原生效果成本；多页 A/B 不按页数冒称独立原创作品。真实源 COD NaCl 和 RCSB 理想水分子分别注明来源，其余几何、晶粒和传递方向为声明示意。
+
+| 第十二轮代表图 | 原生 PPTX | 实际 PowerPoint 预览 | 参数 / 验证 |
+| --- | --- | --- | --- |
+| 同源弯管内部分界覆盖 A/B | [弯管](../assets/gallery/round12/curved/transport-1-ab.pptx) / [纤维](../assets/gallery/round12/curved/fiber-2-ab.pptx) | [弯管](../assets/gallery/round12/curved/transport-1-ab-slide-1.png) / [纤维](../assets/gallery/round12/curved/fiber-2-ab-slide-1.png) | [参数](../assets/gallery/round12/curved/transport-1-ab-parameters.json) / [证据](../assets/validation/round12-curved.json) |
+| 等径空腔同源连续角色场 A/B | [套环](../assets/gallery/round12/hollow/collar-1.pptx) / [带底腔](../assets/gallery/round12/hollow/vessel-2.pptx) | [套环](../assets/gallery/round12/hollow/collar-1-slide-1.png) / [带底腔](../assets/gallery/round12/hollow/vessel-2-slide-1.png) | [参数](../assets/gallery/round12/hollow/collar-1-parameters.json) / [证据](../assets/validation/round12-hollow.json) |
+| 周期科学源、Miller 面与简洁位点标注 | [COD NaCl](../assets/gallery/round12/periodic/cod-nacl-2.pptx) / [斜晶格](../assets/gallery/round12/periodic/skew-selective-2.pptx) / [部分占位示例](../assets/gallery/round12/periodic/partial-p1-2.pptx) | [NaCl](../assets/gallery/round12/periodic/cod-nacl-2-slide-1.png) / [斜晶格](../assets/gallery/round12/periodic/skew-selective-2-slide-1.png) / [部分占位](../assets/gallery/round12/periodic/partial-p1-2-slide-1.png) | [参数](../assets/gallery/round12/periodic/cod-nacl-2-parameters.json) / [证据](../assets/validation/round12-periodic.json) |
+| 真实圆柱化学键及有限端盘 | [水分子](../assets/gallery/round12/cylinder/water-1.pptx) / [独立截面组合](../assets/gallery/round12/cylinder/explicit-structure-composition.pptx) | [水](../assets/gallery/round12/cylinder/water-1-slide-1.png) / [组合](../assets/gallery/round12/cylinder/explicit-structure-composition-slide-1.png) | [参数](../assets/gallery/round12/cylinder/water-1-parameters.json) / [证据](../assets/validation/round12-cylinder.json) |
+| 连续变宽箭带，原始/出版与白/彩底 | [主六页](../assets/gallery/round12/variable/variable-arrows-ab.pptx) / [互补六页](../assets/gallery/round12/variable/variable-arrows-ab-alternate.pptx) / [双箭头完整图](../assets/gallery/round12/variable/mechanism.pptx) | [主](../assets/gallery/round12/variable/variable-arrows-ab-slide-1.png) / [互补](../assets/gallery/round12/variable/variable-arrows-ab-alternate-slide-1.png) / [完整图](../assets/gallery/round12/variable/mechanism-slide-1.png) | [参数](../assets/gallery/round12/variable/mechanism-parameters.json) / [证据](../assets/validation/round12-variable.json) |
+| 同一硬影几何的显式 1.2px 原生柔边 | [悬空管](../assets/gallery/round12/shadow/suspended-bridge-1.pptx) / [孔岛](../assets/gallery/round12/shadow/perforated-receiver-2.pptx) | [悬空管](../assets/gallery/round12/shadow/suspended-bridge-1-slide-1.png) / [孔岛](../assets/gallery/round12/shadow/perforated-receiver-2-slide-1.png) | [参数](../assets/gallery/round12/shadow/perforated-receiver-2-parameters.json) / [证据](../assets/validation/round12-shadow.json) |
+| 连续空腔、弯管、晶粒真孔、同源阴影、圆柱键、自动标签及变宽箭带 | [白底](../assets/gallery/round12/integrated/r12-integrated-white.pptx) / [彩底壁厚变体](../assets/gallery/round12/integrated/r12-integrated-color.pptx) | [白底](../assets/gallery/round12/integrated/r12-integrated-white-slide-1.png) / [彩底](../assets/gallery/round12/integrated/r12-integrated-color-slide-1.png) | [组合方法](round12-integrated.md) / [证据](../assets/validation/round12-integrated.json) |
+| 冻结 R11 的陌生串联电解装置原生首稿 | [PPTX](../assets/gallery/round12/heldout/tandem-cell-figure1c.pptx) | [PNG](../assets/gallery/round12/heldout/tandem-cell-figure1c-slide-1.png) | [参数](../assets/gallery/round12/heldout/tandem-cell-figure1c-parameters.json) / [独立首评及限制](heldout-scientific-reconstruction.md) |
+
+这些改进保留实际代价：弯管内部 cover 增加路径且仍有小暗痕；等径空腔保持原多边形源外轮廓；圆柱键域拒绝过近相交实体；羽化是艺术效果且较大半径会吞掉细影。完整图每页 145 个原生对象、3148/3152 条命令、804 个 stop，分子是独立理想参考，不表示吸附。陌生题首评 99/100 是内部独立固定视图测试，不是全领域成熟度。以下旧轮次图和限制继续保留。
+
 第十一轮新增17份原生PPTX和17张真实预览，把连续弯管、真实空心内壁、同源接收面阴影、显式结构球棍、完整组合图和陌生参考图测试加入作品库。[R11 清单](../assets/gallery/round11/manifest.json)逐图列出实际原生对象、命令、渐变停靠点与参数，保留细亮缝、面片感和离散阴影分层等真实外观限制。最终实机覆盖29页（含参数及A/B变体），另有两页探索布局检查；不是29项互不重复的作品。
 
 | 第十一轮代表图 | 原生 PPTX | 实际 PowerPoint 预览 | 参数 / 验证 |

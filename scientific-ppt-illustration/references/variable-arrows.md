@@ -1,5 +1,14 @@
 # Continuous-width native scientific arrows
 
+Final R12 main qualification supersedes the worker-only pending status below:
+both six-page complementary background matrices and the one-page mechanism
+were rendered, inspected, saved and independently reopened in PowerPoint
+16.115.2; a complete band's gradient stop and position were edited natively.
+See [primary evidence](../assets/validation/round12-variable.json),
+[complementary evidence](../assets/validation/round12-variable-alternate.json)
+and [public gallery](figure-gallery.md). This covers the listed regular C1
+single-head bands; the page-affine color and static-edit limits remain.
+
 `variable_arrows.py` turns an explicit C1 cubic shaft into **one editable native
 closed band and arrowhead**. The width is a cubic Bernstein function of
 normalized shaft arc length. The RGB ramp is a separate **page affine field**.
