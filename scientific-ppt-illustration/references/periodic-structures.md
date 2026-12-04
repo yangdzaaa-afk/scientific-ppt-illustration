@@ -262,7 +262,14 @@ and glyph ink and against other text, then checks the visible disposition and
 content of **every** original scientific label source. Costs are measured from
 the revised saved shapes, not assumed from a discarded annotation plan.
 
-Only one revised `cod-nacl-2` page is delivered initially for main-session visual
-acceptance. All six prior files and failed attempts are retained. Worker
-PowerPoint render/visual/edit/save-reopen remain **not run**; zero decoded frame
-collisions and unchanged scientific geometry do not establish visual quality.
+The main session subsequently rendered, saved and independently reopened the
+revised `cod-nacl-2` probe in actual PowerPoint and accepted the concise IDs,
+complete right-hand site table and external axis/section statements as a clear
+improvement. This accepted finite example policy is now generated for all six
+pages with `--coordinated-labels` (omit `--case`). Each revised page passes the
+saved-OOXML text/grid/glyph and full-source checks, with every original scientific
+label accounted for. All six prior files and failed attempts are retained.
+The main session will regenerate and serially inspect the final six-page set;
+worker PowerPoint render/visual/edit/save-reopen remain **not run**. The single
+accepted probe and zero decoded frame collisions are not a general automatic
+layout or font calibration guarantee.
