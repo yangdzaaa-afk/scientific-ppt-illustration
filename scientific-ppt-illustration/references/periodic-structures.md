@@ -215,3 +215,54 @@ Remaining limits: arbitrary asymmetric-unit symmetry expansion, partial PBC,
 disorder rendering at coincident sites, uncertainty covariance/propagation,
 CIF2/multiple STAR blocks, MD restart state, inferred bonds, periodic cylinder
 geometry and precise opaque crystal visibility are outside this module.
+
+## Bounded example-only label revision after actual PowerPoint review
+
+The main session's actual `cod-nacl-1/2` PNGs exposed long site labels pressing
+through cell and Miller edges. Source tables and import data were correct; this
+visual result was not accepted as a finished professional diagram. This revision
+changes only the two example files and this reference. Scientific coordinates,
+cell, occupancy, camera/view, Miller geometry, runtime/Scene modules and tests
+remain frozen at the accepted core commit.
+
+```bash
+/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+  examples/build_periodic_structure_benchmark.py \
+  --records-dir /absolute/import-records --out-dir /absolute/new/label-probe \
+  --case cod-nacl-2 --coordinated-labels
+```
+
+The flag is explicit; the original example output path remains available without
+it. The revised view prints a concise **source site ID** next to every glyph.
+IDs repeat on translated periodic copies; exact per-copy cell indices,
+fractional coordinates and source fields remain in each native object's
+metadata. The full source coordinate/occupancy table and provenance panel stay
+visible. Axis text becomes an explicit fixed list of the three scientific direct
+vectors, while all plane/slice statements retain their fixed upper-left area.
+No site/axis/plane scientific label is silently discarded.
+
+R10's full automatic leader planning was tried on the unchanged dense view but
+returned explicit unplaced labels; those attempts emitted no accepted diagram.
+The chosen bounded alternative is caller-controlled local ID placement. It
+reuses R10 `crystal_obstacles` for actual native-width grid/section/glyph ink,
+plus the actual allocated title/source/table/axis/plane frames. Existing
+`font_metrics` measures the concise IDs, and public `label_layout` chooses finite
+local candidates. No leader solver, new kernel or scientific coordinate movement
+is introduced. Unplaced or excessively distant IDs reject output. Labels use no
+leader connectors; association and readability still need actual visual review,
+especially for dense projected copies. This is not a claim that the full R10
+automatic leader layout succeeded.
+
+The source periodic root and leaf metadata are retained. Non-text native shape
+properties are compared exactly before/after text editing, and the existing
+source-to-saved-OOXML oracle still checks all scientific glyphs, cell edges,
+sections and source fields. The added example verifier also reuses R10's
+independent final-OOXML decoder to check actual text boxes against complete grid
+and glyph ink and against other text, then checks the visible disposition and
+content of **every** original scientific label source. Costs are measured from
+the revised saved shapes, not assumed from a discarded annotation plan.
+
+Only one revised `cod-nacl-2` page is delivered initially for main-session visual
+acceptance. All six prior files and failed attempts are retained. Worker
+PowerPoint render/visual/edit/save-reopen remain **not run**; zero decoded frame
+collisions and unchanged scientific geometry do not establish visual quality.

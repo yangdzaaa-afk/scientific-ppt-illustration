@@ -127,8 +127,10 @@ N={'p':'http://schemas.openxmlformats.org/presentationml/2006/main','a':'http://
 
 
 def metadata(shape):
-    for n in shape.xpath('./p:nvSpPr/p:cNvPr//*[local-name()="metadata"] | ./p:nvGrpSpPr/p:cNvPr//*[local-name()="metadata"]',namespaces=N):
-        if n.text:return json.loads(n.text)
+    for path in ('p:nvSpPr/p:cNvPr/a:extLst/a:ext','p:nvGrpSpPr/p:cNvPr/a:extLst/a:ext'):
+        for extension in shape.findall(path,N):
+            for node in extension:
+                if node.tag.rsplit('}',1)[-1]=='metadata' and node.text:return json.loads(node.text)
     return {}
 
 
@@ -215,6 +217,31 @@ def saved_xml_oracle(xml,case):
     return {'errors':errors,'point_glyphs':len(rows),'cell_edges':len(edges),'sections':len(sections),
         'max_point_displacement_px':max_displacement,'actual_path_commands':commands,
         'scope':'independent source replication/projection and saved native coordinates/complete scientific fields; no PowerPoint rendering'}
+
+
+def coordinated_xml_oracle(xml,crystal,expected_texts):
+    """Independent saved-text/ink oracle for caller-controlled example labels.
+
+    Production layout/routing is not called by this verifier. Actual native
+    text frames and grid ink are decoded by the existing R10 oracle. Explicit
+    site/axis/plane source dispositions and concise text are additionally checked
+    here; no site or section geometry may move. This example has no leaders.
+    """
+    from crystal_annotation_cases import final_xml_oracle
+    from lxml import etree
+    result=final_xml_oracle(xml,crystal,strict=True);actual={}
+    for shape in etree.fromstring(xml).findall('.//p:sp',N):
+        m=metadata(shape);role=m.get('role')
+        if role in ('atom_label','basis_axis_label','plane_label'):
+            key=role+':'+m.get('crystal_key','');value=''.join(shape.xpath('.//a:t/text()',namespaces=N))
+            if key in actual:result['errors'].append(('duplicate_label_source',key))
+            actual[key]=value
+    if actual!=dict(expected_texts):result['errors'].append(('controlled_label_source_or_text_mismatch',))
+    expected={p.role+':'+p.key for p in crystal.primitives if p.text}
+    if set(actual)!=expected:result['errors'].append(('scientific_label_disposition_incomplete',))
+    result['controlled_label_sources']=len(actual)
+    result['scope']='independent actual OOXML text/grid/glyph frames plus explicit source label disposition; no full R10 automatic leader success claim'
+    return result
 
 
 def main(argv=None):
