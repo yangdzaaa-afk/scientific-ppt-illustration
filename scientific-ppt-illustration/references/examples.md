@@ -10,6 +10,11 @@
 
 | 任务 | 示例或检查器 |
 | --- | --- |
+| 同源 cubic/半径/相机/光照的 Mesh 与连续弯管原生 A/B | `examples/build_curved_sweep_benchmark.py --out-dir <新目录>`；输送管、导线和纤维各两变体，细小分区亮缝保留为显示限制 |
+| 真正贯通/带底旋转体、实际内壁及假孔对照 | `examples/build_hollow_revolution_benchmark.py --out-dir <新目录>`；导管、变径套筒和带底空腔各两变体，含背后物体与出版尺寸检查，需可选几何环境 |
+| 相同世界几何和接收域的无影/方向光投影阴影对照 | `examples/build_planar_shadow_benchmark.py --out-dir <新目录>`；支撑颗粒、悬空桥和含孔/多岛接收域各两变体，有限方向覆盖不是连续物理软影，需可选几何环境 |
+| 在共同世界/相机/光向下组合真实空腔、弯曲扫掠、接收域、标签和阴影 | `examples/build_r11_integrated_benchmark.py --out-dir <新目录>`；两源变体的有影/无影对照，见 [r11-integrated-figures.md](r11-integrated-figures.md)，源离散阴影与连续表面误差分开 |
+| 显式结构数据的同源旧球棍/有限宽 ribbon 球棍 A/B | `examples/build_ball_stick_benchmark.py --out-dir <新目录>`；三类各两视向，共同坐标/拓扑/相机/半径/宽度/多键间距，旧 A 保留固定渐变/阴影，不能称同光照比较；来源/单位/显式键表保留，需可选几何环境 |
 | 同一解析管体、相机、材质下比较有限宽UV区域与点/线基线 | `examples/build_surface_texture_benchmark.py --out-dir <新目录>`；24对A/B和3幅含位点/自动标签/C1箭头的组合图 |
 | 保持科学晶格与Miller面不动，协调标签、保护文字和引线 | `examples/build_crystal_annotation_benchmark.py --out-dir <新目录>`；6对A/B及同家族Regular/Bold Italic字体探针，实际范围见专用reference |
 | 球面法向、高光域及原生插值候选的单变量检查 | `examples/build_sphere_material_benchmark.py --out-dir <新目录> --review-probes`；候选资格须按版本及真实渲染判断 |

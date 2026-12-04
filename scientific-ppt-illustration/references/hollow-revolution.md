@@ -217,6 +217,14 @@ recolor `Hollow / inner:*`, `top_rim:*` and `floor:*`, compare the behind-object
 and false-hole control, and save/independently reopen. These fixed 2D native
 paths are not a CAD model which PowerPoint can rotate arbitrarily in 3D.
 
+Main-session qualification subsequently completed all six pages in PowerPoint
+16.115.2: render, direct image review, save and independent reopen. A whole
+`Hollow` group move and an inner-wall leaf move/recolor also passed on disposable
+copies. See [final evidence](../assets/validation/round11-hollow.json) and the
+[actual gallery previews](figure-gallery.md). True openings and floors display
+as intended; circumferential facets and thin bright partition seams remain
+visible. The historical worker `not run` fields are not the final release state.
+
 ## Sources
 
 Read via Firecrawl on 2026-12-04:

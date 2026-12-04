@@ -1,0 +1,776 @@
+{
+  "schema_version": 1,
+  "round": 11,
+  "native_figures": 17,
+  "figures": [
+    {
+      "id": "transport-1",
+      "family": "curved",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 356,
+        "path_commands": 2018,
+        "gradient_stops": 665
+      },
+      "limits": [
+        "Open planar constant-radius strict C1 sweeps in the declared orthographic domain only.",
+        "Fine radial bright seams remain visible in lower shaded areas. This is not a universal seamless-rendering qualification.",
+        "A is a discrete same-source mesh; B has continuous fitted silhouettes and finite gradient patches. Color measurements are encoded-model observations, not PowerPoint pixel bounds."
+      ],
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "9b888633ce8ed983f0036ce03f7cb2c801d05dd3cdb6bf95b8911e2fa247c4d7"
+      },
+      "native_pptx": {
+        "path": "curved/transport-1.pptx",
+        "sha256": "b50a6997e3fa5d238b5c23de0fe402698c598cdb17b4052a28967efd111af72a"
+      },
+      "powerpoint_preview": {
+        "path": "curved/transport-1-slide-1.png",
+        "sha256": "4240011f8677f2187d919ba3479c9d636f2552e830fb26893b040dbf56a34168"
+      },
+      "parameters": {
+        "path": "curved/transport-1-parameters.json",
+        "sha256": "73328db46805da3a8210078e05dbffd937c5bb83f64dc84aa2e473b1ee190430"
+      }
+    },
+    {
+      "id": "wire-1",
+      "family": "curved",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 373,
+        "path_commands": 2392,
+        "gradient_stops": 988
+      },
+      "limits": [
+        "Open planar constant-radius strict C1 sweeps in the declared orthographic domain only.",
+        "Fine radial bright seams remain visible in lower shaded areas. This is not a universal seamless-rendering qualification.",
+        "A is a discrete same-source mesh; B has continuous fitted silhouettes and finite gradient patches. Color measurements are encoded-model observations, not PowerPoint pixel bounds."
+      ],
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "e7c35f00dfdb38406e31f27f8e07ad8856b3531862327375dade3d922b1520ee"
+      },
+      "native_pptx": {
+        "path": "curved/wire-1.pptx",
+        "sha256": "8f78886b8e21dc8b42e7e10319c02d8d9f7ffee8eef2359fae8d6989568a810c"
+      },
+      "powerpoint_preview": {
+        "path": "curved/wire-1-slide-1.png",
+        "sha256": "99d261012ecfb8809429296560bed12bf5437cc43602558d4e6c3b8bc4ab7a3d"
+      },
+      "parameters": {
+        "path": "curved/wire-1-parameters.json",
+        "sha256": "d15c2c7b975cae8b421f3b01324497ba19d4afaab0eca96527b3b5c456d784e8"
+      }
+    },
+    {
+      "id": "fiber-2",
+      "family": "curved",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 651,
+        "path_commands": 3324,
+        "gradient_stops": 798
+      },
+      "limits": [
+        "Open planar constant-radius strict C1 sweeps in the declared orthographic domain only.",
+        "Fine radial bright seams remain visible in lower shaded areas. This is not a universal seamless-rendering qualification.",
+        "A is a discrete same-source mesh; B has continuous fitted silhouettes and finite gradient patches. Color measurements are encoded-model observations, not PowerPoint pixel bounds."
+      ],
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "6df54a87fb0e3076257c4df290cf2fc9745f838a6d6ed43ea87f31a6c7352246"
+      },
+      "native_pptx": {
+        "path": "curved/fiber-2.pptx",
+        "sha256": "21f75dfb992a78c51f1961b2df4b14f732c92981ef66cbdaa18ae95171b290a7"
+      },
+      "powerpoint_preview": {
+        "path": "curved/fiber-2-slide-1.png",
+        "sha256": "915fea6e5ca1393a2e3ac301ac4dd1bcb271518c2146962e3da1d67d094dbb47"
+      },
+      "parameters": {
+        "path": "curved/fiber-2-parameters.json",
+        "sha256": "31bfba74c6baebe69099c560ba3bdd1c4e6b9dae0f701b9aedf022d210da0fbe"
+      }
+    },
+    {
+      "id": "conduit-1",
+      "family": "hollow",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 73,
+        "path_commands": 557,
+        "gradient_stops": 0
+      },
+      "limits": [
+        "Opaque piecewise-linear common outer/inner radius profiles, fixed world Y axis and restricted orthographic view.",
+        "Actual openings, inner walls, annular rims and bottomed floors display correctly. Circumferential facets and thin bright partition seams remain visible.",
+        "A private readonly mesh_visibility bridge performs local depth subtraction before role/color merge and native quantization; this is not the public prepare_opaque_scene default pipeline."
+      ],
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "native_pptx": {
+        "path": "hollow/conduit-1.pptx",
+        "sha256": "9c73429e807d6bd36025b1b5f27650dee645a24a3677a61f9d6f3e16a276c3d5"
+      },
+      "powerpoint_preview": {
+        "path": "hollow/conduit-1-slide-1.png",
+        "sha256": "2ac85c1631e293b865bb27c07f8dc5d9d1b1c28114feedb7539a2f757d2e8d4f"
+      },
+      "parameters": {
+        "path": "hollow/conduit-1-parameters.json",
+        "sha256": "16480c70bb0087b2089abae949495d78b735998c4d7f36a475084fe1539dca8c"
+      }
+    },
+    {
+      "id": "sleeve-2",
+      "family": "hollow",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 103,
+        "path_commands": 753,
+        "gradient_stops": 0
+      },
+      "limits": [
+        "Opaque piecewise-linear common outer/inner radius profiles, fixed world Y axis and restricted orthographic view.",
+        "Actual openings, inner walls, annular rims and bottomed floors display correctly. Circumferential facets and thin bright partition seams remain visible.",
+        "A private readonly mesh_visibility bridge performs local depth subtraction before role/color merge and native quantization; this is not the public prepare_opaque_scene default pipeline."
+      ],
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "native_pptx": {
+        "path": "hollow/sleeve-2.pptx",
+        "sha256": "425c2ec96de2572f2944e05cad6690845143e9267c4a118ef5a8b432609b54a9"
+      },
+      "powerpoint_preview": {
+        "path": "hollow/sleeve-2-slide-1.png",
+        "sha256": "bccba4e3a5a95cf1bb3771ae8ac57ae3dd867f58a0ace68cb80e650a2b58f749"
+      },
+      "parameters": {
+        "path": "hollow/sleeve-2-parameters.json",
+        "sha256": "7d6d88ed62d3c6700b4c6cb786b9296085eea062fa5ba74422c7f5319ef946d2"
+      }
+    },
+    {
+      "id": "cavity-2",
+      "family": "hollow",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 136,
+        "path_commands": 899,
+        "gradient_stops": 0
+      },
+      "limits": [
+        "Opaque piecewise-linear common outer/inner radius profiles, fixed world Y axis and restricted orthographic view.",
+        "Actual openings, inner walls, annular rims and bottomed floors display correctly. Circumferential facets and thin bright partition seams remain visible.",
+        "A private readonly mesh_visibility bridge performs local depth subtraction before role/color merge and native quantization; this is not the public prepare_opaque_scene default pipeline."
+      ],
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "native_pptx": {
+        "path": "hollow/cavity-2.pptx",
+        "sha256": "d2ff5a68e2a988711b62bde42b81cec025a5fe7b00744d231fa6caf8a16406f2"
+      },
+      "powerpoint_preview": {
+        "path": "hollow/cavity-2-slide-1.png",
+        "sha256": "ef46c8ace698190b40a6f7f579ba518e67d94264743f98fb7f2472a860b16280"
+      },
+      "parameters": {
+        "path": "hollow/cavity-2-parameters.json",
+        "sha256": "d868d490a1d5564a2799fbe4d41e5d25811b2ebc9b7a8b5d62413d2b8988ddd2"
+      }
+    },
+    {
+      "id": "suspended-bridge-1",
+      "family": "shadows",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 49,
+        "path_commands": 222,
+        "gradient_stops": 0
+      },
+      "limits": [
+        "Planar receivers and opaque convex-face mesh blockers with 1..9 explicit directional samples.",
+        "The three-sample examples show stepped penumbra bands. No continuous physical soft-shadow or arbitrary receiver claim.",
+        "Receiver holes/islands clip all coverage layers; alpha is coverage-count/N, not source-over averaging."
+      ],
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "native_pptx": {
+        "path": "shadows/suspended-bridge-1.pptx",
+        "sha256": "0299b504f7fa2dcbc1e5b6ec7f3e466451eac62f100e834a3febf9f3a4bd66c6"
+      },
+      "powerpoint_preview": {
+        "path": "shadows/suspended-bridge-1-slide-1.png",
+        "sha256": "e56946c0aad573bcc5dae467520fa478fbddd71eba065b752980832741813d84"
+      },
+      "parameters": {
+        "path": "shadows/suspended-bridge-1-parameters.json",
+        "sha256": "15febed03ad00eceaa4ebf7250bee2102d89426b89b37e3be3f2dc4035355912"
+      }
+    },
+    {
+      "id": "supported-particles-2",
+      "family": "shadows",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 66,
+        "path_commands": 251,
+        "gradient_stops": 0
+      },
+      "limits": [
+        "Planar receivers and opaque convex-face mesh blockers with 1..9 explicit directional samples.",
+        "The three-sample examples show stepped penumbra bands. No continuous physical soft-shadow or arbitrary receiver claim.",
+        "Receiver holes/islands clip all coverage layers; alpha is coverage-count/N, not source-over averaging."
+      ],
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "native_pptx": {
+        "path": "shadows/supported-particles-2.pptx",
+        "sha256": "4c93912c0038a0cb938296f69a5fdb8534cda1c75b0b078a6b8b19a0cd5e169b"
+      },
+      "powerpoint_preview": {
+        "path": "shadows/supported-particles-2-slide-1.png",
+        "sha256": "4c9e90ca4280c7199c5f5da62beba9e6644a78afb8e957f75a45889e8b89298f"
+      },
+      "parameters": {
+        "path": "shadows/supported-particles-2-parameters.json",
+        "sha256": "3a55f2ff8f15d9b0793d504cb9632173c2250d8e251ceb5235a5b95c66d60e17"
+      }
+    },
+    {
+      "id": "perforated-receiver-2",
+      "family": "shadows",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 58,
+        "path_commands": 310,
+        "gradient_stops": 0
+      },
+      "limits": [
+        "Planar receivers and opaque convex-face mesh blockers with 1..9 explicit directional samples.",
+        "The three-sample examples show stepped penumbra bands. No continuous physical soft-shadow or arbitrary receiver claim.",
+        "Receiver holes/islands clip all coverage layers; alpha is coverage-count/N, not source-over averaging."
+      ],
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "native_pptx": {
+        "path": "shadows/perforated-receiver-2.pptx",
+        "sha256": "7ad0648edd290161926343245be4ffe738e3da5e1bf189072bceed288bf4febb"
+      },
+      "powerpoint_preview": {
+        "path": "shadows/perforated-receiver-2-slide-1.png",
+        "sha256": "395c5d365707c29545bd01ae94768c8c2487434ba63e9c98903790ffadc54439"
+      },
+      "parameters": {
+        "path": "shadows/perforated-receiver-2-parameters.json",
+        "sha256": "ab3580595e5080eb35a63705190c581d0f2a22459001b1f1aadeac49ae05d6e8"
+      }
+    },
+    {
+      "id": "water-1",
+      "family": "ball-stick",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 38,
+        "path_commands": 264,
+        "gradient_stops": 126
+      },
+      "limits": [
+        "Explicit scientific coordinates, units and bonds; no distance inference, added hydrogens or optimization.",
+        "Opaque nonintersecting display spheres and finite planar bond ribbons, not cylindrical bond volumes, transparent molecules or arbitrary intersections.",
+        "Legacy A has fixed gradient/shadow styling. A/B share scientific geometry, camera, display radii, bond widths and strand spacing, but not an equivalent lighting model.",
+        "Visibility and conic/native approximation use the bounded local tolerance/precision protocol; finite independent samples do not certify every surface point."
+      ],
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "native_pptx": {
+        "path": "ball-stick/water-1.pptx",
+        "sha256": "3504a075a799f807a8f96d7cb49215112d690394dc358ddf36b618689461bed8"
+      },
+      "powerpoint_preview": {
+        "path": "ball-stick/water-1-slide-1.png",
+        "sha256": "e52cec6eb27e3ab0b0afb6393c08c73d9f73f2c7d40f1c5c95add88985914c1d"
+      },
+      "parameters": {
+        "path": "ball-stick/water-1-parameters.json",
+        "sha256": "72b75153b7f26348f34704d9d8df7ac8a7bb8b45f94c9d3423f8e4437f476b73"
+      }
+    },
+    {
+      "id": "coordination-2",
+      "family": "ball-stick",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 78,
+        "path_commands": 636,
+        "gradient_stops": 294
+      },
+      "limits": [
+        "Explicit scientific coordinates, units and bonds; no distance inference, added hydrogens or optimization.",
+        "Opaque nonintersecting display spheres and finite planar bond ribbons, not cylindrical bond volumes, transparent molecules or arbitrary intersections.",
+        "Legacy A has fixed gradient/shadow styling. A/B share scientific geometry, camera, display radii, bond widths and strand spacing, but not an equivalent lighting model.",
+        "Visibility and conic/native approximation use the bounded local tolerance/precision protocol; finite independent samples do not certify every surface point."
+      ],
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "native_pptx": {
+        "path": "ball-stick/coordination-2.pptx",
+        "sha256": "b888549c2757160f1edb2046c77ac87f079e833447c685729b0d995bf797c7d0"
+      },
+      "powerpoint_preview": {
+        "path": "ball-stick/coordination-2-slide-1.png",
+        "sha256": "9f14b26c018caa29c02e406d774439c8b180a4ab6df53f1ee0d3ce3638ef9a28"
+      },
+      "parameters": {
+        "path": "ball-stick/coordination-2-parameters.json",
+        "sha256": "594d6518743bff90474f7b33fbf4e2147e5bf7f51d777f8857260f37861937ae"
+      }
+    },
+    {
+      "id": "lattice-1",
+      "family": "ball-stick",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 82,
+        "path_commands": 710,
+        "gradient_stops": 294
+      },
+      "limits": [
+        "Explicit scientific coordinates, units and bonds; no distance inference, added hydrogens or optimization.",
+        "Opaque nonintersecting display spheres and finite planar bond ribbons, not cylindrical bond volumes, transparent molecules or arbitrary intersections.",
+        "Legacy A has fixed gradient/shadow styling. A/B share scientific geometry, camera, display radii, bond widths and strand spacing, but not an equivalent lighting model.",
+        "Visibility and conic/native approximation use the bounded local tolerance/precision protocol; finite independent samples do not certify every surface point."
+      ],
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "native_pptx": {
+        "path": "ball-stick/lattice-1.pptx",
+        "sha256": "dcdcf4e7f79fe90f5e1a494c6e41207f6a4ee51ecfce58d4a88653bfad92497b"
+      },
+      "powerpoint_preview": {
+        "path": "ball-stick/lattice-1-slide-1.png",
+        "sha256": "a4a3e0deece3dcc0849be5a775a314f400e0b369d3303b4e92c7e6a6c74c75bd"
+      },
+      "parameters": {
+        "path": "ball-stick/lattice-1-parameters.json",
+        "sha256": "1e6e4036dbb4fea7e34344f5e3f631163371c64177fe02365e45f76c6c588ab9"
+      }
+    },
+    {
+      "id": "microfluidic-figure1B",
+      "family": "heldout",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 201,
+        "path_commands": 812,
+        "gradient_stops": 138
+      },
+      "independent_score": 97,
+      "attribution": "Redrawn from Mauleon G, Fall CP, Eddington DT (2012), Figure 1B, PLOS ONE 7(8): e43309, https://doi.org/10.1371/journal.pone.0043309.g001. Source figure record: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Modified: native PowerPoint reconstruction; panel B selected.",
+      "native_pptx": {
+        "path": "heldout/microfluidic-figure1B.pptx",
+        "sha256": "cca2fe5d457959cd532c007eaceb120d2f2b87f949ce1775054656b90a47734b"
+      },
+      "powerpoint_preview": {
+        "path": "heldout/microfluidic-figure1B-slide-1.png",
+        "sha256": "d95372d1db90b1fe186cdf4fe812a2fa59cf610b250c74e97cf7198735a0481b"
+      },
+      "parameters": {
+        "path": "heldout/microfluidic-figure1B-parameters.json",
+        "sha256": "b613b87311f95ae5c096a46944b014acd688c1397c7bb382226c47a0ead636fc"
+      }
+    },
+    {
+      "id": "cavity-feed-1-shadow-off",
+      "family": "integrated",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 169,
+        "path_commands": 1323,
+        "gradient_stops": 424
+      },
+      "component_costs": {
+        "native_shapes_including_groups": 169,
+        "native_paths": 142,
+        "native_path_commands": 1314,
+        "gradient_stops": 424,
+        "receiver": {
+          "material_layers": 4,
+          "texture_passes": 1,
+          "shapes": 66,
+          "path_commands": 367,
+          "gradient_stops": 9,
+          "output_vertices": 294,
+          "clip_work_vertices": 2748,
+          "grain_sites": 91,
+          "grain_pairs": 4095,
+          "grain_bisector_checks": 364455,
+          "finish_work_vertices": 48
+        },
+        "cavity": {
+          "gradient_stops": 0,
+          "native_vertices": 267,
+          "path_commands": 311,
+          "shapes": 44,
+          "source_faces": 146,
+          "source_vertices": 180
+        },
+        "feed": {
+          "shapes": 19,
+          "commands": 388,
+          "stops": 304,
+          "patches": 16,
+          "work": 30574
+        },
+        "surface_reference_marks_and_wrapper": {
+          "shapes": 5,
+          "path_commands": 0,
+          "gradient_stops": 0
+        },
+        "structure_inset": {
+          "shapes": 18,
+          "commands": 237,
+          "stops": 111,
+          "pair_tests": 10
+        },
+        "shadow": null,
+        "annotations": {
+          "shapes": 16,
+          "commands": 11
+        },
+        "component_cost_sum_matches_actual_native_xml": true
+      },
+      "scope": "Common assembly camera/light/source geometry; separately identified local-view RCSB HOH ideal-coordinate inset. Surface marks are illustrative geometric references, not atoms or adsorption sites.",
+      "limits": [
+        "Hollow wall facets and thin white partition seams remain visible; curved feed retains fine bright seams.",
+        "Single-direction projected shadow; no physical soft-shadow/refraction model.",
+        "Native editing moves static objects; it does not recompute source geometry, data, shading, anchors, labels or routes."
+      ],
+      "native_pptx": {
+        "path": "integrated/cavity-feed-1-shadow-off.pptx",
+        "sha256": "487985749a26ea0301aef38bd0f99dfd9f3de99422583a2378eed1ae9f19726a"
+      },
+      "powerpoint_preview": {
+        "path": "integrated/cavity-feed-1-shadow-off-slide-1.png",
+        "sha256": "41e3a02c4205cc61206fc250ed6d355723a3b62c4749bd71429538149c432bbd"
+      },
+      "parameters": {
+        "path": "integrated/cavity-feed-1-shadow-off-parameters.json",
+        "sha256": "4d613d7a9c76e20b0fb3372c1a18f387dd231721bb8118cad14d0353ebdff06e"
+      }
+    },
+    {
+      "id": "cavity-feed-1-shadow-on",
+      "family": "integrated",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 171,
+        "path_commands": 1351,
+        "gradient_stops": 424
+      },
+      "component_costs": {
+        "native_shapes_including_groups": 171,
+        "native_paths": 143,
+        "native_path_commands": 1342,
+        "gradient_stops": 424,
+        "receiver": {
+          "material_layers": 4,
+          "texture_passes": 1,
+          "shapes": 66,
+          "path_commands": 367,
+          "gradient_stops": 9,
+          "output_vertices": 294,
+          "clip_work_vertices": 2748,
+          "grain_sites": 91,
+          "grain_pairs": 4095,
+          "grain_bisector_checks": 364455,
+          "finish_work_vertices": 48
+        },
+        "cavity": {
+          "gradient_stops": 0,
+          "native_vertices": 267,
+          "path_commands": 311,
+          "shapes": 44,
+          "source_faces": 146,
+          "source_vertices": 180
+        },
+        "feed": {
+          "shapes": 19,
+          "commands": 388,
+          "stops": 304,
+          "patches": 16,
+          "work": 30574
+        },
+        "surface_reference_marks_and_wrapper": {
+          "shapes": 5,
+          "path_commands": 0,
+          "gradient_stops": 0
+        },
+        "structure_inset": {
+          "shapes": 18,
+          "commands": 237,
+          "stops": 111,
+          "pair_tests": 10
+        },
+        "shadow": {
+          "input_vertices": 318,
+          "input_faces": 418,
+          "samples": 1,
+          "projected_vertices": 1464,
+          "reserved_booleans": 423,
+          "booleans": 422,
+          "intermediate_vertices": 56336,
+          "shapes": 2,
+          "commands": 28,
+          "zero_area_face_projections": 0,
+          "boundary_only_results": 0
+        },
+        "annotations": {
+          "shapes": 16,
+          "commands": 11
+        },
+        "component_cost_sum_matches_actual_native_xml": true
+      },
+      "scope": "Common assembly camera/light/source geometry; separately identified local-view RCSB HOH ideal-coordinate inset. Surface marks are illustrative geometric references, not atoms or adsorption sites.",
+      "limits": [
+        "Hollow wall facets and thin white partition seams remain visible; curved feed retains fine bright seams.",
+        "Single-direction projected shadow; no physical soft-shadow/refraction model.",
+        "Native editing moves static objects; it does not recompute source geometry, data, shading, anchors, labels or routes."
+      ],
+      "native_pptx": {
+        "path": "integrated/cavity-feed-1-shadow-on.pptx",
+        "sha256": "42d0c7d66a78a02cc1990877fe1b5284dfb616db3658cb4408f7187e21e7fbfb"
+      },
+      "powerpoint_preview": {
+        "path": "integrated/cavity-feed-1-shadow-on-slide-1.png",
+        "sha256": "411eba6dc6a8fc0dd360b8e00c487b0fb103d2340e589d93afd5d77c67064719"
+      },
+      "parameters": {
+        "path": "integrated/cavity-feed-1-shadow-on-parameters.json",
+        "sha256": "4d613d7a9c76e20b0fb3372c1a18f387dd231721bb8118cad14d0353ebdff06e"
+      }
+    },
+    {
+      "id": "cavity-feed-2-shadow-off",
+      "family": "integrated",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 169,
+        "path_commands": 1324,
+        "gradient_stops": 424
+      },
+      "component_costs": {
+        "native_shapes_including_groups": 169,
+        "native_paths": 142,
+        "native_path_commands": 1315,
+        "gradient_stops": 424,
+        "receiver": {
+          "material_layers": 4,
+          "texture_passes": 1,
+          "shapes": 66,
+          "path_commands": 367,
+          "gradient_stops": 9,
+          "output_vertices": 294,
+          "clip_work_vertices": 2748,
+          "grain_sites": 91,
+          "grain_pairs": 4095,
+          "grain_bisector_checks": 364455,
+          "finish_work_vertices": 48
+        },
+        "cavity": {
+          "gradient_stops": 0,
+          "native_vertices": 268,
+          "path_commands": 312,
+          "shapes": 44,
+          "source_faces": 146,
+          "source_vertices": 180
+        },
+        "feed": {
+          "shapes": 19,
+          "commands": 388,
+          "stops": 304,
+          "patches": 16,
+          "work": 30574
+        },
+        "surface_reference_marks_and_wrapper": {
+          "shapes": 5,
+          "path_commands": 0,
+          "gradient_stops": 0
+        },
+        "structure_inset": {
+          "shapes": 18,
+          "commands": 237,
+          "stops": 111,
+          "pair_tests": 10
+        },
+        "shadow": null,
+        "annotations": {
+          "shapes": 16,
+          "commands": 11
+        },
+        "component_cost_sum_matches_actual_native_xml": true
+      },
+      "scope": "Common assembly camera/light/source geometry; separately identified local-view RCSB HOH ideal-coordinate inset. Surface marks are illustrative geometric references, not atoms or adsorption sites.",
+      "limits": [
+        "Hollow wall facets and thin white partition seams remain visible; curved feed retains fine bright seams.",
+        "Single-direction projected shadow; no physical soft-shadow/refraction model.",
+        "Native editing moves static objects; it does not recompute source geometry, data, shading, anchors, labels or routes."
+      ],
+      "native_pptx": {
+        "path": "integrated/cavity-feed-2-shadow-off.pptx",
+        "sha256": "942cf2601831fcf794d50cda1f61ae7fb9d851fec141ac3c03ce946c408ac172"
+      },
+      "powerpoint_preview": {
+        "path": "integrated/cavity-feed-2-shadow-off-slide-1.png",
+        "sha256": "1e05a98c8ac662210f7469ed87256979bd5f6caebdbc0351f50a7d6e08b1f0ea"
+      },
+      "parameters": {
+        "path": "integrated/cavity-feed-2-shadow-off-parameters.json",
+        "sha256": "accfb3ab174e0ed87a2662a84d46ae8055ee273ac2f00f9090b526e068bbeaec"
+      }
+    },
+    {
+      "id": "cavity-feed-2-shadow-on",
+      "family": "integrated",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 171,
+        "path_commands": 1351,
+        "gradient_stops": 424
+      },
+      "component_costs": {
+        "native_shapes_including_groups": 171,
+        "native_paths": 143,
+        "native_path_commands": 1342,
+        "gradient_stops": 424,
+        "receiver": {
+          "material_layers": 4,
+          "texture_passes": 1,
+          "shapes": 66,
+          "path_commands": 367,
+          "gradient_stops": 9,
+          "output_vertices": 294,
+          "clip_work_vertices": 2748,
+          "grain_sites": 91,
+          "grain_pairs": 4095,
+          "grain_bisector_checks": 364455,
+          "finish_work_vertices": 48
+        },
+        "cavity": {
+          "gradient_stops": 0,
+          "native_vertices": 268,
+          "path_commands": 312,
+          "shapes": 44,
+          "source_faces": 146,
+          "source_vertices": 180
+        },
+        "feed": {
+          "shapes": 19,
+          "commands": 388,
+          "stops": 304,
+          "patches": 16,
+          "work": 30574
+        },
+        "surface_reference_marks_and_wrapper": {
+          "shapes": 5,
+          "path_commands": 0,
+          "gradient_stops": 0
+        },
+        "structure_inset": {
+          "shapes": 18,
+          "commands": 237,
+          "stops": 111,
+          "pair_tests": 10
+        },
+        "shadow": {
+          "input_vertices": 318,
+          "input_faces": 418,
+          "samples": 1,
+          "projected_vertices": 1464,
+          "reserved_booleans": 423,
+          "booleans": 422,
+          "intermediate_vertices": 54947,
+          "shapes": 2,
+          "commands": 27,
+          "zero_area_face_projections": 0,
+          "boundary_only_results": 0
+        },
+        "annotations": {
+          "shapes": 16,
+          "commands": 11
+        },
+        "component_cost_sum_matches_actual_native_xml": true
+      },
+      "scope": "Common assembly camera/light/source geometry; separately identified local-view RCSB HOH ideal-coordinate inset. Surface marks are illustrative geometric references, not atoms or adsorption sites.",
+      "limits": [
+        "Hollow wall facets and thin white partition seams remain visible; curved feed retains fine bright seams.",
+        "Single-direction projected shadow; no physical soft-shadow/refraction model.",
+        "Native editing moves static objects; it does not recompute source geometry, data, shading, anchors, labels or routes."
+      ],
+      "native_pptx": {
+        "path": "integrated/cavity-feed-2-shadow-on.pptx",
+        "sha256": "6da33eac75a7d79a34f065c38074f02fd6d9452e6f981520cc194e52bda100b1"
+      },
+      "powerpoint_preview": {
+        "path": "integrated/cavity-feed-2-shadow-on-slide-1.png",
+        "sha256": "dc8e6c70602a2ce93e13955cd2645b5a999122c25984f5918a6afd7d32abc9cf"
+      },
+      "parameters": {
+        "path": "integrated/cavity-feed-2-shadow-on-parameters.json",
+        "sha256": "accfb3ab174e0ed87a2662a84d46ae8055ee273ac2f00f9090b526e068bbeaec"
+      }
+    }
+  ],
+  "qualification": "Actual PowerPoint render/save/reopen and representative native edits. Geometry, pixel appearance and edit behavior are separately recorded. Known seams, faceting and discrete shadow bands remain visible.",
+  "parameter_portability": "Descriptive absolute StructureData source names are ported by reloading the exact shipped XYZ/sidecar bytes through public read_xyz, preserving all scientific fields and byte hashes and producing a valid relative-name integrity record. Historical generation plan fingerprints are kept as evidence, not executable prepared plans."
+}

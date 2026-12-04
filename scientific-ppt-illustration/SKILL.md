@@ -42,6 +42,8 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 动态控制柄、描边/简单效果、统一数学相机、旋转体、放样或变宽路径 | [advanced-geometry.md](references/advanced-geometry.md) |
 | 二维布尔、带孔轮廓、偏移、描边转轮廓或保持拓扑的简化 | [planar-geometry.md](references/planar-geometry.md) |
 | 沿三维路径生成管线、变径截面或扭转凸截面 | [sweep-geometry.md](references/sweep-geometry.md) |
+| 从开放平面 C1 cubic 中心线生成连续圆截面弯管、弯导线或弯纤维 | [curved-sweep.md](references/curved-sweep.md)，恒半径、受限正交视向与显式 Scene 注册；实机仍有细小分区亮缝，不是任意空间扫掠 |
+| 用共同内外半径截面生成真正贯通或带底的空心旋转体 | [hollow-revolution.md](references/hollow-revolution.md)，分段线性径向源、真实内壁/口沿/底面，复用受限不透明可见性；需可选几何环境 |
 | 矩形/交错/径向/沿路径阵列，或具有种子与最小间隙的概念颗粒 | [arrays.md](references/arrays.md) |
 | 真实附着连接符、连接点次序或二维对象移动后的端点刷新 | [native-connections.md](references/native-connections.md) |
 | 已知二维网格的热图、等值线、数值色标与坐标轴 | [scalar-fields.md](references/scalar-fields.md) |
@@ -53,6 +55,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 读取单标量 Cube、保留单位/来源、仿射坐标或物理切片 | [cube-data.md](references/cube-data.md) |
 | 单标量 Cube 等值面、面片预算、开放采样边界或网格方向 | [volume-geometry.md](references/volume-geometry.md) |
 | 多个不透明网格共享相机、光源与面片排序 | [mesh-scenes.md](references/mesh-scenes.md) |
+| 将显式世界网格按方向光投影到含孔/多岛平面接收域 | [planar-shadows.md](references/planar-shadows.md)，硬影或有限等权方向覆盖层；显式安排接收面→阴影→遮挡物，不是物理连续软影或全场景阴影 |
 | 在固定正交视图中按局部深度切分不透明凸面、计算可见边和遮挡边界 | [mesh-visibility.md](references/mesh-visibility.md)；Scene IR 显式选择入口见 [scene-mesh.md](references/scene-mesh.md)，需可选几何环境；省略选项保留 centroid 路径 |
 | 对不透明可见性选择确定性索引、独立暴力参考或降低配对索引工作预算 | [mesh-visibility-index.md](references/mesh-visibility-index.md)，低层默认 indexed；不提高原逻辑预算，密集交叠无普遍加速承诺 |
 | 在 Scene IR 中用显式顶点/面、参数与相机编译原生网格场景 | [scene-mesh.md](references/scene-mesh.md)，可显式选择 `opaque_visibility.mode=local_depth`；来源/处理/深度证据与实际输出的差分见 [scene-diff-mesh.md](references/scene-diff-mesh.md) |
@@ -75,6 +78,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 以解析轮廓与有界渐变表达侧视变径管体/弯曲薄带，或斜视直轴锥台管体 | [smooth-surfaces.md](references/smooth-surfaces.md)，各入口有独立的几何合同、相机限制及验收证据 |
 | 改善斜视不透明锥台的颜色跳变、原生量化暗缝和分区暗楔 | [shared-color-fields.md](references/shared-color-fields.md)，显式 shared-grid-cover；不扩展透明对象或像素插值校准 |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |
+| 读取显式三维结构坐标/键表并生成共享相机的原生球棍图 | [ball-stick-scene.md](references/ball-stick-scene.md)，严格 3D V2000 或单帧 XYZ 加显式键 sidecar；球棍键为有限宽三维平面 ribbon，不是圆柱，不推断键/构象，不支持 CIF/POSCAR |
 | 将显式晶格、基元和超胞转换为晶胞边、Miller 面/切片与声明缺陷符号 | [crystal-geometry.md](references/crystal-geometry.md)，不推断真实晶相、空间群、键或缺陷 |
 | 在固定晶格、位点与 Miller 几何上协调科学标签、保护文字与引线 | [crystal-annotations.md](references/crystal-annotations.md)，仅移动标签和引线；保留并报告 X-ray 网格交叉，无法安放时明确返回 unplaced |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |
@@ -82,7 +86,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 在材料 PathRegion 的孔、凹边或多岛区域内生成可编辑拉丝/纤维纹理 | [procedural-textures.md](references/procedural-textures.md)，需可选 Shapely/GEOS；参数为概念标记 |
 | 在孔洞、凹域和多岛材料中裁剪有限宽 Voronoi 晶界纹理 | [grain-texture.md](references/grain-texture.md)，需可选几何环境；概念排布不代表实测晶粒统计 |
 | 查看可复现的原生作品、真实 PowerPoint 预览及编辑说明 | [figure-gallery.md](references/figure-gallery.md)，按列出的案例资格选用，不外推为通用视觉质量证明 |
-| 将材质/晶界、曲面位点、空间实体、自动标签与箭头组合为完整科研图 | [integrated-scientific-figures.md](references/integrated-scientific-figures.md)；从真实图面选择后续改进见 [visual-development.md](references/visual-development.md) |
+| 将材质/晶界、曲面位点、空间实体、自动标签与箭头组合为完整科研图 | [integrated-scientific-figures.md](references/integrated-scientific-figures.md)；涉及共同接收域、弯曲扫掠、真实空腔和同源投影阴影时读 [r11-integrated-figures.md](references/r11-integrated-figures.md)；从真实图面选择后续改进见 [visual-development.md](references/visual-development.md) |
 | 需要判断原生、混合与完整三维模型的交付边界 | [export-policy.md](references/export-policy.md) |
 | 要直接编写或修复高级 DrawingML/XML | [drawingml.md](references/drawingml.md) |
 | 要执行生成、审计、PowerPoint 导出或排查环境 | [runtime.md](references/runtime.md) |

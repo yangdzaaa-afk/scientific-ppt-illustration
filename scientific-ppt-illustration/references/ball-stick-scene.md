@@ -150,6 +150,16 @@ crossing where mean-depth order fails, sphere overlap, frozen replay and whole
 slide mutation injection. XML/package/native audit is separate from PowerPoint:
 all worker render/edit/save-reopen statuses are **not run**.
 
+The final main-session checks rendered and directly inspected all six pages in
+PowerPoint 16.115.2, saved and independently reopened them. A ball-stick root
+move, finite bond-ribbon leaf move/recolor and atom base-gradient move/stop edit
+also passed. See [actual evidence](../assets/validation/round11-ball-stick.json)
+and [gallery](figure-gallery.md). This is a bounded native display and edit
+qualification; neither native pixel interpolation nor cylindrical bond volume
+has been calibrated. The six A/B files use the default local camera convention;
+`from_spatial_camera` additionally has analytic/XML tests, not a separate
+quantitative PowerPoint lighting calibration.
+
 Sources read through Firecrawl on 2026-12-04:
 
 - [MDL CTfile Formats, October 2003](https://www.daylight.com/meetings/mug05/Kappler/ctfile.pdf): original vendor V2000 specification, including charge precedence. Reference only; no PDF redistributed.

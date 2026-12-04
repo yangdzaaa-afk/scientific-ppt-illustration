@@ -1,0 +1,362 @@
+{
+  "name": "coordination-2",
+  "family": "coordination",
+  "source": {
+    "atoms": [
+      {
+        "index": 1,
+        "element": "S",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source_position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "charge": 0
+      },
+      {
+        "index": 2,
+        "element": "N",
+        "position": [
+          -1.6,
+          0.0,
+          0.5
+        ],
+        "source_position": [
+          -1.6,
+          0.0,
+          0.5
+        ],
+        "charge": 0
+      },
+      {
+        "index": 3,
+        "element": "N",
+        "position": [
+          1.6,
+          0.0,
+          0.5
+        ],
+        "source_position": [
+          1.6,
+          0.0,
+          0.5
+        ],
+        "charge": 0
+      },
+      {
+        "index": 4,
+        "element": "O",
+        "position": [
+          0.0,
+          -1.6,
+          -0.4
+        ],
+        "source_position": [
+          0.0,
+          -1.6,
+          -0.4
+        ],
+        "charge": 0
+      },
+      {
+        "index": 5,
+        "element": "O",
+        "position": [
+          0.0,
+          1.6,
+          -0.4
+        ],
+        "source_position": [
+          0.0,
+          1.6,
+          -0.4
+        ],
+        "charge": 0
+      },
+      {
+        "index": 6,
+        "element": "C",
+        "position": [
+          -1.1,
+          -1.1,
+          0.3
+        ],
+        "source_position": [
+          -1.1,
+          -1.1,
+          0.3
+        ],
+        "charge": 0
+      },
+      {
+        "index": 7,
+        "element": "C",
+        "position": [
+          1.1,
+          1.1,
+          0.8
+        ],
+        "source_position": [
+          1.1,
+          1.1,
+          0.8
+        ],
+        "charge": 0
+      }
+    ],
+    "bonds": [
+      {
+        "index": 1,
+        "a": 1,
+        "b": 2,
+        "order": 1
+      },
+      {
+        "index": 2,
+        "a": 1,
+        "b": 3,
+        "order": 1
+      },
+      {
+        "index": 3,
+        "a": 1,
+        "b": 4,
+        "order": 1
+      },
+      {
+        "index": 4,
+        "a": 1,
+        "b": 5,
+        "order": 1
+      },
+      {
+        "index": 5,
+        "a": 6,
+        "b": 7,
+        "order": 2
+      }
+    ],
+    "name": "Declared coordination model",
+    "source_format": "xyz+explicit-bond-sidecar",
+    "source_unit": "angstrom",
+    "source_sha256": "0b989700748097c91d278444778dac250a492a30c9e5810f7b7c59114a5da73e",
+    "source_name": null,
+    "sidecar_sha256": "594a9b3602efcbf76f7ccab93092c3453eac0b353b5b06a2c1962dcb3abf555a",
+    "provenance": [
+      "Package-authored explicit conceptual geometry; no experimental claim; connections are caller declared."
+    ],
+    "transforms": [],
+    "source_records": [
+      "7",
+      "Declared coordination model; package-authored conceptual coordinates, not experimental",
+      "S 0 0 0",
+      "N -1.6 0 0.5",
+      "N 1.6 0 0.5",
+      "O 0 -1.6 -0.4",
+      "O 0 1.6 -0.4",
+      "C -1.1 -1.1 0.3",
+      "C 1.1 1.1 0.8"
+    ],
+    "length_unit": "angstrom",
+    "_integrity_sha256": "27ed1302640c0916eaa6a6d8f6641f2d483374a1dfe5a1bff70dabedea212fc1"
+  },
+  "camera": {
+    "azimuth": 42.0,
+    "elevation": -16.0,
+    "origin": [
+      815.0,
+      315.0
+    ],
+    "scale": 86.0,
+    "screen_y_sign": 1
+  },
+  "world_basis_right_down_view": [
+    [
+      0.7431448254773942,
+      0.0,
+      -0.6691306063588582
+    ],
+    [
+      0.184437391032981,
+      0.9612616959383189,
+      0.20483847468367425
+    ],
+    [
+      0.6432096214727517,
+      -0.27563735581699916,
+      0.714356655266186
+    ]
+  ],
+  "world_light": [
+    -0.65,
+    -0.55,
+    1.0
+  ],
+  "display_options": {
+    "bond_width": 0.055,
+    "multiple_spacing": 1.4,
+    "bond_color": "626C74",
+    "light": [
+      -0.65,
+      -0.55,
+      1.0
+    ],
+    "chord_tolerance_px": 0.04
+  },
+  "displays": [
+    {
+      "identity": 1,
+      "radius": 0.221,
+      "color": "E2C44C",
+      "material": "ceramic"
+    },
+    {
+      "identity": 2,
+      "radius": 0.195,
+      "color": "386DC2",
+      "material": "matte-polymer"
+    },
+    {
+      "identity": 3,
+      "radius": 0.195,
+      "color": "386DC2",
+      "material": "matte-polymer"
+    },
+    {
+      "identity": 4,
+      "radius": 0.1898,
+      "color": "E9534B",
+      "material": "matte-polymer"
+    },
+    {
+      "identity": 5,
+      "radius": 0.1898,
+      "color": "E9534B",
+      "material": "matte-polymer"
+    },
+    {
+      "identity": 6,
+      "radius": 0.20020000000000002,
+      "color": "6D747C",
+      "material": "matte-polymer"
+    },
+    {
+      "identity": 7,
+      "radius": 0.20020000000000002,
+      "color": "6D747C",
+      "material": "matte-polymer"
+    }
+  ],
+  "B_plan_sha256": "92283bf60c894ce1d4440d093bf59d8d695c253745cbd3c13f0df12c6267465a",
+  "B_cost_shapes_commands_stops_pairwork": [
+    42,
+    569,
+    259,
+    78
+  ],
+  "A_actual_native_cost": {
+    "shapes": 26,
+    "commands": 36,
+    "stops": 35
+  },
+  "B_actual_native_cost": {
+    "shapes": 42,
+    "commands": 569,
+    "stops": 259
+  },
+  "label_cost": {
+    "text_shapes": 5,
+    "leader_shapes": 1,
+    "leader_commands": 3,
+    "fixed_frames": [
+      [
+        55,
+        505,
+        1145,
+        534
+      ],
+      [
+        55,
+        536,
+        1145,
+        565
+      ],
+      [
+        55,
+        567,
+        1145,
+        596
+      ],
+      [
+        55,
+        598,
+        1145,
+        627
+      ]
+    ],
+    "anchor_atom_identity": 3,
+    "anchor_world": [
+      1.6,
+      0.0,
+      0.5
+    ],
+    "leader_points": [
+      [
+        907.2541119122585,
+        349.1866394175362
+      ],
+      [
+        1100,
+        349.1866394175362
+      ],
+      [
+        1100,
+        319.1866394175362
+      ]
+    ],
+    "font_sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9",
+    "font_metrics": "FreeType estimate; not PowerPoint glyph calibration"
+  },
+  "oracle": {
+    "errors": [],
+    "checked_samples": 1583,
+    "hidden_samples": 332,
+    "wrong_samples": 0,
+    "transverse_samples": 1268,
+    "boundary_excluded_samples": 17,
+    "exclusion_band_px": 0.12,
+    "measured_saved_boundary_residual_px": 0.0006165043107273505,
+    "actual_native": {
+      "leaves": 69,
+      "commands": 608,
+      "stops": 294
+    },
+    "scope": "independent source projection, full transverse finite-ribbon ray depths and actual saved paths; sampled, not global Hausdorff; NOT cylinders"
+  },
+  "seconds": {
+    "prepare": 0.0121964999998454,
+    "A_emit": 0.004250750000210246,
+    "B_emit": 0.12399575000017649,
+    "complete": 0.21649079199960397
+  },
+  "file": "coordination-2.pptx",
+  "bytes": 48821,
+  "sha256": "b888549c2757160f1edb2046c77ac87f079e833447c685729b0d995bf797c7d0",
+  "native_audit": {
+    "errors": 0,
+    "warnings": 0,
+    "media": 0
+  },
+  "PowerPoint_render": "not run",
+  "PowerPoint_edit": "not run",
+  "PowerPoint_save_reopen": "not run",
+  "A_B_controls": "same scientific coordinates/topology, camera and display radii/width/order spacing; A uses fixed legacy colour-gradient/shadow lighting and is NOT equivalent to B declared world light / sphere_material; B also changes full finite-ribbon local depth",
+  "publication_note": "Second view is another declared camera pose at the same drawing size; scaled publication-size layout is not separately calibrated",
+  "annotation_geometry_sha256": "a973ebef4a4ea57eef58741b51e32c285c695e1d789f58948d78700d7c8a3b5b",
+  "application_qualification": "Historical generation fields may say not run. Final actual PowerPoint render/review/save/reopen and native editing are recorded in assets/validation/round11-ball-stick.json."
+}

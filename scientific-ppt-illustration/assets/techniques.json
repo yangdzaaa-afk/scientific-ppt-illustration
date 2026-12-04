@@ -3,6 +3,58 @@
   "updated": "2026-12-04",
   "techniques": [
     {
+      "id": "explicit-structure-finite-ribbon-ball-stick",
+      "name": "显式三维结构数据与全宽 ribbon 遮挡的原生球棍",
+      "category": "science",
+      "tags": ["structure data", "V2000", "XYZ", "ball stick", "finite ribbon", "显式键表", "结构来源"],
+      "entry": "scripts/ball_stick_scene.py:prepare_ball_stick / emit_ball_stick",
+      "parameters": {"source": "StructureData from strict 3D V2000 or one XYZ frame plus explicit bond sidecar and units; supplied optional source_sha256 must match, while input/sidecar byte hashes and provenance are retained", "display": "World-separated opaque sphere radii, one orthographic camera/world light and full finite-width planar ribbon depth", "scene": "Explicit register_ball_stick_scene; annotation_geometry exposes native contours, anchors and source identities", "comparison": "Legacy A keeps its fixed gradients/shadows; positions/topology/camera/display radii/width/spacing match, but illumination appearance is another disclosed change"},
+      "editability": "E3-E4 native atom-material groups, compound ribbon strands, text and declared source identities",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round11-ball-stick.json", "cases": ["water-1", "water-2", "coordination-1", "coordination-2", "lattice-1", "lattice-2"], "scope": "Six listed explicit-source PowerPoint pages and three native edit probes. Legacy A/B lighting differs; full-width ribbon/conic/native checks remain bounded, with no general cylinder or intersecting-sphere qualification."},
+      "example": "examples/build_ball_stick_benchmark.py",
+      "limitations": "Bonds are finite-width 3D planar ribbons, not cylindrical solids. Conic chord tolerance, .001px valid-output grid, .002px simplification and native topology checks are explicit local allowances, not a global visibility certificate. No inferred connectivity/hydrogens/conformer, intersecting display spheres, aromatic/stereo query semantics, perspective, transparency, CIF/POSCAR or general SDF. RCSB water is ideal database coordinates with explicit transcription; remaining authored concepts are not experimental structures. Display radii/widths are illustrative."
+    },
+    {
+      "id": "bounded-planar-c1-circular-sweep",
+      "name": "同源平面 C1 中心线的连续圆截面扫掠",
+      "category": "geometry",
+      "tags": ["curved sweep", "C1", "tube", "continuous contour", "弯管", "连续轮廓"],
+      "entry": "scripts/curved_sweep.py:prepare_curved_sweep / emit_curved_sweep",
+      "parameters": {"source": "CurvedSweep with 1–8 planar cubic segments, strict relative C1 join checks and constant circular radius", "view": "One orthographic Camera, world light and bounded contour/color/seam measurements", "scene": "Explicit register_curved_sweep_scene; source_mesh exposes the same conceptual source for other consumers"},
+      "editability": "E3-E4 native continuous base, gradient patches and visible end disks under one semantic group",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round11-curved.json", "cases": ["transport-1", "transport-2", "wire-1", "wire-2", "fiber-1", "fiber-2"], "scope": "Six listed PowerPoint views and two native editing probes only. Fine lower radial bright seams remain; passing bounded scientific display does not certify seamlessness."},
+      "example": "examples/build_curved_sweep_benchmark.py",
+      "limitations": "Restricted forward planar chains and view/curvature domain only. Numeric sampling is not a global geometric or raster certificate. Actual PowerPoint retains fine radial bright seams at the lower patch boundaries; shared native grid is not universal seamlessness. No spatial twisting, variable radius, transparent/self-occluding sweep or hollow wall."
+    },
+    {
+      "id": "shared-profile-real-hollow-revolution",
+      "name": "共同内外截面的真实贯通与带底空腔",
+      "category": "geometry",
+      "tags": ["hollow", "revolution", "inner wall", "aperture", "空腔", "真实内壁"],
+      "entry": "scripts/hollow_revolution.py:prepare_hollow / emit_hollow",
+      "parameters": {"source": "HollowProfile with 2–6 shared piecewise-linear outer/inner radial stations and explicit floor index", "visibility": "One source mesh, camera and world light; bounded bridge to existing private mesh_visibility kernels", "scene": "Explicit register_hollow_revolution; real native output polygons and source/page anchors"},
+      "editability": "E3-E4 independent opaque role/color native regions with source face provenance",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round11-hollow.json", "cases": ["conduit-1", "conduit-2", "sleeve-1", "sleeve-2", "cavity-1", "cavity-2"], "scope": "Six listed PowerPoint pages inspect real apertures, inner walls, floor/behind-object and painted-hole controls; two native editing probes. Source faceting and native partition limitations remain."},
+      "example": "examples/build_hollow_revolution_benchmark.py",
+      "limitations": "Optional Shapely/GEOS preparation. Radial separation is not general surface-normal thickness; angular faceting, role merging, native displacement and topology have distinct limits. Private-kernel coupling and exact dependency hash are explicit. No painted dark-disk cavity, arbitrary CSG, perspective, transparent refraction or interactive native 3D rotation."
+    },
+    {
+      "id": "same-world-planar-receiver-shadows",
+      "name": "同源世界网格向真实平面接收域的方向光阴影",
+      "category": "material",
+      "tags": ["shadow", "receiver", "directional light", "coverage", "投影阴影", "接收域"],
+      "entry": "scripts/planar_shadows.py:prepare_planar_shadows / emit_planar_shadows",
+      "parameters": {"source": "Explicit opaque convex planar faces, ReceiverPlane and polygon domain with holes/islands", "light": "One hard-shadow direction or up to nine equal-weight samples; union blockers per direction then partition coverage", "scene": "Explicit register_planar_shadow_scene; caller orders receiver, shadow and blockers"},
+      "editability": "E3-E4 solid native compound coverage paths with separately quantized alpha",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round11-shadows.json", "cases": ["supported-particles-1", "supported-particles-2", "suspended-bridge-1", "suspended-bridge-2", "perforated-receiver-1", "perforated-receiver-2"], "scope": "Six listed same-world three-direction comparisons and two native editing probes. Stepped penumbrae are retained as finite-sample appearance, not continuous physical soft-shadow qualification."},
+      "example": "examples/build_planar_shadow_benchmark.py",
+      "limitations": "Optional Shapely/GEOS; orthographic receiver view and positive-side source only. Finite directions yield stepped penumbrae, not physical continuous soft shadows. No global multi-receiver visibility, transparent blockers or automatic self-shadow. Native receiver leakage/partition overlap and excluded boundary samples remain explicitly measured."
+    },
+    {
       "id": "sphere-normal-domain-alpha-support",
       "name": "共同球面法向域与显式高光透明支持范围",
       "category": "material",

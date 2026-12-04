@@ -1,0 +1,892 @@
+{
+  "schema_version": 1,
+  "round": 11,
+  "runtime_base_commit": "acb4ada93034decdd0fdd3c681f3e5a237c379eb",
+  "cases": {
+    "microfluidic-figure1B": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "score": 97,
+      "maximum_score": 100,
+      "independent_score": {
+        "schema_version": 1,
+        "challenge_id": "R11-heldout-microfluidic-oxygen-figure1B-v1",
+        "attempt_id": "attempt-1",
+        "evaluation_kind": "independent first evaluation",
+        "evaluated_utc": "2026-12-04T13:37:17Z",
+        "evaluator_role": "Original independent selector; not executor and not R11 implementation worker",
+        "decision": "PASS",
+        "total_score": 97,
+        "max_score": 100,
+        "subtotals": [
+          {
+            "category": "科学关系与拓扑",
+            "score": 35,
+            "max": 35
+          },
+          {
+            "category": "外观与空间表达",
+            "score": 27,
+            "max": 30
+          },
+          {
+            "category": "文字与标注",
+            "score": 10,
+            "max": 10
+          },
+          {
+            "category": "原生性与编辑行为",
+            "score": 15,
+            "max": 15
+          },
+          {
+            "category": "编辑成本与可复现性",
+            "score": 10,
+            "max": 10
+          }
+        ],
+        "thresholds": {
+          "total_min": 80,
+          "science_min": 30,
+          "visual_min": 22,
+          "text_min": 8,
+          "all_hard_gates_required": true,
+          "powerpoint_evidence_required": true,
+          "met": true
+        },
+        "runtime": {
+          "commit": "acb4ada93034decdd0fdd3c681f3e5a237c379eb",
+          "tracked_files_verified": 592,
+          "status": "clean detached HEAD",
+          "current_main_not_used_for_drawing": "1d06163ebb30d9d82e53c2c49cbf70802bd17b5d"
+        },
+        "frozen_inputs": {
+          "brief_sha256": "421a94ce3599875a1e1734be5859576eca67cd53e2f8cfd000c8c752246eb777",
+          "rubric_sha256": "dc73f50460b4df89185ce3df8c499fe5e693fa0cb77eeeb405c0a7b4fa9f819b",
+          "selection_manifest_sha256": "4f25396fe546b38bce6b2fa5e847369135c764ab9c21823899a078c6c53ee3f9",
+          "reference_sha256": "9c7377e0766d80e3a3f42a13e6d3b33c484c2d8d16073ff49e4cc8c57b6d0f5e",
+          "output_pptx_sha256": "cca2fe5d457959cd532c007eaceb120d2f2b87f949ce1775054656b90a47734b",
+          "actual_powerpoint_png_sha256": "d95372d1db90b1fe186cdf4fe812a2fa59cf610b250c74e97cf7198735a0481b",
+          "selection_files_unchanged": 11
+        },
+        "hard_gates": [
+          {
+            "id": "G1",
+            "status": "pass",
+            "criterion": "Existing final Skill/runtime only; task-local geometry.",
+            "evidence": "592 tracked runtime file SHA values and clean detached acb4ada checked; draw_figure1B.py is task-local explicit geometry, using existing Canvas/PolygonRegion APIs."
+          },
+          {
+            "id": "G2",
+            "status": "pass",
+            "criterion": "Complete panel B content retained.",
+            "evidence": "All four layers, bath, two corresponding gas routes/holes, support field, five labels, pillar arrow and guides are present in actual PowerPoint PNG."
+          },
+          {
+            "id": "G3",
+            "status": "pass",
+            "criterion": "Zero raster/vector media substitutes; scientific text editable.",
+            "evidence": "Independent package inventory on original, roundtrip and all three edit files: media=[], forbidden object references=[]; a:t text exact."
+          },
+          {
+            "id": "G4",
+            "status": "pass",
+            "criterion": "Frozen selection/rubric/thresholds retained; first attempt preserved.",
+            "evidence": "11 selection file hashes and original release21 hashes match. No criterion, brief, worker output or reference modified by evaluator."
+          },
+          {
+            "id": "G5",
+            "status": "pass",
+            "criterion": "No scientific-topology error compensated by appearance/cost.",
+            "evidence": "Science35; no missing/false bath, swapped layer, wrong guide endpoint, unsupported extra component or support-on-membrane observed. V3 residual is a local visual-depth difference."
+          },
+          {
+            "id": "G6",
+            "status": "pass",
+            "criterion": "Real Microsoft PowerPoint evidence for display/edit/save-reopen.",
+            "evidence": "Parent's native API render/export/save and independent reopen manifests plus root/pillar/label records available; version16.115.2. Evaluator viewed both actual PNGs, not diagnostic proxy."
+          },
+          {
+            "id": "G7",
+            "status": "pass",
+            "criterion": "Apply FAIL policy on any hard-gate failure.",
+            "evidence": "No hard-gate failure found; numeric PASS is conditional on this single fixed task and supplied actual evidence."
+          }
+        ],
+        "items": [
+          {
+            "id": "S1",
+            "max_points": 8,
+            "score": 8,
+            "status": "pass",
+            "observation": "四个独立层全部存在，顶部灌流腔、100 µm 膜、200 µm 微通道、底部玻璃的层序及爆炸间距正确。",
+            "source_region": "B 全图四层",
+            "output_region": "Layer 1..4；render 主体全高",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx"
+            ]
+          },
+          {
+            "id": "S2",
+            "max_points": 8,
+            "score": 8,
+            "status": "pass",
+            "observation": "大浴槽和两个灌流腔气口均有真实负子路径；膜有两个真孔。实机显示白色背景从开口露出，没有白色 shape 盖片。内壁深度的外观简化单独在 V3 扣分，不据此判定缺孔或错拓扑。",
+            "source_region": "B 上部浴槽、两气口、膜两孔",
+            "output_region": "Chamber / top with bath and through ports；Membrane / sheet with two open gas ports",
+            "evidence": [
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-evaluation/views/attempt-1-chamber-200pct.png",
+              "work/round11-heldout-execution/attempt-1/frozen-output/native-geometry-verification.json",
+              "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx"
+            ]
+          },
+          {
+            "id": "S3",
+            "max_points": 8,
+            "score": 8,
+            "status": "pass",
+            "observation": "两条独立黑色虚线与各自膜孔和下层通道端部对应；其轴线延长对应顶部气口，顶部可见起点与原图一样留在腔体下缘/浴槽区域。无箭头和实体管解释，没有直通浴槽的气泡/流向语义。",
+            "source_region": "B 两条虚线及对应气口/膜孔/通道端点",
+            "output_region": "Gas alignment A/B；render x约795/878 两条虚线",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-execution/attempt-1/frozen-output/native-geometry-verification.json"
+            ]
+          },
+          {
+            "id": "S4",
+            "max_points": 6,
+            "score": 6,
+            "status": "pass",
+            "observation": "46 个规则支撑柱位于下层中央气体通道轮廓内、膜下，外围通道和两个端部可辨。数量作为可见规则性示意，未被宣称为实测真实 3D。",
+            "source_region": "B 下层中央柱场和通道轮廓",
+            "output_region": "Channel / Support pillar field；46 pillar groups",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-execution/attempt-1/frozen-output/native-geometry-verification.json",
+              "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx"
+            ]
+          },
+          {
+            "id": "S5",
+            "max_points": 5,
+            "score": 5,
+            "status": "pass",
+            "observation": "未见额外电极、脑片、试剂、流向箭头、管路或无依据尺寸。现有文字保持原图 100/200 µm；原文 250 µm 差异在 notes 和参数中披露。",
+            "source_region": "B 全图；冻结任务文字要求",
+            "output_region": "全部可见对象、slide notes、parameters.json",
+            "evidence": [
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx",
+              "work/round11-heldout-execution/attempt-1/release-manifest.json"
+            ]
+          },
+          {
+            "id": "V1",
+            "max_points": 8,
+            "score": 8,
+            "status": "pass",
+            "observation": "同一斜视方向、右侧多边形浴槽、左端阶梯/沟槽、右侧入口块、膜与玻璃轮廓均强可识别；不是通用矩形叠层替代。细小圆角/左侧凹部更折线化，未改变本项的强识别锚点。",
+            "source_region": "B 灌流腔与四层外轮廓",
+            "output_region": "render 上部灌流腔与各层 silhouette",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png"
+            ]
+          },
+          {
+            "id": "V2",
+            "max_points": 6,
+            "score": 6,
+            "status": "pass",
+            "observation": "四层相对 footprint、厚边、爆炸间隙和画面占比接近原面板；主体和全部标签都在画面内，膜/通道/玻璃无混层。",
+            "source_region": "B 全图",
+            "output_region": "render 全图；180×106.492 mm 页面",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-execution/attempt-1/frozen-output/native-geometry-verification.json"
+            ]
+          },
+          {
+            "id": "V3",
+            "max_points": 6,
+            "score": 3,
+            "status": "pass_with_residual",
+            "observation": "按冻结的“localized visible seam/occlusion error”档计 3 分。整体共边与遮挡自洽，但两个顶部气口在输出中是白色透孔加很浅的上侧 lip；原图呈更深、更暗的孔壁凹入感。左侧凹部和右侧 notch 也有局部折线化/深度 cue 简化。200% 查看仍可见；这不是缺孔或假白盖片。",
+            "source_region": "B 上腔两气口、左凹部、右入口 notch",
+            "output_region": "render 上部；200% chamber view",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-evaluation/views/attempt-1-chamber-200pct.png"
+            ]
+          },
+          {
+            "id": "V4",
+            "max_points": 5,
+            "score": 5,
+            "status": "pass",
+            "observation": "灰色灌流腔、蓝灰 PDMS、浅灰玻璃区分清楚，底层柱场可见，无饱和异色或贴片式高光。柱帽比原图更亮、分布更规整，仍满足冻结的 restrained source-related appearance 档。",
+            "source_region": "B 灰腔体/蓝灰两层/玻璃/柱场",
+            "output_region": "render 全图与 supports view",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png"
+            ]
+          },
+          {
+            "id": "V5",
+            "max_points": 5,
+            "score": 5,
+            "status": "pass",
+            "observation": "黑色柱场引线指向正确区域；虚线和引线没有压倒主体。已经以同一 B 裁切/等比关系对照，原生页面物理宽度为 180 mm；实际 PowerPoint 初次和独立重开均查看。",
+            "source_region": "B Support pillars 箭头与两虚线",
+            "output_region": "render/reopened 箭头、alignment guides",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/reopened/slide-1.png"
+            ]
+          },
+          {
+            "id": "T1",
+            "max_points": 8,
+            "score": 8,
+            "status": "pass",
+            "observation": "五条科学标签逐条一致且为原生 a:t 文本；100/200 和 µm 保留，换行符合允许范围。Times New Roman 实机可读。",
+            "source_region": "B 五条 science labels",
+            "output_region": "原生标签与实际 render 左列/右上柱标签",
+            "evidence": [
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx"
+            ]
+          },
+          {
+            "id": "T2",
+            "max_points": 2,
+            "score": 2,
+            "status": "pass",
+            "observation": "180 mm 原生页宽的实际渲染中，五条标签可读，没有覆盖孔、柱场或其他标签；独立重开版也没有新截断。",
+            "source_region": "B 五条标签与空白边界",
+            "output_region": "render/reopened 全页",
+            "evidence": [
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/reopened/slide-1.png"
+            ]
+          },
+          {
+            "id": "N1",
+            "max_points": 5,
+            "score": 5,
+            "status": "pass",
+            "observation": "严格 native audit 为 0 errors/0 warnings；独立全包 XML/关系与目录盘点无 p:pic、a:blip、OLE、graphicFrame 或 ppt/media。所有科学 ink/text 为原生。",
+            "source_region": "冻结全原生要求",
+            "output_region": "原稿 PPTX 包及 roundtrip 包",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/frozen-output/native-audit-cli.json",
+              "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx"
+            ]
+          },
+          {
+            "id": "N2",
+            "max_points": 5,
+            "score": 5,
+            "status": "pass",
+            "observation": "一个语义根、Layer 1..4、柱场、46 独立柱组、两对齐线组、引线组和文字组都有明确名称。Support pillar 24 / cap 可以在任务副本解组后独立改色，未拆解其他柱路径。",
+            "source_region": "冻结语义组/独立编辑要求",
+            "output_region": "原稿 56 groups；编辑 pillar cap",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx",
+              "work/round11-acceptance/heldout-attempt-1-edits/pillar/native-edit.json"
+            ]
+          },
+          {
+            "id": "N3",
+            "max_points": 5,
+            "score": 5,
+            "status": "pass",
+            "observation": "三项记录均已完成且源 SHA 保持：根组 +10/-6 logical px（+8/-4.8 pt），柱 cap 原生改为 2878B4，Glass slide 改为 Glass slide [edit]。均另存新文件并独立重开。独立包盘点确认命令数/文字/原生性；柱/标签副本按记录解组，组数减少属于有意动作。没有把 API 编辑称作鼠标控制点编辑。",
+            "source_region": "冻结三项实际编辑/保存重开要求",
+            "output_region": "root/pillar/label disposable copies",
+            "evidence": [
+              "work/round11-acceptance/heldout-attempt-1-edits/root/native-edit.json",
+              "work/round11-acceptance/heldout-attempt-1-edits/pillar/native-edit.json",
+              "work/round11-acceptance/heldout-attempt-1-edits/label/native-edit.json"
+            ]
+          },
+          {
+            "id": "C1",
+            "max_points": 4,
+            "score": 4,
+            "status": "pass",
+            "observation": "独立数得 145 shapes/text/paths + 56 groups =201 个嵌套对象，落在 <=240 档；不是仅计顶层单组。",
+            "source_region": "冻结成本档",
+            "output_region": "原稿 slide1.xml",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx",
+              "work/round11-heldout-execution/attempt-1/release-manifest.json"
+            ]
+          },
+          {
+            "id": "C2",
+            "max_points": 3,
+            "score": 3,
+            "status": "pass",
+            "observation": "独立数得 812 条序列化路径命令、138 gradient stops，均在第一档内。46 柱保留有意义的单元。",
+            "source_region": "冻结 commands/stops 档",
+            "output_region": "原稿 slide1.xml",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx",
+              "work/round11-heldout-execution/attempt-1/release-manifest.json"
+            ]
+          },
+          {
+            "id": "C3",
+            "max_points": 3,
+            "score": 3,
+            "status": "pass",
+            "observation": "任务脚本、parameters、输入/runtime/资源/output SHA、准确命令、环境、测得生成时长 0.074173083s 和未验证边界均提供。独立重验 592 runtime files、11 selection files 和 release 的21个 hash 条目全部相同。",
+            "source_region": "冻结可复现记录要求",
+            "output_region": "runtime-input-freeze/release-manifest/HANDOFF",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/runtime-input-freeze.json",
+              "work/round11-heldout-execution/attempt-1/release-manifest.json"
+            ]
+          }
+        ],
+        "residuals": [
+          {
+            "id": "R1",
+            "severity": "local visual",
+            "scored_in": "V3",
+            "description": "两顶部气口的白色透孔与浅 lip 弱化了原图更深暗的孔壁观感；200% actual-PPT crop 可复核。",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-evaluation/views/attempt-1-chamber-200pct.png"
+            ],
+            "scientific_topology_error": false
+          },
+          {
+            "id": "R2",
+            "severity": "minor visual",
+            "scored_in": "V3; does not negate strong-recognition V1 anchor",
+            "description": "左侧圆形/槽形凹部及右入口 notch 的轮廓、转折和阴影比原图更折线化。",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+              "work/round11-heldout-evaluation/views/attempt-1-chamber-200pct.png"
+            ],
+            "scientific_topology_error": false
+          },
+          {
+            "id": "R3",
+            "severity": "minor visual",
+            "scored_in": "V4 anchor still met",
+            "description": "支撑柱帽更亮，柱场更均匀；蓝灰材质层与内部关系仍清楚。",
+            "evidence": [
+              "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+              "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png"
+            ],
+            "scientific_topology_error": false
+          }
+        ],
+        "repair_recommendation": {
+          "required_for_current_pass": false,
+          "allowance_remaining": 1,
+          "scope": "Optional one task-local visual repair only, retained as attempt-2; no core/Skill/resource changes.",
+          "priority": "仅修顶部气口 lip/内壁的深暗关系，并小幅改善左侧凹部/右 notch 的可见转折；保持真负轮廓、原气路对齐、四层及五标签不动。",
+          "validation": "保留 attempt-1 全部源/原生文件/真实 PNG/本首评分。若用 allowance，新输出重新 strict audit、PowerPoint render、逐项评分；不能用白盖片或新增专用 core 获取相似性。",
+          "do_not_change": [
+            "frozen reference/brief/rubric",
+            "geometry topology",
+            "runtime acb4ada",
+            "object budget thresholds",
+            "source 100/200 µm labels"
+          ]
+        },
+        "inspection": {
+          "actual_powerpoint_version": "16.115.2",
+          "physical_page_mm": [
+            180,
+            106.49213888888889
+          ],
+          "views": [
+            "Actual 180dpi render at native180mm page width",
+            "Actual independent saved-roundtrip reopen90dpi",
+            "Source B equal-aspect crop",
+            "200% upsampled crops of actual180dpi chamber/support region"
+          ],
+          "crop_views_origin": "Evaluation-only sips crops/2x resampling from actual PowerPoint PNG; these are inspection derivatives, not replacement render evidence.",
+          "office_operated_by_evaluator": false,
+          "worker_contact": false,
+          "modified_worker_outputs": false,
+          "modified_core": false,
+          "modified_frozen_selection": false,
+          "pending_items": [],
+          "edit_notes": "Pillar and label copies were intentionally ungrouped by parent to target a native leaf. Recorded root+10/-6 logical movement, cap RGB2878B4 and editable label survived independent reopen. No UI dragging, control-point edit or automatic rerouting is claimed."
+        },
+        "verification": {
+          "selection_files_verified": 11,
+          "runtime_tracked_files_verified": 592,
+          "release_hash_entries_verified": 21,
+          "independent_package_inventory": [
+            {
+              "file": "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx",
+              "sha256": "cca2fe5d457959cd532c007eaceb120d2f2b87f949ce1775054656b90a47734b",
+              "sp": 145,
+              "groups": 56,
+              "commands": 812,
+              "gradient_stops": 138,
+              "media": [],
+              "forbidden": [],
+              "texts": [
+                "Perfusion chamber",
+                "PDMS membrane",
+                "(100 µm thick)",
+                "PDMS microfluidic channel",
+                "(200 µm thick)",
+                "Glass slide",
+                "Support pillars",
+                "b)"
+              ],
+              "group_names": [
+                "Microfluidic oxygen device / Figure 1B",
+                "Layer 4 / Glass slide",
+                "Layer 3 / PDMS microfluidic channel",
+                "Support pillar 24",
+                "Support pillar 24 / side",
+                "Support pillar 24 / cap",
+                "Layer 2 / PDMS membrane",
+                "Layer 1 / Perfusion chamber",
+                "Assembly / two dashed gas-port alignment guides",
+                "Gas alignment A",
+                "Gas alignment B",
+                "Annotations / native scientific text"
+              ]
+            },
+            {
+              "file": "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/powerpoint-roundtrip.pptx",
+              "sha256": "fff3ea9295729fce64b5ffce6f2eda55710ad8cffe2bf2f582cfb5ac4cb81873",
+              "sp": 145,
+              "groups": 56,
+              "commands": 812,
+              "gradient_stops": 138,
+              "media": [],
+              "forbidden": [],
+              "texts": [
+                "Perfusion chamber",
+                "PDMS membrane",
+                "(100 µm thick)",
+                "PDMS microfluidic channel",
+                "(200 µm thick)",
+                "Glass slide",
+                "Support pillars",
+                "b)"
+              ],
+              "group_names": [
+                "Microfluidic oxygen device / Figure 1B",
+                "Layer 4 / Glass slide",
+                "Layer 3 / PDMS microfluidic channel",
+                "Support pillar 24",
+                "Support pillar 24 / side",
+                "Support pillar 24 / cap",
+                "Layer 2 / PDMS membrane",
+                "Layer 1 / Perfusion chamber",
+                "Assembly / two dashed gas-port alignment guides",
+                "Gas alignment A",
+                "Gas alignment B",
+                "Annotations / native scientific text"
+              ]
+            },
+            {
+              "file": "work/round11-acceptance/heldout-attempt-1-edits/root/native-moved.pptx",
+              "sha256": "b99b1c954fa83ec19ccddef4b772053696850750c11eba8cab36cae31852ef52",
+              "sp": 145,
+              "groups": 56,
+              "commands": 812,
+              "gradient_stops": 138,
+              "media": [],
+              "forbidden": [],
+              "texts": [
+                "Perfusion chamber",
+                "PDMS membrane",
+                "(100 µm thick)",
+                "PDMS microfluidic channel",
+                "(200 µm thick)",
+                "Glass slide",
+                "Support pillars",
+                "b)"
+              ],
+              "group_names": [
+                "Microfluidic oxygen device / Figure 1B",
+                "Layer 4 / Glass slide",
+                "Layer 3 / PDMS microfluidic channel",
+                "Support pillar 24",
+                "Support pillar 24 / side",
+                "Support pillar 24 / cap",
+                "Layer 2 / PDMS membrane",
+                "Layer 1 / Perfusion chamber",
+                "Assembly / two dashed gas-port alignment guides",
+                "Gas alignment A",
+                "Gas alignment B",
+                "Annotations / native scientific text"
+              ]
+            },
+            {
+              "file": "work/round11-acceptance/heldout-attempt-1-edits/pillar/native-leaf-edited.pptx",
+              "sha256": "4cea04dc2e213d5a8fdd02a0a77396939a39905b1a9744edf4c627bf728b845c",
+              "sp": 145,
+              "groups": 52,
+              "commands": 812,
+              "gradient_stops": 138,
+              "media": [],
+              "forbidden": [],
+              "texts": [
+                "Perfusion chamber",
+                "PDMS membrane",
+                "(100 µm thick)",
+                "PDMS microfluidic channel",
+                "(200 µm thick)",
+                "Glass slide",
+                "Support pillars",
+                "b)"
+              ],
+              "group_names": [
+                "Layer 4 / Glass slide",
+                "Support pillar 24 / side",
+                "Support pillar 24 / cap",
+                "Layer 2 / PDMS membrane",
+                "Layer 1 / Perfusion chamber",
+                "Assembly / two dashed gas-port alignment guides",
+                "Gas alignment A",
+                "Gas alignment B",
+                "Annotations / native scientific text"
+              ]
+            },
+            {
+              "file": "work/round11-acceptance/heldout-attempt-1-edits/label/native-leaf-edited.pptx",
+              "sha256": "873eee12468530078804bc06ee236bf0a102b8c9a318142826022d47af3275d7",
+              "sp": 145,
+              "groups": 54,
+              "commands": 812,
+              "gradient_stops": 138,
+              "media": [],
+              "forbidden": [],
+              "texts": [
+                "Perfusion chamber",
+                "PDMS membrane",
+                "(100 µm thick)",
+                "PDMS microfluidic channel",
+                "(200 µm thick)",
+                "Glass slide [edit]",
+                "Support pillars",
+                "b)"
+              ],
+              "group_names": [
+                "Layer 4 / Glass slide",
+                "Layer 3 / PDMS microfluidic channel",
+                "Support pillar 24",
+                "Support pillar 24 / side",
+                "Support pillar 24 / cap",
+                "Layer 2 / PDMS membrane",
+                "Layer 1 / Perfusion chamber",
+                "Assembly / two dashed gas-port alignment guides",
+                "Gas alignment A",
+                "Gas alignment B"
+              ]
+            }
+          ],
+          "native_path_checks": "release SHA entries verified: 21\n{\"name\":\"Chamber / top with bath and through ports\",\"moveTo\":6,\"white_fill\":false}\n{\"name\":\"Membrane / sheet with two open gas ports\",\"moveTo\":3,\"white_fill\":false}\nwhite slide shape colors: 0\n{\"file\":\"work/round11-acceptance/heldout-attempt-1-edits/pillar/native-leaf-edited.pptx\",\"target\":\"Support pillar 24 / cap\",\"rgb\":[\"2878B4\"],\"texts\":[]}\n{\"file\":\"work/round11-acceptance/heldout-attempt-1-edits/label/native-leaf-edited.pptx\",\"target\":\"Label / Glass slide\",\"rgb\":[\"000000\",\"000000\"],\"texts\":[\"Glass slide [edit]\"]}\n",
+          "method_limit": "Package counts/text/media scans and supplied native-geometry checks support native structure; visual decision comes from actual PowerPoint/reference image inspection. No pixel-error bound, exact CAD or statistics-generalization claim."
+        },
+        "evidence_files": [
+          {
+            "path": "work/round11-heldout-selection/heldout-brief.zh.txt",
+            "bytes": 6687,
+            "sha256": "421a94ce3599875a1e1734be5859576eca67cd53e2f8cfd000c8c752246eb777"
+          },
+          {
+            "path": "work/round11-heldout-selection/scoring-rubric.json",
+            "bytes": 10798,
+            "sha256": "dc73f50460b4df89185ce3df8c499fe5e693fa0cb77eeeb405c0a7b4fa9f819b"
+          },
+          {
+            "path": "work/round11-heldout-selection/freeze-manifest.json",
+            "bytes": 3243,
+            "sha256": "4f25396fe546b38bce6b2fa5e847369135c764ab9c21823899a078c6c53ee3f9"
+          },
+          {
+            "path": "work/round11-heldout-selection/reference/plos-oxygen-device-figure1.png",
+            "bytes": 449141,
+            "sha256": "9c7377e0766d80e3a3f42a13e6d3b33c484c2d8d16073ff49e4cc8c57b6d0f5e"
+          },
+          {
+            "path": "work/round11-heldout-execution/attempt-1/reference-B-crop.png",
+            "bytes": 203139,
+            "sha256": "25c8d996486ef2d86ca46857c232642f821adb06d045400166fe82e41288af68"
+          },
+          {
+            "path": "work/round11-heldout-execution/attempt-1/frozen-output/figure1B-native.pptx",
+            "bytes": 43094,
+            "sha256": "cca2fe5d457959cd532c007eaceb120d2f2b87f949ce1775054656b90a47734b"
+          },
+          {
+            "path": "work/round11-heldout-execution/attempt-1/frozen-output/native-audit-cli.json",
+            "bytes": 25455,
+            "sha256": "9c7e1a58aff6b5e014f11413f327353e2a4d3dd8c84b70f56bc60a313b00d032"
+          },
+          {
+            "path": "work/round11-heldout-execution/attempt-1/frozen-output/native-geometry-verification.json",
+            "bytes": 17400,
+            "sha256": "e8c67522364eb411820655f27b9c46f68cb73a148f526c7e4d27a70efbe82bbc"
+          },
+          {
+            "path": "work/round11-heldout-execution/attempt-1/release-manifest.json",
+            "bytes": 6865,
+            "sha256": "811626035eab08987dafcecf1a1392b4e851be66ac731b4a1c6f0ac0e5fc515a"
+          },
+          {
+            "path": "work/round11-heldout-execution/attempt-1/runtime-input-freeze.json",
+            "bytes": 89472,
+            "sha256": "ea7bf54638e91c64a13e1cfb44edf5e4f467b31afb71dde86b00ef51a7a97b11"
+          },
+          {
+            "path": "work/round11-heldout-execution/attempt-1/parameters.json",
+            "bytes": 3265,
+            "sha256": "71eed9fa11568bbd8b4c51d4c2ad84c19dc97a3a0550c5a8eba0f2d79bffc498"
+          },
+          {
+            "path": "work/round11-heldout-execution/attempt-1/draw_figure1B.py",
+            "bytes": 19309,
+            "sha256": "cb8bdf3d7c05c978eb20b52bcd28d7c839890909291c5958d66167f9bd9d8355"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-powerpoint/acceptance-progress.json",
+            "bytes": 1748,
+            "sha256": "28d8032c99a105db62a1dbd3fef81ff698f157a64fa26477f8afa7245b8e762c"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/slide-1.png",
+            "bytes": 80925,
+            "sha256": "d95372d1db90b1fe186cdf4fe812a2fa59cf610b250c74e97cf7198735a0481b"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/render-manifest.json",
+            "bytes": 634,
+            "sha256": "345c3eb555b48bda88ad9c51c384ca08cf55c53d2bce9b96275e6ddeee143d59"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/powerpoint-roundtrip.pptx",
+            "bytes": 47363,
+            "sha256": "fff3ea9295729fce64b5ffce6f2eda55710ad8cffe2bf2f582cfb5ac4cb81873"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/reopened/slide-1.png",
+            "bytes": 35896,
+            "sha256": "b9407a8c90130146c4771e20a5cb22380093f42ed098e61f89c67ba749d7c874"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-powerpoint/figure1B-native/reopened/render-manifest.json",
+            "bytes": 653,
+            "sha256": "9c26e6008a8d3571ac663b81516b060c2d4913ad3b2f36d749d50726f5fb3856"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-edits/root/native-edit.json",
+            "bytes": 1146,
+            "sha256": "53c29c9e7a2b81f94b7085344a5a60334e873ab824e0be3585257ed62d36bad5"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-edits/root/native-moved.pptx",
+            "bytes": 52749,
+            "sha256": "b99b1c954fa83ec19ccddef4b772053696850750c11eba8cab36cae31852ef52"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-edits/pillar/native-edit.json",
+            "bytes": 912,
+            "sha256": "da5dc966bb03f04adc8eabe506cb6a218033d33d1941a4e3f51659e261ca94e8"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-edits/pillar/native-leaf-edited.pptx",
+            "bytes": 52738,
+            "sha256": "4cea04dc2e213d5a8fdd02a0a77396939a39905b1a9744edf4c627bf728b845c"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-edits/label/native-edit.json",
+            "bytes": 1058,
+            "sha256": "56d8f8c19e110052c75b91eb986fad6c9bae2c07ea964a1ba482183f9841860b"
+          },
+          {
+            "path": "work/round11-acceptance/heldout-attempt-1-edits/label/native-leaf-edited.pptx",
+            "bytes": 53002,
+            "sha256": "873eee12468530078804bc06ee236bf0a102b8c9a318142826022d47af3275d7"
+          },
+          {
+            "path": "work/round11-heldout-evaluation/views/attempt-1-chamber-200pct.png",
+            "bytes": 103649,
+            "sha256": "ccfa7b78bb78725c33146fae9bf74fa7fbff8c644935c5fc378b6f0656a40d4a"
+          },
+          {
+            "path": "work/round11-heldout-evaluation/views/attempt-1-supports-200pct.png",
+            "bytes": 97334,
+            "sha256": "f8d62e01ba34b71e32e0d1a1fe440e5755f0b3567c6dbc5f2d4a4f1fd570023e"
+          }
+        ],
+        "claim_limits": [
+          "PASS applies only to this complete fixed-view Figure1B task under frozen scoring.",
+          "Selected externally after R11 began and executed on already-published frozen R10 acb4ada; no R11 new core was needed.",
+          "This is not external double-blind evaluation and does not exclude pretraining exposure to the public source.",
+          "One successful native reconstruction does not establish statistical generalization, arbitrary device generation, or physical/geometric calibration."
+        ]
+      },
+      "original_score_sha256": "fe874e1525083d31756c0aa3dc3f1e5d78cc3559b45c7cbb7fa6e8152754fe37",
+      "source_sha256": "cca2fe5d457959cd532c007eaceb120d2f2b87f949ce1775054656b90a47734b",
+      "actual_png_sha256": "d95372d1db90b1fe186cdf4fe812a2fa59cf610b250c74e97cf7198735a0481b",
+      "roundtrip_sha256": "fff3ea9295729fce64b5ffce6f2eda55710ad8cffe2bf2f582cfb5ac4cb81873",
+      "reopen_png_sha256": "b9407a8c90130146c4771e20a5cb22380093f42ed098e61f89c67ba749d7c874",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 201,
+        "path_commands": 812,
+        "gradient_stops": 138
+      },
+      "native_edits": {
+        "label": {
+          "status": "pass",
+          "source_sha256": "cca2fe5d457959cd532c007eaceb120d2f2b87f949ce1775054656b90a47734b",
+          "output_sha256": "873eee12468530078804bc06ee236bf0a102b8c9a318142826022d47af3275d7",
+          "shape": "Label / Glass slide",
+          "mode": "text",
+          "source_unchanged": true,
+          "ungrouped_ancestors": [
+            "Microfluidic oxygen device / Figure 1B",
+            "Annotations / native scientific text"
+          ],
+          "before_pt": [
+            2.137086629868,
+            260.460876464844
+          ],
+          "after_pt": [
+            8.137086868286,
+            264.460876464844
+          ],
+          "independent_reopened_pt": [
+            8.137086868286,
+            264.460876464844
+          ],
+          "text_before": "Glass slide",
+          "text_after": "Glass slide [edit]",
+          "line_rgb": null,
+          "native_path_commands_preserved": true,
+          "path_comparison": "Expanded XML tags, sorted exact attributes, text/tail and child order; namespace declaration order excluded",
+          "method": "Native PowerPoint API, disposable-copy ungroup, move +6,+4pt and edit, save and independent reopen",
+          "dynamic_reflow": "not performed",
+          "mouse_control_points": "not performed"
+        },
+        "pillar": {
+          "status": "pass",
+          "source_sha256": "cca2fe5d457959cd532c007eaceb120d2f2b87f949ce1775054656b90a47734b",
+          "output_sha256": "4cea04dc2e213d5a8fdd02a0a77396939a39905b1a9744edf4c627bf728b845c",
+          "source_unchanged": true,
+          "shape": "Support pillar 24 / cap",
+          "ungrouped_ancestors": [
+            "Microfluidic oxygen device / Figure 1B",
+            "Layer 3 / PDMS microfluidic channel",
+            "Channel / Support pillar field",
+            "Support pillar 24"
+          ],
+          "before_pt": [
+            331.519989013672,
+            226.774642944336
+          ],
+          "after_pt": [
+            337.519989013672,
+            230.774642944336
+          ],
+          "reopened_pt": [
+            337.519989013672,
+            230.774642944336
+          ],
+          "rgb": "2878B4",
+          "compound_path_count_retained": 0,
+          "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "mouse_control_point_edit": "not performed"
+        },
+        "root": {
+          "source_sha256": "cca2fe5d457959cd532c007eaceb120d2f2b87f949ce1775054656b90a47734b",
+          "shape": "Microfluidic oxygen device / Figure 1B",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 1,
+            "bounds_pt": [
+              2.137086629868,
+              8.01417350769,
+              505.962036132812,
+              286.106292724609
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 1,
+            "bounds_pt": [
+              10.137086868286,
+              3.214173316956,
+              505.962036132812,
+              286.106292724609
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 1,
+            "bounds_pt": [
+              10.137086868286,
+              3.214173316956,
+              505.962036132812,
+              286.106292724609
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "b99b1c954fa83ec19ccddef4b772053696850750c11eba8cab36cae31852ef52",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        }
+      },
+      "limits": [
+        "One independently selected fixed-view external scientific illustration; not an external double-blind trial or statistical generalization.",
+        "A frozen R10 runtime and predeclared rubric were used; no R11 core was tailored for this subject. No repair attempt was consumed.",
+        "Gas-port lip depth and local stepped/notched outlines differ from the source. Dimensions are visual reconstruction; no CAD or device specification inference."
+      ]
+    }
+  },
+  "attribution": {
+    "chosen_reuse_basis": "CC BY 4.0 figure-level license, with attribution and modification notice",
+    "figure_license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "figure_evidence_source": "https://plos.figshare.com/articles/figure/_Schematic_of_the_microfluidic_device_/262807",
+    "figure_license_excerpt": "Licence\nCC BY 4.0",
+    "author_excerpt": "authored by Gerardo Mauleon, Christopher P. Fall, David T. Eddington",
+    "article_license_excerpt": "This is an open-access article, free of all copyright, and may be freely reproduced, distributed, transmitted, modified, built upon, or otherwise used by anyone for any lawful purpose. The work is made available under the Creative Commons CC0 public domain dedication.",
+    "license_discrepancy_note": "The current PLOS article page says CC0; the figure-specific PLOS Figshare page says CC BY 4.0. Both permit reproduction and adaptation. Use the more conservative figure-specific CC BY 4.0 attribution and change notice; do not silently describe the Figshare record as CC0.",
+    "deed_share_excerpt": "Share — copy and redistribute the material in any medium or format for any purpose, even commercially.",
+    "deed_adapt_excerpt": "Adapt — remix, transform, and build upon the material for any purpose, even commercially.",
+    "deed_attribution_excerpt": "You must give appropriate credit, provide a link to the license, and indicate if changes were made.",
+    "suggested_attribution": "Redrawn from Mauleon G, Fall CP, Eddington DT (2012), Figure 1B, PLOS ONE 7(8): e43309, https://doi.org/10.1371/journal.pone.0043309.g001. Source figure record: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Modified: native PowerPoint reconstruction; panel B selected."
+  },
+  "freeze_manifest_sha256": "4f25396fe546b38bce6b2fa5e847369135c764ab9c21823899a078c6c53ee3f9",
+  "gallery_manifest": "assets/gallery/round11/manifest.json"
+}

@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "round": 11,
+  "date_local": "2026-12-04",
+  "base_commit": "acb4ada93034decdd0fdd3c681f3e5a237c379eb",
+  "tests": {
+    "geometry": {
+      "total": 1000,
+      "passed": 994,
+      "skipped": 6,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 274.923,
+      "log_sha256": "3cb9c319e032539d066ab2fd3e2001656eae26b886939c28110f24e11017062f",
+      "historical_real_powerpoint_save_fixture": "explicitly enabled",
+      "skips_by_reason": {
+        "actual no-Shapely interpreter only": 1,
+        "optional backend refusal is Office-specific": 1,
+        "exercise fallback in Office interpreter": 1,
+        "only exercises the no-Shapely refusal path": 1,
+        "the Office interpreter exercises this optional-dependency path": 1,
+        "only exercises explicit optional backend refusal": 1
+      }
+    },
+    "office": {
+      "total": 1000,
+      "passed": 737,
+      "skipped": 263,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 145.46,
+      "log_sha256": "9f68ff16dd90c57157b525a8470a12fdf8adb5c3351466756d74fecd2d7aea3a",
+      "historical_real_powerpoint_save_fixture": "explicitly enabled",
+      "skips_by_reason": {
+        "optional Shapely geometry runtime": 45,
+        "prepare_annotations requires optional Shapely geometry runtime": 1,
+        "optional Shapely geometry runtime is unavailable": 34,
+        "optional Shapely/GEOS geometry backend": 9,
+        "integrated region and route example requires optional Shapely": 2,
+        "optional Shapely geometry environment": 21,
+        "independent GEOS self-crossing regression in geometry interpreter": 1,
+        "optional Shapely is only present in geometry runtime": 18,
+        "Optional Shapely geometry runtime is unavailable": 18,
+        "optional Shapely/GEOS clipping backend": 7,
+        "native seam profile masks require optional Shapely": 4,
+        "optional Shapely geometry runtime required": 24,
+        "region subcase needs the geometry interpreter": 1,
+        "optional Shapely visibility environment": 13,
+        "optional Shapely/GEOS area backend": 15,
+        "optional geometry backend": 35,
+        "optional Shapely/GEOS backend": 15
+      }
+    }
+  },
+  "final_main_powerpoint_pages": 29,
+  "page_breakdown": {
+    "curved": 6,
+    "hollow": 6,
+    "shadows": 6,
+    "ball-stick": 6,
+    "heldout": 1,
+    "integrated-figure": 4
+  },
+  "exploratory_layout_pages_not_counted": 2,
+  "public_native_pptx": 17,
+  "public_actual_powerpoint_png": 17,
+  "native_edit_probes": 15,
+  "powerpoint_version": "16.115.2",
+  "platform": "macOS only",
+  "gallery": "assets/gallery/round11/manifest.json",
+  "family_evidence": {
+    "curved": {
+      "cases": 6,
+      "path": "assets/validation/round11-curved.json",
+      "sha256": "00fb4421c12a97fbe1a15e6e47e5262e7fb7a314434307711b21d36c7b895ee6"
+    },
+    "hollow": {
+      "cases": 6,
+      "path": "assets/validation/round11-hollow.json",
+      "sha256": "986bfc00f4bc95d14fe5a6de9943be692e41b6ee816c4ccd7fef0431c5aaea35"
+    },
+    "shadows": {
+      "cases": 6,
+      "path": "assets/validation/round11-shadows.json",
+      "sha256": "f2e36aa76a888b2cd420c99a12cbd5b196a747204e8afeaefdc269909b9ad843"
+    },
+    "ball-stick": {
+      "cases": 6,
+      "path": "assets/validation/round11-ball-stick.json",
+      "sha256": "b8d2de86034484afccc94ca1d5ce38842f3ce0b89d543ad41bfd4eb132fb6ff0"
+    },
+    "heldout": {
+      "cases": 1,
+      "path": "assets/validation/round11-heldout.json",
+      "sha256": "e24ca6c2269f31eece8a24bdcd6e5e7cb125474478615f1f7e8a5c9a2048d960"
+    },
+    "integrated-figure": {
+      "cases": 4,
+      "path": "assets/validation/round11-integrated-figure.json",
+      "sha256": "951c52ba3eb7cdf27e26b777235dee3f45befb68ba363f61330a41610c3f679a"
+    }
+  },
+  "catalog": {
+    "count": 110,
+    "implemented": 2,
+    "partial": 64,
+    "workflow": 29,
+    "planned": 15,
+    "techniques": 64
+  },
+  "source_hashes": {
+    "examples/ball_stick_cases.py": "4d9acc278932db99bdb424373d775a59dc9c9d8d7f3f10b78fb89792f1c18e7c",
+    "examples/build_ball_stick_benchmark.py": "729a4807bb51c02545b2239962d992407c81ce507efe51df5fdfbf0b746cb83e",
+    "examples/build_curved_sweep_benchmark.py": "be747c720daa2a6537358e6d041a76be6b1bb5beace14d4b3601d5f12fe56d60",
+    "examples/build_hollow_revolution_benchmark.py": "07a967e9330207e87b8c5f7e955beec96d74975184808ef98ddfcdf4c38c2062",
+    "examples/build_planar_shadow_benchmark.py": "16f4912b0d4fdb5c0e22a3821054d8365bdfbbd4cfd5fa3ee1925ecda1ec9426",
+    "examples/build_r11_integrated_benchmark.py": "6f1df803b7d2925b185c696b550e29de98156b0211ff1b8c4c97631c8750d354",
+    "examples/curved_sweep_cases.py": "003ba70a29039415c381cbd23b25e35de65e36188dfbaa1c795384bc1948ea5d",
+    "examples/hollow_revolution_cases.py": "17619c7380ed6de8f472bf72e223a01979dc8640e1bc04b6179b9228cd1e4d5c",
+    "examples/planar_shadow_cases.py": "b689aadf1cc136935093b8968a9f538968315bef951b0b9ce7b5ad579bcdfbde",
+    "examples/r11_integrated_cases.py": "cc8dab8713aa4dceb63bfd91556e935f19959bec826840cc6d3c39196a675ba8",
+    "scripts/ball_stick_scene.py": "142cf83c7173205475bc3f65bc33f5547dc36ba7b10a7fe8caeaec7dc50392ed",
+    "scripts/curved_sweep.py": "365245be5d24b090c814c59bad912c890536f113c573f8961ee8585e212355d0",
+    "scripts/hollow_revolution.py": "c76cb1488de1f310c8fa81d2aa7f6f9735ce2b602455011bbb97afb20cbb103e",
+    "scripts/planar_shadows.py": "8a406286b705f42c0ebf9a072585fc9b295d2fe3861d87dde1b8fa1dc6a62555",
+    "scripts/scene_ball_stick.py": "6a65d4d95e09699a88e2df3ecbe0203b0cc0931d9f1571b671de9f86e10a1a5b",
+    "scripts/scene_curved_sweep.py": "f49c19358e824bbb7072b19b964ba583105b00542edac5a0ae6b06192851b97c",
+    "scripts/scene_hollow_revolution.py": "ff63fd32a0134d5e855359a308b476f93fb7e9826a82318012b8ccd1a379a5ff",
+    "scripts/scene_planar_shadows.py": "b67b3ac8497adf6e7f543de504184db9b6acefc94fbfa9c870447171fc018c52",
+    "scripts/structure_data.py": "56f73e01025835cbb104de14fa5b6a8b404720981b4272c09cfdeea4d57e8af0",
+    "tests/test_ball_stick_scene.py": "1ad8527c8c9bb252eee84e64e81dad79f26e3fb752f540898b4cd6d5f84f5999",
+    "tests/test_curved_sweep.py": "c259f9721ea3ad5c369d6733ffde6ed21c24a5cdab56c9c10539c908475b16ed",
+    "tests/test_hollow_revolution.py": "fc399d73be8e12f32ed2f66c335e5b838fa002f00d4b5e87988f22efedb48358",
+    "tests/test_planar_shadows.py": "8d2646b9a40fcc368a168444b868ff6fc8a37794580f153453802482391b3b5b"
+  },
+  "independent_review_corrections": [
+    "Low-derivative curved-sweep C1 discontinuity rejected with relative complete derivative and tangent checks.",
+    "Ball-stick emit protects and restores the complete original slide root and same node identities on failure and silent callback mutation.",
+    "Legacy ball-stick A/B does not share an equivalent lighting model; only declared scientific geometry/camera/display dimensions are common.",
+    "Public StructureData descriptive paths are ported by reloading exact shipped bytes; integrity records remain valid and geometry/source byte hashes are unchanged."
+  ],
+  "heldout_qualification": {
+    "score": 97,
+    "maximum": 100,
+    "runtime": "frozen R10 acb4ada",
+    "repair_attempts": 0,
+    "scope": "One independently selected external fixed-view scientific figure, separate executor and scorer, predeclared rubric. Not external double-blind or statistical generalization."
+  },
+  "remaining": [
+    "Fine bright seams on curved sweeps and faceted/thin white seams on hollow walls remain visible in real PowerPoint.",
+    "Finite-direction shadows have stepped penumbra; no physical continuous area-light integration or curved receivers.",
+    "Curved sweep remains planar constant-radius and hollow profiles remain piecewise-linear fixed-axis opaque domains.",
+    "Ball-stick bonds are finite planar ribbons; real cylinders, intersecting atom display spheres, transparency and arbitrary self-occlusion are unsupported.",
+    "CIF/POSCAR, arbitrary surface UV, nonlinear torsional sweeps and quantitative native-gradient/glyph calibration remain future work."
+  ],
+  "installation": {
+    "tracked_skill_files_only": true,
+    "existing_files_backed_up": true,
+    "unrelated_installed_files_not_deleted": true,
+    "installed_tracked_hashes_verified": true,
+    "receipt": "Local work/round11-acceptance/installed-before-r11/receipt.json; not a distributed package member.",
+    "tracked_files": 686,
+    "updated_files": 104,
+    "backed_up_files": 10,
+    "new_files": 94,
+    "no_deletions": true,
+    "installed_example_smoke": "Installed build_ball_stick_benchmark.py regenerated six files with source/oracle/native audit checks; log SHA256 10ef10a6c1c4dbef774cd58e97b2c891c436f5996b324ac7c897cd7c6bdaebcd"
+  },
+  "release_checks": [
+    "Native gallery SHA/audit/ZIP resource checks; no images/media in figure PPTX.",
+    "Portable frozen StructureData records revalidated after source-path normalization.",
+    "Capability catalog, progressive reference links and Skill validator passed."
+  ],
+  "user_resume": "Development explicitly resumed after the historical R10 reboot pause. R10 checkpoint preserved."
+}

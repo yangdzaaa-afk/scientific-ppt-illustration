@@ -902,3 +902,77 @@ The comparisons add two PPTX/PNG pairs, making 17 public R10 figures. Same
 geometry, light, roughness and native shape/command counts are retained; a faded
 specular role adds one gradient stop. The accepted range is the listed empirical
 configurations, while the earlier default/shape-domain failures remain recorded.
+
+## R11 curved geometry, real cavities, shadows and explicit structures
+
+The resumed R11 release adds bounded continuous planar constant-radius C1
+sweeps, true outer/inner/floor hollow revolution sources, planar receiver shadow
+projection from common world meshes, and explicit XYZ/3D MOL ball-stick scenes
+with full finite-ribbon depth clipping. Four caller-registered Scene adapters
+preserve the existing default registry. The new full scientific composition
+combines a grained metal receiver with a true aperture, a hollow cavity, curved
+feed and queried surface-reference points, shared assembly camera/light and
+source-derived shadows, automatic protected labels/C1 arrows, and a separately
+identified RCSB HOH ideal-coordinate inset. It does not infer an adsorption pose,
+chemical connectivity, experimental device dimensions or measured materials.
+
+Final combined regression executed **1,000 tests per interpreter**. Geometry
+passed **994**, skipped **6**; Office passed **737**, skipped **263**. Both had
+zero failures/errors and explicitly enabled the historical real PowerPoint
+save fixtures. The final test logs are hashed in
+[R11 integration](scientific-ppt-illustration/assets/validation/round11-integration.json).
+Catalog, Skill validation, local reference links and source whitespace checks
+also passed. All 110 IDs and implementation statuses remain 2 implemented,
+64 partial, 29 workflow and 15 planned; four techniques bring that smaller
+library to 64. No capability was promoted to full maturity based on test counts.
+
+PowerPoint 16.115.2 on macOS exported, saved and independently reopened **29
+final-source pages**: six each for curved sweeps, hollow revolution, planar
+shadows and ball-stick structures, four complete-figure shadow A/B pages and
+one independently held-out reference reconstruction. Two exploratory layout
+pages are excluded from that final count. Main-session image inspection and
+**15 native edit probes** covered semantic roots, material/gradient leaves,
+finite bond ribbons, a single support pillar and text. Native moves/edits are
+static and do not regenerate source geometry or routing. All retained final
+PPTX audit with zero errors/warnings/media; actual PNG previews come from
+PowerPoint, not diagnostic model renderers. The
+[R11 gallery](scientific-ppt-illustration/assets/gallery/round11/manifest.json)
+publishes **17 native PPTX/actual PNG pairs**, portable parameters and per-page
+object/command/stop costs. Public StructureData source labels are normalized
+by reloading exact shipped bytes through public readers, preserving scientific
+data and byte hashes while producing valid relative-path integrity records.
+
+Two confirmed review defects were reproduced and fixed before acceptance:
+small endpoint derivatives could pass an absolute C1 tolerance despite a
+3.576-degree tangent discontinuity; and ball-stick emission originally failed
+to restore attributes on the old slide root. Final checks reject the former
+and preserve the complete original XML node identities, topology and root
+attributes on both callback failure and silent mutation. Legacy ball-stick
+A/B keeps common scientific geometry/camera/display dimensions, but its old
+fixed gradient/shadow model is explicitly not equivalent to B's world lighting.
+
+Visual limits remain visible in the published files: fine bright seams on
+curved sweeps, facets/thin white partition seams on hollow walls, and stepped
+penumbra bands from three explicit shadow directions. The opaque ball-stick
+model uses finite planar bond ribbons, not real cylindrical solids. Perspective,
+transparent self-occlusion, arbitrary torsional sweeps, general mesh UV,
+CIF/POSCAR import and quantitative PowerPoint gradient/glyph calibration remain
+outside these qualifications.
+
+The external-reference test used frozen R10 `acb4ada`, a separately selected
+PLOS Figure 1B, an executor that did not add subject-specific core code, and an
+independent scorer applying the predeclared rubric to actual PowerPoint output.
+The first attempt passed **97/100** without a repair attempt. Its 201 nested
+objects, 812 commands and 138 stops persisted after save/reopen; root movement,
+pillar recolor and label editing passed. The source gas-port depth and local
+notched outlines retain visible differences. This is one internally independent
+fixed-view test, not an external double-blind or statistical generalization
+claim. The adapted gallery figure retains Mauleon/Fall/Eddington attribution,
+CC BY 4.0 and a modification notice; the RCSB ideal-coordinate data retains its
+CC0 provenance. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
+The installed Skill is synchronized from tracked package files only, with prior
+versions backed up locally and unrelated installed files preserved. `work/`,
+development outputs, logs and installation backups are excluded from the
+release checksum list. The historical R10 reboot pause checkpoint is preserved;
+the user explicitly resumed development for this round.

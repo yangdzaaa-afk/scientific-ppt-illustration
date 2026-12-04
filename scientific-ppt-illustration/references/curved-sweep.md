@@ -64,6 +64,8 @@ compiled = SceneCompiler(registry=registry).compile(scene)
 
 R11 主会话预验收的真实 PowerPoint `transport-1` 和 `fiber-1` PNG 已只读查看：B 的整体曲边及主体明暗比 Mesh 连续，但底部仍能看到细小分区亮缝。因此共享整数控制点和上述有限颜色差检查没有取得“实机无缝”资格。低导数接点的 C1 修复只加强源几何校验，不会修掉该渲染现象；它也不提高片区预算或添加描边盖缝。保留这些失败外观供下一项有界着色/栅格边界研究。
 
+最终主会话验收已覆盖六幅 A/B 页的 PowerPoint 16.115.2 渲染、实际图面查看、保存与独立重开，并完成根组移动和渐变叶移动/stop 改色两项编辑探针。[最终证据](../assets/validation/round11-curved.json)将通过范围与上述亮缝残余一并记录；工作会话原始 manifest 的 `not run` 是当时的状态。[公开图册](figure-gallery.md)中的预览来自实际 PowerPoint。
+
 ## 方法与格式来源
 
 2026-12-04 经 Firecrawl 读取：

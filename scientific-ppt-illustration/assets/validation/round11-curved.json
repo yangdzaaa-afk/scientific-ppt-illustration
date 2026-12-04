@@ -1,0 +1,618 @@
+{
+  "schema_version": 1,
+  "round": 11,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "method": "Microsoft PowerPoint native AppleScript document API + pdftoppm",
+  "cases": {
+    "transport-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "b50a6997e3fa5d238b5c23de0fe402698c598cdb17b4052a28967efd111af72a",
+      "actual_png_sha256": "4240011f8677f2187d919ba3479c9d636f2552e830fb26893b040dbf56a34168",
+      "saved_roundtrip_sha256": "9623699dc372752a12c0293a0b575956593cb38982e19815c4986755740a4cca",
+      "reopen_png_sha256": "84520b09cbd2a2d10d2c73d64255ce3f00d8d4ed6b58ce56dc860a86bf9c4a7d",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 356,
+        "path_commands": 2018,
+        "gradient_stops": 665
+      },
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "9b888633ce8ed983f0036ce03f7cb2c801d05dd3cdb6bf95b8911e2fa247c4d7"
+      },
+      "limits": [
+        "Open planar constant-radius strict C1 sweeps in the declared orthographic domain only.",
+        "Fine radial bright seams remain visible in lower shaded areas. This is not a universal seamless-rendering qualification.",
+        "A is a discrete same-source mesh; B has continuous fitted silhouettes and finite gradient patches. Color measurements are encoded-model observations, not PowerPoint pixel bounds."
+      ],
+      "benchmark_record": {
+        "id": "transport-1",
+        "pptx": "transport-1.pptx",
+        "sha256": "b50a6997e3fa5d238b5c23de0fe402698c598cdb17b4052a28967efd111af72a",
+        "bytes": 69247,
+        "parameters": "transport-1-parameters.json",
+        "parameters_sha256": "7b925a3da1833c6e1025ec4d568682fb7d577ab6b2e499b26424d3d76d614f9e",
+        "source_mesh": "transport-1-source-mesh.json",
+        "source_mesh_sha256": "17783eb37ee81e33f92cea35bfeba22113e474e0ce231fdd7dd23a986c091854",
+        "A_native_cost": {
+          "shapes_including_group": 301,
+          "commands": 1200,
+          "stops": 0
+        },
+        "B_cost": {
+          "shapes": 38,
+          "commands": 806,
+          "stops": 665,
+          "patches": 35,
+          "work": 89298
+        },
+        "times_seconds": {
+          "B_prepare": 0.612982292000197,
+          "B_emit_including_replay": 0.9146489580007255,
+          "A_mesh_prepare": 0.0034664169997995486,
+          "A_emit": 0.08794124999985797
+        },
+        "editable_roles": [
+          "continuous-side",
+          "end-disk",
+          "side-gradient"
+        ],
+        "PowerPoint": {
+          "render": "not run",
+          "edit": "not run",
+          "move_group": "transport-1-continuous",
+          "recolor_leaf": "transport-1-continuous / side-gradient-01",
+          "inspect": "continuous silhouette/end disks, curved light proxy, possible patch bands; no pixel smoothness assertion"
+        },
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "independent_saved_oracle": {
+          "saved_shapes": 38,
+          "commands": 806,
+          "stops": 665,
+          "independent_source_normal_unit_orthogonality_max": 3.3306690738754696e-16,
+          "independent_source_silhouette_n_dot_view_max": 1.3877787807814457e-16,
+          "measured_saved_end_disk_circle_residual": 0.000144572493935069,
+          "measured_saved_silhouette_px": 0.0006293954668063377,
+          "measured_saved_color_rgb": 13.516517113649499,
+          "measured_saved_interface_rgb": 8.153437936738626,
+          "text_frames_checked": 12,
+          "scope": "finite source and final-OOXML measurements; not renderer calibration",
+          "PowerPoint": "not run"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "transport-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "9e9c9b0c451588a39b4898096821ab8b2050907af4ff4b8e8923cf853d6ea8d1",
+      "actual_png_sha256": "9f6435106be9a1860f9e260ee36b3e10aa96590dcfb6c5a72a9ca8df0a31f895",
+      "saved_roundtrip_sha256": "0a236cda1fb99c2cf0bd18c028425b0d93ead1e54410a33dd5be6aac6092de01",
+      "reopen_png_sha256": "cdf06253030b90c6723ce82e6e10a4ab017cc801e6c5dd3c359318be317f4705",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 357,
+        "path_commands": 2040,
+        "gradient_stops": 684
+      },
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "e5788996ff3c73c0c1e0d7b9137d6d846770bbbba2b5a06da248aabaea8b7cba"
+      },
+      "limits": [
+        "Open planar constant-radius strict C1 sweeps in the declared orthographic domain only.",
+        "Fine radial bright seams remain visible in lower shaded areas. This is not a universal seamless-rendering qualification.",
+        "A is a discrete same-source mesh; B has continuous fitted silhouettes and finite gradient patches. Color measurements are encoded-model observations, not PowerPoint pixel bounds."
+      ],
+      "benchmark_record": {
+        "id": "transport-2",
+        "pptx": "transport-2.pptx",
+        "sha256": "9e9c9b0c451588a39b4898096821ab8b2050907af4ff4b8e8923cf853d6ea8d1",
+        "bytes": 70311,
+        "parameters": "transport-2-parameters.json",
+        "parameters_sha256": "c6dd550a039e5564d8355d0ead1da3351cfc6de9b78c1e4abf7812316dc40063",
+        "source_mesh": "transport-2-source-mesh.json",
+        "source_mesh_sha256": "b17299b52a581c4ac41e9718e3179794e1fbd6beac7e41d7cbcb9e32ff1ecb12",
+        "A_native_cost": {
+          "shapes_including_group": 301,
+          "commands": 1200,
+          "stops": 0
+        },
+        "B_cost": {
+          "shapes": 39,
+          "commands": 828,
+          "stops": 684,
+          "patches": 36,
+          "work": 94508
+        },
+        "times_seconds": {
+          "B_prepare": 0.7589814589991875,
+          "B_emit_including_replay": 0.9838523329999589,
+          "A_mesh_prepare": 0.0024076250001598964,
+          "A_emit": 0.07559758300067188
+        },
+        "editable_roles": [
+          "continuous-side",
+          "side-gradient",
+          "start-disk"
+        ],
+        "PowerPoint": {
+          "render": "not run",
+          "edit": "not run",
+          "move_group": "transport-2-continuous",
+          "recolor_leaf": "transport-2-continuous / side-gradient-01",
+          "inspect": "continuous silhouette/end disks, curved light proxy, possible patch bands; no pixel smoothness assertion"
+        },
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "independent_saved_oracle": {
+          "saved_shapes": 39,
+          "commands": 828,
+          "stops": 684,
+          "independent_source_normal_unit_orthogonality_max": 3.3306690738754696e-16,
+          "independent_source_silhouette_n_dot_view_max": 1.3877787807814457e-16,
+          "measured_saved_end_disk_circle_residual": 0.00028762089896983145,
+          "measured_saved_silhouette_px": 0.000606774232764436,
+          "measured_saved_color_rgb": 13.450430615496686,
+          "measured_saved_interface_rgb": 8.45376034864465,
+          "text_frames_checked": 12,
+          "scope": "finite source and final-OOXML measurements; not renderer calibration",
+          "PowerPoint": "not run"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "wire-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "8f78886b8e21dc8b42e7e10319c02d8d9f7ffee8eef2359fae8d6989568a810c",
+      "actual_png_sha256": "99d261012ecfb8809429296560bed12bf5437cc43602558d4e6c3b8bc4ab7a3d",
+      "saved_roundtrip_sha256": "22afead0d5fa32e4adae4072b027a8dab2acc5d007c426b334df35b826b9350a",
+      "reopen_png_sha256": "7d86d864be9a61140300b71f2e84ba1d4958c66b5d9bc1008b37e6955eb6046e",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 373,
+        "path_commands": 2392,
+        "gradient_stops": 988
+      },
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "e7c35f00dfdb38406e31f27f8e07ad8856b3531862327375dade3d922b1520ee"
+      },
+      "limits": [
+        "Open planar constant-radius strict C1 sweeps in the declared orthographic domain only.",
+        "Fine radial bright seams remain visible in lower shaded areas. This is not a universal seamless-rendering qualification.",
+        "A is a discrete same-source mesh; B has continuous fitted silhouettes and finite gradient patches. Color measurements are encoded-model observations, not PowerPoint pixel bounds."
+      ],
+      "benchmark_record": {
+        "id": "wire-1",
+        "pptx": "wire-1.pptx",
+        "sha256": "8f78886b8e21dc8b42e7e10319c02d8d9f7ffee8eef2359fae8d6989568a810c",
+        "bytes": 79492,
+        "parameters": "wire-1-parameters.json",
+        "parameters_sha256": "387920b9ac1f39df0b290d18359bc1d59be8e5f34632da5ba851aae63fab6390",
+        "source_mesh": "wire-1-source-mesh.json",
+        "source_mesh_sha256": "8a68048543812e2a2730881f8c0a9aef382cc75eb5b788b89e07e07ddbfd9874",
+        "A_native_cost": {
+          "shapes_including_group": 301,
+          "commands": 1200,
+          "stops": 0
+        },
+        "B_cost": {
+          "shapes": 55,
+          "commands": 1180,
+          "stops": 988,
+          "patches": 52,
+          "work": 162622
+        },
+        "times_seconds": {
+          "B_prepare": 0.9497894169999199,
+          "B_emit_including_replay": 1.5514220420000129,
+          "A_mesh_prepare": 0.003011542000422196,
+          "A_emit": 0.08430491699982667
+        },
+        "editable_roles": [
+          "continuous-side",
+          "end-disk",
+          "side-gradient"
+        ],
+        "PowerPoint": {
+          "render": "not run",
+          "edit": "not run",
+          "move_group": "wire-1-continuous",
+          "recolor_leaf": "wire-1-continuous / side-gradient-01",
+          "inspect": "continuous silhouette/end disks, curved light proxy, possible patch bands; no pixel smoothness assertion"
+        },
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "independent_saved_oracle": {
+          "saved_shapes": 55,
+          "commands": 1180,
+          "stops": 988,
+          "independent_source_normal_unit_orthogonality_max": 3.3306690738754696e-16,
+          "independent_source_silhouette_n_dot_view_max": 1.5265566588595902e-16,
+          "measured_saved_end_disk_circle_residual": 0.0007992508004988075,
+          "measured_saved_silhouette_px": 0.0006209480699370504,
+          "measured_saved_color_rgb": 13.961179016103728,
+          "measured_saved_interface_rgb": 9.945816862586241,
+          "text_frames_checked": 12,
+          "scope": "finite source and final-OOXML measurements; not renderer calibration",
+          "PowerPoint": "not run"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "wire-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "701da3efe66aeec6ac6a60f578a8aff7e05be870ed9fe50c106ff703b47bfafd",
+      "actual_png_sha256": "006065105be06eae4eb2a8a8f016094068261d881f5b9d5662a2f8b3adfec1c4",
+      "saved_roundtrip_sha256": "eeca8e92f964ea6bb855c621308f28db99dddc1e638f1d99c0addc02a39b540d",
+      "reopen_png_sha256": "974541e218db7afa795faebd0efea2598d657470359f7ca206a0a1de7aad63a0",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 367,
+        "path_commands": 2260,
+        "gradient_stops": 874
+      },
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "c055362305f1cd0c5f73e299b123546f8ec1aaaf37ac9239d8b47fb1ab3d18d6"
+      },
+      "limits": [
+        "Open planar constant-radius strict C1 sweeps in the declared orthographic domain only.",
+        "Fine radial bright seams remain visible in lower shaded areas. This is not a universal seamless-rendering qualification.",
+        "A is a discrete same-source mesh; B has continuous fitted silhouettes and finite gradient patches. Color measurements are encoded-model observations, not PowerPoint pixel bounds."
+      ],
+      "benchmark_record": {
+        "id": "wire-2",
+        "pptx": "wire-2.pptx",
+        "sha256": "701da3efe66aeec6ac6a60f578a8aff7e05be870ed9fe50c106ff703b47bfafd",
+        "bytes": 76267,
+        "parameters": "wire-2-parameters.json",
+        "parameters_sha256": "be8b1258dccfb82e7df1ad4c9b13da09722b33583508dfd15ff0e1cd79234430",
+        "source_mesh": "wire-2-source-mesh.json",
+        "source_mesh_sha256": "2eec54e83eca0704d6c1ba6fa0c6d7c4fcf5bdb279f2770e1a6d1ff32102747d",
+        "A_native_cost": {
+          "shapes_including_group": 301,
+          "commands": 1200,
+          "stops": 0
+        },
+        "B_cost": {
+          "shapes": 49,
+          "commands": 1048,
+          "stops": 874,
+          "patches": 46,
+          "work": 134500
+        },
+        "times_seconds": {
+          "B_prepare": 0.8779228330004116,
+          "B_emit_including_replay": 1.2611606660002508,
+          "A_mesh_prepare": 0.003280875000200467,
+          "A_emit": 0.08224074999998265
+        },
+        "editable_roles": [
+          "continuous-side",
+          "side-gradient",
+          "start-disk"
+        ],
+        "PowerPoint": {
+          "render": "not run",
+          "edit": "not run",
+          "move_group": "wire-2-continuous",
+          "recolor_leaf": "wire-2-continuous / side-gradient-01",
+          "inspect": "continuous silhouette/end disks, curved light proxy, possible patch bands; no pixel smoothness assertion"
+        },
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "independent_saved_oracle": {
+          "saved_shapes": 49,
+          "commands": 1048,
+          "stops": 874,
+          "independent_source_normal_unit_orthogonality_max": 4.440892098500626e-16,
+          "independent_source_silhouette_n_dot_view_max": 1.6653345369377348e-16,
+          "measured_saved_end_disk_circle_residual": 0.0012906633338365392,
+          "measured_saved_silhouette_px": 0.0006770940130940036,
+          "measured_saved_color_rgb": 13.99604236588533,
+          "measured_saved_interface_rgb": 9.559807779826883,
+          "text_frames_checked": 12,
+          "scope": "finite source and final-OOXML measurements; not renderer calibration",
+          "PowerPoint": "not run"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "fiber-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "925e57cf80fa33abfafb88236f0f3e3be56d264f2c2ca1878753da6855a93fa5",
+      "actual_png_sha256": "ea2810e80fa2742d95b30beb877e106fa712570ec9e878e8558a3ed1c694467d",
+      "saved_roundtrip_sha256": "76f660885de4be59ab1fc94789ee37807589e0b74803ed02c735249681831ca7",
+      "reopen_png_sha256": "edaa196ec36e409e09171570eccba3d3c5014cef3c2237dc5f58c8b50c340385",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 654,
+        "path_commands": 3390,
+        "gradient_stops": 855
+      },
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "452e339efc712f96e74bb0025aa2fac4ef5d0a512d5fb8cc69dd6f3287842563"
+      },
+      "limits": [
+        "Open planar constant-radius strict C1 sweeps in the declared orthographic domain only.",
+        "Fine radial bright seams remain visible in lower shaded areas. This is not a universal seamless-rendering qualification.",
+        "A is a discrete same-source mesh; B has continuous fitted silhouettes and finite gradient patches. Color measurements are encoded-model observations, not PowerPoint pixel bounds."
+      ],
+      "benchmark_record": {
+        "id": "fiber-1",
+        "pptx": "fiber-1.pptx",
+        "sha256": "925e57cf80fa33abfafb88236f0f3e3be56d264f2c2ca1878753da6855a93fa5",
+        "bytes": 87523,
+        "parameters": "fiber-1-parameters.json",
+        "parameters_sha256": "d3fc84e79c9a95d3ed45efdbf31141d6f6705bc35a9af16d867b4824d187930f",
+        "source_mesh": "fiber-1-source-mesh.json",
+        "source_mesh_sha256": "45a3a56ebbcf0b44146d57f72976155b33666c43ea7e65f24e0167237bb2569b",
+        "A_native_cost": {
+          "shapes_including_group": 589,
+          "commands": 2352,
+          "stops": 0
+        },
+        "B_cost": {
+          "shapes": 48,
+          "commands": 1026,
+          "stops": 855,
+          "patches": 45,
+          "work": 128840
+        },
+        "times_seconds": {
+          "B_prepare": 0.9048121670002729,
+          "B_emit_including_replay": 1.0821252910000112,
+          "A_mesh_prepare": 0.0055320410001513665,
+          "A_emit": 0.24797987500005547
+        },
+        "editable_roles": [
+          "continuous-side",
+          "end-disk",
+          "side-gradient"
+        ],
+        "PowerPoint": {
+          "render": "not run",
+          "edit": "not run",
+          "move_group": "fiber-1-continuous",
+          "recolor_leaf": "fiber-1-continuous / side-gradient-01",
+          "inspect": "continuous silhouette/end disks, curved light proxy, possible patch bands; no pixel smoothness assertion"
+        },
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "independent_saved_oracle": {
+          "saved_shapes": 48,
+          "commands": 1026,
+          "stops": 855,
+          "independent_source_normal_unit_orthogonality_max": 4.440892098500626e-16,
+          "independent_source_silhouette_n_dot_view_max": 1.3877787807814457e-16,
+          "measured_saved_end_disk_circle_residual": 0.0002603422263424138,
+          "measured_saved_silhouette_px": 0.0006451715665697698,
+          "measured_saved_color_rgb": 12.149587528926943,
+          "measured_saved_interface_rgb": 8.387305498108844,
+          "text_frames_checked": 12,
+          "scope": "finite source and final-OOXML measurements; not renderer calibration",
+          "PowerPoint": "not run"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "fiber-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "21f75dfb992a78c51f1961b2df4b14f732c92981ef66cbdaa18ae95171b290a7",
+      "actual_png_sha256": "915fea6e5ca1393a2e3ac301ac4dd1bcb271518c2146962e3da1d67d094dbb47",
+      "saved_roundtrip_sha256": "fc18b96b7b499b27cb0d3cd346b33c3b6be0b61f72bf7c060906ed8ce1031e79",
+      "reopen_png_sha256": "322b46bb9bf16a99e3187f8618fc21026b9c2c9953910823dbcf3b4299d888f5",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 651,
+        "path_commands": 3324,
+        "gradient_stops": 798
+      },
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "6df54a87fb0e3076257c4df290cf2fc9745f838a6d6ed43ea87f31a6c7352246"
+      },
+      "limits": [
+        "Open planar constant-radius strict C1 sweeps in the declared orthographic domain only.",
+        "Fine radial bright seams remain visible in lower shaded areas. This is not a universal seamless-rendering qualification.",
+        "A is a discrete same-source mesh; B has continuous fitted silhouettes and finite gradient patches. Color measurements are encoded-model observations, not PowerPoint pixel bounds."
+      ],
+      "benchmark_record": {
+        "id": "fiber-2",
+        "pptx": "fiber-2.pptx",
+        "sha256": "21f75dfb992a78c51f1961b2df4b14f732c92981ef66cbdaa18ae95171b290a7",
+        "bytes": 86302,
+        "parameters": "fiber-2-parameters.json",
+        "parameters_sha256": "da667a4fd497bf4bc145244ef4e60e91d7f8b25a8c9e7f7537e4162aa8c572cd",
+        "source_mesh": "fiber-2-source-mesh.json",
+        "source_mesh_sha256": "9ca4f5b29b456e3c6fb2172e7b8b8f7b2f098d052fd7ab035226ce9cac3166a1",
+        "A_native_cost": {
+          "shapes_including_group": 589,
+          "commands": 2352,
+          "stops": 0
+        },
+        "B_cost": {
+          "shapes": 45,
+          "commands": 960,
+          "stops": 798,
+          "patches": 42,
+          "work": 118408
+        },
+        "times_seconds": {
+          "B_prepare": 0.8602441249995536,
+          "B_emit_including_replay": 1.249762833999739,
+          "A_mesh_prepare": 0.005033374999584339,
+          "A_emit": 0.19634333300018625
+        },
+        "editable_roles": [
+          "continuous-side",
+          "side-gradient",
+          "start-disk"
+        ],
+        "PowerPoint": {
+          "render": "not run",
+          "edit": "not run",
+          "move_group": "fiber-2-continuous",
+          "recolor_leaf": "fiber-2-continuous / side-gradient-01",
+          "inspect": "continuous silhouette/end disks, curved light proxy, possible patch bands; no pixel smoothness assertion"
+        },
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "independent_saved_oracle": {
+          "saved_shapes": 45,
+          "commands": 960,
+          "stops": 798,
+          "independent_source_normal_unit_orthogonality_max": 4.440892098500626e-16,
+          "independent_source_silhouette_n_dot_view_max": 1.3877787807814457e-16,
+          "measured_saved_end_disk_circle_residual": 0.00023059233646649524,
+          "measured_saved_silhouette_px": 0.0006540439416463289,
+          "measured_saved_color_rgb": 13.980866368673063,
+          "measured_saved_interface_rgb": 9.43516696253485,
+          "text_frames_checked": 12,
+          "scope": "finite source and final-OOXML measurements; not renderer calibration",
+          "PowerPoint": "not run"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    }
+  },
+  "native_edits": {
+    "curved-gradient": {
+      "status": "pass",
+      "source_sha256": "6611694e7f8ab69e7b761438f5ccd08fe19779a4792aaf598fd8ac53deb44908",
+      "output_sha256": "17abbd487ce3cc39fa887689bfdeef1f26588fb0d5186bf3c87570b8d6dfacb4",
+      "source_unchanged": true,
+      "shape": "fiber-2-continuous / side-gradient-01",
+      "ungrouped_ancestors": [
+        "fiber-2-continuous"
+      ],
+      "before_pt": [
+        551.133850097656,
+        266.821258544922
+      ],
+      "after_pt": [
+        557.133850097656,
+        270.821258544922
+      ],
+      "reopened_pt": [
+        557.133850097656,
+        270.821258544922
+      ],
+      "first_gradient_stop_rgb": "2878B4",
+      "gradient_positions_preserved": [
+        "0",
+        "2407",
+        "2643",
+        "3349",
+        "5233",
+        "9472",
+        "16536",
+        "25955",
+        "37729",
+        "49504",
+        "61278",
+        "73052",
+        "82471",
+        "89535",
+        "93774",
+        "95658",
+        "96364",
+        "96600",
+        "100000"
+      ],
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "control_point_edit": "not performed"
+    },
+    "curved-root": {
+      "source_sha256": "2d939d48cd4463c3194950bf719f31b0083cad0e59c1327f3cb51d550adece34",
+      "shape": "transport-1-continuous",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 19,
+        "bounds_pt": [
+          547.329162597656,
+          199.899993896484,
+          297.341735839844,
+          80.21102142334
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 19,
+        "bounds_pt": [
+          555.329162597656,
+          195.100006103516,
+          297.341735839844,
+          80.21102142334
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 19,
+        "bounds_pt": [
+          555.329162597656,
+          195.100006103516,
+          297.341735839844,
+          80.21102142334
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "0a6eda6e0d472b8876e22595629e353a6f925525ca88413e21ba1e77f1eafbb3",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    }
+  },
+  "actual_powerpoint_pages": 6,
+  "gallery_manifest": "assets/gallery/round11/manifest.json",
+  "benchmark_manifest_sha256": "171ee12af929e5b6a4301a3cf7ddd48d1745ac658824a2d6c22a5c7caabc5cab"
+}

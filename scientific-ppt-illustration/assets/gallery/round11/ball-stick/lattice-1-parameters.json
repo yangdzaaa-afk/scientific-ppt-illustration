@@ -1,0 +1,350 @@
+{
+  "name": "lattice-1",
+  "family": "lattice",
+  "source": {
+    "atoms": [
+      {
+        "index": 1,
+        "element": "P",
+        "position": [
+          -1.4,
+          -0.8,
+          0.0
+        ],
+        "source_position": [
+          -1.4,
+          -0.8,
+          0.0
+        ],
+        "charge": 0
+      },
+      {
+        "index": 2,
+        "element": "P",
+        "position": [
+          1.4,
+          0.8,
+          0.0
+        ],
+        "source_position": [
+          1.4,
+          0.8,
+          0.0
+        ],
+        "charge": 0
+      },
+      {
+        "index": 3,
+        "element": "P",
+        "position": [
+          -1.4,
+          0.8,
+          -0.5
+        ],
+        "source_position": [
+          -1.4,
+          0.8,
+          -0.5
+        ],
+        "charge": 0
+      },
+      {
+        "index": 4,
+        "element": "P",
+        "position": [
+          1.4,
+          -0.8,
+          0.8
+        ],
+        "source_position": [
+          1.4,
+          -0.8,
+          0.8
+        ],
+        "charge": 0
+      },
+      {
+        "index": 5,
+        "element": "O",
+        "position": [
+          0.0,
+          0.03,
+          0.65
+        ],
+        "source_position": [
+          0.0,
+          0.03,
+          0.65
+        ],
+        "charge": 0
+      },
+      {
+        "index": 6,
+        "element": "C",
+        "position": [
+          -1.7,
+          1.6,
+          -0.8
+        ],
+        "source_position": [
+          -1.7,
+          1.6,
+          -0.8
+        ],
+        "charge": 0
+      },
+      {
+        "index": 7,
+        "element": "C",
+        "position": [
+          1.7,
+          1.6,
+          0.5
+        ],
+        "source_position": [
+          1.7,
+          1.6,
+          0.5
+        ],
+        "charge": 0
+      }
+    ],
+    "bonds": [
+      {
+        "index": 1,
+        "a": 1,
+        "b": 2,
+        "order": 3
+      },
+      {
+        "index": 2,
+        "a": 3,
+        "b": 4,
+        "order": 1
+      },
+      {
+        "index": 3,
+        "a": 6,
+        "b": 7,
+        "order": 3
+      }
+    ],
+    "name": "Explicit lattice connections with spectator",
+    "source_format": "xyz+explicit-bond-sidecar",
+    "source_unit": "angstrom",
+    "source_sha256": "8edd5e37e0d8bbf4af59b9502381175232021e79784c5084575277aa3b36600b",
+    "source_name": null,
+    "sidecar_sha256": "6de89c776f58650d9c3a97d4bbd374554e36733e017b9350c2e9ff1cb5a13347",
+    "provenance": [
+      "Package-authored explicit conceptual geometry; no experimental claim; connections are caller declared."
+    ],
+    "transforms": [],
+    "source_records": [
+      "7",
+      "Explicit lattice connections with spectator; package-authored conceptual coordinates, not experimental",
+      "P -1.4 -0.8 0",
+      "P 1.4 0.8 0",
+      "P -1.4 0.8 -0.5",
+      "P 1.4 -0.8 0.8",
+      "O 0 0.03 0.65",
+      "C -1.7 1.6 -0.8",
+      "C 1.7 1.6 0.5"
+    ],
+    "length_unit": "angstrom",
+    "_integrity_sha256": "34400551196aceb92d163146294a774c430c0d550164e97d15a1b70307677733"
+  },
+  "camera": {
+    "azimuth": 0.0,
+    "elevation": 8.0,
+    "origin": [
+      815.0,
+      315.0
+    ],
+    "scale": 86.0,
+    "screen_y_sign": 1
+  },
+  "world_basis_right_down_view": [
+    [
+      1.0,
+      0.0,
+      -0.0
+    ],
+    [
+      -0.0,
+      0.9902680687415704,
+      -0.13917310096006544
+    ],
+    [
+      0.0,
+      0.13917310096006544,
+      0.9902680687415704
+    ]
+  ],
+  "world_light": [
+    -0.65,
+    -0.55,
+    1.0
+  ],
+  "display_options": {
+    "bond_width": 0.085,
+    "multiple_spacing": 1.35,
+    "bond_color": "626C74",
+    "light": [
+      -0.65,
+      -0.55,
+      1.0
+    ],
+    "chord_tolerance_px": 0.04
+  },
+  "displays": [
+    {
+      "identity": 1,
+      "radius": 0.2236,
+      "color": "E59A3A",
+      "material": "ceramic"
+    },
+    {
+      "identity": 2,
+      "radius": 0.2236,
+      "color": "E59A3A",
+      "material": "ceramic"
+    },
+    {
+      "identity": 3,
+      "radius": 0.2236,
+      "color": "E59A3A",
+      "material": "ceramic"
+    },
+    {
+      "identity": 4,
+      "radius": 0.2236,
+      "color": "E59A3A",
+      "material": "ceramic"
+    },
+    {
+      "identity": 5,
+      "radius": 0.1898,
+      "color": "E9534B",
+      "material": "matte-polymer"
+    },
+    {
+      "identity": 6,
+      "radius": 0.20020000000000002,
+      "color": "6D747C",
+      "material": "matte-polymer"
+    },
+    {
+      "identity": 7,
+      "radius": 0.20020000000000002,
+      "color": "6D747C",
+      "material": "matte-polymer"
+    }
+  ],
+  "B_plan_sha256": "dfe98a7a56c40c78fe7adc86097cd9804342426c47577b9214d239b943eec827",
+  "B_cost_shapes_commands_stops_pairwork": [
+    43,
+    637,
+    259,
+    91
+  ],
+  "A_actual_native_cost": {
+    "shapes": 29,
+    "commands": 42,
+    "stops": 35
+  },
+  "B_actual_native_cost": {
+    "shapes": 43,
+    "commands": 637,
+    "stops": 259
+  },
+  "label_cost": {
+    "text_shapes": 5,
+    "leader_shapes": 1,
+    "leader_commands": 3,
+    "fixed_frames": [
+      [
+        55,
+        505,
+        1145,
+        534
+      ],
+      [
+        55,
+        536,
+        1145,
+        565
+      ],
+      [
+        55,
+        567,
+        1145,
+        596
+      ],
+      [
+        55,
+        598,
+        1145,
+        627
+      ]
+    ],
+    "anchor_atom_identity": 7,
+    "anchor_world": [
+      1.7,
+      1.6,
+      0.5
+    ],
+    "leader_points": [
+      [
+        980.4172000000001,
+        445.27644291755723
+      ],
+      [
+        1100,
+        445.27644291755723
+      ],
+      [
+        1100,
+        415.27644291755723
+      ]
+    ],
+    "font_sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9",
+    "font_metrics": "FreeType estimate; not PowerPoint glyph calibration"
+  },
+  "oracle": {
+    "errors": [],
+    "checked_samples": 3251,
+    "hidden_samples": 515,
+    "wrong_samples": 0,
+    "transverse_samples": 2600,
+    "boundary_excluded_samples": 19,
+    "exclusion_band_px": 0.12,
+    "measured_saved_boundary_residual_px": 0.0005832447763758353,
+    "actual_native": {
+      "leaves": 73,
+      "commands": 682,
+      "stops": 294
+    },
+    "scope": "independent source projection, full transverse finite-ribbon ray depths and actual saved paths; sampled, not global Hausdorff; NOT cylinders"
+  },
+  "seconds": {
+    "prepare": 0.016770624999480788,
+    "A_emit": 0.004742957999042119,
+    "B_emit": 0.1297738749999553,
+    "complete": 0.2687984999993205
+  },
+  "file": "lattice-1.pptx",
+  "bytes": 47095,
+  "sha256": "dcdcf4e7f79fe90f5e1a494c6e41207f6a4ee51ecfce58d4a88653bfad92497b",
+  "native_audit": {
+    "errors": 0,
+    "warnings": 0,
+    "media": 0
+  },
+  "PowerPoint_render": "not run",
+  "PowerPoint_edit": "not run",
+  "PowerPoint_save_reopen": "not run",
+  "A_B_controls": "same scientific coordinates/topology, camera and display radii/width/order spacing; A uses fixed legacy colour-gradient/shadow lighting and is NOT equivalent to B declared world light / sphere_material; B also changes full finite-ribbon local depth",
+  "publication_note": "Second view is another declared camera pose at the same drawing size; scaled publication-size layout is not separately calibrated",
+  "annotation_geometry_sha256": "04d1627e07b9c97f5e3d4f4145adbbbe96527ad8bb9645f917a15457156fd600",
+  "application_qualification": "Historical generation fields may say not run. Final actual PowerPoint render/review/save/reopen and native editing are recorded in assets/validation/round11-ball-stick.json."
+}

@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "challenge_id": "R11-heldout-microfluidic-oxygen-figure1B-v1",
+  "frozen_before_drawing": true,
+  "freeze_utc": "2026-12-04T13:05:30Z",
+  "total_points": 100,
+  "evaluation_status": "unscored; selection only; no native reconstruction created",
+  "hard_gates": [
+    "Only existing final Skill/runtime plus a task-local drawing script; no new dedicated core, adapter, component preset, or kernel changes.",
+    "Selected complete panel B only; all four layers, two gas-port alignments, bath opening, support field, five labels, pillar arrow and alignment guides must remain.",
+    "Whole PPTX must contain zero image objects, picture fills, SVG blips, raster/vector media substitutes, OLE or embedded external viewer; scientific text must remain editable text.",
+    "Do not alter the reference, rubric, task, source labels or scoring thresholds after observing a drawing. Later revisions get new run IDs and retain earlier results.",
+    "No scientific-topology error may be compensated by appearance or cost points.",
+    "All declared PowerPoint visual/edit/save-reopen claims require real Microsoft PowerPoint evidence, with serial ownership managed by the parent. Missing evidence is not verified, never automatic pass.",
+    "If any hard gate fails: report challenge FAIL with the numeric score retained only diagnostically."
+  ],
+  "scoring": [
+    {
+      "category": "科学关系与拓扑",
+      "points": 35,
+      "items": [
+        {
+          "id": "S1",
+          "points": 8,
+          "criterion": "Four separate recognizable parts in exact top-to-bottom order: perfusion chamber, PDMS membrane, PDMS microfluidic channel, glass slide.",
+          "anchors": "8: all four/order/contact intent correct; 4: all present with one ambiguous separation; 0: missing/merged/swapped layer."
+        },
+        {
+          "id": "S2",
+          "points": 8,
+          "criterion": "Perfusion chamber has an actual visible bath opening plus two distinct gas ports; openings expose the background or layer behind and visible walls/occlusion are coherent.",
+          "anchors": "8: all openings+walls correct; 4: one opening depth/occlusion ambiguous; 0: bath or both gas ports represented as solid patches."
+        },
+        {
+          "id": "S3",
+          "points": 8,
+          "criterion": "Two separate dashed alignment paths connect corresponding top chamber ports, membrane holes, and lower microchannel ports. Paths are alignment guides, not physical tubes or gas bubbling into the bath.",
+          "anchors": "8: both complete correspondences; 4: one incomplete/visually ambiguous; 0: wrong endpoint or direct gas-to-bath false topology."
+        },
+        {
+          "id": "S4",
+          "points": 6,
+          "criterion": "Repeated support pillars sit within the lower gas-channel footprint beneath the membrane; surrounding channel area and paired terminal regions remain recognizable.",
+          "anchors": "6: spatial field/function intact; 3: field present but footprint or support role unclear; 0: pillars on membrane/outside channel/missing."
+        },
+        {
+          "id": "S5",
+          "points": 5,
+          "criterion": "No unreferenced electrode, biological specimen, extra line connection, inferred dimensions, material composition or flow-direction arrow; repeated supports reproduce visible regularity without claiming exact real 3D coordinates.",
+          "anchors": "5: no invented semantics; 2: one disclosed noncritical visual inference; 0: added unsupported scientific relationship."
+        }
+      ]
+    },
+    {
+      "category": "外观与空间表达",
+      "points": 30,
+      "items": [
+        {
+          "id": "V1",
+          "points": 8,
+          "criterion": "Same oblique orientation and recognizable silhouettes, especially large polygonal bath, stepped/grooved left chamber features, membrane and glass outline.",
+          "anchors": "8: strongly recognizable at equal crop/scale; 4: recognizable with major silhouette/viewpoint departure; 0: generic stacked rectangles."
+        },
+        {
+          "id": "V2",
+          "points": 6,
+          "criterion": "Four-layer hierarchy, relative footprint and exploded gaps match source impression; all core parts fit the frame.",
+          "anchors": "6: source-like hierarchy and clear gaps; 3: one major proportional/spacing issue; 0: layers collide/indistinguishable."
+        },
+        {
+          "id": "V3",
+          "points": 6,
+          "criterion": "Top/side faces share edges, rear edges occlude consistently, port walls and repeated pillars show coherent depth without white-cover fake holes.",
+          "anchors": "6: coherent throughout; 3: localized visible seam/occlusion error; 0: misleading global depth."
+        },
+        {
+          "id": "V4",
+          "points": 5,
+          "criterion": "Reference gray chamber, blue-gray PDMS, light glass remain distinguishable; transparent-looking layers preserve visible internal field, without saturated unrelated styling or highlight stickers.",
+          "anchors": "5: restrained source-related appearance; 2: distinguishable with distracting material artifact; 0: key internal field invisible."
+        },
+        {
+          "id": "V5",
+          "points": 5,
+          "criterion": "Black pillar leader and dashed alignment guides remain visually subordinate and point correctly; source/output compared at same selected crop and final publication width.",
+          "anchors": "5: correct and clean; 2: clutter or weak endpoint; 0: leader indicates wrong target or guides dominate."
+        }
+      ]
+    },
+    {
+      "category": "文字与标注",
+      "points": 10,
+      "items": [
+        {
+          "id": "T1",
+          "points": 8,
+          "criterion": "Five exact science labels as editable text: Perfusion chamber; PDMS membrane (100 µm thick); PDMS microfluidic channel (200 µm thick); Glass slide; Support pillars. µ and μ glyph variants accepted; line breaks may change.",
+          "anchors": "1.6 per complete correct label, zero for missing/incorrect/outlined-image text."
+        },
+        {
+          "id": "T2",
+          "points": 2,
+          "criterion": "Text is readable at 180 mm wide and does not overlap the device/other labels or obscure a hole/pillar field.",
+          "anchors": "2: all readable/no harmful overlap; 1: minor local crowding; 0: unreadable or a critical label collision."
+        }
+      ]
+    },
+    {
+      "category": "原生性与编辑行为",
+      "points": 15,
+      "items": [
+        {
+          "id": "N1",
+          "points": 5,
+          "criterion": "Strict native audit passes and package inventory confirms all scientific ink/text is native, with no hidden media dependency.",
+          "anchors": "5: audit+independent inventory evidence; 0: absent or failed (hard gate applies)."
+        },
+        {
+          "id": "N2",
+          "points": 5,
+          "criterion": "Semantic root and per-layer groups, with independent pillar field, alignment guides, leader and text roles; single pillar can be selected without breaking all geometry.",
+          "anchors": "5: roles/groups verified; 2: native but poorly separated roles; 0: uneditable monolithic or fragmented result."
+        },
+        {
+          "id": "N3",
+          "points": 5,
+          "criterion": "Real PowerPoint: move root +10/-6 px, recolor one support pillar, edit one label in a copy; save to new path, reopen and re-audit names/text/native structure.",
+          "anchors": "5: all performed+evidenced; 2: only subset performed; 0: absent (not verified, no completion claim)."
+        }
+      ]
+    },
+    {
+      "category": "编辑成本与可复现性",
+      "points": 10,
+      "items": [
+        {
+          "id": "C1",
+          "points": 4,
+          "criterion": "Whole page native object count includes all nested shapes/groups/text/lines, not only top-level groups.",
+          "anchors": "4: <=240 objects; 2: 241..350; 0: >350. >500 is separately flagged cost FAIL, never silently downsample."
+        },
+        {
+          "id": "C2",
+          "points": 3,
+          "criterion": "Count serialized M/L/C/Q/Z path commands and gradient stops, keeping repeated supports as meaningful native pieces.",
+          "anchors": "3: <=4000 commands and <=500 stops; 1: <=8000 commands and <=1000 stops; 0: beyond either upper tier. These are task limits, not universal Skill claims."
+        },
+        {
+          "id": "C3",
+          "points": 3,
+          "criterion": "Deliver task script/parameters, input/runtime/source/output SHA256, exact generator and audit commands, environment, measured elapsed time, object/command/stop counts and explicit unverified items.",
+          "anchors": "3: complete reproducible record; 1: useful but incomplete; 0: missing script/parameters or hashes."
+        }
+      ]
+    }
+  ],
+  "decision": {
+    "pass": "All hard gates pass AND total >=80 AND S subtotal >=30 AND V subtotal >=22 AND T subtotal >=8; real PowerPoint evidence required for a final PASS.",
+    "partial": "No hard topology/native violation but a score threshold is missed, or PowerPoint evidence is pending. Report the observed score and each pending criterion; do not call partial a validated pass.",
+    "failure": "Any hard gate failure, science S1/S2/S3 zero, total <60, or existing-core-only boundary violated.",
+    "score_protocol": "Evaluator records item score, source region, output region, observed discrepancy, and evidence path. Scores come from actual output/reference comparison and package/edit inspection; no automatic SSIM or geometry metric substitutes for visual review.",
+    "publication_view": "Selected panel B content at 180 mm width on white, equal-crop comparison; also inspect at screen fit and 200% for seams/holes. Native text/line widths must survive physical scaling."
+  },
+  "allowed_revision_protocol": {
+    "initial_attempt": "Freeze final integrated runtime commit/hash before executor starts. Preserve first output and first score.",
+    "revision": "At most one task-local repair after the first independent score; retain initial source/output/render/score. No Skill/core/recipe/preset changes. If a missing general capability is found, report it for later development and score the current output.",
+    "task_specific_geometry": "Task-local explicit paths, coordinates, repetitions and labels are allowed via current public/general APIs. Reusable dedicated perfusion-chamber generator or hidden custom renderer is not.",
+    "evaluator_blinding": "Selected after R11 development began; withheld from implementation workers by this selector. Parent and selector know the task. Not user-supplied, not external double blind, not proof of statistical generalization."
+  }
+}

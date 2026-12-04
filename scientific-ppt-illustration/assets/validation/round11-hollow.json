@@ -1,0 +1,984 @@
+{
+  "schema_version": 1,
+  "round": 11,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "method": "Microsoft PowerPoint native AppleScript document API + pdftoppm",
+  "cases": {
+    "conduit-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "9c73429e807d6bd36025b1b5f27650dee645a24a3677a61f9d6f3e16a276c3d5",
+      "actual_png_sha256": "2ac85c1631e293b865bb27c07f8dc5d9d1b1c28114feedb7539a2f757d2e8d4f",
+      "saved_roundtrip_sha256": "6fb0636fb9dc17b986738ab854c0a3df63e25c8372781fe82dc68e809a8983cf",
+      "reopen_png_sha256": "55026cae912e9a9394829313658dda00463c1dd99035861e3dd23ab6889bdcf9",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 73,
+        "path_commands": 557,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Opaque piecewise-linear common outer/inner radius profiles, fixed world Y axis and restricted orthographic view.",
+        "Actual openings, inner walls, annular rims and bottomed floors display correctly. Circumferential facets and thin bright partition seams remain visible.",
+        "A private readonly mesh_visibility bridge performs local depth subtraction before role/color merge and native quantization; this is not the public prepare_opaque_scene default pipeline."
+      ],
+      "benchmark_record": {
+        "name": "conduit-1",
+        "pptx": "conduit-1.pptx",
+        "pptx_sha256": "9c73429e807d6bd36025b1b5f27650dee645a24a3677a61f9d6f3e16a276c3d5",
+        "source": {
+          "stations": [
+            [
+              0.0,
+              1.1,
+              0.72
+            ],
+            [
+              2.7,
+              1.1,
+              0.72
+            ]
+          ],
+          "floor_index": 0,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "source_id": "concept:conduit-1",
+          "unit": "model-unit"
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": 27,
+          "elevation": 36,
+          "origin": [
+            385,
+            450
+          ],
+          "scale": 90,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "material": {
+          "outer": "789BAA",
+          "inner": "B7C7CA",
+          "rim": "BCCDD3",
+          "floor": "8DA7B2",
+          "bottom": "607B88",
+          "light": [
+            -0.29814239699997197,
+            0.5962847939999439,
+            0.7453559924999299
+          ],
+          "ambient": 0.36
+        },
+        "parameters": "conduit-1-parameters.json",
+        "parameters_sha256": "d89140cd8f7b21360412ac376f6a126769f086f4f81222342a655d09dab8f6bd",
+        "world_mesh": "conduit-1-world-mesh.json",
+        "world_mesh_sha256": "8244bb03969091dfb132713562d9bc5dcb996f2829ef0e03de3b8ce711786d23",
+        "body_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 211,
+          "path_commands": 241,
+          "shapes": 30,
+          "source_faces": 144,
+          "source_vertices": 144
+        },
+        "probe_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 160,
+          "path_commands": 186,
+          "shapes": 26,
+          "source_faces": 112,
+          "source_vertices": 112
+        },
+        "page_scale": 1,
+        "evidence": {
+          "native_page_costs": {
+            "shapes": 73,
+            "commands": 557,
+            "stops": 0
+          },
+          "main_source_to_OOXML": {
+            "admitted_probes": 783,
+            "covered_probes": 717,
+            "visible_roles": [
+              "inner",
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 56878.264489344976
+          },
+          "axial_source_to_OOXML": {
+            "admitted_probes": 441,
+            "covered_probes": 203,
+            "visible_roles": [
+              "inner",
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 8939.658174408141
+          },
+          "behind_object_center_roles": [],
+          "false_hole_control": "two filled native paths; stripe behind dark disk is occluded",
+          "audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        "generation_verification_seconds": 1.1827170839997052,
+        "edit_cost": "one role/color connected region = one native shape",
+        "powerpoint_targets": [
+          "Hollow",
+          "Hollow / inner:",
+          "Hollow / top_rim:",
+          "Hollow / floor:",
+          "Axial probe",
+          "Behind aperture magenta",
+          "False hole painted cavity"
+        ]
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "conduit-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "8987cb58a8c597c702a9416f3f8dded5166ee7d7668fb8677aefb18935fe83cd",
+      "actual_png_sha256": "3d17099acb788855e13ff8dd76ca9eaf4e15921ddb8a8a452857b3734233a772",
+      "saved_roundtrip_sha256": "27eecacb1f0fa56240761118a657baa5b25733335ee560117294866ef768d1fc",
+      "reopen_png_sha256": "5a61eeab2555cfa5a71304923bbe16361e57a8d16a519bab026de708d1700549",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 80,
+        "path_commands": 594,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Opaque piecewise-linear common outer/inner radius profiles, fixed world Y axis and restricted orthographic view.",
+        "Actual openings, inner walls, annular rims and bottomed floors display correctly. Circumferential facets and thin bright partition seams remain visible.",
+        "A private readonly mesh_visibility bridge performs local depth subtraction before role/color merge and native quantization; this is not the public prepare_opaque_scene default pipeline."
+      ],
+      "benchmark_record": {
+        "name": "conduit-2",
+        "pptx": "conduit-2.pptx",
+        "pptx_sha256": "8987cb58a8c597c702a9416f3f8dded5166ee7d7668fb8677aefb18935fe83cd",
+        "source": {
+          "stations": [
+            [
+              0.0,
+              0.8,
+              0.49
+            ],
+            [
+              1.3,
+              0.9,
+              0.55
+            ],
+            [
+              3.0,
+              0.78,
+              0.43
+            ]
+          ],
+          "floor_index": 0,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "source_id": "concept:conduit-2",
+          "unit": "model-unit"
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": -38,
+          "elevation": 37,
+          "origin": [
+            385,
+            450
+          ],
+          "scale": 90,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "material": {
+          "outer": "789BAA",
+          "inner": "B7C7CA",
+          "rim": "BCCDD3",
+          "floor": "8DA7B2",
+          "bottom": "607B88",
+          "light": [
+            -0.29814239699997197,
+            0.5962847939999439,
+            0.7453559924999299
+          ],
+          "ambient": 0.36
+        },
+        "parameters": "conduit-2-parameters.json",
+        "parameters_sha256": "e887ad3b798caa63a757daa1426356e40133bf128a224f2948f919aa1b3c9a2b",
+        "world_mesh": "conduit-2-world-mesh.json",
+        "world_mesh_sha256": "47dc5e78ddd03a4bc72f55222a1a8526dd028578256c8d7a501dc045646f9229",
+        "body_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 257,
+          "path_commands": 302,
+          "shapes": 45,
+          "source_faces": 192,
+          "source_vertices": 192
+        },
+        "probe_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 144,
+          "path_commands": 162,
+          "shapes": 18,
+          "source_faces": 168,
+          "source_vertices": 168
+        },
+        "page_scale": 1,
+        "evidence": {
+          "native_page_costs": {
+            "shapes": 80,
+            "commands": 594,
+            "stops": 0
+          },
+          "main_source_to_OOXML": {
+            "admitted_probes": 776,
+            "covered_probes": 665,
+            "visible_roles": [
+              "inner",
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 42279.20589192192
+          },
+          "axial_source_to_OOXML": {
+            "admitted_probes": 440,
+            "covered_probes": 257,
+            "visible_roles": [
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 7484.528432994333
+          },
+          "behind_object_center_roles": [],
+          "false_hole_control": "two filled native paths; stripe behind dark disk is occluded",
+          "audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        "generation_verification_seconds": 1.524061416999757,
+        "edit_cost": "one role/color connected region = one native shape",
+        "powerpoint_targets": [
+          "Hollow",
+          "Hollow / inner:",
+          "Hollow / top_rim:",
+          "Hollow / floor:",
+          "Axial probe",
+          "Behind aperture magenta",
+          "False hole painted cavity"
+        ]
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "sleeve-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "e376b70ee37fc20e18bbddccf28f86e9ae0ef9a39ae94fb9633d658eed907a6f",
+      "actual_png_sha256": "2f294203bb04c3dfaa19b7f7a8408243acab10368534e72b85ff8caf02402cb1",
+      "saved_roundtrip_sha256": "91c0a80c206b2a6afc7f229f7482f5f2b6757653ad1e9330d2ce853d0c991f12",
+      "reopen_png_sha256": "8f0ed46415ca8f6d3610870d8423a5e5adb0dec76fbe5b27459c58b5c5f482ac",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 67,
+        "path_commands": 557,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Opaque piecewise-linear common outer/inner radius profiles, fixed world Y axis and restricted orthographic view.",
+        "Actual openings, inner walls, annular rims and bottomed floors display correctly. Circumferential facets and thin bright partition seams remain visible.",
+        "A private readonly mesh_visibility bridge performs local depth subtraction before role/color merge and native quantization; this is not the public prepare_opaque_scene default pipeline."
+      ],
+      "benchmark_record": {
+        "name": "sleeve-1",
+        "pptx": "sleeve-1.pptx",
+        "pptx_sha256": "e376b70ee37fc20e18bbddccf28f86e9ae0ef9a39ae94fb9633d658eed907a6f",
+        "source": {
+          "stations": [
+            [
+              0.0,
+              1.2,
+              0.85
+            ],
+            [
+              2.2,
+              0.75,
+              0.4
+            ]
+          ],
+          "floor_index": 0,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "source_id": "concept:sleeve-1",
+          "unit": "model-unit"
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": 27,
+          "elevation": 36,
+          "origin": [
+            385,
+            450
+          ],
+          "scale": 90,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "material": {
+          "outer": "9F9279",
+          "inner": "B7C7CA",
+          "rim": "BCCDD3",
+          "floor": "8DA7B2",
+          "bottom": "607B88",
+          "light": [
+            -0.29814239699997197,
+            0.5962847939999439,
+            0.7453559924999299
+          ],
+          "ambient": 0.36
+        },
+        "parameters": "sleeve-1-parameters.json",
+        "parameters_sha256": "01f1f53ad5039dcd6991e86e6b805d4b47c7472a1787ebddac3a62f1b068ae39",
+        "world_mesh": "sleeve-1-world-mesh.json",
+        "world_mesh_sha256": "f0d93a000c0fb01c006bf92b7dd0f625262d33504c7d6cf64791bc6734877107",
+        "body_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 213,
+          "path_commands": 243,
+          "shapes": 30,
+          "source_faces": 144,
+          "source_vertices": 144
+        },
+        "probe_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 164,
+          "path_commands": 184,
+          "shapes": 20,
+          "source_faces": 128,
+          "source_vertices": 128
+        },
+        "page_scale": 1,
+        "evidence": {
+          "native_page_costs": {
+            "shapes": 67,
+            "commands": 557,
+            "stops": 0
+          },
+          "main_source_to_OOXML": {
+            "admitted_probes": 778,
+            "covered_probes": 585,
+            "visible_roles": [
+              "inner",
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 43272.883400455605
+          },
+          "axial_source_to_OOXML": {
+            "admitted_probes": 438,
+            "covered_probes": 298,
+            "visible_roles": [
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 15356.074909900466
+          },
+          "behind_object_center_roles": [],
+          "false_hole_control": "two filled native paths; stripe behind dark disk is occluded",
+          "audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        "generation_verification_seconds": 1.205603749999682,
+        "edit_cost": "one role/color connected region = one native shape",
+        "powerpoint_targets": [
+          "Hollow",
+          "Hollow / inner:",
+          "Hollow / top_rim:",
+          "Hollow / floor:",
+          "Axial probe",
+          "Behind aperture magenta",
+          "False hole painted cavity"
+        ]
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "sleeve-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "425c2ec96de2572f2944e05cad6690845143e9267c4a118ef5a8b432609b54a9",
+      "actual_png_sha256": "bccba4e3a5a95cf1bb3771ae8ac57ae3dd867f58a0ace68cb80e650a2b58f749",
+      "saved_roundtrip_sha256": "2339a1e1b31e623197750400dc5f568e1eff2ed4a76ce6db8413bdfaa75f6294",
+      "reopen_png_sha256": "6e73df89c4cf0933edc7f87fa8fa87efbf7e0f5a4c01a0b00fafed6226947453",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 103,
+        "path_commands": 753,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Opaque piecewise-linear common outer/inner radius profiles, fixed world Y axis and restricted orthographic view.",
+        "Actual openings, inner walls, annular rims and bottomed floors display correctly. Circumferential facets and thin bright partition seams remain visible.",
+        "A private readonly mesh_visibility bridge performs local depth subtraction before role/color merge and native quantization; this is not the public prepare_opaque_scene default pipeline."
+      ],
+      "benchmark_record": {
+        "name": "sleeve-2",
+        "pptx": "sleeve-2.pptx",
+        "pptx_sha256": "425c2ec96de2572f2944e05cad6690845143e9267c4a118ef5a8b432609b54a9",
+        "source": {
+          "stations": [
+            [
+              0.0,
+              0.8,
+              0.5
+            ],
+            [
+              1.0,
+              1.1,
+              0.8
+            ],
+            [
+              2.4,
+              0.9,
+              0.57
+            ]
+          ],
+          "floor_index": 0,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "source_id": "concept:sleeve-2",
+          "unit": "model-unit"
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": -38,
+          "elevation": 37,
+          "origin": [
+            385,
+            450
+          ],
+          "scale": 90,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "material": {
+          "outer": "9F9279",
+          "inner": "B7C7CA",
+          "rim": "BCCDD3",
+          "floor": "8DA7B2",
+          "bottom": "607B88",
+          "light": [
+            -0.29814239699997197,
+            0.5962847939999439,
+            0.7453559924999299
+          ],
+          "ambient": 0.36
+        },
+        "parameters": "sleeve-2-parameters.json",
+        "parameters_sha256": "ec23d948ac06d83cfa1632f8008977dd36a54906d274eba47ac9ea86cc31fd99",
+        "world_mesh": "sleeve-2-world-mesh.json",
+        "world_mesh_sha256": "ca94d38176ee0541f245c2360cd3436407183a69817add951e2a248bc795f2f6",
+        "body_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 285,
+          "path_commands": 336,
+          "shapes": 51,
+          "source_faces": 216,
+          "source_vertices": 216
+        },
+        "probe_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 252,
+          "path_commands": 287,
+          "shapes": 35,
+          "source_faces": 168,
+          "source_vertices": 168
+        },
+        "page_scale": 1,
+        "evidence": {
+          "native_page_costs": {
+            "shapes": 103,
+            "commands": 753,
+            "stops": 0
+          },
+          "main_source_to_OOXML": {
+            "admitted_probes": 774,
+            "covered_probes": 611,
+            "visible_roles": [
+              "inner",
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 41815.01318811889
+          },
+          "axial_source_to_OOXML": {
+            "admitted_probes": 440,
+            "covered_probes": 267,
+            "visible_roles": [
+              "inner",
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 11494.329079314395
+          },
+          "behind_object_center_roles": [],
+          "false_hole_control": "two filled native paths; stripe behind dark disk is occluded",
+          "audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        "generation_verification_seconds": 1.7253107919996182,
+        "edit_cost": "one role/color connected region = one native shape",
+        "powerpoint_targets": [
+          "Hollow",
+          "Hollow / inner:",
+          "Hollow / top_rim:",
+          "Hollow / floor:",
+          "Axial probe",
+          "Behind aperture magenta",
+          "False hole painted cavity"
+        ]
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "cavity-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "0f6c0443a1b4938f52ff2b93fe5e1d44f642739ea9a196a4e36e282cbfd6b96d",
+      "actual_png_sha256": "2dbc0a35a110205224475434768fe95bc48d8951b2cd3e1b7d06b9a73529d5e9",
+      "saved_roundtrip_sha256": "5dc3714eb0a48d66787f2c16f41a887f6d01779336a5bcbacbb9274b135fb551",
+      "reopen_png_sha256": "71dde2d2c3596a1eed3b05bfbb67f68ceb7e98974bae5b8bbd16cd3d2ed1556f",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 78,
+        "path_commands": 625,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Opaque piecewise-linear common outer/inner radius profiles, fixed world Y axis and restricted orthographic view.",
+        "Actual openings, inner walls, annular rims and bottomed floors display correctly. Circumferential facets and thin bright partition seams remain visible.",
+        "A private readonly mesh_visibility bridge performs local depth subtraction before role/color merge and native quantization; this is not the public prepare_opaque_scene default pipeline."
+      ],
+      "benchmark_record": {
+        "name": "cavity-1",
+        "pptx": "cavity-1.pptx",
+        "pptx_sha256": "0f6c0443a1b4938f52ff2b93fe5e1d44f642739ea9a196a4e36e282cbfd6b96d",
+        "source": {
+          "stations": [
+            [
+              0.0,
+              0.95,
+              0.0
+            ],
+            [
+              0.3,
+              1.0,
+              0.65
+            ],
+            [
+              2.5,
+              1.15,
+              0.8
+            ]
+          ],
+          "floor_index": 1,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "source_id": "concept:cavity-1",
+          "unit": "model-unit"
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": 27,
+          "elevation": 36,
+          "origin": [
+            385,
+            450
+          ],
+          "scale": 90,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "material": {
+          "outer": "718F89",
+          "inner": "B7C7CA",
+          "rim": "BCCDD3",
+          "floor": "8DA7B2",
+          "bottom": "607B88",
+          "light": [
+            -0.29814239699997197,
+            0.5962847939999439,
+            0.7453559924999299
+          ],
+          "ambient": 0.36
+        },
+        "parameters": "cavity-1-parameters.json",
+        "parameters_sha256": "0f38458bd3ae257e59cfbeb89d0c9c9e84506ddcd3fbd5868b956a88a3ced459",
+        "world_mesh": "cavity-1-world-mesh.json",
+        "world_mesh_sha256": "303bb6ae296299f70cce0cb7b3859d296724f8c24f30b8fc2cd46a4f8e7314ee",
+        "body_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 264,
+          "path_commands": 307,
+          "shapes": 43,
+          "source_faces": 146,
+          "source_vertices": 180
+        },
+        "probe_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 170,
+          "path_commands": 188,
+          "shapes": 18,
+          "source_faces": 114,
+          "source_vertices": 140
+        },
+        "page_scale": 1,
+        "evidence": {
+          "native_page_costs": {
+            "shapes": 78,
+            "commands": 625,
+            "stops": 0
+          },
+          "main_source_to_OOXML": {
+            "admitted_probes": 780,
+            "covered_probes": 654,
+            "visible_roles": [
+              "inner",
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 51404.9277864607
+          },
+          "axial_source_to_OOXML": {
+            "admitted_probes": 440,
+            "covered_probes": 337,
+            "visible_roles": [
+              "floor",
+              "inner",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 15834.715041254207
+          },
+          "behind_object_center_roles": [
+            "floor"
+          ],
+          "false_hole_control": "two filled native paths; stripe behind dark disk is occluded",
+          "audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        "generation_verification_seconds": 1.295749834000162,
+        "edit_cost": "one role/color connected region = one native shape",
+        "powerpoint_targets": [
+          "Hollow",
+          "Hollow / inner:",
+          "Hollow / top_rim:",
+          "Hollow / floor:",
+          "Axial probe",
+          "Behind aperture magenta",
+          "False hole painted cavity"
+        ]
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "cavity-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "d2ff5a68e2a988711b62bde42b81cec025a5fe7b00744d231fa6caf8a16406f2",
+      "actual_png_sha256": "ef46c8ace698190b40a6f7f579ba518e67d94264743f98fb7f2472a860b16280",
+      "saved_roundtrip_sha256": "2850bea39f40ea1061e812d0941b78d8e7c2d8e9cf967f860126658e5bc5a645",
+      "reopen_png_sha256": "b640c1750743d091ae5c735418ec111bb91c81f9ca60b4bcde0d73ec696919de",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 136,
+        "path_commands": 899,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Opaque piecewise-linear common outer/inner radius profiles, fixed world Y axis and restricted orthographic view.",
+        "Actual openings, inner walls, annular rims and bottomed floors display correctly. Circumferential facets and thin bright partition seams remain visible.",
+        "A private readonly mesh_visibility bridge performs local depth subtraction before role/color merge and native quantization; this is not the public prepare_opaque_scene default pipeline."
+      ],
+      "benchmark_record": {
+        "name": "cavity-2",
+        "pptx": "cavity-2.pptx",
+        "pptx_sha256": "d2ff5a68e2a988711b62bde42b81cec025a5fe7b00744d231fa6caf8a16406f2",
+        "source": {
+          "stations": [
+            [
+              0.0,
+              1.2,
+              0.0
+            ],
+            [
+              0.25,
+              1.15,
+              0.0
+            ],
+            [
+              0.6,
+              1.05,
+              0.72
+            ],
+            [
+              1.8,
+              0.85,
+              0.5
+            ],
+            [
+              2.8,
+              1.0,
+              0.65
+            ]
+          ],
+          "floor_index": 2,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "source_id": "concept:cavity-2",
+          "unit": "model-unit"
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": -38,
+          "elevation": 37,
+          "origin": [
+            192.5,
+            225.0
+          ],
+          "scale": 39.0,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "material": {
+          "outer": "718F89",
+          "inner": "B7C7CA",
+          "rim": "BCCDD3",
+          "floor": "8DA7B2",
+          "bottom": "607B88",
+          "light": [
+            -0.29814239699997197,
+            0.5962847939999439,
+            0.7453559924999299
+          ],
+          "ambient": 0.36
+        },
+        "parameters": "cavity-2-parameters.json",
+        "parameters_sha256": "0b94c03f77ef125c82e94540abc46a1bc39a2dcda33d6753f2d8f4878a350d35",
+        "world_mesh": "cavity-2-world-mesh.json",
+        "world_mesh_sha256": "a07ccf6db24a5243c1202cb8c4290a5f0bd9e65b8c6e474972837ca27c1d0a24",
+        "body_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 303,
+          "path_commands": 365,
+          "shapes": 62,
+          "source_faces": 170,
+          "source_vertices": 192
+        },
+        "probe_costs": {
+          "gradient_stops": 0,
+          "native_vertices": 347,
+          "path_commands": 404,
+          "shapes": 57,
+          "source_faces": 170,
+          "source_vertices": 192
+        },
+        "page_scale": 0.5,
+        "evidence": {
+          "native_page_costs": {
+            "shapes": 136,
+            "commands": 899,
+            "stops": 0
+          },
+          "main_source_to_OOXML": {
+            "admitted_probes": 780,
+            "covered_probes": 598,
+            "visible_roles": [
+              "inner",
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 10192.065336938418
+          },
+          "axial_source_to_OOXML": {
+            "admitted_probes": 434,
+            "covered_probes": 321,
+            "visible_roles": [
+              "floor",
+              "inner",
+              "outer",
+              "top_rim"
+            ],
+            "oracle": "independent source sectors + barycentric depth -> saved OOXML native polygons; .012px boundary exclusion",
+            "native_area_px2": 4297.3257686941
+          },
+          "behind_object_center_roles": [
+            "floor"
+          ],
+          "false_hole_control": "two filled native paths; stripe behind dark disk is occluded",
+          "audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        "generation_verification_seconds": 1.6823850829996445,
+        "edit_cost": "one role/color connected region = one native shape",
+        "powerpoint_targets": [
+          "Hollow",
+          "Hollow / inner:",
+          "Hollow / top_rim:",
+          "Hollow / floor:",
+          "Axial probe",
+          "Behind aperture magenta",
+          "False hole painted cavity"
+        ]
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    }
+  },
+  "native_edits": {
+    "hollow-inner": {
+      "status": "pass",
+      "source_sha256": "9c73429e807d6bd36025b1b5f27650dee645a24a3677a61f9d6f3e16a276c3d5",
+      "output_sha256": "b49ab1db018cfdcc713b660aebf01774495c4414455e61167e3885ec7da20778",
+      "source_unchanged": true,
+      "shape": "Hollow / inner:0",
+      "ungrouped_ancestors": [
+        "Hollow"
+      ],
+      "before_pt": [
+        256.231018066406,
+        180.442199707031
+      ],
+      "after_pt": [
+        262.231018066406,
+        184.442199707031
+      ],
+      "reopened_pt": [
+        262.231018066406,
+        184.442199707031
+      ],
+      "rgb": "2878B4",
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "mouse_control_point_edit": "not performed"
+    },
+    "hollow-root": {
+      "source_sha256": "9c73429e807d6bd36025b1b5f27650dee645a24a3677a61f9d6f3e16a276c3d5",
+      "shape": "Hollow",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 19,
+        "bounds_pt": [
+          228.908508300781,
+          156.238265991211,
+          158.182907104492,
+          250.250549316406
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 19,
+        "bounds_pt": [
+          236.908508300781,
+          151.438262939453,
+          158.182907104492,
+          250.250549316406
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 19,
+        "bounds_pt": [
+          236.908508300781,
+          151.438262939453,
+          158.182907104492,
+          250.250549316406
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "5d433768fbda76f892ccfc068a1497dbde8f7f38ec61cb056df92defa88b9556",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    }
+  },
+  "actual_powerpoint_pages": 6,
+  "gallery_manifest": "assets/gallery/round11/manifest.json",
+  "benchmark_manifest_sha256": "ff71d7674eeb69e314307a4bf2d8a43e93318278e93daa99ac936bbe9d04cd9a"
+}

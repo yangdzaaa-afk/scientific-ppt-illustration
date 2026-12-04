@@ -1,0 +1,186 @@
+{
+  "case": {
+    "id": "fiber-2",
+    "title": "Bent reinforcing fiber",
+    "sweep": {
+      "cubics": [
+        [
+          [
+            -4.0,
+            -0.7
+          ],
+          [
+            -2.8,
+            -0.7
+          ],
+          [
+            -1.2,
+            0.7
+          ],
+          [
+            0.0,
+            0.7
+          ]
+        ],
+        [
+          [
+            0.0,
+            0.7
+          ],
+          [
+            1.2,
+            0.7
+          ],
+          [
+            2.8,
+            -0.7
+          ],
+          [
+            4.0,
+            -0.7
+          ]
+        ]
+      ],
+      "radius": 0.21849999999999997,
+      "plane_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "plane_u": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "plane_v": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "camera": {
+      "projection": "orthographic",
+      "azimuth": -20,
+      "elevation": 10,
+      "origin": [
+        870,
+        300
+      ],
+      "scale": 48,
+      "focal_distance": 600,
+      "near": 1
+    },
+    "appearance": {
+      "base_rgb": "65A39B",
+      "light": [
+        -0.4,
+        0.7,
+        1.0
+      ],
+      "ambient": 0.35
+    },
+    "background": "EAF1F4",
+    "scientific_scope": "Original conceptual centerline and radius; no measured transport, deformation or conductivity claim."
+  },
+  "plan_sha256": "bd5e5e8bf2cdd3841a398dc803e705ddc747451cd52e774be3baa48f52cd50ea",
+  "saved_oracle": {
+    "saved_shapes": 45,
+    "commands": 960,
+    "stops": 798,
+    "independent_source_normal_unit_orthogonality_max": 4.440892098500626e-16,
+    "independent_source_silhouette_n_dot_view_max": 1.3877787807814457e-16,
+    "measured_saved_end_disk_circle_residual": 0.00023059233646649524,
+    "measured_saved_silhouette_px": 0.0006540439416463289,
+    "measured_saved_color_rgb": 13.980866368673063,
+    "measured_saved_interface_rgb": 9.43516696253485,
+    "text_frames_checked": 12,
+    "scope": "finite source and final-OOXML measurements; not renderer calibration",
+    "PowerPoint": "not run"
+  },
+  "source_mesh": {
+    "entry_point": "curved_sweep_cases.source_mesh",
+    "longitudinal_per_cubic": 24,
+    "radial": 12,
+    "vertices": 590,
+    "triangles": 1176,
+    "units": "same world model units as continuous source",
+    "accuracy": "discrete reference, no exact-envelope equivalence guarantee"
+  },
+  "baseline_camera": {
+    "projection": "orthographic",
+    "azimuth": -20,
+    "elevation": 10,
+    "origin": [
+      330,
+      300
+    ],
+    "scale": 48,
+    "focal_distance": 600,
+    "near": 1
+  },
+  "prepare_controls": {
+    "budget": {
+      "max_commands": 4000,
+      "max_patches": 64,
+      "max_shapes": 70,
+      "max_stops": 2200,
+      "max_work": 200000
+    },
+    "tolerance": {
+      "color_rgb": 14.0,
+      "contour_px": 0.08,
+      "seam_rgb": 10.0
+    }
+  },
+  "prepared_summary": {
+    "bounds": [
+      685.9665642960803,
+      256.27037263511494,
+      1054.0334357039198,
+      354.98902289969027
+    ],
+    "anchors": [
+      [
+        "start",
+        [
+          689.5790168091056,
+          344.49264602707603
+        ]
+      ],
+      [
+        "end",
+        [
+          1050.4209831908945,
+          321.6864349753443
+        ]
+      ]
+    ],
+    "cost": {
+      "commands": 960,
+      "patches": 42,
+      "shapes": 45,
+      "stops": 798,
+      "work": 118408
+    },
+    "evidence": {
+      "PowerPoint": "not run",
+      "curvature_ratio_conservative_bound": 0.1416203703703704,
+      "measured_fit_color_rgb": 13.407129286643993,
+      "measured_fit_contour_px": 0.00036715096678188253,
+      "measured_interface_rgb": 9.88682121713012,
+      "native_lattice": "global page 10EMU; no geometric gap between repeated source points",
+      "native_max_control_displacement_px": 0.0006874626945294662,
+      "visibility_guard": "sampled simple front boundary; no general self-occlusion proof",
+      "work_semantics": "regularity visits + fit samples + interface samples + contour pair capacity; not FLOP count"
+    },
+    "limits": [
+      "Open planar C1 cubic chain; constant circular radius; opaque solid ends.",
+      "Orthographic view with abs(view dot plane normal)>=0.80; no general self-occlusion solver.",
+      "Contour fitting, projected visibility and encoded RGB errors are finite measurements, not global bounds or PowerPoint pixel calibration.",
+      "Shared geometry lattice prevents distinct quantization of common points; it does not prove antialiased pixel seams invisible."
+    ],
+    "model": "planar-cubic-circular-sweep-v1"
+  },
+  "prepared_output": "Regenerate native layers and contours from the explicit case using build_curved_sweep_benchmark.py; full task-local frozen plan is bound by plan_sha256.",
+  "application_qualification": "Historical generation fields may say not run. Final actual PowerPoint render/review/save/reopen and native editing are recorded in assets/validation/round11-curved.json."
+}

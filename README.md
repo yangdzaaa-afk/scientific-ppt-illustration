@@ -1,5 +1,16 @@
 # scientific-ppt-illustration
 
+Round eleven adds [continuous planar curved sweeps](scientific-ppt-illustration/references/curved-sweep.md),
+[real hollow inner walls and floors](scientific-ppt-illustration/references/hollow-revolution.md), and
+[same-source planar receiver shadows](scientific-ppt-illustration/references/planar-shadows.md).
+It also adds [explicit XYZ/3D MOL structure input and finite-width ball-stick visibility](scientific-ppt-illustration/references/ball-stick-scene.md),
+with preserved scientific coordinates, units, bonds and source hashes.
+The [R11 gallery](scientific-ppt-illustration/assets/gallery/round11/manifest.json) pairs editable
+files with actual PowerPoint previews, parameters and costs, including visible seam, faceting
+and discrete-penumbra limitations. An [independently selected external-reference reconstruction](scientific-ppt-illustration/references/heldout-scientific-reconstruction.md)
+used the frozen R10 runtime and passed its predeclared single-case rubric; this does not imply
+statistical generalization or calibrated physical rendering.
+
 Round nine connects [common-region material/texture layers](scientific-ppt-illustration/references/visual-region.md),
 [label/route/C1-arrow planning](scientific-ppt-illustration/references/curve-arrow-scene.md) and
 [shared native color fields](scientific-ppt-illustration/references/shared-color-fields.md).
@@ -7,13 +18,13 @@ The [public gallery](scientific-ppt-illustration/references/figure-gallery.md) a
 29 actual PowerPoint previews and source parameters, including strict A/B pairs and two full
 [cross-module scientific figures](scientific-ppt-illustration/references/integrated-scientific-figures.md).
 Sixty-one pages were exported/saved/independently reopened in PowerPoint 16.115.2; eighteen
-representative root/leaf edit probes also passed. These are bounded conceptual figures;
-general curved texture mapping, sphere highlight calibration, crystal label layout and
-independent unfamiliar-task evaluation remain [active visual work](scientific-ppt-illustration/references/visual-development.md).
+representative root/leaf edit probes also passed. These are bounded conceptual figures.
+Subsequent R10/R11 work and the remaining geometry, rendering and calibration limits
+are tracked in [visual development](scientific-ppt-illustration/references/visual-development.md).
 
 `scientific-ppt-illustration/` is a Codex skill for building editable scientific illustrations as native Microsoft PowerPoint objects. It includes a bounded executable JSON scene compiler and explicit generator adapters, reusable DrawingML geometry, planar Boolean/offset tools, spatial sweeps, semantic arrays, source-preserving scalar plots and signed Cube isosurfaces, shared multi-mesh face ordering, qualified native connectors, native 3D formatting, assembly anchors, and original examples.
 
-The examples are generated from original geometry and do not load or embed third-party reference decks. The package contains no reference-deck exports, thumbnails, source artwork, or reference PPTX files. Reference observations used during development were reduced to general construction principles and are not included as redistributable artwork.
+The original examples use package-authored geometry and do not load or embed third-party reference decks. The R11 held-out gallery separately includes an attributed CC BY 4.0 adaptation of a published scientific figure, with its source, modification notice and frozen evaluation evidence. No third-party reference PPTX, deck export, font or source artwork is bundled.
 
 ## Contents
 
@@ -33,7 +44,7 @@ The skill uses progressive disclosure: its name and short description support di
 
 The initial Scene IR compiles parameterized JSON with nested translation/uniform scale, inherited styles, native paths/text/groups and bounded native 3D options. Root objects can bind declared bounds anchors to other objects (including nested targets), resolve a dependency graph, and emit native attached 2D connectors. The [region adapter](scientific-ppt-illustration/references/scene-regions.md) adds polygon Boolean operations, true apertures, offsets and stroke outlines through the same protocol, including shared path budgets and quantized topology checks. Parameterized flow and region examples verify downstream changes; three other compositions use the same compiler without device-specific Python generators. See [the scene protocol](scientific-ppt-illustration/references/scene-compiler.md).
 
-SVG [path-data compilation](scientific-ppt-illustration/references/svg-paths.md) supports every standard path command, relative/smooth variants and elliptical arcs. The [document importer](scientific-ppt-illustration/references/svg-documents.md) adds a strict XML geometry subset: viewBox, nested groups, basic shapes, transform lists, inherited paint and explicit native strokes. [Local component references](scientific-ppt-illustration/references/svg-local-references.md) expand bounded defs/use instances into independently editable native groups, with source and instance identity. The [local clipPath adapter](scientific-ppt-illustration/references/svg-clipping.md) converts supported solid-fill clipping into editable compound contours with holes and islands. Its listed concepts passed PowerPoint render, visual inspection, representative disposable-copy leaf movement/recolor and save/reopen; clipped visible strokes/gradients, arbitrary crossing contours, CSS, symbol viewports and live clipping remain unsupported. Run `scripts/compile_svg.py --svg source.svg --output new.pptx`; unsupported semantics fail explicitly.
+SVG [path-data compilation](scientific-ppt-illustration/references/svg-paths.md) supports every standard path command, relative/smooth variants and elliptical arcs. The [document importer](scientific-ppt-illustration/references/svg-documents.md) adds a strict XML geometry subset: viewBox, nested groups, basic shapes, transform lists, inherited paint and explicit native strokes. [Local component references](scientific-ppt-illustration/references/svg-local-references.md) expand bounded defs/use instances into independently editable native groups, with source and instance identity. The [local clipPath adapter](scientific-ppt-illustration/references/svg-clipping.md) converts supported solid fills and [finite solid strokes](scientific-ppt-illustration/references/svg-stroke-clipping.md) into editable clipped contours with holes and islands. Listed concepts passed PowerPoint render, visual inspection, representative disposable-copy leaf movement/recolor and save/reopen; clipped gradients, arbitrary crossing contours, CSS, symbol viewports and live clipping remain unsupported. Run `scripts/compile_svg.py --svg source.svg --output new.pptx`; unsupported semantics fail explicitly.
 
 The [mesh scene adapter](scientific-ppt-illustration/references/scene-mesh.md) compiles explicit indexed planar faces through the same Scene IR with a shared camera, styles, anchors and output budgets. Optional [mesh processing](scientific-ppt-illustration/references/mesh-processing.md) adds topology diagnostics, explicit cleanup, feature-constrained endpoint simplification and convex coplanar merging with source mappings. A separate [opaque visibility pipeline](scientific-ppt-illustration/references/mesh-visibility.md) cuts overlapping orthographic opaque convex faces by local depth and emits visible boundaries/hidden-line intervals. Six listed conceptual cases passed PowerPoint display and representative disposable-copy scene/leaf movement/recolor with save/reopen. Existing centroid sorting remains unchanged; perspective, transparency, coplanar ownership ambiguity, finite-width stroke occlusion and all-object proof remain outside the qualified scope.
 

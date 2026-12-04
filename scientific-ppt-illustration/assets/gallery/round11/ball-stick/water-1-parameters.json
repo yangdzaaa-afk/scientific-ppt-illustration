@@ -1,0 +1,260 @@
+{
+  "name": "water-1",
+  "family": "water",
+  "source": {
+    "atoms": [
+      {
+        "index": 1,
+        "element": "O",
+        "position": [
+          -0.064,
+          0.0,
+          0.0
+        ],
+        "source_position": [
+          -0.064,
+          0.0,
+          0.0
+        ],
+        "charge": 0
+      },
+      {
+        "index": 2,
+        "element": "H",
+        "position": [
+          0.512,
+          0.0,
+          -0.776
+        ],
+        "source_position": [
+          0.512,
+          0.0,
+          -0.776
+        ],
+        "charge": 0
+      },
+      {
+        "index": 3,
+        "element": "H",
+        "position": [
+          0.512,
+          0.0,
+          0.776
+        ],
+        "source_position": [
+          0.512,
+          0.0,
+          0.776
+        ],
+        "charge": 0
+      }
+    ],
+    "bonds": [
+      {
+        "index": 1,
+        "a": 1,
+        "b": 2,
+        "order": 1
+      },
+      {
+        "index": 2,
+        "a": 1,
+        "b": 3,
+        "order": 1
+      }
+    ],
+    "name": "RCSB HOH ideal database conformer",
+    "source_format": "xyz+explicit-bond-sidecar",
+    "source_unit": "angstrom",
+    "source_sha256": "e5459194091412b80c4845724f8decc3ebfd64e1c33f3d14395e99078fe37bb7",
+    "source_name": "scientific-ppt-illustration/examples/data/r11-water.xyz",
+    "sidecar_sha256": "9eacd49365d7cd50d5d7e763f5a4e71026025396219f096c5fc1157787bc65a5",
+    "provenance": [
+      "https://files.rcsb.org/ligands/view/HOH_ideal.sdf",
+      "RCSB Chemical Component Dictionary ideal database coordinates, not experimental coordinates",
+      "CC0-1.0",
+      "https://www.rcsb.org/pages/policies",
+      "Original retrieved text SHA256 df2920cc0a8f577693c9f48294ed44f0db9b8c3cef135465dcdf527d129bbbe9"
+    ],
+    "transforms": [],
+    "source_records": [
+      "3",
+      "RCSB HOH ideal database geometry; Angstrom; not experimental coordinates",
+      "O -0.0640 0.0000 0.0000",
+      "H 0.5120 0.0000 -0.7760",
+      "H 0.5120 0.0000 0.7760"
+    ],
+    "length_unit": "angstrom",
+    "_integrity_sha256": "36998a0c3db6a2124c9d18d4c29163a66ceb3d8c9ca2ee2323377be60d3c8929"
+  },
+  "camera": {
+    "azimuth": 28.0,
+    "elevation": 18.0,
+    "origin": [
+      815.0,
+      315.0
+    ],
+    "scale": 155.0,
+    "screen_y_sign": 1
+  },
+  "world_basis_right_down_view": [
+    [
+      0.882947592858927,
+      0.0,
+      -0.4694715627858908
+    ],
+    [
+      -0.14507469127660538,
+      0.9510565162951536,
+      -0.2728458113358604
+    ],
+    [
+      0.44649398900279075,
+      0.3090169943749474,
+      0.8397330617356027
+    ]
+  ],
+  "world_light": [
+    -0.65,
+    -0.55,
+    1.0
+  ],
+  "display_options": {
+    "bond_width": 0.055,
+    "multiple_spacing": 1.4,
+    "bond_color": "626C74",
+    "light": [
+      -0.65,
+      -0.55,
+      1.0
+    ],
+    "chord_tolerance_px": 0.04
+  },
+  "displays": [
+    {
+      "identity": 1,
+      "radius": 0.1898,
+      "color": "E9534B",
+      "material": "matte-polymer"
+    },
+    {
+      "identity": 2,
+      "radius": 0.156,
+      "color": "F3F5F6",
+      "material": "matte-polymer"
+    },
+    {
+      "identity": 3,
+      "radius": 0.156,
+      "color": "F3F5F6",
+      "material": "matte-polymer"
+    }
+  ],
+  "B_plan_sha256": "a2d439ca4051d11745e3b78c4c92a034d1e68473d10501d8b0eab52f7b9a48c5",
+  "B_cost_shapes_commands_stops_pairwork": [
+    18,
+    237,
+    111,
+    10
+  ],
+  "A_actual_native_cost": {
+    "shapes": 10,
+    "commands": 12,
+    "stops": 15
+  },
+  "B_actual_native_cost": {
+    "shapes": 18,
+    "commands": 237,
+    "stops": 111
+  },
+  "label_cost": {
+    "text_shapes": 5,
+    "leader_shapes": 1,
+    "leader_commands": 3,
+    "fixed_frames": [
+      [
+        55,
+        505,
+        1145,
+        534
+      ],
+      [
+        55,
+        536,
+        1145,
+        565
+      ],
+      [
+        55,
+        567,
+        1145,
+        596
+      ],
+      [
+        55,
+        598,
+        1145,
+        627
+      ]
+    ],
+    "anchor_atom_identity": 2,
+    "anchor_world": [
+      0.512,
+      0.0,
+      -0.776
+    ],
+    "leader_points": [
+      [
+        967.7187605411714,
+        336.3047666877659
+      ],
+      [
+        1100,
+        336.3047666877659
+      ],
+      [
+        1100,
+        306.3047666877659
+      ]
+    ],
+    "font_sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9",
+    "font_metrics": "FreeType estimate; not PowerPoint glyph calibration"
+  },
+  "oracle": {
+    "errors": [],
+    "checked_samples": 295,
+    "hidden_samples": 130,
+    "wrong_samples": 0,
+    "transverse_samples": 236,
+    "boundary_excluded_samples": 0,
+    "exclusion_band_px": 0.12,
+    "measured_saved_boundary_residual_px": 0.002038180295080849,
+    "actual_native": {
+      "leaves": 33,
+      "commands": 252,
+      "stops": 126
+    },
+    "scope": "independent source projection, full transverse finite-ribbon ray depths and actual saved paths; sampled, not global Hausdorff; NOT cylinders"
+  },
+  "seconds": {
+    "prepare": 0.031062999998539453,
+    "A_emit": 0.0016850419997354038,
+    "B_emit": 0.038417207999373204,
+    "complete": 0.10714879199986171
+  },
+  "file": "water-1.pptx",
+  "bytes": 39429,
+  "sha256": "3504a075a799f807a8f96d7cb49215112d690394dc358ddf36b618689461bed8",
+  "native_audit": {
+    "errors": 0,
+    "warnings": 0,
+    "media": 0
+  },
+  "PowerPoint_render": "not run",
+  "PowerPoint_edit": "not run",
+  "PowerPoint_save_reopen": "not run",
+  "A_B_controls": "same scientific coordinates/topology, camera and display radii/width/order spacing; A uses fixed legacy colour-gradient/shadow lighting and is NOT equivalent to B declared world light / sphere_material; B also changes full finite-ribbon local depth",
+  "publication_note": "Second view is another declared camera pose at the same drawing size; scaled publication-size layout is not separately calibrated",
+  "annotation_geometry_sha256": "624fc2f9509a296ce5a3a84c4b7b097a2ef06bc43c59c83a5ef201bd5c2867f2",
+  "application_qualification": "Historical generation fields may say not run. Final actual PowerPoint render/review/save/reopen and native editing are recorded in assets/validation/round11-ball-stick.json."
+}

@@ -1,0 +1,352 @@
+{
+  "challenge_id": "R11-heldout-microfluidic-oxygen-figure1B-v1",
+  "attempt_id": "attempt-1",
+  "runtime_commit": "acb4ada93034decdd0fdd3c681f3e5a237c379eb",
+  "reference_crop": [
+    0,
+    480,
+    1910,
+    1610
+  ],
+  "page_mm": [
+    180,
+    106.49214659685863
+  ],
+  "coordinates": "Explicit reference-image pixels; crop origin (0,480), isotropic conversion to 180 mm page width",
+  "chamber_outer": [
+    [
+      514,
+      626
+    ],
+    [
+      1587,
+      552
+    ],
+    [
+      1711,
+      801
+    ],
+    [
+      641,
+      874
+    ]
+  ],
+  "bath_top": [
+    [
+      993,
+      712
+    ],
+    [
+      1162,
+      631
+    ],
+    [
+      1201,
+      617
+    ],
+    [
+      1260,
+      618
+    ],
+    [
+      1519,
+      668
+    ],
+    [
+      1538,
+      708
+    ],
+    [
+      1361,
+      784
+    ],
+    [
+      1275,
+      785
+    ],
+    [
+      1004,
+      734
+    ]
+  ],
+  "chamber_ports": [
+    [
+      1212,
+      598,
+      26,
+      11
+    ],
+    [
+      1325,
+      805,
+      26,
+      11
+    ]
+  ],
+  "membrane_outer": [
+    [
+      505,
+      966
+    ],
+    [
+      1566,
+      891
+    ],
+    [
+      1703,
+      1146
+    ],
+    [
+      640,
+      1221
+    ]
+  ],
+  "membrane_ports": [
+    [
+      1199.5,
+      942,
+      26,
+      11
+    ],
+    [
+      1315.3,
+      1148,
+      26,
+      11
+    ]
+  ],
+  "channel_outer": [
+    [
+      496,
+      1252
+    ],
+    [
+      1558,
+      1179
+    ],
+    [
+      1693,
+      1433
+    ],
+    [
+      629,
+      1506
+    ]
+  ],
+  "gas_channel_footprint": [
+    [
+      1007,
+      1279
+    ],
+    [
+      1185,
+      1229
+    ],
+    [
+      1418,
+      1257
+    ],
+    [
+      1490,
+      1386
+    ],
+    [
+      1311,
+      1445
+    ],
+    [
+      1076,
+      1418
+    ]
+  ],
+  "channel_terminal_centers": [
+    [
+      1189,
+      1230
+    ],
+    [
+      1307,
+      1440
+    ]
+  ],
+  "glass_outer": [
+    [
+      493,
+      1327
+    ],
+    [
+      1557,
+      1254
+    ],
+    [
+      1691,
+      1506
+    ],
+    [
+      629,
+      1579
+    ]
+  ],
+  "pillars": {
+    "row_origins": [
+      [
+        1194,
+        1249
+      ],
+      [
+        1109,
+        1269
+      ],
+      [
+        1068,
+        1296
+      ],
+      [
+        1081,
+        1320
+      ],
+      [
+        1094,
+        1344
+      ],
+      [
+        1107,
+        1368
+      ],
+      [
+        1120,
+        1392
+      ],
+      [
+        1186,
+        1413
+      ]
+    ],
+    "row_counts": [
+      1,
+      5,
+      7,
+      7,
+      7,
+      7,
+      7,
+      5
+    ],
+    "column_step": [
+      53,
+      -3.7
+    ],
+    "diameter_reference_px": 24,
+    "side_height_reference_px": 10,
+    "cap_height_reference_px": 8,
+    "interpretation": "46 illustrative projected supports, reproducing visible regularity; not measured real 3D coordinates"
+  },
+  "alignment_axes": [
+    {
+      "name": "Gas alignment A",
+      "top_port": [
+        1212,
+        598
+      ],
+      "membrane_port": [
+        1199.5,
+        942
+      ],
+      "channel_port": [
+        1189,
+        1230
+      ],
+      "visible_start_y": 638
+    },
+    {
+      "name": "Gas alignment B",
+      "top_port": [
+        1325,
+        805
+      ],
+      "membrane_port": [
+        1315.3,
+        1148
+      ],
+      "channel_port": [
+        1307,
+        1440
+      ],
+      "visible_start_y": 846
+    }
+  ],
+  "labels": [
+    {
+      "name": "Label / Perfusion chamber",
+      "text": "Perfusion chamber",
+      "box": [
+        8,
+        684,
+        480,
+        56
+      ],
+      "size_reference_px": 38
+    },
+    {
+      "name": "Label / PDMS membrane",
+      "text": "PDMS membrane\n(100 µm thick)",
+      "box": [
+        8,
+        1006,
+        300,
+        96
+      ],
+      "size_reference_px": 38
+    },
+    {
+      "name": "Label / PDMS microfluidic channel",
+      "text": "PDMS microfluidic channel\n(200 µm thick)",
+      "box": [
+        8,
+        1248,
+        480,
+        98
+      ],
+      "size_reference_px": 38
+    },
+    {
+      "name": "Label / Glass slide",
+      "text": "Glass slide",
+      "box": [
+        8,
+        1455,
+        450,
+        58
+      ],
+      "size_reference_px": 38
+    },
+    {
+      "name": "Label / Support pillars",
+      "text": "Support pillars",
+      "box": [
+        1668,
+        1252,
+        234,
+        60
+      ],
+      "size_reference_px": 38
+    }
+  ],
+  "style": {
+    "font": "Times New Roman",
+    "chamber_top": "A8AAA0",
+    "chamber_front": "92958C",
+    "chamber_side": "6D7167",
+    "chamber_inner": "888C81",
+    "membrane": "84919E",
+    "channel": "83929F",
+    "glass": "D7DAD7"
+  },
+  "assumptions": [
+    "The source is a schematic fixed view. Screen outlines and apparent edge depths are visual observations, not engineering dimensions.",
+    "Raised left steps/grooves and right perfusion notch use explicit source-related polygons. No reusable device preset is introduced.",
+    "Gas-port visible upper wall lips use a short schematic projected band to keep the native through-opening visible; no calibrated bore depth is asserted.",
+    "The reference label 200 µm is preserved despite the documented 250 µm sentence elsewhere in the article.",
+    "Guides are static dashed assembly correspondence marks, with no arrowheads or flow semantics."
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "selected_figure": {
+    "title": "Schematic of the microfluidic device.",
+    "figure_doi": "10.1371/journal.pone.0043309.g001",
+    "selected_panel": "B only: exploded view",
+    "figure_page": "https://journals.plos.org/plosone/article/figure?id=10.1371/journal.pone.0043309.g001",
+    "article_page": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0043309",
+    "figshare_page": "https://plos.figshare.com/articles/figure/_Schematic_of_the_microfluidic_device_/262807",
+    "authors": [
+      "Gerardo Mauleon",
+      "Christopher P. Fall",
+      "David T. Eddington"
+    ],
+    "paper_title": "Precise Spatial and Temporal Control of Oxygen within In Vitro Brain Slices via Microfluidic Gas Channels",
+    "journal": "PLOS ONE",
+    "year": 2012,
+    "publication_date": "2012-08-14",
+    "article_doi": "10.1371/journal.pone.0043309",
+    "downloaded_url": "https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0043309.g001",
+    "local_reference": "reference/plos-oxygen-device-figure1.png",
+    "mime_type": "image/png",
+    "width_px": 1910,
+    "height_px": 2100,
+    "sha256": "9c7377e0766d80e3a3f42a13e6d3b33c484c2d8d16073ff49e4cc8c57b6d0f5e"
+  },
+  "license": {
+    "chosen_reuse_basis": "CC BY 4.0 figure-level license, with attribution and modification notice",
+    "figure_license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "figure_evidence_source": "https://plos.figshare.com/articles/figure/_Schematic_of_the_microfluidic_device_/262807",
+    "figure_license_excerpt": "Licence\nCC BY 4.0",
+    "author_excerpt": "authored by Gerardo Mauleon, Christopher P. Fall, David T. Eddington",
+    "article_license_excerpt": "This is an open-access article, free of all copyright, and may be freely reproduced, distributed, transmitted, modified, built upon, or otherwise used by anyone for any lawful purpose. The work is made available under the Creative Commons CC0 public domain dedication.",
+    "license_discrepancy_note": "The current PLOS article page says CC0; the figure-specific PLOS Figshare page says CC BY 4.0. Both permit reproduction and adaptation. Use the more conservative figure-specific CC BY 4.0 attribution and change notice; do not silently describe the Figshare record as CC0.",
+    "deed_share_excerpt": "Share — copy and redistribute the material in any medium or format for any purpose, even commercially.",
+    "deed_adapt_excerpt": "Adapt — remix, transform, and build upon the material for any purpose, even commercially.",
+    "deed_attribution_excerpt": "You must give appropriate credit, provide a link to the license, and indicate if changes were made.",
+    "suggested_attribution": "Redrawn from Mauleon G, Fall CP, Eddington DT (2012), Figure 1B, PLOS ONE 7(8): e43309, https://doi.org/10.1371/journal.pone.0043309.g001. Source figure record: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Modified: native PowerPoint reconstruction; panel B selected."
+  },
+  "scientific_evidence": {
+    "original_caption": "A. Standard perfusion chamber (RC-26GLP). Two holes were drilled at predetermined positions in order to act as the gas inlet and outlet. B. Exploded view of the microfluidic device. As seen from the diagram, the device consists of 4 independent parts: the perfusion chamber, the PDMS membrane, the PDMS microfluidic channel, and a glass slide. Alignment marks show how the gas is supplied to the device. Support pillars prevent the PDMS membrane from collapsing and blocking the microfluidic channel. C. Picture showing the completed device.",
+    "article_relationship_excerpt": "Using this device, the brain slice is in direct contact with the oxygen-permeable membrane substrate with oxygen gas channels beneath the membrane.",
+    "article_alignment_excerpt": "Alignment marks were used to create holes in the PDMS membrane and in the perfusion chamber in such a way that they allowed the oxygen to flow into and out of the microfluidic channel below the gas permeable PDMS membrane.",
+    "thickness_discrepancy": "Figure 1B visibly labels the microfluidic channel 200 µm thick, and fabrication Methods also discuss a 200 µm layer; Results mention 250 µm. This challenge reproduces the visible figure label 200 µm, records the discrepancy, and does not assert an engineering specification."
+  },
+  "retrieval": {
+    "method": "Firecrawl search for discovery and Firecrawl scrape for reading; curl downloaded the discovered image only.",
+    "conversation_id": "25afc2fe-7396-8d11-9cbf-04fd9f2ac0a0",
+    "figshare_scrape_id": "01a24121-f404-775d-92cc-9237f04304bb",
+    "figure_scrape_id": "01a24122-dd1c-7239-916b-cf8ca688ca71",
+    "article_raw_html_scrape_id": "01a24123-b220-711a-826b-7917be5bb3a1",
+    "license_deed_scrape_id": "01a24122-dd3f-7338-854e-7392d9e447a1",
+    "retrieval_utc": "2026-12-04T12:58:56Z",
+    "raw_article_evidence_checked": true,
+    "pdf_downloaded": false
+  }
+}

@@ -1,0 +1,693 @@
+{
+  "schema_version": 1,
+  "round": 11,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "method": "Microsoft PowerPoint native AppleScript document API + pdftoppm",
+  "cases": {
+    "supported-particles-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "427241d03561659d1e032f58ddff6176a0013585e8326bbb50662cfd89630cc6",
+      "actual_png_sha256": "e7ddedfff3dc6b183da358ae687c3eb9e16b3adf39809f635b389bcb3abc76a1",
+      "saved_roundtrip_sha256": "4b51d5392602f7bb8b0d3fdfdee22663c251fe863cccd26040a0058c71564bed",
+      "reopen_png_sha256": "c9d5c2077eb4779dbd38d763afd49a57a154c9841ac0798667a0949a2da7442b",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 66,
+        "path_commands": 251,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Planar receivers and opaque convex-face mesh blockers with 1..9 explicit directional samples.",
+        "The three-sample examples show stepped penumbra bands. No continuous physical soft-shadow or arbitrary receiver claim.",
+        "Receiver holes/islands clip all coverage layers; alpha is coverage-count/N, not source-over averaging."
+      ],
+      "benchmark_record": {
+        "file": "supported-particles-1.pptx",
+        "sha256": "427241d03561659d1e032f58ddff6176a0013585e8326bbb50662cfd89630cc6",
+        "bytes": 32600,
+        "slides": 1,
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "ZIP_CRC": "pass",
+        "XML_parse": "pass",
+        "Python_readback": "pass",
+        "PowerPoint_render": "not run",
+        "PowerPoint_native_edit": "not run",
+        "PowerPoint_save_reopen": "not run",
+        "id": "supported-particles-1",
+        "shadow_cost": {
+          "input_vertices": 18,
+          "input_faces": 24,
+          "samples": 3,
+          "projected_vertices": 216,
+          "reserved_booleans": 324,
+          "booleans": 321,
+          "intermediate_vertices": 5160,
+          "shapes": 22,
+          "commands": 129,
+          "zero_area_face_projections": 0,
+          "boundary_only_results": 45
+        },
+        "native_overlap_px2": 0.0,
+        "whole_page_shapes_and_groups": 66,
+        "whole_page_custom_path_commands": 251,
+        "same_mesh_render_cost_A_B": {
+          "shapes": 13,
+          "commands": 48
+        },
+        "native_receiver_leakage_px2": 0.0,
+        "native_area_error_envelope_px2": 2.2543134292276377,
+        "max_vertex_displacement_px": 0.0008550467886533164,
+        "alpha_levels": [
+          11667,
+          23333,
+          35000
+        ],
+        "oracle": {
+          "world_ray_samples": 4543,
+          "boundary_band_omitted": 0,
+          "boundary_band_page_px": 0.004,
+          "ray_native_coverage_mismatch": 0,
+          "maximum_alpha_error": 3.333333333396804e-06,
+          "coverage_histogram": {
+            "0": 4194,
+            "1": 124,
+            "2": 99,
+            "3": 126
+          },
+          "outside_receiver_samples": 0,
+          "lit_receiver_samples": 4194,
+          "shadowed_samples": 349,
+          "native_pair_overlap_area_px2": 0.0,
+          "native_mapping_residual_px": 1.2710574864626038e-13,
+          "scope": "independent finite rays/point-in-triangle and saved DrawingML; measured, not whole-domain or PowerPoint pixels"
+        },
+        "same_mesh_custom_geometry_and_rgb": "byte-equal serialized A/B custom geometry and color",
+        "generation_save_audit_oracle_seconds": 0.6854493340006229,
+        "PowerPoint_targets": {
+          "root": "Projected shadow",
+          "leaf": "Projected shadow / coverage 1 of 3 / island 1",
+          "move_root_px": [
+            10,
+            -6
+          ],
+          "recolor_leaf_rgb": "E3A964",
+          "save_reopen": "new independent copy; no automatic shadow recomputation"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "suspended-bridge-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "0299b504f7fa2dcbc1e5b6ec7f3e466451eac62f100e834a3febf9f3a4bd66c6",
+      "actual_png_sha256": "e56946c0aad573bcc5dae467520fa478fbddd71eba065b752980832741813d84",
+      "saved_roundtrip_sha256": "2a7b4b589e9522f781e94ffbf679e107e218086243a58fc0b639dd1b97ea8722",
+      "reopen_png_sha256": "ded9d2f884505bf0e8aee74eef5edbad30e17876d887d0b2163c5f3ffeec79be",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 49,
+        "path_commands": 222,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Planar receivers and opaque convex-face mesh blockers with 1..9 explicit directional samples.",
+        "The three-sample examples show stepped penumbra bands. No continuous physical soft-shadow or arbitrary receiver claim.",
+        "Receiver holes/islands clip all coverage layers; alpha is coverage-count/N, not source-over averaging."
+      ],
+      "benchmark_record": {
+        "file": "suspended-bridge-1.pptx",
+        "sha256": "0299b504f7fa2dcbc1e5b6ec7f3e466451eac62f100e834a3febf9f3a4bd66c6",
+        "bytes": 31357,
+        "slides": 1,
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "ZIP_CRC": "pass",
+        "XML_parse": "pass",
+        "Python_readback": "pass",
+        "PowerPoint_render": "not run",
+        "PowerPoint_native_edit": "not run",
+        "PowerPoint_save_reopen": "not run",
+        "id": "suspended-bridge-1",
+        "shadow_cost": {
+          "input_vertices": 28,
+          "input_faces": 18,
+          "samples": 3,
+          "projected_vertices": 252,
+          "reserved_booleans": 130,
+          "booleans": 123,
+          "intermediate_vertices": 4037,
+          "shapes": 11,
+          "commands": 94,
+          "zero_area_face_projections": 4,
+          "boundary_only_results": 25
+        },
+        "native_overlap_px2": 0.0,
+        "whole_page_shapes_and_groups": 49,
+        "whole_page_custom_path_commands": 222,
+        "same_mesh_render_cost_A_B": {
+          "shapes": 10,
+          "commands": 51
+        },
+        "native_receiver_leakage_px2": 0.0,
+        "native_area_error_envelope_px2": 2.1352992421363854,
+        "max_vertex_displacement_px": 0.0008179280454289974,
+        "alpha_levels": [
+          12000,
+          24000,
+          36000
+        ],
+        "oracle": {
+          "world_ray_samples": 4542,
+          "boundary_band_omitted": 1,
+          "boundary_band_page_px": 0.004,
+          "ray_native_coverage_mismatch": 0,
+          "maximum_alpha_error": 5.551115123125783e-17,
+          "coverage_histogram": {
+            "0": 3912,
+            "1": 88,
+            "2": 87,
+            "3": 455
+          },
+          "outside_receiver_samples": 0,
+          "lit_receiver_samples": 3912,
+          "shadowed_samples": 630,
+          "native_pair_overlap_area_px2": 0.0,
+          "native_mapping_residual_px": 1.1368683772161603e-13,
+          "scope": "independent finite rays/point-in-triangle and saved DrawingML; measured, not whole-domain or PowerPoint pixels"
+        },
+        "same_mesh_custom_geometry_and_rgb": "byte-equal serialized A/B custom geometry and color",
+        "generation_save_audit_oracle_seconds": 0.9173094589996253,
+        "PowerPoint_targets": {
+          "root": "Projected shadow",
+          "leaf": "Projected shadow / coverage 1 of 3 / island 1",
+          "move_root_px": [
+            10,
+            -6
+          ],
+          "recolor_leaf_rgb": "E3A964",
+          "save_reopen": "new independent copy; no automatic shadow recomputation"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "perforated-receiver-1": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "ee0323761d680e121ba539b84f7cc52fa3cf888ad88d67c517b3446762bb906f",
+      "actual_png_sha256": "5d7c5161fc532c14f22cf82ab801e45cd01099733f6a5eb6b91b843253895c7e",
+      "saved_roundtrip_sha256": "717a7188d37938dce299f6b678cea3dd9c1e7c538226eab2f82acf74c66996df",
+      "reopen_png_sha256": "0322a5c5283299ff9a495fd2b77525c7d101e9140c1443803ba03e49ec35bcc6",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 61,
+        "path_commands": 328,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Planar receivers and opaque convex-face mesh blockers with 1..9 explicit directional samples.",
+        "The three-sample examples show stepped penumbra bands. No continuous physical soft-shadow or arbitrary receiver claim.",
+        "Receiver holes/islands clip all coverage layers; alpha is coverage-count/N, not source-over averaging."
+      ],
+      "benchmark_record": {
+        "file": "perforated-receiver-1.pptx",
+        "sha256": "ee0323761d680e121ba539b84f7cc52fa3cf888ad88d67c517b3446762bb906f",
+        "bytes": 33336,
+        "slides": 1,
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "ZIP_CRC": "pass",
+        "XML_parse": "pass",
+        "Python_readback": "pass",
+        "PowerPoint_render": "not run",
+        "PowerPoint_native_edit": "not run",
+        "PowerPoint_save_reopen": "not run",
+        "id": "perforated-receiver-1",
+        "shadow_cost": {
+          "input_vertices": 36,
+          "input_faces": 24,
+          "samples": 3,
+          "projected_vertices": 324,
+          "reserved_booleans": 229,
+          "booleans": 220,
+          "intermediate_vertices": 7359,
+          "shapes": 17,
+          "commands": 150,
+          "zero_area_face_projections": 6,
+          "boundary_only_results": 43
+        },
+        "native_overlap_px2": 0.0,
+        "whole_page_shapes_and_groups": 61,
+        "whole_page_custom_path_commands": 328,
+        "same_mesh_render_cost_A_B": {
+          "shapes": 13,
+          "commands": 66
+        },
+        "native_receiver_leakage_px2": 0.013572462030948676,
+        "native_area_error_envelope_px2": 3.2300053954665517,
+        "max_vertex_displacement_px": 0.0007660964912981691,
+        "alpha_levels": [
+          12667,
+          25333,
+          38000
+        ],
+        "oracle": {
+          "world_ray_samples": 4543,
+          "boundary_band_omitted": 0,
+          "boundary_band_page_px": 0.004,
+          "ray_native_coverage_mismatch": 0,
+          "maximum_alpha_error": 3.3333333333829263e-06,
+          "coverage_histogram": {
+            "0": 3894,
+            "1": 155,
+            "3": 326,
+            "2": 168
+          },
+          "outside_receiver_samples": 649,
+          "lit_receiver_samples": 3245,
+          "shadowed_samples": 649,
+          "native_pair_overlap_area_px2": 0.0,
+          "native_mapping_residual_px": 1.1368683772161603e-13,
+          "scope": "independent finite rays/point-in-triangle and saved DrawingML; measured, not whole-domain or PowerPoint pixels"
+        },
+        "same_mesh_custom_geometry_and_rgb": "byte-equal serialized A/B custom geometry and color",
+        "generation_save_audit_oracle_seconds": 1.032027167000706,
+        "PowerPoint_targets": {
+          "root": "Projected shadow",
+          "leaf": "Projected shadow / coverage 1 of 3 / island 1",
+          "move_root_px": [
+            10,
+            -6
+          ],
+          "recolor_leaf_rgb": "E3A964",
+          "save_reopen": "new independent copy; no automatic shadow recomputation"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "supported-particles-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "4c93912c0038a0cb938296f69a5fdb8534cda1c75b0b078a6b8b19a0cd5e169b",
+      "actual_png_sha256": "4c9e90ca4280c7199c5f5da62beba9e6644a78afb8e957f75a45889e8b89298f",
+      "saved_roundtrip_sha256": "16668ac8a24d1aa4eec4146b7f02648d156a89c358122f98ebdc1147c4ca7664",
+      "reopen_png_sha256": "83c9c28bab1a61264e2a8a46c418561eb116c18924aea3a98e77fa5baff61bfb",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 66,
+        "path_commands": 251,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Planar receivers and opaque convex-face mesh blockers with 1..9 explicit directional samples.",
+        "The three-sample examples show stepped penumbra bands. No continuous physical soft-shadow or arbitrary receiver claim.",
+        "Receiver holes/islands clip all coverage layers; alpha is coverage-count/N, not source-over averaging."
+      ],
+      "benchmark_record": {
+        "file": "supported-particles-2.pptx",
+        "sha256": "4c93912c0038a0cb938296f69a5fdb8534cda1c75b0b078a6b8b19a0cd5e169b",
+        "bytes": 32536,
+        "slides": 1,
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "ZIP_CRC": "pass",
+        "XML_parse": "pass",
+        "Python_readback": "pass",
+        "PowerPoint_render": "not run",
+        "PowerPoint_native_edit": "not run",
+        "PowerPoint_save_reopen": "not run",
+        "id": "supported-particles-2",
+        "shadow_cost": {
+          "input_vertices": 18,
+          "input_faces": 24,
+          "samples": 3,
+          "projected_vertices": 216,
+          "reserved_booleans": 324,
+          "booleans": 321,
+          "intermediate_vertices": 5160,
+          "shapes": 22,
+          "commands": 129,
+          "zero_area_face_projections": 0,
+          "boundary_only_results": 45
+        },
+        "native_overlap_px2": 0.0,
+        "whole_page_shapes_and_groups": 66,
+        "whole_page_custom_path_commands": 251,
+        "same_mesh_render_cost_A_B": {
+          "shapes": 13,
+          "commands": 48
+        },
+        "native_receiver_leakage_px2": 0.0,
+        "native_area_error_envelope_px2": 3.2386726911243056,
+        "max_vertex_displacement_px": 0.000777692658479228,
+        "alpha_levels": [
+          11667,
+          23333,
+          35000
+        ],
+        "oracle": {
+          "world_ray_samples": 4543,
+          "boundary_band_omitted": 0,
+          "boundary_band_page_px": 0.004,
+          "ray_native_coverage_mismatch": 0,
+          "maximum_alpha_error": 3.333333333396804e-06,
+          "coverage_histogram": {
+            "0": 4146,
+            "1": 185,
+            "2": 120,
+            "3": 92
+          },
+          "outside_receiver_samples": 0,
+          "lit_receiver_samples": 4146,
+          "shadowed_samples": 397,
+          "native_pair_overlap_area_px2": 0.0,
+          "native_mapping_residual_px": 1.1368683772161603e-13,
+          "scope": "independent finite rays/point-in-triangle and saved DrawingML; measured, not whole-domain or PowerPoint pixels"
+        },
+        "same_mesh_custom_geometry_and_rgb": "byte-equal serialized A/B custom geometry and color",
+        "generation_save_audit_oracle_seconds": 0.6692156250001062,
+        "PowerPoint_targets": {
+          "root": "Projected shadow",
+          "leaf": "Projected shadow / coverage 1 of 3 / island 1",
+          "move_root_px": [
+            10,
+            -6
+          ],
+          "recolor_leaf_rgb": "E3A964",
+          "save_reopen": "new independent copy; no automatic shadow recomputation"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "suspended-bridge-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "3e9844fe6fa363d85085d8597dfd4f1482f32482c8de39ea7f1bf3dbcb3071e0",
+      "actual_png_sha256": "ada02cc88e1608e7a965505b965468602e67200068214c22767967d80e8516a0",
+      "saved_roundtrip_sha256": "7f6d64ff52b4d59cef60967a4dc9ed4c1928efb7fcc103c358f5766a116ea710",
+      "reopen_png_sha256": "cc50d5c2c573098390cc7f1f97e66daaed6129b478b3303c6557654692a59026",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 50,
+        "path_commands": 227,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Planar receivers and opaque convex-face mesh blockers with 1..9 explicit directional samples.",
+        "The three-sample examples show stepped penumbra bands. No continuous physical soft-shadow or arbitrary receiver claim.",
+        "Receiver holes/islands clip all coverage layers; alpha is coverage-count/N, not source-over averaging."
+      ],
+      "benchmark_record": {
+        "file": "suspended-bridge-2.pptx",
+        "sha256": "3e9844fe6fa363d85085d8597dfd4f1482f32482c8de39ea7f1bf3dbcb3071e0",
+        "bytes": 31396,
+        "slides": 1,
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "ZIP_CRC": "pass",
+        "XML_parse": "pass",
+        "Python_readback": "pass",
+        "PowerPoint_render": "not run",
+        "PowerPoint_native_edit": "not run",
+        "PowerPoint_save_reopen": "not run",
+        "id": "suspended-bridge-2",
+        "shadow_cost": {
+          "input_vertices": 28,
+          "input_faces": 18,
+          "samples": 3,
+          "projected_vertices": 252,
+          "reserved_booleans": 141,
+          "booleans": 134,
+          "intermediate_vertices": 4199,
+          "shapes": 12,
+          "commands": 99,
+          "zero_area_face_projections": 4,
+          "boundary_only_results": 28
+        },
+        "native_overlap_px2": 0.0,
+        "whole_page_shapes_and_groups": 50,
+        "whole_page_custom_path_commands": 227,
+        "same_mesh_render_cost_A_B": {
+          "shapes": 10,
+          "commands": 51
+        },
+        "native_receiver_leakage_px2": 0.0,
+        "native_area_error_envelope_px2": 2.511592269728241,
+        "max_vertex_displacement_px": 0.0009283858166088332,
+        "alpha_levels": [
+          12000,
+          24000,
+          36000
+        ],
+        "oracle": {
+          "world_ray_samples": 4543,
+          "boundary_band_omitted": 0,
+          "boundary_band_page_px": 0.004,
+          "ray_native_coverage_mismatch": 0,
+          "maximum_alpha_error": 5.551115123125783e-17,
+          "coverage_histogram": {
+            "0": 3795,
+            "1": 170,
+            "2": 142,
+            "3": 436
+          },
+          "outside_receiver_samples": 0,
+          "lit_receiver_samples": 3795,
+          "shadowed_samples": 748,
+          "native_pair_overlap_area_px2": 0.0,
+          "native_mapping_residual_px": 1.1368683772161603e-13,
+          "scope": "independent finite rays/point-in-triangle and saved DrawingML; measured, not whole-domain or PowerPoint pixels"
+        },
+        "same_mesh_custom_geometry_and_rgb": "byte-equal serialized A/B custom geometry and color",
+        "generation_save_audit_oracle_seconds": 0.9021746250000433,
+        "PowerPoint_targets": {
+          "root": "Projected shadow",
+          "leaf": "Projected shadow / coverage 1 of 3 / island 1",
+          "move_root_px": [
+            10,
+            -6
+          ],
+          "recolor_leaf_rgb": "E3A964",
+          "save_reopen": "new independent copy; no automatic shadow recomputation"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    },
+    "perforated-receiver-2": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "visual_scope": "Main session inspected the actual PowerPoint PNG; bounded scientific geometry and appearance only, with the explicit residuals below.",
+      "source_sha256": "7ad0648edd290161926343245be4ffe738e3da5e1bf189072bceed288bf4febb",
+      "actual_png_sha256": "395c5d365707c29545bd01ae94768c8c2487434ba63e9c98903790ffadc54439",
+      "saved_roundtrip_sha256": "a2a155303d64d8930cb03170696d2e47cfbf526da27dfd57aa3d84e4b55ff35e",
+      "reopen_png_sha256": "264dca0bc0737bfc4311fddd6159893495d214d10a7450f2f36e76403658b9d3",
+      "whole_page_cost": {
+        "native_shapes_including_groups": 58,
+        "path_commands": 310,
+        "gradient_stops": 0
+      },
+      "render_source_binding": {
+        "method": "exact SHA256"
+      },
+      "limits": [
+        "Planar receivers and opaque convex-face mesh blockers with 1..9 explicit directional samples.",
+        "The three-sample examples show stepped penumbra bands. No continuous physical soft-shadow or arbitrary receiver claim.",
+        "Receiver holes/islands clip all coverage layers; alpha is coverage-count/N, not source-over averaging."
+      ],
+      "benchmark_record": {
+        "file": "perforated-receiver-2.pptx",
+        "sha256": "7ad0648edd290161926343245be4ffe738e3da5e1bf189072bceed288bf4febb",
+        "bytes": 33029,
+        "slides": 1,
+        "native_audit": {
+          "errors": 0,
+          "warnings": 0,
+          "media": 0
+        },
+        "ZIP_CRC": "pass",
+        "XML_parse": "pass",
+        "Python_readback": "pass",
+        "PowerPoint_render": "not run",
+        "PowerPoint_native_edit": "not run",
+        "PowerPoint_save_reopen": "not run",
+        "id": "perforated-receiver-2",
+        "shadow_cost": {
+          "input_vertices": 36,
+          "input_faces": 24,
+          "samples": 3,
+          "projected_vertices": 324,
+          "reserved_booleans": 184,
+          "booleans": 175,
+          "intermediate_vertices": 6517,
+          "shapes": 14,
+          "commands": 132,
+          "zero_area_face_projections": 6,
+          "boundary_only_results": 37
+        },
+        "native_overlap_px2": 0.0,
+        "whole_page_shapes_and_groups": 58,
+        "whole_page_custom_path_commands": 310,
+        "same_mesh_render_cost_A_B": {
+          "shapes": 13,
+          "commands": 66
+        },
+        "native_receiver_leakage_px2": 0.0120416922148921,
+        "native_area_error_envelope_px2": 4.386994822751874,
+        "max_vertex_displacement_px": 0.0009558564344848035,
+        "alpha_levels": [
+          12667,
+          25333,
+          38000
+        ],
+        "oracle": {
+          "world_ray_samples": 4543,
+          "boundary_band_omitted": 0,
+          "boundary_band_page_px": 0.004,
+          "ray_native_coverage_mismatch": 0,
+          "maximum_alpha_error": 3.3333333333829263e-06,
+          "coverage_histogram": {
+            "0": 3778,
+            "1": 199,
+            "3": 345,
+            "2": 221
+          },
+          "outside_receiver_samples": 649,
+          "lit_receiver_samples": 3129,
+          "shadowed_samples": 765,
+          "native_pair_overlap_area_px2": 0.0,
+          "native_mapping_residual_px": 1.2710574864626038e-13,
+          "scope": "independent finite rays/point-in-triangle and saved DrawingML; measured, not whole-domain or PowerPoint pixels"
+        },
+        "same_mesh_custom_geometry_and_rgb": "byte-equal serialized A/B custom geometry and color",
+        "generation_save_audit_oracle_seconds": 1.0100456250002026,
+        "PowerPoint_targets": {
+          "root": "Projected shadow",
+          "leaf": "Projected shadow / coverage 1 of 3 / island 1",
+          "move_root_px": [
+            10,
+            -6
+          ],
+          "recolor_leaf_rgb": "E3A964",
+          "save_reopen": "new independent copy; no automatic shadow recomputation"
+        }
+      },
+      "benchmark_record_scope": "Historical headless generation record. Absolute descriptive source paths are ported by reloading exact shipped bytes through public readers; plan fingerprints remain historical, while scientific data and byte hashes are unchanged."
+    }
+  },
+  "native_edits": {
+    "shadow-leaf": {
+      "status": "pass",
+      "source_sha256": "ee0323761d680e121ba539b84f7cc52fa3cf888ad88d67c517b3446762bb906f",
+      "output_sha256": "0c70c92f439eafaea064051624b170c52b71c0dea74aecd503bea4de2bbed13c",
+      "source_unchanged": true,
+      "shape": "Projected shadow / coverage 1 of 3 / island 1",
+      "ungrouped_ancestors": [
+        "Projected shadow"
+      ],
+      "before_pt": [
+        565.054931640625,
+        222.725433349609
+      ],
+      "after_pt": [
+        571.054931640625,
+        226.725433349609
+      ],
+      "reopened_pt": [
+        571.054931640625,
+        226.725433349609
+      ],
+      "rgb": "2878B4",
+      "compound_path_count_retained": 1,
+      "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+      "grouping_changed_in_disposable_copy": true,
+      "mouse_control_point_edit": "not performed"
+    },
+    "shadow-root": {
+      "source_sha256": "427241d03561659d1e032f58ddff6176a0013585e8326bbb50662cfd89630cc6",
+      "shape": "Projected shadow",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+10,-6 logical px = +8,-4.8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 21,
+        "bounds_pt": [
+          560.286987304688,
+          223.258972167969,
+          303.426055908203,
+          137.482131958008
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 21,
+        "bounds_pt": [
+          568.286987304688,
+          218.458969116211,
+          303.426055908203,
+          137.482131958008
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 21,
+        "bounds_pt": [
+          568.286987304688,
+          218.458969116211,
+          303.426055908203,
+          137.482131958008
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "bb9bc55f417bf5302ebed6f0844bc7cbdae72b09c2757497e6c6bd35263fc3da",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0
+    }
+  },
+  "actual_powerpoint_pages": 6,
+  "gallery_manifest": "assets/gallery/round11/manifest.json",
+  "benchmark_manifest_sha256": "04c8692e0c32f46b2d4a410c9bd2f8ba007438cdb3cf2f1f4c4aa828214113e7"
+}
