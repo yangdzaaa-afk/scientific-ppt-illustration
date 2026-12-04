@@ -285,3 +285,20 @@ labels and clip masks in the same chart. General SVG clipPath integration,
 curved-source polygon edges, silhouette-complete texture, cap charts, posed
 nonlinear surfaces, mesh unwrap and textured transparent occlusion remain
 separate tasks. No default Scene adapter is introduced in this round.
+
+## Main-session PowerPoint acceptance (2026-12-04)
+
+The worker-only `not run` statements above describe development provenance.
+The main session subsequently exported, saved and independently reopened all
+48 A/B pages and three combined figures in PowerPoint 16.115.2. Six actual-render
+contact sheets cover the full matrix; full-size integrated/publication views and
+the annular-domain hole were inspected separately. Three root moves and three
+independent pigment move/RGB edits, including the compound hole, persisted on
+independent reopen. Final-source regeneration matched all 1,887 non-core ZIP
+members of the rendered sources; only `docProps/core.xml` was excluded.
+
+[R10 evidence](../assets/validation/round10-texture-macos.json) and the
+[native gallery](figure-gallery.md) bind the source, actual PNGs, finite costs
+and editing scope. These are static authored concepts; the point-marker A arm
+of functional-fiber deliberately differs from B's finite region. The shared
+material body is identical. No physical texture or general unwrap is inferred.

@@ -859,3 +859,46 @@ is uncalibrated, arbitrary transparent surfaces are not covered, and known
 native cubic micro-tails retain their P3 numerical topology limit. Sphere
 highlights, crystal labels, general curved texture mapping and global routing
 remain concrete [visual development work](scientific-ppt-illustration/references/visual-development.md).
+
+## Round 10 bounded visual integration (2026-12-04)
+
+Finite-area UV pigments now share the existing analytic cylinder/frustum source,
+camera and material. The main session actually exported, saved and independently
+reopened 48 A/B files plus three integrated figures in PowerPoint 16.115.2.
+The final regenerated files match all 1,887 non-core ZIP members of the rendered
+sources; only core time metadata is excluded. Six native root/pigment edits,
+including a true annular hole, persisted on independent reopen.
+
+Crystal annotation coordination keeps lattice, sites and Miller sections fixed.
+Twelve final-source A/B files passed actual rendering and save/reopen. All final
+RGB previews match the earlier inspected pages. Six group/text/leader edits and
+an actual Arial Regular/Bold Italic scientific-subscript probe also passed.
+Fixed text is never an attachment exemption, font file/index/family/style is
+verified, and native b/i flags match the measured supported face. A test coverage
+condition was corrected so the actual nonempty styled runs are asserted.
+
+The public [R10 gallery](scientific-ppt-illustration/references/figure-gallery.md)
+adds 15 representative native PPTX, 15 actual PowerPoint PNGs and portable source
+parameters for these two slices. Costs count native objects including groups,
+path commands and gradient stops. Functional-fiber A deliberately uses point
+markers; crystal A retains known label overlap. These reference limitations are
+explicit, while permitted X-ray leader/grid crossings remain reported in B.
+
+Sphere axial continuity and original-node rollback corrections passed independent
+review. Actual probes showed that `shape` gradient mode and a zero-alpha final
+stop alone do not remove cap edges. Earlier failed outputs and the subsequent
+same-parameter alpha-support comparisons are retained as visual development
+evidence; empirical fade controls do not establish a general PowerPoint gradient
+model or physical BRDF. The final source/test/installation state is recorded in
+[R10 integration](scientific-ppt-illustration/assets/validation/round10-integration.json).
+The 110 requirement statuses remain 2 implemented, 64 partial, 29 workflow and
+15 planned. Catalog validation now checks additional and technique evidence too.
+
+The final sphere implementation exposes `specular_alpha_support_scale` in its
+frozen material and explicit Scene adapter. Default 1.0 preserves the known v2
+appearance; explicit .70 passed eight complete final-source figures and two
+publication comparisons, with four native group/specular-stop edit probes.
+The comparisons add two PPTX/PNG pairs, making 17 public R10 figures. Same
+geometry, light, roughness and native shape/command counts are retained; a faded
+specular role adds one gradient stop. The accepted range is the listed empirical
+configurations, while the earlier default/shape-domain failures remain recorded.

@@ -13,7 +13,7 @@ import material_compiler
 from material_compiler import FillPlan, MaterialLayer, MaterialSpec
 from native_color_field import ColorRamp, compile_field, native_frame
 
-MODEL = 'coordinated-sphere-normal-domain-v2'
+MODEL = 'coordinated-sphere-normal-domain-v3'
 LIMITS = (
     'Orthographic sphere and explicitly orthogonal world view/screen-right only.',
     'Projected spherical cap controls specular support; gradient values are a visual proxy, not PowerPoint PBR.',
@@ -21,6 +21,7 @@ LIMITS = (
     'DrawingML radial/linear interpolation and color management have not been calibrated against PowerPoint pixels.',
     'Opacity multiplies each editable layer, not group transmittance. No cast shadow, texture or external occluder inference.',
     'External objects occlude only through caller-declared draw order; the cap is clipped to the visible hemisphere, not scene ray traced.',
+    'Specular alpha-support scaling is an explicit empirical PowerPoint appearance proxy; default 1.0 preserves v2 stops, not a general cap-boundary model.',
 )
 
 
@@ -93,14 +94,19 @@ class SphereMaterial:
     specular_strength: float = None
     edge_darkening: float = None
     opacity: float = 100
+    specular_alpha_support_scale: float = 1.0
 
     def __post_init__(self):
         # Reuse accepted recipe validation/defaults, without changing its kernel.
         validated = MaterialSpec(self.material, self.base_rgb, opacity=self.opacity,
             light_direction=self.light_direction, roughness=self.roughness,
             specular_strength=self.specular_strength, edge_darkening=self.edge_darkening)
-        for key in self.__dataclass_fields__:
+        for key in ('material', 'base_rgb', 'roughness', 'light_direction',
+                    'specular_strength', 'edge_darkening', 'opacity'):
             object.__setattr__(self, key, getattr(validated, key))
+        object.__setattr__(self, 'specular_alpha_support_scale',
+                           _number(self.specular_alpha_support_scale,
+                                   'specular alpha support scale', 1e-6, 1))
 
     @classmethod
     def from_record(cls, record):
@@ -133,8 +139,8 @@ class SphereCost:
 class SphereFill(FillPlan):
     # Canvas supports circle path fills. The sphere emitter changes only this
     # layer's native a:path to the explicitly recorded shape-domain variant.
-    # Thus the terminal zero-alpha shade belongs to the actual cap outline,
-    # rather than a separate circle in its control-point bounding rectangle.
+    # PowerPoint probes show a terminal zero alpha does not itself make the
+    # geometric boundary transparent; the optional empirical scale is explicit.
     path_mode: str = 'shape'
 
 
@@ -250,6 +256,20 @@ def _check_cost(cost, budget):
             raise ValueError('sphere aggregate '+key+' budget exceeded')
 
 
+def _scaled_alpha_support_stops(stops, scale):
+    """Compress the alpha profile and preserve a transparent terminal shade."""
+    if scale == 1:
+        return stops
+    scaled = tuple((position*scale, rgb, alpha) for position, rgb, alpha in stops)
+    scaled += ((100.0, stops[-1][1], stops[-1][2]),)
+    native_positions = tuple(round(position*1000) for position, _, _ in scaled)
+    if any(left >= right for left, right in zip(native_positions, native_positions[1:])):
+        raise ValueError('specular alpha support collapses gradient stations at native precision')
+    if stops[-1][2] != 0 or native_positions[-1] != 100000:
+        raise ValueError('specular alpha support requires a transparent terminal station')
+    return scaled
+
+
 def prepare_sphere(frame, material, *, budget=SphereBudget()):
     if type(frame) is not SphereFrame or type(material) is not SphereMaterial or type(budget) is not SphereBudget:
         raise ValueError('exact SphereFrame/SphereMaterial/SphereBudget required')
@@ -313,9 +333,14 @@ def prepare_sphere(frame, material, *, budget=SphereBudget()):
         px, py = frame.center[0]+frame.radius*half[0], frame.center[1]+frame.radius*half[1]
         focus = (max(0, min(1, (px-x0)/(x1-x0))), max(0, min(1, (py-y0)/(y1-y0))))
         peak = opacity*material.specular_strength*(1-.72*rough)*max(0, light[2]*.4+.6)
-        fill = SphereFill('radial', ((0, highlight_rgb, peak), (24, highlight_rgb, peak*.88),
-                                   (55, highlight_rgb, peak*.42), (82, highlight_rgb, peak*.10), (100, highlight_rgb, 0)), focus=focus)
-        layers.append(MaterialLayer('specular', cap, fill, 'visible spherical normal cap n·H>=cos(10+50*roughness deg); native shape-path terminal shade is zero alpha on actual cap/limb outline'))
+        stops = ((0, highlight_rgb, peak), (24, highlight_rgb, peak*.88),
+                 (55, highlight_rgb, peak*.42), (82, highlight_rgb, peak*.10),
+                 (100, highlight_rgb, 0))
+        stops = _scaled_alpha_support_stops(stops, material.specular_alpha_support_scale)
+        fill = SphereFill('radial', stops, focus=focus)
+        layers.append(MaterialLayer('specular', cap, fill,
+            'visible spherical normal cap; empirical alpha-support scale '
+            f'{material.specular_alpha_support_scale:g}; shape-domain gradient, not a general boundary model'))
     if material.edge_darkening:
         stops = []
         for rho in (0, .45, .7, .85, .94, 1):
@@ -342,7 +367,13 @@ def prepare_sphere(frame, material, *, budget=SphereBudget()):
               'specular_angle_degrees': degrees(angle), 'specular_threshold': threshold, 'specular_domain': 'n_dot_H >= threshold AND n_dot_view >= 0',
               'diffuse_samples': samples, 'diffuse_field': asdict(encoded) if encoded else None,
               'diffuse_directional_amplitude': lateral,
-              'specular_fill_domain': 'native a:path@path=shape; shade100 on actual closed cap outline; alpha100=0',
+              'specular_alpha_support_scale': material.specular_alpha_support_scale,
+              'specular_fill_domain': 'native a:path@path=shape; final stop at 100% alpha 0; mapping to the actual boundary is uncalibrated',
+              'specular_alpha_support_semantics': {
+                  'kind':'empirical_native_gradient_stop_position_scale',
+                  'default':1.0,'native_stop_positions_percent':tuple(s[0] for l in layers if l.role=='specular' for s in l.fill.stops),
+                  'evidence_scope':'0.70 accepted on PowerPoint 16.115.2: two lights/roughnesses, three materials, publication-size white/blue pages; not all caps',
+                  'boundary_guarantee':False},
               'recipe_sha256': recipe_before,
               'work_semantics': 'declared scalar sample + conic command + stop work units; not wall-clock or all floating-point operations',
               'conic_cubic_radial_allowance_normalized': 1e-7,

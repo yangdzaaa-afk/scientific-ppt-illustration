@@ -1,0 +1,2846 @@
+{
+  "schema_version": 1,
+  "round": 10,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "cases": {
+    "sphere-normal-domain-alpha-support": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "explicit_material_parameter": {
+        "specular_alpha_support_scale": 0.7
+      },
+      "default_parameter": 1.0,
+      "actual_powerpoint_pages": 10,
+      "matrix": [
+        {
+          "file": "full-left-gloss-blue.pptx",
+          "source_sha256": "3c57a66ee819f613079303422dfb737a0f8212689849220d9e67ea65909ea705",
+          "saved_sha256": "a29a1d8fed36a7492a63a9f136bd3505b34f128fc89cdf9ca80f5a8f336a9f2e",
+          "render": "pass",
+          "save_reopen": "pass"
+        },
+        {
+          "file": "full-left-gloss-white.pptx",
+          "source_sha256": "e18cc30f5b0cca8c45084ee75e6b9f8b8d9dfefbeac50787c34da60a677f64a1",
+          "saved_sha256": "c5f7427a6c34e97498a95815ae80aa4c9cf0d721c544d3e9e222cf25624f6639",
+          "render": "pass",
+          "save_reopen": "pass"
+        },
+        {
+          "file": "full-right-broad-blue.pptx",
+          "source_sha256": "70c48d0a2d47457ce32da171ba3c28b44299d8a4b62e73769cfbac3157771e4e",
+          "saved_sha256": "b479894c37c83a0508068c62f59761b26853545953d502ba10c1f1f58786e193",
+          "render": "pass",
+          "save_reopen": "pass"
+        },
+        {
+          "file": "full-right-broad-white.pptx",
+          "source_sha256": "f5c5aaea9340d472ba0b78ef252323b504f06b122cb00621a7eaa063e1779224",
+          "saved_sha256": "9539318f55180ddb924c54581320caa288bacbab4a370c72d275695e1c985359",
+          "render": "pass",
+          "save_reopen": "pass"
+        },
+        {
+          "file": "multiphase-interface.pptx",
+          "source_sha256": "ba0e213ee43f11cddcbd68c7f4c4a7e5c7cc77bbedc7b9fde03ab0820ca99cea",
+          "saved_sha256": "e53325ffc8293267f0314b60c22785a14d9e5a21b1b3855f18481cc7135b079d",
+          "render": "pass",
+          "save_reopen": "pass"
+        },
+        {
+          "file": "publication-left-gloss-white.pptx",
+          "source_sha256": "373f8ae5cd99ae267576aed7451fab51804fcdfc95fb15c5f2f4376e7098c835",
+          "saved_sha256": "82d0bda0ed668fddea166439037d94c423cd92bfa5d9d723ab1e19645f0c69b8",
+          "render": "pass",
+          "save_reopen": "pass"
+        },
+        {
+          "file": "publication-right-broad-blue.pptx",
+          "source_sha256": "3159dc54a3d0995a65671cc06fd0aa31a8b0fc77b2dea6e1ff39cb0f3391de52",
+          "saved_sha256": "12137f6016c82b0dda46ddaecd3090ce1b58486609ecc423d7cf13f5dbef158e",
+          "render": "pass",
+          "save_reopen": "pass"
+        },
+        {
+          "file": "supported-particles.pptx",
+          "source_sha256": "5c662ee75e35e48b9dbd9a7b9ea5794318bb6c3b0efd67989504f2699d5a9e49",
+          "saved_sha256": "fd1859b329a8d19f0ed0d2a5c2231ff9c3c83267110458e6cb41c6f1d0195563",
+          "render": "pass",
+          "save_reopen": "pass"
+        }
+      ],
+      "same_source_comparisons": [
+        {
+          "file": "publication-left-gloss-fade-ab.pptx",
+          "source_sha256": "71aef6ca47d59dd6d644ba15c8d9a669e51f7318ca59996fa40918377a3eb9a5",
+          "saved_sha256": "492c46b2392896ba9690dd806fcb1c8b24674df6bbeefa5a259727ce63410fbc",
+          "render": "pass",
+          "save_reopen": "pass"
+        },
+        {
+          "file": "publication-right-broad-fade-ab.pptx",
+          "source_sha256": "373fb675f7e858475873220c500880badb9e31d709eccf22552a8080dcec8d33",
+          "saved_sha256": "7e9add39fd5244099a97f5cb337184b174211b15ab0c0ef1baef05b0232dc58d",
+          "render": "pass",
+          "save_reopen": "pass"
+        }
+      ],
+      "native_edit_probes": [
+        {
+          "status": "pass",
+          "source_sha256": "e18cc30f5b0cca8c45084ee75e6b9f8b8d9dfefbeac50787c34da60a677f64a1",
+          "output_sha256": "ad91f46534a4f2333f131b6309ff0493426fe100df8eaa81893abeb8390cc12b",
+          "source_unchanged": true,
+          "shape": "full-left-gloss-white-metal-B / specular-02",
+          "ungrouped_ancestors": [
+            "full-left-gloss-white-metal-B"
+          ],
+          "before_pt": [
+            673.061279296875,
+            132.383865356445
+          ],
+          "after_pt": [
+            679.061279296875,
+            136.383865356445
+          ],
+          "reopened_pt": [
+            679.061279296875,
+            136.383865356445
+          ],
+          "first_gradient_stop_rgb": "2878B4",
+          "gradient_positions_preserved": [
+            "0",
+            "16800",
+            "38500",
+            "57400",
+            "70000",
+            "100000"
+          ],
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "control_point_edit": "not performed"
+        },
+        {
+          "source_sha256": "e18cc30f5b0cca8c45084ee75e6b9f8b8d9dfefbeac50787c34da60a677f64a1",
+          "shape": "full-left-gloss-white-metal-B",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 22,
+            "bounds_pt": [
+              650.400024414062,
+              108.0,
+              99.199996948242,
+              99.199996948242
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 22,
+            "bounds_pt": [
+              662.400024414062,
+              116.0,
+              99.199996948242,
+              99.199996948242
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 22,
+            "bounds_pt": [
+              662.400024414062,
+              116.0,
+              99.199996948242,
+              99.199996948242
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "1504a27e3beea39f0cce0083921bcb51e41df7190d6e9d9c9e6a191415c52db6",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        {
+          "status": "pass",
+          "source_sha256": "70c48d0a2d47457ce32da171ba3c28b44299d8a4b62e73769cfbac3157771e4e",
+          "output_sha256": "a7cbc5694af6b33dd063309ff48baf68febe98cd2485685973f64cd32547a2f4",
+          "source_unchanged": true,
+          "shape": "full-right-broad-blue-metal-B / specular-02",
+          "ungrouped_ancestors": [
+            "full-right-broad-blue-metal-B"
+          ],
+          "before_pt": [
+            685.916076660156,
+            118.736846923828
+          ],
+          "after_pt": [
+            691.916076660156,
+            122.736846923828
+          ],
+          "reopened_pt": [
+            691.916076660156,
+            122.736846923828
+          ],
+          "first_gradient_stop_rgb": "2878B4",
+          "gradient_positions_preserved": [
+            "0",
+            "16800",
+            "38500",
+            "57400",
+            "70000",
+            "100000"
+          ],
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "control_point_edit": "not performed"
+        },
+        {
+          "source_sha256": "70c48d0a2d47457ce32da171ba3c28b44299d8a4b62e73769cfbac3157771e4e",
+          "shape": "full-right-broad-blue-metal-B",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 22,
+            "bounds_pt": [
+              650.400024414062,
+              108.0,
+              99.199996948242,
+              99.199996948242
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 22,
+            "bounds_pt": [
+              662.400024414062,
+              116.0,
+              99.199996948242,
+              99.199996948242
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 22,
+            "bounds_pt": [
+              662.400024414062,
+              116.0,
+              99.199996948242,
+              99.199996948242
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "1defeb726ee378c0b9513aa11b971bce52f33e35d807ab7676b5fe970547d2de",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        }
+      ],
+      "public_figures": [
+        {
+          "id": "publication-left-gloss-fade-ab",
+          "family": "sphere",
+          "native_pptx": {
+            "path": "sphere/publication-left-gloss-fade-ab.pptx",
+            "sha256": "71aef6ca47d59dd6d644ba15c8d9a669e51f7318ca59996fa40918377a3eb9a5"
+          },
+          "powerpoint_preview": {
+            "path": "sphere/publication-left-gloss-fade-ab-slide-1.png",
+            "sha256": "15b03054e6473cfda435914bb079e20bda8f186161e557186fdd99d576764bbf"
+          },
+          "parameters": {
+            "path": "sphere/publication-left-gloss-fade-ab-parameters.json",
+            "sha256": "6e7e010d71bb42a4815e9d57302a5295cb25f1d05aa255157a7e9fa98082d479"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 53,
+            "path_commands": 564,
+            "gradient_stops": 252
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint native AppleScript export + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "release_accepted": true,
+          "observations": [
+            "Same sphere/view/world light/material/background/page in A/B; only explicit alpha-support scale changes.",
+            "B retains volume while reducing the visible cap edge in these two configurations and three materials.",
+            "A retains the visible edge; default 1.0 reproduces it. No universal fade calibration is claimed."
+          ],
+          "component_cost_change": {
+            "native_shapes": 0,
+            "path_commands": 0,
+            "gradient_stops": 1
+          }
+        },
+        {
+          "id": "publication-right-broad-fade-ab",
+          "family": "sphere",
+          "native_pptx": {
+            "path": "sphere/publication-right-broad-fade-ab.pptx",
+            "sha256": "373fb675f7e858475873220c500880badb9e31d709eccf22552a8080dcec8d33"
+          },
+          "powerpoint_preview": {
+            "path": "sphere/publication-right-broad-fade-ab-slide-1.png",
+            "sha256": "66977dbb54bc6064aa8c53afbba819f4668fb51c3374b8521051f042c8115ca7"
+          },
+          "parameters": {
+            "path": "sphere/publication-right-broad-fade-ab-parameters.json",
+            "sha256": "eae4d73fef6bfabd20f4f7b143f531b6abefa98a9241b15e1d100b67ff2ea672"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 53,
+            "path_commands": 564,
+            "gradient_stops": 252
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint native AppleScript export + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "release_accepted": true,
+          "observations": [
+            "Same sphere/view/world light/material/background/page in A/B; only explicit alpha-support scale changes.",
+            "B retains volume while reducing the visible cap edge in these two configurations and three materials.",
+            "A retains the visible edge; default 1.0 reproduces it. No universal fade calibration is claimed."
+          ],
+          "component_cost_change": {
+            "native_shapes": 0,
+            "path_commands": 0,
+            "gradient_stops": 1
+          }
+        }
+      ],
+      "scope": "Eight complete final-source files plus two fixed-source publication comparisons; only listed .70 configurations qualify.",
+      "known_failures": [
+        "Default/v2 cap still has a visible support boundary; native path=shape and final alpha=0 alone failed visual acceptance."
+      ],
+      "near_axial_continuity": {
+        "encoded_model_review_sha256": "897d9a6438faf719debb5e9234356bee0d4454088094528dd5e10add520b0d52",
+        "actual_probe_png_sha256": "84511b4ed8243e7df9cd2c8b8825c289ad76fe88026e45bc69b4ad4a14787e89",
+        "qualification": "Exact and epsilon displayed directions agree; model convergence and actual image observations are separate."
+      },
+      "finite_pixel_profiles": {
+        "renderer": "Actual Microsoft PowerPoint PNG export at 144 dpi",
+        "scope": "Finite horizontal boundary profiles for isolated caps on a uniform background; not a global error bound or a calibrated gradient model",
+        "boundary_method": "Actual saved DrawingML integer cubic controls sampled at 256 subdivisions per command; measured in native page coordinates",
+        "rows": [
+          {
+            "case": "left-gloss",
+            "shape": "metal-failed-v2",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  416.4598518102619,
+                  183.80722217541057
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      121,
+                      134,
+                      145
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      125,
+                      138,
+                      149
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      127,
+                      140,
+                      151
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      129,
+                      143,
+                      153
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 29
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  452.35716608395774,
+                  183.80722217541057
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      119,
+                      132,
+                      144
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      124,
+                      137,
+                      147
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      126,
+                      139,
+                      150
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 26
+              }
+            ]
+          },
+          {
+            "case": "left-gloss",
+            "shape": "metal-alpha70",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  706.459851810262,
+                  183.80722217541057
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      102,
+                      118,
+                      130
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      104,
+                      119,
+                      131
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      105,
+                      121,
+                      133
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      107,
+                      122,
+                      134
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 7
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  742.3571660839577,
+                  183.80722217541057
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      102,
+                      118,
+                      129
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      103,
+                      119,
+                      131
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 3
+              }
+            ]
+          },
+          {
+            "case": "left-gloss",
+            "shape": "metal-soft-edge",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  996.459851810262,
+                  183.80722217541057
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      102,
+                      118,
+                      129
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 2
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  1032.3571660839577,
+                  183.80722217541057
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      101,
+                      117,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      102,
+                      118,
+                      130
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 2
+              }
+            ]
+          },
+          {
+            "case": "left-gloss",
+            "shape": "matte-polymer-failed-v2",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  416.4598518102619,
+                  349.80722217541063
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      105,
+                      120,
+                      132
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      106,
+                      121,
+                      133
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      106,
+                      122,
+                      133
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      107,
+                      123,
+                      134
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 7
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  452.35716608395774,
+                  349.80722217541063
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      104,
+                      120,
+                      131
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      106,
+                      121,
+                      133
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      106,
+                      122,
+                      133
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 6
+              }
+            ]
+          },
+          {
+            "case": "left-gloss",
+            "shape": "matte-polymer-alpha70",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  706.459851810262,
+                  349.80722217541063
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      101,
+                      117,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      101,
+                      117,
+                      129
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      101,
+                      117,
+                      129
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 1
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  742.3571660839577,
+                  349.80722217541063
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      101,
+                      117,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 1
+              }
+            ]
+          },
+          {
+            "case": "left-gloss",
+            "shape": "matte-polymer-soft-edge",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  996.459851810262,
+                  349.80722217541063
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  1032.3571660839577,
+                  349.80722217541063
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              }
+            ]
+          },
+          {
+            "case": "left-gloss",
+            "shape": "ceramic-failed-v2",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  416.4598518102619,
+                  515.8072221754105
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      113,
+                      127,
+                      138
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      116,
+                      130,
+                      141
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      118,
+                      132,
+                      142
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      119,
+                      133,
+                      143
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 19
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  452.35716608395774,
+                  515.8072221754105
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      112,
+                      127,
+                      138
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      115,
+                      130,
+                      140
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      117,
+                      131,
+                      142
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 17
+              }
+            ]
+          },
+          {
+            "case": "left-gloss",
+            "shape": "ceramic-alpha70",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  706.459851810262,
+                  515.8072221754105
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      127
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      101,
+                      117,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      102,
+                      118,
+                      129
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      103,
+                      119,
+                      130
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      103,
+                      119,
+                      131
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 3
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  742.3571660839577,
+                  515.8072221754105
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      101,
+                      117,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      102,
+                      118,
+                      129
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 2
+              }
+            ]
+          },
+          {
+            "case": "left-gloss",
+            "shape": "ceramic-soft-edge",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  996.459851810262,
+                  515.8072221754105
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      101,
+                      117,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 1
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  1032.3571660839577,
+                  515.8072221754105
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      101,
+                      117,
+                      129
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 1
+              }
+            ]
+          },
+          {
+            "case": "right-broad",
+            "shape": "metal-failed-v2",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  432.78955964787974,
+                  192.30392162145452
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      105,
+                      120,
+                      132
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      110,
+                      125,
+                      136
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      110,
+                      125,
+                      137
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      111,
+                      126,
+                      137
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 11
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  509.4762371715902,
+                  192.30392162145452
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      111,
+                      125,
+                      137
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      115,
+                      130,
+                      141
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      116,
+                      130,
+                      142
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      116,
+                      131,
+                      142
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 16
+              }
+            ]
+          },
+          {
+            "case": "right-broad",
+            "shape": "metal-alpha70",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  722.7895596478796,
+                  192.30392162145452
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  799.4762371715901,
+                  192.30392162145452
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      103,
+                      118,
+                      130
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      104,
+                      119,
+                      131
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      105,
+                      120,
+                      132
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 5
+              }
+            ]
+          },
+          {
+            "case": "right-broad",
+            "shape": "metal-soft-edge",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  1012.7895596478796,
+                  192.30392162145452
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  1089.4762371715901,
+                  192.30392162145452
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              }
+            ]
+          },
+          {
+            "case": "right-broad",
+            "shape": "matte-polymer-failed-v2",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  432.78955964787974,
+                  358.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      101,
+                      117,
+                      129
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      103,
+                      118,
+                      130
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      103,
+                      118,
+                      130
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      102,
+                      118,
+                      130
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 2
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  509.4762371715902,
+                  358.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      103,
+                      118,
+                      130
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      104,
+                      119,
+                      131
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      103,
+                      119,
+                      131
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      104,
+                      120,
+                      131
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 4
+              }
+            ]
+          },
+          {
+            "case": "right-broad",
+            "shape": "matte-polymer-alpha70",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  722.7895596478796,
+                  358.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  799.4762371715901,
+                  358.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      101,
+                      117,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      101,
+                      117,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      101,
+                      117,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 1
+              }
+            ]
+          },
+          {
+            "case": "right-broad",
+            "shape": "matte-polymer-soft-edge",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  1012.7895596478796,
+                  358.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  1089.4762371715901,
+                  358.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              }
+            ]
+          },
+          {
+            "case": "right-broad",
+            "shape": "ceramic-failed-v2",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  432.78955964787974,
+                  524.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      103,
+                      119,
+                      130
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      106,
+                      121,
+                      133
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      107,
+                      122,
+                      133
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      107,
+                      122,
+                      133
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 7
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  509.4762371715902,
+                  524.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      107,
+                      122,
+                      133
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      109,
+                      124,
+                      135
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      110,
+                      125,
+                      136
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      111,
+                      125,
+                      136
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 11
+              }
+            ]
+          },
+          {
+            "case": "right-broad",
+            "shape": "ceramic-alpha70",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  722.7895596478796,
+                  524.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  799.4762371715901,
+                  524.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      103,
+                      118,
+                      130
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      103,
+                      118,
+                      130
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      103,
+                      119,
+                      130
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 3
+              }
+            ]
+          },
+          {
+            "case": "right-broad",
+            "shape": "ceramic-soft-edge",
+            "profiles": [
+              {
+                "side": "left",
+                "page_boundary": [
+                  1012.7895596478796,
+                  524.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              },
+              {
+                "side": "right",
+                "page_boundary": [
+                  1089.4762371715901,
+                  524.3039216214545
+                ],
+                "samples": [
+                  {
+                    "inward_pixel_offset": -3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": -1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 0,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 1,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 2,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  },
+                  {
+                    "inward_pixel_offset": 3,
+                    "rgb": [
+                      100,
+                      116,
+                      128
+                    ]
+                  }
+                ],
+                "rgb_Linf_inside3_vs_outside3": 0
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": [
+        "Explicit empirical appearance control, not physical PBR/BRDF or a general native interpolation model.",
+        "Orthographic opaque authored spheres only; no cast shadows or external occlusion inference.",
+        "Native gradient colors/positions are editable; manual edits do not recompute the material."
+      ]
+    }
+  },
+  "source_hashes": {
+    "scripts/sphere_material.py": "bb461bca784a478c5713b30884db1ccc16a5b917de727e4bde8c97b6c1128040",
+    "scripts/scene_sphere_material.py": "da2d6ca194d5a93579f54ff0ad7617b3766bbb67940fee987cc09408be7ba4c4",
+    "examples/build_sphere_material_benchmark.py": "861f6090064242928e30a03106e5c3a5e6628d28ee33be3e16138121814e7e0a",
+    "examples/sphere_material_cases.py": "0c5a7e5dcf8a1ba4d24df973cad2cbf340c2a2444a7fe121dc5ad72c52916d6c"
+  }
+}

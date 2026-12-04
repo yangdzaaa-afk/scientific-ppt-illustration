@@ -34,7 +34,7 @@ canvas.save('/absolute/new-particle.pptx')
 
 给定球内页面点 `(x,y)`，归一化局部坐标为 `u=(x-cx)/r`、`v=(y-cy)/r`，可见深度为 `w=sqrt(1-u²-v²)`。`normal_at(frame, page_point)` 返回 `u*right+v*down+w*view`，球外点明确拒绝。轮廓和所有材质层使用这一个来源，不通过光斑位置推测法向。
 
-`SphereMaterial(material, base_rgb, roughness=None, light_direction=(-.5,-.6,1), specular_strength=None, edge_darkening=None, opacity=100)` 只接受既有 `metal`、`matte-polymer`、`ceramic` 配方。缺省 roughness/specular/edge 从旧配方验证器读取，RGB 必须六位明确颜色。roughness/specular/edge 范围 `[0,1]`，opacity `[0,100]`，光向必须非零。未知字段、布尔数字、NaN/Inf、无效相机、未知材质均拒绝。`from_record()` 检查字段集合。
+`SphereMaterial(material, base_rgb, roughness=None, light_direction=(-.5,-.6,1), specular_strength=None, edge_darkening=None, opacity=100, specular_alpha_support_scale=1.0)` 只接受既有 `metal`、`matte-polymer`、`ceramic` 配方。缺省 roughness/specular/edge 从旧配方验证器读取，RGB 必须六位明确颜色。roughness/specular/edge 范围 `[0,1]`，opacity `[0,100]`，`specular_alpha_support_scale` 范围 `(0,1]`，光向必须非零。未知字段、布尔数字、NaN/Inf、无效相机、未知材质均拒绝。`from_record()` 检查字段集合。该 scale 是渐变 stop 位置的显式经验外观代理；`1.0` 原样保留 v2 高光 stop，`0.70` 仅有已记录的 PowerPoint 配置证据，不表示一般球冠边界距离或普遍像素规律。过小的值若令任意相邻 stop 在原生 1/100000 位置量化后重合，prepare 会拒绝。
 
 ## 同源四角色与投影高光域
 
@@ -55,7 +55,7 @@ canvas.save('/absolute/new-particle.pptx')
 
 `SpherePlan`、frame/material/layers/fills/cost 均冻结；commands/stops 是 tuple，source 存为规范 JSON。`source` 和 `record()` 返回深副本；SHA 绑定可重算内容。source 包含单位世界/屏幕视向、光向与 H、角宽/threshold、diffuse 法向样本、原生仿射场、配方 SHA、几何与量化说明。
 
-`SphereCost(shapes, commands, stops, work)` 中 shapes 包括语义组，commands 是全部 M/C/Z，stops 是原生渐变 gs 数。典型单球是 5 个含组对象、72 个命令、36 个 stop。`work` 是声明的法向样本数、圆锥曲线命令数与 stop 工作单位之和；它不是所有浮点运算次数或实测耗时，准备工作有固定有限上界。
+`SphereCost(shapes, commands, stops, work)` 中 shapes 包括语义组，commands 是全部 M/C/Z，stops 是原生渐变 gs 数。典型单球 `specular_alpha_support_scale=1.0` 是 5 个含组对象、72 个命令、36 个 stop；有 specular 的 scale `<1.0` 在相同 shape/command 下多一个透明终端 stop，stop 与 work 预算各计 +1。`work` 是声明的法向样本数、圆锥曲线命令数与 stop 工作单位之和；它不是所有浮点运算次数或实测耗时，准备工作有固定有限上界。
 
 默认 `SphereBudget(max_shapes=8,max_commands=256,max_stops=160,max_work=2048)`，字段只接受 `[0,100000]` 整数。`prepare_spheres(((frame,material),...), budget=...)` 对批次四项成本合计检查，空批次、无界请求及超额均拒绝。每个输出域都会检查 stop 有限/有序/范围、alpha 范围和原生 frame。SceneCompiler 仍合计实际 shape/path；额外 stop/work 聚合预算由批次接口负责。
 
@@ -93,11 +93,15 @@ compiled = SceneCompiler(registry=registry).compile(scene)
 
 geometry 环境还生成“支撑颗粒”和“多相界面”两幅原创完整概念图，组合既有字体度量、固定标签布局及曲线箭头。最终参数文字、其他文字框、全部引线实体及先前箭头都进入保护集合；保存后独立核验实际 XML stroke/head 与文本框净空。Office 缺少这些既有模块所需 Shapely 时，只生成六份 A/B，并明确记录两幅图 omitted；`--require-research` 在输出前拒绝，不暗中替换为未经核验直线。
 
+在完整基准中可显式设置 B 的经验支持比例，同时保留 A 为旧材质和 B 的所有其它几何/材质输入：`--specular-alpha-support-scale 0.70`；默认 `1.0` 可重现 v2 完整支持。该选项只影响 sphere-material B，不改 Plane 或旧 A。B 的 frozen material/source、原生 stop 成本与 emit 重准备共同记录该值；Scene 适配器也接受同名可查询参数。
+
 输出目录必须不存在；使用 staging 及新路径发布，源哈希变化或生成失败不会留下看似完整的最终目录。参数、冻结计划、源与产物 SHA、原生审计、严格共同参数、独立球面法向/高光边界/量化 oracle 和 PowerPoint 待验对象都保留。最终 XML oracle 与独立 Bernstein 采样不调用生产球冠几何；误差判据是有限数值/结构检查，不是实际渲染。
 
 主会话先逐份实际渲染 A/B，再看出版尺寸的光斑是否过硬/消失、球边是否有色带、金属/聚合物/陶瓷是否有自然差异；随后移动命名 B 组、单层改色、保存重开。worker 的 render/visual/edit 状态统一为 `not run`。如果相同原生表达仍不平滑，应保留失败图和参数，并调整域/插值表达；不能通过换光、放大球或静默加层宣称原 A/B 已改善。
 
 2026-12-04 主会话的第一版真实 PowerPoint PNG 表明 B 的体积感改善，但强 specular 仍有可见圆/椭圆支撑边，宽金属域像贴片。因此 v1 只完成机械验证，视觉没有接受。v2 保留几何、光、粗糙度、基色和画幅，只修改方向层衰减与高光 fill domain；`--review-probes` 在新目录生成近轴向连续性页、两组完全同源的 `circle`/`shape` 填充窄对照和单独高光域。shape 候选的像素过渡是否足够自然仍须主会话重新渲染；XML 末站 0alpha 与格式域核对不是视觉通过。
+
+随后 PowerPoint 16.115.2 的窄探针显示：`red0/blue100` 和两种相反 alpha 端点布局，在理论边界都未到对应终站颜色/透明度；因此不从终站 0alpha 推断 cap 边界的像素 alpha。三材质×两光配置的 isolated-cap 比较中，将 alpha 站点位置乘 `0.70`、并复制零 alpha 终站到 `100%`，比 v2 的全支持域减少明显贴片边；PowerPoint PNG 的独立局部像素剖面也在这些抽样点降低了边内/边外 RGB-Linf 差异。该比例只是已测配置的经验候选：不是 `fillToRect` 与一般球冠边界距离推导，没有形成插值模型、误差界或通用球冠保证。`--complete-fade-ab` 会生成两张出版尺寸页面，把当前 v2 与候选放在相同球面/光向/粗糙度/基色/背景旁，并在深底保留相同高光域的孤立参照；候选不改变光、材质、球半径或路径，只把每个 B specular 渐变增加一个重复透明终站，故不增加 shape/command、每球增加一个 native stop。候选生成器默认只供实机视觉核对，不切换生产 `emit_sphere` 行为；渲染、外观及编辑验证仍由主会话负责。
 
 异常回滚同时保留旧顶层及组内所有元素的递归快照。恢复会按原顺序无条件重新放回原节点，递归还原属性/原生 text/tail/原子节点，保留已有组与叶 shape 句柄；不以克隆 XML 替换原子树。专门的先红后绿回归覆盖纯顺序变化、组改名后抛错、叶改名与旧节点存活性，不扩展为通用文件事务。
 
@@ -110,3 +114,17 @@ geometry 环境还生成“支撑颗粒”和“多相界面”两幅原创完�
 - [既有材质合同](material-compiler.md) 与 [共享颜色场合同](shared-color-fields.md)：本轮复用这些 helper，不扩展其 renderer 资格。
 
 下一真实缺口是 PowerPoint 的径向插值、颜色与球冠形状之间的视觉校准，以及更广泛粗糙度/背光的连续过渡。精确二维 Lambert 场、真实微表面 PBR、透视球、透明多次合成和任意场景遮挡仍不在本包范围。
+
+## 第十轮主会话最终实机范围
+
+v2 的 `shape` 候选经真实 PowerPoint 导出后仍有高光域硬边，已保留失败结论。v3 增加显式 `SphereMaterial.specular_alpha_support_scale`，默认1.0复现旧站点；本轮所列两光向/粗糙度使用0.70，将原透明度曲线提前结束并补充透明尾站。该参数进入冻结源、成本与发射重放，也可经显式Scene适配器数值求值。站点量化塌缩会拒绝。
+
+```python
+material = SphereMaterial('metal', '8F9EAF',
+    light_direction=(-.65, -.55, 1), roughness=.15,
+    specular_alpha_support_scale=.70)
+plan = prepare_sphere(SphereFrame((300, 220), 62), material)
+emit_sphere(canvas, 'Particle', plan)
+```
+
+主会话实际导出、保存并独立重开8份完整图与2页出版尺寸同源对照，逐页查看；B保留球体体积并弱化原贴片边界。两次根组移动及两次specular渐变stop改色保存重开通过。每个常规球仍为5个含组对象、72个路径命令；stop由36增至37。默认1.0仍有原边界，0.70是实际案例得到的视觉控制，不是通用球冠边界/插值模型或物理BRDF。[实机证据](../assets/validation/round10-sphere-macos.json)及[公开原生对照](figure-gallery.md)同时保留成本和限制。

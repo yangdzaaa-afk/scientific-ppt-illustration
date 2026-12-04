@@ -68,12 +68,15 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 器皿口、前后壁、液面、内部电极、玻璃与刻度 | [glassware.md](references/glassware.md) |
 | 从显式前视截面参数生成可编辑玻璃、液体、液面、厚度和内部插入物层 | [optical-layers.md](references/optical-layers.md)，限开口圆柱/平板窗口；透明效果含外部视觉近似 |
 | 跨平面、圆柱侧带与球面生成参数化原生矢量材质层 | [material-compiler.md](references/material-compiler.md)，固定视图着色近似，不是 PBR 或任意三维材质引擎 |
+| 从同一球面法向、视向与世界光向构造明暗、高光域和边缘层 | [sphere-material.md](references/sphere-material.md)，显示资格按具体版本与实机案例判断；原生渐变不是校准的物理着色器 |
 | 由单一区域协调材质、高光/内缘、纹理或晶界及出版密度 | [visual-region.md](references/visual-region.md)，目前限派生 plane fill frame，保留真孔与多岛 |
 | 在六类已声明解析面上放置功能点、求外法线/切向与世界反解 | [surface-coordinates.md](references/surface-coordinates.md)，参数坐标不等于纹理映射、遮挡可见性或任意网格 UV |
+| 将有限宽、含孔及跨周期缝的概念纹理区域映射到不透明斜视圆柱/线性锥台侧面 | [surface-texture.md](references/surface-texture.md)，复用同一解析面、相机与材质；guard/inset 排除端盖与剪影，需可选几何环境；不是任意 Mesh unwrap |
 | 以解析轮廓与有界渐变表达侧视变径管体/弯曲薄带，或斜视直轴锥台管体 | [smooth-surfaces.md](references/smooth-surfaces.md)，各入口有独立的几何合同、相机限制及验收证据 |
 | 改善斜视不透明锥台的颜色跳变、原生量化暗缝和分区暗楔 | [shared-color-fields.md](references/shared-color-fields.md)，显式 shared-grid-cover；不扩展透明对象或像素插值校准 |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |
 | 将显式晶格、基元和超胞转换为晶胞边、Miller 面/切片与声明缺陷符号 | [crystal-geometry.md](references/crystal-geometry.md)，不推断真实晶相、空间群、键或缺陷 |
+| 在固定晶格、位点与 Miller 几何上协调科学标签、保护文字与引线 | [crystal-annotations.md](references/crystal-annotations.md)，仅移动标签和引线；保留并报告 X-ray 网格交叉，无法安放时明确返回 unplaced |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |
 | 材质与透明度，或标注与构图 | 按需选 [materials.md](references/materials.md) 或 [composition.md](references/composition.md) |
 | 在材料 PathRegion 的孔、凹边或多岛区域内生成可编辑拉丝/纤维纹理 | [procedural-textures.md](references/procedural-textures.md)，需可选 Shapely/GEOS；参数为概念标记 |

@@ -1,0 +1,332 @@
+{
+  "schema_version": 1,
+  "family": "crystal",
+  "sources": [
+    {
+      "source_sha256": "ac6c0a81da83a18880258ca0a321bc4cede03f84fe6cda8e7c425e50deb50e3a",
+      "inputs": {
+        "crystal": {
+          "lattice": {
+            "a": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "b": [
+              -0.5,
+              0.8660254037844386,
+              0.0
+            ],
+            "c": [
+              0.0,
+              0.0,
+              1.45
+            ],
+            "unit": "model length",
+            "origin": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "basis": [
+            {
+              "label": "s0",
+              "element": "Si",
+              "fractional": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": "427C9E",
+              "label_offset": [
+                6.0,
+                2.0
+              ]
+            },
+            {
+              "label": "s1",
+              "element": "O",
+              "fractional": [
+                0.35,
+                0.4,
+                0.45
+              ],
+              "color": "C77A61",
+              "label_offset": [
+                6.0,
+                -24.0
+              ]
+            }
+          ],
+          "supercell": {
+            "counts": [
+              2,
+              1,
+              1
+            ],
+            "start": [
+              0,
+              0,
+              0
+            ]
+          },
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": -12,
+            "elevation": 32,
+            "origin": [
+              430,
+              425
+            ],
+            "scale": 155,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "reciprocal_two_pi": true,
+          "planes": [],
+          "slices": [
+            {
+              "hkl": [
+                0,
+                1,
+                1
+              ],
+              "lower": 0.4,
+              "upper": 0.9,
+              "label": "slice",
+              "color": "29989D"
+            }
+          ],
+          "markers": [
+            {
+              "fractional": [
+                0.6,
+                0.65,
+                0.6
+              ],
+              "label": "symbol only",
+              "kind": "vacancy",
+              "color": "B24D64"
+            }
+          ],
+          "style": {
+            "atom_radius_px": 5.0,
+            "label_size_pt": 9.0,
+            "edge_width_pt": 1.15,
+            "edge_color": "718594",
+            "text_color": "293F50",
+            "label_offset": [
+              6.0,
+              -18.0
+            ],
+            "annotation_origin": [
+              55.0,
+              160.0
+            ]
+          },
+          "budget": {
+            "max_cells": 512,
+            "max_atoms": 1024,
+            "max_edges": 4096,
+            "max_planes": 16,
+            "max_markers": 64,
+            "max_shapes": 8192,
+            "max_commands": 16384
+          }
+        },
+        "annotations": {
+          "font": {
+            "path": "local-resource-sha256:525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9/Arial.ttf",
+            "family": "Arial",
+            "style": "Regular",
+            "index": 0,
+            "requested_family": "Arial",
+            "fallback": false
+          },
+          "fixed": [
+            {
+              "identity": "heading",
+              "text": [
+                {
+                  "text": "Hexagonal lattice / Miller geometry",
+                  "scale": 1.0,
+                  "baseline_shift": 0.0,
+                  "direction": null,
+                  "language": null
+                }
+              ],
+              "frame": [
+                35.0,
+                20.0,
+                1165.0,
+                75.0
+              ],
+              "size": 22,
+              "color": "334C5C",
+              "background": "FFFFFF"
+            },
+            {
+              "identity": "scope",
+              "text": [
+                {
+                  "text": "Explicit author-supplied lattice and Si/O basis; no phase or bonds inferred.",
+                  "scale": 1.0,
+                  "baseline_shift": 0.0,
+                  "direction": null,
+                  "language": null
+                }
+              ],
+              "frame": [
+                38.0,
+                80.0,
+                1162.0,
+                121.0
+              ],
+              "size": 10,
+              "color": "334C5C",
+              "background": "FFFFFF"
+            },
+            {
+              "identity": "parameters",
+              "text": [
+                {
+                  "text": "Metric / source contract\na = (1.0, 0.0, 0.0)\nb = (-0.5, 0.8660254037844386, 0.0)\nc = (0.0, 0.0, 1.45)\nUnit: model length\nReplicas: (2, 1, 1)\nReciprocal: 2π\nPlane: h·f = offset\nBasis: explicit Si / O\nNo chemical bonds inferred",
+                  "scale": 1.0,
+                  "baseline_shift": 0.0,
+                  "direction": null,
+                  "language": null
+                },
+                {
+                  "text": "\nReciprocal basis: a",
+                  "scale": 1.0,
+                  "baseline_shift": 0.0,
+                  "direction": null,
+                  "language": null
+                },
+                {
+                  "text": "*",
+                  "scale": 0.7,
+                  "baseline_shift": -0.4,
+                  "direction": null,
+                  "language": null
+                },
+                {
+                  "text": ", b",
+                  "scale": 1.0,
+                  "baseline_shift": 0.0,
+                  "direction": null,
+                  "language": null
+                },
+                {
+                  "text": "*",
+                  "scale": 0.7,
+                  "baseline_shift": -0.4,
+                  "direction": null,
+                  "language": null
+                },
+                {
+                  "text": ", c",
+                  "scale": 1.0,
+                  "baseline_shift": 0.0,
+                  "direction": null,
+                  "language": null
+                },
+                {
+                  "text": "*",
+                  "scale": 0.7,
+                  "baseline_shift": -0.4,
+                  "direction": null,
+                  "language": null
+                }
+              ],
+              "frame": [
+                900.0,
+                150.0,
+                1175.0,
+                510.0
+              ],
+              "size": 9,
+              "color": "334C5C",
+              "background": "F3F6F8"
+            },
+            {
+              "identity": "relationship",
+              "text": [
+                {
+                  "text": "Section incidence uses fractional coordinates.\nSlice rings denote membership; a vacancy symbol does not remove a site.",
+                  "scale": 1.0,
+                  "baseline_shift": 0.0,
+                  "direction": null,
+                  "language": null
+                }
+              ],
+              "frame": [
+                40.0,
+                590.0,
+                1165.0,
+                657.0
+              ],
+              "size": 9,
+              "color": "334C5C",
+              "background": "FFFFFF"
+            }
+          ],
+          "overrides": [],
+          "options": {
+            "canvas": [
+              1200.0,
+              675.0
+            ],
+            "clearance_px": 2.0,
+            "leader_width_px": 0.65,
+            "font_size_pt": 9,
+            "gap_steps": [
+              12.0,
+              30.0,
+              60.0,
+              100.0,
+              160.0
+            ],
+            "directions": [
+              "NE",
+              "SE",
+              "NW",
+              "SW",
+              "E",
+              "W",
+              "N",
+              "S"
+            ],
+            "attachment_radius_px": 14.0,
+            "ordering": "best"
+          },
+          "budget": {
+            "max_labels": 64,
+            "max_obstacles": 256,
+            "max_candidates": 16384,
+            "max_route_calls": 512,
+            "max_route_nodes": 180,
+            "max_visibility_edges": 300000,
+            "max_search_states": 100000,
+            "max_checks": 2000000,
+            "max_shapes": 5000,
+            "max_commands": 12000
+          }
+        },
+        "scientific_relation": "Explicit direct-lattice geometry and h·f=offset section / inclusive slice membership",
+        "publication_probe": false
+      }
+    }
+  ],
+  "resources": [
+    {
+      "resource": "local-resource-sha256:525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9/Arial.ttf",
+      "filename": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9",
+      "redistributed": false,
+      "resolution": "Supply this locally licensed resource at replay time."
+    }
+  ],
+  "replay": "Use the installed family API/generator; frozen font metrics are intentionally excluded."
+}

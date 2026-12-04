@@ -1,0 +1,390 @@
+{
+  "generator": "examples/build_sphere_material_benchmark.py --complete-fade-ab --out-dir <new directory>",
+  "support_scale": 0.7,
+  "default_support_scale": 1.0,
+  "source": {
+    "id": "left-gloss",
+    "file": "publication-left-gloss-fade-ab.pptx",
+    "sha256": "71aef6ca47d59dd6d644ba15c8d9a669e51f7318ca59996fa40918377a3eb9a5",
+    "bytes": 38461,
+    "page_points": [
+      480,
+      270
+    ],
+    "page_logical_pixels": [
+      600,
+      337.5
+    ],
+    "background": "FFFFFF",
+    "configuration": {
+      "id": "left-gloss",
+      "light": [
+        -0.65,
+        -0.55,
+        1
+      ],
+      "roughness": 0.15,
+      "background": "FFFFFF"
+    },
+    "materials": [
+      {
+        "material": "metal",
+        "base_rgb": "8F9EAF",
+        "frame_radius": 31,
+        "view_direction": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "screen_right": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "world_light": [
+          -0.65,
+          -0.55,
+          1.0
+        ],
+        "roughness": 0.15,
+        "specular_strength": 0.9,
+        "edge_darkening": 0.22,
+        "opacity": 100.0,
+        "geometry_equal_after_translation": true,
+        "A_group": "fade-ab-left-gloss-metal-v2",
+        "B_group": "fade-ab-left-gloss-metal-alpha-support",
+        "source_layer_cost": {
+          "shapes": 5,
+          "commands": 72,
+          "stops": 36,
+          "work": 131
+        },
+        "A_specular_commands": 18,
+        "B_specular_commands": 18,
+        "A_specular_stops": 5,
+        "B_specular_stops_before_override": 5,
+        "B_stops_after_override": 6,
+        "specular_support_candidate": {
+          "support_scale": 0.7,
+          "source": "frozen SpherePlan; exact emit reprepare",
+          "candidate_stations": [
+            [
+              0,
+              "D8DDE3",
+              72618
+            ],
+            [
+              16800,
+              "D8DDE3",
+              63904
+            ],
+            [
+              38500,
+              "D8DDE3",
+              30499
+            ],
+            [
+              57400,
+              "D8DDE3",
+              7262
+            ],
+            [
+              70000,
+              "D8DDE3",
+              0
+            ],
+            [
+              100000,
+              "D8DDE3",
+              0
+            ]
+          ]
+        },
+        "isolated_references": [
+          {
+            "name": "fade-ab-left-gloss-metal-v2 / isolated specular cap",
+            "source_role": "specular",
+            "source_path_commands": 18,
+            "alpha_support_scale": null,
+            "fade_record": null,
+            "dark_reference_field": [
+              175,
+              61,
+              70,
+              70
+            ]
+          },
+          {
+            "name": "fade-ab-left-gloss-metal-alpha-support / isolated specular cap",
+            "source_role": "specular",
+            "source_path_commands": 18,
+            "alpha_support_scale": 0.7,
+            "fade_record": {
+              "support_scale": 0.7,
+              "source": "frozen prepared fill; no XML stop override"
+            },
+            "dark_reference_field": [
+              475,
+              61,
+              70,
+              70
+            ]
+          }
+        ],
+        "prepare_seconds": {
+          "A": 0.000780792033765465,
+          "B": 0.0007364579942077398
+        },
+        "source_plan_sha256": {
+          "A": "358089affcc245f6bc3c4899511eaf90266e858d3f7ac645d3ac0471938b6484",
+          "B": "b3549e2239fc951f7b5affe4629ef1e705a15f1163ea1ab23d344ec535713578"
+        }
+      },
+      {
+        "material": "matte-polymer",
+        "base_rgb": "4D9A98",
+        "frame_radius": 31,
+        "view_direction": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "screen_right": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "world_light": [
+          -0.65,
+          -0.55,
+          1.0
+        ],
+        "roughness": 0.15,
+        "specular_strength": 0.18,
+        "edge_darkening": 0.12,
+        "opacity": 100.0,
+        "geometry_equal_after_translation": true,
+        "A_group": "fade-ab-left-gloss-matte-polymer-v2",
+        "B_group": "fade-ab-left-gloss-matte-polymer-alpha-support",
+        "source_layer_cost": {
+          "shapes": 5,
+          "commands": 72,
+          "stops": 36,
+          "work": 131
+        },
+        "A_specular_commands": 18,
+        "B_specular_commands": 18,
+        "A_specular_stops": 5,
+        "B_specular_stops_before_override": 5,
+        "B_stops_after_override": 6,
+        "specular_support_candidate": {
+          "support_scale": 0.7,
+          "source": "frozen SpherePlan; exact emit reprepare",
+          "candidate_stations": [
+            [
+              0,
+              "F8FBFB",
+              14524
+            ],
+            [
+              16800,
+              "F8FBFB",
+              12781
+            ],
+            [
+              38500,
+              "F8FBFB",
+              6100
+            ],
+            [
+              57400,
+              "F8FBFB",
+              1452
+            ],
+            [
+              70000,
+              "F8FBFB",
+              0
+            ],
+            [
+              100000,
+              "F8FBFB",
+              0
+            ]
+          ]
+        },
+        "isolated_references": [
+          {
+            "name": "fade-ab-left-gloss-matte-polymer-v2 / isolated specular cap",
+            "source_role": "specular",
+            "source_path_commands": 18,
+            "alpha_support_scale": null,
+            "fade_record": null,
+            "dark_reference_field": [
+              175,
+              145,
+              70,
+              70
+            ]
+          },
+          {
+            "name": "fade-ab-left-gloss-matte-polymer-alpha-support / isolated specular cap",
+            "source_role": "specular",
+            "source_path_commands": 18,
+            "alpha_support_scale": 0.7,
+            "fade_record": {
+              "support_scale": 0.7,
+              "source": "frozen prepared fill; no XML stop override"
+            },
+            "dark_reference_field": [
+              475,
+              145,
+              70,
+              70
+            ]
+          }
+        ],
+        "prepare_seconds": {
+          "A": 0.0008039579843170941,
+          "B": 0.0007241249550133944
+        },
+        "source_plan_sha256": {
+          "A": "3e74266661f9978524dc649c1b371b6e8c13b04f30968df036ef8e5a8d3cc2cc",
+          "B": "8dd19815e2510a878831373e29ba6916c38b2a6e07827ec18c6f793076a8f0de"
+        }
+      },
+      {
+        "material": "ceramic",
+        "base_rgb": "CEC8AF",
+        "frame_radius": 31,
+        "view_direction": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "screen_right": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "world_light": [
+          -0.65,
+          -0.55,
+          1.0
+        ],
+        "roughness": 0.15,
+        "specular_strength": 0.45,
+        "edge_darkening": 0.16,
+        "opacity": 100.0,
+        "geometry_equal_after_translation": true,
+        "A_group": "fade-ab-left-gloss-ceramic-v2",
+        "B_group": "fade-ab-left-gloss-ceramic-alpha-support",
+        "source_layer_cost": {
+          "shapes": 5,
+          "commands": 72,
+          "stops": 36,
+          "work": 131
+        },
+        "A_specular_commands": 18,
+        "B_specular_commands": 18,
+        "A_specular_stops": 5,
+        "B_specular_stops_before_override": 5,
+        "B_stops_after_override": 6,
+        "specular_support_candidate": {
+          "support_scale": 0.7,
+          "source": "frozen SpherePlan; exact emit reprepare",
+          "candidate_stations": [
+            [
+              0,
+              "FDFDFC",
+              36309
+            ],
+            [
+              16800,
+              "FDFDFC",
+              31952
+            ],
+            [
+              38500,
+              "FDFDFC",
+              15250
+            ],
+            [
+              57400,
+              "FDFDFC",
+              3631
+            ],
+            [
+              70000,
+              "FDFDFC",
+              0
+            ],
+            [
+              100000,
+              "FDFDFC",
+              0
+            ]
+          ]
+        },
+        "isolated_references": [
+          {
+            "name": "fade-ab-left-gloss-ceramic-v2 / isolated specular cap",
+            "source_role": "specular",
+            "source_path_commands": 18,
+            "alpha_support_scale": null,
+            "fade_record": null,
+            "dark_reference_field": [
+              175,
+              229,
+              70,
+              70
+            ]
+          },
+          {
+            "name": "fade-ab-left-gloss-ceramic-alpha-support / isolated specular cap",
+            "source_role": "specular",
+            "source_path_commands": 18,
+            "alpha_support_scale": 0.7,
+            "fade_record": {
+              "support_scale": 0.7,
+              "source": "frozen prepared fill; no XML stop override"
+            },
+            "dark_reference_field": [
+              475,
+              229,
+              70,
+              70
+            ]
+          }
+        ],
+        "prepare_seconds": {
+          "A": 0.0009096669964492321,
+          "B": 0.002761000010650605
+        },
+        "source_plan_sha256": {
+          "A": "db14eaa4ffc18858c6fbb3949a039d10b7824c4177aa48a1e0a8dc3964ee383d",
+          "B": "5d40fd5e1a553324276c94624901cdad60249163d56cb0c921d8d4c7e25f0031"
+        }
+      }
+    ],
+    "saved_native_audit": {
+      "errors": 0,
+      "warnings": 0,
+      "media": 0,
+      "native_shapes": 47,
+      "native_groups": 6,
+      "specular_support_candidates": 6,
+      "native_zip_crc": "passed",
+      "read_only_reopen": "passed",
+      "PowerPoint": "not run"
+    },
+    "elapsed_seconds": 0.08981450001010671,
+    "PowerPoint": {
+      "render": "not run",
+      "visual_inspection": "not run",
+      "edit": "not run"
+    }
+  },
+  "source_basis": "empirical candidate from actual PowerPoint 16.115.2 probe renders and finite pixel profiles; not derived from path-gradient fillToRect geometry and not a general boundary guarantee",
+  "scope": "Finite actual PowerPoint comparison; A retains known cap edge; B uses the explicit empirical .70 parameter, not a general boundary or BRDF guarantee."
+}

@@ -738,6 +738,8 @@
         "scripts/scene_label.py",
         "scripts/scene_curve_arrows.py",
         "scripts/curve_route_planner.py",
+        "scripts/crystal_annotations.py",
+        "references/crystal-annotations.md",
         "references/curve-arrow-scene.md",
         "references/label-layout-routing.md"
       ],
@@ -756,7 +758,7 @@
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicitly registered Scene IR pages across three families, with actual save/reopen and representative native device/label edits; separate helper evidence remains in round3-label-layout."},
-      "additional_evidence": [{"path": "assets/validation/round9-curve-scene-macos.json", "cases": ["unified-label-route-c1-planning"], "scope": "Full leader widths, future-label protection and C1 replanning; static conservative text frames. See scripts/scene_curve_arrows.py and references/curve-arrow-scene.md."}]
+      "additional_evidence": [{"path": "assets/validation/round9-curve-scene-macos.json", "cases": ["unified-label-route-c1-planning"], "scope": "Full leader widths, future-label protection and C1 replanning; static conservative text frames. See scripts/scene_curve_arrows.py and references/curve-arrow-scene.md."}, {"path": "assets/validation/round10-crystal-macos.json", "cases": ["fixed-scientific-geometry-crystal-label-coordination"], "scope": "Scientific geometry remains fixed while labels/whole leaders avoid protected text and glyphs. Permitted X-ray grid crossings are reported; native edits are static."}]
     },
     {
       "id": "C021",
@@ -873,13 +875,17 @@
       "source_number": 24,
       "name": "程序化纹理",
       "category": "material",
-      "description": "处理程序化纹理相关的科研插图任务。",
+      "description": "在材料区域内裁剪确定性有限宽纹理，并在受限解析管体侧面映射概念 UV 色素区域。",
       "trigger": "任务需要程序化纹理时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
         "scripts/projected_illustration.py",
-        "references/materials.md"
+        "references/materials.md",
+        "scripts/procedural_texture.py",
+        "scripts/grain_texture.py",
+        "scripts/surface_texture.py",
+        "references/surface-texture.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -887,17 +893,18 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [],
+      "examples": ["examples/build_surface_texture_benchmark.py"],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed bounded opaque side-chart pigment cases",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "带seed的球体堆积和波纹；没有完整Voronoi或织物纹理生成器。",
-      "validation": "not-qualified",
+      "limitations": "二维拉丝/纤维与有限 Voronoi 晶界依赖可选 Shapely/GEOS。曲面区域映射限正交不透明 ObliqueTube 圆柱/线性锥台侧面；显式 guard/inset 排除端盖及剪影。纹理是低 alpha 概念色素，不代表实测粗糙度、各向异性反射或织物微结构；不支持任意 mesh unwrap、透明遮挡或动态重算。",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round10-texture-macos.json", "cases": ["opaque-frustum-native-uv-area-texture"], "scope": "24 A/B pairs plus three combined figures; actual native render/save/reopen and six root/pigment edits. Qualification is limited to the declared opaque side-chart cases."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -1013,7 +1020,12 @@
         "references/procedural-textures.md",
         "scripts/visual_region.py",
         "scripts/scene_visual.py",
-        "references/visual-region.md"
+        "references/visual-region.md",
+        "scripts/surface_texture.py",
+        "references/surface-texture.md",
+        "scripts/sphere_material.py",
+        "scripts/scene_sphere_material.py",
+        "references/sphere-material.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -1032,12 +1044,14 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "光学层限固定前视圆柱/平板；矢量材质编译器限显式plane/cylinder_side/sphere。visual_region从同一变换域协调派生plane材质、高光、有限拉丝/纤维/晶界及真实内缘，依赖可选Shapely/GEOS；不提供任意曲面纹理或物理材质。渐变像素插值未校准，原生stop改色须重验alpha。",
+      "limitations": "光学层限固定前视圆柱/平板；矢量材质编译器限显式 plane/cylinder_side/sphere。visual_region 从同一区域协调平面材质、高光、纹理/晶界及真实内缘。surface_texture 复用不透明正交 ObliqueTube 侧面/相机/材质，映射有限 UV 色素区域，需可选 Shapely/GEOS。没有任意曲面纹理或物理材质；逐层 alpha 不等于组透射率，渐变像素插值未校准，原生 stop 改色须重验 alpha。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Three listed full conceptual figures and a native solid wall-role edit passed; gradient RGB ForeColor alpha loss remains documented as a negative compatibility probe, not a passing alpha-preservation edit."},
       "additional_evidence": [
         {"path": "assets/validation/round7-procedural-texture-macos-20261204.json", "cases": ["native-procedural-texture-clipping"], "scope": "Three listed texture domains were visually checked and saved/reopened in PowerPoint 16.115.2; one texture group and one strand path were moved/recolored in copies. Marks are conceptual, not measured microstructure; brushing density is visually strong."},
-        {"path": "assets/validation/round9-visual-region-macos.json", "cases": ["coordinated-region-material-texture"], "scope": "One transformed region coordinates plane material, clipped texture/grain, highlights and true inner edge; six strict native A/B pairs."}
+        {"path": "assets/validation/round9-visual-region-macos.json", "cases": ["coordinated-region-material-texture"], "scope": "One transformed region coordinates plane material, clipped texture/grain, highlights and true inner edge; six strict native A/B pairs."},
+        {"path": "assets/validation/round10-texture-macos.json", "cases": ["opaque-frustum-native-uv-area-texture"], "scope": "The same analytic tube source, camera and existing material are reused for finite UV pigment areas; per-layer alpha is not group transmittance or a physical roughness model."},
+        {"path": "assets/validation/round10-sphere-macos.json", "cases": ["sphere-normal-domain-alpha-support"], "scope": "Common sphere normals/view/light with explicit empirical .70 alpha-support parameter; default 1.0 retains the known cap boundary. See references/sphere-material.md."}
       ],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
@@ -2318,25 +2332,26 @@
       "source_number": 66,
       "name": "曲面UV映射",
       "category": "spatial",
-      "description": "在六类显式解析面上计算规范参数点、外法线、切向、页面雅可比与受限世界反解。",
+      "description": "在六类显式解析面上查询参数点、外法线和切向，并在受限不透明管体侧面映射有限 UV 区域。",
       "trigger": "任务需要曲面UV映射时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": ["scripts/surface_coordinates.py", "references/surface-coordinates.md"],
+      "implementation": ["scripts/surface_coordinates.py", "references/surface-coordinates.md", "scripts/surface_texture.py", "references/surface-texture.md"],
       "parameters": ["SurfaceMap source/Camera, CoordinatePose, normalized u/v, explicit periodic wrap, CoordinateBudget"],
-      "dependencies": ["Existing analytic geometry helpers; standard library, no optional Shapely requirement"],
-      "examples": ["examples/build_surface_coordinate_benchmark.py"],
+      "dependencies": ["Point attachment API uses existing analytic helpers without Shapely; finite-area mapping requires optional Shapely/GEOS."],
+      "examples": ["examples/build_surface_coordinate_benchmark.py", "examples/build_surface_texture_benchmark.py"],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: six listed analytic attachment concepts only",
+        "powerpoint_macos": "PowerPoint 16.115.2: six analytic attachment concepts plus 24 side-chart texture A/B pairs and three combined figures",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 static native surfaces, point glyphs and editable labels",
-      "limitations": "plane/cylinder_side/sphere、RadiusTube、BentRibbon、ObliqueTube有各自参数约定。facing只分类法线朝向；没有纹理区域映射、任意Mesh unwrap、遮挡证明、透视、最近点或手工编辑后动态附着。斜视体可显式选择shared-grid-cover，改善所列不透明案例暗缝；不校准渐变插值。完整组合见references/integrated-scientific-figures.md。",
+      "limitations": "六种点坐标 chart 有各自约定，facing 只分类法线朝向。有限宽、孔洞与周期区域的 UV 映射限 ObliqueTube 正交不透明圆柱/线性锥台侧面，保留共享材质；guard/inset 排除端盖和剪影。其他 chart 区域映射、任意 Mesh unwrap、透明/外部遮挡证明、透视、最近点与手工编辑后动态附着仍不支持。原生渐变插值未校准。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round8-surface-coordinates-macos.json", "cases": ["analytic-surface-attachments"], "scope": "Six native concepts spanning six declared charts, 36 authored sites; all rendered/saved/reopened, with three root and three point move/recolor probes. No texture or visibility claim."},
+      "additional_evidence": [{"path": "assets/validation/round10-texture-macos.json", "cases": ["opaque-frustum-native-uv-area-texture"], "scope": "Bounded finite-area side-chart mapping with material/geometry/camera identity, true holes, actual A/B renders and static native pigment edits."}],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -2425,21 +2440,22 @@
       "trigger": "任务需要晶体学表达时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": ["scripts/crystal_geometry.py", "references/crystal-geometry.md"],
+      "implementation": ["scripts/crystal_geometry.py", "references/crystal-geometry.md", "scripts/crystal_annotations.py", "references/crystal-annotations.md"],
       "parameters": ["Lattice direct vectors/unit/origin, BasisSite, integer Supercell, MillerPlane/MillerSlice, explicit reciprocal two_pi, Camera, DefectMarker"],
-      "dependencies": ["Existing native Canvas/Camera; no optional geometry backend required"],
-      "examples": ["examples/build_crystal_geometry_benchmark.py"],
+      "dependencies": ["Scientific crystal geometry uses existing Canvas/Camera without optional geometry; coordinated labels require Shapely and identified local font files."],
+      "examples": ["examples/build_crystal_geometry_benchmark.py", "examples/build_crystal_annotation_benchmark.py"],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: cubic/hexagonal/monoclinic conceptual metric pages only",
+        "powerpoint_macos": "PowerPoint 16.115.2: cubic/hexagonal/monoclinic geometry and six fixed-geometry annotation A/B pairs",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 native grid/section paths, point glyphs and editable site labels",
-      "limitations": "输入由调用者明确提供，不读CIF或推断相/空间群/键/缺陷。左右手晶格、半开整数复制盒、Miller面和双边界slice受限支持；slice只标成员，不裁原子。固定正交X-ray层序无隐藏线/原子遮挡，glyph不是物理半径，密集站点仍需布局处理。",
+      "limitations": "晶格/基元/截面由调用者明确提供，不读 CIF 或推断相、空间群、键、缺陷。固定正交 X-ray 层序无隐藏线/原子遮挡，glyph 不是物理半径。科学标注适配器保持站点/Miller 几何不动，协调真实线宽、glyph、固定文字和整条引线；文字框不得压线，允许并报告引线跨 X-ray 网格。有限候选非全局最优，字体度量不是 PowerPoint 字形校准，手改不重排。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round8-crystal-geometry-macos.json", "cases": ["explicit-lattice-miller-sections"], "scope": "Three two-variant metric pages rendered/inspected/saved/reopened; representative cubic/hexagonal/monoclinic group and point/section edits. Synthetic Si/O labels are author input, not an asserted real compound."},
+      "additional_evidence": [{"path": "assets/validation/round10-crystal-macos.json", "cases": ["fixed-scientific-geometry-crystal-label-coordination"], "scope": "Six fixed-source A/B pairs; actual final-source render/save/reopen, font-style probe and six root/text/leader edits. Fixed text cannot become an attachment exemption; font identity/style is verified."}],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {

@@ -34,6 +34,7 @@ class ProtocolTests(unittest.TestCase):
         with patch('builtins.__import__',side_effect=without_geometry),self.assertRaisesRegex(ImportError,'optional Shapely geometry runtime'):
             prepare_annotations(None,None)
 
+    @unittest.skipUnless(GEOMETRY,'prepare_annotations requires optional Shapely geometry runtime')
     def test_font_face_claim_must_match_file_identity(self):
         face=resolve_font('Arial')
         forged=replace(face,family='Courier New',style='Bold Italic')
@@ -181,12 +182,12 @@ class AnnotationTests(unittest.TestCase):
             found+=1;face=font_face(path);self.assertEqual(face.style,style)
             plan=prepare_annotations(self.case['crystal'],face,fixed=self.case['fixed'],options=self.case['options'])
             canvas=Canvas(*plan.options.canvas);emit_annotated_crystal(canvas,'Styled font',plan)
-            runs=canvas.slide._element.xpath('.//a:r[a:t]')
+            runs=canvas.slide._element.xpath('.//a:r[a:t[normalize-space(.)]]')
             self.assertTrue(runs)
             for run in runs:
                 props=run.find('a:rPr',N);self.assertIsNotNone(props)
-                if kind in ('Bold','Bold Italic'):self.assertEqual(props.get('b'),'1')
-                if kind in ('Italic','Bold Italic'):self.assertEqual(props.get('i'),'1')
+                self.assertEqual(props.get('b'),'1' if kind in ('b','both') else '0')
+                self.assertEqual(props.get('i'),'1' if kind in ('i','both') else '0')
         self.assertGreater(found,0)
 
     def test_small_regular_vs_bold_italic_native_probe(self):

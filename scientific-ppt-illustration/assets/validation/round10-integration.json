@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "round": 10,
+  "date_local": "2026-12-04",
+  "tests": {
+    "geometry": {
+      "total": 936,
+      "passed": 931,
+      "skipped": 5,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 239.096,
+      "log_sha256": "ac83b9ccf23d11e3ecb961e480bae6dcef5751fa57a84e510004d157c2ea628a",
+      "historical_real_powerpoint_save_fixture": "explicitly enabled"
+    },
+    "office": {
+      "total": 936,
+      "passed": 707,
+      "skipped": 229,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 124.574,
+      "log_sha256": "95a84a0a0341812ced8f19d60fb782234b4a0d6dbb593c23190a6338345e30e8",
+      "historical_real_powerpoint_save_fixture": "explicitly enabled"
+    }
+  },
+  "final_main_powerpoint_pages": 74,
+  "page_breakdown": {
+    "texture": 51,
+    "crystal": 12,
+    "sphere": 10,
+    "font_style_probe": 1
+  },
+  "public_native_pptx": 17,
+  "public_actual_powerpoint_png": 17,
+  "native_edit_probes": 16,
+  "gallery": "assets/gallery/round10/manifest.json",
+  "powerpoint_cases": [
+    "assets/validation/round10-texture-macos.json",
+    "assets/validation/round10-crystal-macos.json",
+    "assets/validation/round10-sphere-macos.json"
+  ],
+  "catalog": {
+    "count": 110,
+    "implemented": 2,
+    "partial": 64,
+    "workflow": 29,
+    "planned": 15,
+    "techniques": 60
+  },
+  "source_hashes": {
+    "scripts/sphere_material.py": "bb461bca784a478c5713b30884db1ccc16a5b917de727e4bde8c97b6c1128040",
+    "scripts/scene_sphere_material.py": "da2d6ca194d5a93579f54ff0ad7617b3766bbb67940fee987cc09408be7ba4c4",
+    "scripts/surface_texture.py": "193a98398a4c95c0eec1724af85fb7444a123917aacd343a46ccc068c5404dea",
+    "scripts/crystal_annotations.py": "bf47416545ccb0258a4e2524279050a82b62e84ef3338c1adfc68fcb70b4432d",
+    "scripts/query_capabilities.py": "a58458dfd795a5761a8a784c3fe6f2f28997efbcef9da14da0868b525c923429",
+    "examples/build_sphere_material_benchmark.py": "861f6090064242928e30a03106e5c3a5e6628d28ee33be3e16138121814e7e0a",
+    "examples/build_surface_texture_benchmark.py": "525661a031aa5e2e509aeed96a958d4e9c85a8491c83189df7bbe047baa2496e",
+    "examples/build_crystal_annotation_benchmark.py": "f7d7c4ef19e0e9c3c65c86cae43883fb771d69e9f22820bda0933bdad7547776",
+    "tests/test_sphere_material.py": "27d4c87672ecdb3616390515f0df1cfadd5972febd0688fa9ce70f98ae16aefd",
+    "tests/test_surface_texture.py": "affc37ca61d6ba46dd08b8d14a9b0ffaa0746da3fd6bfbf8ffc53bfb36d89f16",
+    "tests/test_crystal_annotations.py": "34c40c3820a4cbb4fda1de9392ef875bf797106bf9e27bbc27252a4ee28bdcea",
+    "tests/test_capability_catalog.py": "3c32cfe641c1da7dabbe5ddce19c4eabb3db71e789dfe5c95d6866bd66b34bab"
+  },
+  "acceptance_corrections": [
+    "Enabled styled-font assertions for actual nonempty runs and matched native b/i to the real face.",
+    "Marked the prepare-based font identity regression as requiring optional Shapely.",
+    "Counted both complete sphere specular layers and isolated cap references in the publication comparison audit."
+  ],
+  "sphere_scope": "Explicit .70 alpha-support in listed configurations; default 1.0 retains prior hard cap boundary. Empirical appearance, no universal native-gradient or BRDF guarantee.",
+  "remaining": [
+    "General curved/cap/transparent UV mapping and mesh unwrap.",
+    "External crystal label rails/leader forests; permitted X-ray grid crossings remain.",
+    "Quantitative PowerPoint glyph and gradient calibration, physical materials, global reflow and independent unfamiliar-task evaluation."
+  ],
+  "pause_request": "User requested commit/push of this round and then a development pause for computer restart; no new tasks dispatched.",
+  "installation": {
+    "tracked_files": 592,
+    "updated_files": 81,
+    "backed_up_files": 9,
+    "new_files": 72,
+    "no_deletions": true,
+    "tracked_files_only": true,
+    "installed_tracked_hashes_verified": true,
+    "installed_sphere_examples": 8,
+    "all_noncore_members_match_main": true,
+    "example_equivalence_sha256": "026cd54095fa47c241b0faaa90834b730db6cb989438e175bccad6f9d63e7fbf"
+  },
+  "source_origin": {
+    "sphere_worker_commit": "aab1559a66e5c020cffd51e45aba6820c36bf2f4",
+    "integration": "Reviewed frozen worker diff, followed by main-session candidate-audit and test corrections; final 936-test suites passed."
+  }
+}

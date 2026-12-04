@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "family": "texture",
+  "sources": [
+    {
+      "source_sha256": "aa74f268a702809fea812f94fdbee8ba10df326c413521d271d1ddf2db3c63d5",
+      "inputs": {
+        "source": {
+          "name": "functional-fiber-1",
+          "family": "functional-fiber",
+          "variant": 1,
+          "title": "Declared functional domains on a ceramic fiber",
+          "tube": {
+            "length": 7.8,
+            "radius_start": 0.83,
+            "radius_end": 0.83,
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 34,
+            "elevation": 24,
+            "origin": [
+              600,
+              335
+            ],
+            "scale": 68,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "style": {
+            "base": "B59473",
+            "light": [
+              -0.2439346884545225,
+              0.5285251583181322,
+              0.8131156281817418
+            ],
+            "ambient": 0.32,
+            "specular": 0.22,
+            "shininess": 32,
+            "mode": "shaded",
+            "edge_width": 0.65
+          },
+          "marks": [
+            {
+              "mark_id": "domain-00",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.07999999999999999,
+                  0.054000000000000006
+                ],
+                [
+                  0.16,
+                  0.054000000000000006
+                ],
+                [
+                  0.16,
+                  0.106
+                ],
+                [
+                  0.07999999999999999,
+                  0.106
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-01",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.30000000000000004,
+                  0.04400000000000001
+                ],
+                [
+                  0.38,
+                  0.04400000000000001
+                ],
+                [
+                  0.38,
+                  0.096
+                ],
+                [
+                  0.30000000000000004,
+                  0.096
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-02",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.58,
+                  0.054000000000000006
+                ],
+                [
+                  0.66,
+                  0.054000000000000006
+                ],
+                [
+                  0.66,
+                  0.106
+                ],
+                [
+                  0.58,
+                  0.106
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-03",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.7899999999999999,
+                  0.054000000000000006
+                ],
+                [
+                  0.87,
+                  0.054000000000000006
+                ],
+                [
+                  0.87,
+                  0.106
+                ],
+                [
+                  0.7899999999999999,
+                  0.106
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-04",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.1,
+                  0.284
+                ],
+                [
+                  0.18000000000000002,
+                  0.284
+                ],
+                [
+                  0.18000000000000002,
+                  0.336
+                ],
+                [
+                  0.1,
+                  0.336
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-05",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.74,
+                  0.284
+                ],
+                [
+                  0.8200000000000001,
+                  0.284
+                ],
+                [
+                  0.8200000000000001,
+                  0.336
+                ],
+                [
+                  0.74,
+                  0.336
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "annular-domain",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.39,
+                  0.27
+                ],
+                [
+                  0.65,
+                  0.27
+                ],
+                [
+                  0.65,
+                  0.39
+                ],
+                [
+                  0.39,
+                  0.39
+                ]
+              ],
+              "holes": [
+                [
+                  [
+                    0.45,
+                    0.3
+                  ],
+                  [
+                    0.45,
+                    0.36
+                  ],
+                  [
+                    0.59,
+                    0.36
+                  ],
+                  [
+                    0.59,
+                    0.3
+                  ]
+                ]
+              ],
+              "color": "694D43",
+              "opacity": 32
+            }
+          ],
+          "scientific_scope": "authored conceptual surface marks; no measured microstructure or material property"
+        },
+        "scale": 1,
+        "background": "FFFFFF",
+        "mode": "B",
+        "options": {
+          "tolerance_px": 0.05,
+          "quantization_px": 0.002,
+          "min_feature_px": 0.04,
+          "min_facing": 0.08,
+          "axial_inset": 0.01,
+          "max_coverage": 0.4
+        },
+        "budget": {
+          "max_marks": 64,
+          "max_input_vertices": 4096,
+          "max_pieces": 128,
+          "max_points": 12000,
+          "max_commands": 13000,
+          "max_subdivisions": 16000,
+          "max_depth": 20,
+          "max_shapes": 192,
+          "max_stops": 1024
+        }
+      }
+    }
+  ],
+  "resources": [],
+  "replay": "Use the installed family API/generator; frozen font metrics are intentionally excluded."
+}

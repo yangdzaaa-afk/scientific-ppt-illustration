@@ -25,7 +25,8 @@ def register_sphere_material_scene(registry, PreparedGeometry, *, kind='sphere_m
         material = geometry['material']
         _keys(material, SphereMaterial.__dataclass_fields__, ('material', 'base_rgb'), 'sphere material')
         values = dict(material)
-        for key in ('roughness', 'specular_strength', 'edge_darkening', 'opacity'):
+        for key in ('roughness', 'specular_strength', 'edge_darkening', 'opacity',
+                    'specular_alpha_support_scale'):
             if key in values and values[key] is not None:
                 values[key] = context.numeric(values[key])
         if 'light_direction' in values:

@@ -1,0 +1,1580 @@
+{
+  "schema_version": 1,
+  "round": 10,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+  "selection_sha256": "33e734231fe8561ace7a5797a340586301724ae3cd560e6f1d139e531f5d78cc",
+  "release_runtime_sources": [
+    {
+      "filename": "surface_texture.py",
+      "sha256": "193a98398a4c95c0eec1724af85fb7444a123917aacd343a46ccc068c5404dea"
+    },
+    {
+      "filename": "crystal_annotations.py",
+      "sha256": "bf47416545ccb0258a4e2524279050a82b62e84ef3338c1adfc68fcb70b4432d"
+    },
+    {
+      "filename": "build_surface_texture_benchmark.py",
+      "sha256": "525661a031aa5e2e509aeed96a958d4e9c85a8491c83189df7bbe047baa2496e"
+    },
+    {
+      "filename": "surface_texture_cases.py",
+      "sha256": "05f0eec96c2053ad2e1dba48c35d34b79a4b8675f7ea764b016630aeffba7a2e"
+    },
+    {
+      "filename": "build_crystal_annotation_benchmark.py",
+      "sha256": "f7d7c4ef19e0e9c3c65c86cae43883fb771d69e9f22820bda0933bdad7547776"
+    },
+    {
+      "filename": "crystal_annotation_cases.py",
+      "sha256": "588e20d06c254a7f644c28b3aacb7ec1ce03d7bcd4bbd6ca7ea3d27f74388ab1"
+    }
+  ],
+  "gallery_manifest": "assets/gallery/round10/manifest.json",
+  "cases": {
+    "opaque-frustum-native-uv-area-texture": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "actual_powerpoint_pages": 51,
+      "visual_scope": "48 A/B pages inspected in six actual-render contact sheets; three full integrated pages and selected publication/color pages inspected at full size; true annular hole inspected in a native-render crop.",
+      "selected_gallery_figures": [
+        {
+          "id": "brushed-electrode-1-original-white-a",
+          "family": "texture",
+          "native_pptx": {
+            "path": "texture/brushed-electrode-1-original-white-a.pptx",
+            "sha256": "c7a1b7bc9c34a8e0b0c6b4688daea1dad60356a721fdbacd886fa3db161e1ee2"
+          },
+          "powerpoint_preview": {
+            "path": "texture/brushed-electrode-1-original-white-a-slide-1.png",
+            "sha256": "4f7d2663715cb1ea51d9e29fc02af49a0dbbe38378c0db1ea062d151b00014fe"
+          },
+          "parameters": {
+            "path": "texture/brushed-electrode-1-original-white-a-parameters.json",
+            "sha256": "76a38130a878bac7b91c9fda20451ebb62ec97d52284faf7731f472e4e1bd7bb"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 20,
+            "path_commands": 477,
+            "gradient_stops": 35
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "save_reopen": "pass",
+          "visual_inspection": "pass",
+          "review": {
+            "visual_inspection": "pass",
+            "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+            "reviewed_png_sha256": "4f7d2663715cb1ea51d9e29fc02af49a0dbbe38378c0db1ea062d151b00014fe",
+            "observations": [
+              "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+              "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart."
+            ]
+          },
+          "release_accepted": true,
+          "render_source_binding": {
+            "method": "all ZIP members except docProps/core.xml exactly equal",
+            "members_compared": 37,
+            "rendered_source_sha256": "e7346910aadf6e11d238edf0668ce5cd801c14a170eae30cc1d2e0e50c60d6e0"
+          },
+          "saved_roundtrip_sha256": "7b4c489a16898398599e97b9fccbb8579c572a6db89aed8c9b7dd4b20bd1baff",
+          "reopen_preview_sha256": "bfe8ff873b75e60a35b7fe513905e2adc0dca323b23d53c9dcdd71eef48db92a",
+          "source_evidence": {
+            "pptx": {
+              "sha256": "c7a1b7bc9c34a8e0b0c6b4688daea1dad60356a721fdbacd886fa3db161e1ee2"
+            },
+            "preview": {
+              "sha256": "4f7d2663715cb1ea51d9e29fc02af49a0dbbe38378c0db1ea062d151b00014fe"
+            },
+            "render_manifest": {
+              "sha256": "40da2e7adc0eed425da54260a2f4852f2718cfaae9564726e4bacc39e4256add"
+            },
+            "roundtrip": {
+              "sha256": "7b4c489a16898398599e97b9fccbb8579c572a6db89aed8c9b7dd4b20bd1baff"
+            },
+            "reopen_manifest": {
+              "sha256": "0b7e11854b79e85701e2f9a92e368851aa84ac1418dbaa614e6defac1bef679b"
+            },
+            "reopen_preview": {
+              "sha256": "bfe8ff873b75e60a35b7fe513905e2adc0dca323b23d53c9dcdd71eef48db92a"
+            },
+            "progress": {
+              "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+            }
+          },
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        {
+          "id": "brushed-electrode-1-original-white-b",
+          "family": "texture",
+          "native_pptx": {
+            "path": "texture/brushed-electrode-1-original-white-b.pptx",
+            "sha256": "4fc99e3331bd0ef48f42bab47bc9a5d1c080e0ed1fb23da449a206a1890e39a3"
+          },
+          "powerpoint_preview": {
+            "path": "texture/brushed-electrode-1-original-white-b-slide-1.png",
+            "sha256": "5a5ad9d8f935031356dfeffd3be3be082d5fb315aa14ed78f3aacfcd969792c8"
+          },
+          "parameters": {
+            "path": "texture/brushed-electrode-1-original-white-b-parameters.json",
+            "sha256": "8d6e432bd1230c1b83c6a50ed2d74b72f7d99cf4456f7ca64c3e44b84a2d9513"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 20,
+            "path_commands": 197,
+            "gradient_stops": 35
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "save_reopen": "pass",
+          "visual_inspection": "pass",
+          "review": {
+            "visual_inspection": "pass",
+            "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+            "reviewed_png_sha256": "5a5ad9d8f935031356dfeffd3be3be082d5fb315aa14ed78f3aacfcd969792c8",
+            "observations": [
+              "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+              "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart."
+            ]
+          },
+          "release_accepted": true,
+          "render_source_binding": {
+            "method": "all ZIP members except docProps/core.xml exactly equal",
+            "members_compared": 37,
+            "rendered_source_sha256": "0769d6693d0138aba446c016c183a31b991adc735dffd4a71adfaa14f92184ad"
+          },
+          "saved_roundtrip_sha256": "c4cd34989b2cfb74fd4c9160ead32e748722c02d4a02f775c0737c16f8051271",
+          "reopen_preview_sha256": "885fcef517fc4f1e295265fdfb5813e60c703ee7b3c271001a39021aa994c1ff",
+          "source_evidence": {
+            "pptx": {
+              "sha256": "4fc99e3331bd0ef48f42bab47bc9a5d1c080e0ed1fb23da449a206a1890e39a3"
+            },
+            "preview": {
+              "sha256": "5a5ad9d8f935031356dfeffd3be3be082d5fb315aa14ed78f3aacfcd969792c8"
+            },
+            "render_manifest": {
+              "sha256": "8a26daae467262756e3154ee29c3c8e34f7c02bea67877924aa43c6e47f8d45a"
+            },
+            "roundtrip": {
+              "sha256": "c4cd34989b2cfb74fd4c9160ead32e748722c02d4a02f775c0737c16f8051271"
+            },
+            "reopen_manifest": {
+              "sha256": "ff5287bac8633441588a3210df36cd343812374e4720cd7cdfb16706200fdaf9"
+            },
+            "reopen_preview": {
+              "sha256": "885fcef517fc4f1e295265fdfb5813e60c703ee7b3c271001a39021aa994c1ff"
+            },
+            "progress": {
+              "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+            }
+          },
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        {
+          "id": "patterned-membrane-2-publication-color-a",
+          "family": "texture",
+          "native_pptx": {
+            "path": "texture/patterned-membrane-2-publication-color-a.pptx",
+            "sha256": "a9a5a9ade5d4c88e0868ce763bb1730380100795a453a45505533bfa43070be1"
+          },
+          "powerpoint_preview": {
+            "path": "texture/patterned-membrane-2-publication-color-a-slide-1.png",
+            "sha256": "19683c44e8fc7a02a1f37fcae309b86a4a72e05bb956a87ef8c1645278c12497"
+          },
+          "parameters": {
+            "path": "texture/patterned-membrane-2-publication-color-a-parameters.json",
+            "sha256": "92e4aead565f552c40a1d9ec93140c4b4e9c6c6f565559f94dcdab7399702e2d"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 32,
+            "path_commands": 535,
+            "gradient_stops": 84
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "save_reopen": "pass",
+          "visual_inspection": "pass",
+          "review": {
+            "visual_inspection": "pass",
+            "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+            "reviewed_png_sha256": "19683c44e8fc7a02a1f37fcae309b86a4a72e05bb956a87ef8c1645278c12497",
+            "observations": [
+              "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+              "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart."
+            ]
+          },
+          "release_accepted": true,
+          "render_source_binding": {
+            "method": "all ZIP members except docProps/core.xml exactly equal",
+            "members_compared": 37,
+            "rendered_source_sha256": "05b2dc54b6f15034951f984768e04ed26a7ffb19d2fb14e61e9cbd136f9975bc"
+          },
+          "saved_roundtrip_sha256": "45967f08ac7791bdf99939dc676c0bbfb50482738f963b4fda5d0b460e11bcb6",
+          "reopen_preview_sha256": "b9c8a320162d89c4707cd6754077bedee07d96e8838d62aff0469e203916ed60",
+          "source_evidence": {
+            "pptx": {
+              "sha256": "a9a5a9ade5d4c88e0868ce763bb1730380100795a453a45505533bfa43070be1"
+            },
+            "preview": {
+              "sha256": "19683c44e8fc7a02a1f37fcae309b86a4a72e05bb956a87ef8c1645278c12497"
+            },
+            "render_manifest": {
+              "sha256": "c1e1b16d8a64475f71afa036e24aec272df5571baae35679d51c16930a2aefa2"
+            },
+            "roundtrip": {
+              "sha256": "45967f08ac7791bdf99939dc676c0bbfb50482738f963b4fda5d0b460e11bcb6"
+            },
+            "reopen_manifest": {
+              "sha256": "789d89ad0ec5662890e161a4905c6e75235f188885661e34140ec71937957bd7"
+            },
+            "reopen_preview": {
+              "sha256": "b9c8a320162d89c4707cd6754077bedee07d96e8838d62aff0469e203916ed60"
+            },
+            "progress": {
+              "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+            }
+          },
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        {
+          "id": "patterned-membrane-2-publication-color-b",
+          "family": "texture",
+          "native_pptx": {
+            "path": "texture/patterned-membrane-2-publication-color-b.pptx",
+            "sha256": "5a44a59fe14489732041059d6d1b10ff86184379201dfd416c08a791844495d4"
+          },
+          "powerpoint_preview": {
+            "path": "texture/patterned-membrane-2-publication-color-b-slide-1.png",
+            "sha256": "3d1525110017a4f4175bf4f97d251b570adf358ec3da57bf921a5d4f23f4fec3"
+          },
+          "parameters": {
+            "path": "texture/patterned-membrane-2-publication-color-b-parameters.json",
+            "sha256": "3ccf385643891b8bf1fe54bf51cb4280ecfd5d6c56f231f8cd1d1d1f5493725a"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 32,
+            "path_commands": 494,
+            "gradient_stops": 84
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "save_reopen": "pass",
+          "visual_inspection": "pass",
+          "review": {
+            "visual_inspection": "pass",
+            "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+            "reviewed_png_sha256": "3d1525110017a4f4175bf4f97d251b570adf358ec3da57bf921a5d4f23f4fec3",
+            "observations": [
+              "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+              "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart."
+            ]
+          },
+          "release_accepted": true,
+          "render_source_binding": {
+            "method": "all ZIP members except docProps/core.xml exactly equal",
+            "members_compared": 37,
+            "rendered_source_sha256": "c6e07098aa4a9c0f7018103de38ef9a89dff7dae24ad0dc75a1f0835aeba4469"
+          },
+          "saved_roundtrip_sha256": "1b8fbf6a6bbba9aeca267f0471bdb945a0daccd3d67a8df0199f48cafa886fc8",
+          "reopen_preview_sha256": "00f0a596a442c53f79e5834271bd8a84439349120a564270da5fffead30ccac4",
+          "source_evidence": {
+            "pptx": {
+              "sha256": "5a44a59fe14489732041059d6d1b10ff86184379201dfd416c08a791844495d4"
+            },
+            "preview": {
+              "sha256": "3d1525110017a4f4175bf4f97d251b570adf358ec3da57bf921a5d4f23f4fec3"
+            },
+            "render_manifest": {
+              "sha256": "807c3706663a00f616167b8759e07cb5fdec0fd1bc7865a66a244050373619cd"
+            },
+            "roundtrip": {
+              "sha256": "1b8fbf6a6bbba9aeca267f0471bdb945a0daccd3d67a8df0199f48cafa886fc8"
+            },
+            "reopen_manifest": {
+              "sha256": "0fe5ad0f4c91082cd7903b2ed5535f117d66896f1a815f5e43745ef7284ad348"
+            },
+            "reopen_preview": {
+              "sha256": "00f0a596a442c53f79e5834271bd8a84439349120a564270da5fffead30ccac4"
+            },
+            "progress": {
+              "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+            }
+          },
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        {
+          "id": "functional-fiber-1-original-white-a",
+          "family": "texture",
+          "native_pptx": {
+            "path": "texture/functional-fiber-1-original-white-a.pptx",
+            "sha256": "7df8ef6cfb73e3de022ba6798bbef0dedd3e37fab9d3da9e77a96e430d87b5a9"
+          },
+          "powerpoint_preview": {
+            "path": "texture/functional-fiber-1-original-white-a-slide-1.png",
+            "sha256": "618ff87233ba3d0ab621000b15e3f55c38f6b847546a6cc92446461565b305c6"
+          },
+          "parameters": {
+            "path": "texture/functional-fiber-1-original-white-a-parameters.json",
+            "sha256": "8a4ae7827152fe02629f92b0ef6610dc2b30f03a6c8bbff3b9c654ae6b6e42c8"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 17,
+            "path_commands": 147,
+            "gradient_stops": 36
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "save_reopen": "pass",
+          "visual_inspection": "pass",
+          "review": {
+            "visual_inspection": "pass",
+            "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+            "reviewed_png_sha256": "618ff87233ba3d0ab621000b15e3f55c38f6b847546a6cc92446461565b305c6",
+            "observations": [
+              "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+              "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+              "A is the disclosed point-marker reference; B uses finite UV regions, including a true annular hole visible in a native-render close view. Mark outlines differ; material body spPr remains identical."
+            ]
+          },
+          "release_accepted": true,
+          "render_source_binding": {
+            "method": "all ZIP members except docProps/core.xml exactly equal",
+            "members_compared": 37,
+            "rendered_source_sha256": "b3ba6ad30662517dcdb1c1c6acbc1fbb7a2db7b76b2c3f63454896bb59525467"
+          },
+          "saved_roundtrip_sha256": "efbd4a8b05bb5459aa76246715a29ef931fe0d39fe70f595d38877ec314c5501",
+          "reopen_preview_sha256": "6855f94bee3e3032ad90b9b75fb3d5148bd5cbe45f0cab0627f34e2e466b9fb8",
+          "source_evidence": {
+            "pptx": {
+              "sha256": "7df8ef6cfb73e3de022ba6798bbef0dedd3e37fab9d3da9e77a96e430d87b5a9"
+            },
+            "preview": {
+              "sha256": "618ff87233ba3d0ab621000b15e3f55c38f6b847546a6cc92446461565b305c6"
+            },
+            "render_manifest": {
+              "sha256": "1d5eccd0c6fead7ee797f3f9fcd869c724bd9d189188ee4f34e55915ebaf1ba2"
+            },
+            "roundtrip": {
+              "sha256": "efbd4a8b05bb5459aa76246715a29ef931fe0d39fe70f595d38877ec314c5501"
+            },
+            "reopen_manifest": {
+              "sha256": "f8f7e2a3a7a4579e422c8865d2e8103042358be182a51776912eba3be02d17cc"
+            },
+            "reopen_preview": {
+              "sha256": "6855f94bee3e3032ad90b9b75fb3d5148bd5cbe45f0cab0627f34e2e466b9fb8"
+            },
+            "progress": {
+              "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+            }
+          },
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        {
+          "id": "functional-fiber-1-original-white-b",
+          "family": "texture",
+          "native_pptx": {
+            "path": "texture/functional-fiber-1-original-white-b.pptx",
+            "sha256": "11977783856d931f6dbb20211acc1c762bc050ec4afa9ee0d76d8498ea9b0bcb"
+          },
+          "powerpoint_preview": {
+            "path": "texture/functional-fiber-1-original-white-b-slide-1.png",
+            "sha256": "aafee6c4ac05554adfeae18dc8280c989692b520fbe0109b6d304f436e8cf93a"
+          },
+          "parameters": {
+            "path": "texture/functional-fiber-1-original-white-b-parameters.json",
+            "sha256": "cebd24fac52cfdcf876e8bb6aa253eba2a9a856678b02f0adbeca13865d5a682"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 17,
+            "path_commands": 267,
+            "gradient_stops": 36
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "save_reopen": "pass",
+          "visual_inspection": "pass",
+          "review": {
+            "visual_inspection": "pass",
+            "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+            "reviewed_png_sha256": "aafee6c4ac05554adfeae18dc8280c989692b520fbe0109b6d304f436e8cf93a",
+            "observations": [
+              "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+              "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+              "A is the disclosed point-marker reference; B uses finite UV regions, including a true annular hole visible in a native-render close view. Mark outlines differ; material body spPr remains identical."
+            ]
+          },
+          "release_accepted": true,
+          "render_source_binding": {
+            "method": "all ZIP members except docProps/core.xml exactly equal",
+            "members_compared": 37,
+            "rendered_source_sha256": "61b18524caf750762eb76739a91613f6d8d249ded3ac6b39f83a76a272bca196"
+          },
+          "saved_roundtrip_sha256": "c808c24f4bd509bf88f50349c1c1d7005063d5fd2feb53542e0b815c2dda348e",
+          "reopen_preview_sha256": "03da26b6be112b90c7ae3e932623a6709c6c27eacef88db9cbc73a2b9291edf7",
+          "source_evidence": {
+            "pptx": {
+              "sha256": "11977783856d931f6dbb20211acc1c762bc050ec4afa9ee0d76d8498ea9b0bcb"
+            },
+            "preview": {
+              "sha256": "aafee6c4ac05554adfeae18dc8280c989692b520fbe0109b6d304f436e8cf93a"
+            },
+            "render_manifest": {
+              "sha256": "292697476eef5e744365c1721dc825bb483679ae1bc064025c1f8ff9afa94b11"
+            },
+            "roundtrip": {
+              "sha256": "c808c24f4bd509bf88f50349c1c1d7005063d5fd2feb53542e0b815c2dda348e"
+            },
+            "reopen_manifest": {
+              "sha256": "57d2a14ff84b9fa0c923ee29df044d697edcccc1783261a05210a34731b0f1f1"
+            },
+            "reopen_preview": {
+              "sha256": "03da26b6be112b90c7ae3e932623a6709c6c27eacef88db9cbc73a2b9291edf7"
+            },
+            "progress": {
+              "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+            }
+          },
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        {
+          "id": "brushed-electrode-integrated",
+          "family": "texture",
+          "native_pptx": {
+            "path": "texture/brushed-electrode-integrated.pptx",
+            "sha256": "772f18ad1717651869af283f0fb435575852df53604ba7450837f272d2fdf3ac"
+          },
+          "powerpoint_preview": {
+            "path": "texture/brushed-electrode-integrated-slide-1.png",
+            "sha256": "736ef1ac98bcb3d3adadcc1167ff23b5a2ddc22dea7008913804d823bfae48c9"
+          },
+          "parameters": {
+            "path": "texture/brushed-electrode-integrated-parameters.json",
+            "sha256": "7236dfbb1e1c03aaf589e483a3c75ca4a4bd8c9318fe4857480b19f5a9360624"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 27,
+            "path_commands": 220,
+            "gradient_stops": 35
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "save_reopen": "pass",
+          "visual_inspection": "pass",
+          "review": {
+            "visual_inspection": "pass",
+            "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+            "reviewed_png_sha256": "736ef1ac98bcb3d3adadcc1167ff23b5a2ddc22dea7008913804d823bfae48c9",
+            "observations": [
+              "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+              "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+              "Surface site, automatic label, protected text and complete C1 arrow remain separated in the full composition."
+            ]
+          },
+          "release_accepted": true,
+          "render_source_binding": {
+            "method": "all ZIP members except docProps/core.xml exactly equal",
+            "members_compared": 37,
+            "rendered_source_sha256": "f356da2b4e537f6bcd3a9840077f31c3900ead5c6d181b9511b8e443fa02a8f1"
+          },
+          "saved_roundtrip_sha256": "a73198e95f9750bd9d51fcbf4fb0da6231e1ea10bfe52c4aea82989d45fb2491",
+          "reopen_preview_sha256": "41f675f228f4f6ee7606389a6aa6458eeb85564596dbbd89af54fa61920c10d2",
+          "source_evidence": {
+            "pptx": {
+              "sha256": "772f18ad1717651869af283f0fb435575852df53604ba7450837f272d2fdf3ac"
+            },
+            "preview": {
+              "sha256": "736ef1ac98bcb3d3adadcc1167ff23b5a2ddc22dea7008913804d823bfae48c9"
+            },
+            "render_manifest": {
+              "sha256": "aed8c82b644bd3511f46a1808b392bd385830c464ad95053433db9f8aac67d68"
+            },
+            "roundtrip": {
+              "sha256": "a73198e95f9750bd9d51fcbf4fb0da6231e1ea10bfe52c4aea82989d45fb2491"
+            },
+            "reopen_manifest": {
+              "sha256": "76ec1510c463e7c8975d6b0a153a8ad8af3a039b6638c4caee5935c465af8f40"
+            },
+            "reopen_preview": {
+              "sha256": "41f675f228f4f6ee7606389a6aa6458eeb85564596dbbd89af54fa61920c10d2"
+            },
+            "progress": {
+              "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+            }
+          },
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        {
+          "id": "patterned-membrane-integrated",
+          "family": "texture",
+          "native_pptx": {
+            "path": "texture/patterned-membrane-integrated.pptx",
+            "sha256": "c2cbbe55733680bafb2dee2161d6ad2e3f17dd98eedf488cd40a48d65f3209f8"
+          },
+          "powerpoint_preview": {
+            "path": "texture/patterned-membrane-integrated-slide-1.png",
+            "sha256": "71d9cbdf23b3d5d997ba6406daa2b4c2bb09ef7a6598157f721aa5938b17bbf5"
+          },
+          "parameters": {
+            "path": "texture/patterned-membrane-integrated-parameters.json",
+            "sha256": "170df7de38e2ec722645cb9a2dd45d8fcb5bb6d05293ec6efb8327883f848e25"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 41,
+            "path_commands": 719,
+            "gradient_stops": 90
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "save_reopen": "pass",
+          "visual_inspection": "pass",
+          "review": {
+            "visual_inspection": "pass",
+            "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+            "reviewed_png_sha256": "71d9cbdf23b3d5d997ba6406daa2b4c2bb09ef7a6598157f721aa5938b17bbf5",
+            "observations": [
+              "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+              "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+              "Surface site, automatic label, protected text and complete C1 arrow remain separated in the full composition."
+            ]
+          },
+          "release_accepted": true,
+          "render_source_binding": {
+            "method": "all ZIP members except docProps/core.xml exactly equal",
+            "members_compared": 37,
+            "rendered_source_sha256": "983e7b4cc3f7b071f34c82c256185cfa6aca36ed45fe5d5bfd08418aa7f227e4"
+          },
+          "saved_roundtrip_sha256": "de4ff72d81b532fcf3601d26344761748a353fa203d55b52178a701fa5aaf5f7",
+          "reopen_preview_sha256": "53ad9fe7f1e73b6eba99516cef79c5169a1b4b472e452b59cd23df7438678456",
+          "source_evidence": {
+            "pptx": {
+              "sha256": "c2cbbe55733680bafb2dee2161d6ad2e3f17dd98eedf488cd40a48d65f3209f8"
+            },
+            "preview": {
+              "sha256": "71d9cbdf23b3d5d997ba6406daa2b4c2bb09ef7a6598157f721aa5938b17bbf5"
+            },
+            "render_manifest": {
+              "sha256": "ca061070ac74f758f9c5aece09d52a4893375ca033829481a8beb1a806ac6fc8"
+            },
+            "roundtrip": {
+              "sha256": "de4ff72d81b532fcf3601d26344761748a353fa203d55b52178a701fa5aaf5f7"
+            },
+            "reopen_manifest": {
+              "sha256": "421b31d7610b524cb57ceb72a8025a6832100dc15194be89dad121d0e42fecae"
+            },
+            "reopen_preview": {
+              "sha256": "53ad9fe7f1e73b6eba99516cef79c5169a1b4b472e452b59cd23df7438678456"
+            },
+            "progress": {
+              "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+            }
+          },
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        },
+        {
+          "id": "functional-fiber-integrated",
+          "family": "texture",
+          "native_pptx": {
+            "path": "texture/functional-fiber-integrated.pptx",
+            "sha256": "c385cdb21d43a1910a615aae8bf5dd851deda4a1083f76fcadaa12cc68342fa9"
+          },
+          "powerpoint_preview": {
+            "path": "texture/functional-fiber-integrated-slide-1.png",
+            "sha256": "4b906e807e45d507df77a9e71c7cb384e03194efc63dda9bb9c5e7dbb8944fb6"
+          },
+          "parameters": {
+            "path": "texture/functional-fiber-integrated-parameters.json",
+            "sha256": "b1403ab487f2737bff3353e304f33a31deda15ce3335bc1f61005c315791b279"
+          },
+          "whole_page_cost": {
+            "slide": 1,
+            "native_shapes_including_groups": 24,
+            "path_commands": 290,
+            "gradient_stops": 36
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "save_reopen": "pass",
+          "visual_inspection": "pass",
+          "review": {
+            "visual_inspection": "pass",
+            "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+            "reviewed_png_sha256": "4b906e807e45d507df77a9e71c7cb384e03194efc63dda9bb9c5e7dbb8944fb6",
+            "observations": [
+              "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+              "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+              "A is the disclosed point-marker reference; B uses finite UV regions, including a true annular hole visible in a native-render close view. Mark outlines differ; material body spPr remains identical.",
+              "Surface site, automatic label, protected text and complete C1 arrow remain separated in the full composition."
+            ]
+          },
+          "release_accepted": true,
+          "render_source_binding": {
+            "method": "all ZIP members except docProps/core.xml exactly equal",
+            "members_compared": 37,
+            "rendered_source_sha256": "e1717f6423a19af5bdd50487a0f9dffc21291ea480e7c7fe5c368e1e3724a7d1"
+          },
+          "saved_roundtrip_sha256": "232fab32722812dabb77f9354aec3345b8c4f5aac3958053721b6ac0f12ea8a5",
+          "reopen_preview_sha256": "d321fe51c4673bfab5af2ef88b843cfe6ea156e683f836b46cfc7bce29a07027",
+          "source_evidence": {
+            "pptx": {
+              "sha256": "c385cdb21d43a1910a615aae8bf5dd851deda4a1083f76fcadaa12cc68342fa9"
+            },
+            "preview": {
+              "sha256": "4b906e807e45d507df77a9e71c7cb384e03194efc63dda9bb9c5e7dbb8944fb6"
+            },
+            "render_manifest": {
+              "sha256": "01bf50a9ae756706e5c28b2540f53e07f72c00619edd6bf8b6889b058369d433"
+            },
+            "roundtrip": {
+              "sha256": "232fab32722812dabb77f9354aec3345b8c4f5aac3958053721b6ac0f12ea8a5"
+            },
+            "reopen_manifest": {
+              "sha256": "7af3bc2ee2ccfc0f4b84bddf03bf04a383e0e705727d4817c43a7340a525302c"
+            },
+            "reopen_preview": {
+              "sha256": "d321fe51c4673bfab5af2ef88b843cfe6ea156e683f836b46cfc7bce29a07027"
+            },
+            "progress": {
+              "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+            }
+          },
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          }
+        }
+      ],
+      "native_edit_probes": [
+        {
+          "id": "brushed-electrode-1-original-white-B-root",
+          "record_sha256": "848464a78c6d8f98ef91f7139eeadc0a787a2a842fce1ce71c85b270f1d00ee7",
+          "source_sha256": "0769d6693d0138aba446c016c183a31b991adc735dffd4a71adfaa14f92184ad",
+          "shape": "Specimen",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              278.239379882812,
+              174.711807250977,
+              403.532592773438,
+              186.579849243164
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              290.239379882812,
+              182.711807250977,
+              403.532592773438,
+              186.579849243164
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              290.239379882812,
+              182.711807250977,
+              403.532592773438,
+              186.579849243164
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "92bebea0749ba68e9ec970fdf91269f5b692775fb825a16dea1d3d811890b2b1",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        {
+          "id": "brushed-electrode-1-original-white-B-pigment",
+          "record_sha256": "abcb379d95462f8ff83676a432a55e9dce1fa55215f05b02f60507c79f0029e7",
+          "status": "pass",
+          "source_sha256": "0769d6693d0138aba446c016c183a31b991adc735dffd4a71adfaa14f92184ad",
+          "output_sha256": "86fe75c8d3a92b078f3916735d18d596750d0f988d649f60fee78f6171c45952",
+          "source_unchanged": true,
+          "shape": "Specimen / texture:groove-00:0",
+          "ungrouped_ancestors": [
+            "Specimen"
+          ],
+          "before_pt": [
+            321.584320068359,
+            179.190002441406
+          ],
+          "after_pt": [
+            327.584320068359,
+            183.190002441406
+          ],
+          "reopened_pt": [
+            327.584320068359,
+            183.190002441406
+          ],
+          "rgb": "2878B4",
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "mouse_control_point_edit": "not performed"
+        },
+        {
+          "id": "patterned-membrane-2-publication-color-B-root",
+          "record_sha256": "5ba58a3c9bb86ad6aeb6a3b049570491c42c5c62cabfc97cb6878a39f22017b9",
+          "source_sha256": "c6e07098aa4a9c0f7018103de38ef9a89dff7dae24ad0dc75a1f0835aeba4469",
+          "shape": "Specimen",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              140.082748413086,
+              78.861419677734,
+              195.548736572266,
+              116.697875976562
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              152.082748413086,
+              86.861419677734,
+              195.548736572266,
+              116.697875976562
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              152.082748413086,
+              86.861419677734,
+              195.548736572266,
+              116.697875976562
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "d7b18cdd75940bb45f0772f052141cdb104b0de3bf3248826cce308554c31989",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        {
+          "id": "patterned-membrane-2-publication-color-B-pigment",
+          "record_sha256": "ea8e4cc176160f1dc3205b270782af2f72d4faf69894e1eafe3d3038fbc52ea9",
+          "status": "pass",
+          "source_sha256": "c6e07098aa4a9c0f7018103de38ef9a89dff7dae24ad0dc75a1f0835aeba4469",
+          "output_sha256": "80bb1b6e17e7f483833f3bd49da05c40baa85b64e0014d087680c906b09f583f",
+          "source_unchanged": true,
+          "shape": "Specimen / texture:band-02:0",
+          "ungrouped_ancestors": [
+            "Specimen"
+          ],
+          "before_pt": [
+            161.988662719727,
+            118.281021118164
+          ],
+          "after_pt": [
+            167.988662719727,
+            122.281021118164
+          ],
+          "reopened_pt": [
+            167.988662719727,
+            122.281021118164
+          ],
+          "rgb": "2878B4",
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "mouse_control_point_edit": "not performed"
+        },
+        {
+          "id": "functional-fiber-1-original-white-B-root",
+          "record_sha256": "9e68aaef1383a97c5265d6de4a1edbcc2f6eb114f8810c3da1a64d4dbf2b7a6b",
+          "source_sha256": "61b18524caf750762eb76739a91613f6d8d249ded3ac6b39f83a76a272bca196",
+          "shape": "Specimen",
+          "slide": 1,
+          "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+          "ui_dragging": "not performed",
+          "status": "pass",
+          "before": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              278.848815917969,
+              175.77165222168,
+              402.314086914062,
+              184.460388183594
+            ]
+          },
+          "after": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              290.848815917969,
+              183.77165222168,
+              402.314086914062,
+              184.460388183594
+            ]
+          },
+          "reopened": {
+            "version": "16.115.2",
+            "slides": 1,
+            "top_level_shapes": 6,
+            "bounds_pt": [
+              290.848815917969,
+              183.77165222168,
+              402.314086914062,
+              184.460388183594
+            ]
+          },
+          "source_unchanged": true,
+          "output_sha256": "f2ba17afd40895b5af40111c307dc92a0990e38d65daa4d1b599883ada81a476",
+          "audit_errors": 0,
+          "audit_warnings": 0,
+          "native_attached_connectors_checked": 0
+        },
+        {
+          "id": "functional-fiber-1-original-white-B-pigment",
+          "record_sha256": "8eecc938a1ccfe2a6dda4374da51c46118e0f8bf616882a3544e1cb07714f2d2",
+          "status": "pass",
+          "source_sha256": "61b18524caf750762eb76739a91613f6d8d249ded3ac6b39f83a76a272bca196",
+          "output_sha256": "e4994cde9d7204667917b9f1653a6e4277d5dd48b6f92bf511d08762ba761b7e",
+          "source_unchanged": true,
+          "shape": "Specimen / texture:annular-domain:6",
+          "ungrouped_ancestors": [
+            "Specimen"
+          ],
+          "before_pt": [
+            416.2548828125,
+            277.658966064453
+          ],
+          "after_pt": [
+            422.2548828125,
+            281.658966064453
+          ],
+          "reopened_pt": [
+            422.2548828125,
+            281.658966064453
+          ],
+          "rgb": "2878B4",
+          "compound_path_count_retained": 1,
+          "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+          "grouping_changed_in_disposable_copy": true,
+          "mouse_control_point_edit": "not performed"
+        }
+      ],
+      "mechanical_matrix": {
+        "count": 51,
+        "progress_sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6",
+        "artifacts": [
+          {
+            "file": "brushed-electrode-1-original-color-A.pptx",
+            "final_sha256": "9ee49d60b173281ae79c2e7bd82b33ea8793f43ff60f77b7ca93a6eefe1a81b0",
+            "rendered_source_sha256": "ae47be4cde26d8bc8fb40819bfa13344d455c8adc6dd41630965f4e75a8b090d",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "ae47be4cde26d8bc8fb40819bfa13344d455c8adc6dd41630965f4e75a8b090d"
+            },
+            "saved_roundtrip_sha256": "be6ac65385d22bc050501d4fbbeacc10badbbdd473effccb27ad1a97995c5237",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-1-original-color-B.pptx",
+            "final_sha256": "aa683a32c403772a7cf578d95e0ba163c739ea848f30bfb9e6e1e0385caacef5",
+            "rendered_source_sha256": "3882b3738a7268458d953a3c5b36aa87fe1ad384451e676581f56a226bdb10a3",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "3882b3738a7268458d953a3c5b36aa87fe1ad384451e676581f56a226bdb10a3"
+            },
+            "saved_roundtrip_sha256": "6c898577d2d186dfbfea9e02c51f21c5bb5cfa274fb9ba3f986114693821cd5f",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-1-original-white-A.pptx",
+            "final_sha256": "c7a1b7bc9c34a8e0b0c6b4688daea1dad60356a721fdbacd886fa3db161e1ee2",
+            "rendered_source_sha256": "e7346910aadf6e11d238edf0668ce5cd801c14a170eae30cc1d2e0e50c60d6e0",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "e7346910aadf6e11d238edf0668ce5cd801c14a170eae30cc1d2e0e50c60d6e0"
+            },
+            "saved_roundtrip_sha256": "7b4c489a16898398599e97b9fccbb8579c572a6db89aed8c9b7dd4b20bd1baff",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-1-original-white-B.pptx",
+            "final_sha256": "4fc99e3331bd0ef48f42bab47bc9a5d1c080e0ed1fb23da449a206a1890e39a3",
+            "rendered_source_sha256": "0769d6693d0138aba446c016c183a31b991adc735dffd4a71adfaa14f92184ad",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "0769d6693d0138aba446c016c183a31b991adc735dffd4a71adfaa14f92184ad"
+            },
+            "saved_roundtrip_sha256": "c4cd34989b2cfb74fd4c9160ead32e748722c02d4a02f775c0737c16f8051271",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-1-publication-color-A.pptx",
+            "final_sha256": "182fb953169fcaa27c0e74b5ec20f4af3996c3c684da8c558ba88557ab178ed7",
+            "rendered_source_sha256": "037c00dcc175fdc5e7dae1b845cc4139b12e7b82eb76766cf7298d85d05201d5",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "037c00dcc175fdc5e7dae1b845cc4139b12e7b82eb76766cf7298d85d05201d5"
+            },
+            "saved_roundtrip_sha256": "e289d1341e1bfdf2773913fff0b42112f42e9efab16832da14ec5e904c275d3c",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-1-publication-color-B.pptx",
+            "final_sha256": "2cac55581888b0a65b9e1cbbd9f27edbb961f98d35427196946828febc90e0b5",
+            "rendered_source_sha256": "2470b93c88c7b147b1b49fffe5007158f1d4db0d89206d95d2043223808cf803",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "2470b93c88c7b147b1b49fffe5007158f1d4db0d89206d95d2043223808cf803"
+            },
+            "saved_roundtrip_sha256": "bd6dfa5f41a78565dd46cd915269f59d87918552610f26601db207466411700d",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-1-publication-white-A.pptx",
+            "final_sha256": "ecb51d86679fe3cf017dd3dcf3da109d0aae3b34bfa7248f60ddbc2865ce5f8a",
+            "rendered_source_sha256": "446f7f5a14329d185b7bff8c5b4b77ecf4b79164faa46116f27b92e6744037ed",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "446f7f5a14329d185b7bff8c5b4b77ecf4b79164faa46116f27b92e6744037ed"
+            },
+            "saved_roundtrip_sha256": "eb4ca043545d054baac9b061cf2320820b161b96f36e5ad5568d73a39c3a18d6",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-1-publication-white-B.pptx",
+            "final_sha256": "4282375f95e823f0d3786c9f2bc139a78470b54733edabaa40489a7e7cecdc22",
+            "rendered_source_sha256": "2045d7a45bea3c36f0c70d7d812fd3e182cbd2cb292737ef0eeb2b7bf7dcbb4c",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "2045d7a45bea3c36f0c70d7d812fd3e182cbd2cb292737ef0eeb2b7bf7dcbb4c"
+            },
+            "saved_roundtrip_sha256": "fef6d49781cf5958108b8736c7016f72b7e86a35cecbdb5c51c96d47b7ac7019",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-2-original-color-A.pptx",
+            "final_sha256": "47c4ea18a868919e7996a67f9c895d92f7f32e05046c1b1b3b4e45cef81ca359",
+            "rendered_source_sha256": "26d1390a7f2a00634db03d0d5ac6bf7e3ce840d90340de5a052f0b19d79ac5d0",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "26d1390a7f2a00634db03d0d5ac6bf7e3ce840d90340de5a052f0b19d79ac5d0"
+            },
+            "saved_roundtrip_sha256": "2badde9f20571be097fa4702d18c105ea289f3c344bfdbfb1c82b9bd7da48142",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-2-original-color-B.pptx",
+            "final_sha256": "6ce2cb4675186e358b2db9bd28c8af404171755130af8db69c2a9b05585a4cbe",
+            "rendered_source_sha256": "f843e0ec162d918927b27a278c679ab3a1659cc3b53e6ca072f3d882a7999feb",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "f843e0ec162d918927b27a278c679ab3a1659cc3b53e6ca072f3d882a7999feb"
+            },
+            "saved_roundtrip_sha256": "59409f678087a6d3a123e942f6620acf17377ab3690af1115f32c5767d0b5d9c",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-2-original-white-A.pptx",
+            "final_sha256": "9d7b0b03d1350795707a4393cf6e9c643175c2823d354f938d6e9691931c1aee",
+            "rendered_source_sha256": "72d34004c1391fa8c16cda24e3ea030a625f250b8d300a7bbea262178f4ae6d9",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "72d34004c1391fa8c16cda24e3ea030a625f250b8d300a7bbea262178f4ae6d9"
+            },
+            "saved_roundtrip_sha256": "b89c1b110b577f87a0b21c0a093196e0ec722330969f2a3b934f7dab6f4e898e",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-2-original-white-B.pptx",
+            "final_sha256": "9e9f78c86f99311ee546809b52864b9a56e774fbca784963d95cc56b3650e8b1",
+            "rendered_source_sha256": "173c79865c6857c19ed4a599a9fb0a5ac33ac99c776f0af60ba01670fbf3c391",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "173c79865c6857c19ed4a599a9fb0a5ac33ac99c776f0af60ba01670fbf3c391"
+            },
+            "saved_roundtrip_sha256": "311571f5053c61768a73f8c92d7fcb569d9c49416df667d912b8c2523da4af59",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-2-publication-color-A.pptx",
+            "final_sha256": "898e298a1e2ae76fa5e64175f944bdd3e4fb32080e666f90b793aa134864d2c4",
+            "rendered_source_sha256": "92955860387de1a65d0cd440232d3cc6131b7a5b25f93ffc086e0834bc0b01d5",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "92955860387de1a65d0cd440232d3cc6131b7a5b25f93ffc086e0834bc0b01d5"
+            },
+            "saved_roundtrip_sha256": "bfbb5f3568cc1952e4bba01245c0f80a1b5bdd51f4643b5f20f8e6ce8ca959d7",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-2-publication-color-B.pptx",
+            "final_sha256": "f87aaa41ccdcf6194659bb8e8ff8ba1d0bc6efbd25d4b968c529fbe4838c43c8",
+            "rendered_source_sha256": "fe0ccdd52c5735ef728597e0f1e6f77326d04557ba0637addff703fafeb3a3cb",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "fe0ccdd52c5735ef728597e0f1e6f77326d04557ba0637addff703fafeb3a3cb"
+            },
+            "saved_roundtrip_sha256": "454d11fbd347a7c9c9848476b550a85ed78d86d63ef706c5bf55fc86ed9ad3e9",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-2-publication-white-A.pptx",
+            "final_sha256": "813259ab9a17b271b5f25044d1a7d74d74736ea5252740e7d0b7e030e355b17d",
+            "rendered_source_sha256": "92caf2f62bb1cb5d07d8b50ef8e44457b5b83973b00ebaf355191d84614b2a35",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "92caf2f62bb1cb5d07d8b50ef8e44457b5b83973b00ebaf355191d84614b2a35"
+            },
+            "saved_roundtrip_sha256": "e8453a24cac70896955035b51aa1ffc7a89759ecac7e2ee239ecc1ae346bd288",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-2-publication-white-B.pptx",
+            "final_sha256": "3c2e8da0d3b47160b59471506f4e7dd89ea6d186ae02de1121efb1b7ca8fbc04",
+            "rendered_source_sha256": "08620c180a5d4a34431f015efb7ee49c3ba3f515b19356b73b97860a4e41bba2",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "08620c180a5d4a34431f015efb7ee49c3ba3f515b19356b73b97860a4e41bba2"
+            },
+            "saved_roundtrip_sha256": "ff2d05bba3f6bb53f6b06e4cae1c39e63b58d2a0b9f661b471869a7469425152",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "brushed-electrode-integrated.pptx",
+            "final_sha256": "772f18ad1717651869af283f0fb435575852df53604ba7450837f272d2fdf3ac",
+            "rendered_source_sha256": "f356da2b4e537f6bcd3a9840077f31c3900ead5c6d181b9511b8e443fa02a8f1",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "f356da2b4e537f6bcd3a9840077f31c3900ead5c6d181b9511b8e443fa02a8f1"
+            },
+            "saved_roundtrip_sha256": "a73198e95f9750bd9d51fcbf4fb0da6231e1ea10bfe52c4aea82989d45fb2491",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-1-original-color-A.pptx",
+            "final_sha256": "51dbb71e2f388599ff2feb6ebbddb724367563a8ced45e9cbb95d832f5250577",
+            "rendered_source_sha256": "5854d17d2593b0fed609f991c154c82ae5e3613acc682447a70afa8c82e70f1a",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "5854d17d2593b0fed609f991c154c82ae5e3613acc682447a70afa8c82e70f1a"
+            },
+            "saved_roundtrip_sha256": "3aaa90c7db9c29e8bd49c5343dec4dd7bf5cd87cd6949f6830c51d6c8b3e8d1e",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-1-original-color-B.pptx",
+            "final_sha256": "3c15e5db7a838f6bb43829395c94cd4a45bf8946d294fcb35eb38f451c9ddbaa",
+            "rendered_source_sha256": "0be03b690ec8adfd80b9e6759033deb216e443fb2dbe1dd6d9ec758f2489a9f2",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "0be03b690ec8adfd80b9e6759033deb216e443fb2dbe1dd6d9ec758f2489a9f2"
+            },
+            "saved_roundtrip_sha256": "d322f5d42b17fe339354083aed4669ef2ec9c5e9674ecba9ac206bb7ec3e3f3c",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-1-original-white-A.pptx",
+            "final_sha256": "7df8ef6cfb73e3de022ba6798bbef0dedd3e37fab9d3da9e77a96e430d87b5a9",
+            "rendered_source_sha256": "b3ba6ad30662517dcdb1c1c6acbc1fbb7a2db7b76b2c3f63454896bb59525467",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "b3ba6ad30662517dcdb1c1c6acbc1fbb7a2db7b76b2c3f63454896bb59525467"
+            },
+            "saved_roundtrip_sha256": "efbd4a8b05bb5459aa76246715a29ef931fe0d39fe70f595d38877ec314c5501",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-1-original-white-B.pptx",
+            "final_sha256": "11977783856d931f6dbb20211acc1c762bc050ec4afa9ee0d76d8498ea9b0bcb",
+            "rendered_source_sha256": "61b18524caf750762eb76739a91613f6d8d249ded3ac6b39f83a76a272bca196",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "61b18524caf750762eb76739a91613f6d8d249ded3ac6b39f83a76a272bca196"
+            },
+            "saved_roundtrip_sha256": "c808c24f4bd509bf88f50349c1c1d7005063d5fd2feb53542e0b815c2dda348e",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-1-publication-color-A.pptx",
+            "final_sha256": "90ae069fa535d82e12eb6909b0c6f57600aa19c0d759e9a7db283e283e81274f",
+            "rendered_source_sha256": "14629d8787fdbf21404491e8e60987dfe085b7082362867e59a6aa5a8399a92a",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "14629d8787fdbf21404491e8e60987dfe085b7082362867e59a6aa5a8399a92a"
+            },
+            "saved_roundtrip_sha256": "d125863642e30942a32630db3a2aa8a4fab74f01074d0f19175b9bba5a679303",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-1-publication-color-B.pptx",
+            "final_sha256": "c5177a96f64ebe681b56aaa4a1dec910018f116fc43e94c42956f9d71f91c056",
+            "rendered_source_sha256": "f3ee9e08e44c873a9772e59688f4dea995ff4ae3b85e45cea4368800493706bc",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "f3ee9e08e44c873a9772e59688f4dea995ff4ae3b85e45cea4368800493706bc"
+            },
+            "saved_roundtrip_sha256": "3c07bb5dd5ad6ea44dee991f1b24765ae6a7f6c754b931c8318e5afe3176467b",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-1-publication-white-A.pptx",
+            "final_sha256": "e147bc4b7216f2e31c1358cf8b3a065509ca51da27b84f121de872dc1f654c2f",
+            "rendered_source_sha256": "6cdcadef44191aa0eb38ed22c86993bfea4cea30b8926ee8837ff5e250b22d28",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "6cdcadef44191aa0eb38ed22c86993bfea4cea30b8926ee8837ff5e250b22d28"
+            },
+            "saved_roundtrip_sha256": "da276e8586f1d704c2a6a66b734998dfc4f824ff5ea625db9197b2651520529e",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-1-publication-white-B.pptx",
+            "final_sha256": "908a2dc29c9073bf5cea270f7a2b098b59bf94977ded6ce19774cfe7d68eb584",
+            "rendered_source_sha256": "22ada7b4b4774aa099fcc5028b491b5e3e35432eea1090864cb37c5d38ba9b89",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "22ada7b4b4774aa099fcc5028b491b5e3e35432eea1090864cb37c5d38ba9b89"
+            },
+            "saved_roundtrip_sha256": "10a29ff0e3ed3d56661c9b52fd72ed464a5f2b5eaa58f4661e27d2cb73cdbf03",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-2-original-color-A.pptx",
+            "final_sha256": "e65c959f91ece660837969d55b79be9c628c52cf88af19fab52383c335447e0a",
+            "rendered_source_sha256": "88cd7de189caffe25267674a1844b48ef7961ea851ca511218753d28f12f6d97",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "88cd7de189caffe25267674a1844b48ef7961ea851ca511218753d28f12f6d97"
+            },
+            "saved_roundtrip_sha256": "36d8063b3cf70823f99ce8c55d6ab3f691824d0206e5e5154e991139fe3da436",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-2-original-color-B.pptx",
+            "final_sha256": "431c679ae10eafd51417a0da305deda4c78df7a119effa86109eeaabf3f9700f",
+            "rendered_source_sha256": "b27dd816b4dff2a53e9b7693ad24062b34252c13128838d83dc29f3c9312a05a",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "b27dd816b4dff2a53e9b7693ad24062b34252c13128838d83dc29f3c9312a05a"
+            },
+            "saved_roundtrip_sha256": "d7cfb2277b7eb79264ac1259e0292d210889521fb54487f51a755ff45d38ea79",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-2-original-white-A.pptx",
+            "final_sha256": "93c4e33f1e1cf4801880416b28bccc15d761a7265bcc9bd02204bd9936de42c5",
+            "rendered_source_sha256": "b714dd8a4eed9157170f37df7f2add30235d9b6e7a40b7aa9a5386be64e0e71a",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "b714dd8a4eed9157170f37df7f2add30235d9b6e7a40b7aa9a5386be64e0e71a"
+            },
+            "saved_roundtrip_sha256": "84e7ad39d1417649d09dfa2aa762e8d6dbfa3d68f157b3fff316cb7ad601ebf0",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-2-original-white-B.pptx",
+            "final_sha256": "2866ce0beb6e05336914a1708c9414381ba7c42c88c12935a040f806d9fbd284",
+            "rendered_source_sha256": "d3b15fbc02db812d8976751bc50ac2c1da1b594369391af1d5df0b11add619df",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "d3b15fbc02db812d8976751bc50ac2c1da1b594369391af1d5df0b11add619df"
+            },
+            "saved_roundtrip_sha256": "ba65176fcbb61a9bfc4b25ef4a08fc0c5244b9f282d9a12488e19b085afb275b",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-2-publication-color-A.pptx",
+            "final_sha256": "39fda48cb6d2899d69ef4b9c0990292c2f2c7c2e8246024d62bcbc57ca89ad0a",
+            "rendered_source_sha256": "3a9259b643c0cb385aefbaaa6ac27572be514c021401e60459ab4dc2b932c87d",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "3a9259b643c0cb385aefbaaa6ac27572be514c021401e60459ab4dc2b932c87d"
+            },
+            "saved_roundtrip_sha256": "5f2e4985e49070ed50cfafd401f2f4ddfaa85db0f854ecf5041dc584c3ab7a6b",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-2-publication-color-B.pptx",
+            "final_sha256": "a061133b015b560d722bce5f8a509b2bf60db8c48cfc87aeb6588ec29e58242c",
+            "rendered_source_sha256": "2ac3c1400994d8e243f25c814b0fb116bb7d8768a0bae836522f11012ed19433",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "2ac3c1400994d8e243f25c814b0fb116bb7d8768a0bae836522f11012ed19433"
+            },
+            "saved_roundtrip_sha256": "7b8ff19fc13bf8ef9ce6fbacdd6025ba898230ef5cb0e94323313feb327cbdad",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-2-publication-white-A.pptx",
+            "final_sha256": "21efa30d5d64ec890182fe56b2c8e8b53decbea954e9c53a149291b72c94f277",
+            "rendered_source_sha256": "3fab19a8dd567980e92771a1417e2fcb4e7e6052f74afe3cac06594ed67e3d23",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "3fab19a8dd567980e92771a1417e2fcb4e7e6052f74afe3cac06594ed67e3d23"
+            },
+            "saved_roundtrip_sha256": "ecdff60a8f258219f7f1d1d93fb8095a29283fb693219f1815dfebc2f8e2e38f",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-2-publication-white-B.pptx",
+            "final_sha256": "dc9cad645fd008149cfe829718fa07978e19f0b0ed3cda1db0820809dc6cd223",
+            "rendered_source_sha256": "a8a26b4f505b02977b393b4cf51cd094a52d144f76529ea9490d40d24a8d5aff",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "a8a26b4f505b02977b393b4cf51cd094a52d144f76529ea9490d40d24a8d5aff"
+            },
+            "saved_roundtrip_sha256": "53772142f8365a2945bb2f450843efda0e165edc640d9fb70620891f4b7e34ba",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "functional-fiber-integrated.pptx",
+            "final_sha256": "c385cdb21d43a1910a615aae8bf5dd851deda4a1083f76fcadaa12cc68342fa9",
+            "rendered_source_sha256": "e1717f6423a19af5bdd50487a0f9dffc21291ea480e7c7fe5c368e1e3724a7d1",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "e1717f6423a19af5bdd50487a0f9dffc21291ea480e7c7fe5c368e1e3724a7d1"
+            },
+            "saved_roundtrip_sha256": "232fab32722812dabb77f9354aec3345b8c4f5aac3958053721b6ac0f12ea8a5",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-1-original-color-A.pptx",
+            "final_sha256": "ba50566c0cff0b4caed8e6dda0559181cf3d0da85372085efbb5ca200648118c",
+            "rendered_source_sha256": "82455401120473b797516cd178987f096a9c23c1e6fe16b79cb5de50639dc6c8",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "82455401120473b797516cd178987f096a9c23c1e6fe16b79cb5de50639dc6c8"
+            },
+            "saved_roundtrip_sha256": "d34f3253957466a913e75224ca9973494e96572868684b6d6c7a9b2987e11e71",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-1-original-color-B.pptx",
+            "final_sha256": "5de0178cd5fd45b7b82adbf1334b0df62a57383401584427270bc8a98e1d2103",
+            "rendered_source_sha256": "a0d767877cd395cb2dc9032bab2d94ee5f059cdc1ba2e142d5d8d997c6c7154f",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "a0d767877cd395cb2dc9032bab2d94ee5f059cdc1ba2e142d5d8d997c6c7154f"
+            },
+            "saved_roundtrip_sha256": "4d5da7c2e9359b6d43cee1f49a3efa96a8a5bed50de353d1ac9805c3e0180e91",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-1-original-white-A.pptx",
+            "final_sha256": "47f4af172124150ce16fc46b76558c7f7a4aafaad7eae1a3515143ac76a18a1f",
+            "rendered_source_sha256": "d59e7c8865e25310da87cc97caca30b038fbbcd05e81f31bb7fb9f1d21bd1fe5",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "d59e7c8865e25310da87cc97caca30b038fbbcd05e81f31bb7fb9f1d21bd1fe5"
+            },
+            "saved_roundtrip_sha256": "a05f84fd24ed6d61db4dedf369eea191587f4e1910baed21078438b9eea2c47a",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-1-original-white-B.pptx",
+            "final_sha256": "4e00c5e7821a6ddf75e06e006cf2197a47bdb78a6ad37e8836ac4704cf48c5aa",
+            "rendered_source_sha256": "4a856bd3ad4d5a3f6a3e4c6e305fa73911f9a8f291d329efa7e9fc36c693444c",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "4a856bd3ad4d5a3f6a3e4c6e305fa73911f9a8f291d329efa7e9fc36c693444c"
+            },
+            "saved_roundtrip_sha256": "680ed1a8aba7e714e9e34e42ade982d629e3331343e072acad9561a6b2dc9d0e",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-1-publication-color-A.pptx",
+            "final_sha256": "1b4c8bbe4dbec3e0927793d953fc1842972824fc659cf9595e7ae19fa5b5467d",
+            "rendered_source_sha256": "4b6d36557a5cc4654cd36793ae7304dde43e5e19248856ae970a1d149d238ec3",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "4b6d36557a5cc4654cd36793ae7304dde43e5e19248856ae970a1d149d238ec3"
+            },
+            "saved_roundtrip_sha256": "a7f80c98342e82d58b514e056a41253b7d532b94d1f8727a8f8aa8dbf0eb57b9",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-1-publication-color-B.pptx",
+            "final_sha256": "22291df77b1bed0849c9406e33e932301ef43aa80b7c608a89e044fa22b3ff49",
+            "rendered_source_sha256": "7b784d6c2d6ce02b26416ed7b723a34bf1bf80996ec2b58f4c3de11b627a800b",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "7b784d6c2d6ce02b26416ed7b723a34bf1bf80996ec2b58f4c3de11b627a800b"
+            },
+            "saved_roundtrip_sha256": "56b5df9bde77af1a14ecdc95de99556e7e2046ecee1fc42581bf0a9fceda5924",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-1-publication-white-A.pptx",
+            "final_sha256": "c4ac42be7fe8a8bdc7ba32458ab9d9cf363b5505321ed014f5d2645dba1388b9",
+            "rendered_source_sha256": "c3346f135c64db5f2c8cb5abbb01b07b3f017ff569d4c8c3c0ff27d9fa253fc3",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "c3346f135c64db5f2c8cb5abbb01b07b3f017ff569d4c8c3c0ff27d9fa253fc3"
+            },
+            "saved_roundtrip_sha256": "17d830ab6a973e6160bdfd1d18fb408c4ad1bd739f39710f6c8285a628dadec3",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-1-publication-white-B.pptx",
+            "final_sha256": "a19fbf69621d5bb5c4d71953ed608265b9ae50d9c992abeee9179d075e9dcdf1",
+            "rendered_source_sha256": "c51b244fee95a5f0558e15f0ee35929d24a4dac41aff1b1b02f068dfe274512c",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "c51b244fee95a5f0558e15f0ee35929d24a4dac41aff1b1b02f068dfe274512c"
+            },
+            "saved_roundtrip_sha256": "29b48e46969b913ac7eec5ebd6662689e78e83e528341d662d155b45d8679294",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-2-original-color-A.pptx",
+            "final_sha256": "c4a1899526ebca2afd9f6aaeab7727bb0c022cc3a281d8a97534701f6f825d34",
+            "rendered_source_sha256": "d27f7063064d5d97b687934b6d175b0ad01f2f68c04623eff7015b8496ca6330",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "d27f7063064d5d97b687934b6d175b0ad01f2f68c04623eff7015b8496ca6330"
+            },
+            "saved_roundtrip_sha256": "dc5c84a929775f07cbf85306fbfa06e2c6cc79d6ff691a978500daaef5b4b1b8",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-2-original-color-B.pptx",
+            "final_sha256": "5df854e7e2adc6a21fca3d5243ac62056069495660c9620dc0065abe02f6309a",
+            "rendered_source_sha256": "d3abb0d424076941c120eee8f030ab96529a6e17e67dcaf3b93a56cd63d52591",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "d3abb0d424076941c120eee8f030ab96529a6e17e67dcaf3b93a56cd63d52591"
+            },
+            "saved_roundtrip_sha256": "b3d4d3f4f19153a9ad392a2ce30d4f3326c8d0aca75b08137a5e1e4eb24b83e4",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-2-original-white-A.pptx",
+            "final_sha256": "69e8db5e44f185a05bcdcefbbaf5709054acc35ce12233bb112823d641ea9ed9",
+            "rendered_source_sha256": "1ac4018350d78d08a5544f2deb484e90989616d410565130f5b27787514d3090",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "1ac4018350d78d08a5544f2deb484e90989616d410565130f5b27787514d3090"
+            },
+            "saved_roundtrip_sha256": "54625994599b00ebe4fe9771be5bae3df438a8711dea4fe0748b8e56aa67a455",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-2-original-white-B.pptx",
+            "final_sha256": "c97a448eb9eede4acc50bd359cff0b02ce2499c64c11d736722e9bbf1bfb3b57",
+            "rendered_source_sha256": "c26881134e8038cc3b781d311f882c861a6f65ebcc8b0bf28a900ef3c57269c7",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "c26881134e8038cc3b781d311f882c861a6f65ebcc8b0bf28a900ef3c57269c7"
+            },
+            "saved_roundtrip_sha256": "c836ea4f272328c67b4fd28cb717d501b07ec59c54c6cd3baab2526d9baa5465",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-2-publication-color-A.pptx",
+            "final_sha256": "a9a5a9ade5d4c88e0868ce763bb1730380100795a453a45505533bfa43070be1",
+            "rendered_source_sha256": "05b2dc54b6f15034951f984768e04ed26a7ffb19d2fb14e61e9cbd136f9975bc",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "05b2dc54b6f15034951f984768e04ed26a7ffb19d2fb14e61e9cbd136f9975bc"
+            },
+            "saved_roundtrip_sha256": "45967f08ac7791bdf99939dc676c0bbfb50482738f963b4fda5d0b460e11bcb6",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-2-publication-color-B.pptx",
+            "final_sha256": "5a44a59fe14489732041059d6d1b10ff86184379201dfd416c08a791844495d4",
+            "rendered_source_sha256": "c6e07098aa4a9c0f7018103de38ef9a89dff7dae24ad0dc75a1f0835aeba4469",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "c6e07098aa4a9c0f7018103de38ef9a89dff7dae24ad0dc75a1f0835aeba4469"
+            },
+            "saved_roundtrip_sha256": "1b8fbf6a6bbba9aeca267f0471bdb945a0daccd3d67a8df0199f48cafa886fc8",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-2-publication-white-A.pptx",
+            "final_sha256": "6b2ebf295b4d695046d7e61301c22a1f5f04e0ec0dee18506c92e814cc9b3f58",
+            "rendered_source_sha256": "90b78b1e8b4e973d3a7d178c72e024e849603baf77c6888621bbf819d591ef21",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "90b78b1e8b4e973d3a7d178c72e024e849603baf77c6888621bbf819d591ef21"
+            },
+            "saved_roundtrip_sha256": "bb216f17103d1933d45bf306a54449f7209c4cf53402078cba7bde4c751a5936",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-2-publication-white-B.pptx",
+            "final_sha256": "00db76e8e5e83f0df06e1948ca924b6b6460f8bf6dc1bb0c8b289141081fccbb",
+            "rendered_source_sha256": "c848ae42724afa2a9e208052a33c2824cb007cda58bb2c9b8d519d42158ecfd9",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "c848ae42724afa2a9e208052a33c2824cb007cda58bb2c9b8d519d42158ecfd9"
+            },
+            "saved_roundtrip_sha256": "0680bec78fcf5f8e16233fdefaa43aae8fe51eebc57f8577ab27f15fbb45ee62",
+            "saved_structure": "pass"
+          },
+          {
+            "file": "patterned-membrane-integrated.pptx",
+            "final_sha256": "c2cbbe55733680bafb2dee2161d6ad2e3f17dd98eedf488cd40a48d65f3209f8",
+            "rendered_source_sha256": "983e7b4cc3f7b071f34c82c256185cfa6aca36ed45fe5d5bfd08418aa7f227e4",
+            "render_source_binding": {
+              "method": "all ZIP members except docProps/core.xml exactly equal",
+              "members_compared": 37,
+              "rendered_source_sha256": "983e7b4cc3f7b071f34c82c256185cfa6aca36ed45fe5d5bfd08418aa7f227e4"
+            },
+            "saved_roundtrip_sha256": "de4ff72d81b532fcf3601d26344761748a353fa203d55b52178a701fa5aaf5f7",
+            "saved_structure": "pass"
+          }
+        ]
+      },
+      "limitations": [
+        "Only opaque orthographic ObliqueTube cylinder/linear-frustum sides; guarded inset excludes caps/limb.",
+        "Concept pigment alpha is bounded; no PBR, measured roughness or general mesh unwrap.",
+        "Finite mapped-boundary/native-grid measurements are distinct from PowerPoint pixels.",
+        "Static native snapshots; editing does not rerun UV mapping, geometry, typography or routing.",
+        "Mouse control points, Windows/web/WPS and unfamiliar-task blind testing are not qualified."
+      ],
+      "visual_observations": [
+        "Finite-width UV marks follow both cylindrical and tapered poses; near-end marks remain inside the visible side, with intentional inset.",
+        "True annular-domain hole retains the underlying material color in the actual exported close view.",
+        "Three integrated figures preserve site marks, parameter text, labels and C1 arrow clearance.",
+        "Pigment is a conceptual flat-alpha overlay; it does not reproduce physical roughness or anisotropic reflection.",
+        "The functional-fiber A arm uses point markers and is an explicitly disclosed negative baseline; finite marker outlines differ from B. Material body spPr is unchanged."
+      ],
+      "old_content_protection_review": {
+        "local_report_sha256": "6f80f0301a2ee27e091de6253fd0cabf3d637feb382ac49643982ee5eb8f3096",
+        "independent_protection_sha256": "1b1b4728b28e9cbac7eb159978afdafdd92a1c33130e611c7183366957e10c0e",
+        "scope": "Failure and success mutation rejection; original XML, node identities and child order retained; no file/rels transaction qualification."
+      },
+      "regenerated_native_equivalence": {
+        "files": 51,
+        "noncore_members": 1887,
+        "excluded": [
+          "docProps/core.xml"
+        ],
+        "result": "all other ZIP members exact",
+        "report_sha256": "568f4f0982c350ade18ad508bdb3451993debb0eda0220da0c96af6c9dfd6083"
+      }
+    }
+  }
+}

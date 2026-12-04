@@ -19,6 +19,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+sys.path.insert(0, str(ROOT / 'examples'))
 
 from audit_pptx import audit
 import material_compiler
@@ -29,6 +30,7 @@ from sphere_material import (SphereBudget, SphereFrame, SphereMaterial,
                              prepare_spheres, project_cap)
 from scene_compiler import PreparedGeometry, SceneCompiler, default_registry
 from scene_sphere_material import register_sphere_material_scene
+from build_sphere_material_benchmark import _rescale_alpha_stations, build_complete_fade_ab
 
 
 def _unit(vector):
@@ -747,6 +749,90 @@ class SphereMaterialTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     SceneCompiler(registry=registry).compile(source)
                 canvas.assert_not_called()
+
+    def test_empirical_alpha_support_preserves_order_and_zero_terminal(self):
+        source = ((0, 'F8FBFB', 7186), (24000, 'F8FBFB', 6324),
+                  (55000, 'F8FBFB', 3018), (82000, 'F8FBFB', 719),
+                  (100000, 'F8FBFB', 0))
+        expected = ((0, 'F8FBFB', 7186), (16800, 'F8FBFB', 6324),
+                    (38500, 'F8FBFB', 3018), (57400, 'F8FBFB', 719),
+                    (70000, 'F8FBFB', 0), (100000, 'F8FBFB', 0))
+        self.assertEqual(_rescale_alpha_stations(source, .70), expected)
+        for invalid in (0, 1, float('nan'), True):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                _rescale_alpha_stations(source, invalid)
+        for malformed in (source[:-1], (*source[:-1], (100000, 'F8FBFB', 1000)),
+                          (*source[:2], source[1], *source[3:])):
+            with self.subTest(malformed=malformed), self.assertRaises(ValueError):
+                _rescale_alpha_stations(malformed, .70)
+
+    def test_production_alpha_support_is_frozen_counted_and_matches_v4_rule(self):
+        frame=SphereFrame((100,100),31)
+        material=SphereMaterial('metal','8F9EAF',roughness=.7,light_direction=(.9,-.2,.55))
+        v2=prepare_sphere(frame,material)
+        scaled=prepare_sphere(frame,replace(material,specular_alpha_support_scale=.70))
+        self.assertEqual(_layer(v2,'specular').fill.stops,
+            _layer(prepare_sphere(frame,replace(material,specular_alpha_support_scale=1.0)),'specular').fill.stops)
+        for a,b in zip(v2.layers,scaled.layers):
+            self.assertEqual(a.commands,b.commands)
+            if a.role!='specular':self.assertEqual(a,b)
+        self.assertEqual(scaled.cost.shapes,v2.cost.shapes)
+        self.assertEqual(scaled.cost.commands,v2.cost.commands)
+        self.assertEqual(scaled.cost.stops,v2.cost.stops+1)
+        self.assertEqual(scaled.cost.work,v2.cost.work+1)
+        canvas=Canvas();group=emit_sphere(canvas,'Production alpha70',scaled)
+        shape=next(s for s in group.shapes if ' / specular-' in s.name)
+        actual=tuple((round(p*1000),rgb,round(alpha*1000)) for p,rgb,alpha in _xml_stops(shape))
+        old=tuple((round(p*1000),rgb,round(alpha*1000)) for p,rgb,alpha in _layer(v2,'specular').fill.stops)
+        self.assertEqual(actual,_rescale_alpha_stations(old,.70))
+        self.assertEqual(scaled.source['specular_alpha_support_scale'],.70)
+        self.assertFalse(scaled.source['specular_alpha_support_semantics']['boundary_guarantee'])
+        self.assertEqual(_metadata(group, True)['material']['specular_alpha_support_scale'],.70)
+        with self.assertRaises(ValueError):
+            prepare_sphere(frame,scaled.material,budget=replace(SphereBudget(),max_stops=v2.cost.stops))
+        before=canvas.slide._element.xml
+        with self.assertRaises(ValueError):
+            emit_sphere(canvas,'Forged',replace(scaled,material=material))
+        self.assertEqual(canvas.slide._element.xml,before)
+        for bad in (0, -1, 1.01, True, math.nan, math.inf):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                replace(material,specular_alpha_support_scale=bad)
+        for collapsed in (1e-6,.999999999):
+            with self.subTest(collapsed=collapsed),self.assertRaisesRegex(ValueError,'native precision'):
+                prepare_sphere(frame,replace(material,specular_alpha_support_scale=collapsed))
+
+    def test_scene_adapter_resolves_explicit_alpha_support_expression(self):
+        registry=register_sphere_material_scene(default_registry(),PreparedGeometry)
+        scene={'schema_version':1,'page':{'width':300,'height':200},'parameters':{'support':.70},
+            'objects':[{'id':'sphere','type':'sphere_material','geometry':{
+                'frame':{'center':[100,100],'radius':31},
+                'material':{'material':'metal','base_rgb':'8F9EAF','specular_alpha_support_scale':'support'}}}]}
+        compiled=SceneCompiler(registry=registry).compile(scene)
+        self.assertEqual(_metadata(compiled.objects['sphere'],True)['material']['specular_alpha_support_scale'],.70)
+
+    def test_publication_fade_ab_is_paired_native_and_explicitly_limited(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'sphere-ab'
+            manifest = build_complete_fade_ab(output)
+            self.assertEqual(manifest['support_scale'], .70)
+            self.assertIn('not a general boundary guarantee', manifest['support_scale_basis'])
+            self.assertEqual(len(manifest['artifacts']), 2)
+            self.assertTrue(output.is_dir())
+            self.assertEqual(len(list(output.glob('*.pptx'))), 2)
+            for page in manifest['artifacts']:
+                self.assertEqual(page['saved_native_audit']['errors'], 0)
+                self.assertEqual(page['saved_native_audit']['warnings'], 0)
+                self.assertEqual(page['saved_native_audit']['media'], 0)
+                self.assertEqual(page['saved_native_audit']['specular_support_candidates'], 6)
+                self.assertEqual(len(page['materials']), 3)
+                self.assertTrue(all(row['geometry_equal_after_translation'] for row in page['materials']))
+                self.assertTrue(all(row['A_specular_commands'] == row['B_specular_commands']
+                                    and row['A_specular_stops'] == row['B_specular_stops_before_override']
+                                    and row['B_stops_after_override'] == row['B_specular_stops_before_override'] + 1
+                                    for row in page['materials']))
+                self.assertEqual(page['PowerPoint']['render'], 'not run')
+            with self.assertRaises(FileExistsError):
+                build_complete_fade_ab(output)
 
 
 if __name__ == '__main__':

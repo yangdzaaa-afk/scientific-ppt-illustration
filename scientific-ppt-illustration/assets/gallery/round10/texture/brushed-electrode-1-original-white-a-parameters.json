@@ -1,0 +1,529 @@
+{
+  "schema_version": 1,
+  "family": "texture",
+  "sources": [
+    {
+      "source_sha256": "fe08c019ee66ab3bffe08b0db69d03fcd23493840b75b1f788a11a6587243bba",
+      "inputs": {
+        "source": {
+          "name": "brushed-electrode-1",
+          "family": "brushed-electrode",
+          "variant": 1,
+          "title": "Axial finishing on a tubular electrode",
+          "tube": {
+            "length": 7.8,
+            "radius_start": 0.85,
+            "radius_end": 0.85,
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 34,
+            "elevation": 24,
+            "origin": [
+              600,
+              335
+            ],
+            "scale": 68,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "style": {
+            "base": "7993A3",
+            "light": [
+              -0.2439346884545225,
+              0.5285251583181322,
+              0.8131156281817418
+            ],
+            "ambient": 0.32,
+            "specular": 0.22,
+            "shininess": 32,
+            "mode": "shaded",
+            "edge_width": 0.65
+          },
+          "marks": [
+            {
+              "mark_id": "groove-00",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  -0.03
+                ],
+                [
+                  0.96,
+                  -0.03
+                ],
+                [
+                  0.96,
+                  -0.020999999999999998
+                ],
+                [
+                  0.04,
+                  -0.020999999999999998
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-01",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.03
+                ],
+                [
+                  0.96,
+                  0.03
+                ],
+                [
+                  0.96,
+                  0.039
+                ],
+                [
+                  0.04,
+                  0.039
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-02",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.09
+                ],
+                [
+                  0.96,
+                  0.09
+                ],
+                [
+                  0.96,
+                  0.09899999999999999
+                ],
+                [
+                  0.04,
+                  0.09899999999999999
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-03",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.15
+                ],
+                [
+                  0.96,
+                  0.15
+                ],
+                [
+                  0.96,
+                  0.159
+                ],
+                [
+                  0.04,
+                  0.159
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-04",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.21
+                ],
+                [
+                  0.96,
+                  0.21
+                ],
+                [
+                  0.96,
+                  0.219
+                ],
+                [
+                  0.04,
+                  0.219
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-05",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.27
+                ],
+                [
+                  0.96,
+                  0.27
+                ],
+                [
+                  0.96,
+                  0.279
+                ],
+                [
+                  0.04,
+                  0.279
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-06",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.32999999999999996
+                ],
+                [
+                  0.96,
+                  0.32999999999999996
+                ],
+                [
+                  0.96,
+                  0.33899999999999997
+                ],
+                [
+                  0.04,
+                  0.33899999999999997
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-07",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.39
+                ],
+                [
+                  0.96,
+                  0.39
+                ],
+                [
+                  0.96,
+                  0.399
+                ],
+                [
+                  0.04,
+                  0.399
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-08",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.44999999999999996
+                ],
+                [
+                  0.96,
+                  0.44999999999999996
+                ],
+                [
+                  0.96,
+                  0.45899999999999996
+                ],
+                [
+                  0.04,
+                  0.45899999999999996
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-09",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.51
+                ],
+                [
+                  0.96,
+                  0.51
+                ],
+                [
+                  0.96,
+                  0.519
+                ],
+                [
+                  0.04,
+                  0.519
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-10",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.57
+                ],
+                [
+                  0.96,
+                  0.57
+                ],
+                [
+                  0.96,
+                  0.579
+                ],
+                [
+                  0.04,
+                  0.579
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-11",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.6299999999999999
+                ],
+                [
+                  0.96,
+                  0.6299999999999999
+                ],
+                [
+                  0.96,
+                  0.6389999999999999
+                ],
+                [
+                  0.04,
+                  0.6389999999999999
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-12",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.69
+                ],
+                [
+                  0.96,
+                  0.69
+                ],
+                [
+                  0.96,
+                  0.699
+                ],
+                [
+                  0.04,
+                  0.699
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-13",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.75
+                ],
+                [
+                  0.96,
+                  0.75
+                ],
+                [
+                  0.96,
+                  0.759
+                ],
+                [
+                  0.04,
+                  0.759
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-14",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.8099999999999999
+                ],
+                [
+                  0.96,
+                  0.8099999999999999
+                ],
+                [
+                  0.96,
+                  0.819
+                ],
+                [
+                  0.04,
+                  0.819
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-15",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.8699999999999999
+                ],
+                [
+                  0.96,
+                  0.8699999999999999
+                ],
+                [
+                  0.96,
+                  0.8789999999999999
+                ],
+                [
+                  0.04,
+                  0.8789999999999999
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-16",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.9299999999999999
+                ],
+                [
+                  0.96,
+                  0.9299999999999999
+                ],
+                [
+                  0.96,
+                  0.939
+                ],
+                [
+                  0.04,
+                  0.939
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-17",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.99
+                ],
+                [
+                  0.96,
+                  0.99
+                ],
+                [
+                  0.96,
+                  0.999
+                ],
+                [
+                  0.04,
+                  0.999
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            }
+          ],
+          "scientific_scope": "authored conceptual surface marks; no measured microstructure or material property"
+        },
+        "scale": 1,
+        "background": "FFFFFF",
+        "mode": "A",
+        "options": {
+          "tolerance_px": 0.05,
+          "quantization_px": 0.002,
+          "min_feature_px": 0.04,
+          "min_facing": 0.08,
+          "axial_inset": 0.01,
+          "max_coverage": 0.4
+        },
+        "budget": {
+          "max_marks": 64,
+          "max_input_vertices": 4096,
+          "max_pieces": 128,
+          "max_points": 12000,
+          "max_commands": 13000,
+          "max_subdivisions": 16000,
+          "max_depth": 20,
+          "max_shapes": 192,
+          "max_stops": 1024
+        }
+      }
+    }
+  ],
+  "resources": [],
+  "replay": "Use the installed family API/generator; frozen font metrics are intentionally excluded."
+}

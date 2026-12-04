@@ -165,3 +165,22 @@ leaders can still cross cell/section ink, and publication/PowerPoint typography
 requires actual native rendering. Future work may add a separately validated
 external-label rail/leader forest; it must keep the same scientific coordinates
 and explicit unplaced behavior rather than hiding crowded labels.
+
+## Main-session acceptance and font corrections (2026-12-04)
+
+All twelve final-source A/B files were exported, saved and independently reopened
+in PowerPoint 16.115.2. Their actual RGB previews are identical to the earlier
+inspected figures: all six B pages and the three public A references were read
+at full size. Three root moves, two scientific-text edits and one leader
+move/line-color edit persisted on independent reopen. A same-family Arial
+Regular/Bold Italic probe also rendered and retained scientific subscripts.
+See [R10 evidence](../assets/validation/round10-crystal-macos.json).
+
+Fixed text is never an attachment-disk exemption. FontFace is reparsed from its
+actual file/index and verified against family/style; representable Regular,
+Bold, Italic and Bold Italic styles are emitted as explicit native b/i flags.
+Other styles refuse rather than silently measuring one face and emitting
+another. Independent saved XML checks covered 116 nonempty runs across four
+faces, with scientific geometry unchanged. Empty default runs are excluded
+from glyph-style assertions. FreeType remains a planning estimate; the native
+probe is a listed-case display check, not quantitative glyph calibration.

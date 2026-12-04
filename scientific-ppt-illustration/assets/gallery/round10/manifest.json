@@ -1,0 +1,1209 @@
+{
+  "schema_version": 1,
+  "round": 10,
+  "selection_sha256": "33e734231fe8561ace7a5797a340586301724ae3cd560e6f1d139e531f5d78cc",
+  "release_runtime_sources": [
+    {
+      "path": "scripts/surface_texture.py",
+      "sha256": "193a98398a4c95c0eec1724af85fb7444a123917aacd343a46ccc068c5404dea"
+    },
+    {
+      "path": "scripts/crystal_annotations.py",
+      "sha256": "bf47416545ccb0258a4e2524279050a82b62e84ef3338c1adfc68fcb70b4432d"
+    },
+    {
+      "path": "examples/build_surface_texture_benchmark.py",
+      "sha256": "525661a031aa5e2e509aeed96a958d4e9c85a8491c83189df7bbe047baa2496e"
+    },
+    {
+      "path": "examples/surface_texture_cases.py",
+      "sha256": "05f0eec96c2053ad2e1dba48c35d34b79a4b8675f7ea764b016630aeffba7a2e"
+    },
+    {
+      "path": "examples/build_crystal_annotation_benchmark.py",
+      "sha256": "f7d7c4ef19e0e9c3c65c86cae43883fb771d69e9f22820bda0933bdad7547776"
+    },
+    {
+      "path": "examples/crystal_annotation_cases.py",
+      "sha256": "588e20d06c254a7f644c28b3aacb7ec1ce03d7bcd4bbd6ca7ea3d27f74388ab1"
+    },
+    {
+      "path": "scripts/sphere_material.py",
+      "sha256": "bb461bca784a478c5713b30884db1ccc16a5b917de727e4bde8c97b6c1128040"
+    },
+    {
+      "path": "scripts/scene_sphere_material.py",
+      "sha256": "da2d6ca194d5a93579f54ff0ad7617b3766bbb67940fee987cc09408be7ba4c4"
+    },
+    {
+      "path": "examples/build_sphere_material_benchmark.py",
+      "sha256": "861f6090064242928e30a03106e5c3a5e6628d28ee33be3e16138121814e7e0a"
+    },
+    {
+      "path": "examples/sphere_material_cases.py",
+      "sha256": "0c5a7e5dcf8a1ba4d24df973cad2cbf340c2a2444a7fe121dc5ad72c52916d6c"
+    }
+  ],
+  "native_figures": 17,
+  "figures": [
+    {
+      "id": "brushed-electrode-1-original-white-a",
+      "family": "texture",
+      "native_pptx": {
+        "path": "texture/brushed-electrode-1-original-white-a.pptx",
+        "sha256": "c7a1b7bc9c34a8e0b0c6b4688daea1dad60356a721fdbacd886fa3db161e1ee2"
+      },
+      "powerpoint_preview": {
+        "path": "texture/brushed-electrode-1-original-white-a-slide-1.png",
+        "sha256": "4f7d2663715cb1ea51d9e29fc02af49a0dbbe38378c0db1ea062d151b00014fe"
+      },
+      "parameters": {
+        "path": "texture/brushed-electrode-1-original-white-a-parameters.json",
+        "sha256": "76a38130a878bac7b91c9fda20451ebb62ec97d52284faf7731f472e4e1bd7bb"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 20,
+        "path_commands": 477,
+        "gradient_stops": 35
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "4f7d2663715cb1ea51d9e29fc02af49a0dbbe38378c0db1ea062d151b00014fe",
+        "observations": [
+          "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+          "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "e7346910aadf6e11d238edf0668ce5cd801c14a170eae30cc1d2e0e50c60d6e0"
+      },
+      "saved_roundtrip_sha256": "7b4c489a16898398599e97b9fccbb8579c572a6db89aed8c9b7dd4b20bd1baff",
+      "reopen_preview_sha256": "bfe8ff873b75e60a35b7fe513905e2adc0dca323b23d53c9dcdd71eef48db92a",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "c7a1b7bc9c34a8e0b0c6b4688daea1dad60356a721fdbacd886fa3db161e1ee2"
+        },
+        "preview": {
+          "sha256": "4f7d2663715cb1ea51d9e29fc02af49a0dbbe38378c0db1ea062d151b00014fe"
+        },
+        "render_manifest": {
+          "sha256": "40da2e7adc0eed425da54260a2f4852f2718cfaae9564726e4bacc39e4256add"
+        },
+        "roundtrip": {
+          "sha256": "7b4c489a16898398599e97b9fccbb8579c572a6db89aed8c9b7dd4b20bd1baff"
+        },
+        "reopen_manifest": {
+          "sha256": "0b7e11854b79e85701e2f9a92e368851aa84ac1418dbaa614e6defac1bef679b"
+        },
+        "reopen_preview": {
+          "sha256": "bfe8ff873b75e60a35b7fe513905e2adc0dca323b23d53c9dcdd71eef48db92a"
+        },
+        "progress": {
+          "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "brushed-electrode-1-original-white-b",
+      "family": "texture",
+      "native_pptx": {
+        "path": "texture/brushed-electrode-1-original-white-b.pptx",
+        "sha256": "4fc99e3331bd0ef48f42bab47bc9a5d1c080e0ed1fb23da449a206a1890e39a3"
+      },
+      "powerpoint_preview": {
+        "path": "texture/brushed-electrode-1-original-white-b-slide-1.png",
+        "sha256": "5a5ad9d8f935031356dfeffd3be3be082d5fb315aa14ed78f3aacfcd969792c8"
+      },
+      "parameters": {
+        "path": "texture/brushed-electrode-1-original-white-b-parameters.json",
+        "sha256": "8d6e432bd1230c1b83c6a50ed2d74b72f7d99cf4456f7ca64c3e44b84a2d9513"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 20,
+        "path_commands": 197,
+        "gradient_stops": 35
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "5a5ad9d8f935031356dfeffd3be3be082d5fb315aa14ed78f3aacfcd969792c8",
+        "observations": [
+          "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+          "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "0769d6693d0138aba446c016c183a31b991adc735dffd4a71adfaa14f92184ad"
+      },
+      "saved_roundtrip_sha256": "c4cd34989b2cfb74fd4c9160ead32e748722c02d4a02f775c0737c16f8051271",
+      "reopen_preview_sha256": "885fcef517fc4f1e295265fdfb5813e60c703ee7b3c271001a39021aa994c1ff",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "4fc99e3331bd0ef48f42bab47bc9a5d1c080e0ed1fb23da449a206a1890e39a3"
+        },
+        "preview": {
+          "sha256": "5a5ad9d8f935031356dfeffd3be3be082d5fb315aa14ed78f3aacfcd969792c8"
+        },
+        "render_manifest": {
+          "sha256": "8a26daae467262756e3154ee29c3c8e34f7c02bea67877924aa43c6e47f8d45a"
+        },
+        "roundtrip": {
+          "sha256": "c4cd34989b2cfb74fd4c9160ead32e748722c02d4a02f775c0737c16f8051271"
+        },
+        "reopen_manifest": {
+          "sha256": "ff5287bac8633441588a3210df36cd343812374e4720cd7cdfb16706200fdaf9"
+        },
+        "reopen_preview": {
+          "sha256": "885fcef517fc4f1e295265fdfb5813e60c703ee7b3c271001a39021aa994c1ff"
+        },
+        "progress": {
+          "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "patterned-membrane-2-publication-color-a",
+      "family": "texture",
+      "native_pptx": {
+        "path": "texture/patterned-membrane-2-publication-color-a.pptx",
+        "sha256": "a9a5a9ade5d4c88e0868ce763bb1730380100795a453a45505533bfa43070be1"
+      },
+      "powerpoint_preview": {
+        "path": "texture/patterned-membrane-2-publication-color-a-slide-1.png",
+        "sha256": "19683c44e8fc7a02a1f37fcae309b86a4a72e05bb956a87ef8c1645278c12497"
+      },
+      "parameters": {
+        "path": "texture/patterned-membrane-2-publication-color-a-parameters.json",
+        "sha256": "92e4aead565f552c40a1d9ec93140c4b4e9c6c6f565559f94dcdab7399702e2d"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 32,
+        "path_commands": 535,
+        "gradient_stops": 84
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "19683c44e8fc7a02a1f37fcae309b86a4a72e05bb956a87ef8c1645278c12497",
+        "observations": [
+          "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+          "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "05b2dc54b6f15034951f984768e04ed26a7ffb19d2fb14e61e9cbd136f9975bc"
+      },
+      "saved_roundtrip_sha256": "45967f08ac7791bdf99939dc676c0bbfb50482738f963b4fda5d0b460e11bcb6",
+      "reopen_preview_sha256": "b9c8a320162d89c4707cd6754077bedee07d96e8838d62aff0469e203916ed60",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "a9a5a9ade5d4c88e0868ce763bb1730380100795a453a45505533bfa43070be1"
+        },
+        "preview": {
+          "sha256": "19683c44e8fc7a02a1f37fcae309b86a4a72e05bb956a87ef8c1645278c12497"
+        },
+        "render_manifest": {
+          "sha256": "c1e1b16d8a64475f71afa036e24aec272df5571baae35679d51c16930a2aefa2"
+        },
+        "roundtrip": {
+          "sha256": "45967f08ac7791bdf99939dc676c0bbfb50482738f963b4fda5d0b460e11bcb6"
+        },
+        "reopen_manifest": {
+          "sha256": "789d89ad0ec5662890e161a4905c6e75235f188885661e34140ec71937957bd7"
+        },
+        "reopen_preview": {
+          "sha256": "b9c8a320162d89c4707cd6754077bedee07d96e8838d62aff0469e203916ed60"
+        },
+        "progress": {
+          "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "patterned-membrane-2-publication-color-b",
+      "family": "texture",
+      "native_pptx": {
+        "path": "texture/patterned-membrane-2-publication-color-b.pptx",
+        "sha256": "5a44a59fe14489732041059d6d1b10ff86184379201dfd416c08a791844495d4"
+      },
+      "powerpoint_preview": {
+        "path": "texture/patterned-membrane-2-publication-color-b-slide-1.png",
+        "sha256": "3d1525110017a4f4175bf4f97d251b570adf358ec3da57bf921a5d4f23f4fec3"
+      },
+      "parameters": {
+        "path": "texture/patterned-membrane-2-publication-color-b-parameters.json",
+        "sha256": "3ccf385643891b8bf1fe54bf51cb4280ecfd5d6c56f231f8cd1d1d1f5493725a"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 32,
+        "path_commands": 494,
+        "gradient_stops": 84
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "3d1525110017a4f4175bf4f97d251b570adf358ec3da57bf921a5d4f23f4fec3",
+        "observations": [
+          "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+          "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "c6e07098aa4a9c0f7018103de38ef9a89dff7dae24ad0dc75a1f0835aeba4469"
+      },
+      "saved_roundtrip_sha256": "1b8fbf6a6bbba9aeca267f0471bdb945a0daccd3d67a8df0199f48cafa886fc8",
+      "reopen_preview_sha256": "00f0a596a442c53f79e5834271bd8a84439349120a564270da5fffead30ccac4",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "5a44a59fe14489732041059d6d1b10ff86184379201dfd416c08a791844495d4"
+        },
+        "preview": {
+          "sha256": "3d1525110017a4f4175bf4f97d251b570adf358ec3da57bf921a5d4f23f4fec3"
+        },
+        "render_manifest": {
+          "sha256": "807c3706663a00f616167b8759e07cb5fdec0fd1bc7865a66a244050373619cd"
+        },
+        "roundtrip": {
+          "sha256": "1b8fbf6a6bbba9aeca267f0471bdb945a0daccd3d67a8df0199f48cafa886fc8"
+        },
+        "reopen_manifest": {
+          "sha256": "0fe5ad0f4c91082cd7903b2ed5535f117d66896f1a815f5e43745ef7284ad348"
+        },
+        "reopen_preview": {
+          "sha256": "00f0a596a442c53f79e5834271bd8a84439349120a564270da5fffead30ccac4"
+        },
+        "progress": {
+          "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "functional-fiber-1-original-white-a",
+      "family": "texture",
+      "native_pptx": {
+        "path": "texture/functional-fiber-1-original-white-a.pptx",
+        "sha256": "7df8ef6cfb73e3de022ba6798bbef0dedd3e37fab9d3da9e77a96e430d87b5a9"
+      },
+      "powerpoint_preview": {
+        "path": "texture/functional-fiber-1-original-white-a-slide-1.png",
+        "sha256": "618ff87233ba3d0ab621000b15e3f55c38f6b847546a6cc92446461565b305c6"
+      },
+      "parameters": {
+        "path": "texture/functional-fiber-1-original-white-a-parameters.json",
+        "sha256": "8a4ae7827152fe02629f92b0ef6610dc2b30f03a6c8bbff3b9c654ae6b6e42c8"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 17,
+        "path_commands": 147,
+        "gradient_stops": 36
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "618ff87233ba3d0ab621000b15e3f55c38f6b847546a6cc92446461565b305c6",
+        "observations": [
+          "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+          "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+          "A is the disclosed point-marker reference; B uses finite UV regions, including a true annular hole visible in a native-render close view. Mark outlines differ; material body spPr remains identical."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "b3ba6ad30662517dcdb1c1c6acbc1fbb7a2db7b76b2c3f63454896bb59525467"
+      },
+      "saved_roundtrip_sha256": "efbd4a8b05bb5459aa76246715a29ef931fe0d39fe70f595d38877ec314c5501",
+      "reopen_preview_sha256": "6855f94bee3e3032ad90b9b75fb3d5148bd5cbe45f0cab0627f34e2e466b9fb8",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "7df8ef6cfb73e3de022ba6798bbef0dedd3e37fab9d3da9e77a96e430d87b5a9"
+        },
+        "preview": {
+          "sha256": "618ff87233ba3d0ab621000b15e3f55c38f6b847546a6cc92446461565b305c6"
+        },
+        "render_manifest": {
+          "sha256": "1d5eccd0c6fead7ee797f3f9fcd869c724bd9d189188ee4f34e55915ebaf1ba2"
+        },
+        "roundtrip": {
+          "sha256": "efbd4a8b05bb5459aa76246715a29ef931fe0d39fe70f595d38877ec314c5501"
+        },
+        "reopen_manifest": {
+          "sha256": "f8f7e2a3a7a4579e422c8865d2e8103042358be182a51776912eba3be02d17cc"
+        },
+        "reopen_preview": {
+          "sha256": "6855f94bee3e3032ad90b9b75fb3d5148bd5cbe45f0cab0627f34e2e466b9fb8"
+        },
+        "progress": {
+          "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "functional-fiber-1-original-white-b",
+      "family": "texture",
+      "native_pptx": {
+        "path": "texture/functional-fiber-1-original-white-b.pptx",
+        "sha256": "11977783856d931f6dbb20211acc1c762bc050ec4afa9ee0d76d8498ea9b0bcb"
+      },
+      "powerpoint_preview": {
+        "path": "texture/functional-fiber-1-original-white-b-slide-1.png",
+        "sha256": "aafee6c4ac05554adfeae18dc8280c989692b520fbe0109b6d304f436e8cf93a"
+      },
+      "parameters": {
+        "path": "texture/functional-fiber-1-original-white-b-parameters.json",
+        "sha256": "cebd24fac52cfdcf876e8bb6aa253eba2a9a856678b02f0adbeca13865d5a682"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 17,
+        "path_commands": 267,
+        "gradient_stops": 36
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "aafee6c4ac05554adfeae18dc8280c989692b520fbe0109b6d304f436e8cf93a",
+        "observations": [
+          "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+          "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+          "A is the disclosed point-marker reference; B uses finite UV regions, including a true annular hole visible in a native-render close view. Mark outlines differ; material body spPr remains identical."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "61b18524caf750762eb76739a91613f6d8d249ded3ac6b39f83a76a272bca196"
+      },
+      "saved_roundtrip_sha256": "c808c24f4bd509bf88f50349c1c1d7005063d5fd2feb53542e0b815c2dda348e",
+      "reopen_preview_sha256": "03da26b6be112b90c7ae3e932623a6709c6c27eacef88db9cbc73a2b9291edf7",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "11977783856d931f6dbb20211acc1c762bc050ec4afa9ee0d76d8498ea9b0bcb"
+        },
+        "preview": {
+          "sha256": "aafee6c4ac05554adfeae18dc8280c989692b520fbe0109b6d304f436e8cf93a"
+        },
+        "render_manifest": {
+          "sha256": "292697476eef5e744365c1721dc825bb483679ae1bc064025c1f8ff9afa94b11"
+        },
+        "roundtrip": {
+          "sha256": "c808c24f4bd509bf88f50349c1c1d7005063d5fd2feb53542e0b815c2dda348e"
+        },
+        "reopen_manifest": {
+          "sha256": "57d2a14ff84b9fa0c923ee29df044d697edcccc1783261a05210a34731b0f1f1"
+        },
+        "reopen_preview": {
+          "sha256": "03da26b6be112b90c7ae3e932623a6709c6c27eacef88db9cbc73a2b9291edf7"
+        },
+        "progress": {
+          "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "brushed-electrode-integrated",
+      "family": "texture",
+      "native_pptx": {
+        "path": "texture/brushed-electrode-integrated.pptx",
+        "sha256": "772f18ad1717651869af283f0fb435575852df53604ba7450837f272d2fdf3ac"
+      },
+      "powerpoint_preview": {
+        "path": "texture/brushed-electrode-integrated-slide-1.png",
+        "sha256": "736ef1ac98bcb3d3adadcc1167ff23b5a2ddc22dea7008913804d823bfae48c9"
+      },
+      "parameters": {
+        "path": "texture/brushed-electrode-integrated-parameters.json",
+        "sha256": "7236dfbb1e1c03aaf589e483a3c75ca4a4bd8c9318fe4857480b19f5a9360624"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 27,
+        "path_commands": 220,
+        "gradient_stops": 35
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "736ef1ac98bcb3d3adadcc1167ff23b5a2ddc22dea7008913804d823bfae48c9",
+        "observations": [
+          "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+          "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+          "Surface site, automatic label, protected text and complete C1 arrow remain separated in the full composition."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "f356da2b4e537f6bcd3a9840077f31c3900ead5c6d181b9511b8e443fa02a8f1"
+      },
+      "saved_roundtrip_sha256": "a73198e95f9750bd9d51fcbf4fb0da6231e1ea10bfe52c4aea82989d45fb2491",
+      "reopen_preview_sha256": "41f675f228f4f6ee7606389a6aa6458eeb85564596dbbd89af54fa61920c10d2",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "772f18ad1717651869af283f0fb435575852df53604ba7450837f272d2fdf3ac"
+        },
+        "preview": {
+          "sha256": "736ef1ac98bcb3d3adadcc1167ff23b5a2ddc22dea7008913804d823bfae48c9"
+        },
+        "render_manifest": {
+          "sha256": "aed8c82b644bd3511f46a1808b392bd385830c464ad95053433db9f8aac67d68"
+        },
+        "roundtrip": {
+          "sha256": "a73198e95f9750bd9d51fcbf4fb0da6231e1ea10bfe52c4aea82989d45fb2491"
+        },
+        "reopen_manifest": {
+          "sha256": "76ec1510c463e7c8975d6b0a153a8ad8af3a039b6638c4caee5935c465af8f40"
+        },
+        "reopen_preview": {
+          "sha256": "41f675f228f4f6ee7606389a6aa6458eeb85564596dbbd89af54fa61920c10d2"
+        },
+        "progress": {
+          "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "patterned-membrane-integrated",
+      "family": "texture",
+      "native_pptx": {
+        "path": "texture/patterned-membrane-integrated.pptx",
+        "sha256": "c2cbbe55733680bafb2dee2161d6ad2e3f17dd98eedf488cd40a48d65f3209f8"
+      },
+      "powerpoint_preview": {
+        "path": "texture/patterned-membrane-integrated-slide-1.png",
+        "sha256": "71d9cbdf23b3d5d997ba6406daa2b4c2bb09ef7a6598157f721aa5938b17bbf5"
+      },
+      "parameters": {
+        "path": "texture/patterned-membrane-integrated-parameters.json",
+        "sha256": "170df7de38e2ec722645cb9a2dd45d8fcb5bb6d05293ec6efb8327883f848e25"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 41,
+        "path_commands": 719,
+        "gradient_stops": 90
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "71d9cbdf23b3d5d997ba6406daa2b4c2bb09ef7a6598157f721aa5938b17bbf5",
+        "observations": [
+          "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+          "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+          "Surface site, automatic label, protected text and complete C1 arrow remain separated in the full composition."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "983e7b4cc3f7b071f34c82c256185cfa6aca36ed45fe5d5bfd08418aa7f227e4"
+      },
+      "saved_roundtrip_sha256": "de4ff72d81b532fcf3601d26344761748a353fa203d55b52178a701fa5aaf5f7",
+      "reopen_preview_sha256": "53ad9fe7f1e73b6eba99516cef79c5169a1b4b472e452b59cd23df7438678456",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "c2cbbe55733680bafb2dee2161d6ad2e3f17dd98eedf488cd40a48d65f3209f8"
+        },
+        "preview": {
+          "sha256": "71d9cbdf23b3d5d997ba6406daa2b4c2bb09ef7a6598157f721aa5938b17bbf5"
+        },
+        "render_manifest": {
+          "sha256": "ca061070ac74f758f9c5aece09d52a4893375ca033829481a8beb1a806ac6fc8"
+        },
+        "roundtrip": {
+          "sha256": "de4ff72d81b532fcf3601d26344761748a353fa203d55b52178a701fa5aaf5f7"
+        },
+        "reopen_manifest": {
+          "sha256": "421b31d7610b524cb57ceb72a8025a6832100dc15194be89dad121d0e42fecae"
+        },
+        "reopen_preview": {
+          "sha256": "53ad9fe7f1e73b6eba99516cef79c5169a1b4b472e452b59cd23df7438678456"
+        },
+        "progress": {
+          "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "functional-fiber-integrated",
+      "family": "texture",
+      "native_pptx": {
+        "path": "texture/functional-fiber-integrated.pptx",
+        "sha256": "c385cdb21d43a1910a615aae8bf5dd851deda4a1083f76fcadaa12cc68342fa9"
+      },
+      "powerpoint_preview": {
+        "path": "texture/functional-fiber-integrated-slide-1.png",
+        "sha256": "4b906e807e45d507df77a9e71c7cb384e03194efc63dda9bb9c5e7dbb8944fb6"
+      },
+      "parameters": {
+        "path": "texture/functional-fiber-integrated-parameters.json",
+        "sha256": "b1403ab487f2737bff3353e304f33a31deda15ce3335bc1f61005c315791b279"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 24,
+        "path_commands": 290,
+        "gradient_stops": 36
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "4b906e807e45d507df77a9e71c7cb384e03194efc63dda9bb9c5e7dbb8944fb6",
+        "observations": [
+          "Actual PowerPoint full-matrix contact sheet inspected; representative integrated/publication views inspected at full size.",
+          "Same body, camera, light, background and output size are retained; finite pigment marks stay within the guarded analytic side chart.",
+          "A is the disclosed point-marker reference; B uses finite UV regions, including a true annular hole visible in a native-render close view. Mark outlines differ; material body spPr remains identical.",
+          "Surface site, automatic label, protected text and complete C1 arrow remain separated in the full composition."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "all ZIP members except docProps/core.xml exactly equal",
+        "members_compared": 37,
+        "rendered_source_sha256": "e1717f6423a19af5bdd50487a0f9dffc21291ea480e7c7fe5c368e1e3724a7d1"
+      },
+      "saved_roundtrip_sha256": "232fab32722812dabb77f9354aec3345b8c4f5aac3958053721b6ac0f12ea8a5",
+      "reopen_preview_sha256": "d321fe51c4673bfab5af2ef88b843cfe6ea156e683f836b46cfc7bce29a07027",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "c385cdb21d43a1910a615aae8bf5dd851deda4a1083f76fcadaa12cc68342fa9"
+        },
+        "preview": {
+          "sha256": "4b906e807e45d507df77a9e71c7cb384e03194efc63dda9bb9c5e7dbb8944fb6"
+        },
+        "render_manifest": {
+          "sha256": "01bf50a9ae756706e5c28b2540f53e07f72c00619edd6bf8b6889b058369d433"
+        },
+        "roundtrip": {
+          "sha256": "232fab32722812dabb77f9354aec3345b8c4f5aac3958053721b6ac0f12ea8a5"
+        },
+        "reopen_manifest": {
+          "sha256": "7af3bc2ee2ccfc0f4b84bddf03bf04a383e0e705727d4817c43a7340a525302c"
+        },
+        "reopen_preview": {
+          "sha256": "d321fe51c4673bfab5af2ef88b843cfe6ea156e683f836b46cfc7bce29a07027"
+        },
+        "progress": {
+          "sha256": "3523a2c292a78abe674ec7ffb73d7f9f9da6ce45fcc29e8c888015cc906349f6"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "cubic-1-a",
+      "family": "crystal",
+      "native_pptx": {
+        "path": "crystal/cubic-1-a.pptx",
+        "sha256": "6fc3c44c1a0fa4a39bd77e2813849c3e023933377f8c51bbf7f3a75da7dc05e0"
+      },
+      "powerpoint_preview": {
+        "path": "crystal/cubic-1-a-slide-1.png",
+        "sha256": "709095e670244d705f4e11932042a0b8a601470671d617db0e03f208bd59959e"
+      },
+      "parameters": {
+        "path": "crystal/cubic-1-a-parameters.json",
+        "sha256": "5644add109ba3931f26fc8e05b4b2c1bbbe270362e9eeb2a71ff1a572d8d220b"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 47,
+        "path_commands": 50,
+        "gradient_stops": 0
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "709095e670244d705f4e11932042a0b8a601470671d617db0e03f208bd59959e",
+        "observations": [
+          "Final source was actually rerendered; decoded RGB pixels match the earlier inspected corresponding figure exactly.",
+          "Scientific lattice, basis and Miller geometry remain fixed. X-ray leader/grid crossings are retained and reported.",
+          "A is the inspected reference with known text/geometry overlap, intentionally retained for comparison."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "exact source SHA-256"
+      },
+      "saved_roundtrip_sha256": "ed6dfbf1d3b018f6121b9fc8e2a2b21b0e9701afce8338f24eecf0e34b56119d",
+      "reopen_preview_sha256": "2dab1b6cb90c7e2888c59ba4ebfc96df8a908ae54ff2cb970d085644fd331dd6",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "6fc3c44c1a0fa4a39bd77e2813849c3e023933377f8c51bbf7f3a75da7dc05e0"
+        },
+        "preview": {
+          "sha256": "709095e670244d705f4e11932042a0b8a601470671d617db0e03f208bd59959e"
+        },
+        "render_manifest": {
+          "sha256": "9e76931c90a501f09d65df78d739a7860d3aec205be9ae458cf791dace72353f"
+        },
+        "roundtrip": {
+          "sha256": "ed6dfbf1d3b018f6121b9fc8e2a2b21b0e9701afce8338f24eecf0e34b56119d"
+        },
+        "reopen_manifest": {
+          "sha256": "19c374e1d3c59bd3067b5baa2f7b5cf6cb8b147fdc346329f7c45b1495fe6d44"
+        },
+        "reopen_preview": {
+          "sha256": "2dab1b6cb90c7e2888c59ba4ebfc96df8a908ae54ff2cb970d085644fd331dd6"
+        },
+        "progress": {
+          "sha256": "77b6c2a0b9057baa4cf37238a68685aec663aae325286c03ea780f164eb9510a"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "cubic-1-b",
+      "family": "crystal",
+      "native_pptx": {
+        "path": "crystal/cubic-1-b.pptx",
+        "sha256": "20a63e05288bd1a3ce9f0662424d6bd480a381b6e74ad585b0ace077c6d42094"
+      },
+      "powerpoint_preview": {
+        "path": "crystal/cubic-1-b-slide-1.png",
+        "sha256": "32b253aef14eb7981814e08f32bcb3083a04ceacb08f28c14bb5bdfa06ea4cbe"
+      },
+      "parameters": {
+        "path": "crystal/cubic-1-b-parameters.json",
+        "sha256": "5644add109ba3931f26fc8e05b4b2c1bbbe270362e9eeb2a71ff1a572d8d220b"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 56,
+        "path_commands": 68,
+        "gradient_stops": 0
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "32b253aef14eb7981814e08f32bcb3083a04ceacb08f28c14bb5bdfa06ea4cbe",
+        "observations": [
+          "Final source was actually rerendered; decoded RGB pixels match the earlier inspected corresponding figure exactly.",
+          "Scientific lattice, basis and Miller geometry remain fixed. X-ray leader/grid crossings are retained and reported.",
+          "B places every scientific label clear of cell edges and glyphs; long explanations and scientific sub/superscripts remain readable."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "exact source SHA-256"
+      },
+      "saved_roundtrip_sha256": "e7e57ce092a559ed97a84715f1ac624e5dd6154a7300d3c7f890b4ea018e0085",
+      "reopen_preview_sha256": "430e95ad958337dc830d3d933a930b72156bdfef6425a65879df577b09a4033b",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "20a63e05288bd1a3ce9f0662424d6bd480a381b6e74ad585b0ace077c6d42094"
+        },
+        "preview": {
+          "sha256": "32b253aef14eb7981814e08f32bcb3083a04ceacb08f28c14bb5bdfa06ea4cbe"
+        },
+        "render_manifest": {
+          "sha256": "4495353ec6ec84efc5a7fa88d77380e14f82d384a496e5214c44a128b8761247"
+        },
+        "roundtrip": {
+          "sha256": "e7e57ce092a559ed97a84715f1ac624e5dd6154a7300d3c7f890b4ea018e0085"
+        },
+        "reopen_manifest": {
+          "sha256": "c99294d79173634db819a8b7a9d1fd88e6a55d3a1db66808df5fe1e2c6aaae57"
+        },
+        "reopen_preview": {
+          "sha256": "430e95ad958337dc830d3d933a930b72156bdfef6425a65879df577b09a4033b"
+        },
+        "progress": {
+          "sha256": "77b6c2a0b9057baa4cf37238a68685aec663aae325286c03ea780f164eb9510a"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "hexagonal-2-a",
+      "family": "crystal",
+      "native_pptx": {
+        "path": "crystal/hexagonal-2-a.pptx",
+        "sha256": "92bb9374663eb84c2cca9cb93b8df36febf841fab0e8510ec9bddaa26522db42"
+      },
+      "powerpoint_preview": {
+        "path": "crystal/hexagonal-2-a-slide-1.png",
+        "sha256": "c1c83659ad0ff085ee9b39eefbbde0e309714708bb7bf894c3ccaacde956c68c"
+      },
+      "parameters": {
+        "path": "crystal/hexagonal-2-a-parameters.json",
+        "sha256": "62f980a45ad76472f7592a0f189c18cedc9127b50fe8a0048e94a494af007e17"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 51,
+        "path_commands": 54,
+        "gradient_stops": 0
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "c1c83659ad0ff085ee9b39eefbbde0e309714708bb7bf894c3ccaacde956c68c",
+        "observations": [
+          "Final source was actually rerendered; decoded RGB pixels match the earlier inspected corresponding figure exactly.",
+          "Scientific lattice, basis and Miller geometry remain fixed. X-ray leader/grid crossings are retained and reported.",
+          "A is the inspected reference with known text/geometry overlap, intentionally retained for comparison."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "exact source SHA-256"
+      },
+      "saved_roundtrip_sha256": "7dc90613d5e43a877b77264163f17860d719085ae5b975d643f280291f4d6c11",
+      "reopen_preview_sha256": "525d20e7182b7cdc3f650c55dacfa5b34cf2cfab911ac79d3ee1770331382c0f",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "92bb9374663eb84c2cca9cb93b8df36febf841fab0e8510ec9bddaa26522db42"
+        },
+        "preview": {
+          "sha256": "c1c83659ad0ff085ee9b39eefbbde0e309714708bb7bf894c3ccaacde956c68c"
+        },
+        "render_manifest": {
+          "sha256": "f7bb843c5a53d05ab419f7c95bbac585b40fc457849911bf6daff234c53b88c8"
+        },
+        "roundtrip": {
+          "sha256": "7dc90613d5e43a877b77264163f17860d719085ae5b975d643f280291f4d6c11"
+        },
+        "reopen_manifest": {
+          "sha256": "cf4ebe9a4a73a28a33560b1df5d1748203f111a3d9d323f1ea885404e5f3097c"
+        },
+        "reopen_preview": {
+          "sha256": "525d20e7182b7cdc3f650c55dacfa5b34cf2cfab911ac79d3ee1770331382c0f"
+        },
+        "progress": {
+          "sha256": "77b6c2a0b9057baa4cf37238a68685aec663aae325286c03ea780f164eb9510a"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "hexagonal-2-b",
+      "family": "crystal",
+      "native_pptx": {
+        "path": "crystal/hexagonal-2-b.pptx",
+        "sha256": "69d37aa445d080f404a1c54d7d1117e6013360bfb59c93347ea68a67df1003e5"
+      },
+      "powerpoint_preview": {
+        "path": "crystal/hexagonal-2-b-slide-1.png",
+        "sha256": "16e75e1330570462bcdaac16cd8828500cf1dc8bc34685f0b2feef9a1a78566f"
+      },
+      "parameters": {
+        "path": "crystal/hexagonal-2-b-parameters.json",
+        "sha256": "62f980a45ad76472f7592a0f189c18cedc9127b50fe8a0048e94a494af007e17"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 61,
+        "path_commands": 74,
+        "gradient_stops": 0
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "16e75e1330570462bcdaac16cd8828500cf1dc8bc34685f0b2feef9a1a78566f",
+        "observations": [
+          "Final source was actually rerendered; decoded RGB pixels match the earlier inspected corresponding figure exactly.",
+          "Scientific lattice, basis and Miller geometry remain fixed. X-ray leader/grid crossings are retained and reported.",
+          "B places every scientific label clear of cell edges and glyphs; long explanations and scientific sub/superscripts remain readable."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "exact source SHA-256"
+      },
+      "saved_roundtrip_sha256": "a523ed01d898034f7ce5421c7dca0e0357eed27a95ba68da1731962a73a65edf",
+      "reopen_preview_sha256": "61f2db539b8bf521da60dcd2974702dd715cca597dfd67ae8e9b793f2138fd3b",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "69d37aa445d080f404a1c54d7d1117e6013360bfb59c93347ea68a67df1003e5"
+        },
+        "preview": {
+          "sha256": "16e75e1330570462bcdaac16cd8828500cf1dc8bc34685f0b2feef9a1a78566f"
+        },
+        "render_manifest": {
+          "sha256": "46f397920affe8cd90444c26b0971e73439e91bfd47a147991c58e54e1b73f7c"
+        },
+        "roundtrip": {
+          "sha256": "a523ed01d898034f7ce5421c7dca0e0357eed27a95ba68da1731962a73a65edf"
+        },
+        "reopen_manifest": {
+          "sha256": "51242c6f5118e6cf19648b1796a9f76de28b34fcdf668adb15b09821df04eb69"
+        },
+        "reopen_preview": {
+          "sha256": "61f2db539b8bf521da60dcd2974702dd715cca597dfd67ae8e9b793f2138fd3b"
+        },
+        "progress": {
+          "sha256": "77b6c2a0b9057baa4cf37238a68685aec663aae325286c03ea780f164eb9510a"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "monoclinic-2-a",
+      "family": "crystal",
+      "native_pptx": {
+        "path": "crystal/monoclinic-2-a.pptx",
+        "sha256": "f36f91080c2dcd5720619eaa0ab5d6a05d41def6cc70bc9d758341c5e67561ef"
+      },
+      "powerpoint_preview": {
+        "path": "crystal/monoclinic-2-a-slide-1.png",
+        "sha256": "9aafbeff6952558cb29e8ca35170a893e879ee89e8af4b740289d74f129d6edc"
+      },
+      "parameters": {
+        "path": "crystal/monoclinic-2-a-parameters.json",
+        "sha256": "a608816c5e0bb193bc0c3521be3b94178bd17d5e72a3665d483d9c57fbafa71f"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 51,
+        "path_commands": 54,
+        "gradient_stops": 0
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "9aafbeff6952558cb29e8ca35170a893e879ee89e8af4b740289d74f129d6edc",
+        "observations": [
+          "Final source was actually rerendered; decoded RGB pixels match the earlier inspected corresponding figure exactly.",
+          "Scientific lattice, basis and Miller geometry remain fixed. X-ray leader/grid crossings are retained and reported.",
+          "A is the inspected reference with known text/geometry overlap, intentionally retained for comparison."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "exact source SHA-256"
+      },
+      "saved_roundtrip_sha256": "29c3a2b805b97aefc4acf811e3cd46bff4cf12c1e0a4df6762bf13b5c5fedc4a",
+      "reopen_preview_sha256": "81e46e095306de7c668aa744f647edb8db1be86624c29869ae7f72a6042505c1",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "f36f91080c2dcd5720619eaa0ab5d6a05d41def6cc70bc9d758341c5e67561ef"
+        },
+        "preview": {
+          "sha256": "9aafbeff6952558cb29e8ca35170a893e879ee89e8af4b740289d74f129d6edc"
+        },
+        "render_manifest": {
+          "sha256": "be0f980f867a8eb1561e7d1f0ad1335fdf2f751cea609ba123c69ef7709fc132"
+        },
+        "roundtrip": {
+          "sha256": "29c3a2b805b97aefc4acf811e3cd46bff4cf12c1e0a4df6762bf13b5c5fedc4a"
+        },
+        "reopen_manifest": {
+          "sha256": "f047497363eb5f07bc99492b89ab574c8fddbd11243190fadc4c6287692a4676"
+        },
+        "reopen_preview": {
+          "sha256": "81e46e095306de7c668aa744f647edb8db1be86624c29869ae7f72a6042505c1"
+        },
+        "progress": {
+          "sha256": "77b6c2a0b9057baa4cf37238a68685aec663aae325286c03ea780f164eb9510a"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "monoclinic-2-b",
+      "family": "crystal",
+      "native_pptx": {
+        "path": "crystal/monoclinic-2-b.pptx",
+        "sha256": "20ecdfd0ec5f8ce8d89232c76f396ae0a494cfaf85f930a04a027aa8fd3b36c0"
+      },
+      "powerpoint_preview": {
+        "path": "crystal/monoclinic-2-b-slide-1.png",
+        "sha256": "f74d460872ec5ae6970b0d3b56955cee9e132fac50461efdfec1852f4d77c09e"
+      },
+      "parameters": {
+        "path": "crystal/monoclinic-2-b-parameters.json",
+        "sha256": "a608816c5e0bb193bc0c3521be3b94178bd17d5e72a3665d483d9c57fbafa71f"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 61,
+        "path_commands": 74,
+        "gradient_stops": 0
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+      "render": "pass",
+      "save_reopen": "pass",
+      "visual_inspection": "pass",
+      "review": {
+        "visual_inspection": "pass",
+        "reviewer": "Main session: direct actual PowerPoint PNG inspection",
+        "reviewed_png_sha256": "f74d460872ec5ae6970b0d3b56955cee9e132fac50461efdfec1852f4d77c09e",
+        "observations": [
+          "Final source was actually rerendered; decoded RGB pixels match the earlier inspected corresponding figure exactly.",
+          "Scientific lattice, basis and Miller geometry remain fixed. X-ray leader/grid crossings are retained and reported.",
+          "B places every scientific label clear of cell edges and glyphs; long explanations and scientific sub/superscripts remain readable."
+        ]
+      },
+      "release_accepted": true,
+      "render_source_binding": {
+        "method": "exact source SHA-256"
+      },
+      "saved_roundtrip_sha256": "c6a92c53767f735eb517499028deda747fd815d37f8c3f87f476b26dafafaf40",
+      "reopen_preview_sha256": "fec8ecf1917dff5e2aaeafde6591a5facbc56748b00841bc9e779f7f4e14db8b",
+      "source_evidence": {
+        "pptx": {
+          "sha256": "20ecdfd0ec5f8ce8d89232c76f396ae0a494cfaf85f930a04a027aa8fd3b36c0"
+        },
+        "preview": {
+          "sha256": "f74d460872ec5ae6970b0d3b56955cee9e132fac50461efdfec1852f4d77c09e"
+        },
+        "render_manifest": {
+          "sha256": "aed22f29b8f053368a3454d2296ce2a5c3fe20cc22987118a2410bb640c183f1"
+        },
+        "roundtrip": {
+          "sha256": "c6a92c53767f735eb517499028deda747fd815d37f8c3f87f476b26dafafaf40"
+        },
+        "reopen_manifest": {
+          "sha256": "2743aea88fe439dbe076b03b7d5177cfe3bbef2fdcbe7d33a9984ffe330d804e"
+        },
+        "reopen_preview": {
+          "sha256": "fec8ecf1917dff5e2aaeafde6591a5facbc56748b00841bc9e779f7f4e14db8b"
+        },
+        "progress": {
+          "sha256": "77b6c2a0b9057baa4cf37238a68685aec663aae325286c03ea780f164eb9510a"
+        }
+      },
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      }
+    },
+    {
+      "id": "publication-left-gloss-fade-ab",
+      "family": "sphere",
+      "native_pptx": {
+        "path": "sphere/publication-left-gloss-fade-ab.pptx",
+        "sha256": "71aef6ca47d59dd6d644ba15c8d9a669e51f7318ca59996fa40918377a3eb9a5"
+      },
+      "powerpoint_preview": {
+        "path": "sphere/publication-left-gloss-fade-ab-slide-1.png",
+        "sha256": "15b03054e6473cfda435914bb079e20bda8f186161e557186fdd99d576764bbf"
+      },
+      "parameters": {
+        "path": "sphere/publication-left-gloss-fade-ab-parameters.json",
+        "sha256": "6e7e010d71bb42a4815e9d57302a5295cb25f1d05aa255157a7e9fa98082d479"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 53,
+        "path_commands": 564,
+        "gradient_stops": 252
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint native AppleScript export + pdftoppm",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "release_accepted": true,
+      "observations": [
+        "Same sphere/view/world light/material/background/page in A/B; only explicit alpha-support scale changes.",
+        "B retains volume while reducing the visible cap edge in these two configurations and three materials.",
+        "A retains the visible edge; default 1.0 reproduces it. No universal fade calibration is claimed."
+      ],
+      "component_cost_change": {
+        "native_shapes": 0,
+        "path_commands": 0,
+        "gradient_stops": 1
+      }
+    },
+    {
+      "id": "publication-right-broad-fade-ab",
+      "family": "sphere",
+      "native_pptx": {
+        "path": "sphere/publication-right-broad-fade-ab.pptx",
+        "sha256": "373fb675f7e858475873220c500880badb9e31d709eccf22552a8080dcec8d33"
+      },
+      "powerpoint_preview": {
+        "path": "sphere/publication-right-broad-fade-ab-slide-1.png",
+        "sha256": "66977dbb54bc6064aa8c53afbba819f4668fb51c3374b8521051f042c8115ca7"
+      },
+      "parameters": {
+        "path": "sphere/publication-right-broad-fade-ab-parameters.json",
+        "sha256": "eae4d73fef6bfabd20f4f7b143f531b6abefa98a9241b15e1d100b67ff2ea672"
+      },
+      "whole_page_cost": {
+        "slide": 1,
+        "native_shapes_including_groups": 53,
+        "path_commands": 564,
+        "gradient_stops": 252
+      },
+      "powerpoint_version": "16.115.2",
+      "preview_method": "Microsoft PowerPoint native AppleScript export + pdftoppm",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "release_accepted": true,
+      "observations": [
+        "Same sphere/view/world light/material/background/page in A/B; only explicit alpha-support scale changes.",
+        "B retains volume while reducing the visible cap edge in these two configurations and three materials.",
+        "A retains the visible edge; default 1.0 reproduces it. No universal fade calibration is claimed."
+      ],
+      "component_cost_change": {
+        "native_shapes": 0,
+        "path_commands": 0,
+        "gradient_stops": 1
+      }
+    }
+  ],
+  "scope": "Selected authored concepts; not blind testing or general renderer calibration.",
+  "editability": "Static native snapshots. Native editing evidence belongs in separate acceptance records.",
+  "font_provenance": "Portable constructor JSON records font identity and SHA without copying fonts. Three integrated native PPTX retain the standard macOS Arial path in descriptive semantic metadata; it is not an external presentation resource or rendering dependency."
+}

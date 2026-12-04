@@ -2,7 +2,7 @@
 
 仅在选择示例、参数对照或核对既有证据时读取。示例不是模板要求或通用场景 DSL，不把它们的尺寸、配色和布局套用到所有任务。运行方式见 [runtime.md](runtime.md)。
 
-需要直接查看原生文件、真实 PowerPoint 预览及参数时，先用[科研作品图册](figure-gallery.md)。第八轮包含晶界材料、晶胞/Miller 面及解析面附着点三组，共 13 份原生 PPTX、15 页；生成器仍是通用能力的实例，不是必须套用的装置模板。
+需要直接查看原生文件、真实 PowerPoint 预览及参数时，先用[科研作品图册](figure-gallery.md)。第八、九轮历史作品保留；第十轮新增受限曲面纹理、同源完整组合和固定科学几何标注的原生 A/B。生成器是通用能力实例，不是必须套用的装置模板。
 
 ## 按任务选择一个入口
 
@@ -10,6 +10,9 @@
 
 | 任务 | 示例或检查器 |
 | --- | --- |
+| 同一解析管体、相机、材质下比较有限宽UV区域与点/线基线 | `examples/build_surface_texture_benchmark.py --out-dir <新目录>`；24对A/B和3幅含位点/自动标签/C1箭头的组合图 |
+| 保持科学晶格与Miller面不动，协调标签、保护文字和引线 | `examples/build_crystal_annotation_benchmark.py --out-dir <新目录>`；6对A/B及同家族Regular/Bold Italic字体探针，实际范围见专用reference |
+| 球面法向、高光域及原生插值候选的单变量检查 | `examples/build_sphere_material_benchmark.py --out-dir <新目录> --review-probes`；候选资格须按版本及真实渲染判断 |
 | 新增控制柄、描边效果、统一相机、旋转体/放样、变宽带、局部编辑的八页独立探针 | `examples/build_capability_benchmark.py --out-dir <新目录>`；全部新参数组合仍需按实际PowerPoint结果核对 |
 | 记录部件、关系与锚点 | `examples/scene-plan.json`，仅为规划示例 |
 | 化学式原生上下标与坐标驱动球棍模型 | `scripts/chemistry.py`、`scripts/molecules.py` 与 `examples/build_chemistry_demo.py` |
