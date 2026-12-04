@@ -1,0 +1,168 @@
+{
+  "case": {
+    "id": "transport-1",
+    "title": "Curved transport line",
+    "sweep": {
+      "cubics": [
+        [
+          [
+            -4.0,
+            0.0
+          ],
+          [
+            -2.0,
+            2.0
+          ],
+          [
+            2.0,
+            -2.0
+          ],
+          [
+            4.0,
+            0.0
+          ]
+        ]
+      ],
+      "radius": 0.32,
+      "plane_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "plane_u": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "plane_v": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "camera": {
+      "projection": "orthographic",
+      "azimuth": 25,
+      "elevation": 8,
+      "origin": [
+        870,
+        300
+      ],
+      "scale": 48,
+      "focal_distance": 600,
+      "near": 1
+    },
+    "appearance": {
+      "base_rgb": "789CB6",
+      "light": [
+        -0.4,
+        0.7,
+        1.0
+      ],
+      "ambient": 0.35
+    },
+    "background": "FFFFFF",
+    "scientific_scope": "Original conceptual centerline and radius; no measured transport, deformation or conductivity claim."
+  },
+  "plan_sha256": "4a54f6d01db7dfc64a84d1ed85094ebce6c3d6cd73349d033965359fa0037adc",
+  "saved_oracle": {
+    "saved_shapes": 38,
+    "commands": 806,
+    "stops": 665,
+    "independent_source_normal_unit_orthogonality_max": 3.3306690738754696e-16,
+    "independent_source_silhouette_n_dot_view_max": 1.3877787807814457e-16,
+    "measured_saved_end_disk_circle_residual": 0.000144572493935069,
+    "measured_saved_silhouette_px": 0.0006293954668063377,
+    "measured_saved_color_rgb": 13.516517113649499,
+    "measured_saved_interface_rgb": 8.153437936738626,
+    "text_frames_checked": 12,
+    "scope": "finite source and final-OOXML measurements; not renderer calibration",
+    "PowerPoint": "not run"
+  },
+  "source_mesh": {
+    "entry_point": "curved_sweep_cases.source_mesh",
+    "longitudinal_per_cubic": 24,
+    "radial": 12,
+    "vertices": 302,
+    "triangles": 600,
+    "units": "same world model units as continuous source",
+    "accuracy": "discrete reference, no exact-envelope equivalence guarantee"
+  },
+  "baseline_camera": {
+    "projection": "orthographic",
+    "azimuth": 25,
+    "elevation": 8,
+    "origin": [
+      330,
+      300
+    ],
+    "scale": 48,
+    "focal_distance": 600,
+    "near": 1
+  },
+  "prepare_controls": {
+    "budget": {
+      "max_commands": 4000,
+      "max_patches": 64,
+      "max_shapes": 70,
+      "max_stops": 2200,
+      "max_work": 200000
+    },
+    "tolerance": {
+      "color_rgb": 14.0,
+      "contour_px": 0.08,
+      "seam_rgb": 10.0
+    }
+  },
+  "prepared_summary": {
+    "bounds": [
+      684.1609579657087,
+      249.87533997931683,
+      1055.8390420342914,
+      350.13902073784675
+    ],
+    "anchors": [
+      [
+        "start",
+        [
+          695.9889048889632,
+          288.7071179503093
+        ]
+      ],
+      [
+        "end",
+        [
+          1044.0110951110369,
+          311.2928820496907
+        ]
+      ]
+    ],
+    "cost": {
+      "commands": 806,
+      "patches": 35,
+      "shapes": 38,
+      "stops": 665,
+      "work": 89298
+    },
+    "evidence": {
+      "PowerPoint": "not run",
+      "curvature_ratio_conservative_bound": 0.2520229376998094,
+      "measured_fit_color_rgb": 13.516517113650465,
+      "measured_fit_contour_px": 0.00019850874891715392,
+      "measured_interface_rgb": 8.490323645995105,
+      "native_lattice": "global page 10EMU; no geometric gap between repeated source points",
+      "native_max_control_displacement_px": 0.0006680214041660899,
+      "visibility_guard": "sampled simple front boundary; no general self-occlusion proof",
+      "work_semantics": "regularity visits + fit samples + interface samples + contour pair capacity; not FLOP count"
+    },
+    "limits": [
+      "Open planar C1 cubic chain; constant circular radius; opaque solid ends.",
+      "Orthographic view with abs(view dot plane normal)>=0.80; no general self-occlusion solver.",
+      "Contour fitting, projected visibility and encoded RGB errors are finite measurements, not global bounds or PowerPoint pixel calibration.",
+      "Shared geometry lattice prevents distinct quantization of common points; it does not prove antialiased pixel seams invisible."
+    ],
+    "model": "planar-cubic-circular-sweep-v1"
+  },
+  "prepared_output": "Regenerate native layers and contours from the explicit case using build_curved_sweep_benchmark.py; full task-local frozen plan is bound by plan_sha256.",
+  "application_qualification": "Historical generation fields may say not run. Final actual PowerPoint render/review/save/reopen and native editing are recorded in assets/validation/round11-curved.json."
+}

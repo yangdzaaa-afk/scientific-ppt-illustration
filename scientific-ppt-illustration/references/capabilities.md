@@ -14,6 +14,16 @@
 
 实机状态另行记录：`powerpoint-case-passed` 仅覆盖指定案例的生成、PowerPoint 导出和往返；`historical-case-only` 是保留的历史代表案例；`new-probe-pending` 尚待实机确认；`not-qualified` 不支持实机结论。Windows、Web、WPS 默认均为未验证，不能从 Mac 结果推断。OOXML 可表达、PowerPoint 可渲染和用户可直接编辑是不同的证据层。
 
+第十一轮在既有编号内部增加受限子范围：C010 的[真实平面接收域投影阴影](planar-shadows.md)、C022/C088 的[平面 C1 连续弯曲扫掠](curved-sweep.md)，以及 C022 的[真实内外壁旋转体](hollow-revolution.md)。C077 记录对应的调用方显式 Scene 注册，不改变默认 registry。实现状态仍为 **2 implemented、64 partial、29 workflow、15 planned**；接口存在与具体实机资格分别查询。连续弯管仍有细小分区亮缝，有限方向阴影仍呈阶梯 penumbra；真实空腔的 private 可见性内核桥接、独立浮点/原生拓扑边界保留在专属 reference，不能把新入口泛化为无缝、物理软影或任意 CAD/CSG。
+
+对应的[弯管证据](../assets/validation/round11-curved.json)、[空腔证据](../assets/validation/round11-hollow.json)及[阴影证据](../assets/validation/round11-shadows.json)各包含六个实际 PowerPoint 页面、保存独立重开与两个原生编辑探针。`visual_inspection=pass` 指列出的受限科学几何/外观检查通过，细小亮缝和阶梯 penumbra 仍是明确限制；不作为精致度评分或全域误差证明。
+
+C018/C019 另包含[显式三维结构输入与球棍](ball-stick-scene.md)：严格 3D V2000 或单帧 XYZ 加显式键表及单位，保留源字节/sidecar 哈希、科学身份和变换记录；sidecar 可选的 `source_sha256` 提供时须匹配。球棍为正交不透明球面与有限宽三维平面 ribbon，不是圆柱键；C069 二维化学结构仍为 planned，CIF/POSCAR 导入也未实现。源哈希只标识输入字节，不证明实验归属；理想数据库水分子与作者概念结构分别声明。
+
+[球棍实机证据](../assets/validation/round11-ball-stick.json)包含六页及三个原生编辑探针；旧 A 固定渐变/阴影与新 B 世界光向不是同等照明模型。[R11 完整组合证据](../assets/validation/round11-integrated-figure.json)另有四页有影/无影图及三个编辑探针，真实图面仍保留内壁面片/细白缝和弯曲主体细亮缝。组合通过不升级每个模块的通用几何或无缝显示范围。
+
+[陌生参考图保留测试](heldout-scientific-reconstruction.md)在冻结的 R10 运行时上完成，一个独立选题/执行/首评案例取得 97/100 并通过实际编辑与往返；[证据](../assets/validation/round11-heldout.json)只支持这一例。它没有使用 R11 新内核，不能将分数当作 R11 新入口的资格、统计泛化或所有科研图的完成率。
+
 本轮 8 个有界案例已在 macOS PowerPoint 16.115.2 导出、逐页查看、保存并独立重开；原生审计无错误或警告。记录见 [验证数据](../assets/validation/capability-benchmark-macos-20261203.json)。其中控制柄经原生 `adjustment_value` 接口从 .15 改到 .30，并验证重开后保留；没有做鼠标拖柄。局部编辑只改变指定 RGB 纯色电极的颜色和位置，保留邻近容器旋转、化学式、其他对象及非目标包成员。多条能力可引用同一案例，不能把引用条目数当成独立测试数。
 
 `--validate` 会拒绝缺失证据、越界路径、未知案例或未通过显示/视觉检查/保存重开的实机声明。`automated-tests-passed` 用于目录检索等纯程序行为，不表示完成了 PowerPoint 渲染。证据中的生成器及运行时代码哈希记录当次构建版本；后续修改后按受影响能力重新验证。

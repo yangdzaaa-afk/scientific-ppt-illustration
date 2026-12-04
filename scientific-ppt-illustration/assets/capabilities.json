@@ -364,7 +364,10 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/advanced_drawingml.py",
-        "references/advanced-geometry.md"
+        "references/advanced-geometry.md",
+        "scripts/planar_shadows.py",
+        "scripts/scene_planar_shadows.py",
+        "references/planar-shadows.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -373,7 +376,8 @@
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
       "examples": [
-        "examples/build_capability_benchmark.py"
+        "examples/build_capability_benchmark.py",
+        "examples/build_planar_shadow_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -383,7 +387,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
+      "limitations": "既有 DrawingML 效果与新增几何投影阴影分开：planar_shadows 将同源显式凸平面面片按方向光投影到真实含孔/多岛平面接收域，需可选 Shapely/GEOS。最多九个等权方向按覆盖次数分区，不是连续面积光源、物理软影、全局环境遮蔽或多接收面/透明遮挡；三方向实机呈阶梯 penumbra。接收面→阴影→不透明物体层序由调用方安排；手改路径不重算投影。浮点布尔、原生边界泄漏/重叠与 alpha 量化有独立限制，不能据内点采样声称全域精确。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -392,7 +396,8 @@
           "simple_effects"
         ],
         "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
-      }
+      },
+      "additional_evidence": [{"path": "assets/validation/round11-shadows.json", "cases": ["supported-particles-1", "supported-particles-2", "suspended-bridge-1", "suspended-bridge-2", "perforated-receiver-1", "perforated-receiver-2"], "scope": "Same-world native receiver shadows in six finite three-direction cases; two edit probes. Stepped penumbrae remain, with no physical continuous-soft-shadow qualification."}]
     },
     {
       "id": "C011",
@@ -665,7 +670,9 @@
         "references/svg-clipping.md",
         "references/svg-stroke-clipping.md",
         "scripts/compile_svg.py",
-        "references/svg-documents.md"
+        "references/svg-documents.md",
+        "scripts/structure_data.py",
+        "references/ball-stick-scene.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -673,19 +680,20 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": ["examples/build_svg_path_benchmark.py", "examples/build_svg_document_benchmark.py", "examples/build_svg_reference_benchmark.py", "examples/svg/local-components.svg", "examples/build_svg_clip_benchmark.py", "examples/svg/clip-science.svg", "examples/build_svg_stroke_benchmark.py", "examples/svg/stroke-clip-science.svg"],
+      "examples": ["examples/build_svg_path_benchmark.py", "examples/build_svg_document_benchmark.py", "examples/build_svg_reference_benchmark.py", "examples/svg/local-components.svg", "examples/build_svg_clip_benchmark.py", "examples/svg/clip-science.svg", "examples/build_svg_stroke_benchmark.py", "examples/svg/stroke-clip-science.svg", "examples/build_ball_stick_benchmark.py", "examples/data/r11-water-source.json"],
       "compatibility": {
-        "powerpoint_macos": "PowerPoint 16.115.2: listed strict document, path-data, local-reference, clipped-fill and clipped-solid-stroke cases only",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed strict SVG geometry and explicit 3D structure-source ball-stick cases only",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "SVG有限几何、viewBox、继承纯色/RGB/RGBA/透明度、defs/use及本地clipPath已接入；实例独立且保留来源。裁剪需可选几何环境：纯色填充与有限纯色描边子集输出可编辑轮廓、孔岛，原描边在局部空间展开实体后经完整仿射变换再裁剪。仅支持受限nonzero/evenodd与userSpaceOnUse/objectBoundingBox；dash/marker/vector-effect/paint-order/context paint、零长点帽及被裁渐变仍拒绝。展平容限不包含较早SVG弧转cubic误差；曲线/圆头误差不证明Boolean理想拓扑或显示精度。默认strict拒绝使用渐变；显式native-approximation映射受限渐变但PowerPoint插值不等价于SVG sRGB，显示误差未校准。外部/循环引用、CSS样式表、symbol视口、文字、图片及非1组opacity等仍拒绝。不是完整SVG转换器。独立技法证据分别限定文档/本地引用、纯填充裁剪与描边裁剪案例。",
+      "limitations": "SVG有限几何、viewBox、继承纯色/RGB/RGBA/透明度、defs/use及本地clipPath已接入；实例独立且保留来源。裁剪需可选几何环境：纯色填充与有限纯色描边子集输出可编辑轮廓、孔岛，原描边在局部空间展开实体后经完整仿射变换再裁剪。仅支持受限nonzero/evenodd与userSpaceOnUse/objectBoundingBox；dash/marker/vector-effect/paint-order/context paint、零长点帽及被裁渐变仍拒绝。展平容限不包含较早SVG弧转cubic误差；曲线/圆头误差不证明Boolean理想拓扑或显示精度。默认strict拒绝使用渐变；显式native-approximation映射受限渐变但PowerPoint插值不等价于SVG sRGB，显示误差未校准。外部/循环引用、CSS样式表、symbol视口、文字、图片及非1组opacity等仍拒绝。不是完整SVG转换器。另有structure_data严格3D V2000单记录及单帧XYZ+显式键sidecar和单位输入：保留原始坐标/单位/键级/源字节和sidecar哈希与变换记录，sidecar可选source_sha256提供时须匹配；不推断键/氢/构象，不支持CIF/POSCAR、V3000、一般SDF、芳香/立体查询语义。理想数据库坐标和作者概念结构分别标注；哈希不验证实验归属。结构输入与球棍显示的资格另见独立技法证据。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {"path": "assets/validation/round4-svg-stroke-macos-20261203.json", "cases": ["svg-clipped-strokes"], "scope": "Three conceptual classes × two SVG variants; clipped local-space stroke outlines and independent native paint leaves rendered, edited and saved in PowerPoint. This selected case supplements, and does not replace or broaden, earlier document/path/local-reference evidence; not a complete SVG renderer claim."}
+      "evidence": {"path": "assets/validation/round4-svg-stroke-macos-20261203.json", "cases": ["svg-clipped-strokes"], "scope": "Three conceptual classes × two SVG variants; clipped local-space stroke outlines and independent native paint leaves rendered, edited and saved in PowerPoint. This selected case supplements, and does not replace or broaden, earlier document/path/local-reference evidence; not a complete SVG renderer claim."},
+      "additional_evidence": [{"path": "assets/validation/round11-ball-stick.json", "cases": ["water-1", "water-2", "coordination-1", "coordination-2", "lattice-1", "lattice-2"], "scope": "Six explicit-source native structure scenes and three edit probes. Coordinate/topology sources, declared units and byte hashes are preserved; this does not certify experimental provenance, inferred bonds, arbitrary MOL/SDF or periodic structure import."}]
     },
     {
       "id": "C019",
@@ -698,7 +706,11 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/scientific_components.py",
-        "scripts/material_architectures.py"
+        "scripts/material_architectures.py",
+        "scripts/structure_data.py",
+        "scripts/ball_stick_scene.py",
+        "scripts/scene_ball_stick.py",
+        "references/ball-stick-scene.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -707,18 +719,20 @@
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
       "examples": [
-        "references/examples.md"
+        "references/examples.md",
+        "examples/build_ball_stick_benchmark.py"
       ],
       "compatibility": {
-        "powerpoint_macos": "historical-representative",
+        "powerpoint_macos": "PowerPoint 16.115.2: listed explicit ball-stick structures only; older components retain historical scope",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "有限原创组件；没有穷举所有仪器、晶体和细胞。",
-      "validation": "historical-case-only",
+      "limitations": "有限原创组件；没有穷举所有仪器、晶体和细胞。ball_stick_scene将已提供的三维原子坐标/显式键表与显示半径、球面材质及正交相机分开。原子显示球需世界分离；键为有限宽三维平面ribbon而非圆柱，按完整墨迹与球面前深度/其他ribbon局部深度求遮挡。离散圆锥曲线、显式精度网格、简化和原生量化有独立限制，不是全域可见性证明。半径/宽度为示意显示量，不是共价/离子/van der Waals测量。没有透视、透明、相交显示球、自动键推断、构象生成、周期结构或二维化学结构解析；原生编辑不自动重算来源关系。",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round11-ball-stick.json", "cases": ["water-1", "water-2", "coordination-1", "coordination-2", "lattice-1", "lattice-2"], "scope": "Six fixed orthographic explicit-source sphere/finite-ribbon scenes and three native edit probes. Legacy A retains different fixed lighting. No cylinder-volume, intersecting-display-sphere, arbitrary molecular or other historical-component qualification."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -814,16 +828,24 @@
         "scripts/sweep_geometry.py",
         "scripts/spatial_geometry.py",
         "references/sweep-geometry.md",
-        "references/advanced-geometry.md"
+        "references/advanced-geometry.md",
+        "scripts/curved_sweep.py",
+        "scripts/scene_curved_sweep.py",
+        "references/curved-sweep.md",
+        "scripts/hollow_revolution.py",
+        "scripts/scene_hollow_revolution.py",
+        "references/hollow-revolution.md"
       ],
       "parameters": [
         "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
       ],
       "dependencies": [
-        "仅使用已声明绘图与标准库接口。"
+        "曲面扫掠仅使用已声明绘图接口与标准库；真实空腔 prepare 另需可选 Shapely/GEOS。"
       ],
       "examples": [
-        "examples/build_general_geometry_benchmark.py"
+        "examples/build_general_geometry_benchmark.py",
+        "examples/build_curved_sweep_benchmark.py",
+        "examples/build_hollow_revolution_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -833,7 +855,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "基准只覆盖旋转体、对应截面放样及一类开放路径圆/凸截面扫掠；非闭环CAD、厚壁空腔、远距离自交修复或全参数枚举。",
+      "limitations": "既有旋转体、对应截面放样和开放路径圆/凸截面 Mesh 扫掠之外，curved_sweep 提供恒半径、开放平面 C1 cubic 链的连续轮廓；受限正交视向/曲率/前进条件，非一般空间曲线或自遮挡求解。共同格点不能消除实机底部细小分区亮缝，轮廓/RGB 误差仍为有限测量。hollow_revolution 用共同内外分段线性半径建立真实内壁、材料口沿及可选底面，径向间距不等于法向壁厚；复用既有可见性私有内核窄桥接，其哈希/浮点谓词/合并与原生拓扑拒绝合同见 reference。不是任意 CAD、CSG、透明介质、闭环扫掠或全参数枚举；原生移动不更新模型。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -843,7 +865,11 @@
           "composed_new_object"
         ],
         "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
-      }
+      },
+      "additional_evidence": [
+        {"path": "assets/validation/round11-curved.json", "cases": ["transport-1", "transport-2", "wire-1", "wire-2", "fiber-1", "fiber-2"], "scope": "Six fixed-view planar C1 constant-radius sweeps; fine lower patch seams remain. Two native edit probes do not establish general self-visibility or seamless shading."},
+        {"path": "assets/validation/round11-hollow.json", "cases": ["conduit-1", "conduit-2", "sleeve-1", "sleeve-2", "cavity-1", "cavity-2"], "scope": "Six source-derived real-aperture/inner-wall/floor cases with false-hole controls and two native edit probes; PL/radial, faceting, private visibility bridge and native topology limits remain."}
+      ]
     },
     {
       "id": "C023",
@@ -2713,10 +2739,20 @@
         "scripts/curve_route_planner.py",
         "references/visual-region.md",
         "references/curve-arrow-scene.md",
-        "references/integrated-scientific-figures.md"
+        "references/integrated-scientific-figures.md",
+        "scripts/scene_curved_sweep.py",
+        "references/curved-sweep.md",
+        "scripts/scene_hollow_revolution.py",
+        "references/hollow-revolution.md",
+        "scripts/scene_planar_shadows.py",
+        "references/planar-shadows.md",
+        "scripts/scene_ball_stick.py",
+        "references/ball-stick-scene.md",
+        "references/r11-integrated-figures.md"
       ],
       "parameters": [
-        "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles."
+        "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles.",
+        "curved_sweep, hollow_revolution, planar_shadows and ball_stick require their explicit caller registration; each keeps its own source, view, tolerance and reducible budget contract. Ball-stick structure records are literal frozen data, not file/code loaders."
       ],
       "dependencies": [
         "Existing native Canvas/python-pptx/lxml; optional Shapely for region and explicit opaque-visibility preparation; no YAML or code loading from JSON."
@@ -2741,7 +2777,12 @@
         "examples/build_guarded_update_benchmark.py",
         "examples/build_baseline_benchmark.py",
         "examples/build_scene_mesh_visibility.py",
-        "examples/scenes/mesh-opaque-visibility.json"
+        "examples/scenes/mesh-opaque-visibility.json",
+        "examples/build_curved_sweep_benchmark.py",
+        "examples/build_hollow_revolution_benchmark.py",
+        "examples/build_planar_shadow_benchmark.py",
+        "examples/build_ball_stick_benchmark.py",
+        "examples/build_r11_integrated_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed bounded composition, anchor, region, SVG/document/local-reference, explicit processed-mesh and guarded-update fixtures; opaque Scene IR acceptance is tracked separately",
@@ -3124,7 +3165,10 @@
       "implementation": [
         "scripts/spatial_geometry.py",
         "scripts/oblique_tube_surface.py",
-        "references/smooth-surfaces.md"
+        "references/smooth-surfaces.md",
+        "scripts/curved_sweep.py",
+        "scripts/scene_curved_sweep.py",
+        "references/curved-sweep.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -3134,7 +3178,8 @@
       ],
       "examples": [
         "examples/build_capability_benchmark.py",
-        "examples/build_oblique_tube_benchmark.py"
+        "examples/build_oblique_tube_benchmark.py",
+        "examples/build_curved_sweep_benchmark.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -3144,7 +3189,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "除基础解析旋转体与放样外，新增有限正交相机下正半径线性锥台的直轴斜视投影；仅发射凸不透明单体可见侧面和近端盖。没有通用弯轴扫掠、空心截面、透视、透明、自遮挡、CSG或所有隐式/超二次曲面。误差为预量化路径的有限采样结果，不是全域Hausdorff界；条带分界在所列PowerPoint尺寸略可见。",
+      "limitations": "基础旋转体/放样与正半径直轴斜视线性锥台之外，curved_sweep 提供开放平面 C1 cubic 中心线、恒半径正圆截面的连续侧轮廓与真实可见端盘。仅受限正交视向与不透明单体，局部曲率核验/有限自交筛查不构成一般全局可见性证明。没有通用空间弯轴、变半径弯管、透视、透明、CSG或所有隐式/超二次曲面；真实厚壁空腔另见C022。轮廓/RGB是有限测量而非全域Hausdorff或Office像素界；连续弯管底部细小分区亮缝和较早锥台条带分界仍保留。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {
@@ -3159,7 +3204,8 @@
           "path": "assets/validation/round7-oblique-tubes-macos-20261203.json",
           "cases": ["oblique-analytic-tube-surfaces"],
           "scope": "Three listed convex opaque circular-frustum concepts rendered/visually inspected/saved/reopened in PowerPoint 16.115.2; one semantic root and one lateral-gradient path were moved and reopened. No recoloring or UI point editing was performed."
-        }
+        },
+        {"path": "assets/validation/round11-curved.json", "cases": ["transport-1", "transport-2", "wire-1", "wire-2", "fiber-1", "fiber-2"], "scope": "Six restricted planar C1 continuous-silhouette sweeps and two native edit probes; finite geometry/color measurements and visible lower bright seams are separate from display qualification."}
       ]
     },
     {

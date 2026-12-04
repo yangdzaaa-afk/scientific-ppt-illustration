@@ -1,0 +1,621 @@
+{
+  "main": {
+    "protocol": "opaque_hollow_PL_v1",
+    "source": {
+      "stations": [
+        [
+          0.0,
+          0.8,
+          0.5
+        ],
+        [
+          1.0,
+          1.1,
+          0.8
+        ],
+        [
+          2.4,
+          0.9,
+          0.57
+        ]
+      ],
+      "floor_index": 0,
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source_id": "concept:sleeve-2",
+      "unit": "model-unit"
+    },
+    "camera": {
+      "projection": "orthographic",
+      "azimuth": -38,
+      "elevation": 37,
+      "origin": [
+        385,
+        450
+      ],
+      "scale": 90,
+      "focal_distance": 600,
+      "near": 1
+    },
+    "material": {
+      "outer": "9F9279",
+      "inner": "B7C7CA",
+      "rim": "BCCDD3",
+      "floor": "8DA7B2",
+      "bottom": "607B88",
+      "light": [
+        -0.29814239699997197,
+        0.5962847939999439,
+        0.7453559924999299
+      ],
+      "ambient": 0.36
+    },
+    "options": {
+      "sagitta_px": 0.45,
+      "min_feature_px": 0.01,
+      "quantization_px": 0.002,
+      "merge_simplify_px": 0.002
+    },
+    "budget": {
+      "max_segments": 96,
+      "max_faces": 1024,
+      "max_vertices": 1500,
+      "max_shapes": 160,
+      "max_path_commands": 12000,
+      "max_pair_tests": 500000,
+      "max_collision_tests": 1000000,
+      "max_work_vertices": 500000
+    },
+    "source_sha256": "a98cf4f7897e3914a210a9dfd7d232a458138792497539dcc006976509d60c45",
+    "segments": 36,
+    "anchors": {
+      "lower_axis": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          385.0,
+          450.0
+        ]
+      ],
+      "upper_axis": [
+        [
+          0.0,
+          2.4,
+          0.0
+        ],
+        [
+          385.0,
+          277.4947298297848
+        ]
+      ],
+      "cavity_floor_axis": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          385.0,
+          450.0
+        ]
+      ],
+      "cavity_axis": [
+        [
+          0.0,
+          1.2,
+          0.0
+        ],
+        [
+          385.0,
+          363.7473649148924
+        ]
+      ],
+      "inner_upper_rim": [
+        [
+          0.57,
+          2.4,
+          0.0
+        ],
+        [
+          425.4249516600248,
+          258.487344955903
+        ]
+      ],
+      "outer_upper_rim": [
+        [
+          0.9,
+          2.4,
+          0.0
+        ],
+        [
+          448.8288710421445,
+          247.483069502603
+        ]
+      ]
+    },
+    "bounds": [
+      286.0603346456693,
+      228.7773622047244,
+      483.9396653543307,
+      493.30423228346456
+    ],
+    "costs": {
+      "gradient_stops": 0,
+      "native_vertices": 285,
+      "path_commands": 336,
+      "shapes": 51,
+      "source_faces": 216,
+      "source_vertices": 216
+    },
+    "evidence": {
+      "circumference_sagitta_bound_px": 0.3767248889171911,
+      "radial_thickness_model": 0.30000000000000004,
+      "bottom_thickness_model": 0.0,
+      "thickness_scope": "radial separation, not general normal thickness",
+      "world_axis": "Y; source center translation; no implicit rotation",
+      "unit": "model-unit",
+      "cavity_mode": "through",
+      "visibility": "existing opaque local affine-depth engine; numeric predicates, no transparency",
+      "native_displacement_px": 0.001034902653298799,
+      "merge_simplify_measured_px": 0.00021490338913670123,
+      "raw_visible_area_px2": 41814.96689228515,
+      "native_visible_area_px2": 41814.49974537696,
+      "native_symmetric_difference_area_px2": 0.5642515571801956,
+      "native_pair_overlap_area_px2": 0.5134427419179701,
+      "unmerged_visible_faces": 86,
+      "visibility_statistics": [
+        [
+          "counters",
+          [
+            [
+              "collision_tests",
+              92880
+            ],
+            [
+              "pair_tests",
+              5671
+            ],
+            [
+              "work_vertices",
+              7420
+            ]
+          ]
+        ],
+        [
+          "execution",
+          [
+            [
+              "mode",
+              "indexed"
+            ],
+            [
+              "budget",
+              [
+                [
+                  "max_entries",
+                  40000
+                ],
+                [
+                  "max_build_work",
+                  5000000
+                ],
+                [
+                  "max_query_work",
+                  50000000
+                ],
+                [
+                  "max_candidates",
+                  2000000
+                ],
+                [
+                  "max_storage_slots",
+                  2000000
+                ]
+              ]
+            ],
+            [
+              "counts",
+              [
+                [
+                  "collision_candidate_visits",
+                  4260
+                ],
+                [
+                  "collision_exact_calls",
+                  4260
+                ],
+                [
+                  "face_bbox_scans",
+                  720
+                ],
+                [
+                  "face_candidate_visits",
+                  720
+                ],
+                [
+                  "face_intersection_calls",
+                  720
+                ],
+                [
+                  "index_build_work",
+                  56851
+                ],
+                [
+                  "index_built_nodes",
+                  158
+                ],
+                [
+                  "index_candidates",
+                  10931
+                ],
+                [
+                  "index_entries",
+                  539
+                ],
+                [
+                  "index_peak_collision_candidates",
+                  36
+                ],
+                [
+                  "index_peak_entries",
+                  432
+                ],
+                [
+                  "index_peak_query_candidates",
+                  35
+                ],
+                [
+                  "index_peak_storage_slots",
+                  32256
+                ],
+                [
+                  "index_query_entry_visits",
+                  29165
+                ],
+                [
+                  "index_query_node_visits",
+                  16087
+                ],
+                [
+                  "index_query_work",
+                  135430
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "depth_pairs",
+          164
+        ],
+        [
+          "diagnostic_faces",
+          216
+        ]
+      ]
+    },
+    "powerpoint": "not run",
+    "omitted_native_geometry_sha256": "333dcfd5302e2fa0c6a3a29db6607873839f9e917ea563dcb0df01b6d4994ac8",
+    "prepared_output": "Regenerate native pieces from the retained common source, view, material, options and budgets with build_hollow_revolution_benchmark.py."
+  },
+  "axial_probe": {
+    "protocol": "opaque_hollow_PL_v1",
+    "source": {
+      "stations": [
+        [
+          0.0,
+          0.8,
+          0.5
+        ],
+        [
+          1.0,
+          1.1,
+          0.8
+        ],
+        [
+          2.4,
+          0.9,
+          0.57
+        ]
+      ],
+      "floor_index": 0,
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source_id": "concept:sleeve-2",
+      "unit": "model-unit"
+    },
+    "camera": {
+      "projection": "orthographic",
+      "azimuth": 13,
+      "elevation": 89,
+      "origin": [
+        945,
+        260
+      ],
+      "scale": 62,
+      "focal_distance": 600,
+      "near": 1
+    },
+    "material": {
+      "outer": "9F9279",
+      "inner": "B7C7CA",
+      "rim": "BCCDD3",
+      "floor": "8DA7B2",
+      "bottom": "607B88",
+      "light": [
+        -0.29814239699997197,
+        0.5962847939999439,
+        0.7453559924999299
+      ],
+      "ambient": 0.36
+    },
+    "options": {
+      "sagitta_px": 0.45,
+      "min_feature_px": 0.01,
+      "quantization_px": 0.002,
+      "merge_simplify_px": 0.002
+    },
+    "budget": {
+      "max_segments": 96,
+      "max_faces": 1024,
+      "max_vertices": 1500,
+      "max_shapes": 160,
+      "max_path_commands": 12000,
+      "max_pair_tests": 500000,
+      "max_collision_tests": 1000000,
+      "max_work_vertices": 500000
+    },
+    "source_sha256": "3e555b28f06b8dfd79f32bcfdee5479f11a97dffaed970cfc6cb6883a15179b3",
+    "segments": 28,
+    "anchors": {
+      "lower_axis": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          945.0,
+          260.0
+        ]
+      ],
+      "upper_axis": [
+        [
+          0.0,
+          2.4,
+          0.0
+        ],
+        [
+          945.0,
+          257.4030819221322
+        ]
+      ],
+      "cavity_floor_axis": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          945.0,
+          260.0
+        ]
+      ],
+      "cavity_axis": [
+        [
+          0.0,
+          1.2,
+          0.0
+        ],
+        [
+          945.0,
+          258.7015409610661
+        ]
+      ],
+      "inner_upper_rim": [
+        [
+          0.57,
+          2.4,
+          0.0
+        ],
+        [
+          979.4342380895102,
+          265.35164139412814
+        ]
+      ],
+      "outer_upper_rim": [
+        [
+          0.9,
+          2.4,
+          0.0
+        ],
+        [
+          999.3698496150162,
+          269.95343898317844
+        ]
+      ]
+    },
+    "bounds": [
+      876.8001968503937,
+      190.72854330708662,
+      1013.1997047244095,
+      327.10738188976376
+    ],
+    "costs": {
+      "gradient_stops": 0,
+      "native_vertices": 252,
+      "path_commands": 287,
+      "shapes": 35,
+      "source_faces": 168,
+      "source_vertices": 168
+    },
+    "evidence": {
+      "circumference_sagitta_bound_px": 0.42882728528085445,
+      "radial_thickness_model": 0.30000000000000004,
+      "bottom_thickness_model": 0.0,
+      "thickness_scope": "radial separation, not general normal thickness",
+      "world_axis": "Y; source center translation; no implicit rotation",
+      "unit": "model-unit",
+      "cavity_mode": "through",
+      "visibility": "existing opaque local affine-depth engine; numeric predicates, no transparency",
+      "native_displacement_px": 0.001123826196395897,
+      "merge_simplify_measured_px": 0.001236167545551471,
+      "raw_visible_area_px2": 11494.428194763797,
+      "native_visible_area_px2": 11494.226884027936,
+      "native_symmetric_difference_area_px2": 0.2529844506793891,
+      "native_pair_overlap_area_px2": 0.10219528645757237,
+      "unmerged_visible_faces": 84,
+      "visibility_statistics": [
+        [
+          "counters",
+          [
+            [
+              "collision_tests",
+              56112
+            ],
+            [
+              "pair_tests",
+              3486
+            ],
+            [
+              "work_vertices",
+              5348
+            ]
+          ]
+        ],
+        [
+          "execution",
+          [
+            [
+              "mode",
+              "indexed"
+            ],
+            [
+              "budget",
+              [
+                [
+                  "max_entries",
+                  40000
+                ],
+                [
+                  "max_build_work",
+                  5000000
+                ],
+                [
+                  "max_query_work",
+                  50000000
+                ],
+                [
+                  "max_candidates",
+                  2000000
+                ],
+                [
+                  "max_storage_slots",
+                  2000000
+                ]
+              ]
+            ],
+            [
+              "counts",
+              [
+                [
+                  "collision_candidate_visits",
+                  3044
+                ],
+                [
+                  "collision_exact_calls",
+                  3044
+                ],
+                [
+                  "face_bbox_scans",
+                  305
+                ],
+                [
+                  "face_candidate_visits",
+                  305
+                ],
+                [
+                  "face_intersection_calls",
+                  305
+                ],
+                [
+                  "index_build_work",
+                  44268
+                ],
+                [
+                  "index_built_nodes",
+                  158
+                ],
+                [
+                  "index_candidates",
+                  7454
+                ],
+                [
+                  "index_entries",
+                  420
+                ],
+                [
+                  "index_peak_collision_candidates",
+                  32
+                ],
+                [
+                  "index_peak_entries",
+                  336
+                ],
+                [
+                  "index_peak_query_candidates",
+                  29
+                ],
+                [
+                  "index_peak_storage_slots",
+                  25120
+                ],
+                [
+                  "index_query_entry_visits",
+                  17740
+                ],
+                [
+                  "index_query_node_visits",
+                  12458
+                ],
+                [
+                  "index_query_work",
+                  90858
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "depth_pairs",
+          56
+        ],
+        [
+          "diagnostic_faces",
+          168
+        ]
+      ]
+    },
+    "powerpoint": "not run",
+    "omitted_native_geometry_sha256": "0fd47e5c3edc8f0978db4f0acffb9805b38b0ada92ec6f6567a45f8c1145ce63",
+    "prepared_output": "Regenerate native pieces from the retained common source, view, material, options and budgets with build_hollow_revolution_benchmark.py."
+  },
+  "page_scale": 1,
+  "background": "EDF2EF",
+  "scientific_scope": "authored conceptual profiles, no measured dimensions/material data",
+  "false_hole_control": {
+    "overall_outer_radius": 1.1,
+    "painted_upper_mouth_radius": 0.57,
+    "scope": "same source radius declarations; 2D filled control, no inner wall or true cavity geometry"
+  },
+  "application_qualification": "Historical generation fields may say not run. Final actual PowerPoint render/review/save/reopen and native editing are recorded in assets/validation/round11-hollow.json."
+}

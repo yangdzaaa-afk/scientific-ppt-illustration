@@ -4,7 +4,9 @@
 
 ## 环境与输出
 
-第九轮组合入口：`examples/build_visual_region_ab.py`、`examples/build_curve_scene_ab_benchmark.py`、`examples/build_shared_color_benchmark.py --geometry-mode shared-grid-cover`、`examples/build_integrated_scientific_figure.py`，均输出到全新目录。前两项和完整组合需可选Shapely几何环境；shared-color生成器在Office解释器也可用。显式注册`register_visual_scene`／`register_curve_arrow_scene`，不改变default_registry。原生A/B、真实PowerPoint PNG与源参数已公开于[图册](figure-gallery.md)；[第九轮集成记录](../assets/validation/round9-integration.json)是当前回归与有限实机范围入口。
+第十一轮入口为 `build_curved_sweep_benchmark.py`、`build_hollow_revolution_benchmark.py` 和 `build_planar_shadow_benchmark.py`，均位于 `examples/`，使用 `--out-dir <全新目录>`。连续弯管可用 Office 解释器；真实空腔与阴影 prepare 需可选 Shapely/GEOS 环境，导入/注册仍保持 lazy。三者通过显式注册组合，不进入 default_registry；世界几何保留模型单位，光向保持世界坐标，Scene 页面变换只作用于相机 origin/scale。三组各六页及两个原生编辑探针的实际范围见[弯管](../assets/validation/round11-curved.json)、[空腔](../assets/validation/round11-hollow.json)、[阴影](../assets/validation/round11-shadows.json)；亮缝、分层 penumbra 和原生边界误差按专属 reference 保留。
+
+第九轮组合入口：`examples/build_visual_region_ab.py`、`examples/build_curve_scene_ab_benchmark.py`、`examples/build_shared_color_benchmark.py --geometry-mode shared-grid-cover`、`examples/build_integrated_scientific_figure.py`，均输出到全新目录。前两项和完整组合需可选Shapely几何环境；shared-color生成器在Office解释器也可用。显式注册`register_visual_scene`／`register_curve_arrow_scene`，不改变default_registry。原生A/B、真实PowerPoint PNG与源参数已公开于[图册](figure-gallery.md)；[第九轮集成记录](../assets/validation/round9-integration.json)保留当轮回归与有限实机范围。
 
 先核对本机 Office / Codex bundled Python 和渲染工具；有 Python 环境清单时遵循清单。仅当所选环境确实缺依赖且任务允许时，在隔离环境安装 `requirements.txt`，不自动升级共享环境或安装可选工具。
 
@@ -28,6 +30,10 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 能力状态、参数入口、技法查询和已维护枚举 | `scripts/query_capabilities.py` |
 | 原生壁厚控制柄、描边/端点与简单效果 | `scripts/advanced_drawingml.py` |
 | 数学相机、绕基点变换、旋转体、截面放样和原生面片 | `scripts/spatial_geometry.py` |
+| 恒半径、开放平面 C1 cubic 链的连续圆截面弯曲扫掠 | `scripts/curved_sweep.py` / `scripts/scene_curved_sweep.py`，见 [curved-sweep.md](curved-sweep.md)；显式 `register_curved_sweep_scene`，受限正交视向，原生分区亮缝仍可见 |
+| 共同内外分段线性截面的真实空腔、口沿、底面与角色来源 | `scripts/hollow_revolution.py` / `scripts/scene_hollow_revolution.py`，见 [hollow-revolution.md](hollow-revolution.md)；显式 `register_hollow_revolution`，prepare 需可选几何环境 |
+| 同源世界网格向真实平面接收域的方向光硬影/有限方向覆盖层 | `scripts/planar_shadows.py` / `scripts/scene_planar_shadows.py`，见 [planar-shadows.md](planar-shadows.md)；显式 `register_planar_shadow_scene`，prepare 需可选几何环境，有限方向产生阶梯 penumbra |
+| 显式三维结构输入、坐标/键来源与有限宽 ribbon 球棍 | `scripts/structure_data.py` / `scripts/ball_stick_scene.py` / `scripts/scene_ball_stick.py`，见 [ball-stick-scene.md](ball-stick-scene.md)；显式 `register_ball_stick_scene`，输入解析无需 Shapely，球棍 prepare 需可选几何环境 |
 | 等弧长折线采样、简化、变宽闭合带 | `scripts/path_algorithms.py` |
 | 曲线极值边界估计、有误差预算的自适应折线 | `scripts/path_geometry.py`，见 [path-geometry.md](path-geometry.md) |
 | 曲线填充规则、描边面积、区域布尔与原生量化预检 | `scripts/path_regions.py`，见 [path-regions.md](path-regions.md)；使用可选几何环境 |

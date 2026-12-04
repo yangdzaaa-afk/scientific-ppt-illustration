@@ -12,6 +12,26 @@ Install or obtain dependencies independently under their own terms. This reposit
 
 ## Method references
 
+The R11 ball-stick example retains the RCSB Chemical Component Dictionary HOH
+ideal-coordinate record from <https://files.rcsb.org/ligands/view/HOH_ideal.sdf>.
+The source record and explicit XYZ/bond transcription are identified in
+`scientific-ppt-illustration/examples/data/r11-water-source.json`, under the RCSB data policy at
+<https://www.rcsb.org/pages/policies> (CC0-1.0). These are database ideal
+coordinates, not an experimentally measured water geometry; transcription did
+not infer bonds, add hydrogens or optimize coordinates.
+
+The R11 held-out gallery reconstruction `scientific-ppt-illustration/assets/gallery/round11/heldout` adapts
+Figure 1B from Mauleon G, Fall CP, Eddington DT (2012), *PLOS ONE* 7(8): e43309,
+<https://doi.org/10.1371/journal.pone.0043309.g001>. The figure-specific PLOS
+Figshare record <https://plos.figshare.com/articles/figure/_Schematic_of_the_microfluidic_device_/262807>
+states CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. The reconstruction
+selects panel B and redraws its shapes, colors and text as editable PowerPoint
+objects; it is modified artwork, not an original measured device model. This
+attribution and license remain applicable to the adapted figure; the repository
+MIT notice does not replace them. The article page separately states CC0; the
+gallery preserves the more conservative figure-level attribution and records
+the discrepancy in `source-evidence.json`.
+
 During development, user-supplied PowerPoint files were inspected to learn general native PowerPoint construction techniques. This public package intentionally excludes those source files, exports, thumbnails, logos, media, metadata, and object-level catalogs. The documentation describes general methods such as separating geometry from style, using semantic groups, building compound paths, and controlling PowerPoint native 3D properties; it is not a copy or redistribution of the reference artwork.
 
 Any third-party deck, logo, brand name, or other supplied material remains subject to its own terms. No permission to redistribute such material is granted here. In particular, a source deck's in-file attribution or Creative Commons label does not by itself license unrelated logos, media, or the complete deck for this repository.

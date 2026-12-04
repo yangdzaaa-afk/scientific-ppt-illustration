@@ -2,6 +2,16 @@
 
 目标是用已有模块组成通用绘图系统。优先以适配器连接现有引擎，不为每种科研装置另建模板，也不以能力条目或测试数量判断成熟度。
 
+第十一轮增加三项受限几何组合入口：[平面 C1 圆截面弯曲扫掠](curved-sweep.md)、[真实内外壁旋转体](hollow-revolution.md)及[平面接收域方向光阴影](planar-shadows.md)。各入口保持显式 Scene 注册和独立预算，默认 registry 不变。连续弯管的真实图面仍有底部细小放射亮缝；有限等权方向阴影仍呈阶梯 penumbra，不是连续物理软影。空心旋转体复用既有可见性私有内核的窄桥接，几何源与原生量化分别核验，不升级为任意 CAD/CSG 或透明材质。目录继续保留 110 个需求编号，不以新模块数改变成熟度统计。
+
+三组分别有六页 PowerPoint 显示/保存/独立重开及两个原生编辑探针，证据分为[弯管](../assets/validation/round11-curved.json)、[空腔](../assets/validation/round11-hollow.json)和[阴影](../assets/validation/round11-shadows.json)。后续应保持同源科学几何处理可见亮缝、有限采样层界与接收域边界分区，保留当前失败外观和成本；不通过静默增加预算、改视向或改变科学结构来声称通用改善。
+
+[显式结构输入与球棍场景](ball-stick-scene.md)另将严格 3D V2000、单帧 XYZ/显式键 sidecar、来源 SHA 和单位带入共享相机的原生球面与有限宽三维平面 ribbon。显示半径/宽度为示意控制，不是实测原子尺寸或圆柱键；不推断键、加氢、构象优化或周期晶格。该切片记入 C018/C019，C069 的二维化学结构仍为 planned，CIF/POSCAR 导入也未实现。外部理想水分子保留原文与显式转录；其余结构是已声明概念，不作为真实物相或实验结构。
+
+[球棍证据](../assets/validation/round11-ball-stick.json)覆盖六页与三个原生编辑探针，保留旧 A 固定照明与新 B 材质/世界光向差异。[共同世界完整图](r11-integrated-figures.md)的[四页实际证据](../assets/validation/round11-integrated-figure.json)验证有影/无影组合及三个编辑探针；内壁面片/细白缝和弯曲主体细亮缝仍可见，不能称为精致无缝渲染或连续物理阴影。
+
+[陌生科研参考图保留测试](heldout-scientific-reconstruction.md)已按预先冻结规则完成独立首评 97/100 与原生编辑/往返。[该单例证据](../assets/validation/round11-heldout.json)使用冻结 R10 内核，未使用 R11 新模块；它说明既有接口可组合完成这一个对象，不推定领域泛化，也不替代上述新入口各自的实机验收。
+
 第十轮已把[有限UV纹理区域](surface-texture.md)接到同一斜视解析侧面、相机和材质，并以三幅含位点、自动标签和C1箭头的组合图验证。51页实际PowerPoint导出/保存/独立重开及6次原生编辑通过。[晶胞科学标注](crystal-annotations.md)在固定站点/Miller几何上协调文字、glyph、固定参数框和整条引线，最终12页及字体样式探针通过实机；另有6次原生编辑。公开15份代表PPTX、15张真实PNG及参数。球面近轴光向与既有内容保护已修复；高光的shape填充候选未消除硬边，alpha-support候选仅按实际案例推进，不登记为通用物理着色。
 
 第九轮已将三项组合切片落实并完成真实PowerPoint验收：[共同区域材质/纹理](visual-region.md)、[标签/完整引线/C1候选规划](curve-arrow-scene.md)、[共享颜色及原生接缝](shared-color-fields.md)。[完整科研图](integrated-scientific-figures.md)把空间面、真孔支撑、材质/晶界、曲面位点、自动标签和箭头接入同一SceneCompiler，两组参数通过传播与实际图面检查。公开29份PPTX/29张真实PNG，实机共61页，代表性原生编辑18次。当前目录2 implemented、64 partial、29 workflow、15 planned；C051仅按受限共享标量渐变切片由planned校正为partial。

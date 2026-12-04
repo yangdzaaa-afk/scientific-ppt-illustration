@@ -237,6 +237,13 @@ ZIP CRC/XML parse, and Python readback; focused tests also save/reopen and compa
 decoded output. These are structure/geometry checks. Worker PowerPoint render,
 native edit and save/reopen are **not run**.
 
+The main session subsequently rendered, inspected, saved and independently
+reopened all six pages in PowerPoint 16.115.2. Root movement and one coverage
+leaf move/recolor passed in separate copies. [Final evidence](../assets/validation/round11-shadows.json)
+and [actual previews](figure-gallery.md) preserve the visible stepped penumbra
+of the three-direction examples. This qualification covers the listed planar
+geometry and static native editing; it does not establish continuous soft shadows.
+
 Parent acceptance targets are the `Projected shadow` root and named
 `Projected shadow / coverage k of 3 / island j` leaves. Inspect the aperture,
 island cutoff, contact/gap changes and transparent level boundaries. Move the
