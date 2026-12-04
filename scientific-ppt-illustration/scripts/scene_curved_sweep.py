@@ -10,7 +10,7 @@ def register_curved_sweep_scene(registry, PreparedGeometry, *, kind='curved_swee
     if type(budget) is not SweepBudget: raise ValueError('exact SweepBudget required')
 
     def prepare(geometry, context):
-        allowed={'sweep','camera','appearance','tolerance'}
+        allowed={'sweep','camera','appearance','tolerance','color_field'}
         if not isinstance(geometry,dict) or set(geometry)-allowed or not {'sweep','camera'}<=set(geometry):
             raise ValueError('expected explicit sweep/camera geometry')
         spec=dict(geometry['sweep']);camera=dict(geometry['camera'])
@@ -39,11 +39,30 @@ def register_curved_sweep_scene(registry, PreparedGeometry, *, kind='curved_swee
         tolerance={key:context.numeric(value) for key,value in tolerance.items()}
         effective=SweepBudget(**{**asdict(budget),'max_shapes':min(budget.max_shapes,context.max_shapes),
                                 'max_commands':min(budget.max_commands,context.max_path_commands)})
-        plan=prepare_curved_sweep(CurvedSweep.from_record(spec),Camera(**camera),
-            appearance=SweepAppearance(**appearance),tolerance=SweepTolerance(**tolerance),budget=effective)
+        if 'color_field' in geometry:
+            from curved_color_field import CurvedFieldOptions,prepare_curved_color_field
+            field=geometry['color_field']
+            if not isinstance(field,dict) or set(field)-set(CurvedFieldOptions.__dataclass_fields__):
+                raise ValueError('unknown explicit curved color field options')
+            values=dict(field)
+            # Caps are registry/caller inputs, never numeric scene expressions.
+            if any(key.startswith('max_') for key in values):
+                raise ValueError('color field scene options cannot override cost caps')
+            for key in ('width_px','guard_px','flatten_px'):
+                if key in values:values[key]=context.numeric(values[key])
+            plan=prepare_curved_color_field(CurvedSweep.from_record(spec),Camera(**camera),
+                appearance=SweepAppearance(**appearance),tolerance=SweepTolerance(**tolerance),
+                budget=effective,options=CurvedFieldOptions(**values))
+            if plan.cost.shapes>context.max_shapes or plan.cost.commands>context.max_path_commands:
+                raise ValueError('curved field exceeds scene native cost budget')
+        else:
+            plan=prepare_curved_sweep(CurvedSweep.from_record(spec),Camera(**camera),
+                appearance=SweepAppearance(**appearance),tolerance=SweepTolerance(**tolerance),budget=effective)
         return PreparedGeometry(plan,plan.bounds,plan.cost.commands,plan.cost.shapes)
 
     def emit(canvas,identity,payload,style):
+        from curved_color_field import CurvedFieldPlan,emit_curved_color_field
+        if type(payload) is CurvedFieldPlan:return emit_curved_color_field(canvas,identity,payload)
         return emit_curved_sweep(canvas,identity,payload)
 
     registry.register(kind,prepare,emit)

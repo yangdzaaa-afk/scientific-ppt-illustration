@@ -460,10 +460,15 @@ def _encode_lattice(shape,commands):
 
 def emit_curved_sweep(canvas,name,plan):
     """Exact-source replay, then identity-preserving local Canvas transaction."""
-    from lxml import etree
-    from pptx_primitives import Canvas, gradient
     if type(plan) is not SweepPlan or prepare_curved_sweep(plan.sweep,plan.camera,appearance=plan.appearance,tolerance=plan.tolerance,budget=plan.budget)!=plan:
         raise ValueError('curved sweep plan differs from deterministic source replay')
+    return _emit_verified_curved_sweep(canvas,name,plan)
+
+
+def _emit_verified_curved_sweep(canvas,name,plan):
+    """Shared local transaction, called only after the public emitter's replay."""
+    from lxml import etree
+    from pptx_primitives import Canvas, gradient
     if not isinstance(canvas,Canvas) or not isinstance(name,str) or not name.strip() or len(name)>100:
         raise ValueError('Canvas and bounded nonempty name required')
     if any(s.name==name for s in canvas.slide.shapes):raise ValueError('component identity already exists')
