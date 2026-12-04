@@ -1,0 +1,217 @@
+# Periodic scientific source and native lattice composition
+
+`periodic_structure.py` imports explicit periodic coordinates without identifying
+a phase, guessing bonding or reconstructing missing atoms. `scene_periodic_structure.py`
+combines that scientific record with existing CrystalGeometry point glyphs,
+half-open display supercells and declared Miller planes/slices. Old structure,
+crystal, Canvas, ball-stick and compiler modules are unchanged.
+
+## Input protocol
+
+```python
+from periodic_structure import read_periodic, crystal_input, finite_structure
+structure = read_periodic('/absolute/POSCAR', format='poscar')
+structure.validate()
+record = structure.record()
+```
+
+The frozen `PeriodicStructure` retains UTF-8 source text and its exact original
+byte SHA256, source format/name and provenance, canonical lattice vectors,
+origin, PBC, unit, sites, scalar cell uncertainties, symmetry declaration and
+canonical source-details JSON. Lattice vectors are stored as `(a,b,c)`; a
+fractional triplet maps to `origin + f0*a + f1*b + f2*c`. Canonical length unit is
+angstrom. Both supported input formats describe three-dimensional periodic
+cells, so PBC is explicitly `(True,True,True)` and source origin is zero. CIF
+nominal vectors use a along +x, b in xy with +y and c with +z; this is an explicit
+Cartesian representation of the source metric, not a reflection of sites.
+
+Each `PeriodicSite` contains identity, explicit real element, original nominal
+fractional and Cartesian coordinates, occupancy in `[0,1]`, optional fractional
+and occupancy standard uncertainties, optional three direct-axis selective
+motion flags, and an optional **oxidation number**. Oxidation number is not
+silently equated with StructureData formal charge. Occupancy describes the
+source site; a drawn glyph is a site marker, not a realization of a disordered
+cell. No random selection, partial atom generation or occupancy-to-radius rule
+is applied.
+
+`record()` / `from_record()` transport literal data. They validate source byte
+SHA, nominal lattice-to-site consistency, immutable fields, finite numbers and
+a source-derived canonical integrity fingerprint. Unknown keys or changed
+fields/fingerprints reject. The fingerprint detects accidental or replaced
+records; it is not a signature authenticating a source's scientific claims.
+The original fields remain visible even when display representatives wrap.
+
+Default `PeriodicBudget`: 2 MB source, 20,000 sites, 200,000 CIF tokens, 64 loops
+and 1,024 fields. Every field is a bounded positive integer; parser budgets and
+CrystalGeometry budgets are separate. Tokenization is bounded by source bytes
+before the mature tokenizer runs, then checked against token/loop/field limits.
+Nonfinite/overflow/underflow numbers and singular or ill-conditioned cells
+reject. No parser launches external programs, loads JSON code or consults files
+other than the explicitly requested `read_periodic()` input.
+
+## POSCAR / CONTCAR positions subset
+
+```python
+from periodic_structure import parse_poscar
+structure = parse_poscar(raw_bytes, source_name='caller structure',
+                         provenance=('Explicit source attribution',))
+```
+
+Supported: scalar positive scale; scalar negative scale interpreted as desired
+absolute volume; three positive scale factors applied to Cartesian x/y/z
+components of every lattice vector and Cartesian atom position. A negative
+target volume uses `s=(abs(Vtarget)/abs(det(Araw)))**(1/3)` without changing the
+raw cell's handedness. Direct coordinates multiply the resulting lattice;
+Cartesian coordinates multiply the same effective scale factors as the cell.
+
+The species line must contain explicit real elements. Legacy counts-only files
+require a caller `species=(...)` binding; no POTCAR or comment guessing occurs.
+The record notes that standalone POSCAR species names have not been checked
+against a calculation's POTCAR. Positive counts, exact row counts, Direct/D or
+Cartesian/C/Kartesian/K, and optional Selective dynamics are accepted. The
+selective T/F flags refer to the **direct lattice axes even when Cartesian
+positions were entered**, following VASP's contract. Without selective dynamics
+the stored flags are `None` (not an invented constraint record). One optional
+trailing exact matching element symbol per position is accepted; arbitrary
+per-atom fields refuse.
+
+The importer is intentionally positions-only. Nonempty trailing velocities,
+lattice velocities, predictor-corrector state, extra coordinate frames or
+unknown content reject. Unknown coordinate-mode words reject rather than using
+VASP's permissive implicit Direct fallback. Coordinates outside `[0,1)` remain
+unchanged in the imported scientific record.
+
+## CIF1 P1 subset and optional runtime
+
+```python
+structure = read_periodic('/absolute/full-cell.cif', format='cif')
+```
+
+The importer uses installed Pymatgen `CifBlock` tokenization / `CifFile.from_str`;
+it does not implement a STAR lexer. A small guard rejects duplicate tags,
+incomplete loop rows, multiple blocks, save frames and unsupported controls
+before tolerant library parsing can overwrite or truncate them. CIF2 and
+non-ASCII input are outside this first subset. The tokenizer helper is a mature
+library internal API; this integration was checked with the locally installed
+Pymatgen version and should be retested when that library changes.
+
+Required semantics: six numeric cell lengths/angles, explicit P1 declaration,
+only identity symmetry operation if supplied, and an atom loop with label,
+explicit element type, fractional x/y/z and **explicit occupancy**. Missing or
+unknown `.`/`?` values reject for required scientific fields; no element is
+deduced from an atom label. Aliased IT/Hermann–Mauguin/Hall declarations must
+all agree with P1. Non-P1, nonidentity operations, magnetic/transformed symmetry,
+Cartesian/anisotropic atom-site columns, geometry/bond categories and other
+unimplemented atom-site semantics reject. Unused metadata and publication
+fields remain in `source_details` rather than being silently erased.
+
+CIF `value(digits)` standard uncertainty is retained with decimal/exponent
+scaling, e.g. `0.25(3)` has SU `.03`, and `1.25(2)e-1` has SU `.002`. Cell SU and
+fractional SU are scalar metadata. No covariance matrix, derived Cartesian
+uncertainty or uncertainty propagation into Miller geometry is computed.
+Optional explicit atom-type oxidation-number tables are retained separately;
+their element and oxidation columns must share one loop. Separate loops are
+never paired by row number.
+No space-group search, symmetrization, coordinate rounding or automatic
+asymmetric-unit expansion occurs.
+
+The verified geometry runtime lacks Pymatgen; the existing `python-main`
+scientific environment has it. No library installation is needed. Parse there
+and transport a bound frozen record to the drawing runtime:
+
+```bash
+/Users/yangz/Python/bin/python-main examples/periodic_structure_cases.py \
+  --write-records /absolute/new/import-records
+/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python \
+  examples/build_periodic_structure_benchmark.py \
+  --records-dir /absolute/new/import-records --out-dir /absolute/new/periodic-pages
+```
+
+The first command performs scientific import only; the second consumes literal
+validated records and checks their source text/SHA against the supplied source
+files. Optional dependency absence gives an explicit ImportError for CIF
+import; POSCAR and validated record consumption remain available.
+
+## Public adapters and source retention
+
+`crystal_input(structure, colors, counts=(1,1,1), start=(0,0,0))` returns a
+`CrystalInput` wrapper with the full periodic parent, unchanged lattice, explicit
+BasisSite records, Supercell and per-site integer source-image shifts. For
+display it subtracts `floor(f)` from each source fractional coordinate and
+replicates that representative over the half-open integer cell domain; the
+original source coordinates remain on the parent record. Coincident wrapped
+sites import successfully as data but refuse this CrystalGeometry adapter,
+whose current kernel cannot represent coincident disorder independently.
+The kernel's 64-basis/512-cell limits are kept. Occupancy is shown in generated
+site labels and retained in native leaf/source metadata, including zero values.
+
+`finite_structure(structure, cells, bonds=..., bond_source=...)` returns a
+`FinitePeriodicSelection`: complete periodic parent, finite StructureData,
+finite-index/source-site/integer-cell mapping and explicit bond-source record.
+The caller must supply the selected cell list and a finite explicit bond table,
+including an explicitly empty table. There is no periodic distance bond search
+or rod rendering. Fractional uncertainties, occupancy, selective flags and PBC
+remain in the wrapper parent; a bare XYZ cannot encode them. Consumers should
+retain the wrapper when using its `.structure`. Display selection and bond-table
+provenance are not claims that a partially occupied site is a full atom.
+
+```python
+from scene_periodic_structure import prepare_periodic_scene, emit_periodic_scene
+from crystal_geometry import Supercell, MillerPlane
+plan = prepare_periodic_scene(structure, {'Na':'8D6ABE','Cl':'42A86A'},
+    Supercell((2,1,1)), camera,
+    planes=(MillerPlane((1,1,1),1.4,'111 level'),))
+group = emit_periodic_scene(canvas, 'Imported crystal', plan)
+```
+
+This is a point-glyph/X-ray diagram. Miller equation is `h·f=offset`; planes and
+slices use the unchanged original scientific lattice, not a normalized cartoon
+cell. Each native glyph carries the complete source site (occupancy/SU/flags,
+oxidation number), cell index, display fractional/world position, unit, PBC and
+source SHA. The native root carries the complete periodic record and source
+image mapping. `emit_periodic_scene` deterministically reprepares the whole plan
+and costs before touching Canvas, emits one native group, then verifies the
+entire prior slide. Exceptions and injected success mutations restore original
+recursive node identities, tags, attributes, raw text/tail and XML topology.
+
+Explicit Scene registration uses `register_periodic_structure_scene(registry,
+PreparedGeometry)`. Geometry fields are `structure` literal frozen record,
+`colors`, `supercell`, `camera`, `planes`, `slices` and `style`. Existing numeric
+expressions apply to display controls. Local page translation/uniform scale,
+root anchor secondary preparation and native costs are supported. They do not
+rewrite lattice/sites or evaluate expressions inside a scientific source
+record. `default_registry` is unchanged. Perspective is deliberately refused by
+this combination adapter.
+
+## Examples and qualification
+
+Six new native pages cover COD NaCl, an explicitly authored skew selective
+POSCAR and an explicitly authored partial-occupancy/SU P1 model, each with two
+camera/supercell/Miller variants. Each page combines cell, sites, Miller plane,
+scientific relation, explicit source/occupancy panel and a readable source-site
+table. The authored examples are not measured phases or calculated properties.
+
+Independent tests check scale/target volume, matrix determinant, inverse
+fractional conversion, source origin/unit, direct-axis constraints and malformed
+sources. For COD, a separate exact rational evaluator applies all 192 archived
+operations to the two asymmetric sites and compares the resulting eight sites
+with the saved P1 record. The saved OOXML oracle independently decodes native
+group/path transforms, actual glyph centres, half-open source replication and
+Miller intersections and compares all retained scientific fields. Moved glyph,
+changed occupancy and changed PBC negative probes must fail. Budgets, frozen
+replacement, whole-slide mutations and Scene secondary preparation are covered.
+ZIP/XML/native audit is structural evidence; **worker PowerPoint render, visual,
+edit and save/reopen remain not run**. Main owns actual Office inspection and
+combined regression; no full test suite was run by this worker.
+
+## Sources and boundaries
+
+- [VASP official POSCAR specification](https://vasp.at/wiki/POSCAR), read through Firecrawl 2026-12-04: one/three scales, negative target volume, Cartesian scaling, species authority, direct-axis selective flags and optional velocity/MD blocks.
+- [IUCr CIF1 file syntax](https://www.iucr.org/what-we-do/digital-standards/cif/cif1/file-syntax) and [core dictionary](https://cif-dictionaries.iucr.org/cifdic/dichtm.php?dic=cif_core), Firecrawl 2026-12-04: quoted/semicolon values, loop syntax, nominal numeric values/SU and angstrom cell lengths.
+- [Pymatgen CIF API](https://pymatgen.org/pymatgen.io.html#pymatgen.io.cif.CifFile): mature low-level parser, used without its structure inference/symmetry-expansion API.
+- [COD 1000041 source](https://qiserver.ugr.es/cod/1000041.cif) and [data card / CC0 statement](https://qiserver.ugr.es/cod/1000041.html), Firecrawl 2026-12-04: NaCl record attributed to Abrahams and Bernstein (1965), [DOI 10.1107/S0365110X65002244](https://doi.org/10.1107/S0365110X65002244). The original CIF, exact license-page HTML and CC0 legal text are bundled under `examples/data/r12-*`; source JSON records URLs, exact byte hashes, citation and every expansion mapping. Original physical symmetry is **F m -3 m (225)**; the derived full eight-site P1 file is an explicit encoding, not an inferred lower symmetry or a new experiment. Source a=5.62 Å gives volume 177.504328 Å³; archived 177.5 Å³ is its stated precision. No journal PDF is redistributed.
+
+Remaining limits: arbitrary asymmetric-unit symmetry expansion, partial PBC,
+disorder rendering at coincident sites, uncertainty covariance/propagation,
+CIF2/multiple STAR blocks, MD restart state, inferred bonds, periodic cylinder
+geometry and precise opaque crystal visibility are outside this module.

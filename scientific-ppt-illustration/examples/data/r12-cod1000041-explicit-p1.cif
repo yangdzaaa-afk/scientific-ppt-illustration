@@ -1,0 +1,47 @@
+# Package-authored, exact explicit-P1 unit-cell representation of COD 1000041.
+# This is a declared P1 encoding of all eight sites, not a symmetry determination.
+# Original physical symmetry: F m -3 m (No. 225); retained in source JSON and raw CIF.
+# Original source SHA256: 911f3d4dd6681af3e650ab3ca24644cef99f6e985cce77dc1d00bc7431272797
+# Every original symmetry operation was applied exactly; unit-cell origin unchanged.
+# Coordinates and cell are imported; no bonds, relaxation or material properties inferred.
+# Source and derived data: CC0 1.0; cite Abrahams and Bernstein (1965), DOI below.
+data_r12_cod1000041_explicit_p1
+_audit_creation_method 'Exact rational full-cell expansion of COD 1000041; see r12-cod1000041-source.json'
+_chemical_name_systematic 'Sodium chloride'
+_chemical_formula_sum 'Cl Na'
+_journal_paper_doi 10.1107/S0365110X65002244
+_cell_length_a 5.62
+_cell_length_b 5.62
+_cell_length_c 5.62
+_cell_angle_alpha 90
+_cell_angle_beta 90
+_cell_angle_gamma 90
+_cell_formula_units_Z 4
+_cell_volume 177.504328
+_space_group_IT_number 1
+_space_group_name_H-M_alt 'P 1'
+_symmetry_Int_Tables_number 1
+_symmetry_space_group_name_H-M 'P 1'
+loop_
+_space_group_symop_operation_xyz
+'x,y,z'
+loop_
+_atom_site_label
+_atom_site_type_symbol
+_atom_site_fract_x
+_atom_site_fract_y
+_atom_site_fract_z
+_atom_site_occupancy
+Na1 Na 0 0 0 1
+Na2 Na 0 0.5 0.5 1
+Na3 Na 0.5 0 0.5 1
+Na4 Na 0.5 0.5 0 1
+Cl1 Cl 0 0 0.5 1
+Cl2 Cl 0 0.5 0 1
+Cl3 Cl 0.5 0 0 1
+Cl4 Cl 0.5 0.5 0.5 1
+loop_
+_atom_type_symbol
+_atom_type_oxidation_number
+Na 1
+Cl -1
