@@ -1,0 +1,759 @@
+{
+  "challenge_id": "R12-heldout-tandem-CO2-electrolyzer-Fig1c-v1",
+  "attempt": 1,
+  "runtime_commit": "bd5bee40e07134c3bf2b714db401ffc5ac54face",
+  "canvas": [
+    1500,
+    751
+  ],
+  "font": "Arial",
+  "reference_coordinates": "1500x751 source-panel pixel positions; fixed-view 2D process schematic, not physical dimensions",
+  "colors": {
+    "gas": "CD283C",
+    "liquid": "39A6D4",
+    "heat": "D1D6DB",
+    "ink": "111111",
+    "vessel": "606060"
+  },
+  "cells": [
+    {
+      "id": "Cell 1",
+      "box": [
+        291,
+        331,
+        123,
+        153
+      ],
+      "dividers": [
+        331,
+        372
+      ],
+      "compartments": [
+        [
+          "Anode",
+          311
+        ],
+        [
+          "Membrane",
+          351.5
+        ],
+        [
+          "Cathode",
+          393
+        ]
+      ]
+    },
+    {
+      "id": "Cell 2",
+      "box": [
+        876,
+        331,
+        154,
+        153
+      ],
+      "dividers": [
+        914,
+        953,
+        991
+      ],
+      "compartments": [
+        [
+          "Anode",
+          895
+        ],
+        [
+          "Membrane",
+          933.5
+        ],
+        [
+          "Catholyte",
+          972
+        ],
+        [
+          "Cathode",
+          1010.5
+        ]
+      ]
+    }
+  ],
+  "reservoirs": [
+    {
+      "id": "Cell 1 Anolyte reservoir",
+      "label": "Anolyte",
+      "box": [
+        79,
+        510,
+        106,
+        98
+      ],
+      "ports": [
+        101,
+        132,
+        163
+      ]
+    },
+    {
+      "id": "Cell 2 Anolyte reservoir",
+      "label": "Anolyte",
+      "box": [
+        634,
+        510,
+        106,
+        98
+      ],
+      "ports": [
+        656,
+        687,
+        717
+      ]
+    },
+    {
+      "id": "Cell 2 Catholyte reservoir",
+      "label": "Catholyte",
+      "box": [
+        1211,
+        510,
+        106,
+        98
+      ],
+      "ports": [
+        1233,
+        1264,
+        1294
+      ],
+      "side_port": [
+        1181,
+        597,
+        30
+      ]
+    }
+  ],
+  "pumps": [
+    {
+      "id": "Pump Vdot L1",
+      "center": [
+        215,
+        454
+      ],
+      "radius": 30.5,
+      "direction": "right",
+      "flow_formula": "V̇_{L1}",
+      "label_box": [
+        184,
+        379,
+        64,
+        42
+      ]
+    },
+    {
+      "id": "Pump Vdot L2",
+      "center": [
+        801,
+        454
+      ],
+      "radius": 30.5,
+      "direction": "right",
+      "flow_formula": "V̇_{L2}",
+      "label_box": [
+        770,
+        379,
+        64,
+        42
+      ]
+    },
+    {
+      "id": "Pump Vdot L3",
+      "center": [
+        1119,
+        597
+      ],
+      "radius": 30.5,
+      "direction": "left",
+      "flow_formula": "V̇_{L3}",
+      "label_box": [
+        1088,
+        525,
+        66,
+        42
+      ]
+    }
+  ],
+  "controllers": [
+    {
+      "id": "MFC Vdot G1",
+      "kind": "MFC",
+      "center": [
+        484,
+        431
+      ],
+      "direction": "left",
+      "flow_formula": "V̇_{G1}",
+      "label_box": [
+        453,
+        365,
+        64,
+        38
+      ]
+    },
+    {
+      "id": "MFC Vdot G2",
+      "kind": "MFC",
+      "center": [
+        1344,
+        386
+      ],
+      "direction": "left",
+      "flow_formula": "V̇_{G2}",
+      "label_box": [
+        1313,
+        317,
+        64,
+        40
+      ]
+    },
+    {
+      "id": "MFC Vdot G3",
+      "kind": "MFC",
+      "center": [
+        1350,
+        86
+      ],
+      "direction": "left",
+      "flow_formula": "V̇_{G3}",
+      "label_box": [
+        1319,
+        16,
+        64,
+        40
+      ]
+    },
+    {
+      "id": "BPR DeltaP1",
+      "kind": "BPR",
+      "center": [
+        1103,
+        193
+      ],
+      "direction": "right",
+      "flow_formula": "ΔP_1",
+      "label_box": [
+        1077,
+        127,
+        65,
+        38
+      ]
+    },
+    {
+      "id": "BPR DeltaP2",
+      "kind": "BPR",
+      "center": [
+        1237,
+        330
+      ],
+      "direction": "up",
+      "flow_formula": "ΔP_2",
+      "label_box": [
+        1156,
+        311,
+        57,
+        36
+      ]
+    }
+  ],
+  "bottles": [
+    {
+      "id": "CO2 bottle G1",
+      "formula": "CO_2",
+      "box": [
+        521,
+        499,
+        43,
+        121
+      ]
+    },
+    {
+      "id": "CO2 bottle G2",
+      "formula": "CO_2",
+      "box": [
+        1395,
+        485,
+        44,
+        120
+      ]
+    },
+    {
+      "id": "N2 bottle G3",
+      "formula": "N_2",
+      "box": [
+        1455,
+        485,
+        43,
+        120
+      ]
+    }
+  ],
+  "heaters": [
+    {
+      "id": "Heater T1",
+      "box": [
+        109,
+        677,
+        47,
+        35
+      ],
+      "formula": "T_1",
+      "label_box": [
+        109,
+        721,
+        47,
+        29
+      ]
+    },
+    {
+      "id": "Heater T2",
+      "box": [
+        331,
+        540,
+        48,
+        35
+      ],
+      "formula": "T_2",
+      "label_box": [
+        331,
+        584,
+        48,
+        31
+      ]
+    }
+  ],
+  "gas_routes": [
+    {
+      "id": "G1 CO2 supply",
+      "from": "CO2 bottle G1.top",
+      "to": "Cell 1.Cathode.inlet",
+      "via": [
+        "MFC Vdot G1"
+      ],
+      "composition": "CO2 gas",
+      "points": [
+        [
+          542.5,
+          499
+        ],
+        [
+          542.5,
+          459
+        ],
+        [
+          414,
+          459
+        ]
+      ]
+    },
+    {
+      "id": "Cell 1 to Cell 2 mixed gas",
+      "from": "Cell 1.Cathode.outlet",
+      "to": "Cell 2.Cathode.inlet",
+      "via": [],
+      "composition": "unseparated CO2/CO mixed gas; no intermediate separator",
+      "points": [
+        [
+          414,
+          355
+        ],
+        [
+          595,
+          355
+        ],
+        [
+          595,
+          643
+        ],
+        [
+          1166,
+          643
+        ],
+        [
+          1166,
+          424
+        ],
+        [
+          1030,
+          424
+        ]
+      ]
+    },
+    {
+      "id": "Cell 2 gas outlet DeltaP1",
+      "from": "Cell 2.Cathode.outlet",
+      "to": "Crosspiece.left",
+      "via": [
+        "BPR DeltaP1"
+      ],
+      "points": [
+        [
+          1030,
+          392
+        ],
+        [
+          1045,
+          392
+        ],
+        [
+          1045,
+          220
+        ],
+        [
+          1191,
+          220
+        ]
+      ]
+    },
+    {
+      "id": "G2 CO2 reservoir supply",
+      "from": "CO2 bottle G2.top",
+      "to": "Cell 2 Catholyte reservoir.headspace.inlet",
+      "via": [
+        "MFC Vdot G2"
+      ],
+      "points": [
+        [
+          1417,
+          485
+        ],
+        [
+          1417,
+          413
+        ],
+        [
+          1294,
+          413
+        ],
+        [
+          1294,
+          481
+        ]
+      ]
+    },
+    {
+      "id": "Catholyte offgas DeltaP2",
+      "from": "Cell 2 Catholyte reservoir.headspace.outlet",
+      "to": "Crosspiece.bottom",
+      "via": [
+        "BPR DeltaP2"
+      ],
+      "points": [
+        [
+          1264,
+          481
+        ],
+        [
+          1264,
+          286
+        ],
+        [
+          1220,
+          286
+        ],
+        [
+          1220,
+          248
+        ]
+      ]
+    },
+    {
+      "id": "G3 N2 reference supply",
+      "from": "N2 bottle G3.top",
+      "to": "Crosspiece.top",
+      "via": [
+        "MFC Vdot G3"
+      ],
+      "points": [
+        [
+          1476.5,
+          485
+        ],
+        [
+          1476.5,
+          111
+        ],
+        [
+          1220,
+          111
+        ],
+        [
+          1220,
+          194
+        ]
+      ]
+    },
+    {
+      "id": "Combined gas to GC",
+      "from": "Crosspiece.right",
+      "to": "Gas chromatography.inlet",
+      "via": [],
+      "points": [
+        [
+          1249,
+          220
+        ],
+        [
+          1302,
+          220
+        ]
+      ]
+    },
+    {
+      "id": "Cell 1 anolyte vent",
+      "from": "Cell 1 Anolyte reservoir.headspace.vent",
+      "to": "outside.upward",
+      "via": [],
+      "points": [
+        [
+          101,
+          481
+        ],
+        [
+          101,
+          317
+        ]
+      ]
+    },
+    {
+      "id": "Cell 2 anolyte vent",
+      "from": "Cell 2 Anolyte reservoir.headspace.vent",
+      "to": "outside.upward",
+      "via": [],
+      "points": [
+        [
+          656,
+          481
+        ],
+        [
+          656,
+          317
+        ]
+      ]
+    }
+  ],
+  "liquid_routes": [
+    {
+      "id": "L1 anolyte feed",
+      "from": "Cell 1 Anolyte reservoir.liquid.outlet",
+      "to": "Cell 1.Anode.inlet",
+      "via": [
+        "Pump Vdot L1"
+      ],
+      "points": [
+        [
+          163,
+          481
+        ],
+        [
+          163,
+          454
+        ],
+        [
+          291,
+          454
+        ]
+      ]
+    },
+    {
+      "id": "L1 anolyte return",
+      "from": "Cell 1.Anode.outlet",
+      "to": "Cell 1 Anolyte reservoir.liquid.return",
+      "via": [],
+      "points": [
+        [
+          291,
+          355
+        ],
+        [
+          132,
+          355
+        ],
+        [
+          132,
+          481
+        ]
+      ]
+    },
+    {
+      "id": "L2 anolyte feed",
+      "from": "Cell 2 Anolyte reservoir.liquid.outlet",
+      "to": "Cell 2.Anode.inlet",
+      "via": [
+        "Pump Vdot L2"
+      ],
+      "points": [
+        [
+          717,
+          481
+        ],
+        [
+          717,
+          454
+        ],
+        [
+          876,
+          454
+        ]
+      ]
+    },
+    {
+      "id": "L2 anolyte return",
+      "from": "Cell 2.Anode.outlet",
+      "to": "Cell 2 Anolyte reservoir.liquid.return",
+      "via": [],
+      "points": [
+        [
+          876,
+          357
+        ],
+        [
+          687,
+          357
+        ],
+        [
+          687,
+          481
+        ]
+      ]
+    },
+    {
+      "id": "L3 catholyte feed",
+      "from": "Cell 2 Catholyte reservoir.liquid.outlet",
+      "to": "Cell 2.Catholyte.inlet",
+      "via": [
+        "Pump Vdot L3"
+      ],
+      "points": [
+        [
+          1181,
+          597
+        ],
+        [
+          1059,
+          597
+        ],
+        [
+          1059,
+          474
+        ],
+        [
+          973,
+          474
+        ]
+      ]
+    },
+    {
+      "id": "L3 catholyte return",
+      "from": "Cell 2.Catholyte.outlet",
+      "to": "Cell 2 Catholyte reservoir.liquid.return",
+      "via": [],
+      "points": [
+        [
+          973,
+          341
+        ],
+        [
+          1030,
+          341
+        ],
+        [
+          1030,
+          355
+        ],
+        [
+          1233,
+          355
+        ],
+        [
+          1233,
+          481
+        ]
+      ]
+    }
+  ],
+  "heat_routes": [
+    {
+      "id": "T1 anolyte heat",
+      "from": "Heater T1",
+      "to": "Cell 1 Anolyte reservoir",
+      "via": [],
+      "points": [
+        [
+          132,
+          677
+        ],
+        [
+          132,
+          623
+        ]
+      ]
+    },
+    {
+      "id": "T2 cell heat",
+      "from": "Heater T2",
+      "to": "Cell 1",
+      "via": [],
+      "points": [
+        [
+          353,
+          540
+        ],
+        [
+          353,
+          486
+        ]
+      ]
+    }
+  ],
+  "nonconnecting_crossings": [
+    {
+      "route_a": "Cell 1 to Cell 2 mixed gas",
+      "route_b": "L3 catholyte feed",
+      "point": [
+        1166,
+        597
+      ],
+      "meaning": "gas and liquid cross in 2D; no junction, dot or common path"
+    },
+    {
+      "route_a": "Catholyte offgas DeltaP2",
+      "route_b": "L3 catholyte return",
+      "point": [
+        1264,
+        355
+      ],
+      "meaning": "no connection; separate colors and semantic circuits"
+    }
+  ],
+  "crosspiece": {
+    "id": "Crosspiece",
+    "center": [
+      1220,
+      220
+    ],
+    "extent": [
+      59,
+      54
+    ]
+  },
+  "chromatography": {
+    "id": "Gas chromatography",
+    "box": [
+      1303,
+      145,
+      152,
+      151
+    ]
+  },
+  "modifications": [
+    "Small text boxes are explicitly editable with zero margins.",
+    "T1 kept fully inside canvas.",
+    "Cell 2 catholyte port stubs are shown at the top and bottom of its own compartment for unambiguous endpoint identity; main external route placement retained."
+  ],
+  "attribution": "Redrawn/adapted from Möller et al. (2023), Fig. 1c, Nature Communications 14, 5680, https://doi.org/10.1038/s41467-023-41278-7. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Modified: native PowerPoint reconstruction with local layout/text-size adjustments."
+}

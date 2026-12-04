@@ -1,5 +1,13 @@
 # Continuous native hollow cylinder surfaces
 
+Final main-source qualification: all seven listed PowerPoint pages were rendered,
+inspected, saved and independently reopened. Root movement and individual inner
+wall/floor edits passed on isolated copies. See [R12 application evidence](../assets/validation/round12-hollow.json)
+and the [native gallery](figure-gallery.md). The role fields improve visible wall
+facets and partition seams; the original polygonal source silhouette remains.
+Historical worker-stage `not run` records below do not supersede this finite
+application qualification.
+
 `hollow_surface.py` is an opt-in visual adapter for the verified opaque hollow
 source. It merges actual visible regions by semantic role and replaces flat
 angular-sector RGB with one shared continuous color field per cylindrical wall.

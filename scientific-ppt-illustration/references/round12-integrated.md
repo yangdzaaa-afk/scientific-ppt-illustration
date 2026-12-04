@@ -1,5 +1,14 @@
 # R12 complete native visual composition
 
+Final main-source qualification: both white and colored-background figures were
+rendered and visually inspected in PowerPoint, saved and independently reopened.
+Cavity-root movement and the complete variable-band move/recolor passed on
+isolated copies. See [R12 combination evidence](../assets/validation/round12-integrated.json)
+and the [native gallery](figure-gallery.md). Each page has 145 native objects;
+the white/color cases use 3148/3152 path commands and 804 gradient stops. These
+are declared scientific schematics, with the water structure in an independent
+reference inset; no adsorption configuration or measured transport is inferred.
+
 `examples/build_r12_integrated_benchmark.py` creates two complete scientific
 schematics from `examples/r12_integrated_cases.py`. It combines the actual
 module APIs in one figure, rather than placing unrelated test panels together.

@@ -6,21 +6,40 @@ This repository contains original code, documentation, and example PowerPoint fi
 
 - `python-pptx` is used under the MIT License. See the project distribution for its license text: <https://github.com/scanny/python-pptx>.
 - `lxml` is used under the BSD 3-Clause License. See: <https://github.com/lxml/lxml>.
-- `Shapely` is an optional dependency used only by `planar_geometry.py`, under the BSD 3-Clause License. It is listed separately in `requirements-geometry.txt`; the core skill does not require it. See: <https://github.com/shapely/shapely>.
+- `Shapely` is an optional dependency used only by `planar_geometry.py`, under the BSD 3-Clause License. It is listed separately in `scientific-ppt-illustration/requirements-geometry.txt`; the core skill does not require it. See: <https://github.com/shapely/shapely>.
 
 Install or obtain dependencies independently under their own terms. This repository does not bundle their source distributions.
 
 ## Method references
 
+R12 periodic examples retain the Crystallography Open Database entry 1000041
+(NaCl), Abrahams and Bernstein (1965), Acta Crystallographica 18, 926–932,
+<https://doi.org/10.1107/S0365110X65002244>. Original CIF, COD data-card license,
+CC0-1.0 legal text, source hashes and exact operation-expansion mapping are in
+`scientific-ppt-illustration/examples/data/r12-cod1000041-source.json` and the
+adjacent files. The separate full-cell P1 file is an explicit coordinate
+encoding of the original F m -3 m structure, not a claim of changed physical
+space group. Optional Pymatgen parsing is obtained separately under its own
+license; no library distribution is bundled.
+
+The R12 held-out gallery reconstruction adapts Figure 1c from Möller et al.
+(2023), Nature Communications 14, 5680,
+<https://doi.org/10.1038/s41467-023-41278-7>. The article/figure is licensed
+under CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. Panel c is
+redrawn as editable native PowerPoint geometry and text; it is modified
+artwork with source attribution and is not relicensed by this repository's
+MIT notice. The original caption/license checks and modification statement
+are retained with the gallery's source evidence.
+
 The R11 ball-stick example retains the RCSB Chemical Component Dictionary HOH
 ideal-coordinate record from <https://files.rcsb.org/ligands/view/HOH_ideal.sdf>.
 The source record and explicit XYZ/bond transcription are identified in
-`examples/data/r11-water-source.json`, under the RCSB data policy at
+`scientific-ppt-illustration/examples/data/r11-water-source.json`, under the RCSB data policy at
 <https://www.rcsb.org/pages/policies> (CC0-1.0). These are database ideal
 coordinates, not an experimentally measured water geometry; transcription did
 not infer bonds, add hydrogens or optimize coordinates.
 
-The R11 held-out gallery reconstruction `assets/gallery/round11/heldout` adapts
+The R11 held-out gallery reconstruction `scientific-ppt-illustration/assets/gallery/round11/heldout` adapts
 Figure 1B from Mauleon G, Fall CP, Eddington DT (2012), *PLOS ONE* 7(8): e43309,
 <https://doi.org/10.1371/journal.pone.0043309.g001>. The figure-specific PLOS
 Figshare record <https://plos.figshare.com/articles/figure/_Schematic_of_the_microfluidic_device_/262807>

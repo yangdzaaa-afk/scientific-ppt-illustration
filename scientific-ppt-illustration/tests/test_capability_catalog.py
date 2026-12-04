@@ -14,6 +14,70 @@ import query_capabilities as catalog
 
 
 class CatalogTests(unittest.TestCase):
+    def test_bounded_subcapability_is_searchable_without_promoting_parent(self):
+        row={'id':'C018','name':'Import','category':'import','implementation_status':'partial',
+             'validation':'not-qualified','implementation':[],'examples':[],
+             'subcapabilities':[{'id':'C018.periodic','status':'partial',
+                'scope':'Positions-only POSCAR preserving occupancy and PBC'}]}
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'assets').mkdir()
+            (root/'assets/capabilities.json').write_text(json.dumps({'capabilities':[row]}))
+            records=read_catalog(root)
+            self.assertEqual(query(records,text='POSCAR')[0]['id'],'C018')
+            self.assertEqual(query(records,text='POSCAR',verified=True),[])
+            self.assertEqual(records[0]['implementation_status'],'partial')
+
+    def test_verified_parent_cannot_lend_its_evidence_to_unqualified_subcapability(self):
+        passed={'render':'pass','visual_inspection':'pass','save_reopen':'pass'}
+        row={'id':'C018','name':'Import','category':'import','implementation_status':'partial',
+             'validation':'powerpoint-case-passed','implementation':[],'examples':[],
+             'description':'Legacy SVG import',
+             'evidence':{'path':'assets/proof.json','cases':['legacy']},
+             'subcapabilities':[
+                {'id':'C018.future','status':'planned','scope':'Future POSCAR feature'},
+                {'id':'C018.pending','status':'partial','scope':'Uncalibrated symmetry'},
+                {'id':'C018.bounded','status':'partial','scope':'Verified occupancy',
+                 'evidence':{'path':'assets/proof.json','cases':['bounded']}}]}
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'assets').mkdir()
+            proof=root/'assets/proof.json'
+            proof.write_text(json.dumps({'cases':{'legacy':passed,'bounded':passed}}))
+            path=root/'assets/capabilities.json'
+            path.write_text(json.dumps({'capabilities':[row]}))
+            records=read_catalog(root)
+            self.assertEqual(query(records,text='Legacy SVG',verified=True),records)
+            self.assertEqual(query(records,text='Import occupancy',verified=True),records)
+            for text in ('POSCAR','Import POSCAR','Uncalibrated symmetry','POSCAR occupancy'):
+                with self.subTest(text=text):
+                    self.assertEqual(query(records,text=text),records)
+                    self.assertEqual(query(records,text=text,verified=True),[])
+            row['validation']='not-qualified'
+            path.write_text(json.dumps({'capabilities':[row]}))
+            records=read_catalog(root)
+            self.assertEqual(query(records,text='occupancy',verified=True),[])
+            self.assertEqual(records[0]['implementation_status'],'partial')
+
+    def test_subcapability_evidence_requires_exact_case_and_all_stages(self):
+        passed={'render':'pass','visual_inspection':'pass','save_reopen':'pass'}
+        part={'id':'C018.periodic','status':'partial','scope':'Bounded imported source',
+              'evidence':{'path':'assets/proof.json','cases':['bounded']}}
+        row={'id':'C018','implementation_status':'partial','validation':'not-qualified',
+             'implementation':[],'examples':[],'subcapabilities':[part]}
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'assets').mkdir()
+            def check(parts,stages=passed):
+                row['subcapabilities']=parts
+                (root/'assets/capabilities.json').write_text(json.dumps({'capabilities':[row]}))
+                (root/'assets/proof.json').write_text(json.dumps({'cases':{'bounded':stages}}))
+                return read_catalog(root)
+            self.assertEqual(check([part]),[row])
+            for stages in ({**passed,'visual_inspection':'pending'}, {**passed,'save_reopen':'fail'}):
+                with self.subTest(stages=stages),self.assertRaisesRegex(ValueError,'evidence'):
+                    check([part],stages)
+            for parts in ([part,part],[{**part,'id':'C019.foreign'}],
+                          [{**part,'status':'planned'}],[{**part,'evidence':{'path':'assets/proof.json','cases':['other']}}]):
+                with self.subTest(parts=parts),self.assertRaises(ValueError):check(parts)
+
     def test_every_entry_has_unique_identity_and_real_package_references(self):
         records=read_catalog()
         self.assertEqual(len({row['id'] for row in records}),len(records))

@@ -42,8 +42,10 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 动态控制柄、描边/简单效果、统一数学相机、旋转体、放样或变宽路径 | [advanced-geometry.md](references/advanced-geometry.md) |
 | 二维布尔、带孔轮廓、偏移、描边转轮廓或保持拓扑的简化 | [planar-geometry.md](references/planar-geometry.md) |
 | 沿三维路径生成管线、变径截面或扭转凸截面 | [sweep-geometry.md](references/sweep-geometry.md) |
-| 从开放平面 C1 cubic 中心线生成连续圆截面弯管、弯导线或弯纤维 | [curved-sweep.md](references/curved-sweep.md)，恒半径、受限正交视向与显式 Scene 注册；实机仍有细小分区亮缝，不是任意空间扫掠 |
+| 从开放平面 C1 cubic 中心线生成连续圆截面弯管、弯导线或弯纤维 | [curved-sweep.md](references/curved-sweep.md)；若要改善不透明分区亮缝，再读 [curved-color-fields.md](references/curved-color-fields.md)，显式 interior-cover 有额外编辑成本和残留暗痕；不是任意空间扫掠 |
 | 用共同内外半径截面生成真正贯通或带底的空心旋转体 | [hollow-revolution.md](references/hollow-revolution.md)，分段线性径向源、真实内壁/口沿/底面，复用受限不透明可见性；需可选几何环境 |
+| 对等径真实空腔的内外壁生成连续法向颜色场 | [hollow-surfaces.md](references/hollow-surfaces.md)，同源闭合网格、角色合并及共享原生边界；仅恒定内外径，不能替代任意变径轮廓 |
+| 对单方向真实平面投影阴影作有限原生柔边 | [shadow-feather.md](references/shadow-feather.md)，page-px 半径与逐分量核心保护；为艺术羽化，不是面积光源或 AO |
 | 矩形/交错/径向/沿路径阵列，或具有种子与最小间隙的概念颗粒 | [arrays.md](references/arrays.md) |
 | 真实附着连接符、连接点次序或二维对象移动后的端点刷新 | [native-connections.md](references/native-connections.md) |
 | 已知二维网格的热图、等值线、数值色标与坐标轴 | [scalar-fields.md](references/scalar-fields.md) |
@@ -78,7 +80,9 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 以解析轮廓与有界渐变表达侧视变径管体/弯曲薄带，或斜视直轴锥台管体 | [smooth-surfaces.md](references/smooth-surfaces.md)，各入口有独立的几何合同、相机限制及验收证据 |
 | 改善斜视不透明锥台的颜色跳变、原生量化暗缝和分区暗楔 | [shared-color-fields.md](references/shared-color-fields.md)，显式 shared-grid-cover；不扩展透明对象或像素插值校准 |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |
-| 读取显式三维结构坐标/键表并生成共享相机的原生球棍图 | [ball-stick-scene.md](references/ball-stick-scene.md)，严格 3D V2000 或单帧 XYZ 加显式键 sidecar；球棍键为有限宽三维平面 ribbon，不是圆柱，不推断键/构象，不支持 CIF/POSCAR |
+| 读取显式三维结构坐标/键表并生成共享相机的原生球棍图 | [ball-stick-scene.md](references/ball-stick-scene.md)，严格 3D V2000 或单帧 XYZ 加显式键；需要真实圆柱键杆时读 [cylindrical-bonds.md](references/cylindrical-bonds.md)，按全宽局部深度及显式分离条件求遮挡，不推断键/构象 |
+| 导入 POSCAR/CONTCAR 位置或受限 P1 CIF，组合晶胞/Miller 面及有限结构选择 | [periodic-structures.md](references/periodic-structures.md)，保留晶格、原始分数/笛卡尔坐标、占位率、PBC、标量不确定度和来源；CIF 可在既有 Pymatgen 环境读入后传递冻结记录，不自动展开一般对称性 |
+| 绘制连续变宽、单一渐变的科研箭带并与标签/实际轮廓共同规划 | [variable-arrows.md](references/variable-arrows.md)，宽度按箭杆弧长，颜色为页面仿射场；单条闭合原生路径，受限 C1，非分支/电子语义推断 |
 | 将显式晶格、基元和超胞转换为晶胞边、Miller 面/切片与声明缺陷符号 | [crystal-geometry.md](references/crystal-geometry.md)，不推断真实晶相、空间群、键或缺陷 |
 | 在固定晶格、位点与 Miller 几何上协调科学标签、保护文字与引线 | [crystal-annotations.md](references/crystal-annotations.md)，仅移动标签和引线；保留并报告 X-ray 网格交叉，无法安放时明确返回 unplaced |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |

@@ -1,0 +1,3135 @@
+{
+  "generation": {
+    "case": {
+      "id": "fiber-2",
+      "title": "Bent reinforcing fiber",
+      "sweep": {
+        "cubics": [
+          [
+            [
+              -4.0,
+              -0.7
+            ],
+            [
+              -2.8,
+              -0.7
+            ],
+            [
+              -1.2,
+              0.7
+            ],
+            [
+              0.0,
+              0.7
+            ]
+          ],
+          [
+            [
+              0.0,
+              0.7
+            ],
+            [
+              1.2,
+              0.7
+            ],
+            [
+              2.8,
+              -0.7
+            ],
+            [
+              4.0,
+              -0.7
+            ]
+          ]
+        ],
+        "radius": 0.21849999999999997,
+        "plane_origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "plane_u": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane_v": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "camera": {
+        "projection": "orthographic",
+        "azimuth": -20,
+        "elevation": 10,
+        "origin": [
+          435.0,
+          150.0
+        ],
+        "scale": 24.0,
+        "focal_distance": 600,
+        "near": 1
+      },
+      "appearance": {
+        "base_rgb": "65A39B",
+        "light": [
+          -0.4,
+          0.7,
+          1.0
+        ],
+        "ambient": 0.35
+      },
+      "background": "EAF1F4",
+      "scientific_scope": "Original conceptual centerline and radius; no measured transport, deformation or conductivity claim.",
+      "page_scale": 0.5,
+      "page": [
+        600.0,
+        337.5
+      ]
+    },
+    "objects": [
+      {
+        "name": "fiber-2-baseline",
+        "variant": "baseline",
+        "plan_sha256": "55a27c94a317f2c67a88de361a68d6545919c6a16b6868b9eec781ecfbe9248b",
+        "cost": {
+          "shapes": 45,
+          "commands": 960,
+          "stops": 798,
+          "patches": 42,
+          "work": 118408
+        },
+        "prepare_seconds": 1.0119680409989087,
+        "emit_replay_seconds": 1.2970918330011045,
+        "diagnosis": {
+          "interfaces": [
+            {
+              "interval": [
+                0,
+                0,
+                0.03125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    64.5,
+                    61.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 1.1312730718884154,
+                  "flat_base_minus_mean_RGB": [
+                    7.979772334272212,
+                    12.933284126371063,
+                    12.438341042803017
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.03125,
+                0.0625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    65.0,
+                    61.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 1.4523472613298054,
+                  "flat_base_minus_mean_RGB": [
+                    7.416704267455941,
+                    11.395079454553695,
+                    10.895079454553695
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.0625,
+                0.125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.5,
+                    65.5,
+                    62.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 1.0808859374987492,
+                  "flat_base_minus_mean_RGB": [
+                    6.239387043687202,
+                    9.583349318745661,
+                    9.136462056546577
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.125,
+                0.1875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.0,
+                    66.5,
+                    63.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5988438031948107,
+                  "flat_base_minus_mean_RGB": [
+                    5.292042818913785,
+                    8.207568607009648,
+                    8.207568607009648
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.1875,
+                0.25
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.5,
+                    67.5,
+                    64.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.6046759225410483,
+                  "flat_base_minus_mean_RGB": [
+                    4.872389806839806,
+                    7.77668216196966,
+                    7.278655684992799
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.25,
+                0.3125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.0,
+                    68.0,
+                    64.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.8420131461630262,
+                  "flat_base_minus_mean_RGB": [
+                    4.409212961734667,
+                    7.339648481617303,
+                    6.8608710397653
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.3125,
+                0.375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.0,
+                    68.5,
+                    65.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.149780164097308,
+                  "flat_base_minus_mean_RGB": [
+                    3.952445386978411,
+                    6.907779223098885,
+                    6.907779223098885
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.375,
+                0.4375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.5,
+                    69.0,
+                    65.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.9133161830030758,
+                  "flat_base_minus_mean_RGB": [
+                    3.9675422444844344,
+                    6.951313366726652,
+                    6.451799250797109
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.4375,
+                0.5
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.1344565601353622,
+                  "flat_base_minus_mean_RGB": [
+                    42.65966303195939,
+                    68.43277171993232,
+                    64.48949454793909
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.033678506059004576,
+                  "flat_base_minus_mean_RGB": [
+                    3.9975875591420333,
+                    6.996381338713036,
+                    5.998086164906056
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.5,
+                0.5625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 2.429660604311124,
+                  "flat_base_minus_mean_RGB": [
+                    40.409150794979816,
+                    65.51525132496636,
+                    61.86372619246973
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.9380504152362619,
+                  "flat_base_minus_mean_RGB": [
+                    4.045223775175884,
+                    7.067835662763827,
+                    6.566233016225482
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.5625,
+                0.625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 2.677011698440296,
+                  "flat_base_minus_mean_RGB": [
+                    37.721540000210425,
+                    61.788668729238566,
+                    58.58231000031563
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.17693263467791098,
+                  "flat_base_minus_mean_RGB": [
+                    4.100812679776652,
+                    7.153729127758027,
+                    7.141127542785938
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.625,
+                0.6875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 2.072919944157789,
+                  "flat_base_minus_mean_RGB": [
+                    35.85224109070728,
+                    58.278361636060936,
+                    55.278361636060936
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.7799523551550038,
+                  "flat_base_minus_mean_RGB": [
+                    4.659162875412079,
+                    7.75556848173278,
+                    7.238744313118133
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.6875,
+                0.75
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.980254463450919,
+                  "flat_base_minus_mean_RGB": [
+                    34.89370060888628,
+                    55.84055091332942,
+                    52.95997181990697
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5167437397537924,
+                  "flat_base_minus_mean_RGB": [
+                    5.2218131916370965,
+                    8.335693704158786,
+                    7.8327197874556305
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.75,
+                0.8125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.7964910478114149,
+                  "flat_base_minus_mean_RGB": [
+                    33.361989722863996,
+                    53.79298458429599,
+                    50.937964980398505
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.47645452263923005,
+                  "flat_base_minus_mean_RGB": [
+                    5.790443245552865,
+                    8.971970274023363,
+                    8.935664868329269
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.8125,
+                0.875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 6.049511601102978,
+                  "flat_base_minus_mean_RGB": [
+                    34.30632395891705,
+                    55.685326096459846,
+                    52.685326096459846
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.8079777437370126,
+                  "flat_base_minus_mean_RGB": [
+                    6.347319184639744,
+                    10.060851819587782,
+                    10.013895066056023
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.875,
+                0.90625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0976691592008336,
+                  "flat_base_minus_mean_RGB": [
+                    35.82862631743413,
+                    58.19955861070636,
+                    55.19955861070636
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5642477614880903,
+                  "flat_base_minus_mean_RGB": [
+                    6.628549735248328,
+                    10.718942537979387,
+                    10.697290922072881
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.90625,
+                0.9375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.553282756779538,
+                  "flat_base_minus_mean_RGB": [
+                    34.88869581825942,
+                    56.888643851020674,
+                    54.277443603757575
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.48316739581125034,
+                  "flat_base_minus_mean_RGB": [
+                    7.646242363446518,
+                    11.750263408698487,
+                    11.724972242102183
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.9375,
+                0.96875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.735771644270244,
+                  "flat_base_minus_mean_RGB": [
+                    34.260533042842326,
+                    55.430730374073946,
+                    53.347377390456444
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.9567880179853319,
+                  "flat_base_minus_mean_RGB": [
+                    8.179216471689614,
+                    13.299763681086802,
+                    12.754959563164391
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.96875,
+                1
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.9722125503585914,
+                  "flat_base_minus_mean_RGB": [
+                    33.94932147474668,
+                    55.41332733811082,
+                    52.91891435959471
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.26310713991712475,
+                  "flat_base_minus_mean_RGB": [
+                    8.740058743321782,
+                    14.811088271820438,
+                    13.827136732660392
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0,
+                0.03125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.3391594777155262,
+                  "flat_base_minus_mean_RGB": [
+                    34.66747762209843,
+                    56.30145971977717,
+                    53.26796419535749
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.8909120825410639,
+                  "flat_base_minus_mean_RGB": [
+                    9.69145901273302,
+                    15.82810390008919,
+                    15.31300789617984
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.03125,
+                0.0625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.5150942558420297,
+                  "flat_base_minus_mean_RGB": [
+                    35.64992177952311,
+                    57.16985920314161,
+                    54.53987484723699
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.920956718633164,
+                  "flat_base_minus_mean_RGB": [
+                    10.675862374890869,
+                    17.31813658074367,
+                    16.770711845459402
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.0625,
+                0.09375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.2935136920961128,
+                  "flat_base_minus_mean_RGB": [
+                    36.22938966873127,
+                    58.36146294098543,
+                    55.7662014912667
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.4313215711653555,
+                  "flat_base_minus_mean_RGB": [
+                    11.659863885813508,
+                    18.76133475605448,
+                    17.746019595150443
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.09375,
+                0.125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 5.345529513515189,
+                  "flat_base_minus_mean_RGB": [
+                    35.0421363795534,
+                    56.545583392372436,
+                    53.545583392372436
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.4759906955716815,
+                  "flat_base_minus_mean_RGB": [
+                    12.16022155733674,
+                    19.75549916876912,
+                    18.730610612198973
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.125,
+                0.1875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 2.381200898448185,
+                  "flat_base_minus_mean_RGB": [
+                    34.563121538893455,
+                    55.400994462229534,
+                    52.56155480146596
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.434941725493843,
+                  "flat_base_minus_mean_RGB": [
+                    12.883499062950278,
+                    21.11969394449966,
+                    20.07524859442543
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.1875,
+                0.25
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.90187297622235,
+                  "flat_base_minus_mean_RGB": [
+                    35.94678813879602,
+                    57.814861022073615,
+                    55.02550339431443
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.33512566248639075,
+                  "flat_base_minus_mean_RGB": [
+                    13.794517874592202,
+                    21.976221590327015,
+                    20.941776811888303
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.25,
+                0.3125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.8026939410410705,
+                  "flat_base_minus_mean_RGB": [
+                    37.22189948918408,
+                    60.05503918269453,
+                    57.10793341943365
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.4236378659036859,
+                  "flat_base_minus_mean_RGB": [
+                    14.187124644176393,
+                    22.820344134859965,
+                    21.820344134859965
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.3125,
+                0.375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 3.179997196677803,
+                  "flat_base_minus_mean_RGB": [
+                    37.49584226890984,
+                    60.35312436146128,
+                    57.294179176473776
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.3161801467306873,
+                  "flat_base_minus_mean_RGB": [
+                    14.179828156555772,
+                    23.29826438871359,
+                    22.273409022987437
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.375,
+                0.5
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 7.730360861691025,
+                  "flat_base_minus_mean_RGB": [
+                    40.58426223072155,
+                    65.13481956915449,
+                    62.13481956915449
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.40083851600516596,
+                  "flat_base_minus_mean_RGB": [
+                    14.091785008265447,
+                    23.13767751239817,
+                    22.12359014696483
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.5,
+                0.625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    43.0,
+                    69.0,
+                    65.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.43417720835924456,
+                  "flat_base_minus_mean_RGB": [
+                    13.880943780367275,
+                    22.823982622199622,
+                    21.822271321100487
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.625,
+                0.6875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.5,
+                    68.5,
+                    65.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.6068047328203079,
+                  "flat_base_minus_mean_RGB": [
+                    13.929884767028256,
+                    22.376536528115025,
+                    21.376536528115025
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.6875,
+                0.75
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.0,
+                    67.5,
+                    64.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.6339559660296601,
+                  "flat_base_minus_mean_RGB": [
+                    13.421167919136366,
+                    21.84902011647347,
+                    20.381751878704563
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.75,
+                0.78125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.0,
+                    67.0,
+                    64.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5972720297755529,
+                  "flat_base_minus_mean_RGB": [
+                    12.998556501654832,
+                    21.482178657664576,
+                    19.997834752482248
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.78125,
+                0.8125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.5,
+                    67.0,
+                    63.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.6114919248940964,
+                  "flat_base_minus_mean_RGB": [
+                    12.9675720461412,
+                    20.447503816364616,
+                    19.441833502207913
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.8125,
+                0.828125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.0,
+                    66.5,
+                    63.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.8179474861534857,
+                  "flat_base_minus_mean_RGB": [
+                    12.50593201523533,
+                    20.019212626947308,
+                    19.0216621591062
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.828125,
+                0.84375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.0,
+                    66.0,
+                    63.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.37365112849028037,
+                  "flat_base_minus_mean_RGB": [
+                    12.045711026534349,
+                    20.05946969176739,
+                    19.05946969176739
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.84375,
+                0.875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.0,
+                    66.0,
+                    62.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.497749779309288,
+                  "flat_base_minus_mean_RGB": [
+                    11.966169041241102,
+                    19.41019335949943,
+                    18.426032673516744
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.875,
+                0.890625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.5,
+                    65.5,
+                    62.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.7660298831870449,
+                  "flat_base_minus_mean_RGB": [
+                    11.508275009156023,
+                    18.52567677041924,
+                    17.52567677041924
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.890625,
+                0.90625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    65.0,
+                    62.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5027614929752815,
+                  "flat_base_minus_mean_RGB": [
+                    11.059217617545897,
+                    18.090482253772223,
+                    17.077333676839174
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.90625,
+                0.9375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    65.0,
+                    62.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.565388186636909,
+                  "flat_base_minus_mean_RGB": [
+                    10.429137765474351,
+                    17.388450970660926,
+                    16.408115055271878
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.9375,
+                0.953125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    65.0,
+                    61.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5638440664494908,
+                  "flat_base_minus_mean_RGB": [
+                    10.023349843044016,
+                    16.517928553632203,
+                    15.531271847841765
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.953125,
+                0.96875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    64.5,
+                    61.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.6079467612641594,
+                  "flat_base_minus_mean_RGB": [
+                    9.557010195316252,
+                    15.608280915094724,
+                    14.608280915094724
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "independent source_surface + existing encoded fields; no Office pixel model",
+          "coverage_hypothesis": "Two independently 50%-covered adjacent paths under source-over can leave 25% backdrop contribution. This is illustrative algebra, not a calibrated PowerPoint AA claim."
+        },
+        "edit_group": "fiber-2-baseline",
+        "edit_leaf": "fiber-2-baseline / side-gradient-01",
+        "frozen_plan_sha256": "55a27c94a317f2c67a88de361a68d6545919c6a16b6868b9eec781ecfbe9248b",
+        "regenerate": "Use retained case + build_curved_field_benchmark.py; full task-local prepared paths are not a portable replay bundle."
+      },
+      {
+        "name": "fiber-2-interior-cover",
+        "variant": "interior-cover",
+        "plan_sha256": "919513799d13c9b4ccc16a2e0864d4c78b8c8dc99faa8a3c0b18a606e5739cf3",
+        "cost": {
+          "shapes": 86,
+          "commands": 4535,
+          "stops": 1570,
+          "patches": 42,
+          "work": 155176
+        },
+        "prepare_seconds": 1.1529684580000321,
+        "emit_replay_seconds": 3.7745176249991346,
+        "diagnosis": {
+          "interfaces": [
+            {
+              "interval": [
+                0,
+                0,
+                0.03125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    64.5,
+                    61.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 1.131273071888188,
+                  "flat_base_minus_mean_RGB": [
+                    7.979772334272155,
+                    12.93328412637095,
+                    12.438341042802904
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.03125,
+                0.0625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    65.0,
+                    61.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 1.4523472613303738,
+                  "flat_base_minus_mean_RGB": [
+                    7.416704267455771,
+                    11.39507945455341,
+                    10.89507945455341
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.0625,
+                0.125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.5,
+                    65.5,
+                    62.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 1.0808859374986355,
+                  "flat_base_minus_mean_RGB": [
+                    6.239387043687174,
+                    9.583349318745604,
+                    9.13646205654652
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.125,
+                0.1875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.0,
+                    66.5,
+                    63.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5988438031948107,
+                  "flat_base_minus_mean_RGB": [
+                    5.292042818913785,
+                    8.207568607009648,
+                    8.207568607009648
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.1875,
+                0.25
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.5,
+                    67.5,
+                    64.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.6046759225410483,
+                  "flat_base_minus_mean_RGB": [
+                    4.872389806839806,
+                    7.77668216196966,
+                    7.278655684992799
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.25,
+                0.3125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.0,
+                    68.0,
+                    64.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.8420131461629836,
+                  "flat_base_minus_mean_RGB": [
+                    4.409212961734681,
+                    7.33964848161736,
+                    6.860871039765328
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.3125,
+                0.375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.0,
+                    68.5,
+                    65.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.14978016409750694,
+                  "flat_base_minus_mean_RGB": [
+                    3.952445386978411,
+                    6.907779223098885,
+                    6.907779223098885
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.375,
+                0.4375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.5,
+                    69.0,
+                    65.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.91331618300336,
+                  "flat_base_minus_mean_RGB": [
+                    3.9675422444843775,
+                    6.951313366726595,
+                    6.451799250797052
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.4375,
+                0.5
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.1344565601613539,
+                  "flat_base_minus_mean_RGB": [
+                    42.659663031951595,
+                    68.43277171991932,
+                    64.48949454792739
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.0336785060594309,
+                  "flat_base_minus_mean_RGB": [
+                    3.997587559142005,
+                    6.996381338712979,
+                    5.998086164906056
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.5,
+                0.5625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 2.4296606042941775,
+                  "flat_base_minus_mean_RGB": [
+                    40.4091507949728,
+                    65.51525132495468,
+                    61.86372619245921
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.9380504152359492,
+                  "flat_base_minus_mean_RGB": [
+                    4.045223775175884,
+                    7.067835662763855,
+                    6.56623301622551
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.5625,
+                0.625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 2.6770116984287853,
+                  "flat_base_minus_mean_RGB": [
+                    37.72154000020697,
+                    61.788668729232825,
+                    58.58231000031046
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.17693263467771203,
+                  "flat_base_minus_mean_RGB": [
+                    4.100812679776368,
+                    7.153729127757572,
+                    7.141127542785512
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.625,
+                0.6875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 2.072919944170593,
+                  "flat_base_minus_mean_RGB": [
+                    35.852241090711544,
+                    58.27836163606733,
+                    55.27836163606733
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.7799523551550038,
+                  "flat_base_minus_mean_RGB": [
+                    4.659162875412079,
+                    7.75556848173278,
+                    7.238744313118133
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.6875,
+                0.75
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.9802544634459736,
+                  "flat_base_minus_mean_RGB": [
+                    34.89370060888507,
+                    55.84055091332763,
+                    52.95997181990515
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5167437397547019,
+                  "flat_base_minus_mean_RGB": [
+                    5.22181319163704,
+                    8.335693704158672,
+                    7.832719787455545
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.75,
+                0.8125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.7964910478114717,
+                  "flat_base_minus_mean_RGB": [
+                    33.36198972286442,
+                    53.79298458429662,
+                    50.9379649803991
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.4764545226394432,
+                  "flat_base_minus_mean_RGB": [
+                    5.790443245552623,
+                    8.971970274023022,
+                    8.935664868328928
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.8125,
+                0.875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 6.049511601096427,
+                  "flat_base_minus_mean_RGB": [
+                    34.306323958915584,
+                    55.685326096457175,
+                    52.685326096457175
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.8079777437368705,
+                  "flat_base_minus_mean_RGB": [
+                    6.3473191846397015,
+                    10.060851819587697,
+                    10.013895066055966
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.875,
+                0.90625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0976691592020416,
+                  "flat_base_minus_mean_RGB": [
+                    35.828626317430206,
+                    58.199558610699995,
+                    55.199558610699995
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5642477614879908,
+                  "flat_base_minus_mean_RGB": [
+                    6.628549735248342,
+                    10.718942537979444,
+                    10.69729092207291
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.90625,
+                0.9375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.5532827567527363,
+                  "flat_base_minus_mean_RGB": [
+                    34.88869581825912,
+                    56.8886438510209,
+                    54.27744360375644
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.4831673958110798,
+                  "flat_base_minus_mean_RGB": [
+                    7.6462423634466035,
+                    11.750263408698629,
+                    11.724972242102297
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.9375,
+                0.96875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.7357716442840285,
+                  "flat_base_minus_mean_RGB": [
+                    34.26053304284633,
+                    55.43073037408065,
+                    53.34737739046179
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.956788017985474,
+                  "flat_base_minus_mean_RGB": [
+                    8.179216471689642,
+                    13.299763681086858,
+                    12.754959563164448
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                0,
+                0.96875,
+                1
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.9722125503586341,
+                  "flat_base_minus_mean_RGB": [
+                    33.94932147474667,
+                    55.413327338110804,
+                    52.91891435959468
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.2631071399171958,
+                  "flat_base_minus_mean_RGB": [
+                    8.740058743321754,
+                    14.81108827182041,
+                    13.827136732660364
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0,
+                0.03125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.3391594777155262,
+                  "flat_base_minus_mean_RGB": [
+                    34.66747762209843,
+                    56.30145971977717,
+                    53.26796419535749
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.8909120825410639,
+                  "flat_base_minus_mean_RGB": [
+                    9.69145901273302,
+                    15.82810390008919,
+                    15.31300789617984
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.03125,
+                0.0625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.5150942558422713,
+                  "flat_base_minus_mean_RGB": [
+                    35.6499217795232,
+                    57.16985920314174,
+                    54.539874847237115
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.9209567186331071,
+                  "flat_base_minus_mean_RGB": [
+                    10.67586237489084,
+                    17.31813658074367,
+                    16.770711845459402
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.0625,
+                0.09375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.293513692093157,
+                  "flat_base_minus_mean_RGB": [
+                    36.22938966873035,
+                    58.36146294098424,
+                    55.76620149126548
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.43132157116538394,
+                  "flat_base_minus_mean_RGB": [
+                    11.65986388581345,
+                    18.761334756054424,
+                    17.746019595150386
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.09375,
+                0.125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 5.345529513513696,
+                  "flat_base_minus_mean_RGB": [
+                    35.04213637955398,
+                    56.54558339237336,
+                    53.54558339237336
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.4759906955716673,
+                  "flat_base_minus_mean_RGB": [
+                    12.160221557336712,
+                    19.755499168769063,
+                    18.730610612198916
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.125,
+                0.1875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 2.3812008984474033,
+                  "flat_base_minus_mean_RGB": [
+                    34.56312153889303,
+                    55.40099446222885,
+                    52.56155480146535
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.4349417254936725,
+                  "flat_base_minus_mean_RGB": [
+                    12.883499062950278,
+                    21.11969394449966,
+                    20.075248594425403
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.1875,
+                0.25
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.9018729762233448,
+                  "flat_base_minus_mean_RGB": [
+                    35.9467881387956,
+                    57.81486102207296,
+                    55.02550339431383
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.33512566248637654,
+                  "flat_base_minus_mean_RGB": [
+                    13.79451787459216,
+                    21.976221590326958,
+                    20.941776811888246
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.25,
+                0.3125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.8026939410391947,
+                  "flat_base_minus_mean_RGB": [
+                    37.22189948918399,
+                    60.05503918269439,
+                    57.107933419433465
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.42363786590358643,
+                  "flat_base_minus_mean_RGB": [
+                    14.18712464417635,
+                    22.82034413485991,
+                    21.82034413485991
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.3125,
+                0.375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 3.1799971966846385,
+                  "flat_base_minus_mean_RGB": [
+                    37.49584226891279,
+                    60.353124361465916,
+                    57.29417917647791
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.3161801467304599,
+                  "flat_base_minus_mean_RGB": [
+                    14.179828156555658,
+                    23.298264388713392,
+                    22.273409022987266
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.375,
+                0.5
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 7.730360861692432,
+                  "flat_base_minus_mean_RGB": [
+                    40.584262230721116,
+                    65.13481956915379,
+                    62.13481956915379
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.40083851600516596,
+                  "flat_base_minus_mean_RGB": [
+                    14.091785008265504,
+                    23.137677512398284,
+                    22.123590146964887
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.5,
+                0.625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    43.0,
+                    69.0,
+                    65.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.43417720835907403,
+                  "flat_base_minus_mean_RGB": [
+                    13.880943780367232,
+                    22.823982622199537,
+                    21.822271321100402
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.625,
+                0.6875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.5,
+                    68.5,
+                    65.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.606804732820251,
+                  "flat_base_minus_mean_RGB": [
+                    13.929884767028227,
+                    22.37653652811497,
+                    21.37653652811497
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.6875,
+                0.75
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.0,
+                    67.5,
+                    64.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.6339559660295606,
+                  "flat_base_minus_mean_RGB": [
+                    13.421167919136437,
+                    21.849020116473554,
+                    20.381751878704648
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.75,
+                0.78125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    42.0,
+                    67.0,
+                    64.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5972720297756382,
+                  "flat_base_minus_mean_RGB": [
+                    12.998556501654832,
+                    21.482178657664576,
+                    19.997834752482277
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.78125,
+                0.8125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.5,
+                    67.0,
+                    63.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.6114919248941533,
+                  "flat_base_minus_mean_RGB": [
+                    12.967572046141157,
+                    20.44750381636453,
+                    19.441833502207857
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.8125,
+                0.828125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.0,
+                    66.5,
+                    63.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.8179474861534004,
+                  "flat_base_minus_mean_RGB": [
+                    12.505932015235345,
+                    20.019212626947336,
+                    19.0216621591062
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.828125,
+                0.84375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.0,
+                    66.0,
+                    63.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.3736511284903372,
+                  "flat_base_minus_mean_RGB": [
+                    12.04571102653432,
+                    20.05946969176736,
+                    19.05946969176736
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.84375,
+                0.875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    41.0,
+                    66.0,
+                    62.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.49774977930911746,
+                  "flat_base_minus_mean_RGB": [
+                    11.966169041241159,
+                    19.410193359499544,
+                    18.42603267351683
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.875,
+                0.890625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.5,
+                    65.5,
+                    62.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.7660298831871017,
+                  "flat_base_minus_mean_RGB": [
+                    11.508275009155994,
+                    18.52567677041918,
+                    17.52567677041918
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.890625,
+                0.90625
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    65.0,
+                    62.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5027614929754236,
+                  "flat_base_minus_mean_RGB": [
+                    11.059217617545869,
+                    18.090482253772166,
+                    17.07733367683909
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.90625,
+                0.9375
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    65.0,
+                    62.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5653881866370369,
+                  "flat_base_minus_mean_RGB": [
+                    10.429137765474366,
+                    17.388450970660926,
+                    16.408115055271878
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.9375,
+                0.953125
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    65.0,
+                    61.5
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.5638440664495192,
+                  "flat_base_minus_mean_RGB": [
+                    10.023349843043974,
+                    16.517928553632146,
+                    15.53127184784168
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            },
+            {
+              "interval": [
+                1,
+                0.953125,
+                0.96875
+              ],
+              "samples": [
+                {
+                  "phi_pi_fraction": -0.5,
+                  "neighbor_RGB_Linf": 1.0,
+                  "flat_base_minus_mean_RGB": [
+                    40.0,
+                    64.5,
+                    61.0
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.0,
+                  "neighbor_RGB_Linf": 0.6079467612641167,
+                  "flat_base_minus_mean_RGB": [
+                    9.557010195316224,
+                    15.608280915094667,
+                    14.608280915094667
+                  ]
+                },
+                {
+                  "phi_pi_fraction": 0.5,
+                  "neighbor_RGB_Linf": 0.0,
+                  "flat_base_minus_mean_RGB": [
+                    66.0,
+                    106.0,
+                    101.0
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "independent source_surface + existing encoded fields; no Office pixel model",
+          "coverage_hypothesis": "Two independently 50%-covered adjacent paths under source-over can leave 25% backdrop contribution. This is illustrative algebra, not a calibrated PowerPoint AA claim."
+        },
+        "edit_group": "fiber-2-interior-cover",
+        "edit_leaf": "fiber-2-interior-cover / field-interface-undercoat-01",
+        "frozen_plan_sha256": "919513799d13c9b4ccc16a2e0864d4c78b8c8dc99faa8a3c0b18a606e5739cf3",
+        "regenerate": "Use retained case + build_curved_field_benchmark.py; full task-local prepared paths are not a portable replay bundle."
+      }
+    ],
+    "saved_oracle": {
+      "native_audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      },
+      "objects": [
+        {
+          "name": "fiber-2-baseline",
+          "actual_cost": {
+            "shapes": 45,
+            "commands": 960,
+            "stops": 798
+          },
+          "original_native_outer_contour_equal": true,
+          "source_patch_count_unchanged": 42,
+          "cover_count": 0,
+          "min_saved_cover_clearance_px": null,
+          "max_saved_cover_vs_owner_RGB": 0.0,
+          "PowerPoint": "not run",
+          "scope": "native containment and encoded-RGB comparison; no pixel seamless conclusion"
+        },
+        {
+          "name": "fiber-2-interior-cover",
+          "actual_cost": {
+            "shapes": 86,
+            "commands": 4535,
+            "stops": 1570
+          },
+          "original_native_outer_contour_equal": true,
+          "source_patch_count_unchanged": 42,
+          "cover_count": 41,
+          "min_saved_cover_clearance_px": 0.03032936199103139,
+          "max_saved_cover_vs_owner_RGB": 0.029353771451255284,
+          "PowerPoint": "not run",
+          "scope": "native containment and encoded-RGB comparison; no pixel seamless conclusion"
+        }
+      ],
+      "saved_text_and_complete_arrow_regions_checked": 16
+    }
+  },
+  "final_application_qualification": "See assets/validation/round12-curved.json. Historical headless fields remain historical; these are source controls, not an accepted-baseline bundle."
+}

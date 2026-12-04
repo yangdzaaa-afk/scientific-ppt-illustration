@@ -1,5 +1,15 @@
 # Periodic scientific source and native lattice composition
 
+Final main-source qualification: all six pages generated with
+`--coordinated-labels` completed actual PowerPoint rendering, visual inspection,
+save and independent reopen. The source records, lattice, camera, sites and
+Miller geometry remain fixed. Concise local IDs and complete coordinate tables
+replace crowded long in-cell labels; the original failed layout is retained.
+Some IDs remain farther from their glyphs and no leaders are drawn. See the
+[R12 application record](../assets/validation/round12-periodic.json) and
+[native gallery](figure-gallery.md). Worker-stage pending entries below are
+historical; they do not expand the bounded import or X-ray display domain.
+
 `periodic_structure.py` imports explicit periodic coordinates without identifying
 a phase, guessing bonding or reconstructing missing atoms. `scene_periodic_structure.py`
 combines that scientific record with existing CrystalGeometry point glyphs,

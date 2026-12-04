@@ -12,6 +12,25 @@ Install or obtain dependencies independently under their own terms. This reposit
 
 ## Method references
 
+R12 periodic examples retain the Crystallography Open Database entry 1000041
+(NaCl), Abrahams and Bernstein (1965), Acta Crystallographica 18, 926–932,
+<https://doi.org/10.1107/S0365110X65002244>. Original CIF, COD data-card license,
+CC0-1.0 legal text, source hashes and exact operation-expansion mapping are in
+`scientific-ppt-illustration/examples/data/r12-cod1000041-source.json` and the
+adjacent files. The separate full-cell P1 file is an explicit coordinate
+encoding of the original F m -3 m structure, not a claim of changed physical
+space group. Optional Pymatgen parsing is obtained separately under its own
+license; no library distribution is bundled.
+
+The R12 held-out gallery reconstruction adapts Figure 1c from Möller et al.
+(2023), Nature Communications 14, 5680,
+<https://doi.org/10.1038/s41467-023-41278-7>. The article/figure is licensed
+under CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. Panel c is
+redrawn as editable native PowerPoint geometry and text; it is modified
+artwork with source attribution and is not relicensed by this repository's
+MIT notice. The original caption/license checks and modification statement
+are retained with the gallery's source evidence.
+
 The R11 ball-stick example retains the RCSB Chemical Component Dictionary HOH
 ideal-coordinate record from <https://files.rcsb.org/ligands/view/HOH_ideal.sdf>.
 The source record and explicit XYZ/bond transcription are identified in

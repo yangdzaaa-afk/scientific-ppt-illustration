@@ -65,6 +65,21 @@ def read_catalog(root=ROOT):
         for index, evidence in enumerate(additional):
             _validate_powerpoint_evidence(
                 {'id':f'{identity} additional_evidence[{index}]', 'evidence':evidence}, root)
+        slices = record.get('subcapabilities', [])
+        if not isinstance(slices, list):
+            raise ValueError('Subcapabilities must be a list: '+identity)
+        slice_ids = set()
+        for part in slices:
+            if (not isinstance(part, dict) or not isinstance(part.get('id'), str) or
+                    not part['id'].startswith(identity+'.') or part['id'] == identity+'.' or
+                    part['id'] in slice_ids or part.get('status') not in STATUSES or
+                    not isinstance(part.get('scope'), str) or not part['scope'].strip()):
+                raise ValueError('Invalid or duplicate bounded subcapability: '+identity)
+            slice_ids.add(part['id'])
+            if 'evidence' in part:
+                if part['status'] == 'planned':
+                    raise ValueError('Planned subcapability cannot claim passed evidence: '+part['id'])
+                _validate_powerpoint_evidence(part, root)
         for relative in record['implementation']+record['examples']:
             candidate = (root/relative).resolve()
             if not candidate.is_relative_to(root.resolve()) or not candidate.is_file():
@@ -82,11 +97,14 @@ def read_techniques(root=ROOT):
 
 
 def query(records, *, text='', category=None, status=None, identity=None, verified=False):
+    """Keep parent qualification and a matching child's evidence independent."""
     terms = text.casefold().split()
     result=[]
     for row in records:
-        searchable=' '.join(str(row.get(key,'')) for key in
-                            ('id','name','category','description','aliases','implementation','limitations')).casefold()
+        parent_text=' '.join(str(row.get(key,'')) for key in
+                             ('id','name','category','description','aliases','implementation','limitations')).casefold()
+        parts=row.get('subcapabilities',[])
+        searchable=parent_text+' '+str(parts).casefold()
         if terms and not all(term in searchable for term in terms):
             continue
         if category and row['category']!=category:
@@ -97,6 +115,14 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
             continue
         if verified and row['validation']!='powerpoint-case-passed':
             continue
+        if verified and not all(term in parent_text for term in terms):
+            # read_catalog already checks every child's selected evidence stages.
+            # A parent's older proof cannot qualify an unmatched child, nor can
+            # terms spread across separate children borrow one child's proof.
+            if not any(part.get('status')!='planned' and part.get('evidence') and
+                       all(term in parent_text+' '+str(part).casefold() for term in terms)
+                       for part in parts):
+                continue
         result.append(row)
     return result
 

@@ -1,0 +1,43 @@
+R12 保留题：两级 CO2 电解串联流程（Figure 1c）
+状态：在实现前冻结的外部公开图面；本阶段只选择，不实现、不评分。
+
+目标与参考范围
+使用固定 R11 runtime bd5bee40e07134c3bf2b714db401ffc5ac54face，制作一页可编辑原生 PowerPoint，重绘 reference/tandem-cell-figure1c.png 的完整面板 c：包括左上图例、两个不同的电解槽、三个储液罐、三只流程气瓶、三泵、三 MFC、两 BPR、一个十字汇合件、气相色谱框、两加热符号及全部主标注、气液热流路线。
+不绘制原 Figure 1a 或照片面板 b，不把图 c 改成爆炸图、微流控层叠图、漂亮但省略连接关系的装置概念图。保持原图的二维流程示意和局部圆柱容器外形，不推测真实三维 CAD、透明液位或电极微结构。
+画面可以适度放大过小标注、调整局部留白和连线折角，但保持源图的总体左右布局、部件对应、颜色语义、仪器符号和连通方向。
+
+科学关系（评分依据；箭头与端点必须逐项可核）
+1. Cell 1 的横向顺序为 Anode / Membrane / Cathode；Cell 2 为 Anode / Membrane / Catholyte / Cathode。Cell 2 有独立 catholyte compartment，不能省略或把两槽画成相同结构。
+2. 左侧 CO2 气瓶 → MFC（V̇_G1）→ Cell 1 cathode；Cell 1 cathode 气体出口沿底部红线直接进入 Cell 2 cathode。正文说明此流是未分离的 CO2/CO 混合物，不是纯 CO、不是液体、不是电线，也没有中间分离器。
+3. Cell 2 cathode 气出口 → BPR（ΔP1）→ 黑色 Crosspiece 左臂 → Gas chromatography。不能接到 Cell 2 anode 或液路。
+4. Cell 1 和 Cell 2 各有独立 anolyte 储罐：各自储罐 → 泵（V̇_L1 或 V̇_L2）→ 本槽 anode；本槽 anode 的另一蓝色支路返回该罐。两 anolyte 回路之间无连接；每个罐各有朝外向上的红色 vent。
+5. 右侧 Catholyte 储罐 → 泵（V̇_L3）→ Cell 2 catholyte compartment；另一蓝色支路从该 compartment 回流储罐。不能接到 membrane 或 anode，也不能混入红色串联气路。
+6. 右侧第二只 CO2 气瓶 → MFC（V̇_G2）→ Catholyte 储罐顶部气体入口；储罐顶部另一路气体出口 → BPR（ΔP2）→ Crosspiece 下臂。按可见的头空间端口和箭头重绘，不补出浸没深度或气泡。
+7. 最右 N2 气瓶 → MFC（V̇_G3，顶部长回路）→ Crosspiece 上臂；Crosspiece 右臂去色谱。该黑十字是明确汇合点；其它不同色线路相交不等于连接。
+8. T1 的浅灰热流箭头加热 Cell 1 的 anolyte 罐，T2 的浅灰箭头加热 Cell 1 槽体；不能作为气/液支路。Cell 2 不增添源图没有的加热器。
+9. Gas=红、Liquid=蓝、Heat=浅灰；三个独立液路、两外排 vent、三条受 MFC 管理的气瓶供给、两个受 BPR 管理的出口和一个四臂气体汇合，数量和角色完整。尤其保留 Cell 1→Cell 2 红线与 Cell 2 蓝色 catholyte 线的非连接交叉。
+10. Ni-N-C（Cell 1）、Cu-based（Cell 2）来自正文，用于核验串联反应语义；图 c 本身未标此材料，不强制加到画面，也不添加原图没有的性能数值、反应中间体、液位、膜种类、尺寸、功率或物理管径。
+
+文字与符号
+保留 Cell 1、Cell 2、Anode、Membrane、Cathode、Catholyte（槽内和储罐）、两处 Anolyte、Gas chromatography、各 BPR/MFC、三 CO2/N2 气瓶化学标记，以及 V̇_L1/L2/L3、V̇_G1/G2/G3、ΔP1/ΔP2、T1/T2。
+图例保留 Gas / Liquid / Heat、Back-Pressure-Regulator、Mass-Flow-Controller、Pump、Heater、Crosspiece、Gas-Bottle 及对应符号。允许源图中的连字符/断行变化、可编辑的原生上下标或等效 Unicode 排版；下标数字、V 上点、Δ 不能丢失。图 c 面板字母可省略。
+所有科学文字必须是可编辑文本。源图最下 T1 贴近图边；输出保留完整可读的 T1，不要求重现贴边裁切。
+
+执行边界
+仅固定 R11 commit 的原有脚本/资源/API，加 task-local 一次性组合脚本和参数；开工前独立记录 runtime 全 commit、源/资源 SHA256，执行后再次比对。不得导入当前 main 或安装版中晚于该 commit 的模块。
+允许在任务目录显式定义屏幕坐标、路径、重复仪器符号、文字、箭头、语义分组，调用固定 runtime 的通用能力；允许 task-local 参数调整。不得修改 scripts/、assets/、references/、SKILL.md、安装版、registry、索引或 core；不得开发专用 tandem-electrolyzer 模块、preset、adapter 或替代渲染器。
+参考主体、仪器细节、线路、图例和文字均原生；整份 PPTX 零图片、图片填充、SVG blip、媒体替代、OLE 或外部查看器，不把参考描成高密度栅格矢量碎片。路径/组按可编辑的科学部件组织。
+独立首次评分前保留首次脚本/参数/PPTX/render/audit，不循环看分改图。首评是本题首次迁移结果；后续即使获准 task-local 修订，也必须另建 run，不能覆盖首次结果或把修订分当首评分。缺少能力直接报告，不能据本题改 core。
+不向 R12 module/implementation workers 透露题目、询问方案或要求针对参考开发。实际 PowerPoint 由主会话串行执行；本选题 agent 不操作 Office。
+
+交付与验收
+交付一页 PPTX、task-local 脚本/参数、固定 runtime/资源/参考/输出 SHA256、准确生成与审计命令、环境和实测耗时、所有嵌套 native 对象/路径命令/gradient stops 成本，以及上述关系逐项 pass/fail/not verified。
+交付 strict native audit + 独立 ZIP/XML media 清单；语义根组、两槽、三储罐、供气/液路/出口、图例及文字分组/角色须能选中。
+主会话用真实 Microsoft PowerPoint 渲染，与参考等裁切并排，在 180 mm 出版宽度及屏幕 fit/200% 检查线路、交叉、箭头、仪器标签和容器轮廓。Pillow/模型预览、XML、测试数量不能替代真实显示证据。
+PowerPoint 新副本中：根组 +10/-6 logical px；独立将 Cell 2 Catholyte 储罐整体移动 +6 px（静态线路不声称联动）；把该罐标题改成 Catholyte*；改色泵 V̇_L3 的轮廓；保存新路径、重开，核对 native 结构、文本和对象身份。保留原始输出不覆盖。
+通过标准以 scoring-rubric.json 为准：总分 >=80，science >=30/35、visual >=22/30、text >=8/10，硬门槛全过，真实 PowerPoint 显示/编辑证据齐备。未实机只记 pending/partial。
+
+来源与归属
+Möller T, Filippi M, Brückner S, Ju W, Strasser P. A CO2 electrolyzer tandem cell system for CO2-CO co-feed valorization in a Ni-N-C/Cu-catalyzed reaction cascade. Nature Communications 14, 5680 (2023). DOI https://doi.org/10.1038/s41467-023-41278-7，Figure 1c。
+CC BY 4.0，https://creativecommons.org/licenses/by/4.0/。交付署名说明：Redrawn/adapted from Möller et al. (2023), Fig. 1c, CC BY 4.0; native PowerPoint reconstruction with local layout/text-size adjustments。
+独立性：由独立 agent 在 R12 开发期间检索选择并先冻结；未给 module workers。主会话和选择 agent 知道题目，不称外部双盲，也不排除模型预训练接触过此公开图。此一次任务不证明统计泛化。若泄露或据此改 core，后续必须标记已暴露。

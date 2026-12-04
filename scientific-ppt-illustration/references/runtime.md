@@ -4,6 +4,8 @@
 
 ## 环境与输出
 
+R12 新入口为 `build_curved_field_benchmark.py`、`build_hollow_surface_benchmark.py`、`build_cylinder_bond_benchmark.py`、`build_variable_arrow_benchmark.py`、`build_shadow_feather_benchmark.py`、`build_periodic_structure_benchmark.py --records-dir <导入记录目录> --coordinated-labels` 及 `build_r12_integrated_benchmark.py`，均在 `examples/`，输出到全新 `--out-dir`。按 [作品库](figure-gallery.md)和专属 reference 选择有限域。周期源解析与原生绘图可分别在含可选 Pymatgen 的科学环境和已有 Shapely/PowerPoint 工具环境执行，不混装共享环境；POSCAR 位置子集无需 Pymatgen。非零阴影羽化和曲管内部覆盖均显式启用，默认旧行为保留；示意箭带的颜色是页面仿射场，宽度按弧长变化。原生手动修改后不自动重算几何、路由、光照或阴影。
+
 第十一轮入口为 `build_curved_sweep_benchmark.py`、`build_hollow_revolution_benchmark.py` 和 `build_planar_shadow_benchmark.py`，均位于 `examples/`，使用 `--out-dir <全新目录>`。连续弯管可用 Office 解释器；真实空腔与阴影 prepare 需可选 Shapely/GEOS 环境，导入/注册仍保持 lazy。三者通过显式注册组合，不进入 default_registry；世界几何保留模型单位，光向保持世界坐标，Scene 页面变换只作用于相机 origin/scale。三组各六页及两个原生编辑探针的实际范围见[弯管](../assets/validation/round11-curved.json)、[空腔](../assets/validation/round11-hollow.json)、[阴影](../assets/validation/round11-shadows.json)；亮缝、分层 penumbra 和原生边界误差按专属 reference 保留。
 
 第九轮组合入口：`examples/build_visual_region_ab.py`、`examples/build_curve_scene_ab_benchmark.py`、`examples/build_shared_color_benchmark.py --geometry-mode shared-grid-cover`、`examples/build_integrated_scientific_figure.py`，均输出到全新目录。前两项和完整组合需可选Shapely几何环境；shared-color生成器在Office解释器也可用。显式注册`register_visual_scene`／`register_curve_arrow_scene`，不改变default_registry。原生A/B、真实PowerPoint PNG与源参数已公开于[图册](figure-gallery.md)；[第九轮集成记录](../assets/validation/round9-integration.json)保留当轮回归与有限实机范围。
