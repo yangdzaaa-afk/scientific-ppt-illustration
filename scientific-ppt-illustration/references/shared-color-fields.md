@@ -140,7 +140,16 @@ The generator reuses the existing three complete scientific figures and adds
 two focused diagnostic plates: a rotated cylinder and a shared frustum boundary.
 It makes legacy/shared partners at original and .45 publication scale on white
 and blue-gray backgrounds. Publication scale is a uniform native parent-group
-transform, which the oracle independently reverses. There are no extra same-kind
+transform, which the oracle independently reverses. The generator also scales
+every explicit `a:rPr`, `a:defRPr` and `a:endParaRPr` `sz` by the same factor,
+rounded once to 1/100 pt: PowerPoint did not scale those point sizes when only
+the group extent changed. Original-size files are unaffected. A separate
+serialized-XML layout oracle compares the original/publication partners,
+checking every explicit size, retained text/other formatting, exact local
+shape/group boxes and the outer group's extent ratio; presentation size is
+checked independently. The initial failing publication images and files are
+retained, and fixed publication output still requires actual root viewing.
+There are no extra same-kind
 scientific templates. `--minimal` generates just the first complete A/B pair.
 
 `shared_color_cases.xml_oracle` starts with source tube/camera/style and final
@@ -220,8 +229,10 @@ the remaining boundary must be one closed exterior equal to the underlay.
 Exact rational cubic signed-area integration requires every base patch to
 retain the exterior orientation and their signed areas to sum exactly to it.
 The diagonal extrema check and independent simple-polygon/union tests supply
-the additional topology evidence; the edge counter alone is not described as
-a proof of topology.
+additional finite topology evidence; the edge counter alone is not described
+as a proof of topology. The half-plane test uses a numerical acceptance
+tolerance and the independent GEOS oracle uses sampled native cubics. Neither
+certifies absolute absence of continuous-curve self-intersection after rounding.
 
 `shared-grid-cover` adds one narrow polygon subpath per common internal edge
 to the **earlier** incident shape. It overlaps back into that owner's interior
@@ -261,6 +272,19 @@ decoded polygons. In the geometry interpreter, GEOS on 128-sample decoded
 cubics additionally checks base validity, union gaps/overlap, every cover's
 outside area and final union exterior expansion. All measured geometry scopes
 and tolerances are retained; production containment does not depend on GEOS.
+
+A later independent root review identified an extremely small quantized tail
+loop that the 128-sample oracle missed: `Probe / shared-field-08-2 16`, second
+cubic versus a straight edge, near cubic parameter `0.9985899835`, point
+`(738.608313853, 430.665669100)` page px. Reported penetration is
+`2.2227e-7 px` and tail area is `6.69e-10 px²`; additional randomized probes
+reported a maximum `1.4e-8 px²`. Those are concrete residual numerical topology
+limits. The visible large end wedge regression was corrected, and the stated
+decoded coverage/exterior measurements remain evidence for their finite scope;
+they do not justify calling every native base curve absolutely simple or
+topologically exact. A future bounded task must add analytic native curve/line
+intersection refusal or an explicitly qualified shared quantization protocol
+for these tiny tails. This publication-font fix does not change that geometry.
 
 Generate the complete new legacy/covered A/B matrix with:
 

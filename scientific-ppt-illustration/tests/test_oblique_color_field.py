@@ -22,6 +22,66 @@ BASE='b6666aa152de8c8970f221e97b54f4c7cfef3f2d'
 
 
 class ObliqueColorFieldTests(unittest.TestCase):
+    def test_publication_explicit_font_sizes_scale_with_text_boxes_and_group(self):
+        from lxml import etree
+        from shared_color_cases import N
+        for case in cases():
+            for mode in ('legacy','shared'):
+                original,_=draw(case,mode,geometry_mode='shared-grid-cover')
+                publication,_=draw(case,mode,geometry_mode='shared-grid-cover',scale=.45)
+                roots=[etree.fromstring(c.slide._element.xml.encode(),etree.XMLParser(remove_blank_text=True)) for c in (original,publication)]
+                texts=[{s.find('p:nvSpPr/p:cNvPr',N).get('name'):s for s in r.findall('.//p:sp',N)
+                        if s.findall('.//a:t',N)} for r in roots]
+                self.assertEqual(set(texts[0]),set(texts[1]));self.assertGreater(len(texts[0]),2)
+                for name,source in texts[0].items():
+                    target=texts[1][name]
+                    self.assertEqual(etree.tostring(source.find('p:spPr/a:xfrm',N)),etree.tostring(target.find('p:spPr/a:xfrm',N)))
+                    a=source.xpath('.//a:rPr[@sz] | .//a:defRPr[@sz] | .//a:endParaRPr[@sz]',namespaces=N)
+                    b=target.xpath('.//a:rPr[@sz] | .//a:defRPr[@sz] | .//a:endParaRPr[@sz]',namespaces=N)
+                    self.assertEqual(len(a),len(b));self.assertTrue(a)
+                    for before,after in zip(a,b):
+                        with self.subTest(case=case['name'],mode=mode,text=name):
+                            self.assertEqual(int(after.get('sz')),round(int(before.get('sz'))*.45))
+                tr=roots[1].find('p:cSld/p:spTree/p:grpSp/p:grpSpPr/a:xfrm',N)
+                self.assertIsNotNone(tr)
+                for dimension in ('cx','cy'):
+                    self.assertEqual(int(tr.find('a:ext',N).get(dimension)),round(int(tr.find('a:chExt',N).get(dimension))*.45))
+                self.assertEqual(publication.presentation.slide_width,round(original.presentation.slide_width*.45))
+                self.assertEqual(publication.presentation.slide_height,round(original.presentation.slide_height*.45))
+
+    def test_publication_scales_default_and_end_paragraph_sizes(self):
+        from lxml import etree
+        from pptx.oxml.xmlchemy import OxmlElement
+        import build_shared_color_benchmark as benchmark
+        original_draw=benchmark.old_benchmark.draw
+        def custom(*args,**kwargs):
+            canvas,components=original_draw(*args,**kwargs)
+            paragraph=canvas.slide.shapes[1].text_frame.paragraphs[0]._p
+            default=OxmlElement('a:defRPr');default.set('sz','1537');paragraph.get_or_add_pPr().append(default)
+            end=OxmlElement('a:endParaRPr');end.set('sz','2173');paragraph.append(end)
+            return canvas,components
+        with patch.object(benchmark.old_benchmark,'draw',side_effect=custom):
+            canvas,_=draw(cases()[0],'legacy',scale=.45)
+        root=etree.fromstring(canvas.slide._element.xml.encode())
+        self.assertEqual(root.xpath('string(.//a:defRPr/@sz)',namespaces={'a':'http://schemas.openxmlformats.org/drawingml/2006/main'}),str(round(1537*.45)))
+        self.assertEqual(root.xpath('string(.//a:endParaRPr/@sz)',namespaces={'a':'http://schemas.openxmlformats.org/drawingml/2006/main'}),str(round(2173*.45)))
+
+    def test_publication_independent_layout_oracle_rejects_font_box_and_group_changes(self):
+        from lxml import etree
+        from shared_color_cases import N
+        from build_shared_color_benchmark import publication_layout_oracle
+        original,_=draw(cases()[0],'shared',geometry_mode='shared-grid-cover')
+        publication,_=draw(cases()[0],'shared',geometry_mode='shared-grid-cover',scale=.45)
+        source=original.slide._element.xml;serialized=publication.slide._element.xml
+        report=publication_layout_oracle(source,serialized,.45)
+        self.assertEqual(report['text_boxes'],8);self.assertEqual(report['explicit_size_counts']['rPr'],8)
+        mutations=(lambda r:r.find('.//a:rPr',N).set('sz','2900'),
+                   lambda r:r.find('.//p:sp[p:txBody]/p:spPr/a:xfrm/a:off',N).set('x','123'),
+                   lambda r:r.find('p:cSld/p:spTree/p:grpSp/p:grpSpPr/a:xfrm/a:ext',N).set('cx','123'))
+        for mutate in mutations:
+            tree=etree.fromstring(serialized.encode());mutate(tree)
+            with self.assertRaises(AssertionError):publication_layout_oracle(source,etree.tostring(tree),.45)
+
     def test_existing_figures_and_diagnostics_actual_XML_and_python_reopen(self):
         with tempfile.TemporaryDirectory() as temp:
             for case in cases():
