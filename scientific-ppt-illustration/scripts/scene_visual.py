@@ -8,7 +8,7 @@ from material_compiler import MaterialSpec
 from path_regions import PathRegion, RegionBudget, RegionRecord, transform_region
 from procedural_texture import TextureSpec
 from grain_texture import GrainSpec
-from visual_region import (VisualBudget,VisualError,VisualTexture,solid_paint,
+from visual_region import (VisualBudget,VisualError,VisualTexture,SurfaceFinish,solid_paint,
                            prepare_visual_region,emit_visual_region)
 import scene_regions
 
@@ -31,7 +31,12 @@ def register_visual_scene(registry, PreparedGeometry, *, kind="visual_region", b
     VisualBudget(**asdict(budget))
 
     def prepare(geometry,context):
-        _keys(geometry,("region","material","textures"),("region","material"),"visual geometry")
+        _keys(geometry,("region","material","textures","finish"),("region","material"),"visual geometry")
+        raw_finish=geometry.get("finish",{})
+        _keys(raw_finish,tuple(SurfaceFinish.__dataclass_fields__),(),"surface finish")
+        finish_values={key:(value if key=="coordinated" else context.numeric(value)*(
+            context.scale if key=="edge_width" else 1)) for key,value in raw_finish.items()}
+        finish=SurfaceFinish(**finish_values)
         raw_material = geometry["material"]
         controls = ("specular_strength","highlight_width","edge_darkening","roughness",
                     "contact_strength","texture_strength")
@@ -64,6 +69,7 @@ def register_visual_scene(registry, PreparedGeometry, *, kind="visual_region", b
             lengths = {"spacing","width","fiber_length","fiber_gap","jitter"}
             values = {key:context.numeric(value)*(context.scale if key in lengths else 1)
                       for key,value in raw.items() if key in lengths or key=="angle_degrees"}
+            values.setdefault("angle_degrees",0.)
             if kind=="fibers":
                 values.setdefault("fiber_length",12.*context.scale)
                 values.setdefault("fiber_gap",3.*context.scale)
@@ -90,7 +96,7 @@ def register_visual_scene(registry, PreparedGeometry, *, kind="visual_region", b
         effective = VisualBudget(**{**asdict(budget),"max_shapes":min(budget.max_shapes,context.max_shapes),
                                     "max_path_commands":min(budget.max_path_commands,context.max_path_commands)})
         plan = prepare_visual_region(page,material,tuple(requests),stroke=context.style["stroke"],
-                                     line_width=context.style["line_width"],budget=effective)
+                                     line_width=context.style["line_width"],budget=effective,finish=finish)
         return PreparedGeometry(plan,plan.bounds,plan.cost.path_commands,plan.cost.shapes)
 
     registry.register(kind,prepare,lambda canvas,identity,payload,style:emit_visual_region(canvas,identity,payload))

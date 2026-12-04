@@ -23,7 +23,7 @@ from scene_visual import register_visual_scene
 import scene_regions
 import visual_region as visual
 from visual_region import (VisualBudget,VisualBudgetError,VisualError,VisualTexture,
-                           prepare_visual_region,emit_visual_region)
+                           SurfaceFinish,prepare_visual_region,emit_visual_region)
 from visual_region_cases import cases,single_scene,independent_domains,assert_native_visual
 
 HAS_GEOMETRY=importlib.util.find_spec('shapely') is not None
@@ -90,6 +90,9 @@ else:raise AssertionError('missing backend accepted')'''
         with patch.object(scene_regions,'_evaluate') as evaluate,self.assertRaisesRegex(VisualError,'duplicate'):
             compiler().prepare(source)
         evaluate.assert_not_called()
+        source=single_scene('alloy',0);body(source)['geometry']['finish']={'coordinated':1}
+        with patch.object(scene_regions,'_evaluate') as evaluate,self.assertRaises(VisualError):compiler().prepare(source)
+        evaluate.assert_not_called()
 
     def test_budget_types_and_whole_expression_validation_precede_geometry(self):
         for key,value in vars(VisualBudget()).items():
@@ -106,6 +109,100 @@ else:raise AssertionError('missing backend accepted')'''
 
 @GEOMETRY
 class VisualGeometryTests(unittest.TestCase):
+    def test_coordinated_finish_adds_true_inner_edge_and_changes_native_layer_order(self):
+        from shapely.ops import unary_union
+        from visual_region_cases import native_domain
+        source=single_scene('alloy',0)
+        body(source)['geometry']['finish']=dict(coordinated=True,edge_width=1.2,edge_strength=.42,
+            publication_scale=.5,min_texture_width=.5,min_texture_pitch=4,max_texture_coverage=.14)
+        p=plan(source);compiled=compiler().compile(source);g=compiled.objects['body']
+        self.assertEqual([s.name.split(' / ',1)[1] for s in g.shapes],list(p.edit_roles))
+        self.assertLess(p.edit_roles.index('texture/brush'),p.edit_roles.index('material/specular'))
+        domain=p.region.as_polygon_region().to_geometry()
+        expected=domain.difference(domain.buffer(-p.finish.edge_width,join_style='mitre',mitre_limit=2))
+        edge=native_domain(next(s for s in g.shapes if s.name.endswith('finish/inner-edge')))
+        self.assertLess(edge.symmetric_difference(expected).area,.02)
+        self.assertLess(edge.difference(domain).area,.01)
+        self.assertAlmostEqual(p.finish.edge_width,1.5)  # scene scale once
+        report=p.texture_report[0]
+        self.assertAlmostEqual(report.publication_width,.75)
+        self.assertAlmostEqual(report.publication_pitch,15)
+        ink=unary_union([piece.region.as_polygon_region().to_geometry() for piece in p.passes[0].plan.pieces])
+        self.assertAlmostEqual(report.coverage_fraction,ink.area/domain.area)
+        self.assertEqual(report.editable_pieces,len(p.passes[0].plan.pieces))
+        self.assertEqual(p.cost.shapes,plan().cost.shapes+1)
+        self.assertNotEqual(p.source_digest,plan().source_digest)
+        # A planning obstacle preserves the actual serialized compound contour;
+        # it includes holes, rather than replacing the object with its bbox.
+        obstacle=p.obstacle_region.as_polygon_region().to_geometry()
+        base=native_domain(next(s for s in g.shapes if s.name.endswith('material/base')))
+        self.assertTrue(base.equals_exact(obstacle,1e-10))
+        self.assertEqual(dict(p.anchors)['top_left'],p.bounds[:2])
+        self.assertEqual(dict(p.anchors)['center'],((p.bounds[0]+p.bounds[2])/2,(p.bounds[1]+p.bounds[3])/2))
+
+    def test_finish_readability_budget_and_tamper_refusals_are_real(self):
+        p=plan()
+        for finish,match in ((SurfaceFinish(publication_scale=.1,min_texture_width=.5),'width'),
+                             (SurfaceFinish(publication_scale=.1,min_texture_pitch=4),'pitch'),
+                             (SurfaceFinish(max_texture_coverage=.01),'coverage')):
+            with self.subTest(finish=finish),self.assertRaisesRegex(VisualError,match):
+                prepare_visual_region(p.region,p.material,p.textures,finish=finish)
+        finish=SurfaceFinish(coordinated=True,edge_width=1.2)
+        with patch.object(visual,'offset') as offset,self.assertRaises(VisualBudgetError):
+            prepare_visual_region(p.region,p.material,p.textures,finish=finish,
+                budget=replace(p.budget,max_finish_work_vertices=p.region.vertex_count*6-1))
+        offset.assert_not_called()
+        two=(VisualTexture('horizontal',replace(p.textures[0].spec,angle_degrees=0)),
+             VisualTexture('vertical',replace(p.textures[0].spec,angle_degrees=90)))
+        both=prepare_visual_region(p.region,p.material,two)
+        limit=max(r.coverage_fraction for r in both.texture_report)+.001
+        self.assertGreater(both.total_texture_coverage,limit)
+        with self.assertRaisesRegex(VisualError,'aggregate texture coverage'):
+            prepare_visual_region(p.region,p.material,two,finish=SurfaceFinish(max_texture_coverage=limit))
+        finished=prepare_visual_region(p.region,p.material,p.textures,finish=finish)
+        exact=replace(finished.budget,max_finish_work_vertices=finished.cost.finish_work_vertices,
+                      max_shapes=finished.cost.shapes,max_path_commands=finished.cost.path_commands,
+                      max_output_vertices=finished.cost.output_vertices)
+        capped=prepare_visual_region(p.region,p.material,p.textures,finish=finish,budget=exact)
+        emit_visual_region(Canvas(),'Exact finish',capped)
+        for forged in (replace(finished,edit_roles=finished.edit_roles[::-1]),
+                       replace(finished,total_texture_coverage=0),replace(finished,edge=None),
+                       replace(finished,texture_report=()),replace(finished,finish=SurfaceFinish())):
+            canvas=Canvas()
+            with patch.object(canvas,'path') as path,self.assertRaises(VisualError):emit_visual_region(canvas,'bad',forged)
+            path.assert_not_called()
+        canvas=Canvas();prior=canvas.rect('User content',1,1,5,5,'123456');before=canvas.slide._element.xml
+        original=canvas.group;count=0
+        def fail_after_ordering(*args,**kwargs):
+            nonlocal count
+            count+=1;result=original(*args,**kwargs)
+            if count==2:raise RuntimeError('injected after finish ordering and final group')
+            return result
+        with patch.object(canvas,'group',side_effect=fail_after_ordering),self.assertRaises(RuntimeError):
+            emit_visual_region(canvas,'Finish rollback',finished)
+        self.assertEqual(canvas.slide._element.xml,before)
+        self.assertIs(canvas.slide.shapes[0]._element,prior._element)
+
+    def test_strict_ab_uses_identical_native_texture_at_two_publication_sizes(self):
+        from build_visual_region_ab import pair_scene,compile_arm,_signature
+        for kind in ('alloy','composite','ceramic'):
+            for scale in (1.,.5):
+                with self.subTest(kind=kind,scale=scale):
+                    source=pair_scene(kind,scale);a,pa=compile_arm(source,True);b,pb=compile_arm(source,False)
+                    self.assertEqual(pa,pb)
+                    ga,gb=a.objects['surface'],b.objects['surface']
+                    self.assertEqual(_signature(ga),_signature(gb))
+                    self.assertGreater(pb.cost.shapes,1+len(ga._element.xpath('.//p:sp | .//p:grpSp')))
+                    self.assertLess(pb.total_texture_coverage,.14)
+                    self.assertGreaterEqual(pb.texture_report[0].publication_width,.45)
+                    self.assertGreaterEqual(pb.texture_report[0].publication_pitch,4)
+
+    def test_missing_texture_angle_uses_the_declared_zero_default(self):
+        source=single_scene('alloy',0);body(source)['geometry']['textures'][0].pop('angle_degrees')
+        p=plan(source)
+        self.assertEqual(p.textures[0].spec.angle_degrees,0.)
+        compiler().compile(source)
+
     def test_private_region_dependencies_are_called_and_preserve_semantics(self):
         source=single_scene('alloy',0)
         with patch.object(scene_regions,'_expression',wraps=scene_regions._expression) as expression, \
@@ -276,7 +373,7 @@ class VisualGeometryTests(unittest.TestCase):
             self.assertIs(canvas.slide.shapes[0]._element,prior._element)
 
     def test_three_hash_seeds_have_identical_prepared_payloads(self):
-        code="from test_visual_region import plan,single_scene; import hashlib; print(hashlib.sha256(repr(plan(single_scene('ceramic',1))).encode()).hexdigest())"
+        code="from test_visual_region import plan,single_scene,body; import hashlib; s=single_scene('ceramic',1); body(s)['geometry']['finish']={'coordinated':True,'edge_width':1.2,'min_texture_width':.45,'max_texture_coverage':.14}; print(hashlib.sha256(repr(plan(s)).encode()).hexdigest())"
         hashes=[]
         for seed in ('1','137','999999'):
             env=dict(os.environ,PYTHONHASHSEED=seed,PYTHONPATH=os.pathsep.join(map(str,(ROOT/'tests',ROOT/'scripts',ROOT/'examples'))))

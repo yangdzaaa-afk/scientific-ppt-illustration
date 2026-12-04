@@ -54,6 +54,8 @@ def build(case,out):
         evidence.append(dict(id=node.identity,source_digest=plan.source_digest,
             region=asdict(plan.region),material_frame=asdict(plan.material_plan.frame),
             material=asdict(plan.material),texture_requests=[dict(id=p.identity,spec=asdict(p.spec)) for p in plan.textures],
+            finish=asdict(plan.finish),texture_readability=[asdict(r) for r in plan.texture_report],
+            total_texture_coverage=plan.total_texture_coverage,edit_roles=plan.edit_roles,
             cost=asdict(plan.cost),bounds=plan.bounds,native=before))
         leaves=[shape for item in group.shapes if hasattr(item,'shapes') for shape in item.shapes]
         reviews.append(dict(file=pptx.name,root=node.identity,material_leaf=node.identity+' / material/specular',

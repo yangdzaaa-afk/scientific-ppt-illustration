@@ -11,8 +11,8 @@ from math import isfinite
 import re
 
 from material_compiler import GeometryFrame, MaterialBudget, MaterialSpec, prepare_material
-from path_regions import PathRegion, RegionBudget, RegionRecord, prepare_native
-from planar_geometry import PolygonRegion
+from path_regions import PathRegion, RegionBudget, RegionRecord, prepare_native, region_boolean
+from planar_geometry import PolygonRegion, offset
 from procedural_texture import TextureBudget, TextureSpec, prepare_texture, emit_texture
 from grain_texture import GrainBudget, GrainSpec, prepare_grain, emit_grain
 
@@ -38,6 +38,7 @@ class VisualBudget:
     max_grain_sites: int = 320
     max_grain_pairs: int = 25440
     max_grain_bisector_checks: int = 4019520
+    max_finish_work_vertices: int = 20000
 
     def __post_init__(self):
         for key, value in vars(self).items():
@@ -70,12 +71,50 @@ class VisualCost:
     grain_sites: int
     grain_pairs: int
     grain_bisector_checks: int
+    finish_work_vertices: int
+
+
+@dataclass(frozen=True)
+class SurfaceFinish:
+    """Finite plane finish and explicit publication readability gates.
+
+    publication_scale is output-size/source-page-size, not a second geometry
+    transform. Readability thresholds use logical px at that declared size.
+    Legacy defaults preserve the original ordering and do not impose gates.
+    """
+    coordinated: bool = False
+    edge_width: float = 0.
+    edge_strength: float = .32
+    publication_scale: float = 1.
+    min_texture_width: float = 0.
+    min_texture_pitch: float = 0.
+    max_texture_coverage: float = 1.
+
+    def __post_init__(self):
+        if type(self.coordinated) is not bool:
+            raise VisualError("finish coordinated must be bool")
+        limits={"edge_width":(0.,8.),"edge_strength":(0.,.65),"publication_scale":(.05,4.),
+                "min_texture_width":(0.,4.),"min_texture_pitch":(0.,40.),"max_texture_coverage":(.001,1.)}
+        for key,(low,high) in limits.items():
+            object.__setattr__(self,key,_number(getattr(self,key),"finish "+key,low,high))
 
 
 @dataclass(frozen=True)
 class VisualPass:
     request: VisualTexture
     plan: object
+
+
+@dataclass(frozen=True)
+class TextureReadability:
+    identity: str
+    publication_width: float
+    publication_pitch: float
+    coverage_fraction: float
+    editable_pieces: int
+    pieces_per_10000_publication_square_px: float
+    shapes_including_pass_group: int
+    path_commands: int
 
 
 @dataclass(frozen=True)
@@ -92,10 +131,31 @@ class PreparedVisualRegion:
     paint_frame: tuple
     cost: VisualCost
     source_digest: str
+    finish: SurfaceFinish
+    edge: object
+    texture_report: tuple
+    edit_roles: tuple
+    total_texture_coverage: float
 
     @property
     def bounds(self):
         return self.domain.bounds
+
+    @property
+    def obstacle_region(self):
+        """Serialized material contour snapshot suitable for NamedObstacle.
+
+        Shells, holes and islands are retained; outline stroke extent is not.
+        """
+        return PathRegion(self.domain.quantized_polygons,self.region.records,
+                          max(3,self.budget.max_region_vertices))
+
+    @property
+    def anchors(self):
+        left,top,right,bottom=self.bounds;cx,cy=(left+right)/2,(top+bottom)/2
+        return (("center",(cx,cy)),("left",(left,cy)),("right",(right,cy)),
+                ("top",(cx,top)),("bottom",(cx,bottom)),("top_left",(left,top)),
+                ("top_right",(right,top)),("bottom_left",(left,bottom)),("bottom_right",(right,bottom)))
 
 
 def _number(value, label, low=0., high=1e9):
@@ -156,12 +216,16 @@ def _source(region, budget):
     return PathRegion(region.polygons, records, max(3,budget.max_region_vertices))
 
 
-def prepare_visual_region(region, material, textures=(), *, stroke=None, line_width=1., budget=None):
+def prepare_visual_region(region, material, textures=(), *, stroke=None, line_width=1., budget=None,finish=None):
     """Pure finite composition in final page units. No second geometry/frame input."""
     budget = VisualBudget() if budget is None else budget
     if type(budget) is not VisualBudget or type(material) is not MaterialSpec:
         raise VisualError("exact VisualBudget and MaterialSpec required")
     VisualBudget(**asdict(budget))
+    finish=SurfaceFinish() if finish is None else finish
+    if type(finish) is not SurfaceFinish:
+        raise VisualError("exact SurfaceFinish required")
+    finish=SurfaceFinish(**asdict(finish))
     material = MaterialSpec(**asdict(material))
     if material.contact_strength != 0 or material.texture_strength != 0:
         raise VisualError("visual_region supports contact_strength=0 and texture_strength=0 only")
@@ -172,6 +236,11 @@ def prepare_visual_region(region, material, textures=(), *, stroke=None, line_wi
     requests = tuple(VisualTexture(r.identity,r.spec) for r in textures)
     if len({r.identity for r in requests}) != len(requests):
         raise VisualError("duplicate texture pass id")
+    for request in requests:
+        if request.spec.width*finish.publication_scale < finish.min_texture_width:
+            raise VisualError("publication texture width below requested readable minimum")
+        if request.spec.spacing*finish.publication_scale < finish.min_texture_pitch:
+            raise VisualError("publication texture pitch below requested readable minimum")
     stroke = solid_paint(stroke, "outline", optional=True)
     line_width = _number(line_width,"outline width",0.,100.)
     if stroke is not None and line_width == 0:
@@ -202,9 +271,27 @@ def prepare_visual_region(region, material, textures=(), *, stroke=None, line_wi
                     path_commands=(k+outline)*len(native.commands),
                     gradient_stops=material_plan.cost.gradient_stops,
                     output_vertices=(k+outline)*native.vertex_count,
-                    clip_work_vertices=0,grain_sites=0,grain_pairs=0,grain_bisector_checks=0)
+                    clip_work_vertices=0,grain_sites=0,grain_pairs=0,grain_bisector_checks=0,finish_work_vertices=0)
+        edge=None
+        if finish.edge_width and finish.edge_strength:
+            # Reserve a bounded worst-case input for the mitred polygon offset
+            # and the difference. No rounded-arc allocation or geometry repair.
+            reservation=source.vertex_count*6
+            if reservation>budget.max_finish_work_vertices:
+                raise VisualBudgetError("finish offset/difference input-work reservation exceeded")
+            inset=offset(source.as_polygon_region(),-finish.edge_width,join="mitre",quad_segs=1,
+                         mitre_limit=2,max_vertices=max(3,source.vertex_count*4))
+            if inset.is_empty:
+                raise VisualError("finish edge width consumes the whole region")
+            band=region_boolean("difference",source,inset,
+                budget=RegionBudget(max_vertices=max(3,budget.max_region_vertices),
+                                    max_work_vertices=max(3,budget.max_finish_work_vertices)))
+            edge=prepare_native(band,max_path_commands=budget.max_path_commands,
+                                budget=RegionBudget(max_vertices=max(3,budget.max_region_vertices)))
+            sums["shapes"]+=1;sums["path_commands"]+=len(edge.commands)
+            sums["output_vertices"]+=edge.vertex_count;sums["finish_work_vertices"]=reservation
         _check_cost(VisualCost(**sums),budget)
-        passes = []
+        passes = [];texture_reports=[]
         for request in requests:
             # Tighten the kernel's own preflight caps to the remaining aggregate
             # object quota; context budgets never mean scene-wide remaining work.
@@ -240,6 +327,22 @@ def prepare_visual_region(region, material, textures=(), *, stroke=None, line_wi
             sums["clip_work_vertices"] += work
             _check_cost(VisualCost(**sums),budget)
             passes.append(VisualPass(request,plan))
+            from shapely.ops import unary_union
+            ink=unary_union([p.region.as_polygon_region().to_geometry() for p in plan.pieces])
+            coverage=float(ink.area/native.area_before)
+            texture_reports.append(TextureReadability(request.identity,request.spec.width*finish.publication_scale,
+                request.spec.spacing*finish.publication_scale,coverage,len(plan.pieces),
+                len(plan.pieces)/(native.area_before*finish.publication_scale**2)*10000,
+                plan.shape_count,plan.path_commands))
+        total_coverage=0.
+        if passes:
+            # Aggregate union counts junction/pass overlap once. Output vertex
+            # caps above bound this diagnostic; it is not a microstructure stat.
+            all_ink=unary_union([piece.region.as_polygon_region().to_geometry()
+                                for item in passes for piece in item.plan.pieces])
+            total_coverage=float(all_ink.area/native.area_before)
+            if total_coverage>finish.max_texture_coverage:
+                raise VisualError("aggregate texture coverage exceeds requested surface finish maximum")
     except ImportError as error:
         raise VisualError("visual_region requires the optional Shapely/GEOS backend") from error
     except ValueError as error:
@@ -247,9 +350,18 @@ def prepare_visual_region(region, material, textures=(), *, stroke=None, line_wi
             raise
         cls = VisualBudgetError if "budget" in str(error).lower() else VisualError
         raise cls("visual preparation rejected: "+str(error)) from error
-    digest = sha256(repr((source.polygons,source.records,material,requests,stroke,line_width)).encode()).hexdigest()
+    roles=["material/"+layer.role for layer in material_plan.layers]
+    texture_roles=["texture/"+p.request.identity for p in passes]
+    if finish.coordinated:
+        roles=[role for role in roles if role in ("material/base","material/diffuse")]+texture_roles+[
+            role for role in roles if role not in ("material/base","material/diffuse")]
+    else:roles+=texture_roles
+    if edge is not None:roles.append("finish/inner-edge")
+    if stroke is not None:roles.append("outline")
+    digest = sha256(repr((source.polygons,source.records,material,requests,stroke,line_width,finish)).encode()).hexdigest()
     return PreparedVisualRegion(source,material,requests,stroke,line_width,budget,native,
-                                material_plan,tuple(passes),paint_frame,VisualCost(**sums),digest)
+                                material_plan,tuple(passes),paint_frame,VisualCost(**sums),digest,
+                                finish,edge,tuple(texture_reports),tuple(roles),total_coverage)
 
 
 def emit_visual_region(canvas, name, plan):
@@ -261,7 +373,7 @@ def emit_visual_region(canvas, name, plan):
     if len(plan.passes)>2 or len(plan.textures)>2:
         raise VisualBudgetError("prepared pass collection cap exceeded")
     expected = prepare_visual_region(plan.region,plan.material,plan.textures,stroke=plan.stroke,
-                                    line_width=plan.line_width,budget=plan.budget)
+                                    line_width=plan.line_width,budget=plan.budget,finish=plan.finish)
     if expected != plan:
         raise VisualError("visual plan differs from deterministic source replay")
     from edit_native import set_semantic_metadata
@@ -271,7 +383,7 @@ def emit_visual_region(canvas, name, plan):
     original = tuple(tree)
     original_set = set(original)
     try:
-        shapes = []
+        shapes = [];role_shapes={}
         def metadata(shape,local_id,role,**extra):
             set_semantic_metadata(shape,dict(kind="visual_region_leaf",owner=name,local_id=local_id,
                 role=role,source_digest=plan.source_digest,**extra))
@@ -282,6 +394,7 @@ def emit_visual_region(canvas, name, plan):
                 raise VisualError("emitted native material paint frame differs from prepared source")
             metadata(shape,local_id,layer.role,material=plan.material.material,recipe_sha256=plan.material_plan.recipe_sha256)
             shapes.append(shape)
+            role_shapes[local_id]=shape
         for item in plan.passes:
             pass_id = "texture/"+item.request.identity
             emitter = emit_grain if type(item.request.spec) is GrainSpec else emit_texture
@@ -296,11 +409,26 @@ def emit_visual_region(canvas, name, plan):
             set_semantic_metadata(group,dict(kind="visual_region_pass",owner=name,local_id=pass_id,
                                             source_digest=plan.source_digest))
             shapes.append(group)
+            role_shapes[pass_id]=group
+        if plan.edge is not None:
+            # A strictly interior visual cue on outer, hole and concave edges.
+            # Color is tied to the source material; alpha remains per-layer.
+            base=plan.material.base_rgb
+            dark=''.join(f'{round(int(base[i:i+2],16)*.28):02X}' for i in (0,2,4))
+            shape=canvas.path(name+" / finish/inner-edge",plan.edge.commands,
+                              (dark,plan.material.opacity*plan.finish.edge_strength))
+            metadata(shape,"finish/inner-edge","inner-edge",edge_width=plan.finish.edge_width)
+            shapes.append(shape);role_shapes["finish/inner-edge"]=shape
         if plan.stroke is not None:
             shape = canvas.path(name+" / outline",plan.domain.commands,None,plan.stroke,plan.line_width)
             metadata(shape,"outline","outline")
             shapes.append(shape)
-        group = canvas.group(name,shapes)
+            role_shapes["outline"]=shape
+        # Reorder only this call's new top-level nodes, before grouping. Canvas
+        # preserves tree order; sorting the Python list alone would not do so.
+        for role in plan.edit_roles:
+            node=role_shapes[role]._element;tree.remove(node);tree.append(node)
+        group = canvas.group(name,[role_shapes[r] for r in plan.edit_roles])
         count = len(group._element.xpath('.//p:sp | .//p:grpSp'))+1
         commands = len(group._element.xpath('.//a:path/*'))
         stops = len(group._element.xpath('.//a:gradFill/a:gsLst/a:gs'))
