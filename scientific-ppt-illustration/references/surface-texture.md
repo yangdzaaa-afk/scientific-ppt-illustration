@@ -9,6 +9,16 @@ sampled UV-to-page edge attribution, native quantization evidence, provenance
 and exact output costs. Emission replays preparation before writing and rolls
 back its new shapes on failure.
 
+Emission also snapshots the existing slide XML nodes' attributes, raw text,
+tails and child topology. An exception restores those **same** elements in
+place, including removed/reparented nested leaves and their paint order;
+retained Python shape/property handles remain attached to the restored slide.
+Before returning success it checks that old XML/topology are unchanged and
+that the only appended top-level node is its output root. An unexpected old
+content change rejects and restores the snapshot. This is the emitter's local
+slide-XML contract, not a general transaction over files, package relationships,
+other slides or external application state.
+
 `SurfaceTextureError` and `SurfaceTextureBudgetError` derive from `ValueError`.
 Reused region/native/material validators retain their own `ValueError`
 subclasses for malformed topology, collapsed output or exhausted material

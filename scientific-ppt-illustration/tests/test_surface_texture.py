@@ -586,6 +586,77 @@ class SurfaceTextureGeometryTests(unittest.TestCase):
         self.assertIs(canvas.slide.shapes[0]._element, prior._element)
         self.assertEqual(plan.record()["powerpoint"], "not run")
 
+    def test_existing_xml_topology_and_nested_handles_survive_emit_mutations(self):
+        from lxml import etree
+        plan = self.prepare()
+        for mode in ("raise", "return"):
+            with self.subTest(mode=mode):
+                canvas = Canvas()
+                prior = canvas.rect("User rectangle", 10, 15, 60, 35, "123456")
+                first = canvas.rect("Nested first", 90, 10, 25, 20, "654321")
+                second = canvas.rect("Nested second", 120, 10, 25, 20, "ABCDEF")
+                nested = canvas.group("User inner group", (first, second))
+                third = canvas.rect("Outer sibling", 160, 10, 25, 20, "ABC123")
+                outer = canvas.group("User outer group", (nested, third))
+                text = canvas.text("User text", "Original text", 10, 80, 200, 30)
+                text_leaf = text._element.find(".//" + NS + "t")
+                old = tuple(canvas.slide._element.iter())
+                topology = tuple((node, tuple(node)) for node in old)
+                before = etree.tostring(canvas.slide._element)
+                real_path = canvas.path
+                calls = 0
+                def mutate_prior(*args, **kwargs):
+                    nonlocal calls
+                    result = real_path(*args, **kwargs)
+                    calls += 1
+                    if calls == 1:
+                        prior.name = "Changed existing rectangle"
+                        first.name = "Changed retained nested leaf"
+                        first._element.spPr.set("unexpected", "changed")
+                        first._element.append(etree.Element("injected-child"))
+                        text_leaf.text = "Unexpected replacement"
+                        text_leaf.tail = "Unexpected tail"
+                        nested._element.remove(second._element)
+                        outer._element.append(first._element)
+                        canvas.slide.shapes._spTree.remove(prior._element)
+                        canvas.slide.shapes._spTree.insert(2, outer._element)
+                        if mode == "raise":
+                            raise RuntimeError("injected prior content change")
+                    return result
+                expected_error = RuntimeError if mode == "raise" else SurfaceTextureError
+                with patch.object(canvas, "path", side_effect=mutate_prior):
+                    with self.assertRaises(expected_error):
+                        emit_surface_texture(canvas, "Protected output", plan)
+                self.assertEqual(etree.tostring(canvas.slide._element), before)
+                self.assertEqual(tuple(canvas.slide._element.iter()), old)
+                for node, children in topology:
+                    self.assertEqual(tuple(node), children)
+                self.assertEqual(prior.name, "User rectangle")
+                self.assertEqual(first.name, "Nested first")
+                self.assertIs(first._element.getparent(), nested._element)
+                self.assertIs(second._element.getparent(), nested._element)
+                self.assertIs(nested._element.getparent(), outer._element)
+                self.assertIs(text._element.find(".//" + NS + "t"), text_leaf)
+                self.assertEqual(text.text, "Original text")
+                # Retained Python leaf handles must still edit the restored
+                # actual slide, rather than stale copies of replaced nodes.
+                first.name = "Edited through retained handle"
+                self.assertEqual(outer.shapes[0].shapes[0].name, first.name)
+
+    def test_successful_emit_preserves_prior_nodes_and_only_appends_its_root(self):
+        from lxml import etree
+        canvas = Canvas()
+        first = canvas.rect("User-owned", 1, 2, 30, 40, "123456")
+        group = canvas.group("User group", (first,))
+        nodes = tuple(group._element.iter())
+        before = etree.tostring(group._element)
+        original_order = tuple(canvas.slide.shapes._spTree)
+        output = emit_surface_texture(canvas, "Appended output", self.prepare())
+        self.assertEqual(tuple(canvas.slide.shapes._spTree), original_order + (output._element,))
+        self.assertEqual(tuple(group._element.iter()), nodes)
+        self.assertEqual(etree.tostring(group._element), before)
+        self.assertIs(first._element.getparent(), group._element)
+
 
 if __name__ == "__main__":
     unittest.main()
