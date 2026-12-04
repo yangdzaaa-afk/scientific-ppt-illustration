@@ -5,10 +5,12 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 from query_capabilities import read_catalog,query,native_enumerations
+import query_capabilities as catalog
 
 
 class CatalogTests(unittest.TestCase):
@@ -108,6 +110,100 @@ class CatalogTests(unittest.TestCase):
                         proof.write_text(json.dumps({'cases':{'bounded-probe':changed}}))
                         with self.assertRaisesRegex(ValueError,'evidence'):
                             read_catalog(root)
+
+    def test_additional_evidence_checks_package_path_case_and_required_stages(self):
+        passed={'render':'pass','visual_inspection':'pass','save_reopen':'pass'}
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory);root=base/'skill';(root/'assets').mkdir(parents=True)
+            proof=root/'assets/proof.json'
+            outside=base/'outside.json'
+            record={'id':'C001','implementation_status':'partial','validation':'powerpoint-case-passed',
+                    'implementation':[],'examples':[],
+                    'evidence':{'path':'assets/proof.json','cases':['primary']}}
+            def check(evidence,case=passed):
+                proof.write_text(json.dumps({'cases':{'primary':passed,'additional':case}}))
+                outside.write_text(proof.read_text())
+                record['additional_evidence']=[evidence]
+                (root/'assets/capabilities.json').write_text(json.dumps({'capabilities':[record]}))
+                return read_catalog(root)
+            valid={'path':'assets/proof.json','cases':['additional'],'scope':'A separate bounded slice'}
+            self.assertEqual(check(valid),[record])
+            for relative,cases in (('../outside.json',['additional']),
+                                   (str(outside),['additional']),
+                                   ('assets/missing.json',['additional']),
+                                   ('assets/proof.json',['missing-case'])):
+                with self.subTest(path=relative,cases=cases):
+                    with self.assertRaisesRegex(ValueError,'evidence'):
+                        check({'path':relative,'cases':cases})
+            for stage in passed:
+                for status in ('fail','pending',None):
+                    changed=dict(passed)
+                    if status is None:changed.pop(stage)
+                    else:changed[stage]=status
+                    with self.subTest(stage=stage,status=status):
+                        with self.assertRaisesRegex(ValueError,'evidence'):
+                            check(valid,changed)
+
+    def test_absent_or_empty_additional_evidence_remains_compatible_but_malformed_is_rejected(self):
+        record={'id':'C001','implementation_status':'partial','validation':'not-qualified',
+                'implementation':[],'examples':[]}
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'assets').mkdir()
+            path=root/'assets/capabilities.json'
+            path.write_text(json.dumps({'capabilities':[record]}))
+            self.assertEqual(read_catalog(root),[record])
+            record['additional_evidence']=[]
+            path.write_text(json.dumps({'capabilities':[record]}))
+            self.assertEqual(read_catalog(root),[record])
+            for invalid in (None,{},'proof.json',[None],[{}]):
+                with self.subTest(additional=invalid):
+                    record['additional_evidence']=invalid
+                    path.write_text(json.dumps({'capabilities':[record]}))
+                    with self.assertRaisesRegex(ValueError,'evidence'):
+                        read_catalog(root)
+
+    def test_passed_technique_checks_package_path_case_and_required_stages(self):
+        passed={'render':'pass','visual_inspection':'pass','save_reopen':'pass'}
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory);root=base/'skill';(root/'assets').mkdir(parents=True)
+            proof=root/'assets/proof.json';outside=base/'outside.json'
+            technique={'id':'bounded-technique','validation':'powerpoint-case-passed',
+                       'entry':'scripts/helper.py:draw','example':'examples/helper.py'}
+            def check(evidence,case=passed):
+                proof.write_text(json.dumps({'cases':{'bounded':case,'unrelated':{'render':'fail'}}}))
+                outside.write_text(proof.read_text())
+                technique['evidence']=evidence
+                (root/'assets/techniques.json').write_text(json.dumps({'techniques':[technique]}))
+                return catalog.read_techniques(root)
+            valid={'path':'assets/proof.json','cases':['bounded']}
+            self.assertEqual(check(valid),[technique])
+            for relative,cases in (('../outside.json',['bounded']),
+                                   (str(outside),['bounded']),
+                                   ('assets/missing.json',['bounded']),
+                                   ('assets/proof.json',['missing-case'])):
+                with self.subTest(path=relative,cases=cases):
+                    with self.assertRaisesRegex(ValueError,'evidence'):
+                        check({'path':relative,'cases':cases})
+            for stage in passed:
+                changed=dict(passed);changed[stage]='fail'
+                with self.subTest(stage=stage):
+                    with self.assertRaisesRegex(ValueError,'evidence'):
+                        check(valid,changed)
+            for evidence in (None,{}, {'path':'assets/proof.json','cases':[]}):
+                with self.subTest(evidence=evidence):
+                    with self.assertRaisesRegex(ValueError,'evidence'):
+                        check(evidence)
+            technique['validation']='not-qualified'
+            self.assertEqual(check(None),[technique])
+
+    def test_query_and_validate_cli_both_check_qualified_techniques(self):
+        for arguments in (['--techniques'],['--validate']):
+            with self.subTest(arguments=arguments):
+                with mock.patch.object(catalog,'read_catalog',return_value=[]), \
+                     mock.patch.object(catalog,'read_techniques',create=True,
+                                       side_effect=ValueError('PowerPoint evidence stage is not pass')):
+                    with self.assertRaisesRegex(ValueError,'evidence'):
+                        catalog.main(arguments)
 
 
 if __name__=='__main__':unittest.main()

@@ -59,10 +59,25 @@ def read_catalog(root=ROOT):
             raise ValueError('Planned capability cannot claim a passed case: '+identity)
         if record['validation']=='powerpoint-case-passed':
             _validate_powerpoint_evidence(record, root)
+        additional = record.get('additional_evidence', [])
+        if not isinstance(additional, list):
+            raise ValueError('Additional PowerPoint evidence must be a list: '+identity)
+        for index, evidence in enumerate(additional):
+            _validate_powerpoint_evidence(
+                {'id':f'{identity} additional_evidence[{index}]', 'evidence':evidence}, root)
         for relative in record['implementation']+record['examples']:
             candidate = (root/relative).resolve()
             if not candidate.is_relative_to(root.resolve()) or not candidate.is_file():
                 raise ValueError('Missing or out-of-package reference: '+relative)
+    return records
+
+
+def read_techniques(root=ROOT):
+    root = Path(root)
+    records = json.loads((root/'assets/techniques.json').read_text(encoding='utf-8'))['techniques']
+    for record in records:
+        if record.get('validation') == 'powerpoint-case-passed':
+            _validate_powerpoint_evidence(record, root)
     return records
 
 
@@ -111,12 +126,13 @@ def main(argv=None):
     if args.enumerate_native:
         output=native_enumerations()
     elif args.techniques:
-        rows=json.loads((ROOT/'assets/techniques.json').read_text(encoding='utf-8'))['techniques']
+        rows=read_techniques()
         output=[row for row in rows if not args.query or
                 all(term in json.dumps(row,ensure_ascii=False).casefold() for term in args.query.casefold().split())]
     else:
         rows=read_catalog()
         if args.validate:
+            read_techniques()
             output={'valid':True,'count':len(rows),'implementation_status':dict(Counter(row['implementation_status'] for row in rows)),
                     'note':'Capability count is a requirements inventory, not a supported-function count.'}
         else:
