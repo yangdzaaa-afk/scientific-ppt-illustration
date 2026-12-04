@@ -154,6 +154,87 @@ def _mix_rgb(start, end, fraction):
 
 
 class SphereMaterialTests(unittest.TestCase):
+    def test_near_axial_diffuse_source_over_continuously_loses_direction_dependence(self):
+        frame = SphereFrame((100, 100), 40)
+        def pixel(plan, point):
+            layer = _layer(plan, 'diffuse')
+            fill = layer.fill
+            if fill.kind == 'linear':
+                angle = math.radians(fill.angle)
+                projection = point[0]*math.cos(angle)+point[1]*math.sin(angle)
+                extent = abs(math.cos(angle))+abs(math.sin(angle))
+                station = 50*(1+projection/extent)
+            else:
+                station = 100*math.hypot(*point)
+            stops = fill.stops
+            for a, b in zip(stops, stops[1:]):
+                if station <= b[0]:
+                    t = max(0, min(1, (station-a[0])/(b[0]-a[0]))) if b[0] != a[0] else 1
+                    rgb = tuple(int(a[1][i:i+2],16)*(1-t)+int(b[1][i:i+2],16)*t for i in (0,2,4))
+                    alpha = (a[2]*(1-t)+b[2]*t)/100
+                    return tuple(c*alpha+80*(1-alpha) for c in rgb)
+            raise AssertionError('uncovered station')
+        axial = prepare_sphere(frame, SphereMaterial('metal', '476B86', light_direction=(0,0,1), specular_strength=0, edge_darkening=0))
+        for epsilon in (1e-2,1e-4,1e-6,1e-8,1e-10,1e-12):
+            plans = [prepare_sphere(frame, SphereMaterial('metal','476B86', light_direction=light, specular_strength=0, edge_darkening=0))
+                     for light in ((epsilon,0,1),(0,epsilon,1),(-epsilon,0,1),(0,-epsilon,1))]
+            for point in ((.75,0),(-.6,.2),(0,.8),(0,0)):
+                values = [pixel(p, point) for p in plans]
+                for value in values:
+                    self.assertLessEqual(max(abs(a-b) for a,b in zip(value,pixel(axial,point))), 160*epsilon+1e-9)
+            expected = .62*epsilon/math.sqrt(1+epsilon*epsilon)*100
+            self.assertAlmostEqual(_layer(plans[0], 'diffuse').fill.stops[0][2], expected, places=12)
+            if epsilon==1e-8:
+                for i,plan in enumerate(plans):
+                    group=emit_sphere(Canvas(),f'near-axis-{i}',plan)
+                    shape=next(s for s in group.shapes if ' / diffuse-' in s.name)
+                    self.assertTrue(all(stop[2]==0 for stop in _xml_stops(shape)))
+        self.assertTrue(all(stop[2] == 0 for stop in _layer(axial,'diffuse').fill.stops))
+
+    def test_rollback_restores_order_only_and_keeps_all_existing_group_descendants(self):
+        plan = prepare_sphere(SphereFrame((300,200),40),SphereMaterial('metal','476B86'))
+        for mode in ('order-only','group-descendants'):
+            canvas = Canvas()
+            rear = canvas.rect('Rear',20,20,100,100,'FF0000')
+            front = canvas.rect('Front',70,70,100,100,'0000FF')
+            group = canvas.group('Existing group',[rear,front]) if mode=='group-descendants' else None
+            before = canvas.slide._element.xml
+            handles = (rear._element, front._element)
+            real = canvas.path; calls=[]
+            def faulty(*args,**kwargs):
+                result=real(*args,**kwargs)
+                if not calls:
+                    tree=rear._element.getparent()
+                    tree.insert(tree.index(rear._element),front._element)
+                    if group is not None:
+                        group.name='Changed group';rear.name='Changed leaf'
+                        raise RuntimeError('group mutation')
+                calls.append(result)
+                return result
+            with self.subTest(mode=mode), patch.object(canvas,'path',side_effect=faulty), self.assertRaises((ValueError,RuntimeError)):
+                emit_sphere(canvas,'Rejected',plan)
+            self.assertEqual(canvas.slide._element.xml,before)
+            children = group.shapes if group is not None else canvas.slide.shapes
+            self.assertIs(children[0]._element,handles[0]);self.assertIs(children[1]._element,handles[1])
+            self.assertEqual(rear.name,'Rear');self.assertEqual(front.name,'Front')
+            if group is not None:
+                self.assertIs(canvas.slide.shapes[0]._element,group._element)
+                self.assertEqual(group.name,'Existing group')
+
+    def test_specular_shape_fill_uses_actual_contour_and_zero_boundary_stop(self):
+        for light,roughness in (((-.65,-.55,1),.15),((.9,-.2,.55),.7),((.9,.1,-.6),.8)):
+            plan=prepare_sphere(SphereFrame((100,100),40),SphereMaterial('metal','8F9EAF',light_direction=light,roughness=roughness))
+            canvas=Canvas();group=emit_sphere(canvas,'Boundary-fade',plan)
+            layer=_layer(plan,'specular');self.assertEqual(getattr(layer.fill,'path_mode',None),'shape')
+            shape=next(s for s in group.shapes if ' / specular-' in s.name)
+            self.assertEqual(shape._element.xpath('./p:spPr/a:gradFill/a:path')[0].get('path'),'shape')
+            stops=_xml_stops(shape);self.assertEqual(stops[-1][0],100);self.assertEqual(stops[-1][2],0)
+            coords=[(row[i],row[i+1]) for row in layer.commands for i in range(1,len(row),2)]
+            x0,y0=min(p[0] for p in coords),min(p[1] for p in coords)
+            x1,y1=max(p[0] for p in coords),max(p[1] for p in coords)
+            focus=(x0+layer.fill.focus[0]*(x1-x0),y0+layer.fill.focus[1]*(y1-y0))
+            self.assertTrue(_contains(_samples(layer.commands),focus))
+
     def assert_cap_oracle(self, frame, axis, threshold, *, commands=None):
         axis = _screen(frame, _unit(axis))
         if commands is None:

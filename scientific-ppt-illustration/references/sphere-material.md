@@ -41,8 +41,8 @@ canvas.save('/absolute/new-particle.pptx')
 输出最多四个叶角色与一个语义组，未启用的 specular/rim 可省略：
 
 1. **base**：球面 Nz 与世界光在视向的分量驱动径向颜色梯度。它是有体积感的基础层，仍保存调用者基色及配方来源。
-2. **diffuse**：在光投影方向的可见球面子午线上采样 17 个单位法向，计算 `max(0,n·L)`。既有 `native_color_field.compile_field()` 把同一个页面仿射标量映射到原生 stop 与角度；与 base 的轴向项组合。非子午线像素是明确的可视化近似，不是精确 Lambert 着色器。
-3. **specular**：`H=normalize(L+V)`，roughness 控制球面角宽 `theta=10°+50°*roughness`，高光支撑域是 `n·H >= cos(theta)` 与 `n·V >= 0` 的交集。它的中心不乘 `.82` 等固定偏移，轮廓也不由一个固定屏幕白椭圆代替。粗糙度同时减弱峰值。填充在该域内采用有限透明径向 stop，焦点来自 H 的投影。
+2. **diffuse**：在光投影方向的可见球面子午线上采样 17 个单位法向，计算 `max(0,n·L)`。既有 `native_color_field.compile_field()` 把同一个页面仿射标量映射到原生 stop 与角度；方向层的 alpha 乘归一化光向的横向分量 `hypot(Lx,Ly)`。因此光趋于轴向时方向依赖连续趋零；精确轴向是同一透明极限，不再在有限 alpha 的 linear/radial 之间切换。base 保留轴向项。非子午线像素是明确的可视化近似，不是精确 Lambert 着色器。
+3. **specular**：`H=normalize(L+V)`，roughness 控制球面角宽 `theta=10°+50°*roughness`，高光支撑域是 `n·H >= cos(theta)` 与 `n·V >= 0` 的交集。它的中心不乘 `.82` 等固定偏移，轮廓也不由一个固定屏幕白椭圆代替。粗糙度同时减弱峰值。填充在该域内采用有限透明 stop，焦点来自 H 的投影。v2 把此层的原生 `a:path@path` 明确编码为 `shape`，使渐变域跟随实际球冠路径，终端 100% stop alpha 为 0；不再假定控制点包围框内的 `circle` 渐变外域等同于球冠轮廓。只在球面发射器局部编码，不修改旧 Canvas 或材质 helper。
 4. **rim**：同一球面 Nz 驱动 `(1-Nz)^2` 的暗化 alpha。它不扩张轮廓，也不模拟实测 Fresnel 系数。
 
 `project_cap(frame, axis_world, threshold)` 是通用的有限球冠投影几何方法，threshold 限 `[0,1]`。球冠在视野内时，边界是小圆的投影圆锥曲线；跨越可见边时，边界由可见小圆弧和球面 limb 圆弧拼接。每个圆锥曲线弧转换为角跨度不超过 π/8 的三次贝塞尔。threshold=1 或完全背面的零面积域返回空 tuple。轴向、掠射、相切和背向情形都明确处理，不添加额外光斑。
@@ -97,11 +97,16 @@ geometry 环境还生成“支撑颗粒”和“多相界面”两幅原创完�
 
 主会话先逐份实际渲染 A/B，再看出版尺寸的光斑是否过硬/消失、球边是否有色带、金属/聚合物/陶瓷是否有自然差异；随后移动命名 B 组、单层改色、保存重开。worker 的 render/visual/edit 状态统一为 `not run`。如果相同原生表达仍不平滑，应保留失败图和参数，并调整域/插值表达；不能通过换光、放大球或静默加层宣称原 A/B 已改善。
 
+2026-12-04 主会话的第一版真实 PowerPoint PNG 表明 B 的体积感改善，但强 specular 仍有可见圆/椭圆支撑边，宽金属域像贴片。因此 v1 只完成机械验证，视觉没有接受。v2 保留几何、光、粗糙度、基色和画幅，只修改方向层衰减与高光 fill domain；`--review-probes` 在新目录生成近轴向连续性页、两组完全同源的 `circle`/`shape` 填充窄对照和单独高光域。shape 候选的像素过渡是否足够自然仍须主会话重新渲染；XML 末站 0alpha 与格式域核对不是视觉通过。
+
+异常回滚同时保留旧顶层及组内所有元素的递归快照。恢复会按原顺序无条件重新放回原节点，递归还原属性/原生 text/tail/原子节点，保留已有组与叶 shape 句柄；不以克隆 XML 替换原子树。专门的先红后绿回归覆盖纯顺序变化、组改名后抛错、叶改名与旧节点存活性，不扩展为通用文件事务。
+
 ## 方法来源与后续边界
 
 - [PBRT 3e, Microfacet Models](https://www.pbr-book.org/3ed-2018/Reflection_Models/Microfacet_Models)，2026-12-04 经 Firecrawl 读取：半向量、法向分布与 roughness 的关系；物理分布需要归一化。本工具只借用共同 H 与可解释宽度，未实现该 BRDF。
 - [PBRT 3e, Sampling Reflection Functions](https://www.pbr-book.org/3ed-2018/Light_Transport_I_Surface_Reflection/Sampling_Reflection_Functions)：half-angle normal 与入射/反射方向的区别。
 - [Microsoft PathGradientFill](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.pathgradientfill?view=openxml-3.0.1)，2026-12-04 经 Firecrawl 读取：path gradient 与 linear line 的格式区别，circle/rect/shape path 及 fillToRect。格式有渐变不证明像素插值已校准。
+- [Microsoft PathShadeValues](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.pathshadevalues?view=openxml-3.0.1) 与 [FillToRectangle](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.filltorectangle?view=openxml-3.0.1)，同日通过 Firecrawl 读取：`shape/circle/rect` 是明确不同的枚举；fillToRect 声明相对于 fill tile 的中心 shade/focus 矩形。v2 用局部 `shape` 表达实际域，仍不假定 PowerPoint 的逐像素插值算法。
 - [既有材质合同](material-compiler.md) 与 [共享颜色场合同](shared-color-fields.md)：本轮复用这些 helper，不扩展其 renderer 资格。
 
 下一真实缺口是 PowerPoint 的径向插值、颜色与球冠形状之间的视觉校准，以及更广泛粗糙度/背光的连续过渡。精确二维 Lambert 场、真实微表面 PBR、透视球、透明多次合成和任意场景遮挡仍不在本包范围。

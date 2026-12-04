@@ -13,7 +13,7 @@ import material_compiler
 from material_compiler import FillPlan, MaterialLayer, MaterialSpec
 from native_color_field import ColorRamp, compile_field, native_frame
 
-MODEL = 'coordinated-sphere-normal-domain-v1'
+MODEL = 'coordinated-sphere-normal-domain-v2'
 LIMITS = (
     'Orthographic sphere and explicitly orthogonal world view/screen-right only.',
     'Projected spherical cap controls specular support; gradient values are a visual proxy, not PowerPoint PBR.',
@@ -127,6 +127,15 @@ class SphereCost:
     commands: int
     stops: int
     work: int
+
+
+@dataclass(frozen=True)
+class SphereFill(FillPlan):
+    # Canvas supports circle path fills. The sphere emitter changes only this
+    # layer's native a:path to the explicitly recorded shape-domain variant.
+    # Thus the terminal zero-alpha shade belongs to the actual cap outline,
+    # rather than a separate circle in its control-point bounding rectangle.
+    path_mode: str = 'shape'
 
 
 @dataclass(frozen=True)
@@ -268,7 +277,7 @@ def prepare_sphere(frame, material, *, budget=SphereBudget()):
     layers = [MaterialLayer('base', disk, FillPlan('radial', tuple(radial)), 'sphere radial normal Nz and axial light contribution')]
     lateral = hypot(light[0], light[1])
     samples, encoded = [], None
-    if lateral > 1e-9:
+    if lateral > 0:
         qx, qy = light[0]/lateral, light[1]/lateral
         knots = []
         for i in range(17):
@@ -282,11 +291,15 @@ def prepare_sphere(frame, material, *, budget=SphereBudget()):
         cx, cy = frame.center
         encoded = compile_field((qx/frame.radius, qy/frame.radius, -(qx*cx+qy*cy)/frame.radius),
                                 ColorRamp(tuple(knots)), native_frame(disk))
-        diffuse = FillPlan('linear', tuple((p, rgb, opacity*.62) for p, rgb, _ in encoded.drawing_stops()), encoded.angle)
+        # A meridian's Nz changes with the arbitrary azimuth even when lateral
+        # light tends to zero. Fade the whole directional proxy continuously
+        # by that lateral magnitude; the radial base retains the axial term.
+        diffuse = FillPlan('linear', tuple((p, rgb, opacity*.62*lateral) for p, rgb, _ in encoded.drawing_stops()), encoded.angle)
     else:
-        # Axial light has no privileged page direction; avoid arbitrary glint.
-        diffuse = FillPlan('radial', tuple((p, rgb, a*.2) for p, rgb, a in radial))
-    layers.append(MaterialLayer('diffuse', disk, diffuse, '17 shared visible-normal meridian samples; native affine ramp; off-meridian proxy'))
+        # Zero directional amplitude has no azimuth. Same transparent limit
+        # as every approaching direction, with no threshold or radial switch.
+        diffuse = FillPlan('linear', ((0,base,0),(100,base,0)))
+    layers.append(MaterialLayer('diffuse', disk, diffuse, '17 shared visible-normal meridian samples; alpha scaled continuously by lateral light magnitude; off-meridian proxy'))
     angle = (10+50*rough)*pi/180
     threshold = cos(angle)
     cap = _cap_screen(frame, half, threshold) if half else ()
@@ -300,9 +313,9 @@ def prepare_sphere(frame, material, *, budget=SphereBudget()):
         px, py = frame.center[0]+frame.radius*half[0], frame.center[1]+frame.radius*half[1]
         focus = (max(0, min(1, (px-x0)/(x1-x0))), max(0, min(1, (py-y0)/(y1-y0))))
         peak = opacity*material.specular_strength*(1-.72*rough)*max(0, light[2]*.4+.6)
-        fill = FillPlan('radial', ((0, highlight_rgb, peak), (24, highlight_rgb, peak*.88),
-                                 (55, highlight_rgb, peak*.42), (82, highlight_rgb, peak*.10), (100, highlight_rgb, 0)), focus=focus)
-        layers.append(MaterialLayer('specular', cap, fill, 'visible spherical normal cap n·H>=cos(10+50*roughness deg), clipped at n·view=0'))
+        fill = SphereFill('radial', ((0, highlight_rgb, peak), (24, highlight_rgb, peak*.88),
+                                   (55, highlight_rgb, peak*.42), (82, highlight_rgb, peak*.10), (100, highlight_rgb, 0)), focus=focus)
+        layers.append(MaterialLayer('specular', cap, fill, 'visible spherical normal cap n·H>=cos(10+50*roughness deg); native shape-path terminal shade is zero alpha on actual cap/limb outline'))
     if material.edge_darkening:
         stops = []
         for rho in (0, .45, .7, .85, .94, 1):
@@ -328,6 +341,8 @@ def prepare_sphere(frame, material, *, budget=SphereBudget()):
               'light_world': light_world, 'light_screen': light, 'half_world': half_world, 'half_screen': half,
               'specular_angle_degrees': degrees(angle), 'specular_threshold': threshold, 'specular_domain': 'n_dot_H >= threshold AND n_dot_view >= 0',
               'diffuse_samples': samples, 'diffuse_field': asdict(encoded) if encoded else None,
+              'diffuse_directional_amplitude': lateral,
+              'specular_fill_domain': 'native a:path@path=shape; shade100 on actual closed cap outline; alpha100=0',
               'recipe_sha256': recipe_before,
               'work_semantics': 'declared scalar sample + conic command + stop work units; not wall-clock or all floating-point operations',
               'conic_cubic_radial_allowance_normalized': 1e-7,
@@ -367,10 +382,37 @@ def emit_sphere(canvas, name, plan):
         raise ValueError('sphere component name already exists')
     tree = canvas.slide.shapes._spTree
     old = tuple(tree); blobs = tuple(etree.tostring(n) for n in old)
+    def snapshot(node):
+        # OOXML element subclasses can override .text with aggregate/read-only
+        # convenience properties; snapshot the actual lxml text slots.
+        return (node,node.tag,dict(node.attrib),etree._Element.text.__get__(node),
+                etree._Element.tail.__get__(node),tuple(snapshot(child) for child in node))
+    snapshots = tuple(snapshot(n) for n in old)
+    def restore(state):
+        node,tag,attributes,text,tail,children = state
+        if node.tag!=tag:node.tag=tag
+        node.attrib.clear();node.attrib.update(attributes)
+        etree._Element.text.__set__(node,text)
+        etree._Element.tail.__set__(node,tail)
+        for child in tuple(node):node.remove(child)
+        for child in children:
+            restore(child)
+            node.append(child[0])
+    def same_subtree(state):
+        node,tag,attributes,text,tail,children=state
+        return (node.tag==tag and dict(node.attrib)==attributes
+                and etree._Element.text.__get__(node)==text and etree._Element.tail.__get__(node)==tail
+                and tuple(node)==tuple(child[0] for child in children)
+                and all(same_subtree(child) for child in children))
     try:
         parts = []
         for i, layer in enumerate(plan.layers):
             shape = canvas.path(f'{name} / {layer.role}-{i:02d}', layer.commands, layer.fill.native())
+            if isinstance(layer.fill,SphereFill):
+                paths=shape._element.xpath('./p:spPr/a:gradFill/a:path')
+                if len(paths)!=1 or layer.fill.path_mode!='shape':
+                    raise ValueError('sphere shape-domain gradient was not emitted')
+                paths[0].set('path',layer.fill.path_mode)
             shape._element.xpath('./p:nvSpPr/p:cNvPr')[0].set('descr', _json({'kind': 'sphere_material_layer', 'role': layer.role,
                 'plan_sha256': plan.sha256, 'source': layer.source, 'model': MODEL}))
             parts.append(shape)
@@ -378,22 +420,17 @@ def emit_sphere(canvas, name, plan):
         group._element.xpath('./p:nvGrpSpPr/p:cNvPr')[0].set('descr', _json({'kind': 'sphere_material_component',
             'plan_sha256': plan.sha256, 'model': MODEL, 'frame': asdict(plan.frame), 'material': asdict(plan.material),
             'cost': asdict(plan.cost), 'source': plan.source, 'limits': LIMITS}))
-        if tuple(tree) != (*old, group._element) or any(n.getparent() is not tree or etree.tostring(n) != b for n, b in zip(old, blobs)):
+        if (tuple(tree) != (*old, group._element)
+                or any(n.getparent() is not tree or etree.tostring(n) != b for n,b in zip(old,blobs))
+                or not all(same_subtree(state) for state in snapshots)):
             raise ValueError('sphere emission modified preexisting Canvas content')
         return group
     except BaseException:
         for n in tuple(tree):
             if n not in old: tree.remove(n)
-        for i, (n, b) in enumerate(zip(old, blobs)):
-            if n.getparent() is not tree or etree.tostring(n) != b:
-                if n.getparent() is not None: n.getparent().remove(n)
-                # Keep the live shape element used by existing Python handles.
-                # Replacing it with a clone restores XML but strands those
-                # handles on a detached mutated object.
-                restored = etree.fromstring(b)
-                n.attrib.clear(); n.attrib.update(restored.attrib)
-                n.text, n.tail = restored.text, restored.tail
-                for child in tuple(n): n.remove(child)
-                for child in tuple(restored): n.append(child)
-                tree.insert(i, n)
+        for i,state in enumerate(snapshots):
+            node=state[0]
+            if node.getparent() is not None:node.getparent().remove(node)
+            restore(state)
+            tree.insert(i,node)
         raise

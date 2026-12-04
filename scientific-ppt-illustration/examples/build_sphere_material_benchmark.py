@@ -330,8 +330,9 @@ def fill_oracle(shape, layer):
                 raise AssertionError('native linear field orientation differs')
         else:
             focus = radial.find('a:fillToRect', N) if radial is not None else None
-            if focus is None or linear is not None or radial.get('path') != 'circle':
-                raise AssertionError('native radial field lost circle focus')
+            expected_path = getattr(layer.fill,'path_mode','circle')
+            if focus is None or linear is not None or radial.get('path') != expected_path:
+                raise AssertionError('native radial field lost declared path domain/focus')
             expected = (layer.fill.focus[0], layer.fill.focus[1], 1-layer.fill.focus[0], 1-layer.fill.focus[1])
             if any(abs(int(focus.get(key))/100000-value)>.0000051 for key,value in zip(('l','t','r','b'),expected)):
                 raise AssertionError('native radial focus differs')
@@ -462,6 +463,14 @@ def final_oracle(path, objects, case, arrows):
             if error>.0012:
                 raise AssertionError('native material coordinate quantization exceeded benchmark allowance')
             stops += fill_oracle(shape,layer); commands += len(actual)
+            if declaration['method']=='B' and layer.role=='specular':
+                gradient_path=shape.find('p:spPr/a:gradFill/a:path',N)
+                stations=shape.findall('p:spPr/a:gradFill/a:gsLst/a:gs',N)
+                terminal=stations[-1]
+                alpha=terminal.find('a:srgbClr/a:alpha',N)
+                if (gradient_path is None or gradient_path.get('path')!='shape' or int(terminal.get('pos'))!=100000
+                        or alpha is None or int(alpha.get('val'))!=0):
+                    raise AssertionError('specular actual-contour terminal zero-alpha contract failed')
             layers.append((layer.role,actual))
         record = {'name':name,'method':declaration['method'],'native_shapes_including_group':len(children)+1,
                   'native_path_commands':commands,'native_gradient_stops':stops,'editable_roles':[layer.role for layer in plan.layers]}
@@ -612,11 +621,128 @@ def build(out_dir, *, require_research=False):
     return manifest
 
 
+def build_review_probes(out_dir):
+    """Narrow native diagnostics; no assertion of rendered smoothness.
+
+    Circle versus shape uses the identical current source, cap commands and
+    stop RGBA. Only a:path@path changes in the explicitly marked circle probe.
+    This separates fill-domain behavior from the diffuse continuity correction.
+    """
+    out=Path(out_dir).expanduser().absolute()
+    if out.is_symlink() or out.exists():
+        raise FileExistsError('review probe directory already exists')
+    sources={name:sha(ROOT/name) for name in SOURCE_FILES}
+    out.parent.mkdir(parents=True,exist_ok=True)
+    started=time.perf_counter();records=[]
+    with tempfile.TemporaryDirectory(prefix='sphere-review-',dir=out.parent) as temp:
+        stage=Path(temp)
+        canvas=Canvas(1200,675)
+        canvas.text('title','Axial continuity / same material, view and radius',35,20,1130,35,20)
+        lights=(('Axial',(0,0,1)),('Epsilon X',(1e-8,0,1)),('Epsilon Y',(0,1e-8,1)),
+                ('Small X',(1e-4,0,1)),('Small Y',(0,1e-4,1)))
+        plans=[]
+        for i,(label,light) in enumerate(lights):
+            frame=SphereFrame((140+225*i,240),70)
+            material=SphereMaterial('metal','476B86',light_direction=light,specular_strength=0,edge_darkening=0)
+            plan=prepare_sphere(frame,material)
+            emit_sphere(canvas,label,plan)
+            canvas.text(label+' label',label,70+225*i,340,205,30,14)
+            plans.append({'name':label,'plan':plan.record(),'sha256':plan.sha256})
+        canvas.text('state','specular = 0; rim = 0; same source-over base. Directional alpha tends continuously to zero.',35,410,1130,60,13)
+        path=stage/'axial-continuity.pptx';canvas.save(path)
+        audit_result=audit(path,require_native=True)
+        if audit_result['errors'] or audit_result['warnings'] or audit_result['media_files']:
+            raise AssertionError('axial review probe failed native audit')
+        records.append({'file':path.name,'sha256':sha(path),'plans':plans,'audit':audit_result,
+                        'PowerPoint':'not run','observe':'Axial and epsilon X/Y must not retain direction-specific finite contrast.'})
+        for config,background in (({'id':'left-gloss','light':(-.65,-.55,1),'roughness':.15},'FFFFFF'),
+                                  ({'id':'right-broad','light':(.9,-.2,.55),'roughness':.70},'DFEAF0')):
+            canvas=Canvas(1200,675);canvas.rect('background',0,0,1200,675,background)
+            canvas.text('title','Same cap / only circle versus shape fill domain changes',35,20,1130,35,20)
+            for x,title in ((370,'circle fill / complete sphere'),(700,'shape fill / complete sphere'),(1030,'shape fill / isolated cap')):
+                canvas.text(title,title,x-145,75,290,40,11)
+            probes=[]
+            for row,recipe in enumerate(MATERIALS):
+                canvas.text(recipe['material'],recipe['material'],25,165+166*row,190,35,13)
+                aligned=[]
+                for column,x in enumerate((370,700,1030)):
+                    frame=SphereFrame((x,197+166*row),62)
+                    material=SphereMaterial(**recipe,roughness=config['roughness'],light_direction=config['light'])
+                    plan=prepare_sphere(frame,material);name=f'{recipe["material"]}-'+('circle','shape','isolated')[column]
+                    if column<2:
+                        group=emit_sphere(canvas,name,plan)
+                        spec=next(s for s in group.shapes if ' / specular-' in s.name)
+                        if column==0:
+                            spec._element.xpath('./p:spPr/a:gradFill/a:path')[0].set('path','circle')
+                            spec._element.xpath('./p:nvSpPr/p:cNvPr')[0].set('descr',json.dumps({
+                                'kind':'explicit_review_probe_override','only_override':'a:path@path=circle',
+                                'source_plan_sha256':plan.sha256,'PowerPoint':'not run'}))
+                    else:
+                        canvas.rect(name+' backing',x-78,197+166*row-78,156,156,'647480')
+                        layer=next(layer for layer in plan.layers if layer.role=='specular')
+                        spec=canvas.path(name,layer.commands,layer.fill.native())
+                        spec._element.xpath('./p:spPr/a:gradFill/a:path')[0].set('path','shape')
+                    layer=next(layer for layer in plan.layers if layer.role=='specular')
+                    # Read the saved native data below; declare only the one
+                    # fill-domain override rather than a valid old/new plan.
+                    normalized=tuple((r[0],*(v-frame.center[(i-1)%2] for i,v in enumerate(r[1:],1))) for r in layer.commands)
+                    aligned.append(normalized)
+                    probes.append({'name':name,'source_plan':plan.record(),'source_plan_sha256':plan.sha256,
+                                   'fill_domain':('circle' if column==0 else 'shape'),
+                                   'only_fill_domain_override':column==0,'isolated_specular':column==2,
+                                   'cap_normalized_commands':normalized,'rgba_stops':layer.fill.stops})
+                if aligned[0]!=aligned[1] or aligned[0]!=aligned[2]:
+                    # Absolute-coordinate subtraction has sub-ulp cancellation;
+                    # assert the actual source geometry within 1e-10px.
+                    if any(abs(a-b)>1e-10 for pair in zip(aligned,aligned[1:])
+                           for ra,rb in zip(*pair) for a,b in zip(ra[1:],rb[1:])):
+                        raise AssertionError('fill-domain probe changed cap geometry')
+            canvas.text('scope','Same sphere radius 62, material/base/roughness/light/opacity and cap. Isolated cap uses a dark backing only.',35,615,1130,40,11)
+            path=stage/('highlight-domain-'+config['id']+'.pptx');canvas.save(path)
+            report=audit(path,require_native=True)
+            if report['errors'] or report['warnings'] or report['media_files']:
+                raise AssertionError('highlight review probe failed native audit')
+            with ZipFile(path) as archive:
+                root=etree.fromstring(archive.read('ppt/slides/slide1.xml'))
+                shape_modes=[n.get('path') for n in root.findall('.//a:gradFill/a:path',N)]
+                if shape_modes.count('shape')!=6:
+                    raise AssertionError('review probe lost shape-domain fills')
+            records.append({'file':path.name,'sha256':sha(path),'configuration':config,'background':background,
+                            'probes':probes,'audit':report,'PowerPoint':'not run',
+                            'observe':'Actual-contour shape fill must reach terminal zero alpha at the cap outline; inspect real render for remaining edge or banding.'})
+        if {name:sha(ROOT/name) for name in SOURCE_FILES}!=sources:
+            raise RuntimeError('probe source changed; no output published')
+        manifest={'schema_version':1,'kind':'sphere-review-probes','source_sha256':sources,
+                  'artifacts':records,'omissions':[],'elapsed_seconds':time.perf_counter()-started,'PowerPoint':'not run'}
+        write(stage/'manifest.json',manifest)
+        out.mkdir(exist_ok=False);reserved=out.stat();published={}
+        try:
+            for path in stage.iterdir():
+                os.link(path,out/path.name);published[path.name]=path.stat()
+        except BaseException:
+            try:
+                current=out.lstat()
+                if (current.st_dev,current.st_ino)==(reserved.st_dev,reserved.st_ino):
+                    for name,expected in published.items():
+                        target=out/name
+                        try:
+                            actual=target.lstat()
+                            if (actual.st_dev,actual.st_ino)==(expected.st_dev,expected.st_ino):target.unlink()
+                        except FileNotFoundError:pass
+                    try:out.rmdir()
+                    except OSError:pass
+            except FileNotFoundError:pass
+            raise
+    return manifest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out-dir',required=True,help='new directory; existing paths are rejected')
     parser.add_argument('--require-research',action='store_true',help='refuse if optional geometry runtime cannot build both complete diagrams')
-    args = parser.parse_args(); manifest = build(args.out_dir,require_research=args.require_research)
+    parser.add_argument('--review-probes',action='store_true',help='build narrow axial and circle/shape fill-domain diagnostics only')
+    args = parser.parse_args()
+    manifest = build_review_probes(args.out_dir) if args.review_probes else build(args.out_dir,require_research=args.require_research)
     print(json.dumps({'output':str(Path(args.out_dir).resolve()),'artifacts':len(manifest['artifacts']),
                       'omitted':len(manifest['omissions']),'PowerPoint':'not run'},ensure_ascii=False))
 
