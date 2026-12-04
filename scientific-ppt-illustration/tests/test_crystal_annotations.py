@@ -12,9 +12,9 @@ from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'scripts'),str(ROOT/'examples')]
 from crystal_annotations import (AnnotationError,AnnotationBudgetError,AnnotationOptions,AnnotationBudget,
-    FixedText,prepare_annotations,emit_annotated_crystal,export_curve_geometry)
+    FixedText,prepare_annotations,emit_annotated_crystal,export_curve_geometry,_font_style)
 from crystal_geometry import Lattice,BasisSite,Supercell,MillerPlane,CrystalStyle,prepare_crystal
-from font_metrics import resolve_font,TextRun
+from font_metrics import resolve_font,font_face,TextRun
 from spatial_geometry import Camera
 from pptx_primitives import Canvas
 from pptx import Presentation
@@ -33,6 +33,19 @@ class ProtocolTests(unittest.TestCase):
             return original(name,*args,**kwargs)
         with patch('builtins.__import__',side_effect=without_geometry),self.assertRaisesRegex(ImportError,'optional Shapely geometry runtime'):
             prepare_annotations(None,None)
+
+    def test_font_face_claim_must_match_file_identity(self):
+        face=resolve_font('Arial')
+        forged=replace(face,family='Courier New',style='Bold Italic')
+        with self.assertRaisesRegex(AnnotationError,'font identity'):
+            prepare_annotations(cases()[0]['crystal'],forged)
+
+    def test_only_exactly_representable_native_font_styles_are_accepted(self):
+        self.assertEqual(_font_style('Regular'),(False,False))
+        self.assertEqual(_font_style('Bold Italic'),(True,True))
+        self.assertEqual(_font_style('Italic'),(False,True))
+        for style in ('Light','SemiBold','Condensed','Bold Oblique'):
+            with self.subTest(style=style),self.assertRaisesRegex(AnnotationError,'cannot be represented'):_font_style(style)
 
     def test_finite_budget_and_options_validation(self):
         for key in AnnotationBudget.__dataclass_fields__:
@@ -135,6 +148,59 @@ class AnnotationTests(unittest.TestCase):
         canvas=Canvas(*options.canvas);xml=canvas.slide._element.xml
         with self.assertRaisesRegex(AnnotationError,'unplaced scientific'):emit_annotated_crystal(canvas,'Reject',plan)
         self.assertEqual(canvas.slide._element.xml,xml)
+
+    def test_default_source_attachment_never_exempts_fixed_protected_text(self):
+        crystal=prepare_crystal(Lattice((1,0,0),(0,1,0),(0,0,1),'example unit'),
+            (BasisSite('s0','Si',(.05,.05,.05),'427C9E'),),Supercell((1,1,1)),
+            Camera(azimuth=15,elevation=15,origin=(350,500),scale=350),reciprocal_two_pi=False,
+            planes=(MillerPlane((0,0,1),.5,'section'),))
+        x,y=(sum(p[k] for p in crystal.sections[0].screen)/len(crystal.sections[0].screen) for k in (0,1))
+        fixed=FixedText('protected','P',(x-10,y-10,x+10,y+10),size=4)
+        options=AnnotationOptions(canvas=(1200,900))
+        plan=prepare_annotations(crystal,self.font,fixed=(fixed,),options=options)
+        plane=next(r for r in plan.requests if r.identity=='plane_label:0')
+        self.assertNotIn('fixed:protected',plane.attachment_ids)
+        self.assertTrue(any(p.identity=='plane_label:0' for p in plan.placements) or plan.unplaced)
+        if plan.unplaced:
+            self.assertIn(('plane_label:0','no_clear_text_and_full_leader_candidate',plane.text),plan.unplaced)
+            canvas=Canvas(*options.canvas)
+            with self.assertRaisesRegex(AnnotationError,'unplaced scientific'):emit_annotated_crystal(canvas,'Reject protected',plan)
+        else:
+            canvas=Canvas(*options.canvas);emit_annotated_crystal(canvas,'Protected text',plan)
+            result=final_xml_oracle(canvas.slide._element.xml.encode(),crystal)
+            self.assertEqual(result['leader_text_intersections'],[])
+            self.assertEqual(result['errors'],[])
+
+    def test_real_styled_font_emits_native_bold_and_italic_flags(self):
+        candidates=(('/System/Library/Fonts/Supplemental/Arial Bold.ttf','Bold','b'),
+                    ('/System/Library/Fonts/Supplemental/Arial Italic.ttf','Italic','i'),
+                    ('/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf','Bold Italic','both'))
+        found=0
+        for path,style,kind in candidates:
+            if not Path(path).is_file():continue
+            found+=1;face=font_face(path);self.assertEqual(face.style,style)
+            plan=prepare_annotations(self.case['crystal'],face,fixed=self.case['fixed'],options=self.case['options'])
+            canvas=Canvas(*plan.options.canvas);emit_annotated_crystal(canvas,'Styled font',plan)
+            runs=canvas.slide._element.xpath('.//a:r[a:t]')
+            self.assertTrue(runs)
+            for run in runs:
+                props=run.find('a:rPr',N);self.assertIsNotNone(props)
+                if kind in ('Bold','Bold Italic'):self.assertEqual(props.get('b'),'1')
+                if kind in ('Italic','Bold Italic'):self.assertEqual(props.get('i'),'1')
+        self.assertGreater(found,0)
+
+    def test_small_regular_vs_bold_italic_native_probe(self):
+        from build_crystal_annotation_benchmark import font_style_fixture
+        with tempfile.TemporaryDirectory() as directory:
+            probe=font_style_fixture(Path(directory))
+            self.assertEqual(len(probe['OOXML_readback']),2)
+            self.assertEqual(probe['OOXML_readback'][0]['family'],probe['OOXML_readback'][1]['family'])
+            self.assertNotEqual(probe['OOXML_readback'][0]['font_sha256'],probe['OOXML_readback'][1]['font_sha256'])
+            self.assertEqual(probe['OOXML_readback'][0]['style'],'Regular')
+            self.assertEqual(probe['OOXML_readback'][0]['flags'],[('0','0')]*2)
+            self.assertEqual(probe['OOXML_readback'][1]['style'],'Bold Italic')
+            self.assertEqual(probe['OOXML_readback'][1]['flags'],[('1','1')]*2)
+            self.assertEqual(probe['native_audit'],{'errors':0,'warnings':0,'media':0})
 
     def test_injected_path_text_group_mutation_restores_prior_identity_xml(self):
         for operation in ('path','text','group'):
