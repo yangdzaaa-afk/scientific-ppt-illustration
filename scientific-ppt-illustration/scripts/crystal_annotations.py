@@ -12,7 +12,7 @@ from itertools import islice
 from math import cos,hypot,isfinite,pi
 
 from crystal_geometry import PreparedCrystal,prepare_crystal,emit_crystal
-from font_metrics import FontFace,TextRun,measure_text
+from font_metrics import FontFace,TextRun,font_face,measure_text
 from label_layout import LabelSpec,layout_labels
 from planar_geometry import PolygonRegion
 from route_paths import RouteRequest,route_requests
@@ -53,6 +53,30 @@ def _runs(value):
     if not value or any(type(r) is not TextRun for r in value):raise AnnotationError('requires TextRun records')
     if sum(len(r.text) for r in value)>512:raise AnnotationBudgetError('annotation character cap exceeded')
     return value
+
+
+def _font_style(style):
+    """Map exactly representable native styles; refuse silent face changes."""
+    if type(style) is not str:raise AnnotationError('font style identity must be text')
+    normalized=' '.join(style.casefold().replace('_',' ').split())
+    if normalized in ('regular','normal','book','roman'):return False,False
+    tokens=set(normalized.split())
+    if tokens and tokens<={'bold','italic'}:return 'bold' in tokens,'italic' in tokens
+    raise AnnotationError('font style cannot be represented without substitution: '+style)
+
+
+def _canonical_font(face):
+    if type(face) is not FontFace:raise AnnotationError('font must be an exact FontFace')
+    if type(face.path) is not str or type(face.family) is not str or type(face.style) is not str:
+        raise AnnotationError('font identity fields must be text')
+    if type(face.index) is not int or type(face.fallback) is not bool or type(face.requested_family) is not str:
+        raise AnnotationError('font identity options are invalid')
+    try:actual=font_face(face.path,index=face.index,requested_family=face.requested_family,fallback=face.fallback)
+    except (OSError,ValueError,TypeError) as error:raise AnnotationError('font file identity cannot be verified') from error
+    if actual.path!=face.path or actual.family!=face.family or actual.style!=face.style:
+        raise AnnotationError('font identity does not match actual file path/index/family/style')
+    _font_style(actual.style)
+    return actual
 
 
 @dataclass(frozen=True)
@@ -249,6 +273,7 @@ def prepare_annotations(crystal,font,*,fixed=(),overrides=(),options=AnnotationO
     try:from shapely.geometry import Point,LineString,box
     except ImportError as error:raise ImportError('crystal annotations require the optional Shapely geometry runtime') from error
     _canonical_crystal(crystal)
+    font=_canonical_font(font)
     if type(font) is not FontFace or type(options) is not AnnotationOptions or type(budget) is not AnnotationBudget:
         raise AnnotationError('requires exact font/options/budget')
     options=AnnotationOptions(**asdict(options));budget=AnnotationBudget(**asdict(budget))
@@ -305,7 +330,7 @@ def prepare_annotations(crystal,font,*,fixed=(),overrides=(),options=AnnotationO
         elif p.role=='plane_label':
             pts=crystal.sections[int(p.key)].screen;anchor=tuple(sum(v[k] for v in pts)/len(pts) for k in (0,1))
         else:anchor=crystal.camera.project(crystal.lattice.world(crystal.markers[int(p.key)].fractional))[:2]
-        attached=tuple(o.identity for o,g in hard if g.buffer(.005).covers(Point(anchor)))
+        attached=tuple(o.identity for o,g in hard if o.role!='protected_text' and o.policy!='protected_text' and g.buffer(.005).covers(Point(anchor)))
         metrics=measure_text(text,font,size=options.font_size_pt,padding=(4,3,4,3),layout_margin=3.)
         requests.append(LabelRequest(key,p.role,p.key,text,p.color,anchor,metrics,attached))
     if len(requests)>budget.max_labels:raise AnnotationBudgetError('label budget exceeded')
@@ -325,7 +350,8 @@ def prepare_annotations(crystal,font,*,fixed=(),overrides=(),options=AnnotationO
             # crossings cost score and remain explicit; their full ink still
             # forbids text. Glyphs, parameter text and other leaders are hard.
             if o.role in ('cell_edge','miller_section'):continue
-            probe=ink.difference(disk) if o.identity in request.attachment_ids else ink
+            may_attach=o.role!='protected_text' and o.policy!='protected_text' and o.identity in request.attachment_ids
+            probe=ink.difference(disk) if may_attach else ink
             if probe.intersects(g):return False
         for prior in placements:
             if ink.distance(box(*prior.frame))<options.clearance_px:return False
@@ -428,7 +454,9 @@ def _text(canvas,name,runs,metrics,frame,color):
         paragraph.line_spacing=Pt(metrics.line_height*.8)
         for item in metrics.runs:
             if item.line!=line:continue
+            bold,italic=_font_style(item.font.style)
             run=paragraph.add_run();run.text=item.text;run.font.name=item.font.family;run.font.size=Pt(item.size);run.font.color.rgb=RGBColor.from_string(color)
+            run.font.bold=bold;run.font.italic=italic
             props=run._r.get_or_add_rPr()
             if item.baseline_shift:props.set('baseline',str(round(-item.baseline_shift/item.scale*100000)))
             props.append(el('ea',typeface=item.font.family));props.append(el('cs',typeface=item.font.family))
