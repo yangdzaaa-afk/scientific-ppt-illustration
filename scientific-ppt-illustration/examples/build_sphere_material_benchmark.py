@@ -6,7 +6,8 @@ normal-domain arithmetic and complete ink clearance are audited independently;
 none of these checks is a rendered-image or interactive editing qualification.
 """
 import argparse
-from dataclasses import asdict
+from copy import deepcopy
+from dataclasses import asdict, replace
 import hashlib
 from importlib.metadata import version
 import json
@@ -27,7 +28,7 @@ from pptx.enum.text import MSO_AUTO_SIZE
 from audit_pptx import audit
 from font_metrics import measure_text, resolve_font
 from material_compiler import GeometryFrame, MaterialSpec, emit_material, prepare_material
-from pptx_primitives import Canvas
+from pptx_primitives import Canvas, transform_path
 from sphere_material import SphereFrame, SphereMaterial, emit_sphere, prepare_sphere
 from sphere_material_cases import MATERIALS, atlas_cases, research_cases
 
@@ -36,6 +37,7 @@ N = {'a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
 U = 10160
 SOURCE_FILES = ('examples/sphere_material_cases.py', 'examples/build_sphere_material_benchmark.py',
     'scripts/sphere_material.py', 'scripts/material_compiler.py', 'scripts/native_color_field.py',
+    'scripts/scene_sphere_material.py',
     'scripts/pptx_primitives.py', 'scripts/curve_arrows.py', 'scripts/route_paths.py',
     'scripts/font_metrics.py', 'scripts/label_layout.py', 'scripts/audit_pptx.py',
     'assets/material-recipes-v1.json')
@@ -153,7 +155,8 @@ def verify_pairs(case):
     report = []
     for identity, pair in pairs.items():
         a, b = pair['A'], pair['B']
-        if (a['material'] != b['material'] or a['frame']['radius'] != b['frame']['radius']
+        shared_b = {key:value for key,value in b['material'].items() if key != 'specular_alpha_support_scale'}
+        if (a['material'] != shared_b or a['frame']['radius'] != b['frame']['radius']
                 or a['frame']['center'][1] != b['frame']['center'][1]
                 or a['frame']['view_direction'] != b['frame']['view_direction']
                 or a['frame']['screen_right'] != b['frame']['screen_right']):
@@ -162,6 +165,7 @@ def verify_pairs(case):
         if delta != case['alignment']['A_to_B_translation']:
             raise AssertionError('A/B alignment translation changed')
         report.append({'pair_id': identity, 'shared_material': a['material'], 'radius_px': a['frame']['radius'],
+            'B_empirical_specular_alpha_support_scale':b['material'].get('specular_alpha_support_scale',1.0),
             'view_direction': a['frame']['view_direction'], 'screen_right': a['frame']['screen_right'],
             'A_to_B_translation_px': delta, 'background': case['background'], 'page_px': case['page'],
             'page_size_inches': [value/90 for value in case['page']], 'all_text_and_coordinate_scale': case['scale']})
@@ -551,7 +555,7 @@ def build_one(stage, case, face):
                        'A/B identical scale/background','parameter text and full leaders remain clear']}}
 
 
-def build(out_dir, *, require_research=False):
+def build(out_dir, *, require_research=False, specular_alpha_support_scale=1.0):
     requested = Path(out_dir).expanduser().absolute()
     if requested.is_symlink() or requested.exists():
         raise FileExistsError('benchmark output directory already exists')
@@ -567,6 +571,12 @@ def build(out_dir, *, require_research=False):
                      for case in research_cases()]
     else:
         cases.extend(research_cases())
+    specular_alpha_support_scale = SphereMaterial('metal','8F9EAF',
+        specular_alpha_support_scale=specular_alpha_support_scale).specular_alpha_support_scale
+    for case in cases:
+        for row in case['spheres']:
+            if row['method']=='B':
+                row['material']['specular_alpha_support_scale']=specular_alpha_support_scale
     out.parent.mkdir(parents=True,exist_ok=True)
     started = time.perf_counter()
     with tempfile.TemporaryDirectory(prefix='sphere-benchmark-',dir=out.parent) as temporary:
@@ -576,6 +586,7 @@ def build(out_dir, *, require_research=False):
         if source_before != source_after:
             raise RuntimeError('benchmark source changed while preparing artifacts; no final output published')
         manifest = {'schema_version':1,'id':'sphere-material-same-source-ab-r10','source_sha256':source_before,
+            'B_empirical_specular_alpha_support_scale':specular_alpha_support_scale,
             'runtime':{'python':sys.version,'executable':sys.executable,'platform':platform.platform(),
                        'python-pptx':version('python-pptx'),'lxml':version('lxml'),
                        'Shapely':getattr(sys.modules.get('shapely'),'__version__','unavailable')},
@@ -621,7 +632,7 @@ def build(out_dir, *, require_research=False):
     return manifest
 
 
-def build_review_probes(out_dir):
+def build_review_probes(out_dir, *, fade_candidates=False):
     """Narrow native diagnostics; no assertion of rendered smoothness.
 
     Circle versus shape uses the identical current source, cap commands and
@@ -636,6 +647,8 @@ def build_review_probes(out_dir):
     started=time.perf_counter();records=[]
     with tempfile.TemporaryDirectory(prefix='sphere-review-',dir=out.parent) as temp:
         stage=Path(temp)
+        if fade_candidates:
+            return _build_fade_probes(stage,out,sources,started)
         canvas=Canvas(1200,675)
         canvas.text('title','Axial continuity / same material, view and radius',35,20,1130,35,20)
         lights=(('Axial',(0,0,1)),('Epsilon X',(1e-8,0,1)),('Epsilon Y',(0,1e-8,1)),
@@ -736,15 +749,433 @@ def build_review_probes(out_dir):
     return manifest
 
 
+def _build_fade_probes(stage,out,sources,started):
+    """Preserve failed v2 and test one fill/effect variable at a time."""
+    from advanced_drawingml import set_effects
+    records=[]
+    canvas=Canvas(1200,675);canvas.rect('background',0,0,1200,675,'DFEAF0')
+    canvas.text('title','Native path gradient / locate color and alpha endpoints',30,20,1140,35,19)
+    probes=[]
+    for row,(kind,stops) in enumerate((('opaque red0 blue100',((0,'FF0000',100),(100,'0000FF',100))),
+                                      ('white opaque0 clear100',((0,'FFFFFF',100),(100,'FFFFFF',0))),
+                                      ('white clear0 opaque100',((0,'FFFFFF',0),(100,'FFFFFF',100))))):
+        canvas.text('row-'+str(row),kind,25,155+170*row,290,40,11)
+        for col,(path_mode,focus_mode) in enumerate((('circle','center'),('circle','half-vector'),('shape','half-vector'))):
+            x,y=430+270*col,190+170*row
+            frame=SphereFrame((x,y),62)
+            plan=prepare_sphere(frame,SphereMaterial('metal','8F9EAF',roughness=.7,light_direction=(.9,-.2,.55)))
+            layer=next(v for v in plan.layers if v.role=='specular')
+            focus=(.5,.5) if focus_mode=='center' else layer.fill.focus
+            canvas.rect(f'back-{row}-{col}',x-90,y-75,180,150,'647480')
+            from pptx_primitives import radial_gradient
+            shape=canvas.path(f'endpoint-{row}-{col}',layer.commands,radial_gradient(stops,focus))
+            shape._element.xpath('./p:spPr/a:gradFill/a:path')[0].set('path',path_mode)
+            canvas.text(f'column-{row}-{col}',path_mode+' / '+focus_mode,x-105,y-105,210,25,10)
+            probes.append({'name':shape.name,'path_mode':path_mode,'focus_mode':focus_mode,'focus':focus,
+                           'stops':stops,'cap_commands':layer.commands,'source':plan.record(),
+                           'single_variables':'row changes only stops; each adjacent column changes only focus or path kind'})
+    canvas.text('scope','Interpret actual center/edge colors before assuming which stop reaches the cap boundary.',30,625,1140,30,11)
+    records.append(_save_fade_probe(stage,canvas,'endpoint-semantics',probes))
+    for configuration,background in (({'id':'left-gloss','light':(-.65,-.55,1),'roughness':.15},'FFFFFF'),
+                                     ({'id':'right-broad','light':(.9,-.2,.55),'roughness':.70},'DFEAF0')):
+        canvas=Canvas(1200,675);canvas.rect('background',0,0,1200,675,background)
+        canvas.text('title','Same native cap / alpha-support and soft-edge candidates',30,20,1140,35,19)
+        probes=[]
+        for col,title in enumerate(('Failed v2 / no extra fade','Only alpha stop domain x0.70','Only native softEdge')):
+            canvas.text('column-'+str(col),title,320+290*col,70,270,30,11)
+        for row,recipe in enumerate(MATERIALS):
+            canvas.text('material-'+str(row),recipe['material'],25,165+166*row,250,30,13)
+            normalized=[]
+            for col,x in enumerate((450,740,1030)):
+                y=197+166*row
+                plan=prepare_sphere(SphereFrame((x,y),62),SphereMaterial(**recipe,roughness=configuration['roughness'],light_direction=configuration['light']))
+                layer=next(v for v in plan.layers if v.role=='specular')
+                canvas.rect(f'back-{row}-{col}',x-90,y-76,180,152,'647480')
+                shape=canvas.path(f'{recipe["material"]}-'+('failed-v2','alpha70','soft-edge')[col],layer.commands,layer.fill.native())
+                shape._element.xpath('./p:spPr/a:gradFill/a:path')[0].set('path','shape')
+                alpha_end=100.;radius_px=0.
+                if col==1:
+                    alpha_end=70.
+                    stations=shape._element.xpath('./p:spPr/a:gradFill/a:gsLst/a:gs')
+                    for station in stations:station.set('pos',str(round(int(station.get('pos'))*.70)))
+                    from copy import deepcopy
+                    tail=deepcopy(stations[-1]);tail.set('pos','100000');stations[-1].getparent().append(tail)
+                elif col==2:
+                    coords=[(r[i],r[i+1]) for r in layer.commands for i in range(1,len(r),2)]
+                    minimum=min(max(p[0] for p in coords)-min(p[0] for p in coords),max(p[1] for p in coords)-min(p[1] for p in coords))
+                    radius_px=.12*minimum
+                    set_effects(shape,soft_edge=radius_px*.8)
+                relative=tuple((r[0],*(v-plan.frame.center[(i-1)%2] for i,v in enumerate(r[1:],1))) for r in layer.commands)
+                normalized.append(relative)
+                probes.append({'name':shape.name,'column':col,'only_override':('none, retained failed v2','all alpha stations x0.70; zero tail','native softEdge radius')[col],
+                               'alpha_end_percent':alpha_end,'soft_edge_radius_px':radius_px,'soft_edge_radius_pt':radius_px*.8,
+                               'cap_relative_commands':relative,'source':plan.record(),'PowerPoint':'not run'})
+            if any(abs(a-b)>1e-10 for pair in zip(normalized,normalized[1:]) for ra,rb in zip(*pair) for a,b in zip(ra[1:],rb[1:])):
+                raise AssertionError('fade probe changed source cap geometry')
+        canvas.text('scope','Same cap/radius62, H focus, light, roughness and base. No added mesh/glints. Candidates are not visual acceptance.',30,625,1140,30,10)
+        records.append(_save_fade_probe(stage,canvas,'fade-candidates-'+configuration['id'],probes))
+    if {name:sha(ROOT/name) for name in SOURCE_FILES}!=sources:
+        raise RuntimeError('fade probe source changed before publication')
+    manifest={'schema_version':1,'kind':'sphere-fade-single-variable-probes','source_sha256':sources,
+              'artifacts':records,'omissions':[],'elapsed_seconds':time.perf_counter()-started,'PowerPoint':'not run',
+              'instruction':'Render endpoint semantics first, then isolated cap rows; failed v2 is intentionally retained. Neither candidate is a production visual pass.'}
+    write(stage/'manifest.json',manifest)
+    out.mkdir(exist_ok=False);reserved=out.stat();published={}
+    try:
+        for path in stage.iterdir():os.link(path,out/path.name);published[path.name]=path.stat()
+    except BaseException:
+        try:
+            current=out.lstat()
+            if (current.st_dev,current.st_ino)==(reserved.st_dev,reserved.st_ino):
+                for name,expected in published.items():
+                    try:
+                        actual=(out/name).lstat()
+                        if (actual.st_dev,actual.st_ino)==(expected.st_dev,expected.st_ino):(out/name).unlink()
+                    except FileNotFoundError:pass
+                try:out.rmdir()
+                except OSError:pass
+        except FileNotFoundError:pass
+        raise
+    return manifest
+
+
+def _save_fade_probe(stage,canvas,identity,probes):
+    path=stage/(identity+'.pptx');canvas.save(path);report=audit(path,require_native=True)
+    if report['errors'] or report['warnings'] or report['media_files']:raise AssertionError('fade probe native audit failed')
+    Presentation(path)
+    with ZipFile(path) as archive:
+        if archive.testzip() is not None:raise AssertionError('fade probe CRC failed')
+        root=etree.fromstring(archive.read('ppt/slides/slide1.xml'))
+        native_effects=[dict(v.attrib) for v in root.findall('.//a:softEdge',N)]
+    return {'file':path.name,'sha256':sha(path),'bytes':path.stat().st_size,'probes':probes,'audit':report,
+            'soft_edge_native_attributes':native_effects,'PowerPoint':'not run'}
+
+
+def _rescale_alpha_stations(rows, support_scale):
+    """Apply the measured probe rule to (position, RGB, alpha) station rows.
+
+    The last zero-alpha shade is moved inward and duplicated at 100%. This is
+    an empirical comparison candidate from two PowerPoint light/material
+    configurations, not a derived distance-to-boundary law.
+    """
+    if (isinstance(support_scale, bool) or not isinstance(support_scale, (int, float))
+            or not isfinite(support_scale) or not 0 < support_scale < 1):
+        raise ValueError('alpha support scale must be finite and between zero and one')
+    rows = tuple(rows)
+    if len(rows) < 2:
+        raise ValueError('alpha support needs at least two gradient stations')
+    positions = []
+    for row in rows:
+        if not isinstance(row, (tuple, list)) or len(row) != 3:
+            raise ValueError('gradient station must be (position, RGB, alpha)')
+        position, rgb, alpha = row
+        if (type(position) is not int or not 0 <= position <= 100000
+                or not isinstance(rgb, str) or len(rgb) != 6
+                or any(char not in '0123456789abcdefABCDEF' for char in rgb)
+                or type(alpha) is not int or not 0 <= alpha <= 100000):
+            raise ValueError('gradient station is outside native DrawingML ranges')
+        positions.append(position)
+    if any(left >= right for left, right in zip(positions, positions[1:])):
+        raise ValueError('gradient stations must be strictly increasing')
+    if positions[-1] != 100000 or rows[-1][2] != 0:
+        raise ValueError('alpha support requires a terminal transparent station at 100%')
+    scaled_positions = [round(position * support_scale) for position in positions]
+    if (any(left >= right for left, right in zip(scaled_positions, scaled_positions[1:]))
+            or scaled_positions[-1] >= 100000):
+        raise ValueError('alpha support scale collapses gradient stations')
+    scaled = [(position, row[1], row[2]) for position, row in zip(scaled_positions, rows)]
+    scaled.append((100000, rows[-1][1], rows[-1][2]))
+    return tuple(scaled)
+
+
+def _xp(element, expression):
+    """Query python-pptx wrapped and plain lxml nodes with their proper API."""
+    try:
+        return element.xpath(expression, namespaces=N)
+    except TypeError:
+        return element.xpath(expression)
+
+
+def _description(element):
+    nodes = _xp(element, './p:nvSpPr/p:cNvPr|./p:nvGrpSpPr/p:cNvPr')
+    if len(nodes) != 1:
+        raise AssertionError('native shape metadata is missing or ambiguous')
+    try:
+        return nodes[0], json.loads(nodes[0].get('descr') or '{}')
+    except json.JSONDecodeError as error:
+        raise AssertionError('native shape description is not valid JSON') from error
+
+
+def _specular_shape(group_element):
+    matches = []
+    for child in _xp(group_element, './p:sp'):
+        _, descriptor = _description(child)
+        if descriptor.get('kind') == 'sphere_material_layer' and descriptor.get('role') == 'specular':
+            matches.append(child)
+    if len(matches) != 1:
+        raise AssertionError('sphere must have exactly one declared specular shape')
+    return matches[0]
+
+
+def _relative_commands(commands, center):
+    result = []
+    for row in commands:
+        operation, *coordinates = row
+        result.append((operation, *(value - center[index % 2] for index, value in enumerate(coordinates))))
+    return result
+
+
+def _same_commands(left, right, tolerance=1e-9):
+    if len(left) != len(right):
+        return False
+    return all(a[0] == b[0] and len(a) == len(b)
+               and all(abs(x-y) <= tolerance for x, y in zip(a[1:], b[1:]))
+               for a, b in zip(left, right))
+
+
+def _write_cap_reference(canvas, *, name, layer, source_center, target_center, support_scale=None):
+    canvas.rect(name+' / dark isolation field', target_center[0]-35, target_center[1]-35,
+                70, 70, '14202A')
+    commands = transform_path(layer.commands, origin=(target_center[0]-source_center[0],
+                                                        target_center[1]-source_center[1]))
+    shape = canvas.path(name, commands, layer.fill.native())
+    paths = _xp(shape._element, './p:spPr/a:gradFill/a:path')
+    if len(paths) != 1:
+        raise AssertionError('isolated specular reference lacks a radial fill path')
+    paths[0].set('path', 'shape')
+    c_nv_pr = _xp(shape._element, './p:nvSpPr/p:cNvPr')
+    c_nv_pr[0].set('descr', json.dumps({'kind':'sphere_material_fade_reference',
+        'role':'specular','specular_alpha_support_scale':support_scale or 1.0}, sort_keys=True))
+    fade_report = {'support_scale':support_scale,'source':'frozen prepared fill; no XML stop override'} if support_scale is not None else None
+    return {'name':name,'source_role':'specular','source_path_commands':len(layer.commands),
+            'alpha_support_scale':support_scale,'fade_record':fade_report,
+            'dark_reference_field':[target_center[0]-35,target_center[1]-35,70,70]}
+
+
+def _save_complete_fade_page(path, expected_groups, expected_caps):
+    report = audit(path, require_native=True)
+    if report['errors'] or report['warnings'] or report['media_files']:
+        raise AssertionError(('complete sphere fade page native audit failed', report))
+    reopened = Presentation(path)
+    if len(reopened.slides) != 1:
+        raise AssertionError('complete fade comparison must contain one slide')
+    with ZipFile(path) as archive:
+        if archive.testzip() is not None:
+            raise AssertionError('complete fade comparison ZIP CRC failed')
+        root = etree.fromstring(archive.read('ppt/slides/slide1.xml'))
+        media = [name for name in archive.namelist() if name.startswith('ppt/media/')]
+    if media:
+        raise AssertionError('complete fade comparison must remain native vector content')
+    groups = {}
+    for group in _xp(root, './/p:grpSp'):
+        c_nv_pr, descriptor = _description(group)
+        if descriptor.get('kind') == 'sphere_material_component':
+            groups[c_nv_pr.get('name')] = descriptor
+    if set(groups) != set(expected_groups):
+        raise AssertionError('saved sphere group identities differ from the frozen comparison')
+    for shape in _xp(root, './/p:sp'):
+        c_nv_pr, descriptor = _description(shape)
+        if descriptor.get('kind') == 'sphere_material_fade_reference':
+            expected_caps.discard(c_nv_pr.get('name'))
+    if expected_caps:
+        raise AssertionError('saved isolated cap reference identities are missing')
+    candidate_layers = []
+    for shape in _xp(root, './/p:sp'):
+        _, descriptor = _description(shape)
+        ancestor = shape.getparent()
+        is_group = etree.QName(ancestor).localname == 'grpSp'
+        group_material = _description(ancestor)[1].get('material',{}) if is_group else {}
+        support = descriptor.get('specular_alpha_support_scale', group_material.get('specular_alpha_support_scale',1.0))
+        if descriptor.get('kind') in ('sphere_material_layer','sphere_material_fade_reference') and descriptor.get('role')=='specular' and support < 1:
+            candidate_layers.append(descriptor)
+    if len(candidate_layers) != 6:
+        raise AssertionError('each material needs one full sphere and one isolated alpha-support candidate')
+    for shape in _xp(root, './/p:sp'):
+        _, descriptor = _description(shape)
+        ancestor = shape.getparent()
+        is_group = etree.QName(ancestor).localname == 'grpSp'
+        group_material = _description(ancestor)[1].get('material',{}) if is_group else {}
+        support = descriptor.get('specular_alpha_support_scale', group_material.get('specular_alpha_support_scale',1.0))
+        if descriptor.get('kind') in ('sphere_material_layer','sphere_material_fade_reference') and descriptor.get('role')=='specular' and support < 1:
+            fill_path = _xp(shape, './p:spPr/a:gradFill/a:path')
+            stations = _xp(shape, './p:spPr/a:gradFill/a:gsLst/a:gs')
+            if len(fill_path) != 1 or fill_path[0].get('path') != 'shape' or not stations:
+                raise AssertionError('candidate no longer uses the actual specular shape domain')
+            terminal_alpha = _xp(stations[-1], './a:srgbClr/a:alpha')
+            if int(stations[-1].get('pos')) != 100000 or len(terminal_alpha) != 1 or int(terminal_alpha[0].get('val')) != 0:
+                raise AssertionError('saved alpha-support cap must retain a transparent domain endpoint')
+    return {'errors':0,'warnings':0,'media':0,'native_shapes':len(_xp(root, './/p:sp')),
+            'native_groups':len(_xp(root, './/p:grpSp')),'specular_support_candidates':len(candidate_layers),
+            'native_zip_crc':'passed','read_only_reopen':'passed','PowerPoint':'not run'}
+
+
+def build_complete_fade_ab(out_dir, *, support_scale=0.70):
+    """Build two publication-scale full-sphere A/B pages from one frozen source."""
+    requested = Path(out_dir).expanduser().absolute()
+    if requested.is_symlink() or requested.exists():
+        raise FileExistsError('comparison output directory already exists')
+    if (isinstance(support_scale, bool) or not isinstance(support_scale, (int, float))
+            or not 0 < support_scale < 1):
+        raise ValueError('support scale must be finite and between zero and one')
+    source_before = {name:sha(ROOT/name) for name in SOURCE_FILES}
+    configurations = (
+        {'id':'left-gloss','light':(-.65,-.55,1),'roughness':.15,'background':'FFFFFF'},
+        {'id':'right-broad','light':(.9,-.2,.55),'roughness':.70,'background':'DFEAF0'},
+    )
+    rows = []
+    started = time.perf_counter()
+    out = requested.resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='sphere-fade-ab-', dir=out.parent) as temp_name:
+        stage = Path(temp_name)
+        for configuration in configurations:
+            page_started = time.perf_counter()
+            canvas = Canvas(600,337.5)
+            canvas.rect(configuration['id']+'-background',0,0,600,337.5,configuration['background'])
+            canvas.text('title','SPHERE SPECULAR EDGE / '+configuration['id'],15,7,570,17,11)
+            canvas.text('subtitle','publication scale · same geometry, light, roughness, base and page background',
+                        15,25,570,12,6.5)
+            canvas.text('a-heading','A / current v2 · full alpha support',62,43,192,13,7)
+            canvas.text('a-isolated-heading','isolated cap',179,49,62,8,5)
+            canvas.text('b-heading',f'B / alpha support × {support_scale:.2f}',361,43,223,13,7)
+            canvas.text('b-isolated-heading','isolated cap',479,49,62,8,5)
+            page_rows=[]
+            expected_groups=[]
+            expected_caps=set()
+            for row_index, recipe in enumerate(MATERIALS):
+                y = (96,180,264)[row_index]
+                canvas.text('material-'+str(row_index),recipe['material'],2,y-4,60,11,5.5)
+                material = SphereMaterial(**recipe, roughness=configuration['roughness'],
+                                          light_direction=configuration['light'])
+                frame_a = SphereFrame((100,y),31)
+                frame_b = SphereFrame((400,y),31)
+                prepare_started=time.perf_counter();plan_a = prepare_sphere(frame_a,material)
+                prepare_a_seconds=time.perf_counter()-prepare_started
+                prepare_started=time.perf_counter();plan_b = prepare_sphere(frame_b,
+                    replace(material,specular_alpha_support_scale=support_scale))
+                prepare_b_seconds=time.perf_counter()-prepare_started
+                if (plan_a.material != replace(plan_b.material,specular_alpha_support_scale=1.0)
+                        or plan_a.frame.radius != plan_b.frame.radius
+                        or plan_a.cost.shapes != plan_b.cost.shapes or plan_a.cost.commands != plan_b.cost.commands
+                        or plan_a.cost.stops+1 != plan_b.cost.stops
+                        or tuple(layer.role for layer in plan_a.layers)
+                        != tuple(layer.role for layer in plan_b.layers)):
+                    raise AssertionError('A/B source material, dimensions, layer roles or native cost diverged')
+                for layer_a,layer_b in zip(plan_a.layers,plan_b.layers):
+                    if not _same_commands(_relative_commands(layer_a.commands,frame_a.center),
+                                          _relative_commands(layer_b.commands,frame_b.center)):
+                        raise AssertionError('A/B source geometry differs after removing only page translation')
+                group_a_name = f'fade-ab-{configuration["id"]}-{recipe["material"]}-v2'
+                group_b_name = f'fade-ab-{configuration["id"]}-{recipe["material"]}-alpha-support'
+                group_a = emit_sphere(canvas,group_a_name,plan_a)
+                group_b = emit_sphere(canvas,group_b_name,plan_b)
+                layer_a = next(layer for layer in plan_a.layers if layer.role=='specular')
+                layer_b = next(layer for layer in plan_b.layers if layer.role=='specular')
+                new_stops = {'support_scale':support_scale,'source':'frozen SpherePlan; exact emit reprepare',
+                    'candidate_stations':[(round(p*1000),rgb,round(alpha*1000)) for p,rgb,alpha in layer_b.fill.stops]}
+                cap_a_name = group_a_name+' / isolated specular cap'
+                cap_b_name = group_b_name+' / isolated specular cap'
+                cap_a = _write_cap_reference(canvas,name=cap_a_name,layer=layer_a,
+                    source_center=frame_a.center,target_center=(210,y))
+                cap_b = _write_cap_reference(canvas,name=cap_b_name,layer=layer_b,
+                    source_center=frame_b.center,target_center=(510,y),support_scale=support_scale)
+                expected_caps.update((cap_a_name,cap_b_name))
+                expected_groups.extend((group_a_name,group_b_name))
+                page_rows.append({'material':recipe['material'],'base_rgb':material.base_rgb,
+                    'frame_radius':31,'view_direction':list(frame_a.view_direction),
+                    'screen_right':list(frame_a.screen_right),'world_light':list(material.light_direction),
+                    'roughness':material.roughness,'specular_strength':material.specular_strength,
+                    'edge_darkening':material.edge_darkening,'opacity':material.opacity,
+                    'geometry_equal_after_translation':True,
+                    'A_group':group_a_name,'B_group':group_b_name,
+                    'source_layer_cost':asdict(plan_a.cost),
+                    'A_specular_commands':len(layer_a.commands),'B_specular_commands':len(layer_b.commands),
+                    'A_specular_stops':len(layer_a.fill.stops),'B_specular_stops_before_override':len(layer_a.fill.stops),
+                    'B_stops_after_override':len(new_stops['candidate_stations']),
+                    'specular_support_candidate':new_stops,
+                    'isolated_references':[cap_a,cap_b],
+                    'prepare_seconds':{'A':prepare_a_seconds,'B':prepare_b_seconds},
+                    'source_plan_sha256':{'A':plan_a.sha256,'B':plan_b.sha256}})
+            canvas.text('scope','Dark tiles isolate the native specular cap; they are references, not extra sphere layers.',
+                        15,317,570,12,5.5)
+            path=stage/(f'publication-{configuration["id"]}-fade-ab.pptx')
+            canvas.save(path)
+            saved_audit=_save_complete_fade_page(path,expected_groups,expected_caps)
+            rows.append({'id':configuration['id'],'file':path.name,'sha256':sha(path),
+                'bytes':path.stat().st_size,'page_points':[480,270],
+                'page_logical_pixels':[600,337.5],'background':configuration['background'],
+                'configuration':configuration,'materials':page_rows,'saved_native_audit':saved_audit,
+                'elapsed_seconds':time.perf_counter()-page_started,
+                'PowerPoint':{'render':'not run','visual_inspection':'not run','edit':'not run'}})
+        source_after={name:sha(ROOT/name) for name in SOURCE_FILES}
+        if source_before != source_after:
+            raise RuntimeError('benchmark source changed while preparing artifacts; no final directory published')
+        manifest={'schema_version':1,'kind':'sphere-publication-alpha-support-ab-candidate',
+            'method':'explicit frozen SphereMaterial.specular_alpha_support_scale; identical geometry and existing layer order',
+            'support_scale':support_scale,
+            'support_scale_basis':('empirical candidate from actual PowerPoint 16.115.2 probe renders and finite pixel profiles; '
+                'not derived from path-gradient fillToRect geometry and not a general boundary guarantee'),
+            'measured_boundary_profiles':{
+                'method':'RGB Linf difference between pixels three pixels inside and outside the cap boundary; finite local samples only',
+                'metal_v2':{'left_gloss':[29,26],'right_broad':[11,16]},
+                'metal_alpha_support_0_70':{'left_gloss':[7,3],'right_broad':[0,5]},
+                'ceramic_v2':{'left_gloss':[19,17],'right_broad':[7,11]},
+                'ceramic_alpha_support_0_70':{'left_gloss':[3,2],'right_broad':[0,3]},
+                'evidence':'main-session work/round10-acceptance/sphere-fade-rendered-pixel-profiles.json; two light configurations, not a renderer model or error bound'},
+            'limits':['Explicit production parameter; default 1.0 retains v2 appearance. Rebuilt files require final main-thread render.',
+                'No claim is made for arbitrary cap geometry, focus, direction, background, material, PowerPoint version or rendered size.',
+                'The fade remaps gradient station positions; it does not infer a physical sphere-cap boundary from fillToRect.',
+                'SoftEdge, added meshes, fragmented shapes, fixed glints, source geometry, light, material or sphere scale are not changed.',
+                'Dark tiles are diagnostic isolated-cap references; they are excluded from sphere component cost.'],
+            'source_sha256':source_before,'artifacts':rows,'elapsed_seconds':time.perf_counter()-started,
+            'PowerPoint_status':'not run by this builder; parent-thread render required',
+            'render_instructions':['Render both files in native PowerPoint at publication size and inspect the full sphere on its page background.',
+                'Check the dark isolated-cap reference for any remaining edge, banding, a vanishing highlight or abrupt support transition.',
+                'Keep the comparison paired by configuration/material; neither XML endpoint nor prior two-configuration profiles establish general visual quality.']}
+        write(stage/'manifest.json',manifest)
+        out.mkdir(exist_ok=False)
+        reserved=out.stat();published={}
+        try:
+            for item in stage.iterdir():
+                os.link(item,out/item.name);published[item.name]=item.stat()
+        except BaseException:
+            try:
+                current=out.lstat()
+                if (current.st_dev,current.st_ino)==(reserved.st_dev,reserved.st_ino):
+                    for name,expected in published.items():
+                        try:
+                            actual=(out/name).lstat()
+                            if (actual.st_dev,actual.st_ino)==(expected.st_dev,expected.st_ino):(out/name).unlink()
+                        except FileNotFoundError:pass
+                    try:out.rmdir()
+                    except OSError:pass
+            except FileNotFoundError:pass
+            raise
+    return manifest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out-dir',required=True,help='new directory; existing paths are rejected')
     parser.add_argument('--require-research',action='store_true',help='refuse if optional geometry runtime cannot build both complete diagrams')
     parser.add_argument('--review-probes',action='store_true',help='build narrow axial and circle/shape fill-domain diagnostics only')
+    parser.add_argument('--fade-probes',action='store_true',help='build endpoint-semantics and single-variable alpha/softEdge probes only')
+    parser.add_argument('--complete-fade-ab',action='store_true',help='build two publication-scale full-sphere A/B candidates with isolated cap references')
+    parser.add_argument('--specular-alpha-support-scale',type=float,default=1.0,
+                        help='B-only empirical alpha support; default 1.0 retains v2; .70 has limited PowerPoint evidence')
     args = parser.parse_args()
-    manifest = build_review_probes(args.out_dir) if args.review_probes else build(args.out_dir,require_research=args.require_research)
+    modes=(args.review_probes,args.fade_probes,args.complete_fade_ab)
+    if sum(bool(mode) for mode in modes)>1:
+        parser.error('review probe modes are mutually exclusive')
+    if args.complete_fade_ab:
+        manifest=build_complete_fade_ab(args.out_dir)
+    elif args.review_probes or args.fade_probes:
+        manifest=build_review_probes(args.out_dir,fade_candidates=args.fade_probes)
+    else:
+        manifest=build(args.out_dir,require_research=args.require_research,
+                       specular_alpha_support_scale=args.specular_alpha_support_scale)
     print(json.dumps({'output':str(Path(args.out_dir).resolve()),'artifacts':len(manifest['artifacts']),
-                      'omitted':len(manifest['omissions']),'PowerPoint':'not run'},ensure_ascii=False))
+                      'omitted':len(manifest.get('omissions',[])),'PowerPoint':'not run'},ensure_ascii=False))
 
 
 if __name__ == '__main__':

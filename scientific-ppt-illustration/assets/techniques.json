@@ -3,6 +3,45 @@
   "updated": "2026-12-04",
   "techniques": [
     {
+      "id": "sphere-normal-domain-alpha-support",
+      "name": "共同球面法向域与显式高光透明支持范围",
+      "category": "material",
+      "tags": ["sphere", "normal domain", "half-vector", "highlights", "球面高光"],
+      "entry": "scripts/sphere_material.py:prepare_sphere / emit_sphere",
+      "parameters": {"source": "SphereFrame world view/right and SphereMaterial world light", "fade": "Explicit specular_alpha_support_scale=.70 in the listed cases; default 1.0 preserves v2", "scene": "Explicit register_sphere_material_scene; numeric expressions supported"},
+      "editability": "E3-E4 native base/diffuse/specular/rim paths with editable gradient stops",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round10-sphere-macos.json", "cases": ["sphere-normal-domain-alpha-support"], "scope": "Listed .70 parameter cases only; legacy/default 1.0 cap edge remains a recorded visual limitation."},
+      "example": "examples/build_sphere_material_benchmark.py",
+      "limitations": "Empirical fade is not a calibrated native interpolator or physical BRDF. Same shapes/commands; one added terminal gradient stop per specular role. Orthographic spheres only, with no cast shadows or general external visibility. Default 1.0 retains the old cap edge."
+    },
+    {
+      "id": "opaque-frustum-native-uv-area-texture",
+      "name": "同源解析侧面的有限宽 UV 原生纹理区域",
+      "category": "material",
+      "tags": ["UV", "texture", "finite area", "holes", "曲面纹理", "同源材质"],
+      "entry": "scripts/surface_texture.py:prepare_surface_texture / emit_surface_texture",
+      "parameters": {"source": "ObliqueTube, Camera, UVMark polygons with holes and periodic seams", "options": "Guard/inset, page-pixel mapping tolerance, pigment alpha and reducible budgets"},
+      "editability": "E3-E4 independent static native material and pigment paths",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round10-texture-macos.json", "cases": ["opaque-frustum-native-uv-area-texture"]},
+      "example": "examples/build_surface_texture_benchmark.py",
+      "limitations": "Opaque orthographic convex cylinder/linear-frustum sides only; caps and limb are excluded. Concept pigment does not model PBR or measured microstructure. No general mesh unwrap, transparent occlusion or dynamic native reflow."
+    },
+    {
+      "id": "fixed-scientific-geometry-crystal-label-coordination",
+      "name": "保持科学晶体几何的标签、保护文字与引线协调",
+      "category": "layout",
+      "tags": ["crystal", "Miller", "labels", "protected text", "晶胞标注", "字体身份"],
+      "entry": "scripts/crystal_annotations.py:prepare_annotations / emit_annotated_crystal",
+      "parameters": {"source": "Canonical PreparedCrystal and verified FontFace", "planning": "FixedText, complete leader ink, real line widths/glyphs, finite candidates and reducible budgets"},
+      "editability": "E4 native static geometry groups, text boxes and leader paths",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round10-crystal-macos.json", "cases": ["fixed-scientific-geometry-crystal-label-coordination"]},
+      "example": "examples/build_crystal_annotation_benchmark.py",
+      "limitations": "Scientific sites and Miller sections stay fixed. Text avoids grid/glyph ink; leaders may cross declared X-ray grid lines with reported penalties. No CIF/phase inference, global optimum, glyph calibration or automatic native-edit rerouting."
+    },
+    {
       "id": "coordinated-region-material-texture",
       "name": "同一区域驱动的平面材质、晶界、纹理与真实内缘",
       "category": "material",

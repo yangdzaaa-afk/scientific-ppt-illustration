@@ -1,0 +1,613 @@
+{
+  "schema_version": 1,
+  "family": "texture",
+  "sources": [
+    {
+      "source_sha256": "aa74f268a702809fea812f94fdbee8ba10df326c413521d271d1ddf2db3c63d5",
+      "inputs": {
+        "source": {
+          "name": "functional-fiber-1",
+          "family": "functional-fiber",
+          "variant": 1,
+          "title": "Declared functional domains on a ceramic fiber",
+          "tube": {
+            "length": 7.8,
+            "radius_start": 0.83,
+            "radius_end": 0.83,
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 34,
+            "elevation": 24,
+            "origin": [
+              600,
+              335
+            ],
+            "scale": 68,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "style": {
+            "base": "B59473",
+            "light": [
+              -0.2439346884545225,
+              0.5285251583181322,
+              0.8131156281817418
+            ],
+            "ambient": 0.32,
+            "specular": 0.22,
+            "shininess": 32,
+            "mode": "shaded",
+            "edge_width": 0.65
+          },
+          "marks": [
+            {
+              "mark_id": "domain-00",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.07999999999999999,
+                  0.054000000000000006
+                ],
+                [
+                  0.16,
+                  0.054000000000000006
+                ],
+                [
+                  0.16,
+                  0.106
+                ],
+                [
+                  0.07999999999999999,
+                  0.106
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-01",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.30000000000000004,
+                  0.04400000000000001
+                ],
+                [
+                  0.38,
+                  0.04400000000000001
+                ],
+                [
+                  0.38,
+                  0.096
+                ],
+                [
+                  0.30000000000000004,
+                  0.096
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-02",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.58,
+                  0.054000000000000006
+                ],
+                [
+                  0.66,
+                  0.054000000000000006
+                ],
+                [
+                  0.66,
+                  0.106
+                ],
+                [
+                  0.58,
+                  0.106
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-03",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.7899999999999999,
+                  0.054000000000000006
+                ],
+                [
+                  0.87,
+                  0.054000000000000006
+                ],
+                [
+                  0.87,
+                  0.106
+                ],
+                [
+                  0.7899999999999999,
+                  0.106
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-04",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.1,
+                  0.284
+                ],
+                [
+                  0.18000000000000002,
+                  0.284
+                ],
+                [
+                  0.18000000000000002,
+                  0.336
+                ],
+                [
+                  0.1,
+                  0.336
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "domain-05",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.74,
+                  0.284
+                ],
+                [
+                  0.8200000000000001,
+                  0.284
+                ],
+                [
+                  0.8200000000000001,
+                  0.336
+                ],
+                [
+                  0.74,
+                  0.336
+                ]
+              ],
+              "holes": [],
+              "color": "694D43",
+              "opacity": 32
+            },
+            {
+              "mark_id": "annular-domain",
+              "source_id": "functional-fiber",
+              "outer": [
+                [
+                  0.39,
+                  0.27
+                ],
+                [
+                  0.65,
+                  0.27
+                ],
+                [
+                  0.65,
+                  0.39
+                ],
+                [
+                  0.39,
+                  0.39
+                ]
+              ],
+              "holes": [
+                [
+                  [
+                    0.45,
+                    0.3
+                  ],
+                  [
+                    0.45,
+                    0.36
+                  ],
+                  [
+                    0.59,
+                    0.36
+                  ],
+                  [
+                    0.59,
+                    0.3
+                  ]
+                ]
+              ],
+              "color": "694D43",
+              "opacity": 32
+            }
+          ],
+          "scientific_scope": "authored conceptual surface marks; no measured microstructure or material property"
+        },
+        "scale": 1,
+        "background": "FFFFFF",
+        "mode": "B",
+        "options": {
+          "tolerance_px": 0.05,
+          "quantization_px": 0.002,
+          "min_feature_px": 0.04,
+          "min_facing": 0.08,
+          "axial_inset": 0.01,
+          "max_coverage": 0.4
+        },
+        "budget": {
+          "max_marks": 64,
+          "max_input_vertices": 4096,
+          "max_pieces": 128,
+          "max_points": 12000,
+          "max_commands": 13000,
+          "max_subdivisions": 16000,
+          "max_depth": 20,
+          "max_shapes": 192,
+          "max_stops": 1024
+        }
+      }
+    },
+    {
+      "source_sha256": "f0cff5ca716aa96d5d2f972e2c4ba12f1468afbbf83a18d4b3dc2bd769d17368",
+      "inputs": {
+        "annotation_source": {
+          "schema_version": 1,
+          "page": {
+            "width": 1200,
+            "height": 675
+          },
+          "objects": [
+            {
+              "id": "annotations",
+              "type": "curve_arrow_scene",
+              "geometry": {
+                "canvas": [
+                  1200,
+                  675
+                ],
+                "draw_obstacles": false,
+                "forbidden": [],
+                "labels": [
+                  {
+                    "anchor": [
+                      600,
+                      180
+                    ],
+                    "font": {
+                      "family": "sans"
+                    },
+                    "id": "surface-label",
+                    "min_gap": 12,
+                    "preferred": [
+                      "N",
+                      "NE",
+                      "NW"
+                    ],
+                    "size": 15,
+                    "source_id": "functional-fiber",
+                    "text": "Mapped conceptual finish"
+                  },
+                  {
+                    "anchor": [
+                      534.8061280734071,
+                      327.51610791809986
+                    ],
+                    "font": {
+                      "family": "sans"
+                    },
+                    "id": "site-label",
+                    "min_gap": 145,
+                    "preferred": [
+                      "S",
+                      "SE",
+                      "SW"
+                    ],
+                    "size": 15,
+                    "source_id": "site:A",
+                    "text": "Declared surface site A"
+                  }
+                ],
+                "obstacles": [
+                  {
+                    "id": "specimen",
+                    "parts": [
+                      {
+                        "holes": [],
+                        "outer": [
+                          [
+                            395.2221469179924,
+                            219.51645950337988
+                          ],
+                          [
+                            836.8668209727812,
+                            340.80673161548356
+                          ],
+                          [
+                            839.7207742657312,
+                            342.3504369759887
+                          ],
+                          [
+                            843.1095976317564,
+                            345.2917649785078
+                          ],
+                          [
+                            845.3539779606975,
+                            348.15630907273356
+                          ],
+                          [
+                            847.2980197442427,
+                            351.5197857923615
+                          ],
+                          [
+                            848.9326874790447,
+                            355.3518615919426
+                          ],
+                          [
+                            850.2495883598319,
+                            359.62610313083724
+                          ],
+                          [
+                            851.8617434620113,
+                            369.21736783580565
+                          ],
+                          [
+                            852.1721300278559,
+                            376.2822522361944
+                          ],
+                          [
+                            851.9973010792611,
+                            381.83726848807714
+                          ],
+                          [
+                            850.6165752237754,
+                            393.2819654712862
+                          ],
+                          [
+                            847.9166504231534,
+                            404.81693536109924
+                          ],
+                          [
+                            846.1010422110363,
+                            410.47923983378837
+                          ],
+                          [
+                            843.2517361880881,
+                            417.7449237456758
+                          ],
+                          [
+                            839.9522939006368,
+                            424.58798293025893
+                          ],
+                          [
+                            835.2981182338182,
+                            432.3322796712834
+                          ],
+                          [
+                            830.179044556639,
+                            438.96898051836865
+                          ],
+                          [
+                            825.839415188788,
+                            443.35342197467133
+                          ],
+                          [
+                            821.3673726073716,
+                            446.817959795208
+                          ],
+                          [
+                            815.7274797931271,
+                            449.7359821218056
+                          ],
+                          [
+                            810.1705557065005,
+                            450.9910155307556
+                          ],
+                          [
+                            805.9035620679217,
+                            450.7476692915062
+                          ],
+                          [
+                            363.0614776524342,
+                            329.16331165626247
+                          ],
+                          [
+                            360.2797892705527,
+                            327.6482361251927
+                          ],
+                          [
+                            357.72177853752123,
+                            325.5642856777202
+                          ],
+                          [
+                            354.0730899584051,
+                            320.95929728935914
+                          ],
+                          [
+                            351.19935171690497,
+                            315.01244458812454
+                          ],
+                          [
+                            348.8871705847733,
+                            306.3984560253788
+                          ],
+                          [
+                            347.9492346859989,
+                            298.193961561081
+                          ],
+                          [
+                            348.0452372785316,
+                            287.5061380546148
+                          ],
+                          [
+                            349.13695042192825,
+                            278.16674199807153
+                          ],
+                          [
+                            351.1135021868448,
+                            268.7299636199009
+                          ],
+                          [
+                            353.9193843094322,
+                            259.4610928452815
+                          ],
+                          [
+                            358.2631415706156,
+                            248.9407479180347
+                          ],
+                          [
+                            363.50662671343457,
+                            239.4810655928639
+                          ],
+                          [
+                            368.4191361510732,
+                            232.6791378277247
+                          ],
+                          [
+                            374.7444626356659,
+                            226.1334672526676
+                          ],
+                          [
+                            380.2318420062661,
+                            222.1907514411307
+                          ],
+                          [
+                            385.75095389742995,
+                            219.7686629884747
+                          ],
+                          [
+                            391.14149962241817,
+                            218.96391448341748
+                          ]
+                        ]
+                      }
+                    ],
+                    "source_id": "functional-fiber"
+                  }
+                ],
+                "routes": [
+                  {
+                    "clearance": 5,
+                    "curve_tolerance": 0.08,
+                    "head_length": 10,
+                    "head_width": 8,
+                    "id": "concept-link",
+                    "ink": "AA764E",
+                    "lead_length": 42,
+                    "max_curve_commands": 1024,
+                    "max_curve_evaluations": 50000,
+                    "max_curve_samples": 256,
+                    "max_curve_segments": 128,
+                    "max_nodes": 900,
+                    "max_search_states": 100000,
+                    "max_visibility_edges": 500000,
+                    "smoothing": 12,
+                    "source_direction": [
+                      1,
+                      0
+                    ],
+                    "source_id": "functional-fiber",
+                    "source_ports": [
+                      {
+                        "point": [
+                          257.9492346859989,
+                          253.96391448341748
+                        ]
+                      }
+                    ],
+                    "strategies": [
+                      {
+                        "routing_margin": 4
+                      },
+                      {
+                        "routing_margin": 12
+                      }
+                    ],
+                    "target_direction": [
+                      1,
+                      0
+                    ],
+                    "target_id": "site:A",
+                    "target_ports": [
+                      {
+                        "point": [
+                          942.1721300278559,
+                          435.9910155307556
+                        ]
+                      }
+                    ],
+                    "width": 2
+                  }
+                ]
+              },
+              "style": {
+                "stroke": null,
+                "text_color": "294653"
+              }
+            }
+          ]
+        },
+        "site_uv": [
+          0.42,
+          0.2
+        ],
+        "font_evidence": [
+          {
+            "alias": "sans",
+            "path": "local-resource-sha256:525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9/Arial.ttf",
+            "index": 0,
+            "family": "Arial",
+            "style": "Regular",
+            "requested_family": "sans",
+            "fallback": false,
+            "registered_requested_family": "Arial",
+            "registered_fallback": false,
+            "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+          },
+          {
+            "alias": "sans",
+            "path": "local-resource-sha256:525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9/Arial.ttf",
+            "index": 0,
+            "family": "Arial",
+            "style": "Regular",
+            "requested_family": "sans",
+            "fallback": false,
+            "registered_requested_family": "Arial",
+            "registered_fallback": false,
+            "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+          }
+        ],
+        "font_scope": "local FreeType/RAQM estimates, not PowerPoint calibration"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "resource": "local-resource-sha256:525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9/Arial.ttf",
+      "filename": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9",
+      "redistributed": false,
+      "resolution": "Supply this locally licensed resource at replay time."
+    }
+  ],
+  "replay": "Use the installed family API/generator; frozen font metrics are intentionally excluded."
+}

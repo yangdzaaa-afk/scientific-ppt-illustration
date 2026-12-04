@@ -2,6 +2,8 @@
 
 目标是用已有模块组成通用绘图系统。优先以适配器连接现有引擎，不为每种科研装置另建模板，也不以能力条目或测试数量判断成熟度。
 
+第十轮已把[有限UV纹理区域](surface-texture.md)接到同一斜视解析侧面、相机和材质，并以三幅含位点、自动标签和C1箭头的组合图验证。51页实际PowerPoint导出/保存/独立重开及6次原生编辑通过。[晶胞科学标注](crystal-annotations.md)在固定站点/Miller几何上协调文字、glyph、固定参数框和整条引线，最终12页及字体样式探针通过实机；另有6次原生编辑。公开15份代表PPTX、15张真实PNG及参数。球面近轴光向与既有内容保护已修复；高光的shape填充候选未消除硬边，alpha-support候选仅按实际案例推进，不登记为通用物理着色。
+
 第九轮已将三项组合切片落实并完成真实PowerPoint验收：[共同区域材质/纹理](visual-region.md)、[标签/完整引线/C1候选规划](curve-arrow-scene.md)、[共享颜色及原生接缝](shared-color-fields.md)。[完整科研图](integrated-scientific-figures.md)把空间面、真孔支撑、材质/晶界、曲面位点、自动标签和箭头接入同一SceneCompiler，两组参数通过传播与实际图面检查。公开29份PPTX/29张真实PNG，实机共61页，代表性原生编辑18次。当前目录2 implemented、64 partial、29 workflow、15 planned；C051仅按受限共享标量渐变切片由planned校正为partial。
 
 后续工作从[实际视觉问题清单](visual-development.md)选择：球面高光和曲面材质协调、晶胞标签/边线避让、任意曲面纹理、全局多路径协调和原生连续曲线微尾瓣。旧轮次的独立helper限制按当时版本保留；最新组合能力与实机范围以上述reference和[第九轮集成记录](../assets/validation/round9-integration.json)为准。不将当前三套接口称为自动选择任意渲染策略的完整引擎。

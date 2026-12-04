@@ -2,6 +2,22 @@
 
 图册把项目自己生成的可编辑 PPTX、Microsoft PowerPoint 导出的 PNG、生成参数和验证记录放在一起。PNG 用于查看实际显示；图中主体、纹理、点与文字在对应 PPTX 内仍是原生对象。它们是明示输入的科研概念图，不代表实验数据、真实晶相或生物结构。
 
+第十轮新增15份代表性原生PPTX及15张真实预览，含三组曲面纹理A/B、三幅材质/位点/标签/C1箭头组合图和三组晶胞标注A/B。[完整清单、参数与逐图成本](../assets/gallery/round10/manifest.json)记录对象（含组）、路径命令、渐变停靠点与可编辑角色。纹理实机覆盖51页，晶胞最终源码覆盖12页，另有真实字体样式探针；两类各6次原生编辑通过。
+
+| 第十轮代表图 | 原生PPTX | 实际PowerPoint预览 |
+| --- | --- | --- |
+| 管状电极有限宽拉丝区域 | [A](../assets/gallery/round10/texture/brushed-electrode-1-original-white-a.pptx) / [B](../assets/gallery/round10/texture/brushed-electrode-1-original-white-b.pptx) | [A](../assets/gallery/round10/texture/brushed-electrode-1-original-white-a-slide-1.png) / [B](../assets/gallery/round10/texture/brushed-electrode-1-original-white-b-slide-1.png) |
+| 含真孔的陶瓷纤维功能域 | [点标记A](../assets/gallery/round10/texture/functional-fiber-1-original-white-a.pptx) / [区域B](../assets/gallery/round10/texture/functional-fiber-1-original-white-b.pptx) | [A](../assets/gallery/round10/texture/functional-fiber-1-original-white-a-slide-1.png) / [B](../assets/gallery/round10/texture/functional-fiber-1-original-white-b-slide-1.png) |
+| 出版尺寸、彩背景膜套带状区域 | [A](../assets/gallery/round10/texture/patterned-membrane-2-publication-color-a.pptx) / [B](../assets/gallery/round10/texture/patterned-membrane-2-publication-color-b.pptx) | [A](../assets/gallery/round10/texture/patterned-membrane-2-publication-color-a-slide-1.png) / [B](../assets/gallery/round10/texture/patterned-membrane-2-publication-color-b-slide-1.png) |
+| 材质、曲面纹理、位点、自动标签和完整箭头 | [电极](../assets/gallery/round10/texture/brushed-electrode-integrated.pptx) / [纤维](../assets/gallery/round10/texture/functional-fiber-integrated.pptx) / [膜套](../assets/gallery/round10/texture/patterned-membrane-integrated.pptx) | [电极](../assets/gallery/round10/texture/brushed-electrode-integrated-slide-1.png) / [纤维](../assets/gallery/round10/texture/functional-fiber-integrated-slide-1.png) / [膜套](../assets/gallery/round10/texture/patterned-membrane-integrated-slide-1.png) |
+| 固定科学几何的立方晶胞标注 | [A](../assets/gallery/round10/crystal/cubic-1-a.pptx) / [B](../assets/gallery/round10/crystal/cubic-1-b.pptx) | [A](../assets/gallery/round10/crystal/cubic-1-a-slide-1.png) / [B](../assets/gallery/round10/crystal/cubic-1-b-slide-1.png) |
+| 六方晶胞标注协调 | [A](../assets/gallery/round10/crystal/hexagonal-2-a.pptx) / [B](../assets/gallery/round10/crystal/hexagonal-2-b.pptx) | [A](../assets/gallery/round10/crystal/hexagonal-2-a-slide-1.png) / [B](../assets/gallery/round10/crystal/hexagonal-2-b-slide-1.png) |
+| 出版页、长科学说明与单斜晶胞 | [A](../assets/gallery/round10/crystal/monoclinic-2-a.pptx) / [B](../assets/gallery/round10/crystal/monoclinic-2-b.pptx) | [A](../assets/gallery/round10/crystal/monoclinic-2-a-slide-1.png) / [B](../assets/gallery/round10/crystal/monoclinic-2-b-slide-1.png) |
+
+A保留其已知基线问题：功能纤维A是点标记而非同区域形状，晶胞A保留文字与几何交叠。B的资格仅覆盖所列解析侧面与固定科学几何标注，不代表物理纹理、任意UV展开或全部引线无交叉。[纹理证据](../assets/validation/round10-texture-macos.json)与[晶胞证据](../assets/validation/round10-crystal-macos.json)区分机械、视觉、源参数与编辑范围。
+
+本轮另公开两页同源球面淡出对照，图册合计17份PPTX/17张实际PNG：[左光窄高光](../assets/gallery/round10/sphere/publication-left-gloss-fade-ab.pptx)及[实际预览](../assets/gallery/round10/sphere/publication-left-gloss-fade-ab-slide-1.png)，[右光宽高光](../assets/gallery/round10/sphere/publication-right-broad-fade-ab.pptx)及[实际预览](../assets/gallery/round10/sphere/publication-right-broad-fade-ab-slide-1.png)。A保留默认1.0的可见域边界，B仅将显式 `specular_alpha_support_scale` 设为0.70；球面几何、光向、粗糙度、背景与出版尺寸保持一致。形状及命令数不增，每球增加1个透明终端stop。[球面证据](../assets/validation/round10-sphere-macos.json)记录8份完整图、2页对照及4次原生编辑；有限改善不等于通用渐变校准。
+
 第九轮新增29份原生PPTX、29张实际PowerPoint预览及逐图源参数，完整清单与SHA-256见[第九轮manifest](../assets/gallery/round9/manifest.json)。A/B保持共同几何、相机、光向、背景和输出尺寸，只改变列出的表现或路线选择。第八轮文件全部保留，历史清单见[round8 manifest](../assets/gallery/round8/manifest.json)。重建时从skill根目录运行对应示例到全新目录。
 
 | 第九轮图组 | 原生PPTX | 实际PowerPoint预览 | 参数／验证 |

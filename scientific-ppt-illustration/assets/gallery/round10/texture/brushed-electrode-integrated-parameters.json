@@ -1,0 +1,881 @@
+{
+  "schema_version": 1,
+  "family": "texture",
+  "sources": [
+    {
+      "source_sha256": "3b7b3f40f53095feea81b8d11ef32de72bd3f7f898647ce0444fab6f39068c79",
+      "inputs": {
+        "source": {
+          "name": "brushed-electrode-1",
+          "family": "brushed-electrode",
+          "variant": 1,
+          "title": "Axial finishing on a tubular electrode",
+          "tube": {
+            "length": 7.8,
+            "radius_start": 0.85,
+            "radius_end": 0.85,
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "camera": {
+            "projection": "orthographic",
+            "azimuth": 34,
+            "elevation": 24,
+            "origin": [
+              600,
+              335
+            ],
+            "scale": 68,
+            "focal_distance": 600,
+            "near": 1
+          },
+          "style": {
+            "base": "7993A3",
+            "light": [
+              -0.2439346884545225,
+              0.5285251583181322,
+              0.8131156281817418
+            ],
+            "ambient": 0.32,
+            "specular": 0.22,
+            "shininess": 32,
+            "mode": "shaded",
+            "edge_width": 0.65
+          },
+          "marks": [
+            {
+              "mark_id": "groove-00",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  -0.03
+                ],
+                [
+                  0.96,
+                  -0.03
+                ],
+                [
+                  0.96,
+                  -0.020999999999999998
+                ],
+                [
+                  0.04,
+                  -0.020999999999999998
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-01",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.03
+                ],
+                [
+                  0.96,
+                  0.03
+                ],
+                [
+                  0.96,
+                  0.039
+                ],
+                [
+                  0.04,
+                  0.039
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-02",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.09
+                ],
+                [
+                  0.96,
+                  0.09
+                ],
+                [
+                  0.96,
+                  0.09899999999999999
+                ],
+                [
+                  0.04,
+                  0.09899999999999999
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-03",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.15
+                ],
+                [
+                  0.96,
+                  0.15
+                ],
+                [
+                  0.96,
+                  0.159
+                ],
+                [
+                  0.04,
+                  0.159
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-04",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.21
+                ],
+                [
+                  0.96,
+                  0.21
+                ],
+                [
+                  0.96,
+                  0.219
+                ],
+                [
+                  0.04,
+                  0.219
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-05",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.27
+                ],
+                [
+                  0.96,
+                  0.27
+                ],
+                [
+                  0.96,
+                  0.279
+                ],
+                [
+                  0.04,
+                  0.279
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-06",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.32999999999999996
+                ],
+                [
+                  0.96,
+                  0.32999999999999996
+                ],
+                [
+                  0.96,
+                  0.33899999999999997
+                ],
+                [
+                  0.04,
+                  0.33899999999999997
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-07",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.39
+                ],
+                [
+                  0.96,
+                  0.39
+                ],
+                [
+                  0.96,
+                  0.399
+                ],
+                [
+                  0.04,
+                  0.399
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-08",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.44999999999999996
+                ],
+                [
+                  0.96,
+                  0.44999999999999996
+                ],
+                [
+                  0.96,
+                  0.45899999999999996
+                ],
+                [
+                  0.04,
+                  0.45899999999999996
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-09",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.51
+                ],
+                [
+                  0.96,
+                  0.51
+                ],
+                [
+                  0.96,
+                  0.519
+                ],
+                [
+                  0.04,
+                  0.519
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-10",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.57
+                ],
+                [
+                  0.96,
+                  0.57
+                ],
+                [
+                  0.96,
+                  0.579
+                ],
+                [
+                  0.04,
+                  0.579
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-11",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.6299999999999999
+                ],
+                [
+                  0.96,
+                  0.6299999999999999
+                ],
+                [
+                  0.96,
+                  0.6389999999999999
+                ],
+                [
+                  0.04,
+                  0.6389999999999999
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-12",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.69
+                ],
+                [
+                  0.96,
+                  0.69
+                ],
+                [
+                  0.96,
+                  0.699
+                ],
+                [
+                  0.04,
+                  0.699
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-13",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.75
+                ],
+                [
+                  0.96,
+                  0.75
+                ],
+                [
+                  0.96,
+                  0.759
+                ],
+                [
+                  0.04,
+                  0.759
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-14",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.8099999999999999
+                ],
+                [
+                  0.96,
+                  0.8099999999999999
+                ],
+                [
+                  0.96,
+                  0.819
+                ],
+                [
+                  0.04,
+                  0.819
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-15",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.8699999999999999
+                ],
+                [
+                  0.96,
+                  0.8699999999999999
+                ],
+                [
+                  0.96,
+                  0.8789999999999999
+                ],
+                [
+                  0.04,
+                  0.8789999999999999
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-16",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.9299999999999999
+                ],
+                [
+                  0.96,
+                  0.9299999999999999
+                ],
+                [
+                  0.96,
+                  0.939
+                ],
+                [
+                  0.04,
+                  0.939
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            },
+            {
+              "mark_id": "groove-17",
+              "source_id": "brushed-electrode",
+              "outer": [
+                [
+                  0.04,
+                  0.99
+                ],
+                [
+                  0.96,
+                  0.99
+                ],
+                [
+                  0.96,
+                  0.999
+                ],
+                [
+                  0.04,
+                  0.999
+                ]
+              ],
+              "holes": [],
+              "color": "253C4A",
+              "opacity": 27
+            }
+          ],
+          "scientific_scope": "authored conceptual surface marks; no measured microstructure or material property"
+        },
+        "scale": 1,
+        "background": "FFFFFF",
+        "mode": "B",
+        "options": {
+          "tolerance_px": 0.05,
+          "quantization_px": 0.002,
+          "min_feature_px": 0.04,
+          "min_facing": 0.08,
+          "axial_inset": 0.01,
+          "max_coverage": 0.4
+        },
+        "budget": {
+          "max_marks": 64,
+          "max_input_vertices": 4096,
+          "max_pieces": 128,
+          "max_points": 12000,
+          "max_commands": 13000,
+          "max_subdivisions": 16000,
+          "max_depth": 20,
+          "max_shapes": 192,
+          "max_stops": 1024
+        }
+      }
+    },
+    {
+      "source_sha256": "356b1ed3e3753cd9187c7e3bb938af82f86929cac9b66236c1d2eca73363fd8a",
+      "inputs": {
+        "annotation_source": {
+          "schema_version": 1,
+          "page": {
+            "width": 1200,
+            "height": 675
+          },
+          "objects": [
+            {
+              "id": "annotations",
+              "type": "curve_arrow_scene",
+              "geometry": {
+                "canvas": [
+                  1200,
+                  675
+                ],
+                "draw_obstacles": false,
+                "forbidden": [],
+                "labels": [
+                  {
+                    "anchor": [
+                      600,
+                      180
+                    ],
+                    "font": {
+                      "family": "sans"
+                    },
+                    "id": "surface-label",
+                    "min_gap": 12,
+                    "preferred": [
+                      "N",
+                      "NE",
+                      "NW"
+                    ],
+                    "size": 15,
+                    "source_id": "brushed-electrode",
+                    "text": "Mapped conceptual finish"
+                  },
+                  {
+                    "anchor": [
+                      534.082847358999,
+                      327.5683253180043
+                    ],
+                    "font": {
+                      "family": "sans"
+                    },
+                    "id": "site-label",
+                    "min_gap": 145,
+                    "preferred": [
+                      "S",
+                      "SE",
+                      "SW"
+                    ],
+                    "size": 15,
+                    "source_id": "site:A",
+                    "text": "Declared surface site A"
+                  }
+                ],
+                "obstacles": [
+                  {
+                    "id": "specimen",
+                    "parts": [
+                      {
+                        "holes": [],
+                        "outer": [
+                          [
+                            395.58140160087135,
+                            218.20445200910436
+                          ],
+                          [
+                            837.2698281694023,
+                            339.51008272047727
+                          ],
+                          [
+                            840.1889830795867,
+                            341.0890556819929
+                          ],
+                          [
+                            843.6566544325235,
+                            344.0988197659469
+                          ],
+                          [
+                            845.9532619896322,
+                            347.03002243674086
+                          ],
+                          [
+                            847.9429644545716,
+                            350.4724988158268
+                          ],
+                          [
+                            849.6162224622709,
+                            354.39504000340094
+                          ],
+                          [
+                            850.9642254230582,
+                            358.7702290047979
+                          ],
+                          [
+                            852.6148452166087,
+                            368.5903333767659
+                          ],
+                          [
+                            852.9326323766622,
+                            375.8236668929776
+                          ],
+                          [
+                            852.7536373165424,
+                            381.51105720198495
+                          ],
+                          [
+                            851.3398559381835,
+                            393.22974807138166
+                          ],
+                          [
+                            848.5752647767828,
+                            405.04099399832523
+                          ],
+                          [
+                            846.7163039106092,
+                            410.83850160863483
+                          ],
+                          [
+                            843.7987986028157,
+                            418.2780925851592
+                          ],
+                          [
+                            840.4205090828906,
+                            425.2846813093891
+                          ],
+                          [
+                            835.6551524599743,
+                            433.21397715178165
+                          ],
+                          [
+                            830.4140488636466,
+                            440.00888554164834
+                          ],
+                          [
+                            825.971471056352,
+                            444.4973385084965
+                          ],
+                          [
+                            821.3939097182409,
+                            448.0436228054339
+                          ],
+                          [
+                            815.6216383229684,
+                            451.03013644343156
+                          ],
+                          [
+                            809.9355513994927,
+                            452.3143413279879
+                          ],
+                          [
+                            805.5701815379972,
+                            452.0653847021512
+                          ],
+                          [
+                            362.65723441387087,
+                            330.45921246182377
+                          ],
+                          [
+                            359.8113177171326,
+                            328.9095561612031
+                          ],
+                          [
+                            357.194206644019,
+                            326.7768591469688
+                          ],
+                          [
+                            353.4603487961703,
+                            322.0650232786281
+                          ],
+                          [
+                            350.5265036236334,
+                            315.99318408155904
+                          ],
+                          [
+                            349.1748095231491,
+                            311.7554917108536
+                          ],
+                          [
+                            348.1490872662578,
+                            307.1385454183107
+                          ],
+                          [
+                            347.1134369719178,
+                            296.99987160561125
+                          ],
+                          [
+                            347.29041082887886,
+                            287.8125775709945
+                          ],
+                          [
+                            348.4076185658917,
+                            278.2533599428431
+                          ],
+                          [
+                            350.4321368168704,
+                            268.58807035851925
+                          ],
+                          [
+                            353.9715658357369,
+                            257.25451643428653
+                          ],
+                          [
+                            357.75250738248764,
+                            248.32901456999102
+                          ],
+                          [
+                            362.17340880163357,
+                            240.1611494853034
+                          ],
+                          [
+                            367.11002532431297,
+                            232.98170226188023
+                          ],
+                          [
+                            372.4198496297561,
+                            227.00461683322098
+                          ],
+                          [
+                            375.74258076332865,
+                            224.05198005868237
+                          ],
+                          [
+                            379.1120665935521,
+                            221.63109648861038
+                          ],
+                          [
+                            382.504465283634,
+                            219.7619198742944
+                          ],
+                          [
+                            385.9092164252519,
+                            218.4601920039708
+                          ],
+                          [
+                            391.40623372741,
+                            217.6391072897057
+                          ]
+                        ]
+                      }
+                    ],
+                    "source_id": "brushed-electrode"
+                  }
+                ],
+                "routes": [
+                  {
+                    "clearance": 5,
+                    "curve_tolerance": 0.08,
+                    "head_length": 10,
+                    "head_width": 8,
+                    "id": "concept-link",
+                    "ink": "AA764E",
+                    "lead_length": 42,
+                    "max_curve_commands": 1024,
+                    "max_curve_evaluations": 50000,
+                    "max_curve_samples": 256,
+                    "max_curve_segments": 128,
+                    "max_nodes": 900,
+                    "max_search_states": 100000,
+                    "max_visibility_edges": 500000,
+                    "smoothing": 12,
+                    "source_direction": [
+                      1,
+                      0
+                    ],
+                    "source_id": "brushed-electrode",
+                    "source_ports": [
+                      {
+                        "point": [
+                          257.1134369719178,
+                          252.6391072897057
+                        ]
+                      }
+                    ],
+                    "strategies": [
+                      {
+                        "routing_margin": 4
+                      },
+                      {
+                        "routing_margin": 12
+                      }
+                    ],
+                    "target_direction": [
+                      1,
+                      0
+                    ],
+                    "target_id": "site:A",
+                    "target_ports": [
+                      {
+                        "point": [
+                          942.9326323766622,
+                          437.3143413279879
+                        ]
+                      }
+                    ],
+                    "width": 2
+                  }
+                ]
+              },
+              "style": {
+                "stroke": null,
+                "text_color": "294653"
+              }
+            }
+          ]
+        },
+        "site_uv": [
+          0.42,
+          0.2
+        ],
+        "font_evidence": [
+          {
+            "alias": "sans",
+            "path": "local-resource-sha256:525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9/Arial.ttf",
+            "index": 0,
+            "family": "Arial",
+            "style": "Regular",
+            "requested_family": "sans",
+            "fallback": false,
+            "registered_requested_family": "Arial",
+            "registered_fallback": false,
+            "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+          },
+          {
+            "alias": "sans",
+            "path": "local-resource-sha256:525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9/Arial.ttf",
+            "index": 0,
+            "family": "Arial",
+            "style": "Regular",
+            "requested_family": "sans",
+            "fallback": false,
+            "registered_requested_family": "Arial",
+            "registered_fallback": false,
+            "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+          }
+        ],
+        "font_scope": "local FreeType/RAQM estimates, not PowerPoint calibration"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "resource": "local-resource-sha256:525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9/Arial.ttf",
+      "filename": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9",
+      "redistributed": false,
+      "resolution": "Supply this locally licensed resource at replay time."
+    }
+  ],
+  "replay": "Use the installed family API/generator; frozen font metrics are intentionally excluded."
+}
