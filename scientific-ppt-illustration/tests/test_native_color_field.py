@@ -8,7 +8,7 @@ import sys
 import unittest
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'scripts')]
 from native_color_field import (ColorFieldError,ColorFieldBudgetError,ColorRamp,FieldBudget,FillFrame,
-    fit_ramp,native_frame,affine_from_vertices,compile_field,rgb)
+    fit_ramp,native_frame,lattice_frame,affine_from_vertices,compile_field,rgb)
 from pptx_primitives import Canvas,gradient
 
 
@@ -93,6 +93,18 @@ class NativeColorFieldTests(unittest.TestCase):
         with self.assertRaises(ValueError):compile_field((1,0,0),ColorRamp(((1.,'000000'),(1.0000001,'FFFFFF'))),frame)
         with self.assertRaises(ColorFieldBudgetError):compile_field((.01,0,0),ColorRamp(((0.,'000000'),(.5,'123456'),(1.,'FFFFFF'))),frame,budget=FieldBudget(max_stops=2))
         with self.assertRaises(FrozenInstanceError):ramp.knots=()
+
+    def test_local_frames_are_exact_translates_of_one_EMU_grid(self):
+        common=(123.456789,87.321765)
+        frames=[lattice_frame((('M',*common),('L',*other),('L',*third),('Z',))) for other,third in
+                (((265.323456,200.15555),(72.653248,189.34567)),((40.1234,22.54321),(350.98765,111.11111)))]
+        result=[]
+        for frame in frames:
+            x,y,w,h=frame.viewport;gw,gh=frame.grid_extent
+            ix,iy=round(common[0]*1016)-round(x*1016),round(common[1]*1016)-round(y*1016)
+            result.append((round(x*10160)+ix*10,round(y*10160)+iy*10))
+            self.assertEqual((round(w*10160),round(h*10160)),(gw*10,gh*10))
+        self.assertEqual(result[0],result[1])
 
 
 if __name__=='__main__':unittest.main()

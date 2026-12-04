@@ -125,5 +125,86 @@ class ObliqueColorFieldTests(unittest.TestCase):
             values.append(subprocess.check_output([sys.executable,'-B','-c',code],env=env,text=True))
         self.assertEqual(len(set(values)),1)
 
+    def test_shared_grid_cover_actual_XML_exact_partition_containment_and_costs(self):
+        for case in cases():
+            for scale in (1.,.45):
+                canvas,components=draw(case,'shared',scale=scale,geometry_mode='shared-grid-cover')
+                records=xml_oracle(canvas.slide._element.xml,case['tubes'],scale=scale,dense=41)
+                for record,(_,plan,_) in zip(records,components):
+                    self.assertEqual(record['native_boundary_endpoint_gap_px'],0)
+                    partition=record['native_partition'];self.assertEqual(partition['unmatched_internal_edges'],0)
+                    self.assertEqual(partition['outer_edge_control_difference'],0)
+                    self.assertEqual(record['costs']['shapes_including_group'],plan.shape_count)
+                    cover=record['native_cover'];self.assertEqual(cover['extra_native_shapes'],0)
+                    for r in cover['records']:
+                        self.assertLessEqual(r['max_into_later_patch_px'],.8000001*scale)
+                        self.assertLessEqual(r['max_back_into_owner_px'],.0800001*scale)
+                        self.assertGreaterEqual(r['covered_edge_fraction'],.8)
+                    if 'independent_geometry' in cover:
+                        for key in ('max_cover_outside_incident_area_px2','union_outer_expansion_area_px2','union_missing_area_px2'):
+                            self.assertLess(cover['independent_geometry'][key],1e-7)
+
+    def test_native_diagonal_extrema_reject_original_arc_crossing_and_select_valid_alternative(self):
+        name,tube,camera,style=cases()[0]['tubes'][0]
+        p=prepare_oblique_tube(tube,camera,style=style,color_mode='shared',shared_options=SharedTubeOptions(geometry_mode='shared-grid'))
+        alternate=[l for l in p.layers if l.role.startswith('shared-field') and l.interval[3]]
+        self.assertEqual(len(alternate),2)
+        a,b=alternate[0].interval[:2];p00,p10,p11=(oblique._theta_point(tube,camera,t,u) for t,u in ((0,a),(1,a),(1,b)))
+        controls=[];current=p10
+        for row in oblique._arc_commands(tube,camera,1,a,b,p.tolerance):
+            controls.append((current,row[1:3],row[3:5],row[5:7]));current=row[-2:]
+        self.assertFalse(oblique._diagonal_valid(controls,p00,p11,p10,grid=True))
+        self.assertEqual(dict(p.evidence)['common_signed_area_residual_exact'],0)
+
+    def test_cover_budgets_tamper_and_local_frame_emission_failure_are_preflighted(self):
+        name,tube,camera,style=cases()[0]['tubes'][0]
+        p=prepare_oblique_tube(tube,camera,style=style,color_mode='shared',shared_options=SharedTubeOptions(geometry_mode='shared-grid-cover'))
+        self.assertGreater(len(p.coverage_records),0)
+        self.assertLess(p.sample_work,p.options.max_samples)
+        with self.assertRaises(ValueError):prepare_oblique_tube(tube,camera,style=style,color_mode='shared',shared_options=replace(p.options,max_samples=p.sample_work-1))
+        for forged in (replace(p,coverage_records=()),replace(p,coverage_records=(p.coverage_records[0]*2,)),
+                       replace(p,coverage_records=(replace_record:=(*p.coverage_records[0][:2],p.coverage_records[0][2]*100,*p.coverage_records[0][3:]),))):
+            canvas=Canvas()
+            with patch.object(canvas,'path') as spy,self.assertRaises(ValueError):emit_oblique_tube(canvas,'bad cover',forged)
+            spy.assert_not_called()
+        canvas=Canvas();prior=canvas.rect('user',10,10,20,20,'123456');before=canvas.slide._element.xml
+        original=oblique._emit_common_frame
+        def fail(*a,**k):original(*a,**k);raise RuntimeError('after local-frame mutation')
+        with patch.object(oblique,'_emit_common_frame',side_effect=fail),self.assertRaises(RuntimeError):emit_oblique_tube(canvas,'rollback',p)
+        self.assertEqual(canvas.slide._element.xml,before);self.assertIs(canvas.slide.shapes[0]._element,prior._element)
+
+    def test_new_figure_leaders_start_outside_text_boxes_and_flow_panel_is_parallel_AB(self):
+        for mode in ('legacy','shared'):
+            canvas,_=draw(cases()[0],mode,geometry_mode='shared-grid-cover')
+            shapes={s.name:s for s in canvas.slide.shapes};self.assertIn('Flow label contrast panel',shapes)
+            for i in range(1,5):
+                label=shapes[f'Label {i}'];leader=shapes[f'Leader {i}'];ns='{http://schemas.openxmlformats.org/drawingml/2006/main}'
+                tr=leader._element.find('.//'+ns+'xfrm');o=tr.find(ns+'off');e=tr.find(ns+'ext');path=leader._element.find('.//'+ns+'path')
+                pt=path[0][0];x=int(o.get('x'))+int(pt.get('x'))/int(path.get('w'))*int(e.get('cx'));y=int(o.get('y'))+int(pt.get('y'))/int(path.get('h'))*int(e.get('cy'))
+                self.assertFalse(label.left<=x<=label.left+label.width and label.top<=y<=label.top+label.height)
+
+    def test_actual_native_small_self_crossing_regression_in_earlier_fixed_diagonal(self):
+        try:from shapely.geometry import Polygon
+        except ImportError:self.skipTest('independent GEOS self-crossing regression in geometry interpreter')
+        from shared_color_cases import XMLGradient,N
+        from lxml import etree
+        def polygon(shape):
+            points=[];current=None
+            for row in shape.subpaths[0]:
+                if row[0] in ('M','L'):current=row[1:];points.append(current)
+                elif row[0]=='C':
+                    controls=(current,row[1:3],row[3:5],row[5:7])
+                    for i in range(1,129):
+                        t=i/128;weights=((1-t)**3,3*(1-t)**2*t,3*(1-t)*t*t,t**3)
+                        points.append(tuple(sum(w*p[k] for w,p in zip(weights,controls)) for k in (0,1)))
+                    current=row[-2:]
+            return Polygon(points)
+        counts=[]
+        for geometry in ('independent','shared-grid-cover'):
+            canvas,_=draw(cases()[0],'shared',geometry_mode=geometry);root=etree.fromstring(canvas.slide._element.xml.encode())
+            shapes=[XMLGradient(s) for s in root.findall('.//p:sp',N) if ' / shared-field' in s.find('p:nvSpPr/p:cNvPr',N).get('name','')]
+            counts.append(sum(not polygon(s).is_valid for s in shapes))
+        self.assertGreater(counts[0],0);self.assertEqual(counts[1],0)
+
 
 if __name__=='__main__':unittest.main()
