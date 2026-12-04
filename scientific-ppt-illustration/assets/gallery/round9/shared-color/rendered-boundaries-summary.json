@@ -1,0 +1,1316 @@
+[
+  {
+    "pair": "electrode-cartridge-original-color",
+    "A": {
+      "median": 5.647285953079965,
+      "p95": 15.687964861466718,
+      "maximum": 19.702950826342626,
+      "native_cost": {
+        "shapes_including_groups": 72,
+        "path_commands": 484,
+        "gradient_stops": 146,
+        "gradient_regions": 46
+      }
+    },
+    "B": {
+      "median": 0.47434566467350153,
+      "p95": 1.4406491265748673,
+      "maximum": 14.418041180848096,
+      "native_cost": {
+        "shapes_including_groups": 45,
+        "path_commands": 485,
+        "gradient_stops": 121,
+        "gradient_regions": 19
+      }
+    },
+    "p95_reduction_fraction": 0.9081685139343066,
+    "outer_native_outline_hausdorff_px": 0.0011066723022381507,
+    "outer_native_symmetric_difference_area_px2": 0.1663689922485628,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.36067532067411695,
+          "area_allowance_px2": 17.30743778166775
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 4.227673631572005e-12,
+          "area_allowance_px2": 17.307399312930944
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 1252,
+    "partition_edges_A": 132,
+    "partition_edges_B": 17,
+    "original_size_render_equivalence": [
+      {
+        "source": "electrode-cartridge-original-color-legacy.pptx",
+        "reused_render_source": "electrode-cartridge-original-color-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "electrode-cartridge-original-color-shared.pptx",
+        "reused_render_source": "electrode-cartridge-original-color-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "electrode-cartridge-original-white",
+    "A": {
+      "median": 5.647285953079965,
+      "p95": 15.687964861466718,
+      "maximum": 19.702950826342626,
+      "native_cost": {
+        "shapes_including_groups": 72,
+        "path_commands": 484,
+        "gradient_stops": 146,
+        "gradient_regions": 46
+      }
+    },
+    "B": {
+      "median": 0.47434566467350153,
+      "p95": 1.4406491265748673,
+      "maximum": 14.418041180848096,
+      "native_cost": {
+        "shapes_including_groups": 45,
+        "path_commands": 485,
+        "gradient_stops": 121,
+        "gradient_regions": 19
+      }
+    },
+    "p95_reduction_fraction": 0.9081685139343066,
+    "outer_native_outline_hausdorff_px": 0.0011066723022381507,
+    "outer_native_symmetric_difference_area_px2": 0.1663689922485628,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.36067532067411695,
+          "area_allowance_px2": 17.30743778166775
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 4.227673631572005e-12,
+          "area_allowance_px2": 17.307399312930944
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 1252,
+    "partition_edges_A": 132,
+    "partition_edges_B": 17,
+    "original_size_render_equivalence": [
+      {
+        "source": "electrode-cartridge-original-white-legacy.pptx",
+        "reused_render_source": "electrode-cartridge-original-white-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "electrode-cartridge-original-white-shared.pptx",
+        "reused_render_source": "electrode-cartridge-original-white-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "electrode-cartridge-publication-color",
+    "A": {
+      "median": 5.289657357786747,
+      "p95": 12.704516088836622,
+      "maximum": 18.99178984245692,
+      "native_cost": {
+        "shapes_including_groups": 73,
+        "path_commands": 484,
+        "gradient_stops": 146,
+        "gradient_regions": 46
+      }
+    },
+    "B": {
+      "median": 0.6255137753016181,
+      "p95": 1.2103421398829548,
+      "maximum": 3.1051222921425397,
+      "native_cost": {
+        "shapes_including_groups": 46,
+        "path_commands": 485,
+        "gradient_stops": 121,
+        "gradient_regions": 19
+      }
+    },
+    "p95_reduction_fraction": 0.9047313465999327,
+    "outer_native_outline_hausdorff_px": 0.0004980025360651965,
+    "outer_native_symmetric_difference_area_px2": 0.033689720932465445,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0730367524396822,
+          "area_allowance_px2": 7.788897001750467
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 4.0960624883315246e-13,
+          "area_allowance_px2": 7.788879690818937
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 841,
+    "partition_edges_A": 130,
+    "partition_edges_B": 17,
+    "original_size_render_equivalence": []
+  },
+  {
+    "pair": "electrode-cartridge-publication-white",
+    "A": {
+      "median": 5.289657357786747,
+      "p95": 12.704516088836622,
+      "maximum": 18.99178984245692,
+      "native_cost": {
+        "shapes_including_groups": 73,
+        "path_commands": 484,
+        "gradient_stops": 146,
+        "gradient_regions": 46
+      }
+    },
+    "B": {
+      "median": 0.6255137753016181,
+      "p95": 1.2103421398829548,
+      "maximum": 3.1051222921425397,
+      "native_cost": {
+        "shapes_including_groups": 46,
+        "path_commands": 485,
+        "gradient_stops": 121,
+        "gradient_regions": 19
+      }
+    },
+    "p95_reduction_fraction": 0.9047313465999327,
+    "outer_native_outline_hausdorff_px": 0.0004980025360651965,
+    "outer_native_symmetric_difference_area_px2": 0.033689720932465445,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0730367524396822,
+          "area_allowance_px2": 7.788897001750467
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 4.0960624883315246e-13,
+          "area_allowance_px2": 7.788879690818937
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 841,
+    "partition_edges_A": 130,
+    "partition_edges_B": 17,
+    "original_size_render_equivalence": []
+  },
+  {
+    "pair": "filament-feedthrough-original-color",
+    "A": {
+      "median": 6.001835472834697,
+      "p95": 16.684420434593843,
+      "maximum": 21.634695613279522,
+      "native_cost": {
+        "shapes_including_groups": 46,
+        "path_commands": 249,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.44962573179834214,
+      "p95": 1.1093016670645754,
+      "maximum": 1.8570552154375375,
+      "native_cost": {
+        "shapes_including_groups": 39,
+        "path_commands": 318,
+        "gradient_stops": 86,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.933512723956265,
+    "outer_native_outline_hausdorff_px": 0.001251013891843715,
+    "outer_native_symmetric_difference_area_px2": 0.17275594341727368,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.9070473110211337,
+          "area_allowance_px2": 16.793008638143455
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 16.793017294803708
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 18,
+    "isolated_profiles": {
+      "A": {
+        "median": 4.596746036740291,
+        "p95": 15.157539818328251,
+        "maximum": 17.05202530368717
+      },
+      "B": {
+        "median": 0.3655166896190437,
+        "p95": 0.516877516420904,
+        "maximum": 0.5196071494870307
+      }
+    },
+    "isolated_p95_reduction_fraction": 0.9658996431732342,
+    "sample_count": 341,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": [
+      {
+        "source": "filament-feedthrough-original-color-legacy.pptx",
+        "reused_render_source": "filament-feedthrough-original-color-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "filament-feedthrough-original-color-shared.pptx",
+        "reused_render_source": "filament-feedthrough-original-color-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "filament-feedthrough-original-white",
+    "A": {
+      "median": 6.001835472834697,
+      "p95": 16.684420434593843,
+      "maximum": 21.634695613279522,
+      "native_cost": {
+        "shapes_including_groups": 46,
+        "path_commands": 249,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.44962573179834214,
+      "p95": 1.1093016670645754,
+      "maximum": 1.8570552154375375,
+      "native_cost": {
+        "shapes_including_groups": 39,
+        "path_commands": 318,
+        "gradient_stops": 86,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.933512723956265,
+    "outer_native_outline_hausdorff_px": 0.001251013891843715,
+    "outer_native_symmetric_difference_area_px2": 0.17275594341727368,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.9070473110211337,
+          "area_allowance_px2": 16.793008638143455
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 16.793017294803708
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 18,
+    "isolated_profiles": {
+      "A": {
+        "median": 4.596746036740291,
+        "p95": 15.157539818328251,
+        "maximum": 17.05202530368717
+      },
+      "B": {
+        "median": 0.3655166896190437,
+        "p95": 0.516877516420904,
+        "maximum": 0.5196071494870307
+      }
+    },
+    "isolated_p95_reduction_fraction": 0.9658996431732342,
+    "sample_count": 341,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": [
+      {
+        "source": "filament-feedthrough-original-white-legacy.pptx",
+        "reused_render_source": "filament-feedthrough-original-white-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "filament-feedthrough-original-white-shared.pptx",
+        "reused_render_source": "filament-feedthrough-original-white-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "filament-feedthrough-publication-color",
+    "A": {
+      "median": 5.870993101565487,
+      "p95": 12.67184473286296,
+      "maximum": 17.278891162001607,
+      "native_cost": {
+        "shapes_including_groups": 47,
+        "path_commands": 249,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.6698629277789985,
+      "p95": 1.4684064141854045,
+      "maximum": 1.8707222329712319,
+      "native_cost": {
+        "shapes_including_groups": 40,
+        "path_commands": 318,
+        "gradient_stops": 86,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.884120548732951,
+    "outer_native_outline_hausdorff_px": 0.0005629562513474905,
+    "outer_native_symmetric_difference_area_px2": 0.034983078541877405,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.18367708047884893,
+          "area_allowance_px2": 7.557403887164537
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 7.557407782661684
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 262,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": []
+  },
+  {
+    "pair": "filament-feedthrough-publication-white",
+    "A": {
+      "median": 5.870993101565487,
+      "p95": 12.67184473286296,
+      "maximum": 17.278891162001607,
+      "native_cost": {
+        "shapes_including_groups": 47,
+        "path_commands": 249,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.6698629277789985,
+      "p95": 1.4684064141854045,
+      "maximum": 1.8707222329712319,
+      "native_cost": {
+        "shapes_including_groups": 40,
+        "path_commands": 318,
+        "gradient_stops": 86,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.884120548732951,
+    "outer_native_outline_hausdorff_px": 0.0005629562513474905,
+    "outer_native_symmetric_difference_area_px2": 0.034983078541877405,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.18367708047884893,
+          "area_allowance_px2": 7.557403887164537
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 7.557407782661684
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 262,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": []
+  },
+  {
+    "pair": "microreactor-channel-original-color",
+    "A": {
+      "median": 5.551116673291405,
+      "p95": 15.285955327984327,
+      "maximum": 19.715706046909027,
+      "native_cost": {
+        "shapes_including_groups": 48,
+        "path_commands": 255,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.49734534216071036,
+      "p95": 1.0848660542320983,
+      "maximum": 1.9465456764361297,
+      "native_cost": {
+        "shapes_including_groups": 41,
+        "path_commands": 325,
+        "gradient_stops": 92,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.9290285735530045,
+    "outer_native_outline_hausdorff_px": 0.0011358852738533945,
+    "outer_native_symmetric_difference_area_px2": 0.3146532648809704,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 1.5758505431473757,
+          "area_allowance_px2": 17.30164151103272
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 17.301633966442523
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 21,
+    "isolated_profiles": {
+      "A": {
+        "median": 3.953760971414306,
+        "p95": 14.618617029335399,
+        "maximum": 19.715706046909027
+      },
+      "B": {
+        "median": 0.4174801805341603,
+        "p95": 0.7432025518305032,
+        "maximum": 0.9239402379854517
+      }
+    },
+    "isolated_p95_reduction_fraction": 0.9491605430021796,
+    "sample_count": 298,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": [
+      {
+        "source": "microreactor-channel-original-color-legacy.pptx",
+        "reused_render_source": "microreactor-channel-original-color-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "microreactor-channel-original-color-shared.pptx",
+        "reused_render_source": "microreactor-channel-original-color-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "microreactor-channel-original-white",
+    "A": {
+      "median": 5.551116673291405,
+      "p95": 15.285955327984327,
+      "maximum": 19.715706046909027,
+      "native_cost": {
+        "shapes_including_groups": 48,
+        "path_commands": 255,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.49734534216071036,
+      "p95": 1.0848660542320983,
+      "maximum": 1.9465456764361297,
+      "native_cost": {
+        "shapes_including_groups": 41,
+        "path_commands": 325,
+        "gradient_stops": 92,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.9290285735530045,
+    "outer_native_outline_hausdorff_px": 0.0011358852738533945,
+    "outer_native_symmetric_difference_area_px2": 0.3146532648809704,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 1.5758505431473757,
+          "area_allowance_px2": 17.30164151103272
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 17.301633966442523
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 21,
+    "isolated_profiles": {
+      "A": {
+        "median": 3.953760971414306,
+        "p95": 14.618617029335399,
+        "maximum": 19.715706046909027
+      },
+      "B": {
+        "median": 0.4174801805341603,
+        "p95": 0.7432025518305032,
+        "maximum": 0.9239402379854517
+      }
+    },
+    "isolated_p95_reduction_fraction": 0.9491605430021796,
+    "sample_count": 298,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": [
+      {
+        "source": "microreactor-channel-original-white-legacy.pptx",
+        "reused_render_source": "microreactor-channel-original-white-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "microreactor-channel-original-white-shared.pptx",
+        "reused_render_source": "microreactor-channel-original-white-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "microreactor-channel-publication-color",
+    "A": {
+      "median": 6.022133771525714,
+      "p95": 14.850533329337097,
+      "maximum": 21.726876699646983,
+      "native_cost": {
+        "shapes_including_groups": 49,
+        "path_commands": 255,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.7726709686616933,
+      "p95": 1.6237710405892216,
+      "maximum": 8.315301176273104,
+      "native_cost": {
+        "shapes_including_groups": 42,
+        "path_commands": 325,
+        "gradient_stops": 92,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.8906590756992224,
+    "outer_native_outline_hausdorff_px": 0.0005111483732337198,
+    "outer_native_symmetric_difference_area_px2": 0.06371728613725451,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.31910973499514445,
+          "area_allowance_px2": 7.786288679964793
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 7.786285284899137
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 234,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": []
+  },
+  {
+    "pair": "microreactor-channel-publication-white",
+    "A": {
+      "median": 6.022133771525714,
+      "p95": 14.850533329337097,
+      "maximum": 21.726876699646983,
+      "native_cost": {
+        "shapes_including_groups": 49,
+        "path_commands": 255,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.7726709686616933,
+      "p95": 1.6237710405892216,
+      "maximum": 8.315301176273104,
+      "native_cost": {
+        "shapes_including_groups": 42,
+        "path_commands": 325,
+        "gradient_stops": 92,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.8906590756992224,
+    "outer_native_outline_hausdorff_px": 0.0005111483732337198,
+    "outer_native_symmetric_difference_area_px2": 0.06371728613725451,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.31910973499514445,
+          "area_allowance_px2": 7.786288679964793
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 7.786285284899137
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 234,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": []
+  },
+  {
+    "pair": "rotated-cylinder-original-color",
+    "A": {
+      "median": 6.389467088122048,
+      "p95": 12.870087349124763,
+      "maximum": 17.601136354189396,
+      "native_cost": {
+        "shapes_including_groups": 31,
+        "path_commands": 235,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.4488151061331315,
+      "p95": 0.784894725365438,
+      "maximum": 1.0791901259446885,
+      "native_cost": {
+        "shapes_including_groups": 10,
+        "path_commands": 160,
+        "gradient_stops": 41,
+        "gradient_regions": 2
+      }
+    },
+    "p95_reduction_fraction": 0.9390140327665442,
+    "outer_native_outline_hausdorff_px": 0.001138002450214857,
+    "outer_native_symmetric_difference_area_px2": 0.16356359488723501,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 1.3356566394451304,
+          "area_allowance_px2": 17.708772438345772
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 17.70877251393525
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 102,
+    "isolated_profiles": {
+      "A": {
+        "median": 6.314499746902956,
+        "p95": 12.19392765818498,
+        "maximum": 15.568369595587871
+      },
+      "B": {
+        "median": 0.3879297066566489,
+        "p95": 0.5815842807644688,
+        "maximum": 0.5954329051559749
+      }
+    },
+    "isolated_p95_reduction_fraction": 0.9523054181501487,
+    "sample_count": 289,
+    "partition_edges_A": 22,
+    "partition_edges_B": 1,
+    "original_size_render_equivalence": [
+      {
+        "source": "rotated-cylinder-original-color-legacy.pptx",
+        "reused_render_source": "rotated-cylinder-original-color-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "rotated-cylinder-original-color-shared.pptx",
+        "reused_render_source": "rotated-cylinder-original-color-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "rotated-cylinder-original-white",
+    "A": {
+      "median": 6.389467088122048,
+      "p95": 12.870087349124763,
+      "maximum": 17.601136354189396,
+      "native_cost": {
+        "shapes_including_groups": 31,
+        "path_commands": 235,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.4488151061331315,
+      "p95": 0.784894725365438,
+      "maximum": 1.0791901259446885,
+      "native_cost": {
+        "shapes_including_groups": 10,
+        "path_commands": 160,
+        "gradient_stops": 41,
+        "gradient_regions": 2
+      }
+    },
+    "p95_reduction_fraction": 0.9390140327665442,
+    "outer_native_outline_hausdorff_px": 0.001138002450214857,
+    "outer_native_symmetric_difference_area_px2": 0.16356359488723501,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 1.3356566394451304,
+          "area_allowance_px2": 17.708772438345772
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 17.70877251393525
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 102,
+    "isolated_profiles": {
+      "A": {
+        "median": 6.314499746902956,
+        "p95": 12.19392765818498,
+        "maximum": 15.568369595587871
+      },
+      "B": {
+        "median": 0.3879297066566489,
+        "p95": 0.5815842807644688,
+        "maximum": 0.5954329051559749
+      }
+    },
+    "isolated_p95_reduction_fraction": 0.9523054181501487,
+    "sample_count": 289,
+    "partition_edges_A": 22,
+    "partition_edges_B": 1,
+    "original_size_render_equivalence": [
+      {
+        "source": "rotated-cylinder-original-white-legacy.pptx",
+        "reused_render_source": "rotated-cylinder-original-white-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "rotated-cylinder-original-white-shared.pptx",
+        "reused_render_source": "rotated-cylinder-original-white-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "rotated-cylinder-publication-color",
+    "A": {
+      "median": 5.252309377642215,
+      "p95": 9.615483138138503,
+      "maximum": 14.295878040495358,
+      "native_cost": {
+        "shapes_including_groups": 32,
+        "path_commands": 235,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.4529793910265193,
+      "p95": 0.6488241688280036,
+      "maximum": 0.8087113005949679,
+      "native_cost": {
+        "shapes_including_groups": 11,
+        "path_commands": 160,
+        "gradient_stops": 41,
+        "gradient_regions": 2
+      }
+    },
+    "p95_reduction_fraction": 0.9325229778361805,
+    "outer_native_outline_hausdorff_px": 0.0005121011024926143,
+    "outer_native_symmetric_difference_area_px2": 0.03312162796261852,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.27047046947873155,
+          "area_allowance_px2": 7.969497597255593
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 7.969497631270845
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 221,
+    "partition_edges_A": 22,
+    "partition_edges_B": 1,
+    "original_size_render_equivalence": []
+  },
+  {
+    "pair": "rotated-cylinder-publication-white",
+    "A": {
+      "median": 5.252309377642215,
+      "p95": 9.615483138138503,
+      "maximum": 14.295878040495358,
+      "native_cost": {
+        "shapes_including_groups": 32,
+        "path_commands": 235,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.4529793910265193,
+      "p95": 0.6488241688280036,
+      "maximum": 0.8087113005949679,
+      "native_cost": {
+        "shapes_including_groups": 11,
+        "path_commands": 160,
+        "gradient_stops": 41,
+        "gradient_regions": 2
+      }
+    },
+    "p95_reduction_fraction": 0.9325229778361805,
+    "outer_native_outline_hausdorff_px": 0.0005121011024926143,
+    "outer_native_symmetric_difference_area_px2": 0.03312162796261852,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.27047046947873155,
+          "area_allowance_px2": 7.969497597255593
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 7.969497631270845
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 221,
+    "partition_edges_A": 22,
+    "partition_edges_B": 1,
+    "original_size_render_equivalence": []
+  },
+  {
+    "pair": "shared-boundary-original-color",
+    "A": {
+      "median": 5.225456612077948,
+      "p95": 15.218415077838722,
+      "maximum": 19.715706046909027,
+      "native_cost": {
+        "shapes_including_groups": 31,
+        "path_commands": 235,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.4883734135911213,
+      "p95": 1.0478482458609382,
+      "maximum": 1.9465456764361297,
+      "native_cost": {
+        "shapes_including_groups": 24,
+        "path_commands": 305,
+        "gradient_stops": 92,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.9311460332431838,
+    "outer_native_outline_hausdorff_px": 0.0011358852738533945,
+    "outer_native_symmetric_difference_area_px2": 0.3146532648809704,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 1.5758505431473757,
+          "area_allowance_px2": 17.30164151103272
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 17.301633966442523
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 24,
+    "isolated_profiles": {
+      "A": {
+        "median": 6.5868987036362965,
+        "p95": 14.918915342918536,
+        "maximum": 19.715706046909027
+      },
+      "B": {
+        "median": 0.4112308528173675,
+        "p95": 0.7273990558121732,
+        "maximum": 0.9239402379854517
+      }
+    },
+    "isolated_p95_reduction_fraction": 0.9512431675431792,
+    "sample_count": 371,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": [
+      {
+        "source": "shared-boundary-original-color-legacy.pptx",
+        "reused_render_source": "shared-boundary-original-color-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "shared-boundary-original-color-shared.pptx",
+        "reused_render_source": "shared-boundary-original-color-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "shared-boundary-original-white",
+    "A": {
+      "median": 5.225456612077948,
+      "p95": 15.218415077838722,
+      "maximum": 19.715706046909027,
+      "native_cost": {
+        "shapes_including_groups": 31,
+        "path_commands": 235,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.4883734135911213,
+      "p95": 1.0478482458609382,
+      "maximum": 1.9465456764361297,
+      "native_cost": {
+        "shapes_including_groups": 24,
+        "path_commands": 305,
+        "gradient_stops": 92,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.9311460332431838,
+    "outer_native_outline_hausdorff_px": 0.0011358852738533945,
+    "outer_native_symmetric_difference_area_px2": 0.3146532648809704,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 1.5758505431473757,
+          "area_allowance_px2": 17.30164151103272
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 17.301633966442523
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 24,
+    "isolated_profiles": {
+      "A": {
+        "median": 6.5868987036362965,
+        "p95": 14.918915342918536,
+        "maximum": 19.715706046909027
+      },
+      "B": {
+        "median": 0.4112308528173675,
+        "p95": 0.7273990558121732,
+        "maximum": 0.9239402379854517
+      }
+    },
+    "isolated_p95_reduction_fraction": 0.9512431675431792,
+    "sample_count": 371,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": [
+      {
+        "source": "shared-boundary-original-white-legacy.pptx",
+        "reused_render_source": "shared-boundary-original-white-legacy.pptx",
+        "all_noncore_members_equal": true
+      },
+      {
+        "source": "shared-boundary-original-white-shared.pptx",
+        "reused_render_source": "shared-boundary-original-white-shared.pptx",
+        "all_noncore_members_equal": true
+      }
+    ]
+  },
+  {
+    "pair": "shared-boundary-publication-color",
+    "A": {
+      "median": 5.7829109674528745,
+      "p95": 14.611267298014306,
+      "maximum": 21.726876699646983,
+      "native_cost": {
+        "shapes_including_groups": 32,
+        "path_commands": 235,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.7770583413364809,
+      "p95": 1.5955633941139866,
+      "maximum": 2.4446732073771655,
+      "native_cost": {
+        "shapes_including_groups": 25,
+        "path_commands": 305,
+        "gradient_stops": 92,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.8907991099217776,
+    "outer_native_outline_hausdorff_px": 0.0005111483732337198,
+    "outer_native_symmetric_difference_area_px2": 0.06371728613725451,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.31910973499514445,
+          "area_allowance_px2": 7.786288679964793
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 7.786285284899137
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 308,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": []
+  },
+  {
+    "pair": "shared-boundary-publication-white",
+    "A": {
+      "median": 5.7829109674528745,
+      "p95": 14.611267298014306,
+      "maximum": 21.726876699646983,
+      "native_cost": {
+        "shapes_including_groups": 32,
+        "path_commands": 235,
+        "gradient_stops": 73,
+        "gradient_regions": 23
+      }
+    },
+    "B": {
+      "median": 0.7770583413364809,
+      "p95": 1.5955633941139866,
+      "maximum": 2.4446732073771655,
+      "native_cost": {
+        "shapes_including_groups": 25,
+        "path_commands": 305,
+        "gradient_stops": 92,
+        "gradient_regions": 16
+      }
+    },
+    "p95_reduction_fraction": 0.8907991099217776,
+    "outer_native_outline_hausdorff_px": 0.0005111483732337198,
+    "outer_native_symmetric_difference_area_px2": 0.06371728613725451,
+    "admission": {
+      "actual_field_coverage": [
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.31910973499514445,
+          "area_allowance_px2": 7.786288679964793
+        },
+        {
+          "outside_area_after_002px_dilation": 0.0,
+          "missing_area_after_002px_dilation": 0.0,
+          "symmetric_difference_area_px2": 0.0,
+          "area_allowance_px2": 7.786285284899137
+        }
+      ],
+      "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+      "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+      "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+    },
+    "isolated_sample_count": 0,
+    "isolated_profiles": {
+      "A": null,
+      "B": null
+    },
+    "isolated_p95_reduction_fraction": null,
+    "sample_count": 308,
+    "partition_edges_A": 22,
+    "partition_edges_B": 15,
+    "original_size_render_equivalence": []
+  }
+]

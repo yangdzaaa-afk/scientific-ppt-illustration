@@ -1,0 +1,1288 @@
+{
+  "inputs": {
+    "tube": {
+      "length": 6.6,
+      "radius_start": 0.55,
+      "radius_end": 0.72
+    },
+    "camera": {
+      "azimuth": 22,
+      "elevation": 30,
+      "origin": [
+        675,
+        392
+      ],
+      "scale": 74
+    },
+    "platform": {
+      "half_length": 4.2,
+      "half_depth": 1.4,
+      "thickness": 0.2,
+      "windows": [
+        [
+          -3.9,
+          -3.1,
+          0.75,
+          1.15
+        ],
+        [
+          2.7,
+          3.5,
+          0.78,
+          1.18
+        ]
+      ]
+    },
+    "light": [
+      -0.3,
+      0.65,
+      1.0
+    ],
+    "grain_pitch": 96,
+    "grain_width": 1.0,
+    "seed": 8147,
+    "sites": [
+      [
+        "A",
+        0.18,
+        0.06
+      ],
+      [
+        "B",
+        0.4,
+        0.29
+      ],
+      [
+        "C",
+        0.65,
+        0.06
+      ],
+      [
+        "D",
+        0.82,
+        0.29
+      ]
+    ]
+  },
+  "scene": {
+    "schema_version": 1,
+    "page": {
+      "width": 1400,
+      "height": 825
+    },
+    "style": {
+      "fill": "92ACB8",
+      "stroke": null,
+      "line_width": 0.6,
+      "text_color": "294653"
+    },
+    "metadata": {
+      "scope": "Authored conceptual catalytic interface, not an experimental apparatus, measured microstructure or reaction mechanism."
+    },
+    "objects": [
+      {
+        "id": "paper",
+        "type": "rect",
+        "geometry": {
+          "x": 0,
+          "y": 0,
+          "width": 1400,
+          "height": 825
+        },
+        "style": {
+          "fill": "FFFFFF",
+          "stroke": null
+        }
+      },
+      {
+        "id": "title",
+        "type": "text",
+        "geometry": {
+          "x": 64,
+          "y": 38,
+          "width": 1270,
+          "height": 55,
+          "text": "Transport at a hierarchical catalytic interface"
+        },
+        "style": {
+          "font_size": 28
+        }
+      },
+      {
+        "id": "subtitle",
+        "type": "text",
+        "geometry": {
+          "x": 67,
+          "y": 100,
+          "width": 1260,
+          "height": 40,
+          "text": "Surface functionalization on a polycrystalline support · schematic geometry"
+        },
+        "style": {
+          "font_size": 16,
+          "text_color": "647F8C"
+        }
+      },
+      {
+        "id": "support-walls",
+        "type": "mesh_scene",
+        "geometry": {
+          "camera": {
+            "azimuth": 22,
+            "elevation": 30,
+            "origin": [
+              675,
+              392
+            ],
+            "scale": 74
+          },
+          "layers": [
+            {
+              "name": "wall-0-1",
+              "vertices": [
+                [
+                  4.2,
+                  -0.7431818181818182,
+                  -1.4
+                ],
+                [
+                  4.2,
+                  -0.7431818181818182,
+                  1.4
+                ],
+                [
+                  4.2,
+                  -0.9431818181818181,
+                  1.4
+                ],
+                [
+                  4.2,
+                  -0.9431818181818181,
+                  -1.4
+                ]
+              ],
+              "faces": [
+                [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              ],
+              "fill": "5B7480"
+            },
+            {
+              "name": "wall-0-2",
+              "vertices": [
+                [
+                  4.2,
+                  -0.7431818181818182,
+                  1.4
+                ],
+                [
+                  -4.2,
+                  -0.5268181818181819,
+                  1.4
+                ],
+                [
+                  -4.2,
+                  -0.7268181818181818,
+                  1.4
+                ],
+                [
+                  4.2,
+                  -0.9431818181818181,
+                  1.4
+                ]
+              ],
+              "faces": [
+                [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              ],
+              "fill": "5B7480"
+            },
+            {
+              "name": "wall-1-0",
+              "vertices": [
+                [
+                  -3.9,
+                  -0.5345454545454545,
+                  0.75
+                ],
+                [
+                  -3.1,
+                  -0.5551515151515152,
+                  0.75
+                ],
+                [
+                  -3.1,
+                  -0.7551515151515151,
+                  0.75
+                ],
+                [
+                  -3.9,
+                  -0.7345454545454546,
+                  0.75
+                ]
+              ],
+              "faces": [
+                [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              ],
+              "fill": "526976"
+            },
+            {
+              "name": "wall-1-3",
+              "vertices": [
+                [
+                  -3.9,
+                  -0.5345454545454545,
+                  1.15
+                ],
+                [
+                  -3.9,
+                  -0.5345454545454545,
+                  0.75
+                ],
+                [
+                  -3.9,
+                  -0.7345454545454546,
+                  0.75
+                ],
+                [
+                  -3.9,
+                  -0.7345454545454546,
+                  1.15
+                ]
+              ],
+              "faces": [
+                [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              ],
+              "fill": "526976"
+            },
+            {
+              "name": "wall-2-0",
+              "vertices": [
+                [
+                  2.7,
+                  -0.7045454545454546,
+                  0.78
+                ],
+                [
+                  3.5,
+                  -0.7251515151515151,
+                  0.78
+                ],
+                [
+                  3.5,
+                  -0.9251515151515151,
+                  0.78
+                ],
+                [
+                  2.7,
+                  -0.9045454545454545,
+                  0.78
+                ]
+              ],
+              "faces": [
+                [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              ],
+              "fill": "526976"
+            },
+            {
+              "name": "wall-2-3",
+              "vertices": [
+                [
+                  2.7,
+                  -0.7045454545454546,
+                  1.18
+                ],
+                [
+                  2.7,
+                  -0.7045454545454546,
+                  0.78
+                ],
+                [
+                  2.7,
+                  -0.9045454545454545,
+                  0.78
+                ],
+                [
+                  2.7,
+                  -0.9045454545454545,
+                  1.18
+                ]
+              ],
+              "faces": [
+                [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              ],
+              "fill": "526976"
+            }
+          ],
+          "ambient": 1,
+          "cull_backfaces": false,
+          "seam_width": 0
+        }
+      },
+      {
+        "id": "support",
+        "type": "visual_region",
+        "geometry": {
+          "region": {
+            "op": "polygon",
+            "outer": [
+              [
+                425.640501078531,
+                319.5196184352332
+              ],
+              [
+                1001.9779850772461,
+                449.81320167930915
+              ],
+              [
+                924.359498921469,
+                545.8694490124283
+              ],
+              [
+                348.02201492275395,
+                415.5758657683524
+              ]
+            ],
+            "holes": [
+              [
+                [
+                  375.53571847233104,
+                  411.6527573723266
+                ],
+                [
+                  430.42500266268485,
+                  424.0616700622386
+                ],
+                [
+                  441.51335782779586,
+                  410.33934901465017
+                ],
+                [
+                  386.62407363744205,
+                  397.93043632473814
+                ]
+              ],
+              [
+                [
+                  827.5406864053667,
+                  515.0554611426696
+                ],
+                [
+                  882.4299705957205,
+                  527.4643738325817
+                ],
+                [
+                  893.5183257608314,
+                  513.7420527849932
+                ],
+                [
+                  838.6290415704777,
+                  501.33314009508126
+                ]
+              ]
+            ]
+          },
+          "material": {
+            "recipe": "metal",
+            "roughness": 0.46,
+            "specular_strength": 0.2,
+            "edge_darkening": 0.18,
+            "highlight_width": 0.45,
+            "light_direction": [
+              -0.3,
+              0.65,
+              1.0
+            ]
+          },
+          "textures": [
+            {
+              "id": "grains",
+              "kind": "grain",
+              "color": "657E89",
+              "seed": 8147,
+              "spacing": 96,
+              "width": 1.0,
+              "angle_degrees": 11
+            }
+          ],
+          "finish": {
+            "coordinated": true,
+            "edge_width": 1.2,
+            "edge_strength": 0.32,
+            "min_texture_width": 0.5,
+            "min_texture_pitch": 8,
+            "max_texture_coverage": 0.16
+          }
+        },
+        "style": {
+          "fill": "ADC1CA",
+          "stroke": "5C7683",
+          "line_width": 0.65
+        }
+      },
+      {
+        "id": "scaffold",
+        "type": "analytic_scaffold",
+        "geometry": {
+          "tube": {
+            "length": 6.6,
+            "radius_start": 0.55,
+            "radius_end": 0.72
+          },
+          "camera": {
+            "azimuth": 22,
+            "elevation": 30,
+            "origin": [
+              675,
+              392
+            ],
+            "scale": 74
+          },
+          "surface_style": {
+            "base": "67988E",
+            "light": [
+              -0.3,
+              0.65,
+              1.0
+            ],
+            "ambient": 0.38,
+            "specular": 0.1,
+            "edge_width": 0.5
+          },
+          "color_mode": "shared",
+          "sites": [
+            [
+              "A",
+              0.18,
+              0.06
+            ],
+            [
+              "B",
+              0.4,
+              0.29
+            ],
+            [
+              "C",
+              0.65,
+              0.06
+            ],
+            [
+              "D",
+              0.82,
+              0.29
+            ]
+          ]
+        }
+      },
+      {
+        "id": "geometry-parameters",
+        "type": "text",
+        "geometry": {
+          "x": 82,
+          "y": 704,
+          "width": 1210,
+          "height": 34,
+          "text": "Schematic dimensions (a.u.)   L = 6.6    r = 0.55 → 0.72    |    Sites A–D are declared surface coordinates"
+        },
+        "style": {
+          "font_size": 13,
+          "text_color": "657C88"
+        }
+      },
+      {
+        "id": "scope",
+        "type": "text",
+        "geometry": {
+          "x": 82,
+          "y": 756,
+          "width": 1210,
+          "height": 30,
+          "text": "Concept diagram: grain boundaries and functional sites do not imply measured crystal orientation, atomic coordinates or a verified reaction pathway."
+        },
+        "style": {
+          "font_size": 11,
+          "text_color": "748A94"
+        }
+      },
+      {
+        "id": "annotations",
+        "type": "curve_arrow_scene",
+        "geometry": {
+          "canvas": [
+            1400,
+            825
+          ],
+          "obstacles": [
+            {
+              "id": "support",
+              "source_id": "support",
+              "parts": [
+                {
+                  "outer": [
+                    [
+                      347.67201492275393,
+                      415.13791359651236
+                    ],
+                    [
+                      347.8864813721692,
+                      415.1863956562743
+                    ],
+                    [
+                      425.50473646911934,
+                      319.130164077389
+                    ],
+                    [
+                      1002.3279850772461,
+                      449.5334942108659
+                    ],
+                    [
+                      1002.3279850772461,
+                      449.53375100994805
+                    ],
+                    [
+                      1002.603702245172,
+                      449.59608294235284
+                    ],
+                    [
+                      1002.3279850772461,
+                      449.9372914750418
+                    ],
+                    [
+                      1002.3279850772461,
+                      462.7541130545486
+                    ],
+                    [
+                      924.4948098202769,
+                      559.0760474736338
+                    ],
+                    [
+                      347.67201492275393,
+                      428.672749179351
+                    ],
+                    [
+                      347.67201492275393,
+                      415.85520300986167
+                    ],
+                    [
+                      347.39640017679193,
+                      415.7928941241517
+                    ],
+                    [
+                      347.67201492275393,
+                      415.4518079475607
+                    ]
+                  ],
+                  "holes": [
+                    [
+                      [
+                        884.135428163379,
+                        524.7968538610321
+                      ],
+                      [
+                        838.7643524692857,
+                        514.5397385562867
+                      ],
+                      [
+                        836.9236088637217,
+                        516.8177387056074
+                      ],
+                      [
+                        882.2947305997584,
+                        527.0749807139954
+                      ]
+                    ],
+                    [
+                      [
+                        432.1304117213071,
+                        421.3941391241697
+                      ],
+                      [
+                        386.7593845362499,
+                        411.13703478594374
+                      ],
+                      [
+                        384.91877651130665,
+                        413.41486714835855
+                      ],
+                      [
+                        430.2897363152295,
+                        423.6720725480664
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "scaffold",
+              "source_id": "scaffold",
+              "parts": [
+                {
+                  "outer": [
+                    [
+                      911.1232671167767,
+                      385.1011246273276
+                    ],
+                    [
+                      912.1256383716336,
+                      385.27597229685915
+                    ],
+                    [
+                      890.9204696872324,
+                      490.24536564866236
+                    ],
+                    [
+                      889.9288906975612,
+                      490.0171556793033
+                    ],
+                    [
+                      440.350062671076,
+                      386.38327717266236
+                    ],
+                    [
+                      439.7669459820331,
+                      386.2485535971726
+                    ],
+                    [
+                      439.18639410414767,
+                      385.9870918139337
+                    ],
+                    [
+                      438.6588768179225,
+                      385.62110113860695
+                    ],
+                    [
+                      438.1337600021001,
+                      385.2567759059239
+                    ],
+                    [
+                      437.6265826012244,
+                      384.7673028496373
+                    ],
+                    [
+                      437.16680398071895,
+                      384.18350499596926
+                    ],
+                    [
+                      436.7087602600268,
+                      383.6019100085115
+                    ],
+                    [
+                      436.2779879799703,
+                      382.90330531792347
+                    ],
+                    [
+                      435.5050200311467,
+                      381.32645070232337
+                    ],
+                    [
+                      435.1524965714872,
+                      380.4305791182312
+                    ],
+                    [
+                      434.84079563809075,
+                      379.4498131239776
+                    ],
+                    [
+                      434.53034410014067,
+                      378.4698578346259
+                    ],
+                    [
+                      434.2571457513403,
+                      377.3910234791442
+                    ],
+                    [
+                      434.02651158531114,
+                      376.23389326417396
+                    ],
+                    [
+                      433.79604188680474,
+                      375.0765990878271
+                    ],
+                    [
+                      433.60539707289064,
+                      373.83244308868956
+                    ],
+                    [
+                      433.30999272520785,
+                      371.2024552173467
+                    ],
+                    [
+                      433.2049865774364,
+                      369.8116190713925
+                    ],
+                    [
+                      433.0806239407183,
+                      366.91081121969097
+                    ],
+                    [
+                      433.06083986788923,
+                      365.39634044462383
+                    ],
+                    [
+                      433.10917818907484,
+                      362.2721065018709
+                    ],
+                    [
+                      433.1763841361234,
+                      360.6581754499551
+                    ],
+                    [
+                      433.3962914559697,
+                      357.3635101781776
+                    ],
+                    [
+                      433.5484129016894,
+                      355.6783206561133
+                    ],
+                    [
+                      433.93687240731157,
+                      352.2679616968572
+                    ],
+                    [
+                      434.17188274031014,
+                      350.539944542456
+                    ],
+                    [
+                      434.7200030331179,
+                      347.07081628635785
+                    ],
+                    [
+                      435.0339790462347,
+                      345.32913802491726
+                    ],
+                    [
+                      435.73486370921114,
+                      341.8602025410719
+                    ],
+                    [
+                      436.1218958367183,
+                      340.13238054327223
+                    ],
+                    [
+                      436.96280615321143,
+                      336.72240541460894
+                    ],
+                    [
+                      437.4170393347108,
+                      335.03878025274713
+                    ],
+                    [
+                      437.9001237445833,
+                      333.3923497129776
+                    ],
+                    [
+                      438.38325105669367,
+                      331.74577295537694
+                    ],
+                    [
+                      438.8969066121692,
+                      330.1336847505
+                    ],
+                    [
+                      439.97376665520693,
+                      327.0115795341469
+                    ],
+                    [
+                      440.5380945049816,
+                      325.4984693099701
+                    ],
+                    [
+                      441.7061069325116,
+                      322.6011276717473
+                    ],
+                    [
+                      442.3124675656649,
+                      321.21233431294263
+                    ],
+                    [
+                      442.9322143946472,
+                      319.8998131623911
+                    ],
+                    [
+                      443.55319349428794,
+                      318.5877600938509
+                    ],
+                    [
+                      444.19010513846086,
+                      317.34662433934284
+                    ],
+                    [
+                      444.83608762331846,
+                      316.19195534117983
+                    ],
+                    [
+                      445.48240050842975,
+                      315.03768397579796
+                    ],
+                    [
+                      446.1417446984029,
+                      313.9642636906157
+                    ],
+                    [
+                      447.4656306831694,
+                      312.01108660995124
+                    ],
+                    [
+                      448.13564589223023,
+                      311.1227182300804
+                    ],
+                    [
+                      449.4692239413341,
+                      309.5569547170701
+                    ],
+                    [
+                      450.1422173057884,
+                      308.86788986928553
+                    ],
+                    [
+                      450.80370063720903,
+                      308.2920805838019
+                    ],
+                    [
+                      451.4667851811177,
+                      307.71587596646697
+                    ],
+                    [
+                      452.13566753285505,
+                      307.2383937397321
+                    ],
+                    [
+                      452.7835411515319,
+                      306.8798032252086
+                    ],
+                    [
+                      453.43307914002156,
+                      306.52074181082213
+                    ],
+                    [
+                      454.0911324622219,
+                      306.26668324971945
+                    ],
+                    [
+                      454.7160699803865,
+                      306.1343674885445
+                    ],
+                    [
+                      455.34479335658455,
+                      306.0024889267079
+                    ],
+                    [
+                      455.9806206429979,
+                      305.9864865621169
+                    ],
+                    [
+                      456.57093367489495,
+                      306.0883001338204
+                    ]
+                  ],
+                  "holes": []
+                }
+              ]
+            }
+          ],
+          "draw_obstacles": false,
+          "labels": [
+            {
+              "id": "surface-label",
+              "source_id": "scaffold",
+              "text": "Functionalized scaffold",
+              "anchor": [
+                670,
+                218
+              ],
+              "leader_anchor": [
+                650.0761987249399,
+                332.6194990327818
+              ],
+              "preferred": [
+                "N",
+                "NE",
+                "NW"
+              ],
+              "min_gap": 12,
+              "font": {
+                "family": "sans"
+              },
+              "size": 16
+            },
+            {
+              "id": "support-label",
+              "source_id": "support",
+              "text": "Polycrystalline support",
+              "anchor": [
+                775,
+                610
+              ],
+              "leader_anchor": [
+                791.6780773585602,
+                536.2265960959701
+              ],
+              "preferred": [
+                "S",
+                "SE",
+                "SW"
+              ],
+              "min_gap": 14,
+              "font": {
+                "family": "sans"
+              },
+              "size": 16
+            },
+            {
+              "id": "feed-label",
+              "source_id": "feed",
+              "text": "Feed delivery",
+              "anchor": [
+                205,
+                242
+              ],
+              "preferred": [
+                "W",
+                "NW",
+                "N"
+              ],
+              "min_gap": 10,
+              "font": {
+                "family": "sans"
+              },
+              "size": 15
+            },
+            {
+              "id": "product-label",
+              "source_id": "product",
+              "text": "Product transfer",
+              "anchor": [
+                1190,
+                545
+              ],
+              "preferred": [
+                "E",
+                "SE",
+                "S"
+              ],
+              "min_gap": 10,
+              "font": {
+                "family": "sans"
+              },
+              "size": 15
+            }
+          ],
+          "routes": [
+            {
+              "id": "surface-delivery",
+              "source_id": "feed",
+              "target_id": "scaffold",
+              "source_ports": [
+                {
+                  "point": [
+                    220,
+                    270
+                  ]
+                }
+              ],
+              "target_ports": [
+                {
+                  "point": [
+                    524.1674180052985,
+                    282.83829845048103
+                  ],
+                  "arrow_tip": [
+                    524.1674180052985,
+                    322.83829845048103
+                  ],
+                  "obstacle_id": "scaffold"
+                }
+              ],
+              "source_direction": [
+                1,
+                0
+              ],
+              "target_direction": [
+                0,
+                1
+              ],
+              "clearance": 7,
+              "width": 2.8,
+              "head_length": 16,
+              "head_width": 12,
+              "smoothing": 26,
+              "lead_length": 28,
+              "curve_tolerance": 0.1,
+              "strategies": [
+                {
+                  "routing_margin": 0
+                },
+                {
+                  "routing_margin": 8
+                }
+              ],
+              "max_nodes": 400,
+              "max_visibility_edges": 100000,
+              "max_search_states": 20000,
+              "max_curve_evaluations": 40000,
+              "max_curve_samples": 256,
+              "max_curve_segments": 128,
+              "max_curve_commands": 1024,
+              "ink": "AD7741"
+            },
+            {
+              "id": "product-egress",
+              "source_id": "support",
+              "target_id": "product",
+              "source_ports": [
+                {
+                  "point": [
+                    1013.9720686085147,
+                    464.9577813665967
+                  ]
+                }
+              ],
+              "target_ports": [
+                {
+                  "point": [
+                    1190,
+                    525
+                  ]
+                }
+              ],
+              "source_direction": [
+                1,
+                0
+              ],
+              "target_direction": [
+                1,
+                0
+              ],
+              "clearance": 7,
+              "width": 2.8,
+              "head_length": 16,
+              "head_width": 12,
+              "smoothing": 16,
+              "lead_length": 28,
+              "curve_tolerance": 0.1,
+              "strategies": [
+                {
+                  "routing_margin": 0
+                }
+              ],
+              "max_nodes": 900,
+              "max_visibility_edges": 500000,
+              "max_search_states": 100000,
+              "max_curve_evaluations": 40000,
+              "max_curve_samples": 256,
+              "max_curve_segments": 128,
+              "max_curve_commands": 1024,
+              "ink": "AD7741"
+            }
+          ],
+          "leader_width": 1.0,
+          "forbidden": [
+            {
+              "id": "frame-title",
+              "source_id": "title",
+              "outer": [
+                [
+                  59,
+                  33
+                ],
+                [
+                  1339,
+                  33
+                ],
+                [
+                  1339,
+                  98
+                ],
+                [
+                  59,
+                  98
+                ]
+              ]
+            },
+            {
+              "id": "frame-subtitle",
+              "source_id": "subtitle",
+              "outer": [
+                [
+                  62,
+                  95
+                ],
+                [
+                  1332,
+                  95
+                ],
+                [
+                  1332,
+                  145
+                ],
+                [
+                  62,
+                  145
+                ]
+              ]
+            },
+            {
+              "id": "frame-geometry-parameters",
+              "source_id": "geometry-parameters",
+              "outer": [
+                [
+                  77,
+                  699
+                ],
+                [
+                  1297,
+                  699
+                ],
+                [
+                  1297,
+                  743
+                ],
+                [
+                  77,
+                  743
+                ]
+              ]
+            },
+            {
+              "id": "frame-scope",
+              "source_id": "scope",
+              "outer": [
+                [
+                  77,
+                  751
+                ],
+                [
+                  1297,
+                  751
+                ],
+                [
+                  1297,
+                  791
+                ],
+                [
+                  77,
+                  791
+                ]
+              ]
+            }
+          ],
+          "budgets": {
+            "max_route_nodes": 2000,
+            "max_visibility_edges": 1000000,
+            "max_search_states": 200000
+          }
+        },
+        "style": {
+          "stroke": null,
+          "fill": "ADC1CA",
+          "line_width": 0.6,
+          "text_color": "314E5D"
+        }
+      }
+    ]
+  },
+  "final_independent_XML_oracle": {
+    "mapped_site_error_px": 3.77251697150871e-05,
+    "normal_tip_error_px": 6.79070042612085e-05,
+    "shared_world_support_native_error_px": 0.000613216717721721,
+    "spatial_walls_checked": 6,
+    "spatial_wall_native_error_px": 0.00018293721584531836,
+    "native_end_cap_checked": "scaffold / surface / near-end-face 17",
+    "independent_surface_native_error_px": 0.0005914675965816007,
+    "independent_cap_native_error_px": 0.0008654124376483118,
+    "actual_labels_checked": 4,
+    "actual_leaders_checked": 2,
+    "actual_curve_arrows_checked": 2,
+    "minimum_arrow_body_clearance_px": 0.0,
+    "terminal_contact_checks": [
+      {
+        "edge": "surface-delivery",
+        "actual_surface_contact_area_px2": 8.447109425349696
+      }
+    ],
+    "source_analytic_contact_residual": 0.0,
+    "native_text_overlap": "none",
+    "parameter_text_protection": "actual saved frame checked against complete arrow and leader ink",
+    "native_shapes_including_groups": 93,
+    "path_commands": 604,
+    "gradient_stops": 91,
+    "scope": "Finite dense checks from actual serialized output; source shader and renderer pixels remain separate."
+  },
+  "component_costs": {
+    "paper": {
+      "type": "rect",
+      "shapes": 1,
+      "commands": 0
+    },
+    "title": {
+      "type": "text",
+      "shapes": 1,
+      "commands": 0
+    },
+    "subtitle": {
+      "type": "text",
+      "shapes": 1,
+      "commands": 0
+    },
+    "support-walls": {
+      "type": "mesh_scene",
+      "shapes": 7,
+      "commands": 30
+    },
+    "support": {
+      "type": "visual_region",
+      "shapes": 33,
+      "commands": 238
+    },
+    "scaffold": {
+      "type": "analytic_scaffold",
+      "shapes": 36,
+      "commands": 313
+    },
+    "geometry-parameters": {
+      "type": "text",
+      "shapes": 1,
+      "commands": 0
+    },
+    "scope": {
+      "type": "text",
+      "shapes": 1,
+      "commands": 0
+    },
+    "annotations": {
+      "type": "curve_arrow_scene",
+      "shapes": 12,
+      "commands": 23
+    }
+  },
+  "scientific_scope": "Authored schematic; not experimental structure or verified reaction pathway."
+}

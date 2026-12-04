@@ -1,0 +1,271 @@
+{
+  "components": [
+    {
+      "name": "Channel body",
+      "source_plan": {
+        "protocol": "analytic_oblique_shared_field_v1",
+        "tube": {
+          "length": 7.1,
+          "radius_start": 0.72,
+          "radius_end": 1.02,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": 35,
+          "elevation": 24,
+          "origin": [
+            600,
+            335
+          ],
+          "scale": 53,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "style": {
+          "base": "3F7E95",
+          "light": [
+            -0.20064308847628198,
+            0.5618006477335895,
+            0.8025723539051279
+          ],
+          "ambient": 0.34,
+          "specular": 0.22,
+          "shininess": 32,
+          "mode": "shaded",
+          "edge_width": 0.8
+        },
+        "tolerance": {
+          "max_arc_degrees": 8.0
+        },
+        "budget": {
+          "max_strips": 48,
+          "max_commands": 1200,
+          "max_shapes": 56
+        },
+        "options": {
+          "max_patches": 48,
+          "max_stops": 33,
+          "max_total_stops": 512,
+          "max_samples": 500000,
+          "max_model_error": 12.0,
+          "max_rms_error": 3.0,
+          "max_seam_error": 2.0,
+          "ramp_error": 1.0,
+          "geometry_mode": "shared-grid-cover",
+          "cover_width_px": 0.8
+        }
+      },
+      "finite_independent_XML_oracle": [
+        {
+          "name": "Channel body",
+          "mode": "shared",
+          "max_RGB": 7.814566127151302,
+          "RMS_RGB": 2.3583410076819544,
+          "ideal_scalar_shader_max_RGB": 7.68859519633903,
+          "ideal_scalar_shader_RMS_RGB": 2.2858539207382638,
+          "encoded_vs_ideal_scalar_shader_max_RGB": 1.2196772830655789,
+          "shared_boundary_RGB": 0.020676431924229632,
+          "native_boundary_endpoint_gap_px": 0.0,
+          "worst_sample": {
+            "t": 0.375,
+            "theta": 2.4447522228696412,
+            "point": [
+              245.35203938944144,
+              163.9675639766037
+            ],
+            "RGB_error": 7.814566127151302,
+            "leaf": "Channel body / shared-field-08-2 16"
+          },
+          "worst_seam_point": [
+            328.48392708845967,
+            191.64076725516733
+          ],
+          "native_arc_projected_circle_distance_measured_px": 0.0003387796970062603,
+          "native_control_bounds_px": [
+            190.78937007874018,
+            114.2951279527559,
+            353.323125,
+            194.15887795275592
+          ],
+          "costs": {
+            "shapes_including_group": 19,
+            "path_commands": 305,
+            "gradient_stops": 92,
+            "color_patches": 16
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": "shared-grid-cover",
+          "native_partition": {
+            "protocol": "exact_integer_oriented_boundary_partition_v1",
+            "paired_internal_edges": 15,
+            "external_edges": 50,
+            "all_side_frame_grid_identical": false,
+            "all_side_global_coordinate_map_identical": true,
+            "local_grid_step_EMU": 10,
+            "unmatched_internal_edges": 0,
+            "outer_edge_control_difference": 0,
+            "represented_internal_gap_width_px": 0,
+            "represented_internal_overlap_width_px": 0,
+            "outer_padding_px": 0,
+            "scope": "exact final integer M/L/C boundary cancellation in supported patch topology; Office antialias coverage not verified"
+          },
+          "native_cover": {
+            "cover_subpaths": 15,
+            "extra_native_shapes": 0,
+            "area_sum_px2": 761.4375825848983,
+            "max_concealed_owner_target_RGB": 16.052394363634,
+            "sampled_outside_incident_base_paths": 0,
+            "records": [
+              {
+                "owner": "Channel body / shared-field-01-1 1",
+                "later_target": "Channel body / shared-field-01-2 2",
+                "area_px2": 39.0963972357622,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.3594986418790226,
+                "max_back_into_owner_px": 0.035711283343895235,
+                "covered_edge_fraction": 0.9705542309999999
+              },
+              {
+                "owner": "Channel body / shared-field-01-2 2",
+                "later_target": "Channel body / shared-field-02-1 3",
+                "area_px2": 52.30285443848334,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.35975419433135386,
+                "max_back_into_owner_px": 0.03577196545251579,
+                "covered_edge_fraction": 0.9893376819320852
+              },
+              {
+                "owner": "Channel body / shared-field-02-1 3",
+                "later_target": "Channel body / shared-field-02-2 4",
+                "area_px2": 49.63236136312662,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.35949004631829673,
+                "max_back_into_owner_px": 0.03576424571080455,
+                "covered_edge_fraction": 0.9891014870574639
+              },
+              {
+                "owner": "Channel body / shared-field-02-2 4",
+                "later_target": "Channel body / shared-field-03-1 5",
+                "area_px2": 54.5230498660203,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.3596203461273279,
+                "max_back_into_owner_px": 0.035488177325597794,
+                "covered_edge_fraction": 0.9837564185545843
+              },
+              {
+                "owner": "Channel body / shared-field-03-1 5",
+                "later_target": "Channel body / shared-field-03-2 6",
+                "area_px2": 52.51518688677788,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.35967310376338096,
+                "max_back_into_owner_px": 0.03562961754136379,
+                "covered_edge_fraction": 0.9785341065330521
+              },
+              {
+                "owner": "Channel body / shared-field-03-2 6",
+                "later_target": "Channel body / shared-field-04-1 7",
+                "area_px2": 54.36606398994263,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.3593838096490051,
+                "max_back_into_owner_px": 0.03569175500006709,
+                "covered_edge_fraction": 0.9854686745381556
+              },
+              {
+                "owner": "Channel body / shared-field-04-1 7",
+                "later_target": "Channel body / shared-field-04-2 8",
+                "area_px2": 53.63773364359258,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.35942497357196196,
+                "max_back_into_owner_px": 0.03559025220904283,
+                "covered_edge_fraction": 0.984513234425319
+              },
+              {
+                "owner": "Channel body / shared-field-04-2 8",
+                "later_target": "Channel body / shared-field-05-1 9",
+                "area_px2": 54.151040352393466,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.35958798730597014,
+                "max_back_into_owner_px": 0.035796586766917556,
+                "covered_edge_fraction": 0.9850771458973655
+              },
+              {
+                "owner": "Channel body / shared-field-05-1 9",
+                "later_target": "Channel body / shared-field-05-2 10",
+                "area_px2": 54.87750961243546,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.35966339800501956,
+                "max_back_into_owner_px": 0.03569255557769898,
+                "covered_edge_fraction": 0.9856426081399291
+              },
+              {
+                "owner": "Channel body / shared-field-05-2 10",
+                "later_target": "Channel body / shared-field-06-1 11",
+                "area_px2": 53.76187822230713,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.3597217121821545,
+                "max_back_into_owner_px": 0.035678409577216755,
+                "covered_edge_fraction": 0.9803327161061065
+              },
+              {
+                "owner": "Channel body / shared-field-06-1 11",
+                "later_target": "Channel body / shared-field-06-2 12",
+                "area_px2": 55.72344366368634,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.3595417548420286,
+                "max_back_into_owner_px": 0.035529945367157256,
+                "covered_edge_fraction": 0.9841171152444416
+              },
+              {
+                "owner": "Channel body / shared-field-06-2 12",
+                "later_target": "Channel body / shared-field-07-1 13",
+                "area_px2": 51.97045230180811,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.35962635830609874,
+                "max_back_into_owner_px": 0.03576425935009426,
+                "covered_edge_fraction": 0.9892712842570867
+              },
+              {
+                "owner": "Channel body / shared-field-07-1 13",
+                "later_target": "Channel body / shared-field-07-2 14",
+                "area_px2": 51.459988325330414,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.3594111593640661,
+                "max_back_into_owner_px": 0.03567163286623972,
+                "covered_edge_fraction": 0.989500469604358
+              },
+              {
+                "owner": "Channel body / shared-field-07-2 14",
+                "later_target": "Channel body / shared-field-08-1 15",
+                "area_px2": 40.16684789674218,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.3596246622576833,
+                "max_back_into_owner_px": 0.035580657537676016,
+                "covered_edge_fraction": 0.9893382168482874
+              },
+              {
+                "owner": "Channel body / shared-field-08-1 15",
+                "later_target": "Channel body / shared-field-08-2 16",
+                "area_px2": 43.25277478648968,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.3597802715316292,
+                "max_back_into_owner_px": 0.03555586064299214,
+                "covered_edge_fraction": 0.9885115593015115
+              }
+            ],
+            "scope": "decoded final polygon containment/ink sampling; concealed overlap is beneath later opaque target; not a pixel blend model"
+          }
+        }
+      ]
+    }
+  ],
+  "scale": 0.45,
+  "background": "DCE7EF",
+  "mode": "shared",
+  "geometry_mode": "shared-grid-cover",
+  "same_geometry_camera_light_shader": true
+}

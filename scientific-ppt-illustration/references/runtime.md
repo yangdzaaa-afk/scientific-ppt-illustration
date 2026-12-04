@@ -4,6 +4,8 @@
 
 ## 环境与输出
 
+第九轮组合入口：`examples/build_visual_region_ab.py`、`examples/build_curve_scene_ab_benchmark.py`、`examples/build_shared_color_benchmark.py --geometry-mode shared-grid-cover`、`examples/build_integrated_scientific_figure.py`，均输出到全新目录。前两项和完整组合需可选Shapely几何环境；shared-color生成器在Office解释器也可用。显式注册`register_visual_scene`／`register_curve_arrow_scene`，不改变default_registry。原生A/B、真实PowerPoint PNG与源参数已公开于[图册](figure-gallery.md)；[第九轮集成记录](../assets/validation/round9-integration.json)是当前回归与有限实机范围入口。
+
 先核对本机 Office / Codex bundled Python 和渲染工具；有 Python 环境清单时遵循清单。仅当所选环境确实缺依赖且任务允许时，在隔离环境安装 `requirements.txt`，不自动升级共享环境或安装可选工具。
 
 `SKILL_PYTHON` 表示已核验且包含 `python-pptx`、`lxml` 的解释器，`TASK_OUTPUT` 表示任务输出目录。以下命令从 skill 根目录运行；先设置这些变量并创建输出目录，确保文件名尚未使用。不把运行产物写回 skill。macOS 的 PowerPoint 输入副本和输出使用应用自有沙盒中的固定目录，由 Python 将完成的结果复制回任务目录。

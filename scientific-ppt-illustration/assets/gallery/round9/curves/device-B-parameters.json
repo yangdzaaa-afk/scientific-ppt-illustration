@@ -1,0 +1,715 @@
+{
+  "scene": {
+    "schema_version": 1,
+    "page": {
+      "width": 1200,
+      "height": 675
+    },
+    "parameters": {
+      "opening": 115
+    },
+    "style": {
+      "fill": "B7CDD5",
+      "stroke": "607E8D",
+      "line_width": 0.8,
+      "text_color": "294653"
+    },
+    "objects": [
+      {
+        "id": "title",
+        "type": "text",
+        "geometry": {
+          "x": 50,
+          "y": 25,
+          "width": 1100,
+          "height": 45,
+          "text": "Fluid path beside a body with a true aperture"
+        },
+        "style": {
+          "font_size": 25,
+          "stroke": null
+        }
+      },
+      {
+        "id": "device-1",
+        "type": "curve_arrow_scene",
+        "transform": {
+          "translate": [
+            135,
+            135
+          ],
+          "scale": 1.75
+        },
+        "geometry": {
+          "canvas": [
+            500,
+            270
+          ],
+          "obstacles": [
+            {
+              "id": "housing",
+              "source_id": "device:housing",
+              "outer": [
+                [
+                  105,
+                  45
+                ],
+                [
+                  395,
+                  45
+                ],
+                [
+                  395,
+                  225
+                ],
+                [
+                  105,
+                  225
+                ]
+              ],
+              "holes": [
+                [
+                  [
+                    155,
+                    85
+                  ],
+                  [
+                    "=155+opening",
+                    85
+                  ],
+                  [
+                    "=155+opening",
+                    185
+                  ],
+                  [
+                    155,
+                    185
+                  ]
+                ]
+              ]
+            },
+            {
+              "id": "outlet",
+              "source_id": "device:outlet",
+              "outer": [
+                [
+                  450,
+                  220
+                ],
+                [
+                  475,
+                  220
+                ],
+                [
+                  475,
+                  250
+                ],
+                [
+                  450,
+                  250
+                ]
+              ]
+            }
+          ],
+          "labels": [
+            {
+              "id": "inlet-label",
+              "source_id": "device:inlet",
+              "text": "Inlet",
+              "anchor": [
+                35,
+                15
+              ],
+              "fixed_top_left": [
+                35,
+                15
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10
+            },
+            {
+              "id": "outlet-label",
+              "source_id": "device:outlet",
+              "text": "Outlet",
+              "anchor": [
+                390,
+                15
+              ],
+              "fixed_top_left": [
+                390,
+                15
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10
+            },
+            {
+              "id": "pore-label",
+              "source_id": "device:pore",
+              "text": "Open pore",
+              "anchor": [
+                170,
+                115
+              ],
+              "fixed_top_left": [
+                170,
+                115
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10
+            },
+            {
+              "id": "parameters",
+              "source_id": "parameters:run",
+              "text": "T = 298 K   p = 1 bar",
+              "anchor": [
+                165,
+                15
+              ],
+              "fixed_top_left": [
+                165,
+                15
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10
+            }
+          ],
+          "routes": [
+            {
+              "id": "bypass",
+              "source_id": "device:inlet",
+              "target_id": "device:outlet",
+              "source_ports": [
+                {
+                  "point": [
+                    45,
+                    135
+                  ]
+                }
+              ],
+              "target_ports": [
+                {
+                  "point": [
+                    440,
+                    235
+                  ],
+                  "arrow_tip": [
+                    450,
+                    235
+                  ],
+                  "obstacle_id": "outlet"
+                }
+              ],
+              "source_direction": [
+                1,
+                0
+              ],
+              "target_direction": [
+                1,
+                0
+              ],
+              "clearance": 3,
+              "width": 1.8,
+              "head_length": 10,
+              "head_width": 7,
+              "smoothing": 5,
+              "lead_length": 14,
+              "strategies": [
+                {
+                  "routing_margin": 0
+                },
+                {
+                  "routing_margin": 5
+                },
+                {
+                  "routing_margin": 10
+                }
+              ],
+              "max_nodes": 250,
+              "max_visibility_edges": 60000,
+              "max_search_states": 30000,
+              "max_curve_evaluations": 20000,
+              "max_curve_samples": 256,
+              "max_curve_segments": 64,
+              "max_curve_commands": 512
+            }
+          ],
+          "selection_policy": "naturalness"
+        }
+      }
+    ],
+    "metadata": {
+      "scope": "authored schematic relations; no reaction/transport inference"
+    }
+  },
+  "quality_oracle": {
+    "edges": [
+      {
+        "edge": "bypass",
+        "selected_strategy": 2,
+        "metrics": {
+          "shaft_length_local_px": 467.7728547546204,
+          "path_length_local_px": 477.7728547546204,
+          "detour_ratio": 1.1452904070966659,
+          "total_turn_radians": 3.439354181447867,
+          "bending_energy_inverse_local_px": 0.6678881900464657,
+          "maximum_sampled_curvature_inverse_local_px": 4.353729469294055,
+          "length_2048_4096_delta_local_px": 1.6299444333916264e-09,
+          "turn_2048_4096_delta_radians": 1.1088025423156012e-05,
+          "bending_2048_4096_delta_inverse_local_px": 0.00037071735351970614
+        },
+        "score": 22.25592138952559,
+        "weighted_components": {
+          "length": 4.777728547546205,
+          "turning": 6.878708362895734,
+          "bending": 10.018322850696986,
+          "detour": 0.5811616283866634,
+          "near_text_or_ink": 0.0
+        },
+        "production_metric_crosscheck": {
+          "length_difference_local_px": 1.019145656755427e-09,
+          "turn_difference_radians": 7.068987160074869e-07,
+          "bending_difference_inverse_local_px": 2.8773634266787695e-05
+        },
+        "proximity": [
+          [
+            "label:inlet-label",
+            92.80770189602106,
+            0.0
+          ],
+          [
+            "label:outlet-label",
+            191.54177090128408,
+            0.0
+          ],
+          [
+            "label:parameters",
+            141.41899648856972,
+            0.0
+          ],
+          [
+            "label:pore-label",
+            98.59386625861613,
+            0.0
+          ]
+        ],
+        "actual_shaft_width_px": 3.15,
+        "actual_shaft_footprint_area_px2": 2586.390311344196,
+        "actual_head_area_px2": 107.1875,
+        "actual_head_vertices": [
+          [
+            922.5,
+            546.25
+          ],
+          [
+            905.0,
+            552.375
+          ],
+          [
+            905.0,
+            540.125
+          ]
+        ],
+        "actual_shafts_are_cubics": true
+      }
+    ],
+    "aggregate_score": 22.25592138952559,
+    "method": "Actual saved XML; independent power-basis derivatives and 2048/4096-panel Simpson. Finite numerical measurements, not certified all-domain errors."
+  },
+  "component_cost": {
+    "adapter_shapes": 10,
+    "path_commands": 32,
+    "gradient_stops": 0,
+    "editable_arrows": 1,
+    "editable_label_texts": 4,
+    "editable_arrow_leaves": 2
+  },
+  "candidate_evidence": [
+    {
+      "edge": "bypass",
+      "selected": 2,
+      "policy": "naturalness",
+      "attempts": [
+        {
+          "index": 0,
+          "status": "feasible",
+          "reason": null,
+          "quality": {
+            "policy": "native-cubic-adaptive-simpson-v1",
+            "score": 35.71699670424299,
+            "metrics": [
+              [
+                "shaft_length_local_px",
+                455.45135594955354
+              ],
+              [
+                "head_axis_length_local_px",
+                10.0
+              ],
+              [
+                "path_length_local_px",
+                465.45135594955354
+              ],
+              [
+                "endpoint_chord_local_px",
+                417.1630161728935
+              ],
+              [
+                "detour_ratio",
+                1.1157541246577019
+              ],
+              [
+                "total_turn_radians",
+                2.8070407977970646
+              ],
+              [
+                "bending_energy_inverse_local_px",
+                1.665692336701501
+              ],
+              [
+                "maximum_sampled_curvature_inverse_local_px",
+                31.800131227516523
+              ],
+              [
+                "minimum_sampled_speed_page_px",
+                2.4949144039540654
+              ],
+              [
+                "estimated_length_error_local_px",
+                2.207273686022485e-07
+              ],
+              [
+                "estimated_turn_error_radians",
+                8.006023240091707e-07
+              ],
+              [
+                "estimated_bending_error_inverse_local_px",
+                7.816821131945212e-07
+              ],
+              [
+                "adaptive_max_depth",
+                10
+              ],
+              [
+                "proximity_preferred_gap_local_px",
+                20.0
+              ],
+              [
+                "proximity_penalty",
+                0.0
+              ],
+              [
+                "proximity_panels_per_cubic",
+                128
+              ],
+              [
+                "metrics_are_measured_not_certified",
+                true
+              ]
+            ],
+            "components": [
+              [
+                "length",
+                4.654513559495536
+              ],
+              [
+                "turning",
+                5.614081595594129
+              ],
+              [
+                "bending",
+                24.985385050522517
+              ],
+              [
+                "detour",
+                0.4630164986308074
+              ],
+              [
+                "near_text_or_ink",
+                0.0
+              ]
+            ],
+            "proximity": [
+              [
+                "label:inlet-label",
+                92.89938083140244,
+                0.0
+              ],
+              [
+                "label:outlet-label",
+                191.54177090128408,
+                0.0
+              ],
+              [
+                "label:parameters",
+                141.40114835025767,
+                0.0
+              ],
+              [
+                "label:pore-label",
+                89.64544062761316,
+                0.0
+              ]
+            ],
+            "evaluations": 1427
+          }
+        },
+        {
+          "index": 1,
+          "status": "feasible",
+          "reason": null,
+          "quality": {
+            "policy": "native-cubic-adaptive-simpson-v1",
+            "score": 22.278772905956863,
+            "metrics": [
+              [
+                "shaft_length_local_px",
+                461.31519216898084
+              ],
+              [
+                "head_axis_length_local_px",
+                10.0
+              ],
+              [
+                "path_length_local_px",
+                471.31519216898084
+              ],
+              [
+                "endpoint_chord_local_px",
+                417.1629740792819
+              ],
+              [
+                "detour_ratio",
+                1.1298107009837535
+              ],
+              [
+                "total_turn_radians",
+                2.91424592082686
+              ],
+              [
+                "bending_energy_inverse_local_px",
+                0.7478590892452215
+              ],
+              [
+                "maximum_sampled_curvature_inverse_local_px",
+                9.283603387515907
+              ],
+              [
+                "minimum_sampled_speed_page_px",
+                4.280047089424321
+              ],
+              [
+                "estimated_length_error_local_px",
+                2.3891581699182734e-07
+              ],
+              [
+                "estimated_turn_error_radians",
+                7.630274050832499e-07
+              ],
+              [
+                "estimated_bending_error_inverse_local_px",
+                4.335384800817705e-07
+              ],
+              [
+                "adaptive_max_depth",
+                9
+              ],
+              [
+                "proximity_preferred_gap_local_px",
+                20.0
+              ],
+              [
+                "proximity_penalty",
+                0.0
+              ],
+              [
+                "proximity_panels_per_cubic",
+                128
+              ],
+              [
+                "metrics_are_measured_not_certified",
+                true
+              ]
+            ],
+            "components": [
+              [
+                "length",
+                4.713151921689809
+              ],
+              [
+                "turning",
+                5.82849184165372
+              ],
+              [
+                "bending",
+                11.217886338678323
+              ],
+              [
+                "detour",
+                0.5192428039350139
+              ],
+              [
+                "near_text_or_ink",
+                0.0
+              ]
+            ],
+            "proximity": [
+              [
+                "label:inlet-label",
+                92.85333635065201,
+                0.0
+              ],
+              [
+                "label:outlet-label",
+                191.54177090128408,
+                0.0
+              ],
+              [
+                "label:parameters",
+                141.41139085163414,
+                0.0
+              ],
+              [
+                "label:pore-label",
+                93.67999278447289,
+                0.0
+              ]
+            ],
+            "evaluations": 1476
+          }
+        },
+        {
+          "index": 2,
+          "status": "placed",
+          "reason": null,
+          "quality": {
+            "policy": "native-cubic-adaptive-simpson-v1",
+            "score": 22.255488371234115,
+            "metrics": [
+              [
+                "shaft_length_local_px",
+                467.77285475563957
+              ],
+              [
+                "head_axis_length_local_px",
+                10.0
+              ],
+              [
+                "path_length_local_px",
+                477.77285475563957
+              ],
+              [
+                "endpoint_chord_local_px",
+                417.16306344151104
+              ],
+              [
+                "detour_ratio",
+                1.1452904070991088
+              ],
+              [
+                "total_turn_radians",
+                3.439353474549151
+              ],
+              [
+                "bending_energy_inverse_local_px",
+                0.6678594164121989
+              ],
+              [
+                "maximum_sampled_curvature_inverse_local_px",
+                4.353729469294304
+              ],
+              [
+                "minimum_sampled_speed_page_px",
+                5.442086122234343
+              ],
+              [
+                "estimated_length_error_local_px",
+                2.7551862369675866e-07
+              ],
+              [
+                "estimated_turn_error_radians",
+                1.0542063271373246e-06
+              ],
+              [
+                "estimated_bending_error_inverse_local_px",
+                4.1070953312387063e-07
+              ],
+              [
+                "adaptive_max_depth",
+                10
+              ],
+              [
+                "proximity_preferred_gap_local_px",
+                20.0
+              ],
+              [
+                "proximity_penalty",
+                0.0
+              ],
+              [
+                "proximity_panels_per_cubic",
+                128
+              ],
+              [
+                "metrics_are_measured_not_certified",
+                true
+              ]
+            ],
+            "components": [
+              [
+                "length",
+                4.7777285475563955
+              ],
+              [
+                "turning",
+                6.878706949098302
+              ],
+              [
+                "bending",
+                10.017891246182984
+              ],
+              [
+                "detour",
+                0.5811616283964351
+              ],
+              [
+                "near_text_or_ink",
+                0.0
+              ]
+            ],
+            "proximity": [
+              [
+                "label:inlet-label",
+                92.80776206903933,
+                0.0
+              ],
+              [
+                "label:outlet-label",
+                191.54177090128408,
+                0.0
+              ],
+              [
+                "label:parameters",
+                141.41966749071523,
+                0.0
+              ],
+              [
+                "label:pore-label",
+                98.59386461787574,
+                0.0
+              ]
+            ],
+            "evaluations": 2051
+          }
+        }
+      ]
+    }
+  ]
+}

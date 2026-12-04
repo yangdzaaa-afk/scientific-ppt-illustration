@@ -1,0 +1,271 @@
+{
+  "components": [
+    {
+      "name": "Porous support",
+      "source_plan": {
+        "protocol": "analytic_oblique_tube_vector_v1",
+        "tube": {
+          "length": 7.2,
+          "radius_start": 0.88,
+          "radius_end": 0.88,
+          "center": [
+            0.0,
+            -0.13,
+            0.0
+          ]
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": 32,
+          "elevation": 27,
+          "origin": [
+            600,
+            335
+          ],
+          "scale": 51,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "style": {
+          "base": "84949B",
+          "light": [
+            0.33075929223788925,
+            0.45479402682709774,
+            0.8268982305947231
+          ],
+          "ambient": 0.38,
+          "specular": 0.12,
+          "shininess": 20,
+          "mode": "shaded",
+          "edge_width": 0.7
+        },
+        "tolerance": {
+          "max_arc_degrees": 8.0
+        },
+        "budget": {
+          "max_strips": 48,
+          "max_commands": 1200,
+          "max_shapes": 56
+        }
+      },
+      "finite_independent_XML_oracle": [
+        {
+          "name": "Porous support",
+          "mode": "legacy",
+          "max_RGB": 12.483568373413902,
+          "RMS_RGB": 3.5530985217221596,
+          "ideal_scalar_shader_max_RGB": null,
+          "ideal_scalar_shader_RMS_RGB": null,
+          "encoded_vs_ideal_scalar_shader_max_RGB": null,
+          "shared_boundary_RGB": 20.916330624160025,
+          "native_boundary_endpoint_gap_px": 0.0009976551557628445,
+          "worst_sample": {
+            "t": 1.0,
+            "theta": 2.4639784122407895,
+            "point": [
+              740.7913484159209,
+              427.064185669617
+            ],
+            "RGB_error": 12.483568373413902,
+            "leaf": "Porous support / lateral-gradient-23 23"
+          },
+          "worst_seam_point": [
+            765.0600792222374,
+            341.5159464275362
+          ],
+          "native_arc_projected_circle_distance_measured_px": 0.0012163435325363015,
+          "native_control_bounds_px": [
+            420.4945866141732,
+            253.16879921259843,
+            779.508562992126,
+            428.68326771653545
+          ],
+          "costs": {
+            "shapes_including_group": 26,
+            "path_commands": 235,
+            "gradient_stops": 73,
+            "color_patches": 23
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": null
+        },
+        {
+          "name": "Active coating",
+          "mode": "legacy",
+          "max_RGB": 15.42381896923051,
+          "RMS_RGB": 4.409920994156558,
+          "ideal_scalar_shader_max_RGB": null,
+          "ideal_scalar_shader_RMS_RGB": null,
+          "encoded_vs_ideal_scalar_shader_max_RGB": null,
+          "shared_boundary_RGB": 25.91939346580341,
+          "native_boundary_endpoint_gap_px": 0.0008761213896178267,
+          "worst_sample": {
+            "t": 1.0,
+            "theta": -0.41987671114503566,
+            "point": [
+              752.4010499103292,
+              343.094572477894
+            ],
+            "RGB_error": 15.42381896923051,
+            "leaf": "Active coating / lateral-gradient-02 2"
+          },
+          "worst_seam_point": [
+            752.4010499103292,
+            343.094572477894
+          ],
+          "native_arc_projected_circle_distance_measured_px": 0.001049165645292243,
+          "native_control_bounds_px": [
+            429.4101377952756,
+            251.08061023622048,
+            764.9094488188977,
+            420.35393700787404
+          ],
+          "costs": {
+            "shapes_including_group": 26,
+            "path_commands": 235,
+            "gradient_stops": 73,
+            "color_patches": 23
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": null
+        }
+      ]
+    },
+    {
+      "name": "Active coating",
+      "source_plan": {
+        "protocol": "analytic_oblique_tube_vector_v1",
+        "tube": {
+          "length": 6.65,
+          "radius_start": 0.99,
+          "radius_end": 0.78,
+          "center": [
+            0.0,
+            -0.13,
+            0.0
+          ]
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": 32,
+          "elevation": 27,
+          "origin": [
+            600,
+            335
+          ],
+          "scale": 51,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "style": {
+          "base": "B66F43",
+          "light": [
+            0.33075929223788925,
+            0.45479402682709774,
+            0.8268982305947231
+          ],
+          "ambient": 0.34,
+          "specular": 0.2,
+          "shininess": 26,
+          "mode": "shaded",
+          "edge_width": 0.85
+        },
+        "tolerance": {
+          "max_arc_degrees": 8.0
+        },
+        "budget": {
+          "max_strips": 48,
+          "max_commands": 1200,
+          "max_shapes": 56
+        }
+      },
+      "finite_independent_XML_oracle": [
+        {
+          "name": "Porous support",
+          "mode": "legacy",
+          "max_RGB": 12.483568373413902,
+          "RMS_RGB": 3.5530985217221596,
+          "ideal_scalar_shader_max_RGB": null,
+          "ideal_scalar_shader_RMS_RGB": null,
+          "encoded_vs_ideal_scalar_shader_max_RGB": null,
+          "shared_boundary_RGB": 20.916330624160025,
+          "native_boundary_endpoint_gap_px": 0.0009976551557628445,
+          "worst_sample": {
+            "t": 1.0,
+            "theta": 2.4639784122407895,
+            "point": [
+              740.7913484159209,
+              427.064185669617
+            ],
+            "RGB_error": 12.483568373413902,
+            "leaf": "Porous support / lateral-gradient-23 23"
+          },
+          "worst_seam_point": [
+            765.0600792222374,
+            341.5159464275362
+          ],
+          "native_arc_projected_circle_distance_measured_px": 0.0012163435325363015,
+          "native_control_bounds_px": [
+            420.4945866141732,
+            253.16879921259843,
+            779.508562992126,
+            428.68326771653545
+          ],
+          "costs": {
+            "shapes_including_group": 26,
+            "path_commands": 235,
+            "gradient_stops": 73,
+            "color_patches": 23
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": null
+        },
+        {
+          "name": "Active coating",
+          "mode": "legacy",
+          "max_RGB": 15.42381896923051,
+          "RMS_RGB": 4.409920994156558,
+          "ideal_scalar_shader_max_RGB": null,
+          "ideal_scalar_shader_RMS_RGB": null,
+          "encoded_vs_ideal_scalar_shader_max_RGB": null,
+          "shared_boundary_RGB": 25.91939346580341,
+          "native_boundary_endpoint_gap_px": 0.0008761213896178267,
+          "worst_sample": {
+            "t": 1.0,
+            "theta": -0.41987671114503566,
+            "point": [
+              752.4010499103292,
+              343.094572477894
+            ],
+            "RGB_error": 15.42381896923051,
+            "leaf": "Active coating / lateral-gradient-02 2"
+          },
+          "worst_seam_point": [
+            752.4010499103292,
+            343.094572477894
+          ],
+          "native_arc_projected_circle_distance_measured_px": 0.001049165645292243,
+          "native_control_bounds_px": [
+            429.4101377952756,
+            251.08061023622048,
+            764.9094488188977,
+            420.35393700787404
+          ],
+          "costs": {
+            "shapes_including_group": 26,
+            "path_commands": 235,
+            "gradient_stops": 73,
+            "color_patches": 23
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": null
+        }
+      ]
+    }
+  ],
+  "scale": 1.0,
+  "background": "FFFFFF",
+  "mode": "legacy",
+  "geometry_mode": "legacy",
+  "same_geometry_camera_light_shader": true
+}

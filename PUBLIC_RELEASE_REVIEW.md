@@ -793,3 +793,69 @@ texture-region mapping or occlusion. Existing oblique shader bands remain visibl
 The 110 requirements retain 2 implemented, 63 partial, 29 workflow and 16 planned
 records. The next development focus is region/material/texture composition,
 route/label/curve-arrow composition, and shared color fields.
+
+## Round nine: coordinated visual systems and actual A/B figures
+
+The three planned integrations now have bounded reusable implementations:
+
+- `visual_region` shares one transformed region, holes, plane material frame,
+  texture/grain geometry, light, highlight/rim, true inner edge, anchors and
+  planning contour. Publication line/pitch/union-coverage gates are explicit.
+- `curve_arrow_scene` shares contour/holes, font-estimated text frames, full
+  wide leader ink and prior arrow bodies. It evaluates finite route strategies
+  using actual cubic length, turning, bending energy, detour and proximity.
+  Complete leader checks include labels that will be placed later.
+- Shared native fields reuse source knots and affine boundary restrictions.
+  Coherent native grids and bounded interior covers address geometric dark
+  seams separately from color discontinuities, without extra cover shapes.
+
+Main acceptance used **PowerPoint 16.115.2** to export, save and independently
+reopen **61 pages**: twelve plane material/texture A/B pages, seven planning
+pages, forty legacy/shared color pages and two full integration figures.
+Actual PNGs were inspected. Eighteen disposable-copy edits cover nine root
+moves and nine independent leaf moves/RGB edits, including native gradient-stop
+color editing. All accepted decks have zero native audit errors, warnings and
+media dependencies, with saved structure checks passing. Existing application
+documents and original task artifacts were preserved.
+
+The [public round-nine gallery](scientific-ppt-illustration/assets/gallery/round9/manifest.json)
+contains **29 native decks and 29 real PowerPoint PNGs**, paired with source
+parameters, costs and exact hashes. The two full concepts combine world-space
+support walls and windows, coordinated material/grain, a shared-field surface,
+declared surface sites/normals, automatic labels and complete C1 arrows through
+one SceneCompiler. The default/parameter variant use 97/93 native objects and
+630/604 path commands. Independent source projection, serialized full-ink and
+cost checks are recorded; moved support/underlay/cap and deleted wall/cap
+mutations reject. These authored examples are not unfamiliar-task blind tests.
+
+Strict A/B inputs preserve geometry, camera, light, background and output size.
+For the channel body, native objects fall 26→19 while commands rise 235→305 and
+gradient stops 73→92. This exposes the edit-cost tradeoff rather than hiding it.
+The twenty actual-raster pairs show an **88.4–93.9% reduction** in general
+boundary-neighborhood P95 color residual. Isolated profiles are reported
+separately; publication/electrode cases with no admissible isolated window
+record null. Measurement checks actual field coverage and non-target native
+geometry/text/style, and handles T junctions by collinear overlap. Its synthetic
+controls do not constitute PowerPoint appearance evidence.
+
+Actual publication renders exposed font sizes not following an outer group
+scale. Explicit run/default/end-paragraph sizes now scale once with the plate;
+all twenty affected publication pages were rerendered and inspected. Failed
+earlier outputs remain in ignored work directories.
+
+The final source suite runs **872 tests per interpreter**: geometry 868 passed /
+4 conditional skips, Office 670 passed /202 optional geometry skips, no failures
+or errors. Historical real PowerPoint save fixtures were explicitly enabled.
+The [integration record](scientific-ppt-illustration/assets/validation/round9-integration.json)
+binds final logs, source hashes, catalog counts and the four acceptance records.
+Skill schema/catalog validation passes. Tracked release files are synchronized
+to the installed Skill with changed originals backed up and no deletions;
+`SHA256SUMS` covers tracked release files, excluding ignored outputs/backups.
+
+The 110 requirement records retain 2 implemented, 64 partial, 29 workflow and 15
+planned. C051 is now partial only for the explicit shared-field approximation.
+Opaque orthographic linear frusta remain the supported domain; interpolation
+is uncalibrated, arbitrary transparent surfaces are not covered, and known
+native cubic micro-tails retain their P3 numerical topology limit. Sphere
+highlights, crystal labels, general curved texture mapping and global routing
+remain concrete [visual development work](scientific-ppt-illustration/references/visual-development.md).

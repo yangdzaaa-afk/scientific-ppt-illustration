@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "scope": "110项需求映射；数量不是已实现或已验证功能数。状态分开记录实现、实机显示和编辑。",
   "provenance": {
     "source_type": "用户提供的另一位agent建议文本",
@@ -481,7 +481,7 @@
       "source_number": 13,
       "name": "科研箭头",
       "category": "information",
-      "description": "构造科研箭头，并在明确二维轮廓、端口与净空条件下规划有界避障折线路由。",
+      "description": "从共同轮廓、孔洞、标签框、完整引线和端口规划有界 C1 科研箭头，并按长度、转向、弯曲能量、绕行与邻近代价选择候选。",
       "trigger": "任务需要科研箭头时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -492,7 +492,10 @@
         "scripts/curve_arrows.py",
         "scripts/scene_label.py",
         "references/label-layout-routing.md",
-        "references/curve-arrows.md"
+        "references/curve-arrows.md",
+        "scripts/scene_curve_arrows.py",
+        "scripts/curve_route_planner.py",
+        "references/curve-arrow-scene.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -500,7 +503,7 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": ["examples/build_labels_routing_benchmark.py", "examples/build_curve_arrow_benchmark.py"],
+      "examples": ["examples/build_labels_routing_benchmark.py", "examples/build_curve_arrow_benchmark.py", "examples/build_curve_scene_ab_benchmark.py", "examples/build_integrated_scientific_figure.py"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed conceptual helper routes and explicit Scene IR adapter pages only",
         "powerpoint_windows": "not-tested",
@@ -509,12 +512,13 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "已有锚点引线、显式PolygonRegion障碍/孔洞的可见性图折线路由，以及独立的 RouteResult→C1贝塞尔箭杆/三角箭头适配器；后者重验篡改计划并检查平滑后的描边、端点切线、箭头足迹和净空，失败明确拒绝。Scene IR显式注册适配器可组合标签/引线/折线路线。没有自动生成初始路线、动态重排、自动共享干线、分支/合流或化学机理语义推断；只有所列PowerPoint案例经实机检查。",
+      "limitations": "显式注册 curve_arrow_scene 可从共同真实轮廓/孔洞、保守字体框、完整宽引线及既有箭头实体规划有限路线并重试平滑，使用序列式自然性评分；支持外部实体轮廓而不重复绘制。只保证所列输入与预算下的有限检查，不是全局美学最优、PowerPoint字形校准、C2/G2、动态重排、分支/合流或反应语义推断。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
       "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicit-Scene-IR pages include eight routed conceptual links; no adapter route-leaf native-edit claim. Earlier helper-route rendering/edit evidence remains in round3-label-layout."},
       "additional_evidence": [
-        {"path": "assets/validation/round7-curve-arrows-macos-20261204.json", "cases": ["smooth-scientific-arrow-clearance"], "scope": "Three listed single-source/single-target C1 arrows were visually checked and saved/reopened in PowerPoint 16.115.2; one standalone triangle head was moved/recolored in a disposable copy. No semantic inference, branching or C2 guarantee."}
+        {"path": "assets/validation/round7-curve-arrows-macos-20261204.json", "cases": ["smooth-scientific-arrow-clearance"], "scope": "Three listed single-source/single-target C1 arrows were visually checked and saved/reopened in PowerPoint 16.115.2; one standalone triangle head was moved/recolored in a disposable copy. No semantic inference, branching or C2 guarantee."},
+        {"path": "assets/validation/round9-curve-scene-macos.json", "cases": ["unified-label-route-c1-planning"], "scope": "Three strict A/B pairs plus external composition; actual PowerPoint parameter protection and root/head edits; finite naturalness scores."}
       ]
     },
     {
@@ -722,7 +726,7 @@
       "source_number": 20,
       "name": "布局与排版",
       "category": "information",
-      "description": "按构图规则规划科研插图，并对真实二维轮廓和孔洞执行受限标签布局。",
+      "description": "按构图规则规划科研插图，并对真实二维轮廓、孔洞、完整引线与曲线箭头执行有界布局和净空协调。",
       "trigger": "任务需要构图指导或有界轮廓感知标签放置时定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -732,6 +736,9 @@
         "scripts/label_layout.py",
         "scripts/route_paths.py",
         "scripts/scene_label.py",
+        "scripts/scene_curve_arrows.py",
+        "scripts/curve_route_planner.py",
+        "references/curve-arrow-scene.md",
         "references/label-layout-routing.md"
       ],
       "parameters": ["Explicit page, PolygonRegion/PathRegion obstacles/holes, candidate positions, conservative text-frame estimates, pinned frames and bounded layout costs."],
@@ -745,10 +752,11 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E4 static native text frames and leader paths",
-      "limitations": "轮廓/孔洞感知的候选标签位置、页面/禁止区、固定框保护和引线代价已实现；显式注册的Scene IR适配器可组合锚点、multipart真实孔洞与受限路线，并保留标签/引线/路线身份。文字采用保守框估算，不是PowerPoint真实字形边界。预算不足返回未安放，不保证全局最优；没有实时重排、曲线引线、通用科学叙事/场景自动构图或跨平台字体校准。",
+      "limitations": "轮廓/孔洞感知标签、固定框、保守文字框、完整宽引线和曲线箭头共同参与有限候选规划；curve_arrow_scene使用独立预留leader预算，并支持外部实体轮廓。文字不是PowerPoint真实字形边界。预算不足返回未安放，不保证全局最优；没有实时重排、分支干线、通用科学叙事/场景自动构图或跨平台字体校准。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicitly registered Scene IR pages across three families, with actual save/reopen and representative native device/label edits; separate helper evidence remains in round3-label-layout."}
+      "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicitly registered Scene IR pages across three families, with actual save/reopen and representative native device/label edits; separate helper evidence remains in round3-label-layout."},
+      "additional_evidence": [{"path": "assets/validation/round9-curve-scene-macos.json", "cases": ["unified-label-route-c1-planning"], "scope": "Full leader widths, future-label protection and C1 replanning; static conservative text frames. See scripts/scene_curve_arrows.py and references/curve-arrow-scene.md."}]
     },
     {
       "id": "C021",
@@ -1002,7 +1010,10 @@
         "assets/material-recipes-v1.json",
         "references/material-compiler.md",
         "scripts/procedural_texture.py",
-        "references/procedural-textures.md"
+        "references/procedural-textures.md",
+        "scripts/visual_region.py",
+        "scripts/scene_visual.py",
+        "references/visual-region.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -1021,11 +1032,12 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "光学层recipe只在固定前视圆柱/平板视图中工作；矢量材质编译器只支持显式plane/cylinder_side/sphere帧；程序纹理只在显式PathRegion内生成拉丝线/有限纤维并依赖可选Shapely/GEOS裁剪。均为视觉近似，非PBR或实测微结构统计。通用PowerPoint填充颜色修改渐变stop时可能丢失该stop显式alpha。",
+      "limitations": "光学层限固定前视圆柱/平板；矢量材质编译器限显式plane/cylinder_side/sphere。visual_region从同一变换域协调派生plane材质、高光、有限拉丝/纤维/晶界及真实内缘，依赖可选Shapely/GEOS；不提供任意曲面纹理或物理材质。渐变像素插值未校准，原生stop改色须重验alpha。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Three listed full conceptual figures and a native solid wall-role edit passed; gradient RGB ForeColor alpha loss remains documented as a negative compatibility probe, not a passing alpha-preservation edit."},
       "additional_evidence": [
-        {"path": "assets/validation/round7-procedural-texture-macos-20261204.json", "cases": ["native-procedural-texture-clipping"], "scope": "Three listed texture domains were visually checked and saved/reopened in PowerPoint 16.115.2; one texture group and one strand path were moved/recolored in copies. Marks are conceptual, not measured microstructure; brushing density is visually strong."}
+        {"path": "assets/validation/round7-procedural-texture-macos-20261204.json", "cases": ["native-procedural-texture-clipping"], "scope": "Three listed texture domains were visually checked and saved/reopened in PowerPoint 16.115.2; one texture group and one strand path were moved/recolored in copies. Marks are conceptual, not measured microstructure; brushing density is visually strong."},
+        {"path": "assets/validation/round9-visual-region-macos.json", "cases": ["coordinated-region-material-texture"], "scope": "One transformed region coordinates plane material, clipped texture/grain, highlights and true inner edge; six strict native A/B pairs."}
       ],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
@@ -1850,24 +1862,25 @@
       "source_number": 51,
       "name": "渐变网格近似",
       "category": "material",
-      "description": "处理渐变网格近似相关的科研插图任务。",
+      "description": "在受限正交不透明圆柱/线性锥台上，用共享页面标量场、原生渐变和内部覆盖减少颜色跳变与量化暗缝。",
       "trigger": "任务需要渐变网格近似时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": ["scripts/native_color_field.py", "scripts/oblique_tube_surface.py", "references/shared-color-fields.md"],
+      "parameters": ["Explicit shared color mode, lowerable SharedTubeOptions, shared-grid-cover geometry mode, native color/patch/stop budgets"],
+      "dependencies": ["python-pptx/lxml; optional Shapely only for independent measurement examples"],
+      "examples": ["examples/build_shared_color_benchmark.py", "examples/measure_shared_color_pixels.py"],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "PowerPoint16.115.2: five named families, two scales and two backgrounds with strict A/B",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
-      "validation": "not-qualified",
+      "editability": "E3 static native curved paths and independent gradient stops",
+      "limitations": "有限仿射标量场/共享源停靠点，不是完整二维任意颜色场或PowerPoint mesh shader；内部cover仅用于不透明邻接区域。渐变像素插值未校准；存在P3原生微尾瓣，有限采样不证明连续曲线绝对简单；无透明、透视或任意曲面保证。",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round9-shared-color-macos.json", "cases": ["shared-color-and-native-seam-cover"], "scope": "Forty actual PowerPoint pages, finite boundary-pixel regression and representative root/gradient-stop edits; bounded native coverage, no global seamlessness guarantee."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -2321,7 +2334,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 static native surfaces, point glyphs and editable labels",
-      "limitations": "plane/cylinder_side/sphere、RadiusTube、BentRibbon、ObliqueTube有各自参数约定。facing只分类法线朝向；没有纹理区域映射、任意Mesh unwrap、遮挡证明、透视、最近点或手工编辑后动态附着。斜视管体沿用既有未校准渐变，实机条带仍可见。",
+      "limitations": "plane/cylinder_side/sphere、RadiusTube、BentRibbon、ObliqueTube有各自参数约定。facing只分类法线朝向；没有纹理区域映射、任意Mesh unwrap、遮挡证明、透视、最近点或手工编辑后动态附着。斜视体可显式选择shared-grid-cover，改善所列不透明案例暗缝；不校准渐变插值。完整组合见references/integrated-scientific-figures.md。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round8-surface-coordinates-macos.json", "cases": ["analytic-surface-attachments"], "scope": "Six native concepts spanning six declared charts, 36 authored sites; all rendered/saved/reopened, with three root and three point move/recolor probes. No texture or visibility claim."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
@@ -2335,7 +2348,7 @@
       "trigger": "任务需要程序化形态时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": ["scripts/grain_texture.py", "scripts/procedural_texture.py", "references/grain-texture.md", "references/procedural-textures.md"],
+      "implementation": ["scripts/grain_texture.py", "scripts/procedural_texture.py", "scripts/visual_region.py", "scripts/scene_visual.py", "references/grain-texture.md", "references/procedural-textures.md", "references/visual-region.md"],
       "parameters": ["Explicit PolygonRegion/PathRegion, GrainSpec spacing/width/seed/angle/color, reducible GrainBudget"],
       "dependencies": ["Optional Shapely/GEOS for finite-width region clipping"],
       "examples": ["examples/build_grain_texture_benchmark.py"],
@@ -2350,6 +2363,7 @@
       "limitations": "有限抖动格点和欧氏Voronoi晶界墨迹，支持孔、凹边、多岛。参数是概念排布，不代表实测晶向/粒径或物理微结构；没有彩色晶粒单元、各向异性度量、孔隙生长、编织结构或曲面映射。原生量化的微小越界和接点重叠按案例记录，非全域误差界。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round8-grain-texture-macos.json", "cases": ["concept-grain-boundaries"], "scope": "Six clipped material concepts rendered/inspected/saved/reopened; three root moves and three independent boundary move/RGB edits in disposable copies."},
+      "additional_evidence": [{"path": "assets/validation/round9-visual-region-macos.json", "cases": ["coordinated-region-material-texture"], "scope": "Common region/parameters coordinate grain ink, material and inner edge. No physical microstructure inference."}],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -2676,7 +2690,14 @@
         "references/scene-versions.md",
         "scripts/mesh_visibility.py",
         "references/scene-mesh.md",
-        "references/scene-diff-mesh.md"
+        "references/scene-diff-mesh.md",
+        "scripts/scene_visual.py",
+        "scripts/visual_region.py",
+        "scripts/scene_curve_arrows.py",
+        "scripts/curve_route_planner.py",
+        "references/visual-region.md",
+        "references/curve-arrow-scene.md",
+        "references/integrated-scientific-figures.md"
       ],
       "parameters": [
         "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles."

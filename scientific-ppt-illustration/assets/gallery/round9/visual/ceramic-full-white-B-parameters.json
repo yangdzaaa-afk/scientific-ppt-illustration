@@ -1,0 +1,175 @@
+{
+  "scene": {
+    "schema_version": 1,
+    "page": {
+      "width": 900.0,
+      "height": 500.0
+    },
+    "parameters": {
+      "w": 480,
+      "h": 175,
+      "hole_x": 185,
+      "pitch": 38
+    },
+    "objects": [
+      {
+        "id": "paper",
+        "type": "rect",
+        "geometry": {
+          "x": 0,
+          "y": 0,
+          "width": 900.0,
+          "height": 500.0
+        },
+        "style": {
+          "fill": "F7F9FA",
+          "stroke": null
+        }
+      },
+      {
+        "id": "title",
+        "type": "text",
+        "geometry": {
+          "x": 30.0,
+          "y": 24.0,
+          "width": 840.0,
+          "height": 46.0,
+          "text": "ceramic / solid + texture versus coordinated finish"
+        },
+        "style": {
+          "font_size": 20.0,
+          "text_color": "294654"
+        }
+      },
+      {
+        "id": "surface",
+        "type": "visual_region",
+        "geometry": {
+          "region": {
+            "op": "difference",
+            "a": {
+              "op": "polygon",
+              "outer": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  "(0) + (w)",
+                  0
+                ],
+                [
+                  "(0) + (w)",
+                  "(0) + (h)"
+                ],
+                [
+                  0,
+                  "(0) + (h)"
+                ]
+              ]
+            },
+            "b": {
+              "op": "polygon",
+              "outer": [
+                [
+                  "w * .76",
+                  "h * .3"
+                ],
+                [
+                  "w + 5",
+                  "h * .3"
+                ],
+                [
+                  "w + 5",
+                  "h * .7"
+                ],
+                [
+                  "w * .76",
+                  "h * .7"
+                ]
+              ]
+            }
+          },
+          "material": {
+            "recipe": "ceramic",
+            "roughness": 0.48,
+            "light_direction": [
+              -0.5,
+              -0.4,
+              1
+            ],
+            "specular_strength": 0.34,
+            "highlight_width": 0.32
+          },
+          "textures": [
+            {
+              "id": "grains",
+              "kind": "grain",
+              "color": "876A45",
+              "seed": 779,
+              "angle_degrees": 17,
+              "spacing": 90,
+              "width": 1.9
+            }
+          ],
+          "finish": {
+            "coordinated": true,
+            "edge_width": 1.5,
+            "edge_strength": 0.42,
+            "publication_scale": 1,
+            "min_texture_width": 0.45,
+            "min_texture_pitch": 4,
+            "max_texture_coverage": 0.14
+          }
+        },
+        "transform": {
+          "translate": [
+            140.0,
+            180.0
+          ],
+          "scale": 1.1
+        },
+        "style": {
+          "fill": "DDCFAC",
+          "stroke": null
+        }
+      },
+      {
+        "id": "note",
+        "type": "text",
+        "geometry": {
+          "x": 35.0,
+          "y": 425.0,
+          "width": 830.0,
+          "height": 35.0,
+          "text": "Concept geometry; same texture, light, background and size. A: solid base. B: material and inner edge."
+        },
+        "style": {
+          "font_size": 12.0,
+          "text_color": "456373"
+        }
+      }
+    ]
+  },
+  "arm": "B",
+  "comparison": "A solid+native texture; B coordinated material+same texture+true inner edge",
+  "geometry_light_seed_page": "identical",
+  "component_cost": {
+    "shapes": 46,
+    "commands": 248,
+    "gradient_stops": 9,
+    "material_layers": 4,
+    "finish_layers": 1,
+    "texture_pieces": 39,
+    "edit_roles": [
+      "surface / material/base",
+      "surface / material/diffuse",
+      "surface / texture/grains",
+      "surface / material/specular",
+      "surface / material/rim",
+      "surface / finish/inner-edge"
+    ]
+  },
+  "texture_coverage": 0.04020544659433771,
+  "generation_seconds_all_12": 1.2120871669612825
+}

@@ -1,0 +1,271 @@
+{
+  "components": [
+    {
+      "name": "Filament jacket",
+      "source_plan": {
+        "protocol": "analytic_oblique_shared_field_v1",
+        "tube": {
+          "length": 7.5,
+          "radius_start": 1.03,
+          "radius_end": 0.61,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": -34,
+          "elevation": 22,
+          "origin": [
+            600,
+            335
+          ],
+          "scale": 50,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "style": {
+          "base": "4E8194",
+          "light": [
+            -0.39581954742018827,
+            0.2638796982801255,
+            0.879598994267085
+          ],
+          "ambient": 0.3,
+          "specular": 0.3,
+          "shininess": 42,
+          "mode": "shaded",
+          "edge_width": 0.85
+        },
+        "tolerance": {
+          "max_arc_degrees": 8.0
+        },
+        "budget": {
+          "max_strips": 48,
+          "max_commands": 1200,
+          "max_shapes": 56
+        },
+        "options": {
+          "max_patches": 48,
+          "max_stops": 33,
+          "max_total_stops": 512,
+          "max_samples": 500000,
+          "max_model_error": 12.0,
+          "max_rms_error": 3.0,
+          "max_seam_error": 2.0,
+          "ramp_error": 1.0,
+          "geometry_mode": "shared-grid-cover",
+          "cover_width_px": 0.8
+        }
+      },
+      "finite_independent_XML_oracle": [
+        {
+          "name": "Filament jacket",
+          "mode": "shared",
+          "max_RGB": 7.860415464338345,
+          "RMS_RGB": 2.2231025755328506,
+          "ideal_scalar_shader_max_RGB": 8.081153010292184,
+          "ideal_scalar_shader_RMS_RGB": 2.1092783386887226,
+          "encoded_vs_ideal_scalar_shader_max_RGB": 1.0690534000805911,
+          "shared_boundary_RGB": 0.015542322071496528,
+          "native_boundary_endpoint_gap_px": 0.0,
+          "worst_sample": {
+            "t": 0.734375,
+            "theta": 2.4980750610375644,
+            "point": [
+              684.9696753240288,
+              350.0722829786553
+            ],
+            "RGB_error": 7.860415464338345,
+            "leaf": "Filament jacket / shared-field-08-2 16"
+          },
+          "worst_seam_point": [
+            466.38912555364175,
+            419.5069897268701
+          ],
+          "native_arc_projected_circle_distance_measured_px": 0.0009177264013932235,
+          "native_control_bounds_px": [
+            415.7277559055118,
+            265.87401574803147,
+            772.5127952755905,
+            424.6782480314961
+          ],
+          "costs": {
+            "shapes_including_group": 19,
+            "path_commands": 304,
+            "gradient_stops": 86,
+            "color_patches": 16
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": "shared-grid-cover",
+          "native_partition": {
+            "protocol": "exact_integer_oriented_boundary_partition_v1",
+            "paired_internal_edges": 15,
+            "external_edges": 50,
+            "all_side_frame_grid_identical": false,
+            "all_side_global_coordinate_map_identical": true,
+            "local_grid_step_EMU": 10,
+            "unmatched_internal_edges": 0,
+            "outer_edge_control_difference": 0,
+            "represented_internal_gap_width_px": 0,
+            "represented_internal_overlap_width_px": 0,
+            "outer_padding_px": 0,
+            "scope": "exact final integer M/L/C boundary cancellation in supported patch topology; Office antialias coverage not verified"
+          },
+          "native_cover": {
+            "cover_subpaths": 15,
+            "extra_native_shapes": 0,
+            "area_sum_px2": 3676.511938414478,
+            "max_concealed_owner_target_RGB": 18.332140938039515,
+            "sampled_outside_incident_base_paths": 0,
+            "records": [
+              {
+                "owner": "Filament jacket / shared-field-01-1 1",
+                "later_target": "Filament jacket / shared-field-01-2 2",
+                "area_px2": 172.67094790439296,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7992613641947576,
+                "max_back_into_owner_px": 0.0793447574417215,
+                "covered_edge_fraction": 0.9722122908537321
+              },
+              {
+                "owner": "Filament jacket / shared-field-01-2 2",
+                "later_target": "Filament jacket / shared-field-02-1 3",
+                "area_px2": 241.52692985073372,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.798824092672928,
+                "max_back_into_owner_px": 0.07948799284643994,
+                "covered_edge_fraction": 0.9893241477617603
+              },
+              {
+                "owner": "Filament jacket / shared-field-02-1 3",
+                "later_target": "Filament jacket / shared-field-02-2 4",
+                "area_px2": 260.0362720100311,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.799019373246149,
+                "max_back_into_owner_px": 0.0791005119897676,
+                "covered_edge_fraction": 0.9894539581170209
+              },
+              {
+                "owner": "Filament jacket / shared-field-02-2 4",
+                "later_target": "Filament jacket / shared-field-03-1 5",
+                "area_px2": 265.71879020319466,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7989389370800718,
+                "max_back_into_owner_px": 0.07931158359786179,
+                "covered_edge_fraction": 0.9892340987260313
+              },
+              {
+                "owner": "Filament jacket / shared-field-03-1 5",
+                "later_target": "Filament jacket / shared-field-03-2 6",
+                "area_px2": 273.7547526970011,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7995429134841039,
+                "max_back_into_owner_px": 0.07872841866658177,
+                "covered_edge_fraction": 0.9846360288388982
+              },
+              {
+                "owner": "Filament jacket / shared-field-03-2 6",
+                "later_target": "Filament jacket / shared-field-04-1 7",
+                "area_px2": 263.9893694006023,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.79870852301672,
+                "max_back_into_owner_px": 0.07873480258654604,
+                "covered_edge_fraction": 0.9794819091195681
+              },
+              {
+                "owner": "Filament jacket / shared-field-04-1 7",
+                "later_target": "Filament jacket / shared-field-04-2 8",
+                "area_px2": 269.36764814154594,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7995099495575654,
+                "max_back_into_owner_px": 0.07933168671807982,
+                "covered_edge_fraction": 0.9860892219796041
+              },
+              {
+                "owner": "Filament jacket / shared-field-04-2 8",
+                "later_target": "Filament jacket / shared-field-05-1 9",
+                "area_px2": 263.4422430095001,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7992480282118687,
+                "max_back_into_owner_px": 0.0789925748789028,
+                "covered_edge_fraction": 0.9850574884947277
+              },
+              {
+                "owner": "Filament jacket / shared-field-05-1 9",
+                "later_target": "Filament jacket / shared-field-05-2 10",
+                "area_px2": 263.7892412347428,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7989979463663108,
+                "max_back_into_owner_px": 0.07928085126131272,
+                "covered_edge_fraction": 0.985538569163778
+              },
+              {
+                "owner": "Filament jacket / shared-field-05-2 10",
+                "later_target": "Filament jacket / shared-field-06-1 11",
+                "area_px2": 262.6052578042727,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7992275972781283,
+                "max_back_into_owner_px": 0.07938534823087368,
+                "covered_edge_fraction": 0.9859926431278184
+              },
+              {
+                "owner": "Filament jacket / shared-field-06-1 11",
+                "later_target": "Filament jacket / shared-field-06-2 12",
+                "area_px2": 258.93872983059555,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7992916104307213,
+                "max_back_into_owner_px": 0.07945918061451367,
+                "covered_edge_fraction": 0.9812352162895734
+              },
+              {
+                "owner": "Filament jacket / shared-field-06-2 12",
+                "later_target": "Filament jacket / shared-field-07-1 13",
+                "area_px2": 241.29317727385205,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7993064938825741,
+                "max_back_into_owner_px": 0.07913025217708755,
+                "covered_edge_fraction": 0.9843955070687109
+              },
+              {
+                "owner": "Filament jacket / shared-field-07-1 13",
+                "later_target": "Filament jacket / shared-field-07-2 14",
+                "area_px2": 251.5269458351395,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7989691185011956,
+                "max_back_into_owner_px": 0.07946758358857042,
+                "covered_edge_fraction": 0.9891020380757525
+              },
+              {
+                "owner": "Filament jacket / shared-field-07-2 14",
+                "later_target": "Filament jacket / shared-field-08-1 15",
+                "area_px2": 177.04213828740467,
+                "vertices": 8,
+                "max_into_later_patch_px": 0.7990924239574566,
+                "max_back_into_owner_px": 0.07901681895947754,
+                "covered_edge_fraction": 0.9893241141260121
+              },
+              {
+                "owner": "Filament jacket / shared-field-08-1 15",
+                "later_target": "Filament jacket / shared-field-08-2 16",
+                "area_px2": 210.8094949314691,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.7991316482849397,
+                "max_back_into_owner_px": 0.07897807268577124,
+                "covered_edge_fraction": 0.9891888566565878
+              }
+            ],
+            "scope": "decoded final polygon containment/ink sampling; concealed overlap is beneath later opaque target; not a pixel blend model"
+          }
+        }
+      ]
+    }
+  ],
+  "scale": 1.0,
+  "background": "FFFFFF",
+  "mode": "shared",
+  "geometry_mode": "shared-grid-cover",
+  "same_geometry_camera_light_shader": true
+}

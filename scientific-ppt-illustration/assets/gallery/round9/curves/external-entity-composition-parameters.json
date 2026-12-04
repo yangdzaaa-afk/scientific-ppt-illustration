@@ -1,0 +1,310 @@
+{
+  "scene": {
+    "schema_version": 1,
+    "page": {
+      "width": 1200,
+      "height": 675
+    },
+    "style": {
+      "fill": "B7CDD5",
+      "stroke": null,
+      "text_color": "294653",
+      "line_width": 0.8
+    },
+    "objects": [
+      {
+        "id": "composition-title",
+        "type": "text",
+        "geometry": {
+          "x": 45,
+          "y": 25,
+          "width": 1100,
+          "height": 45,
+          "text": "External native entity + surface point ports + protected parameters"
+        },
+        "style": {
+          "font_size": 23
+        }
+      },
+      {
+        "id": "external-assembly",
+        "type": "group",
+        "transform": {
+          "translate": [
+            130,
+            130
+          ],
+          "scale": 1.7
+        },
+        "layout": {
+          "target": "composition-title",
+          "self_anchor": "top",
+          "target_anchor": "bottom",
+          "offset": [
+            0,
+            55
+          ]
+        },
+        "children": [
+          {
+            "id": "external-body",
+            "type": "region",
+            "geometry": {
+              "op": "polygon",
+              "outer": [
+                [
+                  210.0,
+                  80.0
+                ],
+                [
+                  295.0,
+                  80.0
+                ],
+                [
+                  295.0,
+                  190.0
+                ],
+                [
+                  210.0,
+                  190.0
+                ]
+              ],
+              "holes": [
+                [
+                  [
+                    230.0,
+                    155.0
+                  ],
+                  [
+                    275.0,
+                    155.0
+                  ],
+                  [
+                    275.0,
+                    110.0
+                  ],
+                  [
+                    230.0,
+                    110.0
+                  ]
+                ]
+              ]
+            },
+            "metadata": {
+              "source_id": "entity:device"
+            }
+          },
+          {
+            "id": "external-links",
+            "type": "curve_arrow_scene",
+            "geometry": {
+              "canvas": [
+                500,
+                270
+              ],
+              "draw_obstacles": false,
+              "forbidden": [],
+              "labels": [
+                {
+                  "anchor": [
+                    15,
+                    20
+                  ],
+                  "fixed_top_left": [
+                    15,
+                    20
+                  ],
+                  "font": {
+                    "family": "sans"
+                  },
+                  "id": "source",
+                  "size": 10,
+                  "source_id": "entity:surface",
+                  "text": "Surface point"
+                },
+                {
+                  "anchor": [
+                    395,
+                    20
+                  ],
+                  "fixed_top_left": [
+                    395,
+                    20
+                  ],
+                  "font": {
+                    "family": "sans"
+                  },
+                  "id": "readout",
+                  "size": 10,
+                  "source_id": "entity:readout",
+                  "text": "Readout"
+                },
+                {
+                  "anchor": [
+                    320,
+                    205
+                  ],
+                  "fixed_top_left": [
+                    320,
+                    205
+                  ],
+                  "font": {
+                    "family": "sans"
+                  },
+                  "id": "parameters",
+                  "size": 10,
+                  "source_id": "parameters:experiment",
+                  "text": "T = 298 K"
+                }
+              ],
+              "obstacles": [
+                {
+                  "id": "device-body",
+                  "parts": [
+                    {
+                      "holes": [
+                        [
+                          [
+                            230.0,
+                            155.0
+                          ],
+                          [
+                            275.0,
+                            155.0
+                          ],
+                          [
+                            275.0,
+                            110.0
+                          ],
+                          [
+                            230.0,
+                            110.0
+                          ]
+                        ]
+                      ],
+                      "outer": [
+                        [
+                          210.0,
+                          80.0
+                        ],
+                        [
+                          295.0,
+                          80.0
+                        ],
+                        [
+                          295.0,
+                          190.0
+                        ],
+                        [
+                          210.0,
+                          190.0
+                        ]
+                      ]
+                    }
+                  ],
+                  "source_id": "entity:device"
+                }
+              ],
+              "routes": [
+                {
+                  "clearance": 3,
+                  "head_length": 10,
+                  "head_width": 7,
+                  "id": "external-transfer",
+                  "lead_length": 14,
+                  "max_curve_commands": 512,
+                  "max_curve_evaluations": 20000,
+                  "max_curve_samples": 256,
+                  "max_curve_segments": 64,
+                  "max_nodes": 250,
+                  "max_search_states": 30000,
+                  "max_visibility_edges": 60000,
+                  "smoothing": 5,
+                  "source_direction": [
+                    1,
+                    0
+                  ],
+                  "source_id": "entity:surface",
+                  "source_ports": [
+                    {
+                      "point": [
+                        40.0,
+                        140.0
+                      ]
+                    }
+                  ],
+                  "strategies": [
+                    {
+                      "routing_margin": 0
+                    },
+                    {
+                      "routing_margin": 8
+                    },
+                    {
+                      "routing_margin": 16
+                    }
+                  ],
+                  "target_direction": [
+                    1,
+                    0
+                  ],
+                  "target_id": "entity:readout",
+                  "target_ports": [
+                    {
+                      "point": [
+                        460,
+                        140
+                      ]
+                    }
+                  ],
+                  "width": 1.8,
+                  "curve_tolerance": 0.1
+                }
+              ]
+            },
+            "metadata": {
+              "port_source": "SurfaceMap explicit chart point",
+              "world_point": [
+                40.0,
+                140.0,
+                10.0
+              ],
+              "projected_point": [
+                40.0,
+                140.0
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "oracle": {
+    "all_clear": true,
+    "actual_external_footprint_and_label_gaps": [
+      {
+        "kind": "external_entity",
+        "shaft": 18.88856824878156,
+        "head": 263.52057086614167
+      },
+      {
+        "kind": "text",
+        "shaft": 18.850085782988373,
+        "head": 150.18965875810915
+      },
+      {
+        "kind": "text",
+        "shaft": 159.2486263850235,
+        "head": 154.82836614173232
+      },
+      {
+        "kind": "text",
+        "shaft": 159.2496238430953,
+        "head": 613.1893041916521
+      }
+    ],
+    "required_clearance_page_px": 5.1,
+    "surface_port_in_ordinary_anchored_group_verified": true,
+    "duplicate_adapter_body_paths": 0
+  }
+}
