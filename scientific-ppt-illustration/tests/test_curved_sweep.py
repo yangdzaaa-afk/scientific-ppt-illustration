@@ -181,6 +181,32 @@ class CurvedSweepTests(unittest.TestCase):
         for bad in (True,float('inf'),-1):
             with self.assertRaises(ValueError):SweepBudget(max_work=bad)
 
+    def test_small_join_derivatives_reject_relative_tangent_and_speed_mismatch(self):
+        # Each segment is straight with zero curvature; an absolute 1e-9
+        # handle test used to accept a 3.576 degree direction discontinuity.
+        counterexample=((((-3,0),(-2,0),(-1e-8,0),(0,0))),
+                        (((0,0),(1e-8,6.25e-10),(2,.125),(3,.1875))))
+        with self.assertRaisesRegex(ValueError,'C1'):
+            CurvedSweep(counterexample,.05)
+        # G1 still does not satisfy the full parameter derivative C1 contract.
+        same_direction=counterexample[:1]+(((0,0),(1.0625e-8,0),(2,0),(3,0)),)
+        with self.assertRaisesRegex(ValueError,'C1'):
+            CurvedSweep(same_direction,.05)
+
+    def test_equal_small_join_derivatives_keep_continuous_surface_and_native_output(self):
+        camera=Camera(azimuth=25,elevation=8,scale=48,origin=(400,300))
+        for handle in (1e-8,5e-8):
+            cubics=(((-3,0),(-2,0),(-handle,0),(0,0)),
+                    ((0,0),(handle,0),(2,0),(3,0)))
+            sweep=CurvedSweep(cubics,.05)
+            plan=prepare_curved_sweep(sweep,camera,appearance=SweepAppearance(ambient=1))
+            for phi in (-pi/2,0,pi/2):
+                left=surface_point(sweep,camera,0,1,phi)[2]
+                right=surface_point(sweep,camera,1,0,phi)[2]
+                self.assertEqual(left,right)
+            canvas=Canvas();emit_curved_sweep(canvas,'Legal low derivative',plan)
+            self.assertEqual(plan.cost.patches,2)
+
     def test_opt_in_scene_parameters_scale_and_metadata(self):
         self.assertNotIn('curved_sweep',default_registry().kinds)
         registry=register_curved_sweep_scene(default_registry(),PreparedGeometry)
