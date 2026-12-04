@@ -89,7 +89,7 @@ the bounded jittered-lattice Voronoi concept from grain-texture.md. Textures hav
 their explicit opaque RGB; material alpha does not alter texture opacity.
 Thin native-collapsed slivers still refuse without repair or increased tolerance.
 
-Order is material roles → request-order texture groups → optional last outline.
+Legacy order is material roles → request-order texture groups → optional last outline.
 `style.stroke` and its already-scaled line_width provide that outline; null means
 none. It traces shell/hole boundaries and can extend half its width to each side;
 it is not surface-ink clipping. The layout bbox excludes stroke extent, matching
@@ -112,12 +112,12 @@ ordinary external labels, source region, clipping or any parameters.
 
 ## Exact cost and bounded work
 
-For K material leaves, texture plans T, domain commands C and optional outline
-O (0/1), the emitted tree costs exactly:
+For K material leaves, texture plans T, domain commands C, optional inner edge
+E (0/1, with edge commands EC) and optional outline O (0/1), costs are:
 
 ```text
-shapes   = 1 + K + sum(T.shape_count) + O
-commands = (K + O) * C + sum(T.path_commands)
+shapes   = 1 + K + sum(T.shape_count) + E + O
+commands = (K + O) * C + sum(T.path_commands) + EC
 ```
 
 The one root group is counted once; each texture plan includes its own group.
@@ -128,7 +128,8 @@ The compiler aggregates declared shapes/commands across all scene objects.
 VisualBudget has hard defaults/caps: 4096 region vertices, 2 texture passes,
 4 material layers, 1024 total shapes, 20000 path commands, 9 gradient stops,
 100000 output vertices, 1000000 clipping input-work vertices, 320 grain sites,
-25440 grain pairs and 4019520 grain bisector comparisons. Caps may only decrease.
+25440 grain pairs, 4019520 grain bisector comparisons, and 20000 reserved finish
+input-work vertices. Caps may only decrease.
 The adapter also tightens shapes/commands to context maxima, which are global
 caps, not a mutable remaining-scene allowance.
 
@@ -173,3 +174,114 @@ powerpoint-targets.json names complete root/material/texture leaves for main's
 serial render, root move, leaf RGB edit, new save and independent reopen. These
 remain `not run` until actual PowerPoint review. Case-level quantization evidence
 does not certify arbitrary ideal curves, Boolean topology or display pixels.
+
+## Coordinated finish and publication readability
+
+An optional geometry.finish adds visible interior edge treatment and a defined
+layer order. Existing IR without finish retains its prior layer order and shape
+geometry. Example, in the same geometry as the region/material/textures:
+
+```json
+"finish": {
+  "coordinated": true,
+  "edge_width": 1.5,
+  "edge_strength": 0.42,
+  "publication_scale": 1,
+  "min_texture_width": 0.45,
+  "min_texture_pitch": 4,
+  "max_texture_coverage": 0.14
+}
+```
+
+The coordinated order is base → diffuse → texture pass(es) → specular → rim →
+inner-edge → optional outline. Only enabled material roles appear. Texture no
+longer paints opaquely over the specular/rim cues. The frozen edit_roles records
+this actual tree order, which is enforced when newly created nodes are grouped.
+
+The interior edge is R minus a bounded mitred inward offset of that same R.
+Outer boundaries, hole walls and concave boundaries therefore share one source;
+the edge never substitutes a background-colored patch for a hole. Its color is
+28% of base RGB and alpha is material opacity × edge_strength. This is a finite
+visual separation cue, not thickness, bevel geometry, a lighting solution or
+PBR. Edge width scales once with scene scale, is limited to 0..8 final px, and
+the mitre limit is fixed at 2. If the inset consumes the whole region or native
+quantization rejects the band, preparation refuses; geometry is not repaired.
+Six source-vertex units per source vertex are reserved before the offset and
+difference, with a separate max_finish_work_vertices cap. The offset output has
+a four-times-source vertex cap; final band vertices/commands/shapes are charged
+to the same total native object quotas. These are work reservations, not a GEOS
+runtime or physical bevel certificate.
+
+publication_scale is the intended output-size/page-size ratio in [0.05,4]. It is
+only a readability declaration, not a second geometric transform. If the page
+has already been reduced to publication size, use 1. Width × publication_scale
+and spacing × publication_scale must meet the declared minima. Unreadable/dense
+requests are rejected before emission, not silently widened, thinned or reseeded.
+The caller can then choose an explicit sparser/larger source parameter.
+
+texture_report provides each pass's final publication width/pitch, exact clipped
+ink union coverage, editable piece count, pieces per 10000 publication square
+px, shapes including pass group and path commands. total_texture_coverage is the
+union across all passes divided by source area, counting overlaps only once;
+it must not exceed max_texture_coverage. Coverage/density are drawing/edit-cost
+diagnostics, not grain statistics. Existing kernel caps bound the reporting
+geometry; reporting unions do not claim a global memory/time guarantee.
+
+## Strict A/B deliverable
+
+```sh
+/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_visual_region_ab.py --out-dir work/visual-region-ab-new
+```
+
+Six pairs cover all three material classes at full size on white and half-size
+on a colored background. Both arms are independently compiled from the same
+source scene: A uses the prior simple solid + existing native texture emitters;
+B uses the new coordinated plane/finish emitter. Neither arm changes the region,
+seed, pitch, width, light, camera/page basis, background, label or output size.
+The complete frozen preparations are equal; serialized texture group transforms
+and every texture leaf's actual spPr are exact-equal. Source JSON, pair evidence
+and costs are exported. Half-size pairs use an actually half-sized page and
+geometry with publication_scale=1, so they do not apply reduction twice.
+
+The sparse A/B marks avoid presenting a dense old brushed field as an automatic
+quality improvement. Per arm, the report lists shapes/commands/stops, texture
+piece count, material/finish layer count and edit roles. Independent native ring
+decoding checks true hole walls and nested islands around those holes. The A/B
+deck files are native; no diagnostic raster is passed off as PowerPoint evidence.
+PowerPoint A/B appearance, moving/recoloring and save-reopen remain for main's
+serial review, and explicitly remain not run here.
+
+## API for whole-figure composition
+
+The main figure builder can use the same registration/IR to compile visual roots,
+then consume the prepared payload without entering its emitter:
+
+```python
+prepared_nodes = compiler.prepare(scene)[3]
+plan = next(n.geometry.payload for n in prepared_nodes if n.identity == "collector")
+region = plan.region                 # exact final source PathRegion, with provenance
+bounds = plan.bounds                 # actual native viewport box in final page px
+contour = plan.obstacle_region       # decoded native material shell/hole/island snapshot
+anchors = dict(plan.anchors)         # existing nine bbox anchors in final page px
+from route_paths import NamedObstacle
+obstacle = NamedObstacle("collector", contour)
+```
+
+This gives automatic labels, curve-arrow planners and spatial modules one shared
+region/bounds/obstacle input; users do not retype their geometry. An obstacle
+excludes ordinary outline stroke extent and any external annotations. Explicit
+ports/arrow tips remain the caller's scientific/layout decision. Other surface
+site charts can be projected into the same final page coordinates; no arbitrary
+surface warp or hidden cross-module coordinate inference is introduced.
+
+## Subsequent visual work from actual PowerPoint findings
+
+The reported overly flat materials and sphere highlights require actual paired
+PowerPoint review at target publication size. This increment improves plane
+edge separation, highlight-over-texture ordering and mark readability only.
+Do not reinterpret it as a sphere fix. Follow-up work should compare sphere
+highlight footprint/contrast, broad matte versus narrow metal responses, and
+whether native interpolation creates unwanted flat regions, each on white and
+colored backgrounds with the same source/light/size and explicit native costs.
+Any sphere/curved-material change needs its own geometric/paint-frame contract
+and A/B review; no unrelated shared material kernel was rewritten in this batch.

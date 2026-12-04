@@ -103,9 +103,41 @@ def independent_domains(scene):
 
 
 def native_domain(shape):
-    # Existing independent DrawingML/EMU polygon decoder; does not consume IR.
-    from grain_texture_cases import native_geometry
-    return native_geometry(shape)
+    """Decode actual compound path, including islands nested inside holes.
+
+    Finish rings around a source hole introduce an island inside the outer
+    band's hole. Assign a hole to the smallest shell covering its *whole ring*,
+    rather than assigning every contained representative point to every shell.
+    """
+    from shapely.geometry import Polygon,MultiPolygon
+    from pptx_primitives import U
+    ns='{http://schemas.openxmlformats.org/drawingml/2006/main}'
+    xfrm=shape._element.spPr.find(ns+'xfrm');off,ext=xfrm.find(ns+'off'),xfrm.find(ns+'ext')
+    path=shape._element.spPr.find('.//'+ns+'path');rings=[];active=None
+    for command in path:
+        op=command.tag.rsplit('}',1)[1]
+        if op in ('moveTo','lnTo'):
+            pt=command[0]
+            p=(int(off.get('x'))/U+int(pt.get('x'))/int(path.get('w'))*int(ext.get('cx'))/U,
+               int(off.get('y'))/U+int(pt.get('y'))/int(path.get('h'))*int(ext.get('cy'))/U)
+            if op=='moveTo':
+                if active is not None:raise AssertionError('open native domain ring')
+                active=[p]
+            else:active.append(p)
+        elif op=='close':rings.append(tuple(active));active=None
+        else:raise AssertionError('unexpected non-polygon native command')
+    if active is not None:raise AssertionError('open native domain ring')
+    def signed(r):return sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(r,r[1:]+r[:1]))/2
+    shells=[r for r in rings if signed(r)>0];holes=[r for r in rings if signed(r)<0]
+    owners=[[] for s in shells]
+    for hole in holes:
+        poly=Polygon(hole);candidates=[i for i,s in enumerate(shells) if Polygon(s).covers(poly)]
+        if not candidates:raise AssertionError('native hole has no containing shell')
+        owner=min(candidates,key=lambda i:Polygon(shells[i]).area);owners[owner].append(hole)
+    parts=[Polygon(s,owners[i]) for i,s in enumerate(shells)]
+    actual=parts[0] if len(parts)==1 else MultiPolygon(parts)
+    if not actual.is_valid or actual.area<=0:raise AssertionError('native domain topology invalid')
+    return actual
 
 
 def assert_native_visual(group,plan,expected_domain):
@@ -123,7 +155,7 @@ def assert_native_visual(group,plan,expected_domain):
         return tuple(etree.tostring(n) for n in shape._element.spPr if n.tag in (ns+"solidFill",ns+"gradFill"))
     maximum_area=0.;material=[]
     for index,layer in enumerate(plan.material_plan.layers):
-        shape=group.shapes[index]
+        shape=next(s for s in group.shapes if s.name.endswith(' / material/'+layer.role))
         actual=native_domain(shape)
         error=actual.symmetric_difference(expected_domain).area
         threshold=max(.03,expected_domain.length*.0015)
@@ -145,10 +177,16 @@ def assert_native_visual(group,plan,expected_domain):
                              area_error=error,allowance=threshold))
     texture=[]
     for index,item in enumerate(plan.passes):
-        child=group.shapes[len(plan.material_plan.layers)+index]
+        child=next(s for s in group.shapes if s.name.endswith(' / texture/'+item.request.identity))
         evidence=(assert_oracle(child,item.plan) if item.request.spec.__class__.__name__=="GrainSpec"
                   else assert_native_oracle(child,item.plan))
         texture.append(dict(id=item.request.identity,oracle=evidence))
+    if plan.edge is not None:
+        edge=next(s for s in group.shapes if s.name.endswith(' / finish/inner-edge'))
+        actual=native_domain(edge)
+        expected=expected_domain.difference(expected_domain.buffer(-plan.finish.edge_width,join_style='mitre',mitre_limit=2))
+        if actual.symmetric_difference(expected).area>max(.03,expected.length*.0015):
+            raise AssertionError('native inner edge differs from independent inset band')
     shapes=len(group._element.xpath('.//p:sp | .//p:grpSp'))+1
     commands=len(group._element.xpath('.//a:path/*'))
     stops=len(group._element.xpath('.//a:gradFill/a:gsLst/a:gs'))
