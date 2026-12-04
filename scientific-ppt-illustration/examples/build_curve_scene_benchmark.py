@@ -159,7 +159,7 @@ def oracle(path,source,payload,compiled):
         error=expected.hausdorff_distance(native);outline_errors.append(error)
         if error>.002:raise AssertionError('native obstacle differs from source rings')
         obstacles['obstacle:'+row['id']]=native.buffer(width/2,quad_segs=64) if width else native
-    labels={};text_errors=[]
+    labels={};text_errors=[];actual_text_frames={}
     label_rows={row['id']:row for row in geometry['labels']}
     for text in payload.labels.texts:
         leaf=named[identity+'/labels/label:'+text.local_id];meta=metadata(leaf)
@@ -168,6 +168,8 @@ def oracle(path,source,payload,compiled):
         if not (frame[0]-.0001<=actual[0]<=actual[2]<=frame[2]+.0001 and frame[1]-.0001<=actual[1]<=actual[3]<=frame[3]+.0001):
             raise AssertionError('native text frame leaves its routing protection')
         row=label_rows[text.local_id]
+        if ''.join(leaf.xpath('.//a:t/text()',namespaces=N))!=row['text']:
+            raise AssertionError('native protected label text differs from source')
         if 'fixed_top_left' in row:
             metrics=measure_text((TextRun(row['text']),),resolve_font('Arial'),size=numeric(row['size'],params))
             x,y=point(row['fixed_top_left']);expected=(x,y,x+metrics.box_size[0]*scale,y+metrics.box_size[1]*scale)
@@ -176,7 +178,27 @@ def oracle(path,source,payload,compiled):
         rectangle=box(*frame)
         if any(rectangle.intersects(obs) for obs in obstacles.values()):raise AssertionError('label overlaps actual obstacle ink')
         labels['label:'+text.local_id]=rectangle
-    clearances=[];c1_errors=[];directions=[];shafts=[];heads=[];cost_commands=0
+        actual_text_frames['label:'+text.local_id]=box(*actual)
+    exclusions=dict(obstacles)
+    for row in geometry.get('forbidden',[]):
+        parts=row.get('parts',[row])
+        exclusions['forbidden:'+row['id']]=unary_union([Polygon([point(p) for p in part['outer']],
+            [[point(p) for p in hole] for hole in part.get('holes',[])]) for part in parts])
+    leaders={}
+    for name,leaf in named.items():
+        if not name.startswith(identity+'/labels/leader:'):continue
+        rows,width=native_path(leaf)
+        points=[row[1] for row in rows if row[0] in ('M','L')]
+        leaders[name]=LineString(points).buffer(width/2,cap_style='round',join_style='round',quad_segs=64)
+        owner='label:'+metadata(leaf)['local_id']
+        for label_identity,text in actual_text_frames.items():
+            if leaders[name].intersects(text):raise AssertionError(('actual leader crosses native text',name,label_identity))
+        for label_identity,frame in labels.items():
+            if label_identity!=owner and leaders[name].intersects(frame):raise AssertionError(('actual leader crosses label protection',name,label_identity))
+    for i,(name,ink) in enumerate(leaders.items()):
+        for other,second in tuple(leaders.items())[i+1:]:
+            if ink.intersects(second):raise AssertionError(('actual leaders overlap',name,other))
+    clearances=[];c1_errors=[];directions=[];shafts=[];heads=[];leader_clearances=[]
     route_rows={row['id']:row for row in geometry['routes']}
     for edge in payload.routing.edges:
         if edge.arrow is None:continue
@@ -213,12 +235,16 @@ def oracle(path,source,payload,compiled):
         ink=centerline.buffer(width/2,cap_style='round',join_style='round',quad_segs=64)
         required=numeric(row.get('clearance',0),params)*scale
         target_exemption='obstacle:'+target_port['obstacle_id'] if 'obstacle_id' in target_port else None
-        for obstacle_id,obstacle in {**obstacles,**labels}.items():
+        for obstacle_id,obstacle in {**exclusions,**labels}.items():
             shaft_gap=ink.distance(obstacle);head_gap=head.distance(obstacle)
             if shaft_gap+.012<required:raise AssertionError(('actual shaft width collision',edge.edge_id,obstacle_id,shaft_gap,required))
             if obstacle_id!=target_exemption and (head.intersects(obstacle) or head_gap+.012<required):
                 raise AssertionError(('actual head footprint collision',edge.edge_id,obstacle_id,head_gap,required))
             clearances.append(dict(edge=edge.edge_id,obstacle=obstacle_id,shaft=shaft_gap,head=head_gap,required=required,head_exempt=obstacle_id==target_exemption))
+        for leader_id,leader in leaders.items():
+            shaft_gap,head_gap=ink.distance(leader),head.distance(leader)
+            if min(shaft_gap,head_gap)+.012<required:raise AssertionError(('actual other leader collision',edge.edge_id,leader_id))
+            leader_clearances.append(dict(edge=edge.edge_id,leader=leader_id,shaft=shaft_gap,head=head_gap,required=required))
         for old_ink,old_head in zip(shafts,heads):
             if min(ink.distance(old_ink),ink.distance(old_head),head.distance(old_ink),head.distance(old_head))+.012<required:
                 raise AssertionError('complete arrow ink footprints violate spacing')
@@ -232,6 +258,8 @@ def oracle(path,source,payload,compiled):
     return dict(all_clear=True,actual_shapes=actual_shapes,actual_commands=actual_commands,
         maximum_obstacle_coordinate_error=max(outline_errors,default=0),maximum_label_frame_error=max(text_errors,default=0),
         maximum_C1_derivative_difference=max(c1_errors,default=0),directions=directions,clearances=clearances,
+        leader_clearances=leader_clearances,
+        all_leaders_clear_of_all_other_labels_and_native_text=True,all_leader_width_pairs_clear=True,
         sampling='1201 independent Bernstein points per actual serialized cubic; measured ink clearance, not a universal error bound')
 
 
@@ -249,11 +277,15 @@ def build(out_dir):
         if oracle(copy,source,payload,compiled)!=evidence:raise AssertionError('Python saved native geometry changed')
         write(out/(prepared.identity+'.scene.json'),compiled.record())
         write(out/(prepared.identity+'-plan.json'),record(payload))
-        retry_count+=sum(e.selected_strategy is not None and e.selected_strategy>0 for e in payload.routing.edges)
+        retry_count+=sum(e.selected_strategy is not None and any(
+            a.strategy_index<e.selected_strategy and a.status in ('route_refused','curve_refused')
+            for a in e.attempts) for e in payload.routing.edges)
         attempts=[dict(edge=e.edge_id,status=e.status,selected=e.selected_strategy,attempts=[dict(index=a.strategy_index,status=a.status,reason=a.reason) for a in e.attempts]) for e in payload.routing.edges]
         artifacts.append(dict(file=path.name,sha256=sha(path),bytes=path.stat().st_size,
             python_reopened=copy.name,python_reopened_sha256=sha(copy),native_audit={'errors':0,'warnings':0,'media':0},
-            oracle=evidence,attempts=attempts,reservations=dict(payload.routing.reservations),PowerPoint_render='not run'))
+            oracle=evidence,attempts=attempts,reservations=dict(payload.routing.reservations),
+            leader_reservations=dict(payload.routing.leader_reservations),combined_reservations=dict(payload.routing.combined_reservations),
+            PowerPoint_render='not run'))
         edge=next(e for e in payload.routing.edges if e.arrow is not None)
         targets.append(dict(file=str(path),root=prepared.identity,shaft=prepared.identity+'/edge:'+edge.edge_id+'/shaft',
             head=prepared.identity+'/edge:'+edge.edge_id+'/head',label=prepared.identity+'/labels/label:'+payload.labels.texts[0].local_id,
