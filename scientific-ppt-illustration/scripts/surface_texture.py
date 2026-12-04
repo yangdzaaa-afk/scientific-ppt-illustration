@@ -406,8 +406,18 @@ def emit_surface_texture(canvas, name, prepared):
                                        options=prepared.options,budget=prepared.budget)
     if prepared != expected:
         raise SurfaceTextureError('prepared surface texture differs from deterministic replay')
+    from lxml import etree
     from edit_native import set_semantic_metadata
-    tree = canvas.slide.shapes._spTree; existing = set(tree)
+    tree = canvas.slide.shapes._spTree
+    # Retain every existing node, not parsed copies: callers may hold handles
+    # to leaves/properties inside nested groups. Restore their topology and
+    # scalar XML state in place on failure, including failures after mutation.
+    # OOXML classes override .text with aggregate/read-only accessors. Retain
+    # raw XML text through the lxml descriptor, avoiding those content setters.
+    xml_text = etree._Element.text
+    snapshot = tuple((node,node.tag,tuple(node.attrib.items()),xml_text.__get__(node),node.tail,tuple(node))
+                     for node in canvas.slide._element.iter())
+    original_order = tuple(tree)
     try:
         shapes = [emit_oblique_tube(canvas,name+' / material',prepared.body)]
         for index,piece in enumerate(prepared.pieces):
@@ -420,8 +430,21 @@ def emit_surface_texture(canvas, name, prepared):
         group = canvas.group(name,shapes)
         set_semantic_metadata(group,{'role':'surface-texture','source_digest':prepared.source_digest,
                                      'protocol':'opaque_frustum_uv_area_v1','costs':dict(prepared.costs)})
+        for node,tag,attributes,text,tail,children in snapshot:
+            expected_children = original_order+(group._element,) if node is tree else children
+            if (node.tag!=tag or tuple(node.attrib.items())!=attributes or xml_text.__get__(node)!=text or
+                    node.tail!=tail or tuple(node)!=expected_children):
+                raise SurfaceTextureError('surface texture emission changed existing slide XML or node topology')
         return group
     except Exception:
-        for element in list(tree):
-            if element not in existing: tree.remove(element)
+        # Detach all current children first, then reattach the exact original
+        # nodes. This removes new output, recovers removed/moved descendants,
+        # preserves element identity and restores both nesting and paint order.
+        for node,tag,attributes,text,tail,children in snapshot:
+            for child in tuple(node):node.remove(child)
+            if node.tag!=tag:node.tag=tag
+            node.attrib.clear();node.attrib.update(attributes)
+            xml_text.__set__(node,text);node.tail=tail
+        for node,tag,attributes,text,tail,children in snapshot:
+            for child in children:node.append(child)
         raise
