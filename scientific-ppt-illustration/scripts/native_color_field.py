@@ -113,13 +113,20 @@ class FillFrame:
     viewport: tuple
     grid_extent: tuple
     max_control_displacement_px: float
+    encoding: str='canvas'
 
     def __post_init__(self):
         control=vector(self.control_box,4,'control box');viewport=vector(self.viewport,4,'native viewport')
         grid=sequence(self.grid_extent,2,'path grid')
         if min(control[2:])<.1 or any(type(v) is not int or v<=0 for v in grid) or len(grid)!=2:
             raise ColorFieldError('invalid positive native frame dimensions')
-        if viewport!=tuple(round(v*10160)/10160 for v in control) or grid!=tuple(round(v*1000) for v in control[2:]):
+        if self.encoding=='canvas':
+            expected=tuple(round(v*10160)/10160 for v in control);expected_grid=tuple(round(v*1000) for v in control[2:])
+        elif self.encoding=='shared-emu-grid':
+            starts=tuple(round(v*1016) for v in control[:2]);ends=tuple(round((v+d)*1016) for v,d in zip(control[:2],control[2:]))
+            expected_grid=tuple(b-a for a,b in zip(starts,ends));expected=tuple(v/1016 for v in (*starts,*expected_grid))
+        else:raise ColorFieldError('unknown native frame encoding')
+        if viewport!=expected or grid!=expected_grid:
             raise ColorFieldError('native frame differs from exact control-box encoding')
         d=number(self.max_control_displacement_px,'control displacement')
         if d<0:raise ColorFieldError('control displacement must be nonnegative')
@@ -141,6 +148,22 @@ def native_frame(commands):
     displacement=max(hypot(viewport[0]+round((a-x)*1000)*viewport[2]/gw-a,
                            viewport[1]+round((b-y)*1000)*viewport[3]/gh-b) for a,b in points)
     return FillFrame((x,y,w,h),viewport,(gw,gh),displacement)
+
+
+def lattice_frame(commands):
+    """Local viewport on one page-anchored 10-EMU integer lattice.
+
+    Every shared source point rounds once to the same global grid index.
+    Local origin/grid extents remain integer translates of that grid.
+    """
+    original=native_frame(commands);x,y,w,h=original.control_box
+    starts=tuple(round(v*1016) for v in (x,y));ends=tuple(round(v*1016) for v in (x+w,y+h))
+    extent=tuple(b-a for a,b in zip(starts,ends))
+    if min(extent)<=0:raise ColorFieldError('shared EMU grid viewport collapsed')
+    viewport=tuple(v/1016 for v in (*starts,*extent))
+    points=[(row[i],row[i+1]) for row in commands for i in range(1,len(row),2)]
+    displacement=max(hypot(round(a*1016)/1016-a,round(b*1016)/1016-b) for a,b in points)
+    return FillFrame(original.control_box,viewport,extent,displacement,'shared-emu-grid')
 
 
 def affine_from_vertices(points,values):

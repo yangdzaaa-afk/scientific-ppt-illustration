@@ -170,3 +170,112 @@ actual pixel results separately from these uncalibrated RGB model measurements.
 
 These define editable XML representation. They do not calibrate current
 PowerPoint color interpolation, antialiasing, pixel continuity or print output.
+
+## Native geometry seam follow-up
+
+The initial `a538d14` model improvement did not pass the first actual
+PowerPoint visual check. The image still showed thin dashed dark seams and
+diagonal boundaries. A whole-side common viewport experiment made shared
+integer endpoints agree, but still showed seams and broad dark wedges. Those
+PPTX and root-rendered images are retained; a common frame is not treated as an
+antialiasing solution or the final recommended mode.
+
+The explicit new option is:
+
+```python
+options = SharedTubeOptions(geometry_mode='shared-grid-cover', cover_width_px=.8)
+plan = prepare_oblique_tube(tube, camera, style=style,
+    color_mode='shared', shared_options=options)
+```
+
+`geometry_mode='independent'` remains the shared-mode default. `common-frame`
+retains the diagnostic experiment. `shared-grid` enables coherent geometry
+without cover ink, and `shared-grid-cover` adds the bounded opaque interior
+cover. The legacy default is unchanged.
+
+The final protocol retains **local** shape/fill viewports while placing every
+source point on a single page-anchored 10-EMU grid (`1/1016` logical px).
+Shape origins are integer grid translates; each native path unit maps to
+exactly 10 EMU in both axes. Shared vertices therefore decode to exactly the
+same rational page coordinates despite different local bounding boxes. Fill
+angles/stations are recompiled against each real local frame. The opt-in
+emitter writes this path/xfrm protocol locally; Canvas and other compilers are
+unchanged. `FillFrame.encoding='shared-emu-grid'` validates the frame contract.
+
+Endpoint equality alone was insufficient. An independently decoded native
+polygon regression exposed a real small self-crossing in an extreme side
+patch: the previously fixed diagonal could cross the projected end cubic again
+near its endpoint. The new mode selects between the two possible diagonals.
+It evaluates all extrema of each cubic's scalar half-plane polynomial, in
+source coordinates and after the final grid rounding. A diagonal is accepted
+only when both end arcs stay on their respective sides. If neither works, the
+source is explicitly rejected. Different diagonal choices retain the shared
+affine-angle restriction along the chosen entire line. The underlay exterior
+is traced from the final quantized base boundaries after internal edge
+cancellation, so it reuses exactly the same native controls. No outer line or
+cubic is shifted to hide a gap.
+
+Before emission, exact integer directed line/cubic edges cancel internally;
+the remaining boundary must be one closed exterior equal to the underlay.
+Exact rational cubic signed-area integration requires every base patch to
+retain the exterior orientation and their signed areas to sum exactly to it.
+The diagonal extrema check and independent simple-polygon/union tests supply
+the additional topology evidence; the edge counter alone is not described as
+a proof of topology.
+
+`shared-grid-cover` adds one narrow polygon subpath per common internal edge
+to the **earlier** incident shape. It overlaps back into that owner's interior
+by at most .08 px and into the later opaque shape by at most `cover_width_px`
+(default .8 px, accepted range .05–1 px). There are **zero additional shapes or
+stops** from coverage itself; actual extra path commands are charged. Cover is
+trimmed away from true outer endpoints; at least 80% of the edge length must
+remain covered, otherwise preparation rejects. The examples retain about 97%
+or more. The remaining endpoint neighborhood still has exact base geometry,
+but no claim of complete pixel coverage is made there.
+
+The cover polygon is clipped by incident straight boundaries and, for the
+frustum triangles, conservative inward cubic-control halfplanes. After final
+integer rounding, its two halves are certified against the **actual native
+base paths**: cubic control hulls are recursively separated from the cover
+polygon; the resulting chord homotopy cannot cross it, and a winding test
+establishes interior membership. Degenerate contact, containment ambiguity,
+excessive trimming, subdivision/sample/cost cap exhaustion or an invalid
+diagonal rejects without padding the exterior. The cylinder's broader curved
+regions use the same separation/winding certificate. Containment subdivision
+is charged to the same preparation sample budget.
+
+Opaque cover beneath a later patch can differ in RGB away from the seam; that
+ink is concealed by the later fully opaque base fill. The maximum potential
+concealed owner/target color difference is reported separately, including its
+possibly much larger value. It is **not** classified as visible model error or
+quietly compared with the ≤2 seam target. Actual encoded color agreement at
+the original shared boundary is still measured after local fill remapping.
+The final model/reference and shared-boundary targets remain 12/3/2. Coverage
+is not generalized to transparent shapes, and changing opacity would require
+a new compositing protocol.
+
+The final XML oracle splits base versus coverage subpaths. It independently
+checks exact global-coordinate boundary cancellation, native endpoint gaps,
+each cover's width/length/area/order and dense membership in its incident
+decoded polygons. In the geometry interpreter, GEOS on 128-sample decoded
+cubics additionally checks base validity, union gaps/overlap, every cover's
+outside area and final union exterior expansion. All measured geometry scopes
+and tolerances are retained; production containment does not depend on GEOS.
+
+Generate the complete new legacy/covered A/B matrix with:
+
+```text
+.../python -B examples/build_shared_color_benchmark.py --geometry-mode shared-grid-cover --out-dir work/shared-seam-new
+```
+
+Every newly generated A/B figure also places leaders outside their native
+text boxes and puts the white FLOW label over a dark native panel. Those
+annotation fixes are applied identically to both partners. Older comparison
+files remain untouched.
+
+The root has rendered and inspected the minimal covered Channel body probe
+in actual PowerPoint. Long dashed lines and edge wedges were visibly reduced;
+this is one-page evidence. The final matrix's pixel-normal profiles, publication
+scale, colored backgrounds and edit/save-reopen remain root acceptance work.
+The worker only viewed root-produced PNGs and did not operate Office. No
+universal or cross-renderer seamlessness claim follows from these results.
