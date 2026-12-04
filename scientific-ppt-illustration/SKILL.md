@@ -49,6 +49,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 为标注引线、流程图箭头或科研网络规划带端口和净空的避障折线路径 | [label-layout-routing.md](references/label-layout-routing.md)，需可选几何环境；显式预算失败时返回未安放/路由失败，不暗中使用直线替代 |
 | 将已规划折线路由转为 C1 贝塞尔科研箭头并校验整条描边与箭头头净空 | [curve-arrows.md](references/curve-arrows.md)，端口/障碍需调用方明确给出；单起终点，不推断化学语义 |
 | 从 Scene IR 显式注册轮廓感知标签/引线/路线适配器 | [label-scene.md](references/label-scene.md)，不修改 default_registry，需调用方注册 |
+| 从同一轮廓/孔/文字框规划 C1 箭头、比较候选自然性或保护其他完整引线 | [curve-arrow-scene.md](references/curve-arrow-scene.md)，显式注册；有限候选排序，独立记录标签布线预算 |
 | 读取单标量 Cube、保留单位/来源、仿射坐标或物理切片 | [cube-data.md](references/cube-data.md) |
 | 单标量 Cube 等值面、面片预算、开放采样边界或网格方向 | [volume-geometry.md](references/volume-geometry.md) |
 | 多个不透明网格共享相机、光源与面片排序 | [mesh-scenes.md](references/mesh-scenes.md) |
@@ -67,8 +68,10 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 器皿口、前后壁、液面、内部电极、玻璃与刻度 | [glassware.md](references/glassware.md) |
 | 从显式前视截面参数生成可编辑玻璃、液体、液面、厚度和内部插入物层 | [optical-layers.md](references/optical-layers.md)，限开口圆柱/平板窗口；透明效果含外部视觉近似 |
 | 跨平面、圆柱侧带与球面生成参数化原生矢量材质层 | [material-compiler.md](references/material-compiler.md)，固定视图着色近似，不是 PBR 或任意三维材质引擎 |
+| 由单一区域协调材质、高光/内缘、纹理或晶界及出版密度 | [visual-region.md](references/visual-region.md)，目前限派生 plane fill frame，保留真孔与多岛 |
 | 在六类已声明解析面上放置功能点、求外法线/切向与世界反解 | [surface-coordinates.md](references/surface-coordinates.md)，参数坐标不等于纹理映射、遮挡可见性或任意网格 UV |
 | 以解析轮廓与有界渐变表达侧视变径管体/弯曲薄带，或斜视直轴锥台管体 | [smooth-surfaces.md](references/smooth-surfaces.md)，各入口有独立的几何合同、相机限制及验收证据 |
+| 改善斜视不透明锥台的颜色跳变、原生量化暗缝和分区暗楔 | [shared-color-fields.md](references/shared-color-fields.md)，显式 shared-grid-cover；不扩展透明对象或像素插值校准 |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |
 | 将显式晶格、基元和超胞转换为晶胞边、Miller 面/切片与声明缺陷符号 | [crystal-geometry.md](references/crystal-geometry.md)，不推断真实晶相、空间群、键或缺陷 |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |
@@ -76,6 +79,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 在材料 PathRegion 的孔、凹边或多岛区域内生成可编辑拉丝/纤维纹理 | [procedural-textures.md](references/procedural-textures.md)，需可选 Shapely/GEOS；参数为概念标记 |
 | 在孔洞、凹域和多岛材料中裁剪有限宽 Voronoi 晶界纹理 | [grain-texture.md](references/grain-texture.md)，需可选几何环境；概念排布不代表实测晶粒统计 |
 | 查看可复现的原生作品、真实 PowerPoint 预览及编辑说明 | [figure-gallery.md](references/figure-gallery.md)，按列出的案例资格选用，不外推为通用视觉质量证明 |
+| 将材质/晶界、曲面位点、空间实体、自动标签与箭头组合为完整科研图 | [integrated-scientific-figures.md](references/integrated-scientific-figures.md)；从真实图面选择后续改进见 [visual-development.md](references/visual-development.md) |
 | 需要判断原生、混合与完整三维模型的交付边界 | [export-policy.md](references/export-policy.md) |
 | 要直接编写或修复高级 DrawingML/XML | [drawingml.md](references/drawingml.md) |
 | 要执行生成、审计、PowerPoint 导出或排查环境 | [runtime.md](references/runtime.md) |

@@ -1,5 +1,7 @@
 # 跨解析几何的原生矢量材质
 
+同一区域协调材质、纹理/晶界、高光、真实内缘与出版密度时，读取[visual-region.md](visual-region.md)。该适配器共享派生plane几何域，复用本模块；目前尚未将任意曲面材质统一到同一协议，球面高光改进仍在[视觉开发清单](visual-development.md)。
+
 `scripts/material_compiler.py` 把明确的解析几何帧和有限外观参数准备成冻结 `LayerPlan`，再发射真实 PowerPoint 路径与渐变填充。`metal`、`matte-polymer`、`ceramic` 使用同一接口跨平面、圆柱侧面与球面组合，不绑定任何仪器或颗粒模板。输入不经过轮廓猜测三维，输出不插入 PNG、SVG 图片或图片填充。
 
 这是一套固定视图的矢量着色近似。`roughness`、高光宽度、边缘暗化是艺术控制量，没有单位，不是实测光学常数，也不是 PowerPoint PBR。它不输出 `scene3d`、`sp3d` 或模型三维部件，不提供动态相机、真实遮挡、反射、折射或重光照。
@@ -97,7 +99,7 @@ prepare 返回 `PreparedGeometry(plan, plan.bounds, path_commands, shape_count)`
 ## 完整示例与检查
 
 ```bash
-/Users/yangz/Python/venvs/office/bin/python -B \
+<office-python> -B \
   examples/build_material_benchmark.py --out-dir /absolute/new/material-delivery
 ```
 

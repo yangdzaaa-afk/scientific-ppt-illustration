@@ -1,7 +1,59 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "techniques": [
+    {
+      "id": "coordinated-region-material-texture",
+      "name": "同一区域驱动的平面材质、晶界、纹理与真实内缘",
+      "category": "material",
+      "tags": ["Scene IR", "material", "texture", "grain", "highlights", "材质协调", "出版密度"],
+      "entry": "scripts/scene_visual.py:register_visual_scene",
+      "parameters": {"source": "One transformed PathRegion with true holes and islands", "finish": "SurfaceFinish coordinated layers, inner edge, publication width/pitch/coverage checks", "api": "prepare_visual / emit_visual and explicit registry"},
+      "editability": "E3 static independent native material/texture/edge roles under one semantic group",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round9-visual-region-macos.json", "cases": ["coordinated-region-material-texture"]},
+      "example": "examples/build_visual_region_ab.py",
+      "limitations": "Derived plane frame only; not general curved material mapping or PBR. Deterministic marks are conceptual, not measured microstructure."
+    },
+    {
+      "id": "shared-label-route-c1-scene",
+      "name": "真实轮廓、文字保护与自然性评分的 C1 场景规划",
+      "category": "information",
+      "tags": ["C1", "naturalness", "labels", "routing", "Scene IR", "文字避障"],
+      "entry": "scripts/scene_curve_arrows.py:register_curve_arrow_scene",
+      "parameters": {"ink": "Actual contours/holes, text frames, full leader and arrow widths/heads", "selection": "Bounded strategies ranked by length, turning, bending energy, detour and proximity", "external": "external_curve_geometry consumes existing contours without redrawing bodies"},
+      "editability": "E3 native label text, leader paths, cubic shafts and triangle heads; semantic role IDs",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round9-curve-scene-macos.json", "cases": ["unified-label-route-c1-planning"]},
+      "example": "examples/build_curve_scene_ab_benchmark.py",
+      "limitations": "Sequential finite optimization; conservative local text estimates; no C2/global aesthetic optimum, branching, live reroute or inferred chemistry."
+    },
+    {
+      "id": "shared-field-native-seam-cover",
+      "name": "共享标量颜色场与有界不透明原生接缝覆盖",
+      "category": "material",
+      "tags": ["shared field", "native gradient", "seam", "oblique tube", "量化接缝"],
+      "entry": "scripts/oblique_tube_surface.py:prepare_oblique_tube",
+      "parameters": {"mode": "color_mode=shared and SharedTubeOptions(geometry_mode=shared-grid-cover)", "field": "Common source knots and affine restrictions; coherent10EMU grid; bounded interior covers", "cost": "Explicit native shapes, commands, stops and lowerable preparation caps"},
+      "editability": "E3 native compound paths with independent gradient stops; static covers add path commands, no extra cover shapes",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round9-shared-color-macos.json", "cases": ["shared-color-and-native-seam-cover"]},
+      "example": "examples/build_shared_color_benchmark.py",
+      "limitations": "Opaque orthographic linear frusta only; Office interpolation uncalibrated, finite measured seam reduction and retained P3 micro-tail topology limit; no universal seamlessness guarantee."
+    },
+    {
+      "id": "shared-world-scientific-figure-integration",
+      "name": "材质、晶界、曲面位点、空间面与规划标注的组合图",
+      "category": "scene",
+      "tags": ["integration", "material", "surface sites", "spatial", "scientific figure"],
+      "entry": "examples/build_integrated_scientific_figure.py:build_scene",
+      "parameters": {"source": "One tube/camera and world platform rings drive the native bodies, sites and planning obstacles", "scene": "Existing visual_region, mesh_scene and curve_arrow_scene plus an example-owned scaffold adapter"},
+      "editability": "E3 native surfaces, material/texture roles, sites, text and arrows under distinct semantic groups",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path": "assets/validation/round9-integrated-figure-macos.json", "cases": ["material-sites-spatial-label-arrow-integration"]},
+      "example": "examples/build_integrated_scientific_figure.py",
+      "limitations": "Authored conceptual source, not a blind generality test, verified device or inferred scientific mechanism. Conservative convex hull routing and static manual edits."
+    },
     {
       "id": "concept-voronoi-grain-boundaries",
       "name": "真实区域内的有限宽概念晶界",

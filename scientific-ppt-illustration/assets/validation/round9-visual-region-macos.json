@@ -1,0 +1,1432 @@
+{
+  "schema_version": 1,
+  "round": 9,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "method": "Actual PowerPoint native AppleScript document API; export PDF and pdftoppm PNG; native save and independent second open.",
+  "source_artifacts_preserved": true,
+  "gallery_manifest": "assets/gallery/round9/manifest.json",
+  "cases": {
+    "coordinated-region-material-texture": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "actual_powerpoint_pages": 12,
+      "public_figures": [
+        {
+          "name": "alloy-full-white-A",
+          "family": "visual",
+          "native_pptx": {
+            "path": "assets/gallery/round9/visual/alloy-full-white-A.pptx",
+            "sha256": "bc015f2dba7d8202400420a5aff8dfc3e63ea7c0093c81bd2519ecb7b048f60b"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/visual/alloy-full-white-A-slide-1.png",
+              "sha256": "8146ffe67799aab88069d3f25757a9a13df93fd1aac0bef5f9c734180e7cfa8f"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/visual/alloy-full-white-A-parameters.json",
+            "sha256": "9b6701cbf406eecb26005ce5dd82468e9df85817ac1ecdb10231d7ecee8d75f8"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "4b0186a0f63ded75c986022fe7a41ee3342051c8d0598cc77ef64610c33ae840",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 12,
+            "path_commands": 48,
+            "gradient_stops": 0
+          },
+          "ab_pair": "alloy-full-white",
+          "details": {
+            "shapes": 9,
+            "commands": 48,
+            "gradient_stops": 0,
+            "material_layers": 1,
+            "finish_layers": 0,
+            "texture_pieces": 6,
+            "edit_roles": [
+              "surface / simple/base",
+              "surface / texture/brush"
+            ]
+          }
+        },
+        {
+          "name": "alloy-full-white-B",
+          "family": "visual",
+          "native_pptx": {
+            "path": "assets/gallery/round9/visual/alloy-full-white-B.pptx",
+            "sha256": "36406f144703f50958ef7c7cda7876b9792e432217d03aeab912e5a5590c0057"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/visual/alloy-full-white-B-slide-1.png",
+              "sha256": "d78548f7cc16b60d6139436c204aaa8779d9e6614a4258fd1dd3f5337f1f856f"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/visual/alloy-full-white-B-parameters.json",
+            "sha256": "d27f5ac56207bbdee5e4c91b8c73ffca72eaaa8c436327284f8bfb5de88665f7"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "20c08fc7d7b791cb22498873425d77b6c5d7c3b027b9eb37c15af1f55d9c5212",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 16,
+            "path_commands": 98,
+            "gradient_stops": 9
+          },
+          "ab_pair": "alloy-full-white",
+          "details": {
+            "shapes": 13,
+            "commands": 98,
+            "gradient_stops": 9,
+            "material_layers": 4,
+            "finish_layers": 1,
+            "texture_pieces": 6,
+            "edit_roles": [
+              "surface / material/base",
+              "surface / material/diffuse",
+              "surface / texture/brush",
+              "surface / material/specular",
+              "surface / material/rim",
+              "surface / finish/inner-edge"
+            ]
+          }
+        },
+        {
+          "name": "alloy-half-color-A",
+          "family": "visual",
+          "native_pptx": {
+            "path": "assets/gallery/round9/visual/alloy-half-color-A.pptx",
+            "sha256": "02e68115e820ba330a79528762ea63beb319856b5eebcc87ce85489db8d9530d"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/visual/alloy-half-color-A-slide-1.png",
+              "sha256": "f5a3723b5616b3d88891ba537099e4e1bcc1256ee82d8c374e9617e2abd33eb6"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/visual/alloy-half-color-A-parameters.json",
+            "sha256": "6b7bacae1603082f7dcd89b41fdbb953445732c6b6c7cd15c802d8ed3fdc55fa"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "c30c6d3ac4f1c62b2a9d17ce08807e6244d157beb9ca66696abfae61999e0d36",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 12,
+            "path_commands": 48,
+            "gradient_stops": 0
+          },
+          "ab_pair": "alloy-half-color",
+          "details": {
+            "shapes": 9,
+            "commands": 48,
+            "gradient_stops": 0,
+            "material_layers": 1,
+            "finish_layers": 0,
+            "texture_pieces": 6,
+            "edit_roles": [
+              "surface / simple/base",
+              "surface / texture/brush"
+            ]
+          }
+        },
+        {
+          "name": "alloy-half-color-B",
+          "family": "visual",
+          "native_pptx": {
+            "path": "assets/gallery/round9/visual/alloy-half-color-B.pptx",
+            "sha256": "f0ae32d41fa35ef30d559e97c3de9bff20317b99671c9e852672582c640feea4"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/visual/alloy-half-color-B-slide-1.png",
+              "sha256": "a3705ae2dee8e2082c1308800cd7d08b3e9669d98b5ff4b779002e1e6ad83985"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/visual/alloy-half-color-B-parameters.json",
+            "sha256": "a1ad67bbfe89fcc939469b5021ed691aecdc6ee6931830db3bfd27a4af2885c6"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "90e67c081dce8ea3d354b2f732c2e068e1dd76efb82a0a1f1e87e7f21f8029cb",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 16,
+            "path_commands": 98,
+            "gradient_stops": 9
+          },
+          "ab_pair": "alloy-half-color",
+          "details": {
+            "shapes": 13,
+            "commands": 98,
+            "gradient_stops": 9,
+            "material_layers": 4,
+            "finish_layers": 1,
+            "texture_pieces": 6,
+            "edit_roles": [
+              "surface / material/base",
+              "surface / material/diffuse",
+              "surface / texture/brush",
+              "surface / material/specular",
+              "surface / material/rim",
+              "surface / finish/inner-edge"
+            ]
+          }
+        },
+        {
+          "name": "composite-full-white-A",
+          "family": "visual",
+          "native_pptx": {
+            "path": "assets/gallery/round9/visual/composite-full-white-A.pptx",
+            "sha256": "da5f57431be57761e4a019f722a56750cbe9a2dc63f5354fcd97d169cf3a246e"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/visual/composite-full-white-A-slide-1.png",
+              "sha256": "84295497a13b415b30b87f5b8455c4612b0df7b9b5e262496b4782b16c6a7c61"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/visual/composite-full-white-A-parameters.json",
+            "sha256": "f8829c10844d55d0577f8d594c0181ca8a54b13fb66fee5310cd7be548854b03"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "9cbf18ba66ec30f2a0feaaa81b942fd2183992b518a0fbde375b7388b331f5e0",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 53,
+            "path_commands": 250,
+            "gradient_stops": 0
+          },
+          "ab_pair": "composite-full-white",
+          "details": {
+            "shapes": 50,
+            "commands": 250,
+            "gradient_stops": 0,
+            "material_layers": 1,
+            "finish_layers": 0,
+            "texture_pieces": 47,
+            "edit_roles": [
+              "surface / simple/base",
+              "surface / texture/fibers"
+            ]
+          }
+        },
+        {
+          "name": "composite-full-white-B",
+          "family": "visual",
+          "native_pptx": {
+            "path": "assets/gallery/round9/visual/composite-full-white-B.pptx",
+            "sha256": "d0c59e6e36dda7749df1b58ca2bca691ad49f520cf4805c66383f4296ce7507b"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/visual/composite-full-white-B-slide-1.png",
+              "sha256": "4a1eccee0e8fc1add842217e5224cae3853ad7be6d9ac628873b393758ef9e56"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/visual/composite-full-white-B-parameters.json",
+            "sha256": "364066d7e098e5d06e741bd74d195814c01995bad1e90939e54e6b9907fbd99d"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "7622980a7ca0aac19e0aa8c44472f28b0cd404685ae6ea108a92188ff122ffbc",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 57,
+            "path_commands": 325,
+            "gradient_stops": 9
+          },
+          "ab_pair": "composite-full-white",
+          "details": {
+            "shapes": 54,
+            "commands": 325,
+            "gradient_stops": 9,
+            "material_layers": 4,
+            "finish_layers": 1,
+            "texture_pieces": 47,
+            "edit_roles": [
+              "surface / material/base",
+              "surface / material/diffuse",
+              "surface / texture/fibers",
+              "surface / material/specular",
+              "surface / material/rim",
+              "surface / finish/inner-edge"
+            ]
+          }
+        },
+        {
+          "name": "ceramic-full-white-A",
+          "family": "visual",
+          "native_pptx": {
+            "path": "assets/gallery/round9/visual/ceramic-full-white-A.pptx",
+            "sha256": "bfdd1910c60f439a6c2e0ad0b795e562e53a131c24c8dc2f84ba85686eae9948"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/visual/ceramic-full-white-A-slide-1.png",
+              "sha256": "ee813e1eeaa63b7b15c854f8ce8dc1b66e042294030526cf6ce39553b84568f8"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/visual/ceramic-full-white-A-parameters.json",
+            "sha256": "fc38688db36e4344591826bc5ed97d27590a1e662bfff524868a3ff064e1f604"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "545ae175a963553801a6f388c7741da67ca94da704b817f7c5ea659d8e95f981",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 45,
+            "path_commands": 203,
+            "gradient_stops": 0
+          },
+          "ab_pair": "ceramic-full-white",
+          "details": {
+            "shapes": 42,
+            "commands": 203,
+            "gradient_stops": 0,
+            "material_layers": 1,
+            "finish_layers": 0,
+            "texture_pieces": 39,
+            "edit_roles": [
+              "surface / simple/base",
+              "surface / texture/grains"
+            ]
+          }
+        },
+        {
+          "name": "ceramic-full-white-B",
+          "family": "visual",
+          "native_pptx": {
+            "path": "assets/gallery/round9/visual/ceramic-full-white-B.pptx",
+            "sha256": "5f290206a43b8ab77151d253b38d591e70bc94b6eec427329d4115c6d7841c90"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/visual/ceramic-full-white-B-slide-1.png",
+              "sha256": "3eaed0d503fc67b58540ef36cf170f9f9dff99bb2a6dcc6abed48d21dd9a9525"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/visual/ceramic-full-white-B-parameters.json",
+            "sha256": "ad17360a9c036106411631a7c0d5520044f08906bc4404605fd9025bb066c863"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "dafb8e1013e57ecd6168895d72c74f69837f114c2f4b6dbae9845d70758bee78",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 49,
+            "path_commands": 248,
+            "gradient_stops": 9
+          },
+          "ab_pair": "ceramic-full-white",
+          "details": {
+            "shapes": 46,
+            "commands": 248,
+            "gradient_stops": 9,
+            "material_layers": 4,
+            "finish_layers": 1,
+            "texture_pieces": 39,
+            "edit_roles": [
+              "surface / material/base",
+              "surface / material/diffuse",
+              "surface / texture/grains",
+              "surface / material/specular",
+              "surface / material/rim",
+              "surface / finish/inner-edge"
+            ]
+          }
+        }
+      ],
+      "visual_observations": [
+        "Six same-source A/B pairs use the same contour, holes, texture seed/geometry, light, background and output size.",
+        "Coordinated diffuse/specular/rim and true inner edge improve plane relief while preserving holes and island gaps.",
+        "Native texture paths remain independent of highlights; plane finish is a visual proxy, not physical material fitting."
+      ],
+      "native_edit_probes": {
+        "visual-metal": [
+          {
+            "source_sha256": "f0ae32d41fa35ef30d559e97c3de9bff20317b99671c9e852672582c640feea4",
+            "shape": "surface",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                56.0,
+                72.0,
+                211.199996948242,
+                77.0
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                68.0,
+                80.0,
+                211.199996948242,
+                77.0
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                68.0,
+                80.0,
+                211.199996948242,
+                77.0
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "dea02db4123546eac39b0dc6d2bdab366c46624dfbfc4a61385e985dc6e7a0e5",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0,
+            "local_evidence_sha256": "bc5cc871d26621df8c84a92beabf73c32391ec204c0384422b6fa8cbc9f29630"
+          },
+          {
+            "status": "pass",
+            "source_sha256": "f0ae32d41fa35ef30d559e97c3de9bff20317b99671c9e852672582c640feea4",
+            "output_sha256": "cac3f4bf6eb56c68d094e11936b6af30605e7114dfaa929fbace33f24c858bbb",
+            "source_unchanged": true,
+            "shape": "surface / finish/inner-edge",
+            "ungrouped_ancestors": [
+              "surface"
+            ],
+            "before_pt": [
+              56.0,
+              72.0
+            ],
+            "after_pt": [
+              62.0,
+              76.0
+            ],
+            "reopened_pt": [
+              62.0,
+              76.0
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed",
+            "local_evidence_sha256": "ad766aa4cdf9ebdcc19dd894f42cce5ec53d0ec1ce536f72e9aca0f2c5886070"
+          }
+        ],
+        "visual-grains": [
+          {
+            "source_sha256": "5f290206a43b8ab77151d253b38d591e70bc94b6eec427329d4115c6d7841c90",
+            "shape": "surface",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                112.0,
+                144.0,
+                422.399993896484,
+                154.0
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                124.0,
+                152.0,
+                422.399993896484,
+                154.0
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 4,
+              "bounds_pt": [
+                124.0,
+                152.0,
+                422.399993896484,
+                154.0
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "0b4dedb20b7f35af6fc6e8f69217d0783c2c462c90ba7d29f979721ad7b37110",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0,
+            "local_evidence_sha256": "42ff5c085706afd758724e2cafe11f5f5a6b80c1785d2304668b8862f5670b3f"
+          },
+          {
+            "status": "pass",
+            "source_sha256": "5f290206a43b8ab77151d253b38d591e70bc94b6eec427329d4115c6d7841c90",
+            "output_sha256": "3f4e222505cbd9ed785685ab659a48cd5186f7fde81beb3bdd8d77d6a595c703",
+            "source_unchanged": true,
+            "shape": "surface / texture/grains/boundary/005-013",
+            "ungrouped_ancestors": [
+              "surface",
+              "surface / texture/grains"
+            ],
+            "before_pt": [
+              491.907806396484,
+              144.0
+            ],
+            "after_pt": [
+              497.907806396484,
+              148.0
+            ],
+            "reopened_pt": [
+              497.907806396484,
+              148.0
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed",
+            "local_evidence_sha256": "faeb73de84aa3498af62bfbd35de78e3e124087dd6e17edd8adf7bfac9d47817"
+          }
+        ]
+      },
+      "limitations": [
+        "Static editable snapshots; manual edits do not recompute geometry, materials, sites or routes.",
+        "Mouse control-point editing, Windows/web/WPS and print-equivalence were not performed."
+      ],
+      "strict_AB_pairs": [
+        {
+          "name": "alloy-full-white",
+          "publication_page_scale": 1.0,
+          "paired_source": "alloy-full-white-shared-source.json",
+          "paired_source_sha256": "fba28913243ed3debc6023b8480a719d69159a15b18fb5fe235f749bc9366d55",
+          "camera": "same 2D orthographic page basis",
+          "comparison": "A solid+native texture; B coordinated material+same texture+true inner edge",
+          "invariant_plan": "exact dataclass equality; same region, coordinates, bounds, texture specs/seed/geometry, light and output dimensions",
+          "texture_native_spPr_sha256": "4c772bb7ab3da1b2062c4ccb98015ae47f2339ca213be5127177eed06d4f34ea",
+          "page": {
+            "width": 900.0,
+            "height": 500.0
+          },
+          "background": "F7F9FA",
+          "material": {
+            "material": "metal",
+            "base_rgb": "6F919E",
+            "opacity": 100.0,
+            "light_direction": [
+              -0.6,
+              -0.3,
+              1.0
+            ],
+            "specular_strength": 0.58,
+            "highlight_width": 0.2,
+            "edge_darkening": 0.32,
+            "roughness": 0.24,
+            "texture_strength": 0.0,
+            "seed": 0,
+            "contact_strength": 0.0
+          },
+          "finish": {
+            "coordinated": true,
+            "edge_width": 1.6500000000000001,
+            "edge_strength": 0.42,
+            "publication_scale": 1.0,
+            "min_texture_width": 0.45,
+            "min_texture_pitch": 4.0,
+            "max_texture_coverage": 0.14
+          },
+          "bounds": [
+            140.0,
+            180.0,
+            668.0,
+            372.5
+          ],
+          "readability": [
+            {
+              "identity": "brush",
+              "publication_width": 1.87,
+              "publication_pitch": 41.800000000000004,
+              "coverage_fraction": 0.039956837291331974,
+              "editable_pieces": 6,
+              "pieces_per_10000_publication_square_px": 0.6546109156370182,
+              "shapes_including_pass_group": 7,
+              "path_commands": 38
+            }
+          ],
+          "total_texture_coverage": 0.039956837291331974,
+          "edge_oracle": {
+            "area_error": 7.065636964398435e-12,
+            "allowance": 5.5440000000000005,
+            "native_area": 3049.1999999999807,
+            "expected_area": 3049.1999999999734
+          },
+          "coordinated_edit_roles": [
+            "material/base",
+            "material/diffuse",
+            "texture/brush",
+            "material/specular",
+            "material/rim",
+            "finish/inner-edge"
+          ],
+          "arms": [
+            {
+              "arm": "A",
+              "file": "alloy-full-white-A.pptx",
+              "sha256": "bc015f2dba7d8202400420a5aff8dfc3e63ea7c0093c81bd2519ecb7b048f60b",
+              "cost": {
+                "shapes": 9,
+                "commands": 48,
+                "gradient_stops": 0,
+                "material_layers": 1,
+                "finish_layers": 0,
+                "texture_pieces": 6,
+                "edit_roles": [
+                  "surface / simple/base",
+                  "surface / texture/brush"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / simple/base",
+                "inner_edge": null,
+                "texture_group": "surface / texture/brush"
+              }
+            },
+            {
+              "arm": "B",
+              "file": "alloy-full-white-B.pptx",
+              "sha256": "36406f144703f50958ef7c7cda7876b9792e432217d03aeab912e5a5590c0057",
+              "cost": {
+                "shapes": 13,
+                "commands": 98,
+                "gradient_stops": 9,
+                "material_layers": 4,
+                "finish_layers": 1,
+                "texture_pieces": 6,
+                "edit_roles": [
+                  "surface / material/base",
+                  "surface / material/diffuse",
+                  "surface / texture/brush",
+                  "surface / material/specular",
+                  "surface / material/rim",
+                  "surface / finish/inner-edge"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / material/specular",
+                "inner_edge": "surface / finish/inner-edge",
+                "texture_group": "surface / texture/brush"
+              }
+            }
+          ],
+          "powerpoint_render": "not run",
+          "powerpoint_visual_comparison": "not run",
+          "powerpoint_edit_save_reopen": "not run"
+        },
+        {
+          "name": "alloy-half-color",
+          "publication_page_scale": 0.5,
+          "paired_source": "alloy-half-color-shared-source.json",
+          "paired_source_sha256": "2f185d9172f0f9365914897f9ca92e4e16b893f73849c6f438568d4871593700",
+          "camera": "same 2D orthographic page basis",
+          "comparison": "A solid+native texture; B coordinated material+same texture+true inner edge",
+          "invariant_plan": "exact dataclass equality; same region, coordinates, bounds, texture specs/seed/geometry, light and output dimensions",
+          "texture_native_spPr_sha256": "23dc2128ff9e6b6f21bd06315d2d23e04a21c4c09ba2f19f2f9e2c050e76b412",
+          "page": {
+            "width": 450.0,
+            "height": 250.0
+          },
+          "background": "C7DBE6",
+          "material": {
+            "material": "metal",
+            "base_rgb": "6F919E",
+            "opacity": 100.0,
+            "light_direction": [
+              -0.6,
+              -0.3,
+              1.0
+            ],
+            "specular_strength": 0.58,
+            "highlight_width": 0.2,
+            "edge_darkening": 0.32,
+            "roughness": 0.24,
+            "texture_strength": 0.0,
+            "seed": 0,
+            "contact_strength": 0.0
+          },
+          "finish": {
+            "coordinated": true,
+            "edge_width": 0.8250000000000001,
+            "edge_strength": 0.42,
+            "publication_scale": 1.0,
+            "min_texture_width": 0.45,
+            "min_texture_pitch": 4.0,
+            "max_texture_coverage": 0.14
+          },
+          "bounds": [
+            70.0,
+            90.0,
+            334.0,
+            186.25
+          ],
+          "readability": [
+            {
+              "identity": "brush",
+              "publication_width": 0.935,
+              "publication_pitch": 20.900000000000002,
+              "coverage_fraction": 0.0399568372913319,
+              "editable_pieces": 6,
+              "pieces_per_10000_publication_square_px": 2.618443662548073,
+              "shapes_including_pass_group": 7,
+              "path_commands": 38
+            }
+          ],
+          "total_texture_coverage": 0.0399568372913319,
+          "edge_oracle": {
+            "area_error": 1.7664092410996088e-12,
+            "allowance": 2.7720000000000002,
+            "native_area": 762.2999999999952,
+            "expected_area": 762.2999999999934
+          },
+          "coordinated_edit_roles": [
+            "material/base",
+            "material/diffuse",
+            "texture/brush",
+            "material/specular",
+            "material/rim",
+            "finish/inner-edge"
+          ],
+          "arms": [
+            {
+              "arm": "A",
+              "file": "alloy-half-color-A.pptx",
+              "sha256": "02e68115e820ba330a79528762ea63beb319856b5eebcc87ce85489db8d9530d",
+              "cost": {
+                "shapes": 9,
+                "commands": 48,
+                "gradient_stops": 0,
+                "material_layers": 1,
+                "finish_layers": 0,
+                "texture_pieces": 6,
+                "edit_roles": [
+                  "surface / simple/base",
+                  "surface / texture/brush"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / simple/base",
+                "inner_edge": null,
+                "texture_group": "surface / texture/brush"
+              }
+            },
+            {
+              "arm": "B",
+              "file": "alloy-half-color-B.pptx",
+              "sha256": "f0ae32d41fa35ef30d559e97c3de9bff20317b99671c9e852672582c640feea4",
+              "cost": {
+                "shapes": 13,
+                "commands": 98,
+                "gradient_stops": 9,
+                "material_layers": 4,
+                "finish_layers": 1,
+                "texture_pieces": 6,
+                "edit_roles": [
+                  "surface / material/base",
+                  "surface / material/diffuse",
+                  "surface / texture/brush",
+                  "surface / material/specular",
+                  "surface / material/rim",
+                  "surface / finish/inner-edge"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / material/specular",
+                "inner_edge": "surface / finish/inner-edge",
+                "texture_group": "surface / texture/brush"
+              }
+            }
+          ],
+          "powerpoint_render": "not run",
+          "powerpoint_visual_comparison": "not run",
+          "powerpoint_edit_save_reopen": "not run"
+        },
+        {
+          "name": "composite-full-white",
+          "publication_page_scale": 1.0,
+          "paired_source": "composite-full-white-shared-source.json",
+          "paired_source_sha256": "34c156068b99cfd089a4d04b66f2b28af20eca244371c73c102f38ca571d966e",
+          "camera": "same 2D orthographic page basis",
+          "comparison": "A solid+native texture; B coordinated material+same texture+true inner edge",
+          "invariant_plan": "exact dataclass equality; same region, coordinates, bounds, texture specs/seed/geometry, light and output dimensions",
+          "texture_native_spPr_sha256": "8acc9e3b2671f835ec49f14834b899ad1ad1faa2ec5fc21fcf73002cffd5c761",
+          "page": {
+            "width": 900.0,
+            "height": 500.0
+          },
+          "background": "F7F9FA",
+          "material": {
+            "material": "matte-polymer",
+            "base_rgb": "497F74",
+            "opacity": 100.0,
+            "light_direction": [
+              -0.25,
+              -0.6,
+              1.0
+            ],
+            "specular_strength": 0.2,
+            "highlight_width": 0.52,
+            "edge_darkening": 0.16,
+            "roughness": 0.78,
+            "texture_strength": 0.0,
+            "seed": 0,
+            "contact_strength": 0.0
+          },
+          "finish": {
+            "coordinated": true,
+            "edge_width": 1.6500000000000001,
+            "edge_strength": 0.42,
+            "publication_scale": 1.0,
+            "min_texture_width": 0.45,
+            "min_texture_pitch": 4.0,
+            "max_texture_coverage": 0.14
+          },
+          "bounds": [
+            140.0,
+            180.0,
+            668.0,
+            372.5
+          ],
+          "readability": [
+            {
+              "identity": "fibers",
+              "publication_width": 1.87,
+              "publication_pitch": 46.2,
+              "coverage_fraction": 0.0191060493427546,
+              "editable_pieces": 47,
+              "pieces_per_10000_publication_square_px": 6.052570307686917,
+              "shapes_including_pass_group": 48,
+              "path_commands": 235
+            }
+          ],
+          "total_texture_coverage": 0.0191060493427546,
+          "edge_oracle": {
+            "area_error": 6.602931534871458e-11,
+            "allowance": 6.214559999999999,
+            "native_area": 3418.008,
+            "expected_area": 3418.007999999978
+          },
+          "coordinated_edit_roles": [
+            "material/base",
+            "material/diffuse",
+            "texture/fibers",
+            "material/specular",
+            "material/rim",
+            "finish/inner-edge"
+          ],
+          "arms": [
+            {
+              "arm": "A",
+              "file": "composite-full-white-A.pptx",
+              "sha256": "da5f57431be57761e4a019f722a56750cbe9a2dc63f5354fcd97d169cf3a246e",
+              "cost": {
+                "shapes": 50,
+                "commands": 250,
+                "gradient_stops": 0,
+                "material_layers": 1,
+                "finish_layers": 0,
+                "texture_pieces": 47,
+                "edit_roles": [
+                  "surface / simple/base",
+                  "surface / texture/fibers"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / simple/base",
+                "inner_edge": null,
+                "texture_group": "surface / texture/fibers"
+              }
+            },
+            {
+              "arm": "B",
+              "file": "composite-full-white-B.pptx",
+              "sha256": "d0c59e6e36dda7749df1b58ca2bca691ad49f520cf4805c66383f4296ce7507b",
+              "cost": {
+                "shapes": 54,
+                "commands": 325,
+                "gradient_stops": 9,
+                "material_layers": 4,
+                "finish_layers": 1,
+                "texture_pieces": 47,
+                "edit_roles": [
+                  "surface / material/base",
+                  "surface / material/diffuse",
+                  "surface / texture/fibers",
+                  "surface / material/specular",
+                  "surface / material/rim",
+                  "surface / finish/inner-edge"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / material/specular",
+                "inner_edge": "surface / finish/inner-edge",
+                "texture_group": "surface / texture/fibers"
+              }
+            }
+          ],
+          "powerpoint_render": "not run",
+          "powerpoint_visual_comparison": "not run",
+          "powerpoint_edit_save_reopen": "not run"
+        },
+        {
+          "name": "composite-half-color",
+          "publication_page_scale": 0.5,
+          "paired_source": "composite-half-color-shared-source.json",
+          "paired_source_sha256": "f99c8ebeb72ba385c435c9a7341b8e548bac4f4f0adbc99d9669d85946bce92b",
+          "camera": "same 2D orthographic page basis",
+          "comparison": "A solid+native texture; B coordinated material+same texture+true inner edge",
+          "invariant_plan": "exact dataclass equality; same region, coordinates, bounds, texture specs/seed/geometry, light and output dimensions",
+          "texture_native_spPr_sha256": "9f20057491954821f8e650f6f0c211db2bac0cec78671e717d13207b9d0a4e2d",
+          "page": {
+            "width": 450.0,
+            "height": 250.0
+          },
+          "background": "C7DBE6",
+          "material": {
+            "material": "matte-polymer",
+            "base_rgb": "497F74",
+            "opacity": 100.0,
+            "light_direction": [
+              -0.25,
+              -0.6,
+              1.0
+            ],
+            "specular_strength": 0.2,
+            "highlight_width": 0.52,
+            "edge_darkening": 0.16,
+            "roughness": 0.78,
+            "texture_strength": 0.0,
+            "seed": 0,
+            "contact_strength": 0.0
+          },
+          "finish": {
+            "coordinated": true,
+            "edge_width": 0.8250000000000001,
+            "edge_strength": 0.42,
+            "publication_scale": 1.0,
+            "min_texture_width": 0.45,
+            "min_texture_pitch": 4.0,
+            "max_texture_coverage": 0.14
+          },
+          "bounds": [
+            70.0,
+            90.0,
+            334.0,
+            186.25
+          ],
+          "readability": [
+            {
+              "identity": "fibers",
+              "publication_width": 0.935,
+              "publication_pitch": 23.1,
+              "coverage_fraction": 0.0191060493427546,
+              "editable_pieces": 47,
+              "pieces_per_10000_publication_square_px": 24.21028123074767,
+              "shapes_including_pass_group": 48,
+              "path_commands": 235
+            }
+          ],
+          "total_texture_coverage": 0.0191060493427546,
+          "edge_oracle": {
+            "area_error": 1.6507328837178646e-11,
+            "allowance": 3.1072799999999994,
+            "native_area": 854.502,
+            "expected_area": 854.5019999999945
+          },
+          "coordinated_edit_roles": [
+            "material/base",
+            "material/diffuse",
+            "texture/fibers",
+            "material/specular",
+            "material/rim",
+            "finish/inner-edge"
+          ],
+          "arms": [
+            {
+              "arm": "A",
+              "file": "composite-half-color-A.pptx",
+              "sha256": "fe71a162505db083b2ddd55d97c3c227b7352fc2788ef9ec019c597f10b8b69b",
+              "cost": {
+                "shapes": 50,
+                "commands": 250,
+                "gradient_stops": 0,
+                "material_layers": 1,
+                "finish_layers": 0,
+                "texture_pieces": 47,
+                "edit_roles": [
+                  "surface / simple/base",
+                  "surface / texture/fibers"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / simple/base",
+                "inner_edge": null,
+                "texture_group": "surface / texture/fibers"
+              }
+            },
+            {
+              "arm": "B",
+              "file": "composite-half-color-B.pptx",
+              "sha256": "0232878adae50d01eb558375cf1481cf92ef66766d54dcba74a08647b60da2ce",
+              "cost": {
+                "shapes": 54,
+                "commands": 325,
+                "gradient_stops": 9,
+                "material_layers": 4,
+                "finish_layers": 1,
+                "texture_pieces": 47,
+                "edit_roles": [
+                  "surface / material/base",
+                  "surface / material/diffuse",
+                  "surface / texture/fibers",
+                  "surface / material/specular",
+                  "surface / material/rim",
+                  "surface / finish/inner-edge"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / material/specular",
+                "inner_edge": "surface / finish/inner-edge",
+                "texture_group": "surface / texture/fibers"
+              }
+            }
+          ],
+          "powerpoint_render": "not run",
+          "powerpoint_visual_comparison": "not run",
+          "powerpoint_edit_save_reopen": "not run"
+        },
+        {
+          "name": "ceramic-full-white",
+          "publication_page_scale": 1.0,
+          "paired_source": "ceramic-full-white-shared-source.json",
+          "paired_source_sha256": "22b418b678efafdbe71d486640264442b4491d1f3b74f1c3c755d3b84212493d",
+          "camera": "same 2D orthographic page basis",
+          "comparison": "A solid+native texture; B coordinated material+same texture+true inner edge",
+          "invariant_plan": "exact dataclass equality; same region, coordinates, bounds, texture specs/seed/geometry, light and output dimensions",
+          "texture_native_spPr_sha256": "dc1269442a5492fe74d29c22e421216143cf034cab86cf3f5de9c67b6995bfb4",
+          "page": {
+            "width": 900.0,
+            "height": 500.0
+          },
+          "background": "F7F9FA",
+          "material": {
+            "material": "ceramic",
+            "base_rgb": "DDCFAC",
+            "opacity": 100.0,
+            "light_direction": [
+              -0.5,
+              -0.4,
+              1.0
+            ],
+            "specular_strength": 0.34,
+            "highlight_width": 0.32,
+            "edge_darkening": 0.21,
+            "roughness": 0.48,
+            "texture_strength": 0.0,
+            "seed": 0,
+            "contact_strength": 0.0
+          },
+          "finish": {
+            "coordinated": true,
+            "edge_width": 1.6500000000000001,
+            "edge_strength": 0.42,
+            "publication_scale": 1.0,
+            "min_texture_width": 0.45,
+            "min_texture_pitch": 4.0,
+            "max_texture_coverage": 0.14
+          },
+          "bounds": [
+            140.0,
+            180.0,
+            668.0,
+            372.5
+          ],
+          "readability": [
+            {
+              "identity": "grains",
+              "publication_width": 2.09,
+              "publication_pitch": 99.00000000000001,
+              "coverage_fraction": 0.04020544659433771,
+              "editable_pieces": 39,
+              "pieces_per_10000_publication_square_px": 4.244548693462612,
+              "shapes_including_pass_group": 40,
+              "path_commands": 194
+            }
+          ],
+          "total_texture_coverage": 0.04020544659433771,
+          "edge_oracle": {
+            "area_error": 0.0,
+            "allowance": 5.0635200000000005,
+            "native_area": 2784.935999999987,
+            "expected_area": 2784.9359999999724
+          },
+          "coordinated_edit_roles": [
+            "material/base",
+            "material/diffuse",
+            "texture/grains",
+            "material/specular",
+            "material/rim",
+            "finish/inner-edge"
+          ],
+          "arms": [
+            {
+              "arm": "A",
+              "file": "ceramic-full-white-A.pptx",
+              "sha256": "bfdd1910c60f439a6c2e0ad0b795e562e53a131c24c8dc2f84ba85686eae9948",
+              "cost": {
+                "shapes": 42,
+                "commands": 203,
+                "gradient_stops": 0,
+                "material_layers": 1,
+                "finish_layers": 0,
+                "texture_pieces": 39,
+                "edit_roles": [
+                  "surface / simple/base",
+                  "surface / texture/grains"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / simple/base",
+                "inner_edge": null,
+                "texture_group": "surface / texture/grains"
+              }
+            },
+            {
+              "arm": "B",
+              "file": "ceramic-full-white-B.pptx",
+              "sha256": "5f290206a43b8ab77151d253b38d591e70bc94b6eec427329d4115c6d7841c90",
+              "cost": {
+                "shapes": 46,
+                "commands": 248,
+                "gradient_stops": 9,
+                "material_layers": 4,
+                "finish_layers": 1,
+                "texture_pieces": 39,
+                "edit_roles": [
+                  "surface / material/base",
+                  "surface / material/diffuse",
+                  "surface / texture/grains",
+                  "surface / material/specular",
+                  "surface / material/rim",
+                  "surface / finish/inner-edge"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / material/specular",
+                "inner_edge": "surface / finish/inner-edge",
+                "texture_group": "surface / texture/grains"
+              }
+            }
+          ],
+          "powerpoint_render": "not run",
+          "powerpoint_visual_comparison": "not run",
+          "powerpoint_edit_save_reopen": "not run"
+        },
+        {
+          "name": "ceramic-half-color",
+          "publication_page_scale": 0.5,
+          "paired_source": "ceramic-half-color-shared-source.json",
+          "paired_source_sha256": "7bf8baf23249b1541b878e371c757fb93dfe2bb8f435f1d80d405bf1113c269b",
+          "camera": "same 2D orthographic page basis",
+          "comparison": "A solid+native texture; B coordinated material+same texture+true inner edge",
+          "invariant_plan": "exact dataclass equality; same region, coordinates, bounds, texture specs/seed/geometry, light and output dimensions",
+          "texture_native_spPr_sha256": "b2dfca19f4727f71fc15f7f3928498ee7150156601e91f63a139542068b70e73",
+          "page": {
+            "width": 450.0,
+            "height": 250.0
+          },
+          "background": "C7DBE6",
+          "material": {
+            "material": "ceramic",
+            "base_rgb": "DDCFAC",
+            "opacity": 100.0,
+            "light_direction": [
+              -0.5,
+              -0.4,
+              1.0
+            ],
+            "specular_strength": 0.34,
+            "highlight_width": 0.32,
+            "edge_darkening": 0.21,
+            "roughness": 0.48,
+            "texture_strength": 0.0,
+            "seed": 0,
+            "contact_strength": 0.0
+          },
+          "finish": {
+            "coordinated": true,
+            "edge_width": 0.8250000000000001,
+            "edge_strength": 0.42,
+            "publication_scale": 1.0,
+            "min_texture_width": 0.45,
+            "min_texture_pitch": 4.0,
+            "max_texture_coverage": 0.14
+          },
+          "bounds": [
+            70.0,
+            90.0,
+            334.0,
+            186.25
+          ],
+          "readability": [
+            {
+              "identity": "grains",
+              "publication_width": 1.045,
+              "publication_pitch": 49.50000000000001,
+              "coverage_fraction": 0.04020544659433771,
+              "editable_pieces": 39,
+              "pieces_per_10000_publication_square_px": 16.978194773850447,
+              "shapes_including_pass_group": 40,
+              "path_commands": 194
+            }
+          ],
+          "total_texture_coverage": 0.04020544659433771,
+          "edge_oracle": {
+            "area_error": 0.0,
+            "allowance": 2.5317600000000002,
+            "native_area": 696.2339999999967,
+            "expected_area": 696.2339999999931
+          },
+          "coordinated_edit_roles": [
+            "material/base",
+            "material/diffuse",
+            "texture/grains",
+            "material/specular",
+            "material/rim",
+            "finish/inner-edge"
+          ],
+          "arms": [
+            {
+              "arm": "A",
+              "file": "ceramic-half-color-A.pptx",
+              "sha256": "b44cab53495632c79d0195fbea4e286a4814a4c711549e269f169bd0e7cab6d5",
+              "cost": {
+                "shapes": 42,
+                "commands": 203,
+                "gradient_stops": 0,
+                "material_layers": 1,
+                "finish_layers": 0,
+                "texture_pieces": 39,
+                "edit_roles": [
+                  "surface / simple/base",
+                  "surface / texture/grains"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / simple/base",
+                "inner_edge": null,
+                "texture_group": "surface / texture/grains"
+              }
+            },
+            {
+              "arm": "B",
+              "file": "ceramic-half-color-B.pptx",
+              "sha256": "8bd058b427323b4eab0b1af1caf073892c534e5852e2dcc120beb364b981e407",
+              "cost": {
+                "shapes": 46,
+                "commands": 248,
+                "gradient_stops": 9,
+                "material_layers": 4,
+                "finish_layers": 1,
+                "texture_pieces": 39,
+                "edit_roles": [
+                  "surface / material/base",
+                  "surface / material/diffuse",
+                  "surface / texture/grains",
+                  "surface / material/specular",
+                  "surface / material/rim",
+                  "surface / finish/inner-edge"
+                ]
+              },
+              "audit": {
+                "errors": 0,
+                "warnings": 0,
+                "media": 0
+              },
+              "review": {
+                "root": "surface",
+                "material": "surface / material/specular",
+                "inner_edge": "surface / finish/inner-edge",
+                "texture_group": "surface / texture/grains"
+              }
+            }
+          ],
+          "powerpoint_render": "not run",
+          "powerpoint_visual_comparison": "not run",
+          "powerpoint_edit_save_reopen": "not run"
+        }
+      ],
+      "generation_seconds_all_12": 1.2120871669612825,
+      "implementation_scope": "One transformed PathRegion drives plane material frame, clipped texture/grain, highlights, bounded inner edge, anchors and planning contour."
+    }
+  }
+}

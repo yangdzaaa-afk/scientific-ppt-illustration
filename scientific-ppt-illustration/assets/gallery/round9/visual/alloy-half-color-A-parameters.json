@@ -1,0 +1,172 @@
+{
+  "scene": {
+    "schema_version": 1,
+    "page": {
+      "width": 450.0,
+      "height": 250.0
+    },
+    "parameters": {
+      "w": 480,
+      "h": 175,
+      "hole_x": 185,
+      "pitch": 38
+    },
+    "objects": [
+      {
+        "id": "paper",
+        "type": "rect",
+        "geometry": {
+          "x": 0,
+          "y": 0,
+          "width": 450.0,
+          "height": 250.0
+        },
+        "style": {
+          "fill": "C7DBE6",
+          "stroke": null
+        }
+      },
+      {
+        "id": "title",
+        "type": "text",
+        "geometry": {
+          "x": 15.0,
+          "y": 12.0,
+          "width": 420.0,
+          "height": 23.0,
+          "text": "alloy / solid + texture versus coordinated finish"
+        },
+        "style": {
+          "font_size": 10.0,
+          "text_color": "294654"
+        }
+      },
+      {
+        "id": "surface",
+        "type": "visual_region",
+        "geometry": {
+          "region": {
+            "op": "difference",
+            "a": {
+              "op": "polygon",
+              "outer": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  "(0) + (w)",
+                  0
+                ],
+                [
+                  "(0) + (w)",
+                  "(0) + (h)"
+                ],
+                [
+                  0,
+                  "(0) + (h)"
+                ]
+              ]
+            },
+            "b": {
+              "op": "polygon",
+              "outer": [
+                [
+                  "hole_x",
+                  35
+                ],
+                [
+                  "hole_x + 75",
+                  35
+                ],
+                [
+                  "hole_x + 75",
+                  "h - 30"
+                ],
+                [
+                  "hole_x",
+                  "h - 30"
+                ]
+              ]
+            }
+          },
+          "material": {
+            "recipe": "metal",
+            "roughness": 0.24,
+            "light_direction": [
+              -0.6,
+              -0.3,
+              1
+            ],
+            "specular_strength": 0.58,
+            "highlight_width": 0.2
+          },
+          "textures": [
+            {
+              "id": "brush",
+              "kind": "brushed",
+              "color": "D5E5EF",
+              "seed": 2207,
+              "angle_degrees": 4,
+              "spacing": 38,
+              "width": 1.7,
+              "jitter": 0.3
+            }
+          ],
+          "finish": {
+            "coordinated": true,
+            "edge_width": 1.5,
+            "edge_strength": 0.42,
+            "publication_scale": 1,
+            "min_texture_width": 0.45,
+            "min_texture_pitch": 4,
+            "max_texture_coverage": 0.14
+          }
+        },
+        "transform": {
+          "translate": [
+            70.0,
+            90.0
+          ],
+          "scale": 0.55
+        },
+        "style": {
+          "fill": "6F919E",
+          "stroke": null
+        }
+      },
+      {
+        "id": "note",
+        "type": "text",
+        "geometry": {
+          "x": 17.5,
+          "y": 212.5,
+          "width": 415.0,
+          "height": 17.5,
+          "text": "Concept geometry; same texture, light, background and size. A: solid base. B: material and inner edge."
+        },
+        "style": {
+          "font_size": 6.0,
+          "text_color": "456373"
+        }
+      }
+    ]
+  },
+  "arm": "A",
+  "comparison": "A solid+native texture; B coordinated material+same texture+true inner edge",
+  "geometry_light_seed_page": "identical",
+  "component_cost": {
+    "shapes": 9,
+    "commands": 48,
+    "gradient_stops": 0,
+    "material_layers": 1,
+    "finish_layers": 0,
+    "texture_pieces": 6,
+    "edit_roles": [
+      "surface / simple/base",
+      "surface / texture/brush"
+    ]
+  },
+  "texture_coverage": 0.0399568372913319,
+  "generation_seconds_all_12": 1.2120871669612825
+}

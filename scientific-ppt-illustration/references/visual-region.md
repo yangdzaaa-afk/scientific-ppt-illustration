@@ -1,5 +1,13 @@
 # One region for plane material and native texture
 
+Main integration acceptance is complete for the six strict A/B pairs in
+[round9-visual-region-macos.json](../assets/validation/round9-visual-region-macos.json).
+All twelve pages were actually exported, visually inspected, saved and independently
+reopened in PowerPoint16.115.2. Two roots and two independent edge/grain leaves
+were moved/recolored in disposable copies. Earlier `not run` statements below
+describe worker-only checks at delivery time. Public native files, real PNGs,
+source inputs and costs are in the [gallery](figure-gallery.md).
+
 `scene_visual.register_visual_scene(registry, PreparedGeometry)` explicitly adds
 `visual_region` to a caller-owned SceneCompiler registry. Nothing is added to
 `default_registry`; all existing source/geometry/material modules are unchanged.
@@ -152,9 +160,9 @@ removed on path/pass/group failure while prior node identity/order/XML survive.
 ## Verification and delivery
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B -m unittest discover -s tests -p test_visual_region.py -v
-/Users/yangz/Python/venvs/office/bin/python -B -m unittest discover -s tests -p test_visual_region.py -v
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_visual_region_benchmark.py --out-dir work/visual-region-new
+<geometry-python> -B -m unittest discover -s tests -p test_visual_region.py -v
+<office-python> -B -m unittest discover -s tests -p test_visual_region.py -v
+<geometry-python> -B examples/build_visual_region_benchmark.py --out-dir work/visual-region-new
 ```
 
 The benchmark has six variants (open metal + brushed, separated polymer islands
@@ -230,7 +238,7 @@ geometry; reporting unions do not claim a global memory/time guarantee.
 ## Strict A/B deliverable
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_visual_region_ab.py --out-dir work/visual-region-ab-new
+<geometry-python> -B examples/build_visual_region_ab.py --out-dir work/visual-region-ab-new
 ```
 
 Six pairs cover all three material classes at full size on white and half-size

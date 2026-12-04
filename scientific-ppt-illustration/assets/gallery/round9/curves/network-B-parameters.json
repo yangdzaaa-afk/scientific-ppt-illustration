@@ -1,0 +1,1078 @@
+{
+  "scene": {
+    "schema_version": 1,
+    "page": {
+      "width": 1200,
+      "height": 675
+    },
+    "parameters": {},
+    "style": {
+      "fill": "B7CDD5",
+      "stroke": "607E8D",
+      "line_width": 0.8,
+      "text_color": "294653"
+    },
+    "objects": [
+      {
+        "id": "title",
+        "type": "text",
+        "geometry": {
+          "x": 50,
+          "y": 25,
+          "width": 1100,
+          "height": 45,
+          "text": "Scientific network with shared text and contour protection"
+        },
+        "style": {
+          "font_size": 25,
+          "stroke": null
+        }
+      },
+      {
+        "id": "network-2",
+        "type": "curve_arrow_scene",
+        "transform": {
+          "translate": [
+            125,
+            135
+          ],
+          "scale": 1.8
+        },
+        "geometry": {
+          "canvas": [
+            500,
+            270
+          ],
+          "obstacles": [
+            {
+              "id": "processor",
+              "source_id": "network:processor",
+              "outer": [
+                [
+                  195,
+                  95
+                ],
+                [
+                  305,
+                  95
+                ],
+                [
+                  305,
+                  175
+                ],
+                [
+                  195,
+                  175
+                ]
+              ]
+            }
+          ],
+          "labels": [
+            {
+              "id": "source-label",
+              "source_id": "network:source",
+              "text": "Source",
+              "anchor": [
+                20,
+                18
+              ],
+              "fixed_top_left": [
+                20,
+                18
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10
+            },
+            {
+              "id": "readout-label",
+              "source_id": "network:readout",
+              "text": "Readout",
+              "anchor": [
+                395,
+                18
+              ],
+              "fixed_top_left": [
+                395,
+                18
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10
+            },
+            {
+              "id": "process-label",
+              "source_id": "network:processor",
+              "text": "Protected node",
+              "anchor": [
+                185,
+                120
+              ],
+              "fixed_top_left": [
+                190,
+                42
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10
+            },
+            {
+              "id": "sink-label",
+              "source_id": "network:sink",
+              "text": "Secondary sink",
+              "anchor": [
+                360,
+                228
+              ],
+              "fixed_top_left": [
+                360,
+                228
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10
+            },
+            {
+              "id": "parameters",
+              "source_id": "parameters:run",
+              "text": "T = 298 K   p = 1 bar",
+              "anchor": [
+                310,
+                90
+              ],
+              "fixed_top_left": [
+                310,
+                90
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10
+            },
+            {
+              "id": "site-guide",
+              "source_id": "guide:site",
+              "text": "Surface site",
+              "anchor": [
+                20,
+                228
+              ],
+              "fixed_top_left": [
+                20,
+                228
+              ],
+              "font": {
+                "family": "sans"
+              },
+              "size": 10,
+              "leader_anchor": [
+                95,
+                205
+              ]
+            }
+          ],
+          "routes": [
+            {
+              "id": "upper-link",
+              "source_id": "network:source",
+              "target_id": "network:readout",
+              "source_ports": [
+                {
+                  "point": [
+                    40,
+                    115
+                  ]
+                }
+              ],
+              "target_ports": [
+                {
+                  "point": [
+                    460,
+                    75
+                  ]
+                }
+              ],
+              "source_direction": [
+                1,
+                0
+              ],
+              "target_direction": [
+                1,
+                0
+              ],
+              "clearance": 3,
+              "width": 1.8,
+              "head_length": 10,
+              "head_width": 7,
+              "smoothing": 5,
+              "lead_length": 14,
+              "strategies": [
+                {
+                  "routing_margin": 0
+                },
+                {
+                  "routing_margin": 5
+                },
+                {
+                  "routing_margin": 10
+                }
+              ],
+              "max_nodes": 250,
+              "max_visibility_edges": 60000,
+              "max_search_states": 30000,
+              "max_curve_evaluations": 20000,
+              "max_curve_samples": 256,
+              "max_curve_segments": 64,
+              "max_curve_commands": 512
+            },
+            {
+              "id": "lower-link",
+              "source_id": "network:source",
+              "target_id": "network:sink",
+              "source_ports": [
+                {
+                  "point": [
+                    40,
+                    155
+                  ]
+                }
+              ],
+              "target_ports": [
+                {
+                  "point": [
+                    460,
+                    205
+                  ]
+                }
+              ],
+              "source_direction": [
+                1,
+                0
+              ],
+              "target_direction": [
+                1,
+                0
+              ],
+              "clearance": 3,
+              "width": 1.8,
+              "head_length": 10,
+              "head_width": 7,
+              "smoothing": 5,
+              "lead_length": 14,
+              "strategies": [
+                {
+                  "routing_margin": 0
+                },
+                {
+                  "routing_margin": 5
+                },
+                {
+                  "routing_margin": 10
+                }
+              ],
+              "max_nodes": 250,
+              "max_visibility_edges": 60000,
+              "max_search_states": 30000,
+              "max_curve_evaluations": 20000,
+              "max_curve_samples": 256,
+              "max_curve_segments": 64,
+              "max_curve_commands": 512
+            }
+          ],
+          "selection_policy": "naturalness"
+        }
+      }
+    ],
+    "metadata": {
+      "scope": "authored schematic relations; no reaction/transport inference"
+    }
+  },
+  "quality_oracle": {
+    "edges": [
+      {
+        "edge": "upper-link",
+        "selected_strategy": 0,
+        "metrics": {
+          "shaft_length_local_px": 412.5897326295648,
+          "path_length_local_px": 422.5896342418313,
+          "detour_ratio": 1.0016334525191495,
+          "total_turn_radians": 0.4062432555801192,
+          "bending_energy_inverse_local_px": 0.037299849640154314,
+          "maximum_sampled_curvature_inverse_local_px": 2.5253424124280226,
+          "length_2048_4096_delta_local_px": 1.9882564730424848e-10,
+          "turn_2048_4096_delta_radians": 2.9705977782068516e-06,
+          "bending_2048_4096_delta_inverse_local_px": 5.690409697681337e-05
+        },
+        "score": 7.205857295893794,
+        "weighted_components": {
+          "length": 4.225896342418313,
+          "turning": 0.8124865111602384,
+          "bending": 0.5594977446023147,
+          "detour": 0.0065338100765979235,
+          "near_text_or_ink": 1.6014428876363302
+        },
+        "production_metric_crosscheck": {
+          "length_difference_local_px": 4.206981429888401e-10,
+          "turn_difference_radians": 9.110921128652194e-08,
+          "bending_difference_inverse_local_px": 4.4606327783205946e-06
+        },
+        "proximity": [
+          [
+            "label:parameters",
+            5.749862783052988,
+            0.5076660267545459
+          ],
+          [
+            "label:process-label",
+            16.76591471205654,
+            0.026148269124230867
+          ],
+          [
+            "label:readout-label",
+            28.432414698162738,
+            0.0
+          ],
+          [
+            "label:sink-label",
+            146.56694166579135,
+            0.0
+          ],
+          [
+            "label:site-guide",
+            111.90975492649406,
+            0.0
+          ],
+          [
+            "label:source-label",
+            67.11879661135004,
+            0.0
+          ],
+          [
+            "leader:site-guide",
+            94.12831354025599,
+            0.0
+          ]
+        ],
+        "actual_shaft_width_px": 3.23996062992126,
+        "actual_shaft_footprint_area_px2": 2414.437864136938,
+        "actual_head_area_px2": 113.396279527559,
+        "actual_head_vertices": [
+          [
+            953.0,
+            270.0003464566929
+          ],
+          [
+            935.0005905511811,
+            276.1783464566929
+          ],
+          [
+            935.0005905511811,
+            263.57834645669294
+          ]
+        ],
+        "actual_shafts_are_cubics": true
+      },
+      {
+        "edge": "lower-link",
+        "selected_strategy": 1,
+        "metrics": {
+          "shaft_length_local_px": 413.8983883895475,
+          "path_length_local_px": 423.8982366584255,
+          "detour_ratio": 1.0022046041103394,
+          "total_turn_radians": 0.4920324371756962,
+          "bending_energy_inverse_local_px": 0.09633505950508688,
+          "maximum_sampled_curvature_inverse_local_px": 3.5396032614612984,
+          "length_2048_4096_delta_local_px": 5.594655602989305e-10,
+          "turn_2048_4096_delta_radians": 9.28428484020527e-06,
+          "bending_2048_4096_delta_inverse_local_px": 0.000244887234123245
+        },
+        "score": 6.679493635238497,
+        "weighted_components": {
+          "length": 4.238982366584255,
+          "turning": 0.9840648743513924,
+          "bending": 1.445025892576303,
+          "detour": 0.008818416441357613,
+          "near_text_or_ink": 0.0026020852851886354
+        },
+        "production_metric_crosscheck": {
+          "length_difference_local_px": 1.2863665688200854e-10,
+          "turn_difference_radians": 7.008196918345533e-07,
+          "bending_difference_inverse_local_px": 1.9416894150039998e-05
+        },
+        "proximity": [
+          [
+            "label:parameters",
+            77.72246357973327,
+            0.0
+          ],
+          [
+            "label:process-label",
+            113.06530656536067,
+            0.0
+          ],
+          [
+            "label:readout-label",
+            156.4256425656836,
+            0.0
+          ],
+          [
+            "label:sink-label",
+            19.410979877515363,
+            0.0008673617617295451
+          ],
+          [
+            "label:site-guide",
+            61.5149787754898,
+            0.0
+          ],
+          [
+            "label:source-label",
+            110.87062698551719,
+            0.0
+          ],
+          [
+            "leader:site-guide",
+            39.33634494929618,
+            0.0
+          ],
+          [
+            "edge:upper-link:shaft",
+            37.78038194363468,
+            0.0
+          ],
+          [
+            "edge:upper-link:head",
+            123.15660542451616,
+            0.0
+          ]
+        ],
+        "actual_shaft_width_px": 3.23996062992126,
+        "actual_shaft_footprint_area_px2": 2422.0698552236977,
+        "actual_head_area_px2": 113.39379921259881,
+        "actual_head_vertices": [
+          [
+            953.0,
+            504.00023622047246
+          ],
+          [
+            935.0009842519685,
+            510.46023622047244
+          ],
+          [
+            935.0009842519685,
+            497.8602362204724
+          ]
+        ],
+        "actual_shafts_are_cubics": true
+      }
+    ],
+    "aggregate_score": 13.88535093113229,
+    "method": "Actual saved XML; independent power-basis derivatives and 2048/4096-panel Simpson. Finite numerical measurements, not certified all-domain errors."
+  },
+  "component_cost": {
+    "adapter_shapes": 14,
+    "path_commands": 28,
+    "gradient_stops": 0,
+    "editable_arrows": 2,
+    "editable_label_texts": 6,
+    "editable_arrow_leaves": 4
+  },
+  "candidate_evidence": [
+    {
+      "edge": "upper-link",
+      "selected": 0,
+      "policy": "naturalness",
+      "attempts": [
+        {
+          "index": 0,
+          "status": "placed",
+          "reason": null,
+          "quality": {
+            "policy": "native-cubic-adaptive-simpson-v1",
+            "score": 7.205790952871832,
+            "metrics": [
+              [
+                "shaft_length_local_px",
+                412.5897326299855
+              ],
+              [
+                "head_axis_length_local_px",
+                9.999901612266493
+              ],
+              [
+                "path_length_local_px",
+                422.58963424225203
+              ],
+              [
+                "endpoint_chord_local_px",
+                421.9004798402059
+              ],
+              [
+                "detour_ratio",
+                1.001633452520147
+              ],
+              [
+                "total_turn_radians",
+                0.4062431644709079
+              ],
+              [
+                "bending_energy_inverse_local_px",
+                0.037295389007375994
+              ],
+              [
+                "maximum_sampled_curvature_inverse_local_px",
+                2.5253424124242723
+              ],
+              [
+                "minimum_sampled_speed_page_px",
+                6.939048679688875
+              ],
+              [
+                "estimated_length_error_local_px",
+                9.948474527054877e-09
+              ],
+              [
+                "estimated_turn_error_radians",
+                6.143894675818796e-07
+              ],
+              [
+                "estimated_bending_error_inverse_local_px",
+                7.601949699263399e-08
+              ],
+              [
+                "adaptive_max_depth",
+                9
+              ],
+              [
+                "proximity_preferred_gap_local_px",
+                20.0
+              ],
+              [
+                "proximity_penalty",
+                0.533814545438756
+              ],
+              [
+                "proximity_panels_per_cubic",
+                128
+              ],
+              [
+                "metrics_are_measured_not_certified",
+                true
+              ]
+            ],
+            "components": [
+              [
+                "length",
+                4.22589634242252
+              ],
+              [
+                "turning",
+                0.8124863289418158
+              ],
+              [
+                "bending",
+                0.55943083511064
+              ],
+              [
+                "detour",
+                0.006533810080587621
+              ],
+              [
+                "near_text_or_ink",
+                1.6014436363162678
+              ]
+            ],
+            "proximity": [
+              [
+                "label:parameters",
+                5.749857214289018,
+                0.5076664235328768
+              ],
+              [
+                "label:process-label",
+                16.765923816241855,
+                0.026148121905879125
+              ],
+              [
+                "label:readout-label",
+                28.432414698162738,
+                0.0
+              ],
+              [
+                "label:sink-label",
+                146.56693928524786,
+                0.0
+              ],
+              [
+                "label:site-guide",
+                111.90976361449309,
+                0.0
+              ],
+              [
+                "label:source-label",
+                67.11878594256021,
+                0.0
+              ],
+              [
+                "leader:site-guide",
+                94.12735243012193,
+                0.0
+              ]
+            ],
+            "evaluations": 792
+          }
+        },
+        {
+          "index": 1,
+          "status": "feasible",
+          "reason": null,
+          "quality": {
+            "policy": "native-cubic-adaptive-simpson-v1",
+            "score": 7.979094992700447,
+            "metrics": [
+              [
+                "shaft_length_local_px",
+                415.40784248144774
+              ],
+              [
+                "head_axis_length_local_px",
+                10.00000499999875
+              ],
+              [
+                "path_length_local_px",
+                425.4078474814465
+              ],
+              [
+                "endpoint_chord_local_px",
+                421.90044038173505
+              ],
+              [
+                "detour_ratio",
+                1.0083133525448278
+              ],
+              [
+                "total_turn_radians",
+                0.6939111981226618
+              ],
+              [
+                "bending_energy_inverse_local_px",
+                0.05874733468013441
+              ],
+              [
+                "maximum_sampled_curvature_inverse_local_px",
+                0.519438635578759
+              ],
+              [
+                "minimum_sampled_speed_page_px",
+                6.936000648781471
+              ],
+              [
+                "estimated_length_error_local_px",
+                2.8548413005264026e-08
+              ],
+              [
+                "estimated_turn_error_radians",
+                8.75932892372318e-07
+              ],
+              [
+                "estimated_bending_error_inverse_local_px",
+                1.24296688381655e-07
+              ],
+              [
+                "adaptive_max_depth",
+                7
+              ],
+              [
+                "proximity_preferred_gap_local_px",
+                20.0
+              ],
+              [
+                "proximity_penalty",
+                0.47424356375311044
+              ],
+              [
+                "proximity_panels_per_cubic",
+                128
+              ],
+              [
+                "metrics_are_measured_not_certified",
+                true
+              ]
+            ],
+            "components": [
+              [
+                "length",
+                4.254078474814465
+              ],
+              [
+                "turning",
+                1.3878223962453236
+              ],
+              [
+                "bending",
+                0.8812100202020162
+              ],
+              [
+                "detour",
+                0.03325341017931116
+              ],
+              [
+                "near_text_or_ink",
+                1.4227306912593314
+              ]
+            ],
+            "proximity": [
+              [
+                "label:parameters",
+                12.872375343258227,
+                0.1270075831184832
+              ],
+              [
+                "label:process-label",
+                8.21465349453607,
+                0.34723598063462724
+              ],
+              [
+                "label:readout-label",
+                28.49026684164479,
+                0.0
+              ],
+              [
+                "label:sink-label",
+                149.50973315835523,
+                0.0
+              ],
+              [
+                "label:site-guide",
+                111.79381713722931,
+                0.0
+              ],
+              [
+                "label:source-label",
+                63.60906703400036,
+                0.0
+              ],
+              [
+                "leader:site-guide",
+                96.17491637162195,
+                0.0
+              ]
+            ],
+            "evaluations": 909
+          }
+        },
+        {
+          "index": 2,
+          "status": "feasible",
+          "reason": null,
+          "quality": {
+            "policy": "native-cubic-adaptive-simpson-v1",
+            "score": 19.694165089056984,
+            "metrics": [
+              [
+                "shaft_length_local_px",
+                443.2859215302713
+              ],
+              [
+                "head_axis_length_local_px",
+                9.998195597237372
+              ],
+              [
+                "path_length_local_px",
+                453.2841171275087
+              ],
+              [
+                "endpoint_chord_local_px",
+                421.9004749471601
+              ],
+              [
+                "detour_ratio",
+                1.0743863637135729
+              ],
+              [
+                "total_turn_radians",
+                1.9927890782225772
+              ],
+              [
+                "bending_energy_inverse_local_px",
+                0.6820329363895234
+              ],
+              [
+                "maximum_sampled_curvature_inverse_local_px",
+                7.937735163252766
+              ],
+              [
+                "minimum_sampled_speed_page_px",
+                5.60435093941134
+              ],
+              [
+                "estimated_length_error_local_px",
+                6.091918331600445e-08
+              ],
+              [
+                "estimated_turn_error_radians",
+                9.23074476635538e-07
+              ],
+              [
+                "estimated_bending_error_inverse_local_px",
+                3.1379744638767646e-07
+              ],
+              [
+                "adaptive_max_depth",
+                8
+              ],
+              [
+                "proximity_preferred_gap_local_px",
+                20.0
+              ],
+              [
+                "proximity_penalty",
+                0.2159020868798667
+              ],
+              [
+                "proximity_panels_per_cubic",
+                128
+              ],
+              [
+                "metrics_are_measured_not_certified",
+                true
+              ]
+            ],
+            "components": [
+              [
+                "length",
+                4.532841171275087
+              ],
+              [
+                "turning",
+                3.9855781564451545
+              ],
+              [
+                "bending",
+                10.230494045842851
+              ],
+              [
+                "detour",
+                0.2975454548542915
+              ],
+              [
+                "near_text_or_ink",
+                0.6477062606396001
+              ]
+            ],
+            "proximity": [
+              [
+                "label:parameters",
+                15.738385064440576,
+                0.04540340464745787
+              ],
+              [
+                "label:process-label",
+                13.489491458911722,
+                0.10596680365895854
+              ],
+              [
+                "label:readout-label",
+                14.9193748977729,
+                0.06453187857345029
+              ],
+              [
+                "label:sink-label",
+                149.1792432195976,
+                0.0
+              ],
+              [
+                "label:site-guide",
+                111.45797593029715,
+                0.0
+              ],
+              [
+                "label:source-label",
+                49.711713843211825,
+                0.0
+              ],
+              [
+                "leader:site-guide",
+                97.48538270444129,
+                0.0
+              ]
+            ],
+            "evaluations": 1792
+          }
+        }
+      ]
+    },
+    {
+      "edge": "lower-link",
+      "selected": 1,
+      "policy": "naturalness",
+      "attempts": [
+        {
+          "index": 0,
+          "status": "curve_refused",
+          "reason": "smoothed shaft stroke violates clearance to obstacle obstacle:processor",
+          "quality": null
+        },
+        {
+          "index": 1,
+          "status": "placed",
+          "reason": null,
+          "quality": {
+            "policy": "native-cubic-adaptive-simpson-v1",
+            "score": 6.679200980189367,
+            "metrics": [
+              [
+                "shaft_length_local_px",
+                413.89838838967614
+              ],
+              [
+                "head_axis_length_local_px",
+                9.999848268878
+              ],
+              [
+                "path_length_local_px",
+                423.89823665855414
+              ],
+              [
+                "endpoint_chord_local_px",
+                422.96576459526585
+              ],
+              [
+                "detour_ratio",
+                1.0022046041106438
+              ],
+              [
+                "total_turn_radians",
+                0.4920317363560044
+              ],
+              [
+                "bending_energy_inverse_local_px",
+                0.09631564261093684
+              ],
+              [
+                "maximum_sampled_curvature_inverse_local_px",
+                3.5396032614661666
+              ],
+              [
+                "minimum_sampled_speed_page_px",
+                4.37677036482985
+              ],
+              [
+                "estimated_length_error_local_px",
+                8.122624506703462e-09
+              ],
+              [
+                "estimated_turn_error_radians",
+                5.402443124638311e-07
+              ],
+              [
+                "estimated_bending_error_inverse_local_px",
+                8.354063112105561e-08
+              ],
+              [
+                "adaptive_max_depth",
+                9
+              ],
+              [
+                "proximity_preferred_gap_local_px",
+                20.0
+              ],
+              [
+                "proximity_penalty",
+                0.0008673617617295451
+              ],
+              [
+                "proximity_panels_per_cubic",
+                128
+              ],
+              [
+                "metrics_are_measured_not_certified",
+                true
+              ]
+            ],
+            "components": [
+              [
+                "length",
+                4.2389823665855415
+              ],
+              [
+                "turning",
+                0.9840634727120088
+              ],
+              [
+                "bending",
+                1.4447346391640525
+              ],
+              [
+                "detour",
+                0.008818416442575305
+              ],
+              [
+                "near_text_or_ink",
+                0.0026020852851886354
+              ]
+            ],
+            "proximity": [
+              [
+                "label:parameters",
+                77.72246196280518,
+                0.0
+              ],
+              [
+                "label:process-label",
+                113.065308985502,
+                0.0
+              ],
+              [
+                "label:readout-label",
+                156.42564180992755,
+                0.0
+              ],
+              [
+                "label:sink-label",
+                19.410979877515363,
+                0.0008673617617295451
+              ],
+              [
+                "label:site-guide",
+                61.51497564422865,
+                0.0
+              ],
+              [
+                "label:source-label",
+                110.87063747565523,
+                0.0
+              ],
+              [
+                "edge:upper-link:head",
+                123.15550137889034,
+                0.0
+              ],
+              [
+                "leader:site-guide",
+                39.33521636475453,
+                0.0
+              ],
+              [
+                "edge:upper-link",
+                37.76111659440591,
+                0.0
+              ]
+            ],
+            "evaluations": 1041
+          }
+        },
+        {
+          "index": 2,
+          "status": "route_refused",
+          "reason": "visibility_budget_exhausted",
+          "quality": null
+        }
+      ]
+    }
+  ]
+}

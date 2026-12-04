@@ -1,5 +1,22 @@
 # Shared native affine color fields
 
+Main acceptance now covers forty actual PowerPoint pages: five families, two
+sizes, two backgrounds and legacy/shared A/B. The twenty publication outputs
+were rerendered after the font-size correction; original-size sources match
+their rendered counterparts in every non-core ZIP member. Save/independent
+reopen and two root/two actual gradient-stop edit probes passed. See
+[round9-shared-color-macos.json](../assets/validation/round9-shared-color-macos.json)
+and [the public source/preview gallery](figure-gallery.md). Worker pending
+statements below refer to pre-integration delivery, not current acceptance.
+
+The final twenty-pair actual-raster comparison measures an 88.4–93.9% reduction
+in general boundary-neighborhood P95 residual. Isolated profiles are separately
+reported; publication and electrode pairs have no admitted isolated window and
+therefore record null. Measurement admission checks actual first-subpath paint
+coverage, unchanged non-target native geometry/text/style/global frames and
+collinear overlap boundaries including T junctions. These are finite sampled
+checks, not calibration of PowerPoint interpolation or a universal seam bound.
+
 This explicit opt-in mode improves the independently restarted gradient bands
 of the orthographic opaque linear frustum compiler. It preserves the existing
 analytic tube, silhouette, end disk, surface normal and illustration shader.
@@ -78,10 +95,10 @@ pixel seam bound or ideal shading everywhere inside the curved patch.
 
 Geometry arcs and color patches are separate. `max_arc_degrees` still bounds
 the arc segments inside a path, but no longer mandates one shape per segment.
-The underlay and near cap retain the same native outer path properties as the
-legacy A/B partner. No overlap band or outline displacement is introduced to
-hide seams. Independent patch viewports still have small endpoint differences
-after native quantization, and antialiasing can still expose them.
+The initial independent-frame mode retains the underlay and near cap's native
+outer path properties and introduces no overlap band. Its small endpoint
+differences remain visible under antialiasing; this is the rejected visual
+baseline that led to the explicitly bounded shared-grid-cover mode below.
 
 ## Bounded adaptive preparation and costs
 
@@ -131,9 +148,9 @@ removes task-created nodes and retains existing user XML/identity.
 ## Independent native A/B evidence
 
 ```text
-/Users/yangz/Python/venvs/office/bin/python -B -m unittest discover -s tests -p '*color_field.py' -v
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B -m unittest discover -s tests -p '*color_field.py' -v
-/Users/yangz/Python/venvs/office/bin/python -B examples/build_shared_color_benchmark.py --out-dir work/shared-color-new
+<office-python> -B -m unittest discover -s tests -p '*color_field.py' -v
+<geometry-python> -B -m unittest discover -s tests -p '*color_field.py' -v
+<office-python> -B examples/build_shared_color_benchmark.py --out-dir work/shared-color-new
 ```
 
 The generator reuses the existing three complete scientific figures and adds

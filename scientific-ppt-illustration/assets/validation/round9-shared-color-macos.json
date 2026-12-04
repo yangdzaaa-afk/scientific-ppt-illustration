@@ -1,0 +1,2454 @@
+{
+  "schema_version": 1,
+  "round": 9,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "method": "Actual PowerPoint native AppleScript document API; export PDF and pdftoppm PNG; native save and independent second open.",
+  "source_artifacts_preserved": true,
+  "gallery_manifest": "assets/gallery/round9/manifest.json",
+  "cases": {
+    "shared-color-and-native-seam-cover": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "actual_powerpoint_pages": 40,
+      "public_figures": [
+        {
+          "name": "microreactor-channel-original-white-legacy",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/microreactor-channel-original-white-legacy.pptx",
+            "sha256": "3b55c52b7cccc636f0a506094ad93f921018afc2a51743ca268400f57c68fa0e"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/microreactor-channel-original-white-legacy-slide-1.png",
+              "sha256": "96a32954ba731ca463a1a53ca17c7f00cec0a251537165ae97b7f94feb333c0f"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/microreactor-channel-original-white-legacy-parameters.json",
+            "sha256": "579b611740a118da8a13e06262f0475b46f57a353cf20b675d3861e257dc35d1"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "a4ce3586b51fb327fcec08983dd627362f6295f7c2964af2385053a5db645716",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 48,
+            "path_commands": 255,
+            "gradient_stops": 73
+          },
+          "ab_pair": "microreactor-channel-original-white"
+        },
+        {
+          "name": "microreactor-channel-original-white-shared",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/microreactor-channel-original-white-shared.pptx",
+            "sha256": "7c111c73bb91afefa8dfca8a22c277e5aad7b923e08ec8cae8589743a4b48b41"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/microreactor-channel-original-white-shared-slide-1.png",
+              "sha256": "9829b75b225c96b9cdf96a760accced5435e59803e2f595f78203020ac29cf02"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/microreactor-channel-original-white-shared-parameters.json",
+            "sha256": "9383dd07ee55b5e027dff6a03c7b8245153fd6a95b0776ec2d83650c0c3b1af7"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "42873c5afc82c4667a4bf3678938c2f5b5c02d4a330f4f7fd139a293d6665057",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 41,
+            "path_commands": 325,
+            "gradient_stops": 92
+          },
+          "ab_pair": "microreactor-channel-original-white"
+        },
+        {
+          "name": "microreactor-channel-publication-color-legacy",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/microreactor-channel-publication-color-legacy.pptx",
+            "sha256": "18a8179756d6c6f2e9c73ce22f62c1ca359956ffa267fe0e5f55bcc6dc68291d"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/microreactor-channel-publication-color-legacy-slide-1.png",
+              "sha256": "d7a17a9166dbe8772bbcb5a15542ef30db992a3b8d2eea4959b0b9d2f3c81fc1"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/microreactor-channel-publication-color-legacy-parameters.json",
+            "sha256": "be7ccb4008610d95adaca1edb08ed4c5065c8f4a83dad55252b80d4805f69eba"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "3d27497b93e0993da31396cd8533c9d54f508a5ebca9483f885be331979574e9",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 49,
+            "path_commands": 255,
+            "gradient_stops": 73
+          },
+          "ab_pair": "microreactor-channel-publication-color"
+        },
+        {
+          "name": "microreactor-channel-publication-color-shared",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/microreactor-channel-publication-color-shared.pptx",
+            "sha256": "a7f469d2b757088ff11072e3f8e7bb54f5472fdcd9f5993a20e45aeb4501f2aa"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/microreactor-channel-publication-color-shared-slide-1.png",
+              "sha256": "1812f38bf76b79de4e3665034a59a237b17ce49cc8c3919b49b70addd273ea20"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/microreactor-channel-publication-color-shared-parameters.json",
+            "sha256": "e5f740bcc67ae9bd74d582a88f9a9924304e8a721ab0e63be7ce095d20ac0fa8"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "e0b9b228cf16f760ce5b45fddfd8c5311234f1a6904a9d7a994c59782c52930a",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 42,
+            "path_commands": 325,
+            "gradient_stops": 92
+          },
+          "ab_pair": "microreactor-channel-publication-color"
+        },
+        {
+          "name": "electrode-cartridge-original-white-legacy",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/electrode-cartridge-original-white-legacy.pptx",
+            "sha256": "4d2c7be45bc5d0e436080b5d599ad498f5137ca7e3df1254736ce74e2edb8a6f"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/electrode-cartridge-original-white-legacy-slide-1.png",
+              "sha256": "58de64424056304eb9746a237d9299ba95753dd82aff18d9388fddcdd61ecf8b"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/electrode-cartridge-original-white-legacy-parameters.json",
+            "sha256": "cf4018a73350bc97ac18997442e757b3212fc90cdc151344e128e0df6bbf31c2"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "81f50c936b4e0099f772173d76c237e28d8c5d4d0b99d0abbfb0f58721edd29c",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 72,
+            "path_commands": 484,
+            "gradient_stops": 146
+          },
+          "ab_pair": "electrode-cartridge-original-white"
+        },
+        {
+          "name": "electrode-cartridge-original-white-shared",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/electrode-cartridge-original-white-shared.pptx",
+            "sha256": "8b3afb6a4607895c0e173eb13104d5983404cb8d6fcb668bd4d9295287a9d29c"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/electrode-cartridge-original-white-shared-slide-1.png",
+              "sha256": "d5f34248c31446de93ffa60b0e744d8a5a051d8303098e59efb2320b5cebfe58"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/electrode-cartridge-original-white-shared-parameters.json",
+            "sha256": "29b87fb2bcd69126a8f051658a64d131b62d3b83b622d3af9d125e69894e4936"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "9d4fd7365e4e83300ac8d1cd47a06c31c33d3c6d3214c07031086460167e6dc0",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 45,
+            "path_commands": 485,
+            "gradient_stops": 121
+          },
+          "ab_pair": "electrode-cartridge-original-white"
+        },
+        {
+          "name": "filament-feedthrough-original-white-legacy",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/filament-feedthrough-original-white-legacy.pptx",
+            "sha256": "74caf0ec5e6a4f82e831130c0ebfe3f85c0a5b4b2814e5b7c1435c9c7a233797"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/filament-feedthrough-original-white-legacy-slide-1.png",
+              "sha256": "6466ab69409ecff4d3fdbca5bc82cc6ed295487d8735729d7499aa5d1b1239b8"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/filament-feedthrough-original-white-legacy-parameters.json",
+            "sha256": "0f7a5b1b5cf5c1e2fee9e4ce7b01237cafa3e38c0b261cdcaeef36d4a26fe4e9"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "3ff22d51200fef291a4be00afe7cbf0720f388d80f3fb7ed1b39f284d9c341c3",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 46,
+            "path_commands": 249,
+            "gradient_stops": 73
+          },
+          "ab_pair": "filament-feedthrough-original-white"
+        },
+        {
+          "name": "filament-feedthrough-original-white-shared",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/filament-feedthrough-original-white-shared.pptx",
+            "sha256": "55ad2321ba0cee245d025353f2ab07c77c3513062f168399886629f5a2050e6e"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/filament-feedthrough-original-white-shared-slide-1.png",
+              "sha256": "413b492e41d15a1bedfce6c9a194c6491d4844cda0830923a860c4a8a3bc8e1e"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/filament-feedthrough-original-white-shared-parameters.json",
+            "sha256": "bdf8862006766e70a8ef29766f42d035fc5d18ade28128e51913266e5e6d5f75"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "010cbcab472c6abd21d64b0a5aa85037e143fedd244a586a736a3d351f83e766",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 39,
+            "path_commands": 318,
+            "gradient_stops": 86
+          },
+          "ab_pair": "filament-feedthrough-original-white"
+        },
+        {
+          "name": "rotated-cylinder-original-white-legacy",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/rotated-cylinder-original-white-legacy.pptx",
+            "sha256": "b94761fca63026041400ba23d9ad93e0cae75b81811020fa702f7fb550e6b0f2"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/rotated-cylinder-original-white-legacy-slide-1.png",
+              "sha256": "682bca3ba6f3aa2b5f12b737dea81f3b32deee0099cc52107d78216e398662c4"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/rotated-cylinder-original-white-legacy-parameters.json",
+            "sha256": "6bf3d9f9738f4fb6b85703fb1e60052668172ddb13ce703bbc5e149b4e07b4f5"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "d83357781cad4ebb621f4afcdc62f3f1e72a805e320f3b0302c0103313c7f7ca",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 31,
+            "path_commands": 235,
+            "gradient_stops": 73
+          },
+          "ab_pair": "rotated-cylinder-original-white"
+        },
+        {
+          "name": "rotated-cylinder-original-white-shared",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/rotated-cylinder-original-white-shared.pptx",
+            "sha256": "3acfd0878b47f046c6ce9f6e35662f42fb6aa86c7a4921f57844bafbed773023"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/rotated-cylinder-original-white-shared-slide-1.png",
+              "sha256": "bd547551b3b6f2a3e821f7dd8a3a4893f0dc29b1cc7adfee82691abcd45838fb"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/rotated-cylinder-original-white-shared-parameters.json",
+            "sha256": "609412121c905bbbb1ba6e92b262f57d6f6ee4f00e182f5214f02519b3b86ecf"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "726a5057dac72bd81ab92448644011b6991c6f8376321e4d017bb1a89b9f5d76",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 10,
+            "path_commands": 160,
+            "gradient_stops": 41
+          },
+          "ab_pair": "rotated-cylinder-original-white"
+        },
+        {
+          "name": "shared-boundary-original-white-legacy",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/shared-boundary-original-white-legacy.pptx",
+            "sha256": "b35e140d4b6482274a210744e9e948ae617ee5680c6ad92f675fcee4ca8d3092"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/shared-boundary-original-white-legacy-slide-1.png",
+              "sha256": "7347dbd533697a1e80a10b3efdfaae9129e326ba724ba3f933c1ca37eefcdf5a"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/shared-boundary-original-white-legacy-parameters.json",
+            "sha256": "25700bba97522baddf7662316b3ff69bc42f7e96db550b55fdefa62d72bc95e9"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "ac4ef932deb63b220bbd4d9c69041ce635db7dfe18bd69c4c6568b0a07d787ce",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 31,
+            "path_commands": 235,
+            "gradient_stops": 73
+          },
+          "ab_pair": "shared-boundary-original-white"
+        },
+        {
+          "name": "shared-boundary-original-white-shared",
+          "family": "shared-color",
+          "native_pptx": {
+            "path": "assets/gallery/round9/shared-color/shared-boundary-original-white-shared.pptx",
+            "sha256": "19ef59cbd0f0949e14d0f8198d73fc8ccb323d89c248cd7aa1980bdd3c5fede5"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/shared-color/shared-boundary-original-white-shared-slide-1.png",
+              "sha256": "300ccfd54cfd7f268c80a8161cc0efab3b1e9fbe564e3f9818130a4a4e25be96"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/shared-color/shared-boundary-original-white-shared-parameters.json",
+            "sha256": "746746cad546282505691f7e459f01be7377efe4eb8444ebbbb35346010aec4b"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "all non-core ZIP members exact equal to rendered source",
+          "saved_roundtrip_sha256": "b7b56e7d1852b7dc7181bbe27d8ce4cbdcafe88b4269033e60b0609bd6c92259",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 24,
+            "path_commands": 305,
+            "gradient_stops": 92
+          },
+          "ab_pair": "shared-boundary-original-white"
+        }
+      ],
+      "visual_observations": [
+        "Five families x two output sizes x two backgrounds x two rendering modes were exported, saved, independently reopened and structurally compared.",
+        "Coherent native coordinates and bounded interior covers reduce dashed dark seams and end wedges without extra cover shapes or outer expansion.",
+        "Shared-field source scalar restrictions agree at common edges; native RGB and renderer-pixel evidence are recorded separately.",
+        "All twenty publication files were rerendered after explicit run/default/end-paragraph font sizes were scaled .45; titles, right labels and FLOW panel inspected.",
+        "Narrow residual tonal variation is visible; these records do not claim a calibrated PowerPoint gradient interpolator or universally seamless curves."
+      ],
+      "native_edit_probes": {
+        "shared-channel": [
+          {
+            "status": "pass",
+            "source_sha256": "43326b7eac0b263b953896d6af5caf674a35d6fb2d5e805fca44e5eda09ea744",
+            "output_sha256": "fb3918760db238423062cdb780045ea8c7b42e7df23922896d071bf035f43571",
+            "source_unchanged": true,
+            "shape": "Channel body / near-end-face 17",
+            "ungrouped_ancestors": [
+              "Channel body"
+            ],
+            "before_pt": [
+              578.467529296875,
+              261.026062011719
+            ],
+            "after_pt": [
+              584.467529296875,
+              265.026062011719
+            ],
+            "reopened_pt": [
+              584.467529296875,
+              265.026062011719
+            ],
+            "first_gradient_stop_rgb": "2878B4",
+            "gradient_positions_preserved": [
+              "0",
+              "100000"
+            ],
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "control_point_edit": "not performed",
+            "local_evidence_sha256": "ddcd876a253acafbfdde5a4d13d4dc5dcaef777ce2c5f526f90de02ef9efb6c2"
+          },
+          {
+            "source_sha256": "43326b7eac0b263b953896d6af5caf674a35d6fb2d5e805fca44e5eda09ea744",
+            "shape": "Channel body",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 23,
+              "bounds_pt": [
+                339.181091308594,
+                203.191345214844,
+                288.948883056641,
+                141.979995727539
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 23,
+              "bounds_pt": [
+                351.181091308594,
+                211.191345214844,
+                288.948883056641,
+                141.979995727539
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 23,
+              "bounds_pt": [
+                351.181091308594,
+                211.191345214844,
+                288.948883056641,
+                141.979995727539
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "6ed41d1825fa6059ad3b2cb00821394adacb9622d5330316d8bedf6c907abfd0",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0,
+            "local_evidence_sha256": "29a1d90a2fc44299204971c3f3927c9356f15c5eeceefbf909fcf0a5d8cd8cd3"
+          }
+        ],
+        "shared-filament": [
+          {
+            "status": "pass",
+            "source_sha256": "6910f5a69b1e2f0fa134af55cf7a28a5843f3437f159a96511aa333635f0b5fa",
+            "output_sha256": "f388e5a53ca7844d98fdfb37d8f3b3aba53d0bfd18f78bf1fc491700cac457ab",
+            "source_unchanged": true,
+            "shape": "Filament jacket / near-end-face 17",
+            "ungrouped_ancestors": [
+              "Filament jacket"
+            ],
+            "before_pt": [
+              332.582214355469,
+              259.092193603516
+            ],
+            "after_pt": [
+              338.582214355469,
+              263.092193603516
+            ],
+            "reopened_pt": [
+              338.582214355469,
+              263.092193603516
+            ],
+            "first_gradient_stop_rgb": "2878B4",
+            "gradient_positions_preserved": [
+              "0",
+              "100000"
+            ],
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint gradient-stop color edit, path move, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "control_point_edit": "not performed",
+            "local_evidence_sha256": "5300bb67b19d74807276cf5723ca1c1309c5835f2d7065e5209535555aa6b66c"
+          },
+          {
+            "source_sha256": "6910f5a69b1e2f0fa134af55cf7a28a5843f3437f159a96511aa333635f0b5fa",
+            "shape": "Filament jacket",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 21,
+              "bounds_pt": [
+                332.582214355469,
+                212.69921875,
+                285.428039550781,
+                127.043388366699
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 21,
+              "bounds_pt": [
+                344.582214355469,
+                220.69921875,
+                285.428039550781,
+                127.043388366699
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 21,
+              "bounds_pt": [
+                344.582214355469,
+                220.69921875,
+                285.428039550781,
+                127.043388366699
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "e61d97fc133a635a62af848568ef12faff7f011766e57f82de65c800170ff06b",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0,
+            "local_evidence_sha256": "8d5faa2c31140e3e1add520f4285ebaec6514f6b99de367701508718e49bdf75"
+          }
+        ]
+      },
+      "limitations": [
+        "Static editable snapshots; manual edits do not recompute geometry, materials, sites or routes.",
+        "Mouse control-point editing, Windows/web/WPS and print-equivalence were not performed."
+      ],
+      "strict_AB_pairs": 20,
+      "publication_render_progress_sha256": "4ccc751a89f0f0f4761742a651cee0e7b738e2aa8f7ea595fad290ca75ecfbc3",
+      "rendered_boundary_profiles": [
+        {
+          "pair": "electrode-cartridge-original-color",
+          "A": {
+            "median": 5.647285953079965,
+            "p95": 15.687964861466718,
+            "maximum": 19.702950826342626,
+            "native_cost": {
+              "shapes_including_groups": 72,
+              "path_commands": 484,
+              "gradient_stops": 146,
+              "gradient_regions": 46
+            }
+          },
+          "B": {
+            "median": 0.47434566467350153,
+            "p95": 1.4406491265748673,
+            "maximum": 14.418041180848096,
+            "native_cost": {
+              "shapes_including_groups": 45,
+              "path_commands": 485,
+              "gradient_stops": 121,
+              "gradient_regions": 19
+            }
+          },
+          "p95_reduction_fraction": 0.9081685139343066,
+          "outer_native_outline_hausdorff_px": 0.0011066723022381507,
+          "outer_native_symmetric_difference_area_px2": 0.1663689922485628,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.36067532067411695,
+                "area_allowance_px2": 17.30743778166775
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 4.227673631572005e-12,
+                "area_allowance_px2": 17.307399312930944
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 1252,
+          "partition_edges_A": 132,
+          "partition_edges_B": 17,
+          "original_size_render_equivalence": [
+            {
+              "source": "electrode-cartridge-original-color-legacy.pptx",
+              "reused_render_source": "electrode-cartridge-original-color-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "electrode-cartridge-original-color-shared.pptx",
+              "reused_render_source": "electrode-cartridge-original-color-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "electrode-cartridge-original-white",
+          "A": {
+            "median": 5.647285953079965,
+            "p95": 15.687964861466718,
+            "maximum": 19.702950826342626,
+            "native_cost": {
+              "shapes_including_groups": 72,
+              "path_commands": 484,
+              "gradient_stops": 146,
+              "gradient_regions": 46
+            }
+          },
+          "B": {
+            "median": 0.47434566467350153,
+            "p95": 1.4406491265748673,
+            "maximum": 14.418041180848096,
+            "native_cost": {
+              "shapes_including_groups": 45,
+              "path_commands": 485,
+              "gradient_stops": 121,
+              "gradient_regions": 19
+            }
+          },
+          "p95_reduction_fraction": 0.9081685139343066,
+          "outer_native_outline_hausdorff_px": 0.0011066723022381507,
+          "outer_native_symmetric_difference_area_px2": 0.1663689922485628,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.36067532067411695,
+                "area_allowance_px2": 17.30743778166775
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 4.227673631572005e-12,
+                "area_allowance_px2": 17.307399312930944
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 1252,
+          "partition_edges_A": 132,
+          "partition_edges_B": 17,
+          "original_size_render_equivalence": [
+            {
+              "source": "electrode-cartridge-original-white-legacy.pptx",
+              "reused_render_source": "electrode-cartridge-original-white-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "electrode-cartridge-original-white-shared.pptx",
+              "reused_render_source": "electrode-cartridge-original-white-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "electrode-cartridge-publication-color",
+          "A": {
+            "median": 5.289657357786747,
+            "p95": 12.704516088836622,
+            "maximum": 18.99178984245692,
+            "native_cost": {
+              "shapes_including_groups": 73,
+              "path_commands": 484,
+              "gradient_stops": 146,
+              "gradient_regions": 46
+            }
+          },
+          "B": {
+            "median": 0.6255137753016181,
+            "p95": 1.2103421398829548,
+            "maximum": 3.1051222921425397,
+            "native_cost": {
+              "shapes_including_groups": 46,
+              "path_commands": 485,
+              "gradient_stops": 121,
+              "gradient_regions": 19
+            }
+          },
+          "p95_reduction_fraction": 0.9047313465999327,
+          "outer_native_outline_hausdorff_px": 0.0004980025360651965,
+          "outer_native_symmetric_difference_area_px2": 0.033689720932465445,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0730367524396822,
+                "area_allowance_px2": 7.788897001750467
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 4.0960624883315246e-13,
+                "area_allowance_px2": 7.788879690818937
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 841,
+          "partition_edges_A": 130,
+          "partition_edges_B": 17,
+          "original_size_render_equivalence": []
+        },
+        {
+          "pair": "electrode-cartridge-publication-white",
+          "A": {
+            "median": 5.289657357786747,
+            "p95": 12.704516088836622,
+            "maximum": 18.99178984245692,
+            "native_cost": {
+              "shapes_including_groups": 73,
+              "path_commands": 484,
+              "gradient_stops": 146,
+              "gradient_regions": 46
+            }
+          },
+          "B": {
+            "median": 0.6255137753016181,
+            "p95": 1.2103421398829548,
+            "maximum": 3.1051222921425397,
+            "native_cost": {
+              "shapes_including_groups": 46,
+              "path_commands": 485,
+              "gradient_stops": 121,
+              "gradient_regions": 19
+            }
+          },
+          "p95_reduction_fraction": 0.9047313465999327,
+          "outer_native_outline_hausdorff_px": 0.0004980025360651965,
+          "outer_native_symmetric_difference_area_px2": 0.033689720932465445,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0730367524396822,
+                "area_allowance_px2": 7.788897001750467
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 4.0960624883315246e-13,
+                "area_allowance_px2": 7.788879690818937
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 841,
+          "partition_edges_A": 130,
+          "partition_edges_B": 17,
+          "original_size_render_equivalence": []
+        },
+        {
+          "pair": "filament-feedthrough-original-color",
+          "A": {
+            "median": 6.001835472834697,
+            "p95": 16.684420434593843,
+            "maximum": 21.634695613279522,
+            "native_cost": {
+              "shapes_including_groups": 46,
+              "path_commands": 249,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.44962573179834214,
+            "p95": 1.1093016670645754,
+            "maximum": 1.8570552154375375,
+            "native_cost": {
+              "shapes_including_groups": 39,
+              "path_commands": 318,
+              "gradient_stops": 86,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.933512723956265,
+          "outer_native_outline_hausdorff_px": 0.001251013891843715,
+          "outer_native_symmetric_difference_area_px2": 0.17275594341727368,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.9070473110211337,
+                "area_allowance_px2": 16.793008638143455
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 16.793017294803708
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 18,
+          "isolated_profiles": {
+            "A": {
+              "median": 4.596746036740291,
+              "p95": 15.157539818328251,
+              "maximum": 17.05202530368717
+            },
+            "B": {
+              "median": 0.3655166896190437,
+              "p95": 0.516877516420904,
+              "maximum": 0.5196071494870307
+            }
+          },
+          "isolated_p95_reduction_fraction": 0.9658996431732342,
+          "sample_count": 341,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": [
+            {
+              "source": "filament-feedthrough-original-color-legacy.pptx",
+              "reused_render_source": "filament-feedthrough-original-color-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "filament-feedthrough-original-color-shared.pptx",
+              "reused_render_source": "filament-feedthrough-original-color-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "filament-feedthrough-original-white",
+          "A": {
+            "median": 6.001835472834697,
+            "p95": 16.684420434593843,
+            "maximum": 21.634695613279522,
+            "native_cost": {
+              "shapes_including_groups": 46,
+              "path_commands": 249,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.44962573179834214,
+            "p95": 1.1093016670645754,
+            "maximum": 1.8570552154375375,
+            "native_cost": {
+              "shapes_including_groups": 39,
+              "path_commands": 318,
+              "gradient_stops": 86,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.933512723956265,
+          "outer_native_outline_hausdorff_px": 0.001251013891843715,
+          "outer_native_symmetric_difference_area_px2": 0.17275594341727368,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.9070473110211337,
+                "area_allowance_px2": 16.793008638143455
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 16.793017294803708
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 18,
+          "isolated_profiles": {
+            "A": {
+              "median": 4.596746036740291,
+              "p95": 15.157539818328251,
+              "maximum": 17.05202530368717
+            },
+            "B": {
+              "median": 0.3655166896190437,
+              "p95": 0.516877516420904,
+              "maximum": 0.5196071494870307
+            }
+          },
+          "isolated_p95_reduction_fraction": 0.9658996431732342,
+          "sample_count": 341,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": [
+            {
+              "source": "filament-feedthrough-original-white-legacy.pptx",
+              "reused_render_source": "filament-feedthrough-original-white-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "filament-feedthrough-original-white-shared.pptx",
+              "reused_render_source": "filament-feedthrough-original-white-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "filament-feedthrough-publication-color",
+          "A": {
+            "median": 5.870993101565487,
+            "p95": 12.67184473286296,
+            "maximum": 17.278891162001607,
+            "native_cost": {
+              "shapes_including_groups": 47,
+              "path_commands": 249,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.6698629277789985,
+            "p95": 1.4684064141854045,
+            "maximum": 1.8707222329712319,
+            "native_cost": {
+              "shapes_including_groups": 40,
+              "path_commands": 318,
+              "gradient_stops": 86,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.884120548732951,
+          "outer_native_outline_hausdorff_px": 0.0005629562513474905,
+          "outer_native_symmetric_difference_area_px2": 0.034983078541877405,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.18367708047884893,
+                "area_allowance_px2": 7.557403887164537
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 7.557407782661684
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 262,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": []
+        },
+        {
+          "pair": "filament-feedthrough-publication-white",
+          "A": {
+            "median": 5.870993101565487,
+            "p95": 12.67184473286296,
+            "maximum": 17.278891162001607,
+            "native_cost": {
+              "shapes_including_groups": 47,
+              "path_commands": 249,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.6698629277789985,
+            "p95": 1.4684064141854045,
+            "maximum": 1.8707222329712319,
+            "native_cost": {
+              "shapes_including_groups": 40,
+              "path_commands": 318,
+              "gradient_stops": 86,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.884120548732951,
+          "outer_native_outline_hausdorff_px": 0.0005629562513474905,
+          "outer_native_symmetric_difference_area_px2": 0.034983078541877405,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.18367708047884893,
+                "area_allowance_px2": 7.557403887164537
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 7.557407782661684
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 262,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": []
+        },
+        {
+          "pair": "microreactor-channel-original-color",
+          "A": {
+            "median": 5.551116673291405,
+            "p95": 15.285955327984327,
+            "maximum": 19.715706046909027,
+            "native_cost": {
+              "shapes_including_groups": 48,
+              "path_commands": 255,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.49734534216071036,
+            "p95": 1.0848660542320983,
+            "maximum": 1.9465456764361297,
+            "native_cost": {
+              "shapes_including_groups": 41,
+              "path_commands": 325,
+              "gradient_stops": 92,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.9290285735530045,
+          "outer_native_outline_hausdorff_px": 0.0011358852738533945,
+          "outer_native_symmetric_difference_area_px2": 0.3146532648809704,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 1.5758505431473757,
+                "area_allowance_px2": 17.30164151103272
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 17.301633966442523
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 21,
+          "isolated_profiles": {
+            "A": {
+              "median": 3.953760971414306,
+              "p95": 14.618617029335399,
+              "maximum": 19.715706046909027
+            },
+            "B": {
+              "median": 0.4174801805341603,
+              "p95": 0.7432025518305032,
+              "maximum": 0.9239402379854517
+            }
+          },
+          "isolated_p95_reduction_fraction": 0.9491605430021796,
+          "sample_count": 298,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": [
+            {
+              "source": "microreactor-channel-original-color-legacy.pptx",
+              "reused_render_source": "microreactor-channel-original-color-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "microreactor-channel-original-color-shared.pptx",
+              "reused_render_source": "microreactor-channel-original-color-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "microreactor-channel-original-white",
+          "A": {
+            "median": 5.551116673291405,
+            "p95": 15.285955327984327,
+            "maximum": 19.715706046909027,
+            "native_cost": {
+              "shapes_including_groups": 48,
+              "path_commands": 255,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.49734534216071036,
+            "p95": 1.0848660542320983,
+            "maximum": 1.9465456764361297,
+            "native_cost": {
+              "shapes_including_groups": 41,
+              "path_commands": 325,
+              "gradient_stops": 92,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.9290285735530045,
+          "outer_native_outline_hausdorff_px": 0.0011358852738533945,
+          "outer_native_symmetric_difference_area_px2": 0.3146532648809704,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 1.5758505431473757,
+                "area_allowance_px2": 17.30164151103272
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 17.301633966442523
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 21,
+          "isolated_profiles": {
+            "A": {
+              "median": 3.953760971414306,
+              "p95": 14.618617029335399,
+              "maximum": 19.715706046909027
+            },
+            "B": {
+              "median": 0.4174801805341603,
+              "p95": 0.7432025518305032,
+              "maximum": 0.9239402379854517
+            }
+          },
+          "isolated_p95_reduction_fraction": 0.9491605430021796,
+          "sample_count": 298,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": [
+            {
+              "source": "microreactor-channel-original-white-legacy.pptx",
+              "reused_render_source": "microreactor-channel-original-white-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "microreactor-channel-original-white-shared.pptx",
+              "reused_render_source": "microreactor-channel-original-white-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "microreactor-channel-publication-color",
+          "A": {
+            "median": 6.022133771525714,
+            "p95": 14.850533329337097,
+            "maximum": 21.726876699646983,
+            "native_cost": {
+              "shapes_including_groups": 49,
+              "path_commands": 255,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.7726709686616933,
+            "p95": 1.6237710405892216,
+            "maximum": 8.315301176273104,
+            "native_cost": {
+              "shapes_including_groups": 42,
+              "path_commands": 325,
+              "gradient_stops": 92,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.8906590756992224,
+          "outer_native_outline_hausdorff_px": 0.0005111483732337198,
+          "outer_native_symmetric_difference_area_px2": 0.06371728613725451,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.31910973499514445,
+                "area_allowance_px2": 7.786288679964793
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 7.786285284899137
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 234,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": []
+        },
+        {
+          "pair": "microreactor-channel-publication-white",
+          "A": {
+            "median": 6.022133771525714,
+            "p95": 14.850533329337097,
+            "maximum": 21.726876699646983,
+            "native_cost": {
+              "shapes_including_groups": 49,
+              "path_commands": 255,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.7726709686616933,
+            "p95": 1.6237710405892216,
+            "maximum": 8.315301176273104,
+            "native_cost": {
+              "shapes_including_groups": 42,
+              "path_commands": 325,
+              "gradient_stops": 92,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.8906590756992224,
+          "outer_native_outline_hausdorff_px": 0.0005111483732337198,
+          "outer_native_symmetric_difference_area_px2": 0.06371728613725451,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.31910973499514445,
+                "area_allowance_px2": 7.786288679964793
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 7.786285284899137
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 234,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": []
+        },
+        {
+          "pair": "rotated-cylinder-original-color",
+          "A": {
+            "median": 6.389467088122048,
+            "p95": 12.870087349124763,
+            "maximum": 17.601136354189396,
+            "native_cost": {
+              "shapes_including_groups": 31,
+              "path_commands": 235,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.4488151061331315,
+            "p95": 0.784894725365438,
+            "maximum": 1.0791901259446885,
+            "native_cost": {
+              "shapes_including_groups": 10,
+              "path_commands": 160,
+              "gradient_stops": 41,
+              "gradient_regions": 2
+            }
+          },
+          "p95_reduction_fraction": 0.9390140327665442,
+          "outer_native_outline_hausdorff_px": 0.001138002450214857,
+          "outer_native_symmetric_difference_area_px2": 0.16356359488723501,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 1.3356566394451304,
+                "area_allowance_px2": 17.708772438345772
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 17.70877251393525
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 102,
+          "isolated_profiles": {
+            "A": {
+              "median": 6.314499746902956,
+              "p95": 12.19392765818498,
+              "maximum": 15.568369595587871
+            },
+            "B": {
+              "median": 0.3879297066566489,
+              "p95": 0.5815842807644688,
+              "maximum": 0.5954329051559749
+            }
+          },
+          "isolated_p95_reduction_fraction": 0.9523054181501487,
+          "sample_count": 289,
+          "partition_edges_A": 22,
+          "partition_edges_B": 1,
+          "original_size_render_equivalence": [
+            {
+              "source": "rotated-cylinder-original-color-legacy.pptx",
+              "reused_render_source": "rotated-cylinder-original-color-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "rotated-cylinder-original-color-shared.pptx",
+              "reused_render_source": "rotated-cylinder-original-color-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "rotated-cylinder-original-white",
+          "A": {
+            "median": 6.389467088122048,
+            "p95": 12.870087349124763,
+            "maximum": 17.601136354189396,
+            "native_cost": {
+              "shapes_including_groups": 31,
+              "path_commands": 235,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.4488151061331315,
+            "p95": 0.784894725365438,
+            "maximum": 1.0791901259446885,
+            "native_cost": {
+              "shapes_including_groups": 10,
+              "path_commands": 160,
+              "gradient_stops": 41,
+              "gradient_regions": 2
+            }
+          },
+          "p95_reduction_fraction": 0.9390140327665442,
+          "outer_native_outline_hausdorff_px": 0.001138002450214857,
+          "outer_native_symmetric_difference_area_px2": 0.16356359488723501,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 1.3356566394451304,
+                "area_allowance_px2": 17.708772438345772
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 17.70877251393525
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 102,
+          "isolated_profiles": {
+            "A": {
+              "median": 6.314499746902956,
+              "p95": 12.19392765818498,
+              "maximum": 15.568369595587871
+            },
+            "B": {
+              "median": 0.3879297066566489,
+              "p95": 0.5815842807644688,
+              "maximum": 0.5954329051559749
+            }
+          },
+          "isolated_p95_reduction_fraction": 0.9523054181501487,
+          "sample_count": 289,
+          "partition_edges_A": 22,
+          "partition_edges_B": 1,
+          "original_size_render_equivalence": [
+            {
+              "source": "rotated-cylinder-original-white-legacy.pptx",
+              "reused_render_source": "rotated-cylinder-original-white-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "rotated-cylinder-original-white-shared.pptx",
+              "reused_render_source": "rotated-cylinder-original-white-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "rotated-cylinder-publication-color",
+          "A": {
+            "median": 5.252309377642215,
+            "p95": 9.615483138138503,
+            "maximum": 14.295878040495358,
+            "native_cost": {
+              "shapes_including_groups": 32,
+              "path_commands": 235,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.4529793910265193,
+            "p95": 0.6488241688280036,
+            "maximum": 0.8087113005949679,
+            "native_cost": {
+              "shapes_including_groups": 11,
+              "path_commands": 160,
+              "gradient_stops": 41,
+              "gradient_regions": 2
+            }
+          },
+          "p95_reduction_fraction": 0.9325229778361805,
+          "outer_native_outline_hausdorff_px": 0.0005121011024926143,
+          "outer_native_symmetric_difference_area_px2": 0.03312162796261852,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.27047046947873155,
+                "area_allowance_px2": 7.969497597255593
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 7.969497631270845
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 221,
+          "partition_edges_A": 22,
+          "partition_edges_B": 1,
+          "original_size_render_equivalence": []
+        },
+        {
+          "pair": "rotated-cylinder-publication-white",
+          "A": {
+            "median": 5.252309377642215,
+            "p95": 9.615483138138503,
+            "maximum": 14.295878040495358,
+            "native_cost": {
+              "shapes_including_groups": 32,
+              "path_commands": 235,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.4529793910265193,
+            "p95": 0.6488241688280036,
+            "maximum": 0.8087113005949679,
+            "native_cost": {
+              "shapes_including_groups": 11,
+              "path_commands": 160,
+              "gradient_stops": 41,
+              "gradient_regions": 2
+            }
+          },
+          "p95_reduction_fraction": 0.9325229778361805,
+          "outer_native_outline_hausdorff_px": 0.0005121011024926143,
+          "outer_native_symmetric_difference_area_px2": 0.03312162796261852,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.27047046947873155,
+                "area_allowance_px2": 7.969497597255593
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 7.969497631270845
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 221,
+          "partition_edges_A": 22,
+          "partition_edges_B": 1,
+          "original_size_render_equivalence": []
+        },
+        {
+          "pair": "shared-boundary-original-color",
+          "A": {
+            "median": 5.225456612077948,
+            "p95": 15.218415077838722,
+            "maximum": 19.715706046909027,
+            "native_cost": {
+              "shapes_including_groups": 31,
+              "path_commands": 235,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.4883734135911213,
+            "p95": 1.0478482458609382,
+            "maximum": 1.9465456764361297,
+            "native_cost": {
+              "shapes_including_groups": 24,
+              "path_commands": 305,
+              "gradient_stops": 92,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.9311460332431838,
+          "outer_native_outline_hausdorff_px": 0.0011358852738533945,
+          "outer_native_symmetric_difference_area_px2": 0.3146532648809704,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 1.5758505431473757,
+                "area_allowance_px2": 17.30164151103272
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 17.301633966442523
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 24,
+          "isolated_profiles": {
+            "A": {
+              "median": 6.5868987036362965,
+              "p95": 14.918915342918536,
+              "maximum": 19.715706046909027
+            },
+            "B": {
+              "median": 0.4112308528173675,
+              "p95": 0.7273990558121732,
+              "maximum": 0.9239402379854517
+            }
+          },
+          "isolated_p95_reduction_fraction": 0.9512431675431792,
+          "sample_count": 371,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": [
+            {
+              "source": "shared-boundary-original-color-legacy.pptx",
+              "reused_render_source": "shared-boundary-original-color-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "shared-boundary-original-color-shared.pptx",
+              "reused_render_source": "shared-boundary-original-color-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "shared-boundary-original-white",
+          "A": {
+            "median": 5.225456612077948,
+            "p95": 15.218415077838722,
+            "maximum": 19.715706046909027,
+            "native_cost": {
+              "shapes_including_groups": 31,
+              "path_commands": 235,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.4883734135911213,
+            "p95": 1.0478482458609382,
+            "maximum": 1.9465456764361297,
+            "native_cost": {
+              "shapes_including_groups": 24,
+              "path_commands": 305,
+              "gradient_stops": 92,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.9311460332431838,
+          "outer_native_outline_hausdorff_px": 0.0011358852738533945,
+          "outer_native_symmetric_difference_area_px2": 0.3146532648809704,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 1.5758505431473757,
+                "area_allowance_px2": 17.30164151103272
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 17.301633966442523
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 24,
+          "isolated_profiles": {
+            "A": {
+              "median": 6.5868987036362965,
+              "p95": 14.918915342918536,
+              "maximum": 19.715706046909027
+            },
+            "B": {
+              "median": 0.4112308528173675,
+              "p95": 0.7273990558121732,
+              "maximum": 0.9239402379854517
+            }
+          },
+          "isolated_p95_reduction_fraction": 0.9512431675431792,
+          "sample_count": 371,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": [
+            {
+              "source": "shared-boundary-original-white-legacy.pptx",
+              "reused_render_source": "shared-boundary-original-white-legacy.pptx",
+              "all_noncore_members_equal": true
+            },
+            {
+              "source": "shared-boundary-original-white-shared.pptx",
+              "reused_render_source": "shared-boundary-original-white-shared.pptx",
+              "all_noncore_members_equal": true
+            }
+          ]
+        },
+        {
+          "pair": "shared-boundary-publication-color",
+          "A": {
+            "median": 5.7829109674528745,
+            "p95": 14.611267298014306,
+            "maximum": 21.726876699646983,
+            "native_cost": {
+              "shapes_including_groups": 32,
+              "path_commands": 235,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.7770583413364809,
+            "p95": 1.5955633941139866,
+            "maximum": 2.4446732073771655,
+            "native_cost": {
+              "shapes_including_groups": 25,
+              "path_commands": 305,
+              "gradient_stops": 92,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.8907991099217776,
+          "outer_native_outline_hausdorff_px": 0.0005111483732337198,
+          "outer_native_symmetric_difference_area_px2": 0.06371728613725451,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.31910973499514445,
+                "area_allowance_px2": 7.786288679964793
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 7.786285284899137
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 308,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": []
+        },
+        {
+          "pair": "shared-boundary-publication-white",
+          "A": {
+            "median": 5.7829109674528745,
+            "p95": 14.611267298014306,
+            "maximum": 21.726876699646983,
+            "native_cost": {
+              "shapes_including_groups": 32,
+              "path_commands": 235,
+              "gradient_stops": 73,
+              "gradient_regions": 23
+            }
+          },
+          "B": {
+            "median": 0.7770583413364809,
+            "p95": 1.5955633941139866,
+            "maximum": 2.4446732073771655,
+            "native_cost": {
+              "shapes_including_groups": 25,
+              "path_commands": 305,
+              "gradient_stops": 92,
+              "gradient_regions": 16
+            }
+          },
+          "p95_reduction_fraction": 0.8907991099217776,
+          "outer_native_outline_hausdorff_px": 0.0005111483732337198,
+          "outer_native_symmetric_difference_area_px2": 0.06371728613725451,
+          "admission": {
+            "actual_field_coverage": [
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.31910973499514445,
+                "area_allowance_px2": 7.786288679964793
+              },
+              {
+                "outside_area_after_002px_dilation": 0.0,
+                "missing_area_after_002px_dilation": 0.0,
+                "symmetric_difference_area_px2": 0.0,
+                "area_allowance_px2": 7.786285284899137
+              }
+            ],
+            "non_target_geometry_text_frames_styles": "exact native XML and decoded global-frame equality; only two declared A/B captions and cap-count suffix normalized",
+            "straight_partition_boundaries": "all reverse-oriented collinear overlaps longer than 5 logical px, including T junctions; .015px line-distance window",
+            "scope": "finite 128-point-per-cubic coverage admission, not an analytic continuous topology proof"
+          },
+          "isolated_sample_count": 0,
+          "isolated_profiles": {
+            "A": null,
+            "B": null
+          },
+          "isolated_p95_reduction_fraction": null,
+          "sample_count": 308,
+          "partition_edges_A": 22,
+          "partition_edges_B": 15,
+          "original_size_render_equivalence": []
+        }
+      ],
+      "general_boundary_neighborhood_p95_reduction_range": [
+        0.884120548732951,
+        0.9390140327665442
+      ],
+      "measurement_limits": "Finite RGB trend residuals at decoded boundaries. Isolated profiles are empty on all publication pairs and on electrode pairs because overlays/other partitions occupy the measurement window; report null rather than inventing a result. Actual field coverage and unchanged non-target native XML/frame admission are checked.",
+      "component_costs": [
+        {
+          "file": "microreactor-channel-original-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Channel body",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "microreactor-channel-original-white-shared.pptx",
+          "components": [
+            {
+              "name": "Channel body",
+              "shapes_including_group": 19,
+              "path_commands": 305,
+              "stops": 92
+            }
+          ]
+        },
+        {
+          "file": "microreactor-channel-original-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Channel body",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "microreactor-channel-original-color-shared.pptx",
+          "components": [
+            {
+              "name": "Channel body",
+              "shapes_including_group": 19,
+              "path_commands": 305,
+              "stops": 92
+            }
+          ]
+        },
+        {
+          "file": "microreactor-channel-publication-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Channel body",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "microreactor-channel-publication-white-shared.pptx",
+          "components": [
+            {
+              "name": "Channel body",
+              "shapes_including_group": 19,
+              "path_commands": 305,
+              "stops": 92
+            }
+          ]
+        },
+        {
+          "file": "microreactor-channel-publication-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Channel body",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "microreactor-channel-publication-color-shared.pptx",
+          "components": [
+            {
+              "name": "Channel body",
+              "shapes_including_group": 19,
+              "path_commands": 305,
+              "stops": 92
+            }
+          ]
+        },
+        {
+          "file": "electrode-cartridge-original-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Porous support",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            },
+            {
+              "name": "Active coating",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "electrode-cartridge-original-white-shared.pptx",
+          "components": [
+            {
+              "name": "Porous support",
+              "shapes_including_group": 4,
+              "path_commands": 147,
+              "stops": 33
+            },
+            {
+              "name": "Active coating",
+              "shapes_including_group": 21,
+              "path_commands": 324,
+              "stops": 88
+            }
+          ]
+        },
+        {
+          "file": "electrode-cartridge-original-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Porous support",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            },
+            {
+              "name": "Active coating",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "electrode-cartridge-original-color-shared.pptx",
+          "components": [
+            {
+              "name": "Porous support",
+              "shapes_including_group": 4,
+              "path_commands": 147,
+              "stops": 33
+            },
+            {
+              "name": "Active coating",
+              "shapes_including_group": 21,
+              "path_commands": 324,
+              "stops": 88
+            }
+          ]
+        },
+        {
+          "file": "electrode-cartridge-publication-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Porous support",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            },
+            {
+              "name": "Active coating",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "electrode-cartridge-publication-white-shared.pptx",
+          "components": [
+            {
+              "name": "Porous support",
+              "shapes_including_group": 4,
+              "path_commands": 147,
+              "stops": 33
+            },
+            {
+              "name": "Active coating",
+              "shapes_including_group": 21,
+              "path_commands": 324,
+              "stops": 88
+            }
+          ]
+        },
+        {
+          "file": "electrode-cartridge-publication-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Porous support",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            },
+            {
+              "name": "Active coating",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "electrode-cartridge-publication-color-shared.pptx",
+          "components": [
+            {
+              "name": "Porous support",
+              "shapes_including_group": 4,
+              "path_commands": 147,
+              "stops": 33
+            },
+            {
+              "name": "Active coating",
+              "shapes_including_group": 21,
+              "path_commands": 324,
+              "stops": 88
+            }
+          ]
+        },
+        {
+          "file": "filament-feedthrough-original-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Filament jacket",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "filament-feedthrough-original-white-shared.pptx",
+          "components": [
+            {
+              "name": "Filament jacket",
+              "shapes_including_group": 19,
+              "path_commands": 304,
+              "stops": 86
+            }
+          ]
+        },
+        {
+          "file": "filament-feedthrough-original-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Filament jacket",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "filament-feedthrough-original-color-shared.pptx",
+          "components": [
+            {
+              "name": "Filament jacket",
+              "shapes_including_group": 19,
+              "path_commands": 304,
+              "stops": 86
+            }
+          ]
+        },
+        {
+          "file": "filament-feedthrough-publication-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Filament jacket",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "filament-feedthrough-publication-white-shared.pptx",
+          "components": [
+            {
+              "name": "Filament jacket",
+              "shapes_including_group": 19,
+              "path_commands": 304,
+              "stops": 86
+            }
+          ]
+        },
+        {
+          "file": "filament-feedthrough-publication-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Filament jacket",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "filament-feedthrough-publication-color-shared.pptx",
+          "components": [
+            {
+              "name": "Filament jacket",
+              "shapes_including_group": 19,
+              "path_commands": 304,
+              "stops": 86
+            }
+          ]
+        },
+        {
+          "file": "rotated-cylinder-original-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Cylinder",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "rotated-cylinder-original-white-shared.pptx",
+          "components": [
+            {
+              "name": "Cylinder",
+              "shapes_including_group": 5,
+              "path_commands": 160,
+              "stops": 41
+            }
+          ]
+        },
+        {
+          "file": "rotated-cylinder-original-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Cylinder",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "rotated-cylinder-original-color-shared.pptx",
+          "components": [
+            {
+              "name": "Cylinder",
+              "shapes_including_group": 5,
+              "path_commands": 160,
+              "stops": 41
+            }
+          ]
+        },
+        {
+          "file": "rotated-cylinder-publication-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Cylinder",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "rotated-cylinder-publication-white-shared.pptx",
+          "components": [
+            {
+              "name": "Cylinder",
+              "shapes_including_group": 5,
+              "path_commands": 160,
+              "stops": 41
+            }
+          ]
+        },
+        {
+          "file": "rotated-cylinder-publication-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Cylinder",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "rotated-cylinder-publication-color-shared.pptx",
+          "components": [
+            {
+              "name": "Cylinder",
+              "shapes_including_group": 5,
+              "path_commands": 160,
+              "stops": 41
+            }
+          ]
+        },
+        {
+          "file": "shared-boundary-original-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Taper",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "shared-boundary-original-white-shared.pptx",
+          "components": [
+            {
+              "name": "Taper",
+              "shapes_including_group": 19,
+              "path_commands": 305,
+              "stops": 92
+            }
+          ]
+        },
+        {
+          "file": "shared-boundary-original-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Taper",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "shared-boundary-original-color-shared.pptx",
+          "components": [
+            {
+              "name": "Taper",
+              "shapes_including_group": 19,
+              "path_commands": 305,
+              "stops": 92
+            }
+          ]
+        },
+        {
+          "file": "shared-boundary-publication-white-legacy.pptx",
+          "components": [
+            {
+              "name": "Taper",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "shared-boundary-publication-white-shared.pptx",
+          "components": [
+            {
+              "name": "Taper",
+              "shapes_including_group": 19,
+              "path_commands": 305,
+              "stops": 92
+            }
+          ]
+        },
+        {
+          "file": "shared-boundary-publication-color-legacy.pptx",
+          "components": [
+            {
+              "name": "Taper",
+              "shapes_including_group": 26,
+              "path_commands": 235,
+              "stops": 73
+            }
+          ]
+        },
+        {
+          "file": "shared-boundary-publication-color-shared.pptx",
+          "components": [
+            {
+              "name": "Taper",
+              "shapes_including_group": 19,
+              "path_commands": 305,
+              "stops": 92
+            }
+          ]
+        }
+      ],
+      "quantized_topology_limit": "P3 native cubic micro-tail: reported depth 2.2227e-7 logical px, area6.69e-10px2; random probes up to1.4e-8px2. Finite polygon sampling does not prove all continuous native curves simple.",
+      "scope": "Opt-in opaque orthographic linear-radius frusta; bounded covers stay inside adjacent patch domains. No transparency, general surface reconstruction or interpolation calibration."
+    }
+  }
+}

@@ -1,5 +1,16 @@
 # scientific-ppt-illustration
 
+Round nine connects [common-region material/texture layers](scientific-ppt-illustration/references/visual-region.md),
+[label/route/C1-arrow planning](scientific-ppt-illustration/references/curve-arrow-scene.md) and
+[shared native color fields](scientific-ppt-illustration/references/shared-color-fields.md).
+The [public gallery](scientific-ppt-illustration/references/figure-gallery.md) adds 29 native decks,
+29 actual PowerPoint previews and source parameters, including strict A/B pairs and two full
+[cross-module scientific figures](scientific-ppt-illustration/references/integrated-scientific-figures.md).
+Sixty-one pages were exported/saved/independently reopened in PowerPoint 16.115.2; eighteen
+representative root/leaf edit probes also passed. These are bounded conceptual figures;
+general curved texture mapping, sphere highlight calibration, crystal label layout and
+independent unfamiliar-task evaluation remain [active visual work](scientific-ppt-illustration/references/visual-development.md).
+
 `scientific-ppt-illustration/` is a Codex skill for building editable scientific illustrations as native Microsoft PowerPoint objects. It includes a bounded executable JSON scene compiler and explicit generator adapters, reusable DrawingML geometry, planar Boolean/offset tools, spatial sweeps, semantic arrays, source-preserving scalar plots and signed Cube isosurfaces, shared multi-mesh face ordering, qualified native connectors, native 3D formatting, assembly anchors, and original examples.
 
 The examples are generated from original geometry and do not load or embed third-party reference decks. The package contains no reference-deck exports, thumbnails, source artwork, or reference PPTX files. Reference observations used during development were reduced to general construction principles and are not included as redistributable artwork.

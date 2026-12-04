@@ -1,5 +1,12 @@
 # Shared labels, contours and C1 arrows in Scene IR
 
+Main acceptance now covers three strict native A/B pairs and one external-entity
+composition in PowerPoint16.115.2: actual export/visual inspection, save and
+independent reopen all passed. Reaction and device roots and head leaves were
+also moved/recolored in disposable copies. See [the bounded record](../assets/validation/round9-curve-scene-macos.json)
+and [public PPTX/PNG/source gallery](figure-gallery.md). Worker-only pending
+statements later in this document are historical delivery scope.
+
 `scene_curve_arrows.py` registers the explicit `curve_arrow_scene` kind. One
 geometry object declares the canvas, real polygon obstacles/holes, forbidden
 regions, font-based labels and directed route ports. Label layout runs once;
@@ -273,7 +280,7 @@ and consuming the same reservations. It is the old **selection rule**, not a
 claim that the old early-stopping search cost is unchanged.
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+<geometry-python> -B \
   examples/build_curve_scene_ab_benchmark.py --out-dir /absolute/new/curve-ab
 ```
 
@@ -345,7 +352,7 @@ used by the new kind. It is not otherwise given new default behaviors.
 ## Cases and independent evidence
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+<geometry-python> -B \
   examples/build_curve_scene_benchmark.py --out-dir /absolute/new/curve-scene
 ```
 

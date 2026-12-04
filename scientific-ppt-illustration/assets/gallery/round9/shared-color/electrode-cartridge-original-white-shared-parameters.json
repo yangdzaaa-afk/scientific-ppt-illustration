@@ -1,0 +1,689 @@
+{
+  "components": [
+    {
+      "name": "Porous support",
+      "source_plan": {
+        "protocol": "analytic_oblique_shared_field_v1",
+        "tube": {
+          "length": 7.2,
+          "radius_start": 0.88,
+          "radius_end": 0.88,
+          "center": [
+            0.0,
+            -0.13,
+            0.0
+          ]
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": 32,
+          "elevation": 27,
+          "origin": [
+            600,
+            335
+          ],
+          "scale": 51,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "style": {
+          "base": "84949B",
+          "light": [
+            0.33075929223788925,
+            0.45479402682709774,
+            0.8268982305947231
+          ],
+          "ambient": 0.38,
+          "specular": 0.12,
+          "shininess": 20,
+          "mode": "shaded",
+          "edge_width": 0.7
+        },
+        "tolerance": {
+          "max_arc_degrees": 8.0
+        },
+        "budget": {
+          "max_strips": 48,
+          "max_commands": 1200,
+          "max_shapes": 56
+        },
+        "options": {
+          "max_patches": 48,
+          "max_stops": 33,
+          "max_total_stops": 512,
+          "max_samples": 500000,
+          "max_model_error": 12.0,
+          "max_rms_error": 3.0,
+          "max_seam_error": 2.0,
+          "ramp_error": 1.0,
+          "geometry_mode": "shared-grid-cover",
+          "cover_width_px": 0.8
+        }
+      },
+      "finite_independent_XML_oracle": [
+        {
+          "name": "Porous support",
+          "mode": "shared",
+          "max_RGB": 0.9931388595565238,
+          "RMS_RGB": 0.5451130899978821,
+          "ideal_scalar_shader_max_RGB": 3.307831953236473e-06,
+          "ideal_scalar_shader_RMS_RGB": 1.4690597485635456e-07,
+          "encoded_vs_ideal_scalar_shader_max_RGB": 0.9931388595566517,
+          "shared_boundary_RGB": 0.0,
+          "native_boundary_endpoint_gap_px": 0.0,
+          "worst_sample": {
+            "t": 1.0,
+            "theta": 0.04802536613776964,
+            "point": [
+              754.559892910201,
+              345.9647990984956
+            ],
+            "RGB_error": 0.9931388595565238,
+            "leaf": "Porous support / shared-field-01-1 1"
+          },
+          "worst_seam_point": [],
+          "native_arc_projected_circle_distance_measured_px": 0.0008435826895557603,
+          "native_control_bounds_px": [
+            420.494094488189,
+            253.16830708661416,
+            779.508562992126,
+            428.68326771653545
+          ],
+          "costs": {
+            "shapes_including_group": 4,
+            "path_commands": 147,
+            "gradient_stops": 33,
+            "color_patches": 1
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": "shared-grid-cover",
+          "native_partition": {
+            "protocol": "exact_integer_oriented_boundary_partition_v1",
+            "paired_internal_edges": 0,
+            "external_edges": 48,
+            "all_side_frame_grid_identical": true,
+            "all_side_global_coordinate_map_identical": true,
+            "local_grid_step_EMU": null,
+            "unmatched_internal_edges": 0,
+            "outer_edge_control_difference": 0,
+            "represented_internal_gap_width_px": 0,
+            "represented_internal_overlap_width_px": 0,
+            "outer_padding_px": 0,
+            "scope": "exact final integer M/L/C boundary cancellation in supported patch topology; Office antialias coverage not verified"
+          },
+          "native_cover": {
+            "cover_subpaths": 0,
+            "extra_native_shapes": 0,
+            "area_sum_px2": 0,
+            "max_concealed_owner_target_RGB": 0.0,
+            "sampled_outside_incident_base_paths": 0,
+            "records": [],
+            "scope": "decoded final polygon containment/ink sampling; concealed overlap is beneath later opaque target; not a pixel blend model"
+          }
+        },
+        {
+          "name": "Active coating",
+          "mode": "shared",
+          "max_RGB": 7.21891065743938,
+          "RMS_RGB": 2.307479195771695,
+          "ideal_scalar_shader_max_RGB": 7.440487566221776,
+          "ideal_scalar_shader_RMS_RGB": 2.1019424303292786,
+          "encoded_vs_ideal_scalar_shader_max_RGB": 1.4516855993752955,
+          "shared_boundary_RGB": 0.04848792907370125,
+          "native_boundary_endpoint_gap_px": 0.0,
+          "worst_sample": {
+            "t": 0.0,
+            "theta": 2.481040764616796,
+            "point": [
+              439.7762577166432,
+              347.56221129262417
+            ],
+            "RGB_error": 7.21891065743938,
+            "leaf": "Active coating / shared-field-09-1 17"
+          },
+          "worst_seam_point": [
+            613.6388794906496,
+            298.09038201279526
+          ],
+          "native_arc_projected_circle_distance_measured_px": 0.001049165645292243,
+          "native_control_bounds_px": [
+            429.4242125984252,
+            251.0738188976378,
+            764.9094488188977,
+            420.35393700787404
+          ],
+          "costs": {
+            "shapes_including_group": 21,
+            "path_commands": 324,
+            "gradient_stops": 88,
+            "color_patches": 18
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": "shared-grid-cover",
+          "native_partition": {
+            "protocol": "exact_integer_oriented_boundary_partition_v1",
+            "paired_internal_edges": 17,
+            "external_edges": 50,
+            "all_side_frame_grid_identical": false,
+            "all_side_global_coordinate_map_identical": true,
+            "local_grid_step_EMU": 10,
+            "unmatched_internal_edges": 0,
+            "outer_edge_control_difference": 0,
+            "represented_internal_gap_width_px": 0,
+            "represented_internal_overlap_width_px": 0,
+            "outer_padding_px": 0,
+            "scope": "exact final integer M/L/C boundary cancellation in supported patch topology; Office antialias coverage not verified"
+          },
+          "native_cover": {
+            "cover_subpaths": 17,
+            "extra_native_shapes": 0,
+            "area_sum_px2": 3869.8116784984813,
+            "max_concealed_owner_target_RGB": 13.262958789441157,
+            "sampled_outside_incident_base_paths": 0,
+            "records": [
+              {
+                "owner": "Active coating / shared-field-01-1 1",
+                "later_target": "Active coating / shared-field-01-2 2",
+                "area_px2": 84.60224062635098,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.4365511560516246,
+                "max_back_into_owner_px": 0.07891020018514433,
+                "covered_edge_fraction": 0.9885464986762241
+              },
+              {
+                "owner": "Active coating / shared-field-01-2 2",
+                "later_target": "Active coating / shared-field-02-1 3",
+                "area_px2": 167.3458967543047,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.7991565632531876,
+                "max_back_into_owner_px": 0.07940154896906666,
+                "covered_edge_fraction": 0.9886692636351426
+              },
+              {
+                "owner": "Active coating / shared-field-02-1 3",
+                "later_target": "Active coating / shared-field-02-2 4",
+                "area_px2": 185.9018571943452,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7992396966212021,
+                "max_back_into_owner_px": 0.07925718530820504,
+                "covered_edge_fraction": 0.9885757459626062
+              },
+              {
+                "owner": "Active coating / shared-field-02-2 4",
+                "later_target": "Active coating / shared-field-03-1 5",
+                "area_px2": 237.95649383487762,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7991186921168942,
+                "max_back_into_owner_px": 0.07893973082341006,
+                "covered_edge_fraction": 0.9886933929090772
+              },
+              {
+                "owner": "Active coating / shared-field-03-1 5",
+                "later_target": "Active coating / shared-field-03-2 6",
+                "area_px2": 239.66450086025725,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7992888889361288,
+                "max_back_into_owner_px": 0.07936760589047667,
+                "covered_edge_fraction": 0.9885245491681821
+              },
+              {
+                "owner": "Active coating / shared-field-03-2 6",
+                "later_target": "Active coating / shared-field-04-1 7",
+                "area_px2": 255.8700569432258,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7991441298095574,
+                "max_back_into_owner_px": 0.07876901302728012,
+                "covered_edge_fraction": 0.9864931395518725
+              },
+              {
+                "owner": "Active coating / shared-field-04-1 7",
+                "later_target": "Active coating / shared-field-04-2 8",
+                "area_px2": 252.11142536348052,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7988893885110733,
+                "max_back_into_owner_px": 0.07910865976835146,
+                "covered_edge_fraction": 0.9827246136096945
+              },
+              {
+                "owner": "Active coating / shared-field-04-2 8",
+                "later_target": "Active coating / shared-field-05-1 9",
+                "area_px2": 259.49222818759154,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7988273029771205,
+                "max_back_into_owner_px": 0.07918735418600292,
+                "covered_edge_fraction": 0.9878226662557456
+              },
+              {
+                "owner": "Active coating / shared-field-05-1 9",
+                "later_target": "Active coating / shared-field-05-2 10",
+                "area_px2": 259.43128884695034,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.798951501659538,
+                "max_back_into_owner_px": 0.0794347664935879,
+                "covered_edge_fraction": 0.9871458643811762
+              },
+              {
+                "owner": "Active coating / shared-field-05-2 10",
+                "later_target": "Active coating / shared-field-06-1 11",
+                "area_px2": 259.8752484848592,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7993763029548846,
+                "max_back_into_owner_px": 0.07898609046799757,
+                "covered_edge_fraction": 0.9876951382096342
+              },
+              {
+                "owner": "Active coating / shared-field-06-1 11",
+                "later_target": "Active coating / shared-field-06-2 12",
+                "area_px2": 264.00232355154003,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7989805473754267,
+                "max_back_into_owner_px": 0.07895425403232006,
+                "covered_edge_fraction": 0.9879873426406617
+              },
+              {
+                "owner": "Active coating / shared-field-06-2 12",
+                "later_target": "Active coating / shared-field-07-1 13",
+                "area_px2": 256.43799261035747,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7992248936221535,
+                "max_back_into_owner_px": 0.07876326941110033,
+                "covered_edge_fraction": 0.9843661473728655
+              },
+              {
+                "owner": "Active coating / shared-field-07-1 13",
+                "later_target": "Active coating / shared-field-07-2 14",
+                "area_px2": 265.4043706212542,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7990576035103911,
+                "max_back_into_owner_px": 0.07894686804585768,
+                "covered_edge_fraction": 0.9868594499611518
+              },
+              {
+                "owner": "Active coating / shared-field-07-2 14",
+                "later_target": "Active coating / shared-field-08-1 15",
+                "area_px2": 238.74832309040357,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.798854962730955,
+                "max_back_into_owner_px": 0.07936417391142515,
+                "covered_edge_fraction": 0.9887397039340687
+              },
+              {
+                "owner": "Active coating / shared-field-08-1 15",
+                "later_target": "Active coating / shared-field-08-2 16",
+                "area_px2": 247.93985987974156,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7991680623565941,
+                "max_back_into_owner_px": 0.07944341157715595,
+                "covered_edge_fraction": 0.9889019511872161
+              },
+              {
+                "owner": "Active coating / shared-field-08-2 16",
+                "later_target": "Active coating / shared-field-09-1 17",
+                "area_px2": 208.08853278645256,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.799344935572878,
+                "max_back_into_owner_px": 0.07942570100035752,
+                "covered_edge_fraction": 0.9886919819303495
+              },
+              {
+                "owner": "Active coating / shared-field-09-1 17",
+                "later_target": "Active coating / shared-field-09-2 18",
+                "area_px2": 186.93903886248881,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.7991407564764235,
+                "max_back_into_owner_px": 0.07935884034496624,
+                "covered_edge_fraction": 0.9884543245673906
+              }
+            ],
+            "scope": "decoded final polygon containment/ink sampling; concealed overlap is beneath later opaque target; not a pixel blend model"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Active coating",
+      "source_plan": {
+        "protocol": "analytic_oblique_shared_field_v1",
+        "tube": {
+          "length": 6.65,
+          "radius_start": 0.99,
+          "radius_end": 0.78,
+          "center": [
+            0.0,
+            -0.13,
+            0.0
+          ]
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": 32,
+          "elevation": 27,
+          "origin": [
+            600,
+            335
+          ],
+          "scale": 51,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "style": {
+          "base": "B66F43",
+          "light": [
+            0.33075929223788925,
+            0.45479402682709774,
+            0.8268982305947231
+          ],
+          "ambient": 0.34,
+          "specular": 0.2,
+          "shininess": 26,
+          "mode": "shaded",
+          "edge_width": 0.85
+        },
+        "tolerance": {
+          "max_arc_degrees": 8.0
+        },
+        "budget": {
+          "max_strips": 48,
+          "max_commands": 1200,
+          "max_shapes": 56
+        },
+        "options": {
+          "max_patches": 48,
+          "max_stops": 33,
+          "max_total_stops": 512,
+          "max_samples": 500000,
+          "max_model_error": 12.0,
+          "max_rms_error": 3.0,
+          "max_seam_error": 2.0,
+          "ramp_error": 1.0,
+          "geometry_mode": "shared-grid-cover",
+          "cover_width_px": 0.8
+        }
+      },
+      "finite_independent_XML_oracle": [
+        {
+          "name": "Porous support",
+          "mode": "shared",
+          "max_RGB": 0.9931388595565238,
+          "RMS_RGB": 0.5451130899978821,
+          "ideal_scalar_shader_max_RGB": 3.307831953236473e-06,
+          "ideal_scalar_shader_RMS_RGB": 1.4690597485635456e-07,
+          "encoded_vs_ideal_scalar_shader_max_RGB": 0.9931388595566517,
+          "shared_boundary_RGB": 0.0,
+          "native_boundary_endpoint_gap_px": 0.0,
+          "worst_sample": {
+            "t": 1.0,
+            "theta": 0.04802536613776964,
+            "point": [
+              754.559892910201,
+              345.9647990984956
+            ],
+            "RGB_error": 0.9931388595565238,
+            "leaf": "Porous support / shared-field-01-1 1"
+          },
+          "worst_seam_point": [],
+          "native_arc_projected_circle_distance_measured_px": 0.0008435826895557603,
+          "native_control_bounds_px": [
+            420.494094488189,
+            253.16830708661416,
+            779.508562992126,
+            428.68326771653545
+          ],
+          "costs": {
+            "shapes_including_group": 4,
+            "path_commands": 147,
+            "gradient_stops": 33,
+            "color_patches": 1
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": "shared-grid-cover",
+          "native_partition": {
+            "protocol": "exact_integer_oriented_boundary_partition_v1",
+            "paired_internal_edges": 0,
+            "external_edges": 48,
+            "all_side_frame_grid_identical": true,
+            "all_side_global_coordinate_map_identical": true,
+            "local_grid_step_EMU": null,
+            "unmatched_internal_edges": 0,
+            "outer_edge_control_difference": 0,
+            "represented_internal_gap_width_px": 0,
+            "represented_internal_overlap_width_px": 0,
+            "outer_padding_px": 0,
+            "scope": "exact final integer M/L/C boundary cancellation in supported patch topology; Office antialias coverage not verified"
+          },
+          "native_cover": {
+            "cover_subpaths": 0,
+            "extra_native_shapes": 0,
+            "area_sum_px2": 0,
+            "max_concealed_owner_target_RGB": 0.0,
+            "sampled_outside_incident_base_paths": 0,
+            "records": [],
+            "scope": "decoded final polygon containment/ink sampling; concealed overlap is beneath later opaque target; not a pixel blend model"
+          }
+        },
+        {
+          "name": "Active coating",
+          "mode": "shared",
+          "max_RGB": 7.21891065743938,
+          "RMS_RGB": 2.307479195771695,
+          "ideal_scalar_shader_max_RGB": 7.440487566221776,
+          "ideal_scalar_shader_RMS_RGB": 2.1019424303292786,
+          "encoded_vs_ideal_scalar_shader_max_RGB": 1.4516855993752955,
+          "shared_boundary_RGB": 0.04848792907370125,
+          "native_boundary_endpoint_gap_px": 0.0,
+          "worst_sample": {
+            "t": 0.0,
+            "theta": 2.481040764616796,
+            "point": [
+              439.7762577166432,
+              347.56221129262417
+            ],
+            "RGB_error": 7.21891065743938,
+            "leaf": "Active coating / shared-field-09-1 17"
+          },
+          "worst_seam_point": [
+            613.6388794906496,
+            298.09038201279526
+          ],
+          "native_arc_projected_circle_distance_measured_px": 0.001049165645292243,
+          "native_control_bounds_px": [
+            429.4242125984252,
+            251.0738188976378,
+            764.9094488188977,
+            420.35393700787404
+          ],
+          "costs": {
+            "shapes_including_group": 21,
+            "path_commands": 324,
+            "gradient_stops": 88,
+            "color_patches": 18
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": "shared-grid-cover",
+          "native_partition": {
+            "protocol": "exact_integer_oriented_boundary_partition_v1",
+            "paired_internal_edges": 17,
+            "external_edges": 50,
+            "all_side_frame_grid_identical": false,
+            "all_side_global_coordinate_map_identical": true,
+            "local_grid_step_EMU": 10,
+            "unmatched_internal_edges": 0,
+            "outer_edge_control_difference": 0,
+            "represented_internal_gap_width_px": 0,
+            "represented_internal_overlap_width_px": 0,
+            "outer_padding_px": 0,
+            "scope": "exact final integer M/L/C boundary cancellation in supported patch topology; Office antialias coverage not verified"
+          },
+          "native_cover": {
+            "cover_subpaths": 17,
+            "extra_native_shapes": 0,
+            "area_sum_px2": 3869.8116784984813,
+            "max_concealed_owner_target_RGB": 13.262958789441157,
+            "sampled_outside_incident_base_paths": 0,
+            "records": [
+              {
+                "owner": "Active coating / shared-field-01-1 1",
+                "later_target": "Active coating / shared-field-01-2 2",
+                "area_px2": 84.60224062635098,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.4365511560516246,
+                "max_back_into_owner_px": 0.07891020018514433,
+                "covered_edge_fraction": 0.9885464986762241
+              },
+              {
+                "owner": "Active coating / shared-field-01-2 2",
+                "later_target": "Active coating / shared-field-02-1 3",
+                "area_px2": 167.3458967543047,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.7991565632531876,
+                "max_back_into_owner_px": 0.07940154896906666,
+                "covered_edge_fraction": 0.9886692636351426
+              },
+              {
+                "owner": "Active coating / shared-field-02-1 3",
+                "later_target": "Active coating / shared-field-02-2 4",
+                "area_px2": 185.9018571943452,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7992396966212021,
+                "max_back_into_owner_px": 0.07925718530820504,
+                "covered_edge_fraction": 0.9885757459626062
+              },
+              {
+                "owner": "Active coating / shared-field-02-2 4",
+                "later_target": "Active coating / shared-field-03-1 5",
+                "area_px2": 237.95649383487762,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7991186921168942,
+                "max_back_into_owner_px": 0.07893973082341006,
+                "covered_edge_fraction": 0.9886933929090772
+              },
+              {
+                "owner": "Active coating / shared-field-03-1 5",
+                "later_target": "Active coating / shared-field-03-2 6",
+                "area_px2": 239.66450086025725,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7992888889361288,
+                "max_back_into_owner_px": 0.07936760589047667,
+                "covered_edge_fraction": 0.9885245491681821
+              },
+              {
+                "owner": "Active coating / shared-field-03-2 6",
+                "later_target": "Active coating / shared-field-04-1 7",
+                "area_px2": 255.8700569432258,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7991441298095574,
+                "max_back_into_owner_px": 0.07876901302728012,
+                "covered_edge_fraction": 0.9864931395518725
+              },
+              {
+                "owner": "Active coating / shared-field-04-1 7",
+                "later_target": "Active coating / shared-field-04-2 8",
+                "area_px2": 252.11142536348052,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7988893885110733,
+                "max_back_into_owner_px": 0.07910865976835146,
+                "covered_edge_fraction": 0.9827246136096945
+              },
+              {
+                "owner": "Active coating / shared-field-04-2 8",
+                "later_target": "Active coating / shared-field-05-1 9",
+                "area_px2": 259.49222818759154,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7988273029771205,
+                "max_back_into_owner_px": 0.07918735418600292,
+                "covered_edge_fraction": 0.9878226662557456
+              },
+              {
+                "owner": "Active coating / shared-field-05-1 9",
+                "later_target": "Active coating / shared-field-05-2 10",
+                "area_px2": 259.43128884695034,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.798951501659538,
+                "max_back_into_owner_px": 0.0794347664935879,
+                "covered_edge_fraction": 0.9871458643811762
+              },
+              {
+                "owner": "Active coating / shared-field-05-2 10",
+                "later_target": "Active coating / shared-field-06-1 11",
+                "area_px2": 259.8752484848592,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7993763029548846,
+                "max_back_into_owner_px": 0.07898609046799757,
+                "covered_edge_fraction": 0.9876951382096342
+              },
+              {
+                "owner": "Active coating / shared-field-06-1 11",
+                "later_target": "Active coating / shared-field-06-2 12",
+                "area_px2": 264.00232355154003,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7989805473754267,
+                "max_back_into_owner_px": 0.07895425403232006,
+                "covered_edge_fraction": 0.9879873426406617
+              },
+              {
+                "owner": "Active coating / shared-field-06-2 12",
+                "later_target": "Active coating / shared-field-07-1 13",
+                "area_px2": 256.43799261035747,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.7992248936221535,
+                "max_back_into_owner_px": 0.07876326941110033,
+                "covered_edge_fraction": 0.9843661473728655
+              },
+              {
+                "owner": "Active coating / shared-field-07-1 13",
+                "later_target": "Active coating / shared-field-07-2 14",
+                "area_px2": 265.4043706212542,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7990576035103911,
+                "max_back_into_owner_px": 0.07894686804585768,
+                "covered_edge_fraction": 0.9868594499611518
+              },
+              {
+                "owner": "Active coating / shared-field-07-2 14",
+                "later_target": "Active coating / shared-field-08-1 15",
+                "area_px2": 238.74832309040357,
+                "vertices": 5,
+                "max_into_later_patch_px": 0.798854962730955,
+                "max_back_into_owner_px": 0.07936417391142515,
+                "covered_edge_fraction": 0.9887397039340687
+              },
+              {
+                "owner": "Active coating / shared-field-08-1 15",
+                "later_target": "Active coating / shared-field-08-2 16",
+                "area_px2": 247.93985987974156,
+                "vertices": 6,
+                "max_into_later_patch_px": 0.7991680623565941,
+                "max_back_into_owner_px": 0.07944341157715595,
+                "covered_edge_fraction": 0.9889019511872161
+              },
+              {
+                "owner": "Active coating / shared-field-08-2 16",
+                "later_target": "Active coating / shared-field-09-1 17",
+                "area_px2": 208.08853278645256,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.799344935572878,
+                "max_back_into_owner_px": 0.07942570100035752,
+                "covered_edge_fraction": 0.9886919819303495
+              },
+              {
+                "owner": "Active coating / shared-field-09-1 17",
+                "later_target": "Active coating / shared-field-09-2 18",
+                "area_px2": 186.93903886248881,
+                "vertices": 7,
+                "max_into_later_patch_px": 0.7991407564764235,
+                "max_back_into_owner_px": 0.07935884034496624,
+                "covered_edge_fraction": 0.9884543245673906
+              }
+            ],
+            "scope": "decoded final polygon containment/ink sampling; concealed overlap is beneath later opaque target; not a pixel blend model"
+          }
+        }
+      ]
+    }
+  ],
+  "scale": 1.0,
+  "background": "FFFFFF",
+  "mode": "shared",
+  "geometry_mode": "shared-grid-cover",
+  "same_geometry_camera_light_shader": true
+}

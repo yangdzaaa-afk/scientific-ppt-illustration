@@ -2,6 +2,10 @@
 
 `procedural_texture.py` adds an explicit, opt-in pass for creating native editable marks inside a supplied `PathRegion`. It does not register a material or alter `Canvas`, the material compiler, or the shared geometry kernels. The caller owns the domain geometry and chooses where this pass sits in the drawing stack.
 
+For common-region material/texture/grain/highlight/inner-edge coordination and
+publication density checks, use the explicit [visual region Scene adapter](visual-region.md).
+It consumes this kernel rather than maintaining a second texture implementation.
+
 ## Supported appearance
 
 Two bounded patterns are available:
@@ -40,7 +44,7 @@ Boolean geometry follows the supplied polygonal path exactly within its coordina
 Run the three complete examples with the geometry interpreter:
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python \
+<geometry-python> \
   examples/build_procedural_texture_benchmark.py \
   --out-dir work/procedural-texture-benchmark-r7
 ```

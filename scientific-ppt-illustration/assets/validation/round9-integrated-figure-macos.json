@@ -1,0 +1,446 @@
+{
+  "schema_version": 1,
+  "round": 9,
+  "platform": "macOS",
+  "powerpoint_version": "16.115.2",
+  "method": "Actual PowerPoint native AppleScript document API; export PDF and pdftoppm PNG; native save and independent second open.",
+  "source_artifacts_preserved": true,
+  "gallery_manifest": "assets/gallery/round9/manifest.json",
+  "cases": {
+    "material-sites-spatial-label-arrow-integration": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "native_edit": "pass",
+      "actual_powerpoint_pages": 2,
+      "public_figures": [
+        {
+          "name": "integrated-interface-default",
+          "family": "integrated",
+          "native_pptx": {
+            "path": "assets/gallery/round9/integrated/integrated-interface-default.pptx",
+            "sha256": "0bd9e07eab29947cdf614eb60f982aa073e3680b2d105ddee95940a1e475bc3a"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/integrated/integrated-interface-default-slide-1.png",
+              "sha256": "79ab09663530fec551e5f4243d366296d174cbecaa7e834b3a1327a65b6cf01d"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/integrated/integrated-interface-default-parameters.json",
+            "sha256": "12d664e538aca83fb24744cb821d18d9a3a64a0abdd92aa31e70c79e48e8f430"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "b66a6f25877eed7e6047e8b09cc0add98e8131f0322262bd0dd52cf284bb1ba4",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 97,
+            "path_commands": 630,
+            "gradient_stops": 95
+          },
+          "details": {
+            "mapped_site_error_px": 4.791239028828217e-05,
+            "normal_tip_error_px": 5.4035113600990926e-05,
+            "shared_world_support_native_error_px": 0.0006585975904141497,
+            "spatial_walls_checked": 6,
+            "spatial_wall_native_error_px": 0.000579808499107663,
+            "native_end_cap_checked": "scaffold / surface / near-end-face 17",
+            "independent_surface_native_error_px": 0.0006125924584607342,
+            "independent_cap_native_error_px": 0.0007571852825092918,
+            "actual_labels_checked": 4,
+            "actual_leaders_checked": 2,
+            "actual_curve_arrows_checked": 2,
+            "minimum_arrow_body_clearance_px": 0.0,
+            "terminal_contact_checks": [
+              {
+                "edge": "surface-delivery",
+                "actual_surface_contact_area_px2": 8.451099203037083
+              }
+            ],
+            "source_analytic_contact_residual": 0.0,
+            "native_text_overlap": "none",
+            "parameter_text_protection": "actual saved frame checked against complete arrow and leader ink",
+            "native_shapes_including_groups": 97,
+            "path_commands": 630,
+            "gradient_stops": 95,
+            "scope": "Finite dense checks from actual serialized output; source shader and renderer pixels remain separate."
+          }
+        },
+        {
+          "name": "integrated-interface-variant",
+          "family": "integrated",
+          "native_pptx": {
+            "path": "assets/gallery/round9/integrated/integrated-interface-variant.pptx",
+            "sha256": "f667270bf3410c56f771ec3bd0478e9e84b9bed39ba5b8c2a777409c8406d066"
+          },
+          "powerpoint_previews": [
+            {
+              "path": "assets/gallery/round9/integrated/integrated-interface-variant-slide-1.png",
+              "sha256": "04f18e3b6288ecaabc91bd265015bbc74caee98b712ba0d95d1b589659f22c76"
+            }
+          ],
+          "parameters": {
+            "path": "assets/gallery/round9/integrated/integrated-interface-variant-parameters.json",
+            "sha256": "2c30df3e3f48dd29ca4348979a425934fc3ab593ae5d196957b4c87a7d1e8f6f"
+          },
+          "powerpoint_version": "16.115.2",
+          "preview_method": "Microsoft PowerPoint (native AppleScript document API) + pdftoppm",
+          "render": "pass",
+          "visual_inspection": "pass",
+          "save_reopen": "pass",
+          "independent_powerpoint_reopen": true,
+          "render_source_binding": "exact source SHA-256",
+          "saved_roundtrip_sha256": "639ed57b5f65548adbcba996c24451babf35946fde26bab84c6ea6e192f1c7e2",
+          "native_audit": {
+            "errors": 0,
+            "warnings": 0,
+            "media": 0
+          },
+          "whole_page_cost": {
+            "native_shapes_including_groups": 93,
+            "path_commands": 604,
+            "gradient_stops": 91
+          },
+          "details": {
+            "mapped_site_error_px": 3.77251697150871e-05,
+            "normal_tip_error_px": 6.79070042612085e-05,
+            "shared_world_support_native_error_px": 0.000613216717721721,
+            "spatial_walls_checked": 6,
+            "spatial_wall_native_error_px": 0.00018293721584531836,
+            "native_end_cap_checked": "scaffold / surface / near-end-face 17",
+            "independent_surface_native_error_px": 0.0005914675965816007,
+            "independent_cap_native_error_px": 0.0008654124376483118,
+            "actual_labels_checked": 4,
+            "actual_leaders_checked": 2,
+            "actual_curve_arrows_checked": 2,
+            "minimum_arrow_body_clearance_px": 0.0,
+            "terminal_contact_checks": [
+              {
+                "edge": "surface-delivery",
+                "actual_surface_contact_area_px2": 8.447109425349696
+              }
+            ],
+            "source_analytic_contact_residual": 0.0,
+            "native_text_overlap": "none",
+            "parameter_text_protection": "actual saved frame checked against complete arrow and leader ink",
+            "native_shapes_including_groups": 93,
+            "path_commands": 604,
+            "gradient_stops": 91,
+            "scope": "Finite dense checks from actual serialized output; source shader and renderer pixels remain separate."
+          }
+        }
+      ],
+      "visual_observations": [
+        "Two dimensions/camera/grain-pitch variants were built by one SceneCompiler and one common world-source declaration.",
+        "Native spatial walls, real windows, coordinated metal finish and grain boundaries, shared-field surface, four declared surface sites, four automatic labels, two leaders and two C1 arrows compose in one full concept.",
+        "No arrow or leader crosses the actual parameter/title/label frames; the delivery head contacts the declared visible surface; the egress port follows the complete interface."
+      ],
+      "native_edit_probes": {
+        "integration-support": [
+          {
+            "source_sha256": "0bd9e07eab29947cdf614eb60f982aa073e3680b2d105ddee95940a1e475bc3a",
+            "shape": "support",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 9,
+              "bounds_pt": [
+                263.532989501953,
+                250.308502197266,
+                552.934020996094,
+                189.307556152344
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 9,
+              "bounds_pt": [
+                275.532989501953,
+                258.308502197266,
+                552.934020996094,
+                189.307556152344
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 9,
+              "bounds_pt": [
+                275.532989501953,
+                258.308502197266,
+                552.934020996094,
+                189.307556152344
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "fcdfcca9b87891b1beebe4bcac8a88b0ae712cebbfec8e4c97fe4a6d507d7301",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0,
+            "local_evidence_sha256": "0c9c037aab7cc01e31918367e7d5e14f0eeba8c78f96502a9f1b456e47afb111"
+          },
+          {
+            "status": "pass",
+            "source_sha256": "0bd9e07eab29947cdf614eb60f982aa073e3680b2d105ddee95940a1e475bc3a",
+            "output_sha256": "50e69ecc82069880c6aab9d25fee675d6d97f6c6a7d6e6ce02db1b06eb8eb31b",
+            "source_unchanged": true,
+            "shape": "support / finish/inner-edge",
+            "ungrouped_ancestors": [
+              "support"
+            ],
+            "before_pt": [
+              263.532989501953,
+              250.308502197266
+            ],
+            "after_pt": [
+              269.532989501953,
+              254.308502197266
+            ],
+            "reopened_pt": [
+              269.532989501953,
+              254.308502197266
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed",
+            "local_evidence_sha256": "8f7eeccdc963d14bee99958acd6078702518d9bc3a3eacc62f0a65078f877575"
+          }
+        ],
+        "integration-site": [
+          {
+            "source_sha256": "0bd9e07eab29947cdf614eb60f982aa073e3680b2d105ddee95940a1e475bc3a",
+            "shape": "scaffold",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 9,
+              "bounds_pt": [
+                334.333068847656,
+                242.280319213867,
+                416.350402832031,
+                154.263458251953
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 9,
+              "bounds_pt": [
+                346.333068847656,
+                250.280319213867,
+                416.350402832031,
+                154.263458251953
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 9,
+              "bounds_pt": [
+                346.333068847656,
+                250.280319213867,
+                416.350402832031,
+                154.263458251953
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "09eda5363028ac61d37d998aa058933800b77e4cd25c5c448201d53f01b24544",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0,
+            "local_evidence_sha256": "4078c0f7c9dbf0f7ef9ec04dca099c1474cd1524e5ce0f30c3566450c962d640"
+          },
+          {
+            "status": "pass",
+            "source_sha256": "0bd9e07eab29947cdf614eb60f982aa073e3680b2d105ddee95940a1e475bc3a",
+            "output_sha256": "fd112618035e1e727fc4cde58ca9d9e271e9163ef6205d3382c0fad5f8f6a031",
+            "source_unchanged": true,
+            "shape": "scaffold / A/site",
+            "ungrouped_ancestors": [
+              "scaffold"
+            ],
+            "before_pt": [
+              408.645904541016,
+              262.658416748047
+            ],
+            "after_pt": [
+              414.645904541016,
+              266.658416748047
+            ],
+            "reopened_pt": [
+              414.645904541016,
+              266.658416748047
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 0,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed",
+            "local_evidence_sha256": "f6aff61b4a6ed14fb0c016dcba3c230a2e0727a1b9cf5a4ceb8af165d488308f"
+          }
+        ],
+        "integration-arrow": [
+          {
+            "source_sha256": "0bd9e07eab29947cdf614eb60f982aa073e3680b2d105ddee95940a1e475bc3a",
+            "shape": "annotations",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 9,
+              "bounds_pt": [
+                119.0,
+                141.919998168945,
+                890.0,
+                384.0
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 9,
+              "bounds_pt": [
+                131.0,
+                149.919998168945,
+                890.0,
+                384.0
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 9,
+              "bounds_pt": [
+                131.0,
+                149.919998168945,
+                890.0,
+                384.0
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "4f4a031fb179330b3cab069c44a13a1a330cca0c3a2220e6f99ffa690b78476f",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0,
+            "local_evidence_sha256": "e85f568b9383678aa1ee6968891df0bff0b7c6e2452941fce11bf02f08446e07"
+          },
+          {
+            "status": "pass",
+            "source_sha256": "0bd9e07eab29947cdf614eb60f982aa073e3680b2d105ddee95940a1e475bc3a",
+            "output_sha256": "64c357fe92114716c1cd029102b8ccebe2411057d1f4396c7a3e1f9e2dd99458",
+            "source_unchanged": true,
+            "shape": "annotations/edge:surface-delivery/head",
+            "ungrouped_ancestors": [
+              "annotations"
+            ],
+            "before_pt": [
+              406.645904541016,
+              244.326217651367
+            ],
+            "after_pt": [
+              412.645904541016,
+              248.326217651367
+            ],
+            "reopened_pt": [
+              412.645904541016,
+              248.326217651367
+            ],
+            "rgb": "2878B4",
+            "compound_path_count_retained": 1,
+            "method": "Native PowerPoint ungroup of isolated copy, path move(+6,+4pt) and RGB edit, save and independent reopen",
+            "grouping_changed_in_disposable_copy": true,
+            "mouse_control_point_edit": "not performed",
+            "local_evidence_sha256": "16357af4e0c99415c2e1c33cf56a53cceb2aee679efa7fc535f8273faa922869"
+          }
+        ]
+      },
+      "limitations": [
+        "Static editable snapshots; manual edits do not recompute geometry, materials, sites or routes.",
+        "Mouse control-point editing, Windows/web/WPS and print-equivalence were not performed."
+      ],
+      "variant_render_progress_sha256": "c501c271976276ced30952ae06f32f497d84988aa422b96d9f53b8950707d0ed",
+      "independent_XML_oracles": [
+        {
+          "mapped_site_error_px": 4.791239028828217e-05,
+          "normal_tip_error_px": 5.4035113600990926e-05,
+          "shared_world_support_native_error_px": 0.0006585975904141497,
+          "spatial_walls_checked": 6,
+          "spatial_wall_native_error_px": 0.000579808499107663,
+          "native_end_cap_checked": "scaffold / surface / near-end-face 17",
+          "independent_surface_native_error_px": 0.0006125924584607342,
+          "independent_cap_native_error_px": 0.0007571852825092918,
+          "actual_labels_checked": 4,
+          "actual_leaders_checked": 2,
+          "actual_curve_arrows_checked": 2,
+          "minimum_arrow_body_clearance_px": 0.0,
+          "terminal_contact_checks": [
+            {
+              "edge": "surface-delivery",
+              "actual_surface_contact_area_px2": 8.451099203037083
+            }
+          ],
+          "source_analytic_contact_residual": 0.0,
+          "native_text_overlap": "none",
+          "parameter_text_protection": "actual saved frame checked against complete arrow and leader ink",
+          "native_shapes_including_groups": 97,
+          "path_commands": 630,
+          "gradient_stops": 95,
+          "scope": "Finite dense checks from actual serialized output; source shader and renderer pixels remain separate."
+        },
+        {
+          "mapped_site_error_px": 3.77251697150871e-05,
+          "normal_tip_error_px": 6.79070042612085e-05,
+          "shared_world_support_native_error_px": 0.000613216717721721,
+          "spatial_walls_checked": 6,
+          "spatial_wall_native_error_px": 0.00018293721584531836,
+          "native_end_cap_checked": "scaffold / surface / near-end-face 17",
+          "independent_surface_native_error_px": 0.0005914675965816007,
+          "independent_cap_native_error_px": 0.0008654124376483118,
+          "actual_labels_checked": 4,
+          "actual_leaders_checked": 2,
+          "actual_curve_arrows_checked": 2,
+          "minimum_arrow_body_clearance_px": 0.0,
+          "terminal_contact_checks": [
+            {
+              "edge": "surface-delivery",
+              "actual_surface_contact_area_px2": 8.447109425349696
+            }
+          ],
+          "source_analytic_contact_residual": 0.0,
+          "native_text_overlap": "none",
+          "parameter_text_protection": "actual saved frame checked against complete arrow and leader ink",
+          "native_shapes_including_groups": 93,
+          "path_commands": 604,
+          "gradient_stops": 91,
+          "scope": "Finite dense checks from actual serialized output; source shader and renderer pixels remain separate."
+        }
+      ],
+      "scope": "Authored schematic sources, not real crystal orientation, atom coordinates, chemical bonds or inferred reaction mechanism. Convex control hull is a conservative routing obstacle."
+    }
+  }
+}

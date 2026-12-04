@@ -1,0 +1,100 @@
+{
+  "components": [
+    {
+      "name": "Filament jacket",
+      "source_plan": {
+        "protocol": "analytic_oblique_tube_vector_v1",
+        "tube": {
+          "length": 7.5,
+          "radius_start": 1.03,
+          "radius_end": 0.61,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "camera": {
+          "projection": "orthographic",
+          "azimuth": -34,
+          "elevation": 22,
+          "origin": [
+            600,
+            335
+          ],
+          "scale": 50,
+          "focal_distance": 600,
+          "near": 1
+        },
+        "style": {
+          "base": "4E8194",
+          "light": [
+            -0.39581954742018827,
+            0.2638796982801255,
+            0.879598994267085
+          ],
+          "ambient": 0.3,
+          "specular": 0.3,
+          "shininess": 42,
+          "mode": "shaded",
+          "edge_width": 0.85
+        },
+        "tolerance": {
+          "max_arc_degrees": 8.0
+        },
+        "budget": {
+          "max_strips": 48,
+          "max_commands": 1200,
+          "max_shapes": 56
+        }
+      },
+      "finite_independent_XML_oracle": [
+        {
+          "name": "Filament jacket",
+          "mode": "legacy",
+          "max_RGB": 12.48652894385409,
+          "RMS_RGB": 3.3908523452543538,
+          "ideal_scalar_shader_max_RGB": null,
+          "ideal_scalar_shader_RMS_RGB": null,
+          "encoded_vs_ideal_scalar_shader_max_RGB": null,
+          "shared_boundary_RGB": 12.795402226078217,
+          "native_boundary_endpoint_gap_px": 0.0008928622850915155,
+          "worst_sample": {
+            "t": 1.0,
+            "theta": -0.018596525280635046,
+            "point": [
+              755.127392263527,
+              267.2726400284881
+            ],
+            "RGB_error": 12.48652894385409,
+            "leaf": "Filament jacket / lateral-gradient-03 3"
+          },
+          "worst_seam_point": [
+            591.6377357270421,
+            296.4054166547059
+          ],
+          "native_arc_projected_circle_distance_measured_px": 0.0009557763027260284,
+          "native_control_bounds_px": [
+            415.7277559055118,
+            265.8708661417323,
+            772.5090551181103,
+            424.6782480314961
+          ],
+          "costs": {
+            "shapes_including_group": 26,
+            "path_commands": 235,
+            "gradient_stops": 73,
+            "color_patches": 23
+          },
+          "scope": "finite independently decoded OOXML RGB model; not PowerPoint pixels",
+          "geometry_mode": null
+        }
+      ]
+    }
+  ],
+  "scale": 1.0,
+  "background": "FFFFFF",
+  "mode": "legacy",
+  "geometry_mode": "legacy",
+  "same_geometry_camera_light_shader": true
+}
