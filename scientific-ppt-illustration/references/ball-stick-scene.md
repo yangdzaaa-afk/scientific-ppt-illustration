@@ -1,0 +1,163 @@
+# Explicit structure ball–stick scenes
+
+This adapter keeps scientific coordinates/topology separate from display radii,
+native sphere materials and a fixed orthographic camera. It adds no defaults to
+SceneCompiler and changes no legacy molecule, sphere, spatial or Canvas code.
+
+```python
+from structure_data import read_xyz
+from ball_stick_scene import (AtomDisplay, BallStickCamera,
+    prepare_ball_stick, emit_ball_stick, annotation_geometry)
+structure = read_xyz('explicit.xyz', bonds_path='explicit-bonds.json',
+                     length_unit='angstrom')
+camera = BallStickCamera(azimuth=30, elevation=20, origin=(400,300), scale=100)
+displays = tuple(AtomDisplay(a.index, .15, '6D747C') for a in structure.atoms)
+plan = prepare_ball_stick(structure, camera, displays)
+group = emit_ball_stick(canvas, 'Explicit structure', plan)
+anchors_and_contours = annotation_geometry(plan)
+```
+
+`StructureAtom(index, element, position, source_position, charge=0)` and
+`StructureBond(index,a,b,order)` have contiguous source-ordered 1-based indices.
+`StructureData` preserves exact source-byte SHA256, optional sidecar SHA256,
+source format/name/unit/records and immutable transform provenance. Canonical
+coordinates use angstrom. `validate()` replays declared unit conversion and
+proper orthogonal rotation/positive uniform scale/translation and checks frozen
+integrity. `record()` / `from_record()` transport explicit data only; a changed
+position, topology or source fingerprint is rejected. Hashes identify supplied
+bytes, not the truth of an experimental attribution.
+
+`parse_xyz` accepts one conventional symbol/x/y/z frame, explicit units and a
+`{"schema":"structure-bonds-v1","index_base":1,"source_sha256":"<SHA256 of exact XYZ bytes>","bonds":[{"a":1,"b":2,"order":1}]}`
+sidecar. Compute its binding with
+`hashlib.sha256(Path('explicit.xyz').read_bytes()).hexdigest()` before writing
+the sidecar; the hash includes comments, spacing and line endings, with no text
+normalization. A supplied mismatching SHA rejects; omission is accepted for an
+explicit in-memory topology but file workflows should bind it as above.
+`read_xyz` additionally preserves exact file/sidecar bytes. No bonds,
+hydrogens, valence, optimization, periodic structure or units are inferred.
+Extended XYZ, trajectories, malformed/extra columns, duplicate/unknown JSON
+keys, invalid elements, nonfinite coordinates, self/duplicate/out-of-range bonds
+and byte/count excess reject. The parser's bounded library ceilings are higher
+than the small native scene budget; callers should set lower input ceilings for
+untrusted files.
+
+`parse_mol_v2000` / `read_mol_v2000` support a strict single-record subset:
+explicit 3D header tag, fixed-width xyz, real elements, explicit order 1/2/3,
+charge codes and `M  CHG`. Presence of M CHG overrides atom-block charges and
+sets unlisted atoms to zero, following the original CTfile specification.
+Stereo/query/aromatic/isotope/radical/implicit-H/valence/reaction/auxiliary fields,
+V3000 and SDfile delimiters/properties reject. A planar coordinate set carrying a
+3D header is accepted as declared; no stereochemical meaning is invented.
+
+World spheres are opaque and have explicit illustrative radii; intersecting or
+tangent display spheres reject. Projected disc overlap is supported. For
+nonintersecting sphere surfaces, a local depth equality would imply a shared
+3D surface point; after validating world separation, the front/back order cannot
+switch within a connected projected overlap. The implementation retains this
+proof boundary and world evidence rather than claiming centre sorting works for
+intersecting spheres. `sphere_material` supplies continuous native sphere layers,
+shared world light and explicit empirical specular support scale **0.70**; that
+scale's renderer qualification remains the sphere module's documented scope.
+
+**Bonds are finite-width opaque planar ribbons, not circular cylinders.** Each
+strand spans the projected 3D endpoints, has constant transverse depth and
+affine depth along its length. Every transverse point participates in visibility.
+The sphere front at page point p is `cz+sqrt(R²-|p-c|²)`. For ribbon depth
+`d=g·(p-c)+k`, the hidden set is `d<0` in the sphere disc, union the positive-d
+part of `|p-c|²+d²<R²`. The latter is an analytic ellipse. Disc/ellipse boundaries
+are polygonized with explicit chord sagitta tolerance (default .04 px), combined
+and emitted as one compound native path per surviving strand, retaining holes
+and islands. Connected endpoint joins are clipped to the sphere surface; a
+nonincident sphere/ribbon penetration rejects. Two visible ribbon surfaces are
+compared over their actual finite overlap; coplanar overlap or physical crossing
+reject, separated overlaps use their affine depth difference. No centreline
+hidden-interval calculation is substituted for full ink.
+
+Raw GEOS numerical slivers are normalized on a .001 px valid-output precision
+grid. Component loss above 1e-7 px² rejects; symmetric area change must be within
+`perimeter*.002 px`. Topology-preserving simplification at .002 px precedes
+existing `prepare_native` checks of path/EMU quantization, validity, winding,
+minimum clearance and budgets. These allowances are explicit local operations,
+not a global topology or Hausdorff certificate. Features collapsing at native
+precision reject instead of silently deleting a scientific feature.
+
+`BallStickBudget` caps atoms, bonds, strands, pair work, per-conic curve segments,
+all native shapes (including groups), path commands and gradient stops. Costs
+and frozen records are recomputed exactly before touching Canvas. Emission
+snapshots the **whole slide root**, including tags, attributes, raw text/tail,
+topology and existing node identities. Failure restores the same nodes; success
+rejects any mutation of prior content. This is an in-memory slide transaction,
+not a general file/relationship transaction.
+
+`BallStickCamera.basis` exposes world `(right,screen_down,toward_viewer)`;
+`project()` returns page x/y and depth in **page pixels**, nearer is larger.
+Default screen down is `view × right`, matching SphereFrame. Existing
+`spatial.Camera` has opposite screen y. Use
+`BallStickCamera.from_spatial_camera(camera)` for an explicit orthographic
+conversion with unchanged world coordinates, right/view/light and exact matching
+page projection. The retained `screen_y_sign=-1` reflects the **native atom
+material group** about its page centre; it never reflects scientific positions
+or world light. The default output remains unchanged. `world()` reverses the
+page projection. This camera protocol exposes everything required by a separate
+receiver/shadow adapter; no shadow or solid mesh is inferred here.
+
+```python
+from scene_ball_stick import register_ball_stick_scene
+from scene_compiler import default_registry, PreparedGeometry, SceneCompiler
+registry = register_ball_stick_scene(default_registry(), PreparedGeometry)
+compiler = SceneCompiler(registry=registry)
+# geometry: structure.record(), camera dict, explicit displays list, options
+```
+
+Camera/display numeric controls accept the existing Scene arithmetic expressions.
+Local uniform page scale/translation changes camera origin/scale, preserving
+scientific coordinates and units. Structure records remain literal frozen input,
+not expression/code/file loaders. Bounds support root anchors and secondary
+prepare. World positions, ribbon corners, source identity/SHA and visible
+contours remain queryable through the frozen plan and `annotation_geometry`.
+
+Reproducible six-page benchmark:
+
+```bash
+/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+  examples/build_ball_stick_benchmark.py --out-dir /absolute/new/ball-stick
+```
+
+Three families × two views are external ideal H2O, a declared coordination
+concept and an explicit connected lattice-like fragment with spectator atom.
+Concept coordinates/connections are package-authored, not measured phases.
+Legacy A is drawn by unchanged `molecules.draw_ball_stick`, using identical
+positions/topology/camera/display radii/width and multiple-bond spacing. An
+explicit page-y reflection aligns its intrinsic legacy screen convention with
+B without modifying scientific coordinates. A's shadows/glints/gradients retain
+fixed legacy lighting, which is **not equivalent to B's declared world light**.
+Only scientific geometry, topology, camera and display sizes/spacing are common;
+B's material and lighting are additional changed appearance controls. Each page
+includes a protected source/relationship panel
+and an identity label/leader. These finite overview labels are not a general
+automatic label planner; caller layout can consume exported contours/anchors.
+
+The independent saved-OOXML oracle decodes actual group transforms, native path
+coordinates and metadata. It separately projects source coordinates and samples
+five transverse positions per bond length sample, computing all sphere-front
+and other finite-ribbon depths. Boundaries within an explicit .12 px default
+band are excluded and counted; measured boundary residuals are recorded. It is
+not the production layout/mask function, a global Hausdorff certificate, or a
+PowerPoint rendering. Path moves and source identity corruption must fail.
+Tests also include a wide bond occluded differently at off-axis points, a local
+crossing where mean-depth order fails, sphere overlap, frozen replay and whole
+slide mutation injection. XML/package/native audit is separate from PowerPoint:
+all worker render/edit/save-reopen statuses are **not run**.
+
+Sources read through Firecrawl on 2026-12-04:
+
+- [MDL CTfile Formats, October 2003](https://www.daylight.com/meetings/mug05/Kappler/ctfile.pdf): original vendor V2000 specification, including charge precedence. Reference only; no PDF redistributed.
+- [RDKit Book: Mol/SDF](https://www.rdkit.org/docs/RDKit_Book.html#mol-sdf-support-and-extensions): mature implementation's 2D/3D header semantics. The parser intentionally supports a smaller declared subset.
+- [RCSB HOH ideal source](https://files.rcsb.org/ligands/view/HOH_ideal.sdf) and [RCSB policies](https://www.rcsb.org/pages/policies): CC0 1.0 PDB archive data. The original returned text is retained in `examples/data/r11-water-source.json`; canonical XYZ/sidecar are an explicit unchanged coordinate/topology transcription. It is an **ideal database conformer, not experimental coordinates**. Original text, canonical XYZ and sidecar hashes are independently recorded in the benchmark manifest. The raw SDF lacks the required 3D tag and strict MOL import intentionally rejects it.
+
+Remaining domain gaps: real cylinder silhouettes/depth at arbitrary orientation,
+intersecting display spheres, exact coplanar tie semantics, transparency,
+perspective, periodic CIF/POSCAR import, and PowerPoint calibration of material
+appearance. Display radii and ribbon width are illustration controls, not ionic,
+covalent or van der Waals measurements.
