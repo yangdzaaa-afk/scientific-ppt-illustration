@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "kind": "known-reference-figure-method-studies",
+  "review_date": "2026-12-05",
+  "reference_document": "references/literature-figure-methods.md",
+  "basis_commit": "214f3844a6d3382f8f411adcaaa2d168cb93a953",
+  "status": {
+    "sample_role": "known_reference",
+    "eligible_as_unseen_heldout": false,
+    "visually_reviewed_main_text_papers": 6,
+    "evidence": "Selected PDF pages were actually viewed as images; observations below describe visible figures, not inferred appearance from abstracts.",
+    "implemented_by_this_update": false,
+    "runtime_scene_schema": false,
+    "native_reproduction_or_PowerPoint_qualification_claimed": false,
+    "public_payload": "Bibliographic citations, figure locators and original method observations only; no source figures, PDFs or private library locators."
+  },
+  "methods": [
+    {
+      "id": "multiscale",
+      "decision": "Associate a selected host region/site with a separately scaled detail, keeping source identity distinct from attachment and reaction edges.",
+      "explicit_inputs": ["parent object and selected region/site", "detail structure/particle source", "view kind: geometric detail versus parameter chart", "per-view scale and camera", "host/detail identity mapping", "callout ports and protected ink"],
+      "existing_foundations": ["references/surface-coordinates.md", "references/chemistry.md", "references/ball-stick-scene.md", "references/cylindrical-bonds.md", "references/curve-arrow-scene.md"],
+      "remaining_gap": "No general automatic host-to-detail extraction or common scale/camera/source propagation layer. A UV parameter chart is neither local geometric magnification nor a length/area-preserving unfolding; such claims require a separate metric/domain/error basis. Surface facing alone is not full visibility; coordinates and bonds are not inferred from a figure."
+    },
+    {
+      "id": "controlled-comparison",
+      "decision": "Reuse authored assembly, camera, panel geometry, legend and ports, with an explicit allowlist of changed material/state/route fields.",
+      "explicit_inputs": ["common source geometry", "fixed and changed fields", "shared camera/scale and legend", "comparison labels and route meanings"],
+      "existing_foundations": ["references/scene-compiler.md", "references/geometry.md", "references/arrays.md", "references/scientific-design.md"],
+      "remaining_gap": "The library can reuse parameters and components, but no general automatic comparison-invariant verifier is introduced here. Similar literature drawings do not prove byte-identical or scientifically controlled geometry."
+    },
+    {
+      "id": "process-state",
+      "decision": "Separate persistent material identity from an author-declared state change in shape, section, shell, cavity or appearance.",
+      "explicit_inputs": ["state and transition identities", "role correspondence", "declared geometry/topology for each state", "section locations", "process conditions and display exaggerations"],
+      "existing_foundations": ["references/scene-compiler.md", "references/spatial-sweep-surfaces.md", "references/hollow-surfaces.md", "references/visual-region.md", "references/surface-texture.md"],
+      "remaining_gap": "No synthesis simulation, generic deforming morphology, bent hollow variable-radius shell or arbitrary section/CSG protocol. Existing solid sweep and constant-radius hollow sources do not jointly establish these domains."
+    },
+    {
+      "id": "typed-process-edges",
+      "decision": "Assign conversion, migration, blocked transfer, branch, merge, reagent input, output and recycle meanings before routing; bind conditions to their edge or stage.",
+      "explicit_inputs": ["provided molecular/material nodes", "directed edge kind and endpoints", "branch/merge/recycle ownership", "condition text and attachment", "charge/radical/atom labels", "complete molecular/text/arrow ink obstacles"],
+      "existing_foundations": ["references/chemistry.md", "references/native-connections.md", "references/curve-arrow-scene.md", "references/variable-arrows.md"],
+      "remaining_gap": "Existing routers/arrows solve bounded geometry, not mechanism, stoichiometry, atom mapping or material balance. The variable band is a single-head C1 path, not an automatic branched network or fishhook electron-arrow API."
+    },
+    {
+      "id": "interface-field",
+      "decision": "Define a coordinate from a supplied interface toward a supplied bulk domain; distinguish a qualitative ramp from an explicit quantitative field.",
+      "explicit_inputs": ["interface and bounded domain", "direction or distance coordinate", "qualitative declaration or supplied samples", "quantity and units when quantitative", "species/process ports and excluded label zones"],
+      "existing_foundations": ["references/scalar-fields.md", "references/shared-color-fields.md", "references/path-regions.md", "references/curve-arrow-scene.md"],
+      "remaining_gap": "No generic arbitrary-interface distance-field/transport solver or automatic coupling to reaction ports. A blue fill has no inferred concentration, physical thickness or diffusion calibration; native gradient interpolation is not calibrated by this reading."
+    },
+    {
+      "id": "focus-hierarchy",
+      "decision": "Adjust host detail and contrast for the current scientific reading task while keeping identity, coordinates, geometry and essential labels intact.",
+      "explicit_inputs": ["foreground scientific question", "host/site/species style roles", "shared legend", "publication size and detail budget", "literal geometry versus metaphor declaration"],
+      "existing_foundations": ["references/scientific-design.md", "references/visual-region.md", "references/label-layout-routing.md", "references/curve-arrow-scene.md"],
+      "remaining_gap": "No automatic scientific salience or metaphor-to-microstructure inference. Style reduction is an authored decision, not permission to move/delete scientific objects or to invent microscopy texture."
+    }
+  ],
+  "studies": [
+    {
+      "id": "porous-membrane-comparison",
+      "title": "Porous membranes enable selective and stable zero-gap acidic CO2 electrolysers",
+      "authors_display": "Shilei Wei, Hang Hua, Yuxuan Zhao and Jingshan Luo",
+      "year": 2025,
+      "doi": "10.1038/s41467-025-64342-w",
+      "doi_url": "https://doi.org/10.1038/s41467-025-64342-w",
+      "sample_role": "known_reference",
+      "figures": [
+        {"pdf_page": 3, "panel": "Figure 1, AEM/CEM/PM comparison columns", "observed_facts": ["Cathode/membrane/anode assemblies are aligned across the three variants with common species legend and transport vocabulary.", "Each macro assembly connects to a lower reaction/transport view with passage, opposed or blocked routes, salt and diffusion labels."]},
+        {"pdf_page": 6, "panel": "Figure 4D", "observed_facts": ["An exploded large-area plate assembly shows flow grooves, aligned fastening holes and dimension labels."]}
+      ],
+      "method_ids": ["controlled-comparison", "multiscale", "typed-process-edges"],
+      "required_explicit_inputs": ["common layer order, plate contours, ports/holes and given dimensions", "membrane variant and permitted changes", "species identities, passage/blocking/diffusion meanings", "macro-to-interface correspondence"],
+      "current_foundations": ["references/geometry.md", "references/scene-compiler.md", "references/path-regions.md", "references/curve-arrow-scene.md"],
+      "real_gaps": ["No automatic membrane transport or flux inference", "No pore-network or missing-dimension reconstruction from the drawing", "Matched panel geometry must be authored and checked, not assumed from similar appearance"],
+      "data_boundary": "Neighbouring stability/selectivity panels are measured data. Arrow width and drawn membrane thickness do not supply flux or physical thickness."
+    },
+    {
+      "id": "dual-site-spillover",
+      "title": "Molecular-scale CO spillover on a dual-site electrocatalyst enhances methanol production from CO2 reduction",
+      "authors_display": "Jing Li et al.",
+      "year": 2025,
+      "doi": "10.1038/s41565-025-01866-8",
+      "doi_url": "https://doi.org/10.1038/s41565-025-01866-8",
+      "sample_role": "known_reference",
+      "figures": [
+        {"pdf_page": 3, "panel": "Figure 2a", "observed_facts": ["Similarly bent honeycomb CNT supports carry single versus dual molecular sites.", "Orange dashed selections link host sites to magnified CoPc/NiPc structures at a separate display scale."]},
+        {"pdf_page": 5, "panel": "Figure 4a", "observed_facts": ["The CNT host is pale grey while CoPc/NiPc skeletal chemistry stays coloured.", "The same-support case labels CO spillover; the separate-support case shows a crossed intersite route and diffusion to electrolyte bulk.", "Reaction endpoints associate with particular sites rather than arbitrary nearby blank space."]}
+      ],
+      "method_ids": ["multiscale", "controlled-comparison", "typed-process-edges", "focus-hierarchy"],
+      "required_explicit_inputs": ["host geometry and selected site IDs", "CoPc/NiPc structures, topology and attachment atom/pose", "display scale/camera of each view", "migration, blocked transfer and bulk diffusion semantics"],
+      "current_foundations": ["references/surface-coordinates.md", "references/chemistry.md", "references/cylindrical-bonds.md", "references/curve-arrow-scene.md", "references/spatial-sweep-surfaces.md"],
+      "real_gaps": ["Restricted solid sweep is not a curved hollow honeycomb shell", "Current straight-cylinder/frustum texture mapping is not general bent-CNT UV", "No image-based CNT chirality, molecular coordinate, bond or site-separation inference", "Attachment needs independent visibility and contact checks"],
+      "data_boundary": "STEM/EDS images, spectroscopy and performance plots remain experimental evidence; they are not random lattice/texture sources."
+    },
+    {
+      "id": "single-site-carbon-transformation",
+      "title": "Electrocatalytic Synthesis of Essential Amino Acids from Nitric Oxide Using Atomically Dispersed Fe on N-doped Carbon",
+      "authors_display": "Jiahui Xian et al.",
+      "year": 2023,
+      "doi": "10.1002/anie.202304007",
+      "doi_url": "https://doi.org/10.1002/anie.202304007",
+      "sample_role": "known_reference",
+      "figures": [
+        {"pdf_page": 2, "printed_page": "2 of 9", "panel": "Figure 1a", "observed_facts": ["An orange/copper faceted octahedral precursor connects through a green pyrolysis arrow to a dark, shrunken-looking form with bowed-looking faces and fine pale texture marks.", "Pale cyan dotted callouts associate parent objects with an enlarged coordination network and a Fe-N4/carbon-ring motif.", "Red Fe, blue N and grey C form a separate element legend; the bulk shading and atomic-detail layers have different visual roles."]}
+      ],
+      "method_ids": ["multiscale", "process-state", "focus-hierarchy"],
+      "required_explicit_inputs": ["authored precursor and product geometry/role mapping", "given coordination structure and bonds", "selected callout sites, scale and camera", "texture purpose and finite density/cost"],
+      "current_foundations": ["references/scene-compiler.md", "references/chemistry.md", "references/periodic-solids.md", "references/visual-region.md", "references/surface-texture.md"],
+      "real_gaps": ["No automatic MOF reconstruction or thermal morphology/porosity simulation", "No general UV contract for concave polyhedral faces", "A local callout does not imply common scientific scale or automatic coordinate propagation"],
+      "data_boundary": "Figure 1b-e are HRTEM/HAADF-STEM/EDX; intensity, positions and scale bars are measured evidence. Figure 2 is predominantly spectral/wavelet data, even though it contains a small structural-model inset."
+    },
+    {
+      "id": "hollow-fiber-process",
+      "title": "Upgrading waste NOx into amino acids via electrocatalysis on Co nanoparticles encapsulated in hollow carbon nanofibers",
+      "authors_display": "Jiahui Xian, Kaixing Cai, Peisen Liao, Shihan Wang and Guangqin Li",
+      "year": 2024,
+      "doi": "10.1007/s11426-024-2039-0",
+      "doi_url": "https://doi.org/10.1007/s11426-024-2039-0",
+      "sample_role": "known_reference",
+      "selection_note": "Valid same-topic replacement for the unreadable main PDF of DOI 10.1002/anie.202306726; not a visual review of that original article.",
+      "figures": [
+        {"pdf_page": 3, "printed_page": "1948", "panel": "Figure 1a", "observed_facts": ["A purple bent fiber has pale end cores; intermediate circular sections lead to a hollow-ring section and a second decorated fiber.", "Pale orange transition arrows and a broad curved green Calcination arrow separate section-state changes from the large fiber glyph.", "A dashed ZIF-67 detail associates with the starting material; a pale zoom region links the final fiber to overlapping gold Co spheres with small orange N markers."]}
+      ],
+      "method_ids": ["process-state", "multiscale", "typed-process-edges"],
+      "required_explicit_inputs": ["centerline, shell/core/cavity and section locations for each authored state", "particle/source identities and attachment positions", "per-view scales and layer/depth order", "transition labels and meaning"],
+      "current_foundations": ["references/spatial-sweep-surfaces.md", "references/hollow-surfaces.md", "references/sphere-material.md", "references/surface-coordinates.md", "references/variable-arrows.md"],
+      "real_gaps": ["Solid spatial sweep plus constant-radius world-Y hollow cylinder do not establish a bent variable-radius hollow shell", "No generic arbitrary cutaway or transparent interior solver", "Particle arrangement is schematic unless coordinates are supplied; occlusion and surface contact are separate checks"],
+      "data_boundary": "Figure 1b-g are SEM/TEM/HRTEM/EDX. Lattice spacings, measured particle locations and channels are not free procedural texture; spectra and performance figures likewise require source data."
+    },
+    {
+      "id": "pvdf-interface-and-recovery",
+      "title": "Electrocatalytic polyvinylidene fluoride defluorination with water mediation at room temperature",
+      "authors_display": "Yifan Bu et al.",
+      "year": 2026,
+      "doi": "10.1126/sciadv.aeg8495",
+      "doi_url": "https://doi.org/10.1126/sciadv.aeg8495",
+      "sample_role": "known_reference",
+      "figures": [
+        {"pdf_page": 3, "printed_page": "3 of 10", "panel": "Figure 2A", "observed_facts": ["A vertical grey cathode adjoins a rectangular liquid domain whose blue fill fades from the interface toward white bulk.", "A baseline arrow labels a surface-to-bulk concentration decrease without numeric field or distance calibration.", "Curved arrows and species labels connect H2O/OH-/H2 and a separate PVDF branch; electrode identity, profile caption and reaction layer occupy different text/geometry roles."]},
+        {"pdf_page": 6, "printed_page": "6 of 10", "panel": "Figure 5F", "observed_facts": ["A vertical equipment/separation chain has separate reagent, carbon-product and CaF2-product ports.", "Black sequence arrows, red product side arrows and a dashed electrolyte-recycle loop distinguish roles.", "Stage verbs, product identities, recovery percentages and recycling text have separate typography/colour roles within this figure."]}
+      ],
+      "method_ids": ["interface-field", "typed-process-edges", "focus-hierarchy"],
+      "required_explicit_inputs": ["electrode boundary and liquid-domain extent", "qualitative ramp or given values/units", "species and process nodes", "typed input/output/recycle edges", "conditions and any cited recovery values"],
+      "current_foundations": ["references/scalar-fields.md", "references/path-regions.md", "references/chemistry.md", "references/curve-arrow-scene.md", "references/variable-arrows.md"],
+      "real_gaps": ["No concentration, physical boundary-layer thickness or diffusion solution inferred from blue fill", "No automatic mass balance, flow rate or yield inference from arrows", "No general process graph with typed recycle/branch/merge ownership introduced here"],
+      "data_boundary": "Neighbouring XPS, kinetics/concentration/performance, DFT barriers and simulations are data/calculation evidence. Apparatus photographs and mixed photo/data panels are not native geometry specifications."
+    },
+    {
+      "id": "pfas-comparison-and-mechanism",
+      "title": "Durable Ti4O7 Heterojunction Composite Membrane Encapsulating N-Doped Graphene Nanosheets for Efficient Electro-Oxidation of GenX and Other PFAS in Fluorochemical Wastewater",
+      "authors_display": "Yiyang Liang et al.",
+      "year": 2025,
+      "doi": "10.1021/acs.est.4c09423",
+      "doi_url": "https://doi.org/10.1021/acs.est.4c09423",
+      "sample_role": "known_reference",
+      "figures": [
+        {"pdf_page": 1, "printed_page": "4745", "panel": "Graphical abstract, unnumbered", "observed_facts": ["Two grey block assemblies share a blue water band; a withered plant contrasts with a green rooted plant and flower, with CeO2 contact labels in the latter.", "A small common species/material legend and matched headline bands coordinate the comparison.", "Watercolour-like blocks and botanical contours make a stability metaphor, not literal nanosheet geometry."]},
+        {"pdf_page": 5, "printed_page": "4749", "panel": "Figure 3e", "observed_facts": ["A boxed reaction network starts at GenX, branches through explicit skeletal intermediates including named PFPrA/TFA nodes and converges toward CO2 + HF.", "Black main arrows, red lower-branch arrows and thin grey curved arrows near electron labels coexist.", "Hydrolysis/rearrangement/unzipping conditions attach to particular branches; compound names, atom/radical/charge marks and pathway labels use separate levels."]}
+      ],
+      "method_ids": ["controlled-comparison", "typed-process-edges", "focus-hierarchy"],
+      "required_explicit_inputs": ["literal versus metaphorical representation choice", "support/sheet/binder/contact roles if a literal assembly is requested", "provided molecular topologies and named intermediates", "branch/merge ports, conditions and charge/radical marks", "shared legend"],
+      "current_foundations": ["references/chemistry.md", "references/visual-region.md", "references/scene-compiler.md", "references/curve-arrow-scene.md", "references/label-layout-routing.md"],
+      "real_gaps": ["No plant-metaphor-to-nanosheet/contact/pore reconstruction", "No inference of intermediates, atom mappings or reaction probabilities", "No general flexible-sheet/binder 3D contact model or automatic full chemical-mechanism layout"],
+      "data_boundary": "SEM, XRD, porosimetry, electrochemistry, kinetics and intermediate/fluorine measurements remain sourced data; no pseudo-SEM, random pore statistics or arbitrary kinetic curves."
+    }
+  ],
+  "excluded_visual_candidate": {
+    "doi": "10.1002/anie.202306726",
+    "reason": "Main PDF failed independent structural readers; a valid Supporting Information file was identified separately, not counted as the main article.",
+    "figure_observation_claimed": false,
+    "replacement_study_id": "hollow-fiber-process"
+  },
+  "application_boundary": "These are bounded composition decisions derived from visible examples. Reuse requires explicit scientific inputs and the existing API domain checks; new geometric/semantic capability claims need separate implementation and independent validation on unreviewed subjects."
+}
