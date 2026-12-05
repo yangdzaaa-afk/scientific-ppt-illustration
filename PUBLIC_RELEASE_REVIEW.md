@@ -1103,3 +1103,33 @@ retains these outcomes and original local evidence hashes. The selected gallery
 publishes **three native PPTX files, three actual PowerPoint PNGs and parameters**.
 The originals are copied byte for byte; local development directories, complete
 logs, reference artwork and installation state are not published or overwritten.
+
+## Literature-method learning and original composition study (2026-12-05)
+
+Six visually reviewed papers are recorded as known learning references, with
+DOI/figure/page locators, observed facts, explicit inputs and remaining gaps.
+The Skill routes to these methods on demand; no requirement status is promoted
+and no new general runtime geometry, reaction or unfolding API is claimed.
+The original study reuses one authored UV region, hole and selected point in a
+surface projection and a separately scaled parameter-domain view. Its two
+variants change the declared pigment-hole width and background. The pigment
+opening is not a hole through the opaque carrier, and the chart is not a
+physical unrolling or camera magnification.
+
+The [study record](scientific-ppt-illustration/assets/validation/literature-composition-study.json)
+binds source commit `959ec94`, actual PowerPoint 16.115.2 display/save/independent
+reopen, saved-source checks and native edits. Each page has 54 native objects
+including groups, 412 path commands, 100 gradient stops and no media. A root
+move and a detail-pigment recolor persisted on independent reopen; the leaf
+probe ungroups two ancestors only in a disposable copy, with that group-identity
+loss disclosed. Four saved corruption types per variant were detected. The
+catalog's 14 focused tests passed in each equipped interpreter and Skill
+validation passed. Existing runtime modules were unchanged, so the full runtime
+suite and GitHub Actions were not rerun. A small source-fitter overshoot and
+static editing limits remain recorded.
+
+Two original PPTX files, two actual PowerPoint PNGs and portable parameters are
+published in the [learning gallery](scientific-ppt-illustration/assets/gallery/literature-learning/manifest.json).
+Paper artwork, PDFs, private library identifiers, temporary outputs and local
+installation backups are excluded. The six papers and this exercise are known
+development samples, not untouched held-out tasks.

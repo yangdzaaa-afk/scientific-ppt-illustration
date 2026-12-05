@@ -1,0 +1,813 @@
+{
+  "kind": "original-authored-composition-study",
+  "not_held_out": true,
+  "build_source_commit": "959ec94b2d4838d8cb92d4b8bc32b5274405d0d5",
+  "generator": "examples/build_literature_composition_study.py",
+  "generator_sha256": "e3230b9b51681cc9758687d63d4003e20761637006da6bf1c92df731135f8a3a",
+  "parameters": {
+    "variant": "B",
+    "background": "EDF3F6",
+    "tube": {
+      "length": 7.8,
+      "radius_start": 0.72,
+      "radius_end": 1.0,
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "camera": {
+      "projection": "orthographic",
+      "azimuth": 34,
+      "elevation": 24,
+      "origin": [
+        355,
+        390
+      ],
+      "scale": 60,
+      "focal_distance": 600,
+      "near": 1
+    },
+    "style": {
+      "base": "93B8BE",
+      "light": [
+        -0.2439346884545225,
+        0.5285251583181322,
+        0.8131156281817418
+      ],
+      "ambient": 0.32,
+      "specular": 0.18,
+      "shininess": 24,
+      "mode": "shaded",
+      "edge_width": 0.65
+    },
+    "mark": {
+      "mark_id": "patch-P",
+      "source_id": "concept:patch-P",
+      "outer": [
+        [
+          0.3,
+          0.09
+        ],
+        [
+          0.68,
+          0.09
+        ],
+        [
+          0.68,
+          0.26
+        ],
+        [
+          0.3,
+          0.26
+        ]
+      ],
+      "holes": [
+        [
+          [
+            0.42,
+            0.15
+          ],
+          [
+            0.42,
+            0.2
+          ],
+          [
+            0.58,
+            0.2
+          ],
+          [
+            0.58,
+            0.15
+          ]
+        ]
+      ],
+      "color": "285868",
+      "opacity": 32
+    },
+    "selected_site_uv": [
+      0.35,
+      0.18
+    ],
+    "chart": {
+      "view_kind": "parameter-domain view",
+      "x": 820.0,
+      "y": 300.0,
+      "width": 310.0,
+      "height": 205.0,
+      "u_bounds": [
+        0.24,
+        0.74
+      ],
+      "v_bounds": [
+        0.05,
+        0.3
+      ],
+      "mapping": "x=x0+w*(u-u0)/(u1-u0); y=y0+h*(v1-v)/(v1-v0)",
+      "length_preserving": false,
+      "area_preserving": false,
+      "camera_magnification": false,
+      "physical_unrolling": false
+    },
+    "predeclared_change": {
+      "kind": "declared UV source edit",
+      "field": "patch-P hole u interval",
+      "A": [
+        0.46,
+        0.54
+      ],
+      "B": [
+        0.42,
+        0.58
+      ],
+      "expected": "Both saved views show the wider pigment opening and reduced pigment area; source IDs, exterior ring, camera and chart mapping stay fixed."
+    },
+    "source_domains": {
+      "detail": "complete original UV mark, including its hole",
+      "surface": "integer-turn copies clipped to the explicit guarded visible chart",
+      "visible_uv_domain": [
+        0.01,
+        0.99,
+        -0.060182718243527715,
+        0.4033065892751728
+      ],
+      "clipped_marks": []
+    },
+    "annotation_scene": {
+      "schema_version": 1,
+      "page": {
+        "width": 1200,
+        "height": 800
+      },
+      "objects": [
+        {
+          "id": "Annotations",
+          "type": "curve_arrow_scene",
+          "geometry": {
+            "canvas": [
+              1200,
+              800
+            ],
+            "draw_obstacles": false,
+            "forbidden": [],
+            "labels": [
+              {
+                "anchor": [
+                  44,
+                  24
+                ],
+                "fixed_top_left": [
+                  44,
+                  24
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "title",
+                "min_gap": 0,
+                "size": 24,
+                "source_id": "text:title",
+                "text": "One surface source, two explicit views"
+              },
+              {
+                "anchor": [
+                  44,
+                  76
+                ],
+                "fixed_top_left": [
+                  44,
+                  76
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "subtitle",
+                "min_gap": 0,
+                "size": 13,
+                "source_id": "text:subtitle",
+                "text": "Original composition study | authored pigment geometry, no measured microstructure"
+              },
+              {
+                "anchor": [
+                  44,
+                  116
+                ],
+                "fixed_top_left": [
+                  44,
+                  116
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "variant",
+                "min_gap": 0,
+                "size": 12,
+                "source_id": "text:variant",
+                "text": "Variant B | hole u = 0.42 to 0.58"
+              },
+              {
+                "anchor": [
+                  58,
+                  178
+                ],
+                "fixed_top_left": [
+                  58,
+                  178
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "view-a",
+                "min_gap": 0,
+                "size": 16,
+                "source_id": "text:view-a",
+                "text": "A  Surface projection"
+              },
+              {
+                "anchor": [
+                  790,
+                  178
+                ],
+                "fixed_top_left": [
+                  790,
+                  178
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "view-b",
+                "min_gap": 0,
+                "size": 16,
+                "source_id": "text:view-b",
+                "text": "B  UV chart detail / separate scale"
+              },
+              {
+                "anchor": [
+                  612,
+                  252
+                ],
+                "fixed_top_left": [
+                  612,
+                  252
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "relation",
+                "min_gap": 0,
+                "size": 12,
+                "source_id": "text:relation",
+                "text": "Source association"
+              },
+              {
+                "anchor": [
+                  820,
+                  260
+                ],
+                "fixed_top_left": [
+                  820,
+                  260
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "v-coordinate",
+                "min_gap": 0,
+                "size": 11,
+                "source_id": "text:v-coordinate",
+                "text": "v: circumference turns (0.05 to 0.30)"
+              },
+              {
+                "anchor": [
+                  820,
+                  520
+                ],
+                "fixed_top_left": [
+                  820,
+                  520
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "u-coordinate",
+                "min_gap": 0,
+                "size": 11,
+                "source_id": "text:u-coordinate",
+                "text": "u: axial fraction (0.24 to 0.74)"
+              },
+              {
+                "anchor": [
+                  790,
+                  562
+                ],
+                "fixed_top_left": [
+                  790,
+                  562
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "detail-identity",
+                "min_gap": 0,
+                "size": 12,
+                "source_id": "text:detail-identity",
+                "text": "Selected region P"
+              },
+              {
+                "anchor": [
+                  790,
+                  596
+                ],
+                "fixed_top_left": [
+                  790,
+                  596
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "detail-scope-1",
+                "min_gap": 0,
+                "size": 11,
+                "source_id": "text:detail-scope-1",
+                "text": "Parameter-domain view; not length/area preserving."
+              },
+              {
+                "anchor": [
+                  790,
+                  632
+                ],
+                "fixed_top_left": [
+                  790,
+                  632
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "detail-scope-2",
+                "min_gap": 0,
+                "size": 11,
+                "source_id": "text:detail-scope-2",
+                "text": "Not a camera zoom or a physical unrolling."
+              },
+              {
+                "anchor": [
+                  44,
+                  640
+                ],
+                "fixed_top_left": [
+                  44,
+                  640
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "source-identity",
+                "min_gap": 0,
+                "size": 12,
+                "source_id": "text:source-identity",
+                "text": "Gold dots share UV(0.35, 0.18); marker radii are schematic."
+              },
+              {
+                "anchor": [
+                  44,
+                  677
+                ],
+                "fixed_top_left": [
+                  44,
+                  677
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "hole-scope",
+                "min_gap": 0,
+                "size": 12,
+                "source_id": "text:hole-scope",
+                "text": "One pigment opening; the opaque tube remains solid."
+              },
+              {
+                "anchor": [
+                  44,
+                  710
+                ],
+                "fixed_top_left": [
+                  44,
+                  710
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "arrow-scope",
+                "min_gap": 0,
+                "size": 11,
+                "source_id": "text:arrow-scope",
+                "text": "Callout arrow denotes association, not reaction or transport."
+              },
+              {
+                "anchor": [
+                  44,
+                  751
+                ],
+                "fixed_top_left": [
+                  44,
+                  751
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "learning",
+                "min_gap": 0,
+                "size": 8.5,
+                "source_id": "text:learning",
+                "text": "DOI 10.1038/s41565-025-01866-8 Fig.2a/4a; DOI 10.1007/s11426-024-2039-0 Fig.1a"
+              },
+              {
+                "anchor": [
+                  271.9684141135473,
+                  369.9175116213818
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "site-caption",
+                "min_gap": 125,
+                "preferred": [
+                  "S",
+                  "SW",
+                  "W"
+                ],
+                "size": 14,
+                "source_id": "concept:patch-P",
+                "text": "P: one shared UV site"
+              }
+            ],
+            "obstacles": [
+              {
+                "id": "surface",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        172.10871783248214,
+                        294.2110692461197
+                      ],
+                      [
+                        564.4477779274865,
+                        384.4277986165013
+                      ],
+                      [
+                        567.0899172232615,
+                        385.2779215416706
+                      ],
+                      [
+                        570.1090303764598,
+                        386.91096198773437
+                      ],
+                      [
+                        573.7120254041314,
+                        390.0381802057371
+                      ],
+                      [
+                        576.0982482072753,
+                        393.08376047130525
+                      ],
+                      [
+                        578.1650884395548,
+                        396.65969647396923
+                      ],
+                      [
+                        579.9029833160098,
+                        400.73376287688
+                      ],
+                      [
+                        581.298154713959,
+                        405.26204562768817
+                      ],
+                      [
+                        582.3391572664647,
+                        410.1969000868309
+                      ],
+                      [
+                        583.0187645526938,
+                        415.4989866002661
+                      ],
+                      [
+                        583.2655245718031,
+                        426.8942719976344
+                      ],
+                      [
+                        582.0387586123578,
+                        439.00012601876693
+                      ],
+                      [
+                        580.4257681470938,
+                        447.2125899954856
+                      ],
+                      [
+                        578.8169028167426,
+                        453.34120779507657
+                      ],
+                      [
+                        574.6698440261512,
+                        465.16690818889805
+                      ],
+                      [
+                        570.3598095796166,
+                        474.3320092207322
+                      ],
+                      [
+                        566.4425997690507,
+                        481.0106930220705
+                      ],
+                      [
+                        562.1874659385714,
+                        486.96713309313816
+                      ],
+                      [
+                        556.5207872207678,
+                        493.21455833404747
+                      ],
+                      [
+                        550.611274190563,
+                        497.96343620987994
+                      ],
+                      [
+                        545.7927250000038,
+                        500.5941405756294
+                      ],
+                      [
+                        539.8868033760624,
+                        502.2799919982496
+                      ],
+                      [
+                        537.512203572785,
+                        502.4514267193347
+                      ],
+                      [
+                        534.1272201066054,
+                        502.1452839162206
+                      ],
+                      [
+                        148.12485539655745,
+                        378.80146506600664
+                      ],
+                      [
+                        144.79023553573305,
+                        376.86383286050193
+                      ],
+                      [
+                        141.39709806466777,
+                        373.14849682981713
+                      ],
+                      [
+                        138.7815140294616,
+                        368.09398178988715
+                      ],
+                      [
+                        137.01479369668024,
+                        361.9076926542566
+                      ],
+                      [
+                        136.14167062692118,
+                        354.81206750100387
+                      ],
+                      [
+                        136.18252869421366,
+                        347.06061947231507
+                      ],
+                      [
+                        137.13036930837987,
+                        338.9402465670962
+                      ],
+                      [
+                        138.2528425369501,
+                        333.4468023161117
+                      ],
+                      [
+                        140.61542304656095,
+                        325.3610827520942
+                      ],
+                      [
+                        143.72252223015664,
+                        317.68523911078296
+                      ],
+                      [
+                        147.45937552502753,
+                        310.7112475476899
+                      ],
+                      [
+                        150.96644839828687,
+                        305.60713662576734
+                      ],
+                      [
+                        155.5065042525346,
+                        300.5488333675686
+                      ],
+                      [
+                        160.27088517168622,
+                        296.8199630950588
+                      ],
+                      [
+                        164.327051500463,
+                        294.82511140498593
+                      ],
+                      [
+                        169.07854355907799,
+                        293.90482268840884
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "view:surface"
+              },
+              {
+                "id": "chart",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        1130.5,
+                        299.5
+                      ],
+                      [
+                        1130.5,
+                        505.5
+                      ],
+                      [
+                        819.5,
+                        505.5
+                      ],
+                      [
+                        819.5,
+                        299.5
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "view:chart"
+              }
+            ],
+            "routes": [
+              {
+                "clearance": 6,
+                "curve_tolerance": 0.08,
+                "head_length": 10,
+                "head_width": 8,
+                "id": "association",
+                "ink": "8F7049",
+                "lead_length": 32,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 50000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 500,
+                "max_search_states": 50000,
+                "max_visibility_edges": 250000,
+                "smoothing": 4,
+                "source_direction": [
+                  0,
+                  -1
+                ],
+                "source_id": "view:surface",
+                "source_ports": [
+                  {
+                    "point": [
+                      271.9684141135473,
+                      271.90482268840884
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0
+                  },
+                  {
+                    "routing_margin": 8
+                  }
+                ],
+                "target_direction": [
+                  1,
+                  0
+                ],
+                "target_id": "view:chart",
+                "target_ports": [
+                  {
+                    "point": [
+                      796.0,
+                      360.0
+                    ]
+                  }
+                ],
+                "width": 2
+              }
+            ]
+          },
+          "style": {
+            "stroke": null,
+            "text_color": "294653"
+          }
+        }
+      ]
+    }
+  },
+  "actual_saved_source_checks": {
+    "variant": "B",
+    "status": "pass",
+    "source_sha256": "ee2888b083de12748e5ecb1942126bec4a8f6e2acc573717cfc2df06b844a39b",
+    "actual_PowerPoint_save_sha256": "188e4aba4d6bdb43abd17007f13b74f3b908d16dceaee93cbd3da1a9445818b6",
+    "source_oracle": {
+      "same_source_binding": {
+        "mark_id": "patch-P",
+        "source_id": "concept:patch-P",
+        "study_mark_sha256": "ef5e8c5a8a1d8e57b0ba3177887761f3d1e7ecfe6a64a0f8a322599b32a1e510",
+        "source_digest": "bcfc76806ece40496e7365293e0d2ce08b7753ca6eaf60515bdec12d3e3b3c3a"
+      },
+      "view_kind": "parameter-domain view",
+      "full_source_uv_area": 0.05660000000000002,
+      "chart_saved_uv_area": 0.05659999999999998,
+      "chart_uv_symmetric_difference": 6.425415755018093e-17,
+      "chart_holes": 1,
+      "chart_hole_u_width": 0.1599999999999998,
+      "site_errors_px": {
+        "Surface site P": 1.1790353778904987e-05,
+        "UV detail / site P": 0.0
+      },
+      "surface_projection": {
+        "edge_dense_samples": 17,
+        "max_native_edge_error_px": 0.021248600519668884,
+        "max_native_vertex_error_px": 0.0007222430797442296,
+        "pieces": 1,
+        "holes": 1,
+        "native_pigment_area_px2": 6807.682617959927,
+        "native_pigment_coverage": 0.17384972558802955,
+        "independent_guarded_area_quadrature_px2": 39158.43177165573,
+        "scope": "independent source trig + UV intersection + final OOXML; finite probes, no PowerPoint pixels"
+      },
+      "cost": {
+        "recursive_shapes": 54,
+        "path_commands": 412,
+        "gradient_stops": 100,
+        "media": 0
+      },
+      "callout_body_clearance_px": 43.91413532634187,
+      "attachment_source_error_px": 1.1790353778904987e-05,
+      "attachment_own_body_corridor_radius_px": 1.0,
+      "attachment_shaft_tangent_cosine": 1.0,
+      "first_cubic_left_excursion_px_measured": 1.3982066044687258,
+      "callout_text_clearance_px": 31.90322568361037,
+      "all_native_text_frames_checked": 16,
+      "scope": "Saved OOXML/independent source formulas and finite cubic samples; no PowerPoint pixels or typography calibration"
+    },
+    "actual_saved_oracle": {
+      "same_source_binding": {
+        "mark_id": "patch-P",
+        "source_id": "concept:patch-P",
+        "study_mark_sha256": "ef5e8c5a8a1d8e57b0ba3177887761f3d1e7ecfe6a64a0f8a322599b32a1e510",
+        "source_digest": "bcfc76806ece40496e7365293e0d2ce08b7753ca6eaf60515bdec12d3e3b3c3a"
+      },
+      "view_kind": "parameter-domain view",
+      "full_source_uv_area": 0.05660000000000002,
+      "chart_saved_uv_area": 0.05659999999999998,
+      "chart_uv_symmetric_difference": 6.425415755018093e-17,
+      "chart_holes": 1,
+      "chart_hole_u_width": 0.1599999999999998,
+      "site_errors_px": {
+        "Surface site P": 1.1790353778904987e-05,
+        "UV detail / site P": 0.0
+      },
+      "surface_projection": {
+        "edge_dense_samples": 17,
+        "max_native_edge_error_px": 0.021248600519668884,
+        "max_native_vertex_error_px": 0.0007222430797442296,
+        "pieces": 1,
+        "holes": 1,
+        "native_pigment_area_px2": 6807.682617959927,
+        "native_pigment_coverage": 0.17384972558802955,
+        "independent_guarded_area_quadrature_px2": 39158.43177165573,
+        "scope": "independent source trig + UV intersection + final OOXML; finite probes, no PowerPoint pixels"
+      },
+      "cost": {
+        "recursive_shapes": 54,
+        "path_commands": 412,
+        "gradient_stops": 100,
+        "media": 0
+      },
+      "callout_body_clearance_px": 43.91413532634187,
+      "attachment_source_error_px": 1.1790353778904987e-05,
+      "attachment_own_body_corridor_radius_px": 1.0,
+      "attachment_shaft_tangent_cosine": 1.0,
+      "first_cubic_left_excursion_px_measured": 1.3982066044687258,
+      "callout_text_clearance_px": 31.90322568361037,
+      "all_native_text_frames_checked": 16,
+      "scope": "Saved OOXML/independent source formulas and finite cubic samples; no PowerPoint pixels or typography calibration"
+    },
+    "audit_errors": 0,
+    "audit_warnings": 0
+  },
+  "qualification_record": "../../validation/literature-composition-study.json",
+  "scientific_scope": "Authored pigment geometry on one opaque linear frustum; no inferred chemistry, measured microstructure or physical pore",
+  "static_editing": "Native edits do not recompute source geometry, layout or association."
+}

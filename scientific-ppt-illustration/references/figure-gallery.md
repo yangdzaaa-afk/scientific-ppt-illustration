@@ -2,6 +2,15 @@
 
 图册把项目自己生成的可编辑 PPTX、Microsoft PowerPoint 导出的 PNG、生成参数和验证记录放在一起。PNG 用于查看实际显示；图中主体、纹理、点与文字在对应 PPTX 内仍是原生对象。它们是明示输入的科研概念图，不代表实验数据、真实晶相或生物结构。
 
+2026-12-05 的[文献方法学习](literature-figure-methods.md)另有一组原创[同源曲面/参数图练习](../assets/gallery/literature-learning/manifest.json)。同一 UV 区域、孔和选点生成主体标记与独立尺度参数图，变体只声明改变标记孔宽与背景。每页 54 个含组对象、412 条路径命令、100 个渐变 stop、零媒体；这是两组学习参数变体，不是文献重绘或新的 held-out。
+
+| 原创学习练习 | 原生 PPTX | 实际 PowerPoint 预览 | 参数 |
+| --- | --- | --- | --- |
+| 较窄标记开口、白底 | [A](../assets/gallery/literature-learning/literature-composition-A.pptx) | [PNG](../assets/gallery/literature-learning/literature-composition-A-slide-1.png) | [参数](../assets/gallery/literature-learning/literature-composition-A-parameters.json) |
+| 加宽标记开口、浅彩底 | [B](../assets/gallery/literature-learning/literature-composition-B.pptx) | [PNG](../assets/gallery/literature-learning/literature-composition-B-slide-1.png) | [参数](../assets/gallery/literature-learning/literature-composition-B-parameters.json) |
+
+[独立验证记录](../assets/validation/literature-composition-study.json)分开保存学习、原生关联检查和 PowerPoint 资格。参数图不是保长/面积展开或原相机等比放大；缺口仅属于表面标记，实心管体保持闭合。短附着线与外部 C1 路径相接，但没有全路径 C1 或手工编辑后自动重算承诺。
+
 R13 的[三份代表清单](../assets/gallery/round13/manifest.json)来自同一测试提交 `03d252e`，均配实际 PowerPoint 16.115.2 预览和参数。石英采用原 COD 科学坐标，杆为明确选定的向量；其余曲线/传递关系为示意。原稿、编辑探针和陌生题评分的范围分别记录在[R13 验收](../assets/validation/round13-integration.json)，不把 ZnO 未产出迁移结果算作通过。
 
 | 第十三轮代表图 | 原生 PPTX | 实际 PowerPoint 预览 | 参数 |

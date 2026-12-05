@@ -1,0 +1,451 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "kind": "literature-method-learning-and-bounded-composition-study",
+  "source_commit": "959ec94b2d4838d8cb92d4b8bc32b5274405d0d5",
+  "generator_sha256": "e3230b9b51681cc9758687d63d4003e20761637006da6bf1c92df731135f8a3a",
+  "runtime_module_sha256": {
+    "examples/build_literature_composition_study.py": "e3230b9b51681cc9758687d63d4003e20761637006da6bf1c92df731135f8a3a",
+    "scripts/drawingml.py": "473ea048c9e7361e68cadeec6094cad9bd5a86915a30f0df89e6e10cfb24a712",
+    "scripts/audit_pptx.py": "63f33c98a84f8816447ce62e10208ad492cc4da62fc32bbd4e7de065104d045f",
+    "scripts/edit_native.py": "20d33de8dfc05eaa4741896ea391852ef7bfc4743ff4f15b0eb36aa80af67d16",
+    "scripts/font_metrics.py": "244692eef28f5dc2615e5403f96bf3df7254e06724695dddc300567d4c1e24ea",
+    "scripts/spatial_geometry.py": "8613913329343b0fd3ba7774e60a535a4cd29f4e07554debbbcf278f839f19f3",
+    "scripts/surface_shading.py": "959677282436fc291e15b4405c885b84e9eeeda5c0d62515a92aa24f7d665445",
+    "scripts/oblique_tube_surface.py": "4cc5b65156a545eef6a364beed999beb67c4ee2480cb6fc04b2218134e5adb42",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/path_geometry.py": "cead10c99a0829deaedfc86b706530c053ea76cc331570012cb1f37044c92d77",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/native3d.py": "734a9c5f02eacde23ca5092928a195144bb788dddcce41072e19ce5eeb9ff8fa",
+    "scripts/chemistry.py": "e71529114afc275b741245450d895fc282d3b2728e695caa39596ffd4df1ec3c",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f",
+    "scripts/advanced_drawingml.py": "cdf72c0b040c782b9efbeb93f88195373b057610b8a13cd2a4c1bdc6bdcb4b30",
+    "scripts/native_connections.py": "72cc84b6b8dd7ae7f1c2fe0325c7b60d66dd54f30517c2b7add6217fabb126a7",
+    "scripts/scene_layout.py": "f6aac15e1c5bd9cb47036d9fb9f8a8a88f0ceeca143470315bc3d38ec56cdf91",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "scripts/route_paths.py": "c52ef1a56d9b1de19c9047b509e3990f67baf1f5ab960f071275cfef3fb6a3a9",
+    "scripts/curve_arrows.py": "d4da9c9e63a4d7d505f38d07c55bf7d630444b76e8b70b41982be9173cf571f2",
+    "scripts/curve_route_planner.py": "401eb9b9d96c7f84405a9bf4fce3e607197a636a9715cd23de8e90fbfdc06d25",
+    "scripts/label_layout.py": "6d469ed54a51e094da19b93998b2125efdecba4ee303b9b897a1f19eacdfb92f",
+    "scripts/scene_label.py": "1a78f95948940652ca79fff7ae2a86e7755ce67c72e641bc13bbe486c613e8ea",
+    "scripts/scene_curve_arrows.py": "46d1b9140b532d3c6241cacc04b4329572f455329461abe262081a1ba16e3362",
+    "scripts/material_compiler.py": "66328dc19f326b3d3b2904d2b14830b3701880f8dd90a093f2c35d3c0e51216e",
+    "scripts/smooth_surface.py": "c22d9ed28c91190009501dc411695a12c18fa13f2d6c43db8750ed3e4ceacae1",
+    "scripts/surface_coordinates.py": "d2a686aa65af22a0eae5b5027bf93367d254b8edada1accfe96549db328567ed",
+    "scripts/surface_texture.py": "193a98398a4c95c0eec1724af85fb7444a123917aacd343a46ccc068c5404dea",
+    "examples/surface_texture_cases.py": "05f0eec96c2053ad2e1dba48c35d34b79a4b8675f7ea764b016630aeffba7a2e",
+    "scripts/native_color_field.py": "9e8c3aa1c988fccb15d954421aa5fb5c32cc613050a1ec896cc6f1fa9e8fd060",
+    "scripts/scene_regions.py": "b67d0cfdf5dae72f14018bf6fe32d4235511df7aad9ec2fc1219735ed706878a",
+    "scripts/scene_svg_paths.py": "45371dec2acb6a686066b8fea2a2b0e6b0a706118bb9119fa5965f7232064e4a",
+    "scripts/mesh_visibility.py": "1d1560a3a7963539cfb0d00bd23d854c14722371b50e1962711ef013dad50021",
+    "scripts/scene_mesh.py": "c14f7fbd878da85b5b3a6f6b5cd3342c331168be6067975d80021d54070002ac"
+  },
+  "learning_catalog": "assets/literature-figure-studies.json",
+  "learning_catalog_sha256": "fc1be6b8cc2c483ccf582dae52a112d55e99f33c7dde8b710d4b2720a3de1fe0",
+  "methods_reference": "references/literature-figure-methods.md",
+  "methods_reference_sha256": "e6b5d54e6c6225158d6bbe07271d68fd558d40ecac171ff586290bb9b81b6636",
+  "learning_scope": {
+    "papers": 6,
+    "methods": 6,
+    "sample_role": "known_reference",
+    "paper_images_republished": false,
+    "new_general_runtime_API": false,
+    "independent_method_use_check": "Correctly selected a parameter view, shared source and pigment/solid distinction from the revised Skill; no blind score assigned."
+  },
+  "validation": {
+    "catalog_tests": {
+      "geometry": {
+        "passed": 14,
+        "skipped": 0
+      },
+      "office": {
+        "passed": 14,
+        "skipped": 0
+      }
+    },
+    "skill_creator": "pass",
+    "full_runtime_regression": "not rerun; existing runtime modules unchanged",
+    "GitHub_Actions": "not run",
+    "independent_source_and_document_review": "pass"
+  },
+  "cases": {
+    "surface-detail-A": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "PowerPoint_version": "16.115.2",
+      "native_cost": {
+        "recursive_shapes": 54,
+        "path_commands": 412,
+        "gradient_stops": 100,
+        "media": 0
+      },
+      "source_sha256": "868d432f2dcd594cdd688341827522631bc5d1c9343fbd1870e8d1f187318d15",
+      "preview_sha256": "c93a53c544ed518d9df9e88dc3e15f00f1794a426d1dad11b049afe711ede574",
+      "reopen_preview_sha256": "46c5b0ce98f1aaa160911eafaaafd57902ddf641d95a203bac920c1000be3caf",
+      "reopen_pixels_exact": false,
+      "reopen_raster_comparison": {
+        "exact": false,
+        "difference_bbox_px": [
+          885,
+          156,
+          1180,
+          173
+        ],
+        "changed_pixels": 749,
+        "max_channel_difference": 54,
+        "mean_channel_difference": [
+          0.006908197829077921,
+          0.005967368331619841,
+          0.005548819402229143
+        ],
+        "scope": "Observed save/reopen raster differences are confined to the subtitle text frame; geometry/source checks pass and both whole pages were visually inspected. No pixel equivalence or font calibration claim."
+      },
+      "actual_saved_pptx_sha256": "85573e0677674e37db4d96b7d63abe6edcc6e3966448b96de222d1bbbe083464",
+      "source_oracle": {
+        "same_source_binding": {
+          "mark_id": "patch-P",
+          "source_id": "concept:patch-P",
+          "study_mark_sha256": "35187c95c939c9bca684ebf6629ba7927733a6e0563ff2fde6589aee7442e6b8",
+          "source_digest": "963bd1b847a7e91c92ce69c121f8337af9a90516c00ce0950e7e8c65f9706adc"
+        },
+        "view_kind": "parameter-domain view",
+        "full_source_uv_area": 0.060600000000000015,
+        "chart_saved_uv_area": 0.06059999999999996,
+        "chart_uv_symmetric_difference": 5.60662627435704e-17,
+        "chart_holes": 1,
+        "chart_hole_u_width": 0.08000000000000007,
+        "site_errors_px": {
+          "Surface site P": 1.1790353778904987e-05,
+          "UV detail / site P": 0.0
+        },
+        "surface_projection": {
+          "edge_dense_samples": 17,
+          "max_native_edge_error_px": 0.021228209496502764,
+          "max_native_vertex_error_px": 0.0007446772826649219,
+          "pieces": 1,
+          "holes": 1,
+          "native_pigment_area_px2": 7316.06560856853,
+          "native_pigment_coverage": 0.18683244648893624,
+          "independent_guarded_area_quadrature_px2": 39158.43177165573,
+          "scope": "independent source trig + UV intersection + final OOXML; finite probes, no PowerPoint pixels"
+        },
+        "cost": {
+          "recursive_shapes": 54,
+          "path_commands": 412,
+          "gradient_stops": 100,
+          "media": 0
+        },
+        "callout_body_clearance_px": 43.91413532634187,
+        "attachment_source_error_px": 1.1790353778904987e-05,
+        "attachment_own_body_corridor_radius_px": 1.0,
+        "attachment_shaft_tangent_cosine": 1.0,
+        "first_cubic_left_excursion_px_measured": 1.3982066044687258,
+        "callout_text_clearance_px": 31.90322568361037,
+        "all_native_text_frames_checked": 16,
+        "scope": "Saved OOXML/independent source formulas and finite cubic samples; no PowerPoint pixels or typography calibration"
+      },
+      "saved_oracle": {
+        "same_source_binding": {
+          "mark_id": "patch-P",
+          "source_id": "concept:patch-P",
+          "study_mark_sha256": "35187c95c939c9bca684ebf6629ba7927733a6e0563ff2fde6589aee7442e6b8",
+          "source_digest": "963bd1b847a7e91c92ce69c121f8337af9a90516c00ce0950e7e8c65f9706adc"
+        },
+        "view_kind": "parameter-domain view",
+        "full_source_uv_area": 0.060600000000000015,
+        "chart_saved_uv_area": 0.06059999999999996,
+        "chart_uv_symmetric_difference": 5.60662627435704e-17,
+        "chart_holes": 1,
+        "chart_hole_u_width": 0.08000000000000007,
+        "site_errors_px": {
+          "Surface site P": 1.1790353778904987e-05,
+          "UV detail / site P": 0.0
+        },
+        "surface_projection": {
+          "edge_dense_samples": 17,
+          "max_native_edge_error_px": 0.021228209496502764,
+          "max_native_vertex_error_px": 0.0007446772826649219,
+          "pieces": 1,
+          "holes": 1,
+          "native_pigment_area_px2": 7316.06560856853,
+          "native_pigment_coverage": 0.18683244648893624,
+          "independent_guarded_area_quadrature_px2": 39158.43177165573,
+          "scope": "independent source trig + UV intersection + final OOXML; finite probes, no PowerPoint pixels"
+        },
+        "cost": {
+          "recursive_shapes": 54,
+          "path_commands": 412,
+          "gradient_stops": 100,
+          "media": 0
+        },
+        "callout_body_clearance_px": 43.91413532634187,
+        "attachment_source_error_px": 1.1790353778904987e-05,
+        "attachment_own_body_corridor_radius_px": 1.0,
+        "attachment_shaft_tangent_cosine": 1.0,
+        "first_cubic_left_excursion_px_measured": 1.3982066044687258,
+        "callout_text_clearance_px": 31.90322568361037,
+        "all_native_text_frames_checked": 16,
+        "scope": "Saved OOXML/independent source formulas and finite cubic samples; no PowerPoint pixels or typography calibration"
+      },
+      "negative_saved_cases": [
+        {
+          "mutation": "detail-moved",
+          "detected": true
+        },
+        {
+          "mutation": "wrong-source-id",
+          "detected": true
+        },
+        {
+          "mutation": "hole-deleted",
+          "detected": true
+        },
+        {
+          "mutation": "attachment-misbound",
+          "detected": true
+        }
+      ],
+      "visual_scope": [
+        "Matching source site and pigment opening visible in both views",
+        "Wider opening remains visible in variant B",
+        "Native labels and callout do not overlap text",
+        "Parameter view and opaque-solid/pigment distinction are explicitly labelled"
+      ],
+      "limits": [
+        "Restricted opaque straight linear frustum and authored pigment region",
+        "Parameter chart is not isometric magnification or physical unrolling",
+        "Short attachment and C1 shaft do not establish global C1 continuity",
+        "A small source-fitter overshoot remains; native gradient interpolation is uncalibrated"
+      ]
+    },
+    "surface-detail-B": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "PowerPoint_version": "16.115.2",
+      "native_cost": {
+        "recursive_shapes": 54,
+        "path_commands": 412,
+        "gradient_stops": 100,
+        "media": 0
+      },
+      "source_sha256": "ee2888b083de12748e5ecb1942126bec4a8f6e2acc573717cfc2df06b844a39b",
+      "preview_sha256": "9fedf60d92459da60e8523b32c983dbda4db6c5c4897de3db2c945a4ecdfc986",
+      "reopen_preview_sha256": "a4a4c15275f30385a54db3d140f563d54e1d32715ca6d02339b4064550ae3d50",
+      "reopen_pixels_exact": false,
+      "reopen_raster_comparison": {
+        "exact": false,
+        "difference_bbox_px": [
+          885,
+          156,
+          1180,
+          173
+        ],
+        "changed_pixels": 749,
+        "max_channel_difference": 50,
+        "mean_channel_difference": [
+          0.006341790151224264,
+          0.005583725921910822,
+          0.005261663881828917
+        ],
+        "scope": "Observed save/reopen raster differences are confined to the subtitle text frame; geometry/source checks pass and both whole pages were visually inspected. No pixel equivalence or font calibration claim."
+      },
+      "actual_saved_pptx_sha256": "188e4aba4d6bdb43abd17007f13b74f3b908d16dceaee93cbd3da1a9445818b6",
+      "source_oracle": {
+        "same_source_binding": {
+          "mark_id": "patch-P",
+          "source_id": "concept:patch-P",
+          "study_mark_sha256": "ef5e8c5a8a1d8e57b0ba3177887761f3d1e7ecfe6a64a0f8a322599b32a1e510",
+          "source_digest": "bcfc76806ece40496e7365293e0d2ce08b7753ca6eaf60515bdec12d3e3b3c3a"
+        },
+        "view_kind": "parameter-domain view",
+        "full_source_uv_area": 0.05660000000000002,
+        "chart_saved_uv_area": 0.05659999999999998,
+        "chart_uv_symmetric_difference": 6.425415755018093e-17,
+        "chart_holes": 1,
+        "chart_hole_u_width": 0.1599999999999998,
+        "site_errors_px": {
+          "Surface site P": 1.1790353778904987e-05,
+          "UV detail / site P": 0.0
+        },
+        "surface_projection": {
+          "edge_dense_samples": 17,
+          "max_native_edge_error_px": 0.021248600519668884,
+          "max_native_vertex_error_px": 0.0007222430797442296,
+          "pieces": 1,
+          "holes": 1,
+          "native_pigment_area_px2": 6807.682617959927,
+          "native_pigment_coverage": 0.17384972558802955,
+          "independent_guarded_area_quadrature_px2": 39158.43177165573,
+          "scope": "independent source trig + UV intersection + final OOXML; finite probes, no PowerPoint pixels"
+        },
+        "cost": {
+          "recursive_shapes": 54,
+          "path_commands": 412,
+          "gradient_stops": 100,
+          "media": 0
+        },
+        "callout_body_clearance_px": 43.91413532634187,
+        "attachment_source_error_px": 1.1790353778904987e-05,
+        "attachment_own_body_corridor_radius_px": 1.0,
+        "attachment_shaft_tangent_cosine": 1.0,
+        "first_cubic_left_excursion_px_measured": 1.3982066044687258,
+        "callout_text_clearance_px": 31.90322568361037,
+        "all_native_text_frames_checked": 16,
+        "scope": "Saved OOXML/independent source formulas and finite cubic samples; no PowerPoint pixels or typography calibration"
+      },
+      "saved_oracle": {
+        "same_source_binding": {
+          "mark_id": "patch-P",
+          "source_id": "concept:patch-P",
+          "study_mark_sha256": "ef5e8c5a8a1d8e57b0ba3177887761f3d1e7ecfe6a64a0f8a322599b32a1e510",
+          "source_digest": "bcfc76806ece40496e7365293e0d2ce08b7753ca6eaf60515bdec12d3e3b3c3a"
+        },
+        "view_kind": "parameter-domain view",
+        "full_source_uv_area": 0.05660000000000002,
+        "chart_saved_uv_area": 0.05659999999999998,
+        "chart_uv_symmetric_difference": 6.425415755018093e-17,
+        "chart_holes": 1,
+        "chart_hole_u_width": 0.1599999999999998,
+        "site_errors_px": {
+          "Surface site P": 1.1790353778904987e-05,
+          "UV detail / site P": 0.0
+        },
+        "surface_projection": {
+          "edge_dense_samples": 17,
+          "max_native_edge_error_px": 0.021248600519668884,
+          "max_native_vertex_error_px": 0.0007222430797442296,
+          "pieces": 1,
+          "holes": 1,
+          "native_pigment_area_px2": 6807.682617959927,
+          "native_pigment_coverage": 0.17384972558802955,
+          "independent_guarded_area_quadrature_px2": 39158.43177165573,
+          "scope": "independent source trig + UV intersection + final OOXML; finite probes, no PowerPoint pixels"
+        },
+        "cost": {
+          "recursive_shapes": 54,
+          "path_commands": 412,
+          "gradient_stops": 100,
+          "media": 0
+        },
+        "callout_body_clearance_px": 43.91413532634187,
+        "attachment_source_error_px": 1.1790353778904987e-05,
+        "attachment_own_body_corridor_radius_px": 1.0,
+        "attachment_shaft_tangent_cosine": 1.0,
+        "first_cubic_left_excursion_px_measured": 1.3982066044687258,
+        "callout_text_clearance_px": 31.90322568361037,
+        "all_native_text_frames_checked": 16,
+        "scope": "Saved OOXML/independent source formulas and finite cubic samples; no PowerPoint pixels or typography calibration"
+      },
+      "negative_saved_cases": [
+        {
+          "mutation": "detail-moved",
+          "detected": true
+        },
+        {
+          "mutation": "wrong-source-id",
+          "detected": true
+        },
+        {
+          "mutation": "hole-deleted",
+          "detected": true
+        },
+        {
+          "mutation": "attachment-misbound",
+          "detected": true
+        }
+      ],
+      "visual_scope": [
+        "Matching source site and pigment opening visible in both views",
+        "Wider opening remains visible in variant B",
+        "Native labels and callout do not overlap text",
+        "Parameter view and opaque-solid/pigment distinction are explicitly labelled"
+      ],
+      "limits": [
+        "Restricted opaque straight linear frustum and authored pigment region",
+        "Parameter chart is not isometric magnification or physical unrolling",
+        "Short attachment and C1 shaft do not establish global C1 continuity",
+        "A small source-fitter overshoot remains; native gradient interpolation is uncalibrated"
+      ]
+    }
+  },
+  "native_edits": {
+    "root_move_A": {
+      "source_sha256": "868d432f2dcd594cdd688341827522631bc5d1c9343fbd1870e8d1f187318d15",
+      "shape": "Composition study",
+      "slide": 1,
+      "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+      "ui_dragging": "not performed",
+      "status": "pass",
+      "before": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 2,
+        "bounds_pt": [
+          40.0,
+          24.479999542236,
+          864.0,
+          593.119995117188
+        ]
+      },
+      "after": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 2,
+        "bounds_pt": [
+          52.0,
+          32.479999542236,
+          864.0,
+          593.119995117188
+        ]
+      },
+      "reopened": {
+        "version": "16.115.2",
+        "slides": 1,
+        "top_level_shapes": 2,
+        "bounds_pt": [
+          52.0,
+          32.479999542236,
+          864.0,
+          593.119995117188
+        ]
+      },
+      "source_unchanged": true,
+      "output_sha256": "f6a27221425a27a567b3db3bedaf4533b15d1fbe6fcb70a8d34c74812d011bf4",
+      "audit_errors": 0,
+      "audit_warnings": 0,
+      "native_attached_connectors_checked": 0,
+      "all_47_leaf_frames_fills_and_text_checked": true,
+      "move_logical_px": [
+        15,
+        10
+      ]
+    },
+    "detail_recolor_B": {
+      "source_sha256": "ee2888b083de12748e5ecb1942126bec4a8f6e2acc573717cfc2df06b844a39b",
+      "target": "UV detail / pigment",
+      "ungrouped_in_disposable_copy": [
+        "Composition study",
+        "UV detail"
+      ],
+      "scope": "Solid pigment color only; static native edit, no source/UV/layout recomputation",
+      "status": "pass",
+      "PowerPoint_version": "16.115.2",
+      "leaf_frames_checked": 47,
+      "leaf_paths_and_source_metadata_preserved": true,
+      "source_unchanged": true,
+      "output_sha256": "4d7d8e36296ec01950e8cf6edbe74550431409199a91a79eb032cdc8580fe042",
+      "native_audit_errors": 0,
+      "native_audit_warnings": 0
+    }
+  },
+  "edit_limit": "The leaf-color test ungroups Composition study and UV detail only in a disposable copy. Their group identities are absent there; original groups remain intact. All leaf paths/source metadata and positions survive. No control-point editing or automatic source/routing recomputation qualified.",
+  "remaining_gaps": [
+    "General source-linked multiscale/camera extraction",
+    "Bent hollow variable-radius shells and general nonlinear-surface UV",
+    "Typed branch/merge/recycle scientific network planning",
+    "Interface transport from supplied physical models"
+  ],
+  "gallery": "assets/gallery/literature-learning/manifest.json"
+}
