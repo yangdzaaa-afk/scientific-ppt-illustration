@@ -296,6 +296,7 @@ def _regularity(s,camera,charge):
         nonlocal worst,slope
         charge();ds=tuple(_mul(_sub(b,a),3) for a,b in zip(c,c[1:]));acc=tuple(_mul(_sub(b,a),2) for a,b in zip(ds,ds[1:]))
         advance=min(_dot(d,axis) for d in ds)
+        if advance<=1e-7:raise ValueError('world chord forward derivative cone cannot be established')
         lower=[]
         for k in range(3):
             lo,hi=min(d[k] for d in ds),max(d[k] for d in ds)
