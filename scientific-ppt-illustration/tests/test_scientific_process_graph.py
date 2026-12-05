@@ -138,6 +138,34 @@ class ProcessGraphTests(unittest.TestCase):
         self.assertFalse(root._element.xpath('.//p:cNvPr[contains(@name,"/node:")]'))
         self.assertEqual(len(canvas.slide.shapes),3)
 
+    def test_external_contour_budget_survives_replay_and_native_save(self):
+        from pptx import Presentation
+        c=source()
+        c['nodes']=tuple(replace(n,contour=PolygonRegion.from_polygons(
+            n.contour.polygons,max_vertices=20000)) for n in c['nodes'])
+        p=self.prepare(c,draw_nodes=False);self.assertTrue(p.ready,p.report)
+        canvas=Canvas(800,500)
+        for node in c['nodes']:canvas.path('External '+node.instance_id,node.contour.to_commands(),node.fill)
+        originals=tuple(s._element for s in canvas.slide.shapes)
+        emit_process_graph(canvas,'Process graph',p)
+        self.assertEqual([n['max_vertices'] for n in json.loads(p.source_json)['nodes']],[20000,20000])
+        self.assertEqual(tuple(s._element for s in canvas.slide.shapes)[:2],originals)
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'external-budget.pptx';canvas.save(path)
+            reopened=Presentation(path)
+            self.assertEqual([s.name for s in reopened.slides[0].shapes],
+                ['External overview','External detail','Process graph'])
+        changed_source=json.loads(p.source_json);changed_source['nodes'][0]['max_vertices']=10000
+        changed_node=replace(p.nodes[0],contour=PolygonRegion.from_polygons(p.nodes[0].contour.polygons))
+        for changed in (replace(p,source_json=module._json(changed_source)),
+                        replace(p,nodes=(changed_node,*p.nodes[1:]))):
+            before=etree.tostring(canvas.slide._element)
+            with patch.object(canvas,'path',side_effect=AssertionError('Canvas touched')):
+                with self.assertRaisesRegex(ProcessGraphError,'deterministic replay'):
+                    emit_process_graph(canvas,'Rejected replay',changed)
+            self.assertEqual(etree.tostring(canvas.slide._element),before)
+            self.assertEqual(tuple(s._element for s in canvas.slide.shapes)[:2],originals)
+
     def test_holes_and_multipart_node_geometry_survive_native_save(self):
         c=source();region=PolygonRegion.from_polygons((
             (((100,250),(220,250),(220,330),(100,330)),(((130,270),(130,300),(160,300),(160,270)),)),
