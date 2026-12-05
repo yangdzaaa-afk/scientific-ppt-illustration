@@ -73,7 +73,7 @@ def build_page(case,out):
         c.text('Site row '+str(i),f'{s.identity:<7}  ({f})',718,384+i*18,350,20,9,'344F61')
     c.text('Connection scope','Rods: explicit selected intersite vectors; the CIF contains no bond table.',34,562,1030,24,12,'344F61')
     c.text('Display scope','World coordinates unchanged. Sphere radii are illustrative. Cell / Miller lines are X-ray references.',34,591,1030,24,11,'566E7C')
-    c.text('Qualification','Native structure and saved-coordinate evidence only; PowerPoint appearance and editing pending.',34,622,1030,23,10,'566E7C')
+    c.text('Qualification','Native structure and saved-coordinate evidence; application checks are recorded separately.',34,622,1030,23,10,'566E7C')
     path=out/(case['name']+'.pptx');c.save(path)
     checks=verify(path,plan)
     reopened=out/(case['name']+'-python-roundtrip.pptx');Presentation(path).save(reopened)
