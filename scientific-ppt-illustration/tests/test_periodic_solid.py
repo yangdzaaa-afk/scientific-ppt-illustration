@@ -1,0 +1,232 @@
+# SPDX-License-Identifier: MIT
+"""Real non-P1 science, explicit image topology and saved native regressions."""
+from dataclasses import asdict,replace
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'scripts'),str(ROOT/'examples')]
+from periodic_structure import parse_cif
+from periodic_symmetry import expand_cif,ExpandedPeriodic,SymmetryBudget
+from periodic_solid import (PeriodicBond,select_periodic,prepare_periodic_solid,emit_periodic_solid)
+from periodic_solid_cases import (cases,prepare_case,independent_operator_oracle,pymatgen_reference,saved_science_oracle)
+from cylinder_bonds import CylinderBondBudget
+from cylinder_bond_cases import final_xml_oracle
+from pptx_primitives import Canvas
+from spatial_geometry import Camera
+from audit_pptx import audit
+
+SIMPLE='''data_explicit
+_space_group_IT_number 2
+_symmetry_space_group_name_H-M 'P -1'
+_cell_length_a 5
+_cell_length_b 5
+_cell_length_c 5
+_cell_angle_alpha 90
+_cell_angle_beta 90
+_cell_angle_gamma 90
+loop_
+_space_group_symop_operation_xyz
+x,y,z
+-x,-y,-z
+loop_
+_atom_site_label
+_atom_site_type_symbol
+_atom_site_fract_x
+_atom_site_fract_y
+_atom_site_fract_z
+_atom_site_occupancy
+C1 C .1 .2 .3 1
+'''
+
+
+class SymmetryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):cls.rows=cases()
+
+    def test_two_real_nonp1_sources_independent_reference_and_exact_ops(self):
+        for row,count,nops in ((self.rows[0],8,192),(self.rows[2],9,6)):
+            x=row['expanded'];p=x.periodic
+            self.assertEqual(len(p.sites),count);self.assertEqual(len(x.operations),nops)
+            self.assertEqual(p.source_format,'cif1-expanded')
+            self.assertEqual(p.source_sha256,sha256(row['source'].read_bytes()).hexdigest())
+            self.assertEqual(p.source_text,row['source'].read_text())
+            self.assertEqual(independent_operator_oracle(x)['errors'],[])
+            reference=pymatgen_reference(x);self.assertEqual(reference['errors'],[]);self.assertEqual(reference['parser_warnings'],[])
+            self.assertNotEqual(p.symmetry,'P 1 explicit full-cell identity')
+            with self.assertRaisesRegex(ValueError,'non-P1'):parse_cif(row['source'].read_bytes())
+        self.assertAlmostEqual(self.rows[2]['expanded'].periodic.lattice[1][0],-2.455)
+
+    def test_special_position_all_aliases_and_original_uncertainties_retained(self):
+        x=self.rows[0]['expanded'];aliases=dict(x.site_aliases)
+        self.assertTrue(all(len(v)==48 for v in aliases.values()))
+        self.assertEqual(sum(len(v) for v in aliases.values()),384)
+        self.assertTrue(any(any(a.image_shift) for v in aliases.values() for a in v))
+        q=self.rows[2]['expanded'];source=json.loads(q.source_sites_json)
+        self.assertEqual(source[0]['_atom_site_fract_x'],'0.469(3)')
+        self.assertEqual(source[1]['_atom_site_occupancy'],'1.')
+        self.assertEqual(q.periodic.sites[0].fractional_su,(None,None,None))
+        self.assertEqual(q.periodic.sites[0].oxidation_number,4)
+        self.assertIn('no spacegroup inference',q.periodic.source_details)
+
+    def test_literal_transport_and_forged_records_refused(self):
+        x=self.rows[2]['expanded'];self.assertEqual(ExpandedPeriodic.from_record(x.record()),x)
+        for mutate in (lambda r:r.update(extra=1),lambda r:r['operations'].append('x,y,z'),
+                       lambda r:r['site_aliases'][0][1][0]['image_shift'].__setitem__(0,5),
+                       lambda r:r['periodic']['sites'][0].update(occupancy=.5)):
+            r=x.record();mutate(r)
+            with self.assertRaises(ValueError):ExpandedPeriodic.from_record(r)
+
+    def test_operation_group_identity_duplicates_closure_metric_and_budget(self):
+        self.assertEqual(len(expand_cif(SIMPLE).periodic.sites),2)
+        bad=[SIMPLE.replace('x,y,z\n-x,-y,-z','-x,-y,-z'),
+             SIMPLE.replace('-x,-y,-z','x,y,z'),
+             SIMPLE.replace('-x,-y,-z','y,z,x'),
+             SIMPLE.replace('-x,-y,-z','2x,y,z'),
+             SIMPLE.replace('-x,-y,-z','x+1/97,y,z'),
+             SIMPLE.replace('-x,-y,-z','y,x,z').replace('_cell_length_b 5','_cell_length_b 6')]
+        for raw in bad:
+            with self.subTest(raw=raw[:80]),self.assertRaises(ValueError):expand_cif(raw)
+        for b in (SymmetryBudget(max_operations=1),SymmetryBudget(max_group_products=3),SymmetryBudget(max_images=1)):
+            with self.assertRaises(ValueError):expand_cif(SIMPLE,budget=b)
+        for k in SymmetryBudget.__dataclass_fields__:
+            with self.assertRaises(ValueError):SymmetryBudget(**{k:True})
+
+    def test_no_coordinate_repair_or_missing_scientific_semantics(self):
+        raw=self.rows[2]['source'].read_text()
+        for bad in (raw.replace('Si1 Si4+ 3 a','Si1 Si4+ 4 a'),
+                    raw.replace('_atom_site_occupancy','_atom_site_missing_occupancy'),
+                    raw.replace('Si1 Si4+','Si1 ?'),raw.replace('1. 0 d','1. 1 d',1),
+                    raw+'\n_space_group_magn_name test\n'):
+            with self.assertRaises(ValueError):expand_cif(bad)
+        x=expand_cif(SIMPLE.replace('C1 C .1 .2 .3 1','C1 C .1 .2 .3 .5'))
+        self.assertTrue(all(s.occupancy==.5 for s in x.periodic.sites))
+        with self.assertRaisesRegex(ValueError,'fully occupied'):
+            prepare_periodic_solid(x,((0,0,0),),Camera(scale=40),(('C',.2,'AABBCC','ceramic'),),bonds=(),boundary_policy='include_endpoints')
+
+    def test_distinct_source_sites_never_merged_or_disorder_realized(self):
+        x=expand_cif(SIMPLE+'C2 C .1 .2 .3 .5\n')
+        self.assertEqual(len(x.periodic.sites),4)
+        self.assertEqual(len(x.site_aliases),4)
+        self.assertEqual({a.source_site for k,v in x.site_aliases for a in v},{'C1','C2'})
+        near=expand_cif(SIMPLE.replace('C1 C .1 .2 .3 1','C1 C .50000000001 0 0 1'))
+        self.assertEqual(len(near.periodic.sites),2)  # no near-special-position snapping
+
+
+class PeriodicSolidTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):cls.rows=cases();cls.plans=tuple(prepare_case(c) for c in cls.rows)
+
+    def test_endpoint_policy_adds_only_declared_sites_and_exact_images(self):
+        for row,plan,count in zip(self.rows,self.plans,(11,11,12,12)):
+            selection=plan.selection
+            self.assertEqual(len(selection.finite.structure.atoms),count)
+            self.assertEqual(len(selection.extra_endpoints),3)
+            source={s.identity:s for s in row['expanded'].periodic.sites}
+            for atom,(i,identity,cell) in zip(selection.finite.structure.atoms,selection.finite.source_mapping):
+                self.assertEqual(atom.index,i)
+                expected=row['expanded'].periodic.lattice_geometry.world(tuple(a+b for a,b in zip(source[identity].fractional,cell)))
+                for a,b in zip(atom.position,expected):self.assertAlmostEqual(a,b,12)
+            with self.assertRaisesRegex(ValueError,'outside'):
+                select_periodic(row['expanded'],row['cells'],bonds=row['bonds'],boundary_policy='require_inside')
+
+    def test_reverse_duplicates_keep_all_caller_sources_and_one_physical_edge(self):
+        row=self.rows[0];b=row['bonds'][0]
+        reverse=PeriodicBond('reverse-source',b.b,b.a,tuple(-v for v in b.image_shift),b.order,'Independent explicit reverse declaration')
+        a=select_periodic(row['expanded'],row['cells'],bonds=(b,),boundary_policy='include_endpoints')
+        d=select_periodic(row['expanded'],row['cells'],bonds=(reverse,b),boundary_policy='include_endpoints')
+        self.assertEqual(a.finite.structure.atoms,d.finite.structure.atoms)
+        self.assertEqual(a.finite.structure.bonds,d.finite.structure.bonds)
+        self.assertEqual(len(d.bond_mapping),1)
+        self.assertEqual({b.identity for b in d.bond_mapping[0][2]},{b.identity,reverse.identity})
+        with self.assertRaisesRegex(ValueError,'conflicting order'):
+            select_periodic(row['expanded'],row['cells'],bonds=(b,replace(reverse,order=2)),boundary_policy='include_endpoints')
+
+    def test_explicit_identity_image_and_table_refusals(self):
+        row=self.rows[0];b=row['bonds'][0]
+        for bonds in ((b,b),(replace(b,a='not-a-source'),),):
+            with self.assertRaises(ValueError):select_periodic(row['expanded'],row['cells'],bonds=bonds,boundary_policy='include_endpoints')
+        with self.assertRaises(ValueError):PeriodicBond('bad','A','A',(0,0,0),1,'source')
+        with self.assertRaises(ValueError):replace(b,image_shift=(True,0,0))
+        with self.assertRaises(ValueError):select_periodic(row['expanded'],row['cells'],bonds=(b,),boundary_policy='clip')
+        with self.assertRaises(ValueError):select_periodic(row['expanded'],row['cells'],bonds=(b,),boundary_policy='include_endpoints',max_atoms=2)
+
+    def test_four_saved_native_pages_ray_science_and_python_roundtrip(self):
+        from pptx import Presentation
+        with tempfile.TemporaryDirectory() as tmp:
+            for row,plan in zip(self.rows,self.plans):
+                c=Canvas(1100,675);g=emit_periodic_solid(c,'Periodic crystal',plan)
+                native=(sum(n.tag.rsplit('}',1)[-1] in ('sp','grpSp') for n in g._element.iter()),
+                    sum(len(n) for n in g._element.iter() if n.tag.rsplit('}',1)[-1]=='path' and n.get('w') is not None),
+                    sum(n.tag.rsplit('}',1)[-1]=='gs' for n in g._element.iter()))
+                self.assertEqual(native,plan.cost)
+                path=Path(tmp)/(row['name']+'.pptx');c.save(path)
+                for iteration in range(2):
+                    report=audit(path,require_native=True);self.assertEqual(report['errors'],[]);self.assertEqual(report['warnings'],[]);self.assertEqual(report['media_files'],[])
+                    with ZipFile(path) as z:
+                        self.assertIsNone(z.testzip());xml=z.read('ppt/slides/slide1.xml')
+                    self.assertEqual(saved_science_oracle(xml,plan)['errors'],[])
+                    self.assertEqual(final_xml_oracle(xml,plan.cylinders,step=3.)['errors'],[])
+                    output=Path(tmp)/(row['name']+'-roundtrip.pptx')
+                    if iteration==0:Presentation(path).save(output);path=output
+
+    def test_saved_oracle_detects_real_frame_image_occupancy_and_miller_changes(self):
+        from lxml import etree
+        from edit_native import _identity,_metadata,set_semantic_metadata
+        plan=self.plans[2];c=Canvas(1100,675);emit_periodic_solid(c,'Periodic crystal',plan)
+        xml=etree.tostring(c.slide._element);N={'p':'http://schemas.openxmlformats.org/presentationml/2006/main','a':'http://schemas.openxmlformats.org/drawingml/2006/main'}
+        for kind in ('frame','occupancy','image','miller','order'):
+            root=etree.fromstring(xml)
+            if kind=='frame':
+                sh=root.xpath('.//p:sp[p:nvSpPr/p:cNvPr[@name="Periodic crystal / solids / atom 1 / base-00"]]',namespaces=N)[0]
+                off=sh.find('p:spPr/a:xfrm/a:off',N);off.set('x',str(int(off.get('x'))+10160))
+            elif kind=='order':
+                shapes=root.xpath('.//p:grpSp[p:nvGrpSpPr/p:cNvPr[@name="Periodic crystal / solids"]]',namespaces=N)[0]
+                atom_groups=[s for s in shapes if s.tag.rsplit('}',1)[-1]=='grpSp' and _metadata(_identity(s)).get('kind')=='cylinder_bond_atom']
+                shapes.insert(shapes.index(atom_groups[0]),atom_groups[-1])
+            else:
+                for sh in root.xpath('.//p:sp | .//p:grpSp',namespaces=N):
+                    m=_metadata(_identity(sh))
+                    if kind=='occupancy' and m.get('kind')=='cylinder_bond_atom':m['occupancy']=.5
+                    elif kind=='image' and m.get('kind')=='cylinder_bond_side':m['periodic_endpoints'][0][1][0]+=1
+                    elif kind=='miller' and m.get('role')=='periodic_context' and m['primitive']['role']=='miller_section':
+                        pt=sh.find('.//a:pt',N);pt.set('x',str(int(pt.get('x'))+10000));break
+                    else:continue
+                    set_semantic_metadata(sh,m);break
+            self.assertTrue(saved_science_oracle(etree.tostring(root),plan)['errors'],kind)
+
+    def test_frozen_plan_and_lowered_cost_limits_reject_before_canvas(self):
+        plan=self.plans[0];c=Canvas(1100,675)
+        for bad in (replace(plan,cost=(1,2,3)),replace(plan,selection=replace(plan.selection,extra_endpoints=())),
+                    replace(plan,cylinders=replace(plan.cylinders,cost=(1,2,3,4,5)))):
+            with patch.object(c,'path',wraps=c.path) as spy,self.assertRaises(ValueError):emit_periodic_solid(c,'Bad',bad)
+            self.assertEqual(spy.call_count,0)
+        row=self.rows[0]
+        with self.assertRaises(ValueError):prepare_periodic_solid(row['expanded'],row['cells'],row['camera'],row['displays'],
+            bonds=row['bonds'],boundary_policy='include_endpoints',cylinder_budget=CylinderBondBudget(max_shapes=20))
+
+    def test_rollback_restores_nested_existing_handles_order_and_xml(self):
+        from lxml import etree
+        for fail in (True,False):
+            c=Canvas(1100,675);leaf=c.rect('User leaf',10,10,30,20,'ABCDEF');other=c.text('User note','Keep me',50,10,100,25)
+            old=c.group('User group',[leaf,other]);before=etree.tostring(c.slide._element);nodes=tuple(old._element.iter());original_leaf=leaf._element
+            method=c.path;count=[0]
+            def mutate(*args,**kwargs):
+                count[0]+=1
+                if count[0]==1:
+                    leaf.name='Changed user leaf';old._element.append(leaf._element)
+                    if fail:raise RuntimeError('injected outer context failure')
+                return method(*args,**kwargs)
+            with patch.object(c,'path',side_effect=mutate),self.assertRaises((ValueError,RuntimeError)):
+                emit_periodic_solid(c,'New crystal',self.plans[0])
+            self.assertEqual(etree.tostring(c.slide._element),before);self.assertEqual(tuple(old._element.iter()),nodes)
+            self.assertIs(leaf._element,original_leaf)
+            leaf.name='Still editable';self.assertEqual(leaf.name,'Still editable')
+
+
+if __name__=='__main__':unittest.main()

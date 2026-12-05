@@ -96,7 +96,7 @@ class PeriodicStructure:
         vector(self.origin,'origin')
         raw=text(self.source_text,'source text',budget.max_bytes).encode('utf-8')
         if len(raw)>budget.max_bytes or sha256(raw).hexdigest()!=self.source_sha256:raise ValueError('source byte SHA or byte budget differs')
-        if self.source_format not in ('poscar','cif1-p1'):raise ValueError('unknown periodic source format')
+        if self.source_format not in ('poscar','cif1-p1','cif1-expanded'):raise ValueError('unknown periodic source format')
         text(self.source_name,'source name');text(self.symmetry,'symmetry')
         if type(self.provenance) is not tuple or len(self.provenance)>64:raise ValueError('bounded immutable provenance required')
         for p in self.provenance:text(p,'provenance',4096)

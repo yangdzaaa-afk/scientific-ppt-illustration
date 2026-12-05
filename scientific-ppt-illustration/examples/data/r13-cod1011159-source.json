@@ -1,0 +1,19 @@
+{
+  "schema": "periodic-solid-source-provenance-v1",
+  "cod_id": "1011159",
+  "source_url": "https://qiserver.ugr.es/cod/1011159.cif",
+  "card_url": "https://qiserver.ugr.es/cod/1011159.html",
+  "retrieval": "Firecrawl firecrawl_scrape rawHtml chemical/x-cif; 2026-12-05; 2034 exact ASCII bytes retained",
+  "source_sha256": "0e3f886d987ed8320122707f3734eaa3c91962fdc38b308604de79dddd5c0db8",
+  "source_bytes": 2034,
+  "citation": "Machatschki, F. (1936). Kristallstruktur von Tiefquarz. Fortschritte der Mineralogie 20, 45-47.",
+  "source_license_statement": "All data on this site have been placed in the public domain by the contributors. This statement is retained in the original CIF header.",
+  "source_spacegroup": {"IT_number": 154, "HM_verbatim": "P 32 2 1 S", "explicit_operations": 6},
+  "source_metric": {"a_angstrom": 4.91, "b_angstrom": 4.91, "c_angstrom": 5.4, "alpha": 90, "beta": 90, "gamma": 120},
+  "asymmetric_sites": 2,
+  "expanded_sites": 9,
+  "protocol": "Original source bytes, HM suffix, spacegroup number, explicit operation order, source atom labels/type strings, occupancies, scalar uncertainties and every operation/image alias are retained. No refinement, coordinate repair, symmetrization or named-spacegroup inference occurs.",
+  "connection_authority": "The CIF contains no chemical bond table. Benchmark rods are a separate explicit author-selected intersite vector table; no bond perception or complete chemical coordination is claimed.",
+  "rejected_alternative": "COD 1011097 has a nominal z=0.3333 for a declared multiplicity-3 silicon position. Exact nominal source operation expansion does not meet that multiplicity. It was not silently rounded or used as this benchmark source.",
+  "no_literature_pdf_downloaded": true
+}
