@@ -288,7 +288,7 @@ def build(out_dir):
             canvas.text('A costs',f'{len(A.shapes)+1} shapes / discrete 24x20 per segment',45,422,510,23,size=13,hex_color='435A6A')
             canvas.text('B costs',f'{plan.cost.shapes} shapes / {plan.cost.commands} commands / {plan.cost.stops} stops',625,422,520,23,size=13,hex_color='435A6A')
             canvas.text('Parameters',f"az={camera.azimuth:g}, el={camera.elevation:g} | positive cubic radius | world light=(-.4,.7,1), ambient=.5",35,461,1110,23,size=13,hex_color='435A6A')
-            canvas.text('Scope','Concept geometry; native gradient pixels uncalibrated. PowerPoint visual/edit validation: NOT RUN.',35,495,1110,21,size=12,hex_color='53697A')
+            canvas.text('Scope','Concept geometry; native gradient pixels uncalibrated. Application checks are recorded separately.',35,495,1110,21,size=12,hex_color='53697A')
             path=staging/(row['id']+'.pptx');canvas.save(path)
             native=audit(path,require_native=True)
             if native['errors'] or native['warnings'] or native['media_files']:raise AssertionError(native)

@@ -127,6 +127,14 @@ class SpatialSweepTests(unittest.TestCase):
             with self.subTest(source=str(s)[:50],camera=c):
                 with self.assertRaises(ValueError):prepare_spatial_sweep(s,c,appearance=row['appearance'])
 
+    def test_world_chord_reverse_rejects_even_when_screen_is_forward(self):
+        source=SpatialSweep((((0,0,0),(2,0,-3),(4,0,4),(6,0,6)),),((.12,.12,.12,.12),))
+        chord=np.array((6.,0.,6.));chord/=np.linalg.norm(chord)
+        start_derivative=3*(np.array(source.cubics[0][1])-source.cubics[0][0])
+        self.assertLess(float(start_derivative@chord),0.)
+        with self.assertRaisesRegex(ValueError,'world.*forward'):
+            prepare_spatial_sweep(source,Camera(azimuth=0,elevation=0,scale=40))
+
     def test_native_rounding_collapsed_channel_is_rejected_not_repaired(self):
         from shapely.geometry import Polygon
         from spatial_sweep_surface import _native_curve_guard
