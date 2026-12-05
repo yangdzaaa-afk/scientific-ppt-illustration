@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, replace
 from fractions import Fraction
 from functools import lru_cache
 from hashlib import sha256
-from math import floor, isclose
+from math import floor, sqrt
 import json
 import re
 
@@ -114,6 +114,13 @@ def _operation(xyz):
 def _key(R,t): return R,tuple(v%1 for v in t)
 
 
+def nominal_fraction(token):
+    """Exact bounded CIF nominal scalar, with original numeric/SU validation."""
+    if type(token) is not str or len(token)>128:raise ValueError('nominal rational token budget')
+    _cif_number(token)
+    return Fraction(re.sub(r'\(\d+\)','',token))
+
+
 def _group(operations,lattice,budget):
     if len(operations)>budget.max_operations or len(operations)**2>budget.max_group_products:
         raise ValueError('symmetry operation/group-product budget')
@@ -128,7 +135,11 @@ def _group(operations,lattice,budget):
             for j in range(3):
                 q=sum(R[k][i]*G[k][l]*R[l][j] for k in range(3) for l in range(3))
                 residual=max(residual,abs(q-G[i][j]))
-                if not isclose(q,G[i][j],rel_tol=1e-9,abs_tol=1e-8):
+                # Scale each metric entry by its own two axis lengths. An
+                # absolute Angstrom^2 floor hides large errors on short axes;
+                # a single largest-cell scale likewise hides anisotropy.
+                scale=sqrt(G[i][i])*sqrt(G[j][j])
+                if abs(q-G[i][j])/scale>1e-9:
                     raise ValueError('source operation does not preserve lattice metric')
     for R,t in parsed:
         for S,u in parsed:
@@ -208,6 +219,8 @@ def _expand(raw,source_name,provenance,budget):
         if fields.get('_atom_site_calc_flag',['d']*n)[i] not in ('d','c'):
             raise ValueError('dummy/unknown calculated-site flags cannot be materialized')
         values=tuple(fields[k][i] for k in required[2:])
+        occupancy=nominal_fraction(values[-1])
+        if not 0<=occupancy<=1:raise ValueError('exact nominal occupancy outside [0,1]')
         p1.append(' '.join((label,element,*values)))
         source_sites.append({k:fields[k][i] for k in allowed if k in fields})
     base=parse_cif('\n'.join(p1)+'\n')
@@ -219,10 +232,12 @@ def _expand(raw,source_name,provenance,budget):
         if any(len(v)>128 for v in tokens):raise ValueError('fractional rational token budget')
         # Nominal source decimals/exponents become exact rationals. SU stays
         # separately in source_sites; no tolerance-based position repair occurs.
-        f=tuple(Fraction(re.sub(r'\(\d+\)','',v)) for v in tokens)
+        f=tuple(nominal_fraction(v) for v in tokens)
         for oi,((R,t),xyz) in enumerate(zip(parsed,operations),1):
             rf=tuple(sum((R[j][k]*f[k] for k in range(3)),Fraction(0))+t[j] for j in range(3))
             shift=tuple(floor(v) for v in rf);exact=tuple(v-q for v,q in zip(rf,shift));wrapped=tuple(float(v) for v in exact)
+            if any(not 0<=v<1 for v in wrapped) or any(floor(float(v))!=q for v,q in zip(rf,shift)):
+                raise ValueError('fractional float cannot safely represent exact lattice boundary side')
             alias=ExpansionAlias(src.identity,oi,xyz,shift,tuple(float(v) for v in rf))
             # Deduplicate only the same source site's special-position aliases;
             # no near-position snapping and no merging different occupancies.

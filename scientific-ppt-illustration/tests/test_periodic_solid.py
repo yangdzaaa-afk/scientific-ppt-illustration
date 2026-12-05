@@ -119,6 +119,41 @@ class SymmetryTests(unittest.TestCase):
         near=expand_cif(SIMPLE.replace('C1 C .1 .2 .3 1','C1 C .50000000001 0 0 1'))
         self.assertEqual(len(near.periodic.sites),2)  # no near-special-position snapping
 
+    def test_fractional_float_must_preserve_exact_lattice_boundary_side(self):
+        identity=SIMPLE.replace('_space_group_IT_number 2','_space_group_IT_number 1').replace("'P -1'","'P 1'").replace('-x,-y,-z\n','')
+        for literal in ('0.99999999999999999','-0.00000000000000001','999999.99999999999999999'):
+            raw=identity.replace('C1 C .1 .2 .3 1',f'C1 C {literal} .2 .3 1')
+            with self.subTest(literal=literal),self.assertRaisesRegex(ValueError,'represent|boundary'):
+                expand_cif(raw)
+        for literal in ('0.9999999999999999','1.00000000000000001','0.00000000000000001','1'):
+            raw=identity.replace('C1 C .1 .2 .3 1',f'C1 C {literal} .2 .3 1');x=expand_cif(raw)
+            self.assertTrue(all(0<=v<1 for v in x.periodic.sites[0].fractional))
+            selection=select_periodic(x,((0,0,0),),bonds=(),boundary_policy='include_endpoints')
+            self.assertEqual(selection.finite.structure.atoms[0].position,x.periodic.sites[0].cartesian)
+
+    def test_exact_nominal_occupancy_range_and_fully_occupied_solid_gate(self):
+        identity=SIMPLE.replace('_space_group_IT_number 2','_space_group_IT_number 1').replace("'P -1'","'P 1'").replace('-x,-y,-z\n','')
+        with self.subTest(kind='exact upper bound'),self.assertRaisesRegex(ValueError,'occupancy'):
+            expand_cif(identity.replace('C1 C .1 .2 .3 1','C1 C .1 .2 .3 1.00000000000000001'))
+        partial=expand_cif(identity.replace('C1 C .1 .2 .3 1','C1 C .1 .2 .3 0.99999999999999999'))
+        self.assertEqual(json.loads(partial.source_sites_json)[0]['_atom_site_occupancy'],'0.99999999999999999')
+        with self.subTest(kind='exact partial solid gate'),self.assertRaisesRegex(ValueError,'fully occupied'):
+            prepare_periodic_solid(partial,((0,0,0),),Camera(scale=40),(('C',.2,'AABBCC','ceramic'),),bonds=(),boundary_policy='include_endpoints')
+        for literal in ('1','1.00000000000000000','1.0(1)'):
+            x=expand_cif(identity.replace('C1 C .1 .2 .3 1',f'C1 C .1 .2 .3 {literal}'))
+            plan=prepare_periodic_solid(x,((0,0,0),),Camera(scale=40),(('C',.2,'AABBCC','ceramic'),),bonds=(),boundary_policy='include_endpoints')
+            self.assertEqual(len(plan.selection.finite.structure.atoms),1)
+
+    def test_metric_uses_axis_scaled_dimensionless_residual(self):
+        swap=SIMPLE.replace('-x,-y,-z','y,x,z')
+        for a,b,c in (('.00001','.00002','1'),('.00001','.00002','100000'),('5','10','5')):
+            raw=swap.replace('_cell_length_a 5',f'_cell_length_a {a}').replace('_cell_length_b 5',f'_cell_length_b {b}').replace('_cell_length_c 5',f'_cell_length_c {c}')
+            with self.subTest(lengths=(a,b,c)),self.assertRaisesRegex(ValueError,'metric'):
+                expand_cif(raw)
+        for a,b,c in (('.00001','.00001','1'),('5','5','5'),('50000','50000','100000')):
+            raw=swap.replace('_cell_length_a 5',f'_cell_length_a {a}').replace('_cell_length_b 5',f'_cell_length_b {b}').replace('_cell_length_c 5',f'_cell_length_c {c}')
+            self.assertEqual(len(expand_cif(raw).periodic.sites),2)
+
 
 class PeriodicSolidTests(unittest.TestCase):
     @classmethod

@@ -10,7 +10,7 @@ import json
 
 from periodic_structure import (FinitePeriodicSelection, finite_structure,
     canonical, crystal_input, text)
-from periodic_symmetry import ExpandedPeriodic
+from periodic_symmetry import ExpandedPeriodic, nominal_fraction
 from structure_data import parse_xyz
 from ball_stick_scene import AtomDisplay, BallStickCamera
 from cylinder_bonds import (CylinderBondOptions, CylinderBondBudget,
@@ -150,7 +150,9 @@ def prepare_periodic_solid(expanded,cells,camera,displays,*,bonds,boundary_polic
         raise ValueError('exactly one display row per element required')
     # Partial occupancies remain scientific records; do not depict them as a
     # particular fully occupied disordered realization in this opaque renderer.
-    if any(s.occupancy!=1 for s in p.sites): raise ValueError('solid rendering requires explicit fully occupied sites; disorder realization not inferred')
+    source_occupancy=(nominal_fraction(row['_atom_site_occupancy']) for row in json.loads(expanded.source_sites_json))
+    if any(s.occupancy!=1 for s in p.sites) or any(value!=1 for value in source_occupancy):
+        raise ValueError('solid rendering requires explicit fully occupied sites; exact nominal occupancy must equal 1; disorder realization not inferred')
     selection=select_periodic(expanded,cells,bonds=bonds,boundary_policy=boundary_policy,max_atoms=cylinder_budget.max_atoms)
     display_by={r[0]:r[1:] for r in displays}
     atom_displays=tuple(AtomDisplay(a.index,*display_by[a.element]) for a in selection.finite.structure.atoms)

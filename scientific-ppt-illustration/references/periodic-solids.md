@@ -44,6 +44,13 @@ and 20,000 source-site/operation images; `SymmetryBudget` only lowers them.
 The existing 2 MB/200,000-token CIF budget is still applied first. Source
 fractional rational tokens have an additional 128-character bound.
 
+Metric acceptance uses the dimensionless residual
+`abs((R.T*G*R)[i,j]-G[i,j]) / sqrt(G[i,i]*G[j,j]) <= 1e-9`, scaled by each pair
+of source axes. No absolute angstrom-squared floor or largest-cell-axis scale
+can hide a large error on a short axis. The existing absolute
+`metric_max_residual` field is retained as diagnostic data, not as this test's
+acceptance threshold.
+
 **Group checks establish properties of the explicit operation table. They do
 not infer a physical phase or certify that the declared named spacegroup is
 equivalent in an arbitrary setting.** Numeric IT aliases, when supplied, must
@@ -61,6 +68,14 @@ must equal the exact nominal expansion. Near-special-position coordinates are
 not rounded into place. Expanded Cartesian values are finite nominal doubles
 computed in the unchanged original lattice.
 
+The canonical stored double must remain in `[0,1)` and its raw-operation double
+must preserve the exact integer cell side. Inputs such as
+`0.99999999999999999`, which would round the canonical value to `1.0`, reject
+before producing an expanded record. They cannot silently become a different
+periodic image when the finite adapter wraps again. Exact source literals and
+integer aliases remain authoritative; this restriction does not add an exact
+coordinate payload to the data model.
+
 An explicit elemental or elemental-oxidation `type_symbol` is required; no
 element is inferred from the site label. Type oxidation and a supplied
 oxidation table must agree. Original site scalar uncertainties remain in the
@@ -69,6 +84,14 @@ image, and oxidation numbers stay distinct from formal charges. Transformed
 fractional/cartesian covariance is not invented; expanded fractional SU is
 `None`, with the original source uncertainties preserved separately.
 No implicit attached hydrogens or dummy sites are materialized.
+
+The exact nominal occupancy literal must lie in `[0,1]` before float conversion
+is accepted. Opaque solid preparation additionally checks that every original
+source occupancy literal is exactly `1`, including when a valid partial value
+such as `0.99999999999999999` rounds to a stored double of `1.0`. The original
+literal is already retained in the source-site record; no occupancy field or
+realization model is added. A nominal `1.00000000000000001` is out of range and
+rejects at import.
 
 This bounded importer rejects magnetic/transformed symmetry, anisotropic
 atom-site tensors, unsupported atom-site semantics and source bond categories.
