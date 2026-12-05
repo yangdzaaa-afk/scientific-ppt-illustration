@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "kind": "original-known-learning-composition-gallery",
+  "source_commit": "959ec94b2d4838d8cb92d4b8bc32b5274405d0d5",
+  "artifacts": [
+    {
+      "id": "surface-detail-A",
+      "pptx": "literature-composition-A.pptx",
+      "preview": "literature-composition-A-slide-1.png",
+      "parameters": "literature-composition-A-parameters.json",
+      "native_cost": {
+        "recursive_shapes": 54,
+        "path_commands": 412,
+        "gradient_stops": 100,
+        "media": 0
+      }
+    },
+    {
+      "id": "surface-detail-B",
+      "pptx": "literature-composition-B.pptx",
+      "preview": "literature-composition-B-slide-1.png",
+      "parameters": "literature-composition-B-parameters.json",
+      "native_cost": {
+        "recursive_shapes": 54,
+        "path_commands": 412,
+        "gradient_stops": 100,
+        "media": 0
+      }
+    }
+  ],
+  "qualification_record": "../../validation/literature-composition-study.json",
+  "files": {
+    "literature-composition-A-parameters.json": {
+      "sha256": "d20928fcc23640859bf0d331f8e6cdc98702d18453fe0ad6561ba45d5a1c0a9a",
+      "bytes": 24486
+    },
+    "literature-composition-A-slide-1.png": {
+      "sha256": "c93a53c544ed518d9df9e88dc3e15f00f1794a426d1dad11b049afe711ede574",
+      "bytes": 224330
+    },
+    "literature-composition-A.pptx": {
+      "sha256": "4c43d6ba19188f1dcedf937d5e7567812a43f29c1d2ca24e198691514458381f",
+      "bytes": 41193
+    },
+    "literature-composition-B-parameters.json": {
+      "sha256": "ae4e11f1f189f0ff147be00245e6e004e1ee6e65561436d9fbea74089c3d3a8e",
+      "bytes": 24486
+    },
+    "literature-composition-B-slide-1.png": {
+      "sha256": "9fedf60d92459da60e8523b32c983dbda4db6c5c4897de3db2c945a4ecdfc986",
+      "bytes": 224367
+    },
+    "literature-composition-B.pptx": {
+      "sha256": "c1fc6dc736953e427b19259032f27419d9f6920ed7c200370b20c8efff711221",
+      "bytes": 41198
+    }
+  },
+  "scope": "Two authored geometry/background variants, not a causal rendering A/B or a new held-out test."
+}
