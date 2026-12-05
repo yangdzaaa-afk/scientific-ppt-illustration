@@ -265,7 +265,8 @@ class PreparedProcessGraph:
 
 def _record(nodes, ports, edges, labels, conditions, canvas, options, budget, draw_nodes):
     return {'nodes': [{'instance_id': n.instance_id, 'source_id': n.source_id,
-                      'polygons': n.contour.polygons, 'anchors': n.anchors, 'fill': n.fill} for n in nodes],
+                      'polygons': n.contour.polygons, 'max_vertices': n.contour.max_vertices,
+                      'anchors': n.anchors, 'fill': n.fill} for n in nodes],
             'ports': [asdict(p) for p in ports], 'edges': [asdict(e) for e in edges],
             'labels': [asdict(l) for l in labels], 'conditions': [asdict(c) for c in conditions],
             'canvas': canvas, 'options': asdict(options), 'budget': asdict(budget), 'draw_nodes': draw_nodes}
@@ -275,7 +276,8 @@ def _restore_input(source):
     values = json.loads(source)
     if set(values) != {'nodes', 'ports', 'edges', 'labels', 'conditions', 'canvas', 'options', 'budget', 'draw_nodes'}:
         raise ProcessGraphError('invalid frozen process source fields')
-    nodes = tuple(GraphNode(n['instance_id'], n['source_id'], PolygonRegion.from_polygons(n['polygons']),
+    nodes = tuple(GraphNode(n['instance_id'], n['source_id'], PolygonRegion.from_polygons(
+                            n['polygons'], max_vertices=n['max_vertices']),
                             n['anchors'], n['fill']) for n in values['nodes'])
     return nodes, tuple(GraphPort(**v) for v in values['ports']), tuple(GraphEdge(**v) for v in values['edges']), \
         tuple(GraphLabel(**v) for v in values['labels']), tuple(GraphCondition(**v) for v in values['conditions']), values
