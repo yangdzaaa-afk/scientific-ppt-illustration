@@ -2,6 +2,8 @@
 
 `scripts/spatial_sweep_surface.py` 新增明确 opt-in 的三维源与连续原生路径准备器；旧 `sweep_geometry.py`、`curved_sweep.py`、颜色场、mesh visibility、Canvas 和 Scene 默认注册均未修改。
 
+[R13 实机记录](../assets/validation/round13-integration.json)覆盖同一集成源码的四幅 A/B、两幅 Scene 图及代表性原生移动/渐变/端盖/文字编辑；[公开导线图](../assets/gallery/round13/spatial/lead-2.pptx)保留实际可见的颜色域差异，不能称为无缝着色。编辑探针解组限制和未做控制点/自动重算均单独记录。
+
 ```python
 from spatial_sweep_surface import (SpatialSweep, prepare_spatial_sweep,
     emit_spatial_sweep, bishop_frame, SweepAppearance)

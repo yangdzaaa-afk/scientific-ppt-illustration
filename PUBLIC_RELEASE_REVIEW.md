@@ -1056,3 +1056,50 @@ for an unverified child. Six new techniques bring the catalog to 70. Nonplanar
 parallel-transport sweeps, nonlinear/tapered continuous hollow fields, general
 CIF symmetry/disorder, transparent CSG, curve-receiver AO, general mesh UV and
 quantitative native gradient/glyph calibration remain open work.
+
+## R13 integrated periodic solids and spatial sweeps (2026-12-05)
+
+R13 preserves the qualified runtime code at `03d252e132ee304ea3b3f7579620b8aa56b82227`.
+It joins explicit CIF symmetry, retained source-site/operation/image aliases,
+finite periodic selections and native sphere/cylinder output. Spatial C1 cubic
+centerlines use Bishop frames, continuous positive radius, native silhouettes
+and real end caps; a caller-registered Scene adapter preserves world units and
+light under page transforms. Independent counterexamples corrected exact source
+translation rounding, lattice-side/occupancy float rounding, tiny-cell metric
+tolerance and the independent world-forward derivative cone. No bond inference,
+disorder realization, general self-occlusion or physical pixel shader is claimed.
+
+The same integrated code ran **1127 tests in each equipped runtime**: **1119
+passed / 8 intentional absence-only skips**, zero failures or errors. The eight
+selected refusal cases separately executed **8/8, zero skips** under controlled
+import isolation. Historical real PowerPoint-save fixtures were enabled. These
+are local suites; GitHub Actions was **not run**. This publication changes
+documentation/assets/checksums without changing the tested Python runtime.
+
+PowerPoint **16.115.2** actually rendered, saved and independently reopened ten
+core original pages and eight representative edit copies. Source CIF aliases,
+occupancy, image identities, saved sphere centers/rod endpoints and paint order
+were rechecked from actual saved OOXML. Native edits cover roots, path movement,
+gradient stops, cap pigment and text. A supplementary rod edit changed all 27
+gradient stations while retaining positions, alpha and native geometry. Required
+ancestors were ungrouped in disposable leaf-edit copies: lost group identities
+and group-owned metadata are not claimed preserved. Original groups remain.
+Control-point edits, lossless nested regroup and automatic scientific reflow
+were not qualified. Field differences remain visible in the sweep examples.
+
+Frozen R12 first scores **91/95** are kept separate from the subsequent
+same-question R13 transfer **94/40**. The R13 assembly emitted native output and
+passed its frozen gates, with cap/electrode occlusion and text/leader deductions.
+The ZnO first call **did not emit a PPTX**: `expand_cif` refused the original
+`_atom_site_U_iso_or_equiv` field, whose two values are zero. No source column was
+deleted and no second attempt replaced it. Its 40 points are only scientific
+preflight and failure/freeze provenance; native geometry, display and edit
+points are zero. A later possible fractional limitation was not reached and is
+not described as the actual first error. This is internal version-transfer
+evidence, not a new externally selected blind task or a causal visual A/B.
+
+The [R13 public record](scientific-ppt-illustration/assets/validation/round13-integration.json)
+retains these outcomes and original local evidence hashes. The selected gallery
+publishes **three native PPTX files, three actual PowerPoint PNGs and parameters**.
+The originals are copied byte for byte; local development directories, complete
+logs, reference artwork and installation state are not published or overwritten.

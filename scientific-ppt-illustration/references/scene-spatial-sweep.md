@@ -2,6 +2,8 @@
 
 `scene_spatial_sweep.py` 只把既有 `spatial_sweep_surface` 公共 API 接到现有 Scene IR，不改变其几何域、默认 registry、compiler 或世界前进检查。调用者显式注册：
 
+两幅 Scene 基准已在同一源码下实际 PowerPoint 渲染、保存和独立重开，代表性根组/原生文字编辑另存副本。[实机范围](../assets/validation/round13-integration.json)与[原生组合图](../assets/gallery/round13/scene-spatial/scene-spatial-1.pptx)可直接查看；手工移动单源后不自动重路由。
+
 ```python
 from scene_compiler import SceneCompiler, PreparedGeometry, default_registry
 from scene_spatial_sweep import register_spatial_sweep_scene

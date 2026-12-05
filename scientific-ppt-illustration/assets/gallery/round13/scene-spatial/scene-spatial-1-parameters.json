@@ -1,0 +1,1100 @@
+{
+  "schema": "R13-published-parameter-record-v1",
+  "tested_code_commit": "03d252e132ee304ea3b3f7579620b8aa56b82227",
+  "original_build_record_sha256": "5c8ed5de74c86a11da6055abd5602514c3c26000c2f69f19f94b0f3e306bc908",
+  "build_record": {
+    "schema_version": 1,
+    "source_sha256": "5a12340f8b3a1728f91990259c9d42a6afc55aa95184b90ef4d5c4ec0826c68e",
+    "parameters": {
+      "ambient": 0.5,
+      "bridge_handle": 0.7,
+      "view_scale": 38.0,
+      "feed_end_x": 368.12308726188286,
+      "feed_end_y": 128.02579892309097,
+      "feed_previous_x": 270.31806012807857,
+      "feed_previous_y": 147.58581637779727,
+      "head_length": 9.0,
+      "head_width": 7.0,
+      "light_x": -0.4,
+      "light_y": 0.7,
+      "light_z": 1.0,
+      "page_scale": 1.0,
+      "receiver_x": 770.0,
+      "product_next_x": 683.7754097978154,
+      "product_next_y": 326.66718181842447,
+      "product_start_x": 645.4888892680733,
+      "product_start_y": 353.73332841040633,
+      "radius_factor": 1.0
+    },
+    "objects": {
+      "Background": {
+        "shape_id": 2,
+        "name": "Background"
+      },
+      "Title": {
+        "shape_id": 3,
+        "name": "Title"
+      },
+      "Feed": {
+        "shape_id": 29,
+        "name": "Feed"
+      },
+      "Product": {
+        "shape_id": 59,
+        "name": "Product"
+      },
+      "Transfer shaft": {
+        "shape_id": 60,
+        "name": "Transfer shaft"
+      },
+      "Transfer head": {
+        "shape_id": 61,
+        "name": "Transfer head"
+      },
+      "Endpoint transfer": {
+        "shape_id": 62,
+        "name": "Endpoint transfer"
+      },
+      "Transfer label": {
+        "shape_id": 63,
+        "name": "Transfer label"
+      },
+      "Conduits": {
+        "shape_id": 64,
+        "name": "Conduits"
+      },
+      "Apparatus": {
+        "shape_id": 65,
+        "name": "Apparatus"
+      },
+      "Feed label": {
+        "shape_id": 66,
+        "name": "Feed label"
+      },
+      "Product label": {
+        "shape_id": 67,
+        "name": "Product label"
+      },
+      "Scope": {
+        "shape_id": 68,
+        "name": "Scope"
+      }
+    },
+    "source_scene": {
+      "metadata": {
+        "scientific_scope": "Two explicit conceptual solid conduits; link denotes transfer between projected end-section centers, not a fused tube or measured flow."
+      },
+      "objects": [
+        {
+          "geometry": {
+            "height": 660,
+            "width": 1180,
+            "x": 0,
+            "y": 0
+          },
+          "id": "Background",
+          "style": {
+            "fill": "FFFFFF"
+          },
+          "type": "rect"
+        },
+        {
+          "geometry": {
+            "height": 40,
+            "text": "Coupled nonplanar transport paths",
+            "width": 1100,
+            "x": 40,
+            "y": 28
+          },
+          "id": "Title",
+          "style": {
+            "font_size": 25,
+            "text_color": "203849"
+          },
+          "type": "text"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "geometry": {
+                    "appearance": {
+                      "ambient": "ambient",
+                      "base_rgb": "82A7BA",
+                      "light": [
+                        "light_x",
+                        "light_y",
+                        "light_z"
+                      ]
+                    },
+                    "camera": {
+                      "azimuth": 25,
+                      "elevation": -15,
+                      "origin": [
+                        240,
+                        150
+                      ],
+                      "scale": "view_scale"
+                    },
+                    "sweep": {
+                      "cubics": [
+                        [
+                          [
+                            -4.0,
+                            0.0,
+                            0.0
+                          ],
+                          [
+                            -1.3,
+                            0.6,
+                            0.2
+                          ],
+                          [
+                            1.3,
+                            -0.3,
+                            0.9
+                          ],
+                          [
+                            4.0,
+                            0.0,
+                            0.6
+                          ]
+                        ]
+                      ],
+                      "initial_normal": [
+                        0.0,
+                        1.0,
+                        0.0
+                      ],
+                      "radii": [
+                        [
+                          "0.45*radius_factor",
+                          "0.55*radius_factor",
+                          "0.4*radius_factor",
+                          "0.5*radius_factor"
+                        ]
+                      ]
+                    }
+                  },
+                  "id": "Feed",
+                  "metadata": {
+                    "role": "feed conduit"
+                  },
+                  "type": "spatial_sweep"
+                },
+                {
+                  "geometry": {
+                    "appearance": {
+                      "ambient": "ambient",
+                      "base_rgb": "B69870",
+                      "light": [
+                        "light_x",
+                        "light_y",
+                        "light_z"
+                      ]
+                    },
+                    "camera": {
+                      "azimuth": 35,
+                      "elevation": -25,
+                      "origin": [
+                        "receiver_x",
+                        310
+                      ],
+                      "scale": "view_scale"
+                    },
+                    "sweep": {
+                      "cubics": [
+                        [
+                          [
+                            -4.0,
+                            -0.2,
+                            0.0
+                          ],
+                          [
+                            -2.7,
+                            0.2,
+                            0.1
+                          ],
+                          [
+                            -1.3,
+                            0.4,
+                            0.5
+                          ],
+                          [
+                            0.0,
+                            0.2,
+                            0.6
+                          ]
+                        ],
+                        [
+                          [
+                            0.0,
+                            0.2,
+                            0.6
+                          ],
+                          [
+                            1.3,
+                            0.0,
+                            0.7
+                          ],
+                          [
+                            2.7,
+                            -0.4,
+                            0.3
+                          ],
+                          [
+                            4.0,
+                            0.0,
+                            -0.1
+                          ]
+                        ]
+                      ],
+                      "initial_normal": [
+                        0.0,
+                        1.0,
+                        0.0
+                      ],
+                      "radii": [
+                        [
+                          "0.4*radius_factor",
+                          "0.4*radius_factor",
+                          "0.48*radius_factor",
+                          "0.48*radius_factor"
+                        ],
+                        [
+                          "0.48*radius_factor",
+                          "0.48*radius_factor",
+                          "0.36*radius_factor",
+                          "0.36*radius_factor"
+                        ]
+                      ]
+                    }
+                  },
+                  "id": "Product",
+                  "metadata": {
+                    "role": "product conduit"
+                  },
+                  "type": "spatial_sweep"
+                },
+                {
+                  "children": [
+                    {
+                      "geometry": {
+                        "commands": [
+                          [
+                            "M",
+                            "feed_end_x",
+                            "feed_end_y"
+                          ],
+                          [
+                            "C",
+                            "(feed_end_x)+bridge_handle*((feed_end_x)-(feed_previous_x))",
+                            "(feed_end_y)+bridge_handle*((feed_end_y)-(feed_previous_y))",
+                            "(product_start_x)-bridge_handle*((product_next_x)-(product_start_x))",
+                            "(product_start_y)-bridge_handle*((product_next_y)-(product_start_y))",
+                            "product_start_x",
+                            "product_start_y"
+                          ]
+                        ]
+                      },
+                      "id": "Transfer shaft",
+                      "style": {
+                        "fill": null,
+                        "line_width": 1.8,
+                        "stroke": "365B70"
+                      },
+                      "type": "path"
+                    },
+                    {
+                      "geometry": {
+                        "commands": [
+                          [
+                            "M",
+                            "product_start_x",
+                            "product_start_y"
+                          ],
+                          [
+                            "L",
+                            "(product_start_x)-head_length*0.8165620440580024-head_width*-0.5772576792073163/2",
+                            "(product_start_y)-head_length*-0.5772576792073163+head_width*0.8165620440580024/2"
+                          ],
+                          [
+                            "L",
+                            "(product_start_x)-head_length*0.8165620440580024+head_width*-0.5772576792073163/2",
+                            "(product_start_y)-head_length*-0.5772576792073163-head_width*0.8165620440580024/2"
+                          ],
+                          [
+                            "Z"
+                          ]
+                        ]
+                      },
+                      "id": "Transfer head",
+                      "style": {
+                        "fill": "365B70",
+                        "stroke": null
+                      },
+                      "type": "path"
+                    }
+                  ],
+                  "id": "Endpoint transfer",
+                  "metadata": {
+                    "protocol": "arithmetic projections of the same literal source endpoints/camera angles",
+                    "source": "Feed.end",
+                    "target": "Product.start"
+                  },
+                  "type": "group"
+                },
+                {
+                  "geometry": {
+                    "height": 28,
+                    "text": "Inter-conduit transfer",
+                    "width": 190,
+                    "x": "((feed_end_x)+(product_start_x))/2-130",
+                    "y": "((feed_end_y)+(product_start_y))/2+140"
+                  },
+                  "id": "Transfer label",
+                  "style": {
+                    "font_size": 14,
+                    "text_color": "365B70"
+                  },
+                  "type": "text"
+                }
+              ],
+              "id": "Conduits",
+              "transform": {
+                "translate": [
+                  20,
+                  10
+                ]
+              },
+              "type": "group"
+            }
+          ],
+          "id": "Apparatus",
+          "transform": {
+            "scale": "page_scale",
+            "translate": [
+              55,
+              105
+            ]
+          },
+          "type": "group"
+        },
+        {
+          "geometry": {
+            "height": "28*page_scale",
+            "text": "Variable-radius feed conduit",
+            "width": "200*page_scale",
+            "x": 0,
+            "y": 0
+          },
+          "id": "Feed label",
+          "layout": {
+            "offset": [
+              0,
+              "-18*page_scale"
+            ],
+            "self_anchor": "bottom_left",
+            "target": "Feed",
+            "target_anchor": "top_left"
+          },
+          "style": {
+            "font_size": "15*page_scale",
+            "text_color": "365B70"
+          },
+          "type": "text"
+        },
+        {
+          "geometry": {
+            "height": "28*page_scale",
+            "text": "Nonplanar receiving conduit",
+            "width": "215*page_scale",
+            "x": 0,
+            "y": 0
+          },
+          "id": "Product label",
+          "layout": {
+            "offset": [
+              0,
+              "18*page_scale"
+            ],
+            "self_anchor": "top_right",
+            "target": "Product",
+            "target_anchor": "bottom_right"
+          },
+          "style": {
+            "font_size": "15*page_scale",
+            "text_color": "6D583B"
+          },
+          "type": "text"
+        },
+        {
+          "geometry": {
+            "height": 28,
+            "text": "Schematic solid circular sections; the arrow denotes coupling between end-section centers.",
+            "width": 1100,
+            "x": 40,
+            "y": 600
+          },
+          "id": "Scope",
+          "style": {
+            "font_size": 14,
+            "text_color": "53697A"
+          },
+          "type": "text"
+        }
+      ],
+      "page": {
+        "height": 660,
+        "width": 1180
+      },
+      "parameters": {
+        "ambient": 0.5,
+        "bridge_handle": 0.7,
+        "feed_end_x": "(240)+(view_scale)*((4.0)*0.9063077870366499-(0.6)*0.42261826174069944)",
+        "feed_end_y": "(150)+(view_scale)*((4.0)*-0.109381654946615+(0.6)*-0.23456971600980447-(0.0)*0.9659258262890683)",
+        "feed_previous_x": "(240)+(view_scale)*((1.3)*0.9063077870366499-(0.9)*0.42261826174069944)",
+        "feed_previous_y": "(150)+(view_scale)*((1.3)*-0.109381654946615+(0.9)*-0.23456971600980447-(-0.3)*0.9659258262890683)",
+        "head_length": 9,
+        "head_width": 7,
+        "light_x": -0.4,
+        "light_y": 0.7,
+        "light_z": 1,
+        "page_scale": 1,
+        "product_next_x": "(receiver_x)+(view_scale)*((-2.7)*0.8191520442889918-(0.1)*0.573576436351046)",
+        "product_next_y": "(310)+(view_scale)*((-2.7)*-0.242403876506104+(0.1)*-0.34618861305875415-(0.2)*0.9063077870366499)",
+        "product_start_x": "(receiver_x)+(view_scale)*((-4.0)*0.8191520442889918-(0.0)*0.573576436351046)",
+        "product_start_y": "(310)+(view_scale)*((-4.0)*-0.242403876506104+(0.0)*-0.34618861305875415-(-0.2)*0.9063077870366499)",
+        "radius_factor": 1,
+        "receiver_x": 770,
+        "view_scale": 38
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "translations": {
+        "Background": [
+          0.0,
+          0.0
+        ],
+        "Title": [
+          0.0,
+          0.0
+        ],
+        "Apparatus": [
+          0.0,
+          0.0
+        ],
+        "Feed label": [
+          168.27493210331647,
+          178.25832530202865
+        ],
+        "Product label": [
+          762.3034461259253,
+          499.80094155610607
+        ],
+        "Scope": [
+          0.0,
+          0.0
+        ]
+      },
+      "dependencies": {
+        "Background": [],
+        "Title": [],
+        "Apparatus": [],
+        "Feed label": [
+          "Apparatus"
+        ],
+        "Product label": [
+          "Apparatus"
+        ],
+        "Scope": []
+      },
+      "bounds": {
+        "Background": [
+          0.0,
+          0.0,
+          1180.0,
+          660.0
+        ],
+        "Title": [
+          40.0,
+          28.0,
+          1140.0,
+          68.0
+        ],
+        "Apparatus": [
+          168.27493210331647,
+          224.25832530202865,
+          977.3034461259253,
+          523.8795636667487
+        ],
+        "Conduits": [
+          168.27493210331647,
+          224.25832530202865,
+          977.3034461259253,
+          523.8795636667487
+        ],
+        "Feed": [
+          168.27493210331647,
+          224.25832530202865,
+          449.56663892154006,
+          297.8883641990571
+        ],
+        "Product": [
+          710.1585555662522,
+          376.73976523017524,
+          977.3034461259253,
+          481.80094155610607
+        ],
+        "Endpoint transfer": [
+          443.12308726188286,
+          229.33378670479658,
+          720.4888892680733,
+          487.67963102479365
+        ],
+        "Transfer shaft": [
+          443.12308726188286,
+          229.33378670479658,
+          720.4888892680733,
+          487.67963102479365
+        ],
+        "Transfer head": [
+          711.1194289943257,
+          468.73332841040633,
+          720.4888892680733,
+          476.78661467747514
+        ],
+        "Transfer label": [
+          451.80598826497805,
+          495.87956366674865,
+          641.805988264978,
+          523.8795636667487
+        ],
+        "Feed label": [
+          168.27493210331647,
+          178.25832530202865,
+          368.2749321033165,
+          206.25832530202865
+        ],
+        "Product label": [
+          762.3034461259253,
+          499.80094155610607,
+          977.3034461259253,
+          527.8009415561061
+        ],
+        "Scope": [
+          40.0,
+          600.0,
+          1140.0,
+          628.0
+        ]
+      },
+      "anchors": {
+        "Background": {
+          "center": [
+            590.0,
+            330.0
+          ],
+          "left": [
+            0.0,
+            330.0
+          ],
+          "right": [
+            1180.0,
+            330.0
+          ],
+          "top": [
+            590.0,
+            0.0
+          ],
+          "bottom": [
+            590.0,
+            660.0
+          ],
+          "top_left": [
+            0.0,
+            0.0
+          ],
+          "top_right": [
+            1180.0,
+            0.0
+          ],
+          "bottom_left": [
+            0.0,
+            660.0
+          ],
+          "bottom_right": [
+            1180.0,
+            660.0
+          ]
+        },
+        "Title": {
+          "center": [
+            590.0,
+            48.0
+          ],
+          "left": [
+            40.0,
+            48.0
+          ],
+          "right": [
+            1140.0,
+            48.0
+          ],
+          "top": [
+            590.0,
+            28.0
+          ],
+          "bottom": [
+            590.0,
+            68.0
+          ],
+          "top_left": [
+            40.0,
+            28.0
+          ],
+          "top_right": [
+            1140.0,
+            28.0
+          ],
+          "bottom_left": [
+            40.0,
+            68.0
+          ],
+          "bottom_right": [
+            1140.0,
+            68.0
+          ]
+        },
+        "Apparatus": {
+          "center": [
+            572.789189114621,
+            374.0689444843887
+          ],
+          "left": [
+            168.27493210331647,
+            374.0689444843887
+          ],
+          "right": [
+            977.3034461259253,
+            374.0689444843887
+          ],
+          "top": [
+            572.789189114621,
+            224.25832530202865
+          ],
+          "bottom": [
+            572.789189114621,
+            523.8795636667487
+          ],
+          "top_left": [
+            168.27493210331647,
+            224.25832530202865
+          ],
+          "top_right": [
+            977.3034461259253,
+            224.25832530202865
+          ],
+          "bottom_left": [
+            168.27493210331647,
+            523.8795636667487
+          ],
+          "bottom_right": [
+            977.3034461259253,
+            523.8795636667487
+          ]
+        },
+        "Conduits": {
+          "center": [
+            572.789189114621,
+            374.0689444843887
+          ],
+          "left": [
+            168.27493210331647,
+            374.0689444843887
+          ],
+          "right": [
+            977.3034461259253,
+            374.0689444843887
+          ],
+          "top": [
+            572.789189114621,
+            224.25832530202865
+          ],
+          "bottom": [
+            572.789189114621,
+            523.8795636667487
+          ],
+          "top_left": [
+            168.27493210331647,
+            224.25832530202865
+          ],
+          "top_right": [
+            977.3034461259253,
+            224.25832530202865
+          ],
+          "bottom_left": [
+            168.27493210331647,
+            523.8795636667487
+          ],
+          "bottom_right": [
+            977.3034461259253,
+            523.8795636667487
+          ]
+        },
+        "Feed": {
+          "center": [
+            308.92078551242827,
+            261.0733447505429
+          ],
+          "left": [
+            168.27493210331647,
+            261.0733447505429
+          ],
+          "right": [
+            449.56663892154006,
+            261.0733447505429
+          ],
+          "top": [
+            308.92078551242827,
+            224.25832530202865
+          ],
+          "bottom": [
+            308.92078551242827,
+            297.8883641990571
+          ],
+          "top_left": [
+            168.27493210331647,
+            224.25832530202865
+          ],
+          "top_right": [
+            449.56663892154006,
+            224.25832530202865
+          ],
+          "bottom_left": [
+            168.27493210331647,
+            297.8883641990571
+          ],
+          "bottom_right": [
+            449.56663892154006,
+            297.8883641990571
+          ]
+        },
+        "Product": {
+          "center": [
+            843.7310008460888,
+            429.2703533931407
+          ],
+          "left": [
+            710.1585555662522,
+            429.2703533931407
+          ],
+          "right": [
+            977.3034461259253,
+            429.2703533931407
+          ],
+          "top": [
+            843.7310008460888,
+            376.73976523017524
+          ],
+          "bottom": [
+            843.7310008460888,
+            481.80094155610607
+          ],
+          "top_left": [
+            710.1585555662522,
+            376.73976523017524
+          ],
+          "top_right": [
+            977.3034461259253,
+            376.73976523017524
+          ],
+          "bottom_left": [
+            710.1585555662522,
+            481.80094155610607
+          ],
+          "bottom_right": [
+            977.3034461259253,
+            481.80094155610607
+          ]
+        },
+        "Endpoint transfer": {
+          "center": [
+            581.805988264978,
+            358.5067088647951
+          ],
+          "left": [
+            443.12308726188286,
+            358.5067088647951
+          ],
+          "right": [
+            720.4888892680733,
+            358.5067088647951
+          ],
+          "top": [
+            581.805988264978,
+            229.33378670479658
+          ],
+          "bottom": [
+            581.805988264978,
+            487.67963102479365
+          ],
+          "top_left": [
+            443.12308726188286,
+            229.33378670479658
+          ],
+          "top_right": [
+            720.4888892680733,
+            229.33378670479658
+          ],
+          "bottom_left": [
+            443.12308726188286,
+            487.67963102479365
+          ],
+          "bottom_right": [
+            720.4888892680733,
+            487.67963102479365
+          ]
+        },
+        "Transfer shaft": {
+          "center": [
+            581.805988264978,
+            358.5067088647951
+          ],
+          "left": [
+            443.12308726188286,
+            358.5067088647951
+          ],
+          "right": [
+            720.4888892680733,
+            358.5067088647951
+          ],
+          "top": [
+            581.805988264978,
+            229.33378670479658
+          ],
+          "bottom": [
+            581.805988264978,
+            487.67963102479365
+          ],
+          "top_left": [
+            443.12308726188286,
+            229.33378670479658
+          ],
+          "top_right": [
+            720.4888892680733,
+            229.33378670479658
+          ],
+          "bottom_left": [
+            443.12308726188286,
+            487.67963102479365
+          ],
+          "bottom_right": [
+            720.4888892680733,
+            487.67963102479365
+          ]
+        },
+        "Transfer head": {
+          "center": [
+            715.8041591311995,
+            472.75997154394076
+          ],
+          "left": [
+            711.1194289943257,
+            472.75997154394076
+          ],
+          "right": [
+            720.4888892680733,
+            472.75997154394076
+          ],
+          "top": [
+            715.8041591311995,
+            468.73332841040633
+          ],
+          "bottom": [
+            715.8041591311995,
+            476.78661467747514
+          ],
+          "top_left": [
+            711.1194289943257,
+            468.73332841040633
+          ],
+          "top_right": [
+            720.4888892680733,
+            468.73332841040633
+          ],
+          "bottom_left": [
+            711.1194289943257,
+            476.78661467747514
+          ],
+          "bottom_right": [
+            720.4888892680733,
+            476.78661467747514
+          ]
+        },
+        "Transfer label": {
+          "center": [
+            546.805988264978,
+            509.8795636667487
+          ],
+          "left": [
+            451.80598826497805,
+            509.8795636667487
+          ],
+          "right": [
+            641.805988264978,
+            509.8795636667487
+          ],
+          "top": [
+            546.805988264978,
+            495.87956366674865
+          ],
+          "bottom": [
+            546.805988264978,
+            523.8795636667487
+          ],
+          "top_left": [
+            451.80598826497805,
+            495.87956366674865
+          ],
+          "top_right": [
+            641.805988264978,
+            495.87956366674865
+          ],
+          "bottom_left": [
+            451.80598826497805,
+            523.8795636667487
+          ],
+          "bottom_right": [
+            641.805988264978,
+            523.8795636667487
+          ]
+        },
+        "Feed label": {
+          "center": [
+            268.2749321033165,
+            192.25832530202865
+          ],
+          "left": [
+            168.27493210331647,
+            192.25832530202865
+          ],
+          "right": [
+            368.2749321033165,
+            192.25832530202865
+          ],
+          "top": [
+            268.2749321033165,
+            178.25832530202865
+          ],
+          "bottom": [
+            268.2749321033165,
+            206.25832530202865
+          ],
+          "top_left": [
+            168.27493210331647,
+            178.25832530202865
+          ],
+          "top_right": [
+            368.2749321033165,
+            178.25832530202865
+          ],
+          "bottom_left": [
+            168.27493210331647,
+            206.25832530202865
+          ],
+          "bottom_right": [
+            368.2749321033165,
+            206.25832530202865
+          ]
+        },
+        "Product label": {
+          "center": [
+            869.8034461259253,
+            513.8009415561061
+          ],
+          "left": [
+            762.3034461259253,
+            513.8009415561061
+          ],
+          "right": [
+            977.3034461259253,
+            513.8009415561061
+          ],
+          "top": [
+            869.8034461259253,
+            499.80094155610607
+          ],
+          "bottom": [
+            869.8034461259253,
+            527.8009415561061
+          ],
+          "top_left": [
+            762.3034461259253,
+            499.80094155610607
+          ],
+          "top_right": [
+            977.3034461259253,
+            499.80094155610607
+          ],
+          "bottom_left": [
+            762.3034461259253,
+            527.8009415561061
+          ],
+          "bottom_right": [
+            977.3034461259253,
+            527.8009415561061
+          ]
+        },
+        "Scope": {
+          "center": [
+            590.0,
+            614.0
+          ],
+          "left": [
+            40.0,
+            614.0
+          ],
+          "right": [
+            1140.0,
+            614.0
+          ],
+          "top": [
+            590.0,
+            600.0
+          ],
+          "bottom": [
+            590.0,
+            628.0
+          ],
+          "top_left": [
+            40.0,
+            600.0
+          ],
+          "top_right": [
+            1140.0,
+            600.0
+          ],
+          "bottom_left": [
+            40.0,
+            628.0
+          ],
+          "bottom_right": [
+            1140.0,
+            628.0
+          ]
+        }
+      }
+    },
+    "connections": []
+  },
+  "application_qualification": {
+    "record": "../../../validation/round13-integration.json",
+    "render": "pass",
+    "save_and_independent_reopen": "pass",
+    "visual_inspection": "bounded_case_review",
+    "note": "Any not-run flags inside build_record describe generation time. Actual PowerPoint qualification was recorded separately after this immutable build."
+  }
+}

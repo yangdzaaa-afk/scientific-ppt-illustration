@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "round": 13,
+  "date_local": "2026-12-05",
+  "base_commit": "cb8f9bd3eec31ad1194143b977ed19fa65ce12f0",
+  "tested_code_commit": "03d252e132ee304ea3b3f7579620b8aa56b82227",
+  "publication_scope": "Source merge plus selected public qualification/gallery; no runtime source changed after the combined source freeze.",
+  "complete_local_suites": {
+    "geometry": {
+      "total": 1127,
+      "passed": 1119,
+      "intentional_absence_skips": 8,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 436.4667661190033,
+      "full_log_sha256": "f18a8c85643e0a524b2d3d19e641f9dc0c4e8c219497ff563be926c9160a093a",
+      "controlled_absence": {
+        "executed": 8,
+        "passed": 8,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "9d7f03c81c45dab02ec862fa26be378b96ef808219077c17a60ed537d6b3ba2c"
+      },
+      "real_historical_powerpoint_save_fixture": "explicitly enabled"
+    },
+    "office": {
+      "total": 1127,
+      "passed": 1119,
+      "intentional_absence_skips": 8,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 437.76557087898254,
+      "full_log_sha256": "038cea6b2c28929fad31442789554119034f92396a19f8bad85b31bc64415686",
+      "controlled_absence": {
+        "executed": 8,
+        "passed": 8,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "18efd2741c856baf1207a401ad6571cda40d9493cef417fe407cfcdd3231d67d"
+      },
+      "real_historical_powerpoint_save_fixture": "explicitly enabled"
+    }
+  },
+  "github_actions": "not_run",
+  "test_scope": "All 1127 distinct tests executed per equipped runtime across the normal suite and eight controlled absence-only cases. This is local evidence, not GitHub Actions.",
+  "powerpoint": {
+    "version": "16.115.2",
+    "core_original_pages": 10,
+    "core_representative_edit_copies": 8,
+    "all_core_originals_and_edit_copies_rendered_saved_and_independently_reopened": true,
+    "source_mapping_actual_saved_ooXML": "pass",
+    "source_mapping_report_sha256": "f6702605ec30bb3b6e17b0172061aaf2f729c142f1867ef3516a87ae80a8c0bc",
+    "max_periodic_atom_frame_residual_px": 6.484511442295116e-05,
+    "sweep_actual_saved_oracles": "pass",
+    "sweep_oracle_report_sha256": "eecc7e4199eb76043607edd5f183a1a0a0a112288222df161597bcccbde3d6d7",
+    "native_edit_report_sha256": "7f1f3494aa69118b771d9898e27ba4cb9de70d4c2240aa065b74fdea85485370",
+    "native_edits": [
+      {
+        "case": "periodic-root",
+        "target": "Periodic crystal",
+        "status": "pass",
+        "verified_leaf_frames": 91,
+        "removed_group_identities_in_disposable_edit_copy": []
+      },
+      {
+        "case": "periodic-atom",
+        "target": "Periodic crystal / solids / atom 1 / base-00",
+        "status": "pass",
+        "verified_leaf_frames": 88,
+        "removed_group_identities_in_disposable_edit_copy": [
+          "Periodic crystal",
+          "Periodic crystal / solids",
+          "Periodic crystal / solids / atom 1"
+        ]
+      },
+      {
+        "case": "periodic-rod",
+        "target": "Periodic crystal / solids / bond 1 / cylinder 0",
+        "status": "pass",
+        "verified_leaf_frames": 91,
+        "removed_group_identities_in_disposable_edit_copy": [
+          "Periodic crystal",
+          "Periodic crystal / solids"
+        ]
+      },
+      {
+        "case": "spatial-root",
+        "target": "B spatial sweep",
+        "status": "pass",
+        "verified_leaf_frames": 533,
+        "removed_group_identities_in_disposable_edit_copy": []
+      },
+      {
+        "case": "spatial-gradient",
+        "target": "B spatial sweep / side-field-13",
+        "status": "pass",
+        "verified_leaf_frames": 1013,
+        "removed_group_identities_in_disposable_edit_copy": [
+          "B spatial sweep"
+        ]
+      },
+      {
+        "case": "spatial-cap",
+        "target": "B spatial sweep / end-cap-24",
+        "status": "pass",
+        "verified_leaf_frames": 533,
+        "removed_group_identities_in_disposable_edit_copy": [
+          "B spatial sweep"
+        ]
+      },
+      {
+        "case": "scene-root",
+        "target": "Apparatus",
+        "status": "pass",
+        "verified_leaf_frames": 62,
+        "removed_group_identities_in_disposable_edit_copy": []
+      },
+      {
+        "case": "scene-text",
+        "target": "Transfer label",
+        "status": "pass",
+        "verified_leaf_frames": 58,
+        "removed_group_identities_in_disposable_edit_copy": [
+          "Apparatus",
+          "Conduits"
+        ]
+      }
+    ],
+    "supplementary_rod_all_station_edit": {
+      "gradient_stops": 27,
+      "rgb": "E3A964",
+      "save_and_independent_reopen": "pass",
+      "positions_alpha_and_native_custom_geometry_retained": true,
+      "report_sha256": "44f40762852d41fd4d2e42a380f94764d24511c9405632e3605ed338b8a00856"
+    }
+  },
+  "frozen_R12_baseline": {
+    "code_commit": "cb8f9bd3eec31ad1194143b977ed19fa65ce12f0",
+    "scores": {
+      "A": {
+        "score": 91,
+        "max": 100,
+        "status": "accepted",
+        "hard_gates": "7pass"
+      },
+      "B": {
+        "score": 95,
+        "max": 100,
+        "status": "accepted",
+        "hard_gates": "7pass",
+        "original_build_exit_code": 1,
+        "clean_first_build": false
+      }
+    },
+    "score_sha256": "341844e7c7f2fe0cf13f13c349a4ff104621298d67d3ac183288166b88d4720b",
+    "scope": "Separate frozen R12 first drafts; not evidence for new R13 modules."
+  },
+  "same_question_R13_transfer": {
+    "code_commit": "03d252e132ee304ea3b3f7579620b8aa56b82227",
+    "scores": {
+      "A": {
+        "score": 94,
+        "max": 100,
+        "status": "accepted",
+        "hard_gates": "7pass",
+        "original_sha256": "b1b7dd2c660278ab8aee212be11d0d764e504593e6b33b9bd2e92941ebda617f"
+      },
+      "B": {
+        "score": 40,
+        "max": 100,
+        "status": "not_emitted",
+        "native_visual_edit_score": 0,
+        "preflight_science_score": 35,
+        "first_failure_provenance_score": 5,
+        "first_call_exit": 1,
+        "first_trigger": "_atom_site_U_iso_or_equiv unsupported atom-site semantics"
+      }
+    },
+    "score_sha256": "3eeab962654583f16919292068c6c93cf0bdafe6e02984885e19e61ad62983df",
+    "protocol_sha256": "b42dd506d2bbb2405171225bc89466c0441a69e1d5d33c0fec43cca0cd634d06",
+    "scope": "Fresh executors used the same frozen questions/rubric with only source-version override. Internal version-transfer first scores, not new globally unseen topics or a controlled causal visual A/B.",
+    "A": {
+      "native_output": "emitted",
+      "shape_count": 125,
+      "path_commands": 1542,
+      "gradient_stops": 128,
+      "original_sha256": "b1b7dd2c660278ab8aee212be11d0d764e504593e6b33b9bd2e92941ebda617f",
+      "four_actual_native_actions_save_and_independent_reopen": "pass",
+      "remaining_visual_defects": [
+        "Electrode ink still appears over a source-opaque cap region.",
+        "Incident label/long leaders and 10.5pt explanatory text remain imperfect.",
+        "Edit copy ungrouped necessary ancestors; original retained."
+      ]
+    },
+    "B": {
+      "native_output": "not_emitted",
+      "first_attempt_exit": 1,
+      "failed_stage": "periodic_symmetry.expand_cif",
+      "first_error": "unsupported atom-site semantics",
+      "unsupported_source_field": "_atom_site_U_iso_or_equiv",
+      "source_values": [
+        0.0,
+        0.0
+      ],
+      "native_visual_edit_points": 0,
+      "score_explanation": "40 = scientific input/preflight 35 + first-failure/freeze evidence 5. No native geometry, actual display or editing passed.",
+      "source_fields_removed_or_second_attempt": false,
+      "powerpoint": "not_run_no_PPTX",
+      "later_fractional_boundary": "Not reached in this first call; not described as the actual first error."
+    }
+  },
+  "source_and_evidence": {
+    "core_record_sha256": "21449aa4643e71eb362888fea963468a56a90a49e656ff7a1575f4dbbad65f16",
+    "local_final_record_sha256": "9ac832dce86372fa0c76d934c9b030b76ff9b1dd88af0717f149177b7481cb79",
+    "independent_core_review_sha256": "239d86ae904e49f5a2bea332aa468185fc2987d8e4ce76723d880b6602c9d12b",
+    "raw_evidence_scope": "Full local logs, original score archives, edit copies and reference artwork remain local. Hashes identify those immutable records; they do not claim those full archives are bundled."
+  },
+  "gallery": {
+    "manifest": "../gallery/round13/manifest.json",
+    "manifest_sha256": "5946b47c8e3867d4a0a5bdcba0784034b565d8d668fe3c096bcdb1560f32676c",
+    "native_pptx": 3,
+    "actual_powerpoint_png": 3
+  },
+  "remaining_limits": [
+    "No inferred chemical bonds, disorder realization, named-group operation inference or silent special-position snapping.",
+    "Opaque orthographic restricted solids/sweeps only; no arbitrary self-occlusion or transparency.",
+    "Field differences remain visible; native gradient pixels are uncalibrated.",
+    "Required ancestors were ungrouped in isolated leaf-edit probes; lost group metadata is not claimed preserved.",
+    "Control-point editing, lossless nested regroup, and automatic scientific geometry/material/layout recomputation were not qualified."
+  ],
+  "runtime_source_sha256": {
+    "scripts/periodic_symmetry.py": "654e1111ae2ebe49c4efdfee633a6bf3f8e774ae0258594c312630371b42b7e7",
+    "scripts/periodic_solid.py": "581cfca2a41438d2b7b7a248a56841979a4e203cf1db093d8c6c385190399db3",
+    "scripts/periodic_structure.py": "c243060cb64bde91f1463e1bc3d5256489e97369352b5578f20ef27190d8f38a",
+    "scripts/spatial_sweep_surface.py": "f02a094809110425f41c8a5a561a4ab7ce33a96d0e94c714adfa8313f64f899a",
+    "scripts/scene_spatial_sweep.py": "a4e8fc9e19aeb7b1855ecf18a6f1179646b9e0d40606eaae32de9e077815b0ce"
+  }
+}

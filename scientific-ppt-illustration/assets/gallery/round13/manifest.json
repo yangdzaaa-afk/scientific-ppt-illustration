@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "round": 13,
+  "tested_code_commit": "03d252e132ee304ea3b3f7579620b8aa56b82227",
+  "native_pptx": 3,
+  "actual_powerpoint_png": 3,
+  "scope": "Selected byte-identical copies of qualified local originals/actual PowerPoint PNGs; complete development outputs and reference artwork are not bundled.",
+  "figures": [
+    {
+      "id": "quartz-1",
+      "family": "periodic",
+      "tested_code_commit": "03d252e132ee304ea3b3f7579620b8aa56b82227",
+      "native_pptx": {
+        "path": "periodic/quartz-1.pptx",
+        "sha256": "e49ffd91f30d2b51d1c0bb88d78cae5752c86698b6464c190e4e6bf0428b0979"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "periodic/quartz-1-slide-1.png",
+          "sha256": "ff041538fcd13f369a3c9372a6e6d08ac2ccbc0cbb25856c7c15f30f6fb2dd54"
+        }
+      ],
+      "parameters": {
+        "path": "periodic/quartz-1-parameters.json",
+        "sha256": "8430410a1b221dd853a3e271502e2d553f09c7cad494cd272e8ddb3ffc6560b3"
+      },
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 106,
+          "path_commands": 973,
+          "gradient_stops": 552
+        }
+      ],
+      "powerpoint": {
+        "version": "16.115.2",
+        "render": "pass",
+        "visual_inspection": "bounded_case_review",
+        "save_and_independent_reopen": "pass"
+      },
+      "audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      },
+      "limits": [
+        "Original COD1011159 coordinates, explicit operations and source aliases retained; rods are caller-selected vectors, not CIF-confirmed chemical bonds.",
+        "Opaque separated spheres/cylinders only; cell/Miller context is an X-ray reference layer."
+      ]
+    },
+    {
+      "id": "lead-2",
+      "family": "spatial",
+      "tested_code_commit": "03d252e132ee304ea3b3f7579620b8aa56b82227",
+      "native_pptx": {
+        "path": "spatial/lead-2.pptx",
+        "sha256": "6bb90bc497e29553cce1be8825d8745e181119e070fde47387687a57f5e2755b"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "spatial/lead-2-slide-1.png",
+          "sha256": "7dfc9d310e199ffd7d27f7d0d297c4e5cde08746fc23a3ab122de93b87271c85"
+        }
+      ],
+      "parameters": {
+        "path": "spatial/lead-2-parameters.json",
+        "sha256": "d470966e0216e4544217ca50d86209dae555ff99bbaeae2582a5d23316a2a523"
+      },
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 1015,
+          "path_commands": 6941,
+          "gradient_stops": 462
+        }
+      ],
+      "powerpoint": {
+        "version": "16.115.2",
+        "render": "pass",
+        "visual_inspection": "bounded_case_review",
+        "save_and_independent_reopen": "pass"
+      },
+      "audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      },
+      "limits": [
+        "Same source/view/light/radius A/B; B reduces triangle facets, but region/field differences remain visible.",
+        "Open orthographic opaque circular sweep under finite forward/curvature/slope guards; no general self-occlusion or seamless-pixel certificate."
+      ]
+    },
+    {
+      "id": "scene-spatial-1",
+      "family": "scene-spatial",
+      "tested_code_commit": "03d252e132ee304ea3b3f7579620b8aa56b82227",
+      "native_pptx": {
+        "path": "scene-spatial/scene-spatial-1.pptx",
+        "sha256": "0299a819f6842f2182422bc243e26336c59a3b1acef3146d705e2e9644b7f693"
+      },
+      "powerpoint_previews": [
+        {
+          "path": "scene-spatial/scene-spatial-1-slide-1.png",
+          "sha256": "fd9282014a16b34d2eb782c8dc4c09efe08ae3f4814860d0e2e98461ad0f6be2"
+        }
+      ],
+      "parameters": {
+        "path": "scene-spatial/scene-spatial-1-parameters.json",
+        "sha256": "17c79327d5f3758c9aa2500fea8b9be64c957a3c77e2d8ded0e7e7372201d94d"
+      },
+      "pages": [
+        {
+          "slide": 1,
+          "native_shapes_including_groups": 67,
+          "path_commands": 5470,
+          "gradient_stops": 935
+        }
+      ],
+      "powerpoint": {
+        "version": "16.115.2",
+        "render": "pass",
+        "visual_inspection": "bounded_case_review",
+        "save_and_independent_reopen": "pass"
+      },
+      "audit": {
+        "errors": 0,
+        "warnings": 0,
+        "media": 0
+      },
+      "limits": [
+        "Explicit opt-in SceneCompiler adapter; scientific world geometry/radius/light retained under uniform page transforms.",
+        "Connection uses explicit endpoint arithmetic and does not reroute after native manual movement."
+      ]
+    }
+  ]
+}
