@@ -30,6 +30,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 检索已实现能力、技法、参数入口、平台状态或建立能力探针 | [capabilities.md](references/capabilities.md)，优先查询脚本而非预读全部数据库 |
 | 选择复刻、风格借鉴、照片转写实、示意图或纯文字创作模式 | [creation-modes.md](references/creation-modes.md) |
 | 按示范图重绘、精确复现，或用户指出画得不像 | [reference-reproduction.md](references/reference-reproduction.md) |
+| 从文献插图学习多尺度关联、同源对照、材料过程状态或反应流程的组织方法 | [literature-figure-methods.md](references/literature-figure-methods.md)，按图例选择方法；读图经验与已实现接口、实机资格分开 |
 | 从文字新建、孔位/轴线/投影、装配或爆炸结构 | [geometry.md](references/geometry.md) |
 | 从 JSON 参数、嵌套局部坐标、锚点依赖、连接符与样式继承编译原生对象，或注册扩展生成器 | [scene-compiler.md](references/scene-compiler.md) |
 | 在 JSON 场景中组合区域布尔、孔洞、偏移和描边实体，并保持参数/锚点联动 | [scene-regions.md](references/scene-regions.md) |

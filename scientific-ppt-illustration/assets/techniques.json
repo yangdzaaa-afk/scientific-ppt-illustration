@@ -1,7 +1,23 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "techniques": [
+    {
+      "id": "literature-source-linked-composition-methods",
+      "name": "文献图例中的同源多尺度、对照与过程状态组织",
+      "category": "composition",
+      "tags": ["literature", "multiscale", "callout", "comparison", "process", "文献学习", "局部放大", "多尺度", "对照", "回流"],
+      "entry": "references/literature-figure-methods.md",
+      "parameters": {
+        "source": "Explicit host/selection/detail identities, supplied geometry or molecular data, source type and independent view/scale declarations",
+        "relations": "Author-declared selection, magnifies, parameter-domain view, transformation, transport or recycle; these terms do not form a new executable scene language",
+        "evidence": "Six observed paper records in assets/literature-figure-studies.json; observations, proposed methods, supported composition and open gaps remain separate"
+      },
+      "editability": "Design guidance selects existing native geometry/text/path helpers; no new dynamic editing or arbitrary UV contract",
+      "validation": "not-qualified",
+      "example": "examples/build_literature_composition_study.py",
+      "limitations": "Reading a paper is method evidence, not a new rendering capability or PowerPoint qualification. Molecular coordinates, bonds, reaction mechanisms, pore topology and quantitative fields require explicit scientific inputs. The six papers are known learning samples, not untouched held-out tasks."
+    },
     {
       "id":"same-source-continuous-hollow-cylinder",
       "name":"等径真实空心内外壁的连续角色场与共享原生边界",

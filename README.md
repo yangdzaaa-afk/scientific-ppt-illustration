@@ -1,5 +1,12 @@
 # scientific-ppt-illustration
 
+The [literature-figure methods](scientific-ppt-illustration/references/literature-figure-methods.md)
+distinguish observed figure techniques, explicit scientific inputs, existing composition
+tools and remaining gaps across six known reference papers. An original
+[same-source UV composition study](scientific-ppt-illustration/examples/build_literature_composition_study.py)
+reuses one authored region in a surface view and a separately scaled parameter chart;
+it does not infer scientific structure or add a general unfolding engine.
+
 R13 adds [explicit non-P1 periodic solids](scientific-ppt-illustration/references/periodic-solids.md),
 [continuous spatial variable-radius sweeps](scientific-ppt-illustration/references/spatial-sweep-surfaces.md)
 and an [opt-in Scene IR adapter](scientific-ppt-illustration/references/scene-spatial-sweep.md).
