@@ -31,6 +31,9 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 选择复刻、风格借鉴、照片转写实、示意图或纯文字创作模式 | [creation-modes.md](references/creation-modes.md) |
 | 按示范图重绘、精确复现，或用户指出画得不像 | [reference-reproduction.md](references/reference-reproduction.md) |
 | 从文献插图学习多尺度关联、同源对照、材料过程状态或反应流程的组织方法 | [literature-figure-methods.md](references/literature-figure-methods.md)，按图例选择方法；读图经验与已实现接口、实机资格分开 |
+| 用同一二维源区域、选区和特征点生成多个材料概览/细节或参数图 | [source-region-views.md](references/source-region-views.md)，planar 几何放大与 parameter 图分别声明，保留孔岛与来源 |
+| 用显式节点、端口和条件组织科研物料分支、汇合、回流或视图关联 | [scientific-process-graph.md](references/scientific-process-graph.md)，节点位置和科学关系由输入给定，复用共同标签/C1 规划 |
+| 将材料概览/选区细节与作者声明的分支、收集及回流放入同一原生图 | [source-process-composition.md](references/source-process-composition.md)，页面实例与共享科学来源分开，外部材料轮廓只绘制一次 |
 | 从文字新建、孔位/轴线/投影、装配或爆炸结构 | [geometry.md](references/geometry.md) |
 | 从 JSON 参数、嵌套局部坐标、锚点依赖、连接符与样式继承编译原生对象，或注册扩展生成器 | [scene-compiler.md](references/scene-compiler.md) |
 | 在 JSON 场景中组合区域布尔、孔洞、偏移和描边实体，并保持参数/锚点联动 | [scene-regions.md](references/scene-regions.md) |
