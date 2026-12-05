@@ -1,5 +1,16 @@
 # scientific-ppt-illustration
 
+R13 adds [explicit non-P1 periodic solids](scientific-ppt-illustration/references/periodic-solids.md),
+[continuous spatial variable-radius sweeps](scientific-ppt-illustration/references/spatial-sweep-surfaces.md)
+and an [opt-in Scene IR adapter](scientific-ppt-illustration/references/scene-spatial-sweep.md).
+Both equipped runtimes completed the same 1127-test collection: 1119 normal passes
+and eight intentional absence cases separately passed under controlled isolation.
+The [R13 qualification record](scientific-ppt-illustration/assets/validation/round13-integration.json)
+binds the tested code, actual PowerPoint editing and three published native examples.
+The same-question R13 transfer scored 94/100 for an assembly and 40/100 with no
+PPTX emitted for ZnO: an unsupported original CIF displacement field was refused.
+This retained failure limits the importer qualification; local tests are not GitHub Actions.
+
 Round eleven adds [continuous planar curved sweeps](scientific-ppt-illustration/references/curved-sweep.md),
 [real hollow inner walls and floors](scientific-ppt-illustration/references/hollow-revolution.md), and
 [same-source planar receiver shadows](scientific-ppt-illustration/references/planar-shadows.md).

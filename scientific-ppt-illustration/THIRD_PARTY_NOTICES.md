@@ -12,6 +12,17 @@ Install or obtain dependencies independently under their own terms. This reposit
 
 ## Method references
 
+R13 periodic examples retain original Crystallography Open Database entry
+1011159 (quartz), Machatschki, F. (1936), *Kristallstruktur von Tiefquarz*,
+Fortschritte der Mineralogie 20, 45–47,
+<https://qiserver.ugr.es/cod/1011159.cif>. The original CIF header states that
+contributors placed the data in the public domain. Source bytes, SHA, citation,
+original metric, explicit operations and scope are retained in
+`scientific-ppt-illustration/examples/data/r13-cod1011159-source.json` and its
+adjacent original CIF. Gallery spheres and rods are package-authored native
+depictions; rods are caller-selected intersite vectors, not source-confirmed
+chemical bonds. No paper PDF, third-party artwork or font is bundled in R13.
+
 R12 periodic examples retain the Crystallography Open Database entry 1000041
 (NaCl), Abrahams and Bernstein (1965), Acta Crystallographica 18, 926–932,
 <https://doi.org/10.1107/S0365110X65002244>. Original CIF, COD data-card license,

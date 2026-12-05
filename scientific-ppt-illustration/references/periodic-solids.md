@@ -9,6 +9,13 @@ PowerPoint rendering, actual object edits and save/reopen remain a separate main
 session qualification step. Python package save/reopen is not Office evidence
 and these local tests are not GitHub Actions.
 
+The [R13 qualification](../assets/validation/round13-integration.json) records
+actual PowerPoint source-mapping and edit/save/reopen checks separately from the
+build records. The [published quartz example](../assets/gallery/round13/periodic/quartz-1.pptx)
+uses the unchanged source coordinates. The same-question ZnO first transfer did
+not emit: the original `_atom_site_U_iso_or_equiv` column is outside this strict
+subset. Its scientific preflight is not native or visual qualification.
+
 ## Scientific expansion
 
 ```python

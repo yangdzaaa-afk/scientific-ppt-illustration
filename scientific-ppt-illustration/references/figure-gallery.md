@@ -2,6 +2,14 @@
 
 图册把项目自己生成的可编辑 PPTX、Microsoft PowerPoint 导出的 PNG、生成参数和验证记录放在一起。PNG 用于查看实际显示；图中主体、纹理、点与文字在对应 PPTX 内仍是原生对象。它们是明示输入的科研概念图，不代表实验数据、真实晶相或生物结构。
 
+R13 的[三份代表清单](../assets/gallery/round13/manifest.json)来自同一测试提交 `03d252e`，均配实际 PowerPoint 16.115.2 预览和参数。石英采用原 COD 科学坐标，杆为明确选定的向量；其余曲线/传递关系为示意。原稿、编辑探针和陌生题评分的范围分别记录在[R13 验收](../assets/validation/round13-integration.json)，不把 ZnO 未产出迁移结果算作通过。
+
+| 第十三轮代表图 | 原生 PPTX | 实际 PowerPoint 预览 | 参数 |
+| --- | --- | --- | --- |
+| 原始非 P1 石英、周期像与选定向量 | [石英](../assets/gallery/round13/periodic/quartz-1.pptx) | [PNG](../assets/gallery/round13/periodic/quartz-1-slide-1.png) | [源/计划](../assets/gallery/round13/periodic/quartz-1-parameters.json) |
+| 同源非平面变径导线 A/B | [导线](../assets/gallery/round13/spatial/lead-2.pptx) | [PNG](../assets/gallery/round13/spatial/lead-2-slide-1.png) | [参数](../assets/gallery/round13/spatial/lead-2-parameters.json) |
+| 显式 Scene IR 双源空间装配 | [装配](../assets/gallery/round13/scene-spatial/scene-spatial-1.pptx) | [PNG](../assets/gallery/round13/scene-spatial/scene-spatial-1-slide-1.png) | [场景记录](../assets/gallery/round13/scene-spatial/scene-spatial-1-parameters.json) |
+
 R12 继续保留同科学源的实际 A/B、出版尺寸与互补背景，并增加独立周期输入和新的陌生流程图测试。[R12 清单](../assets/gallery/round12/manifest.json)按文件列页面、嵌套对象、命令、stop 和原生效果成本；多页 A/B 不按页数冒称独立原创作品。真实源 COD NaCl 和 RCSB 理想水分子分别注明来源，其余几何、晶粒和传递方向为声明示意。
 
 | 第十二轮代表图 | 原生 PPTX | 实际 PowerPoint 预览 | 参数 / 验证 |
