@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "scope": "110项需求映射；数量不是已实现或已验证功能数。状态分开记录实现、实机显示和编辑。",
   "provenance": {
     "source_type": "用户提供的另一位agent建议文本",
@@ -1367,29 +1367,71 @@
       "source_number": 35,
       "name": "多尺度放大",
       "category": "information",
-      "description": "处理多尺度放大相关的科研插图任务。",
+      "description": "从明确提供的同一个二维源区域、选区及位点生成概览与平面细节，保留源身份、单位、视图变换及原生轮廓；参数图与几何放大分开声明。",
       "trigger": "任务需要多尺度放大时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "workflow",
-      "implementation": [],
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/source_region_views.py",
+        "references/source-region-views.md",
+        "references/source-process-composition.md"
+      ],
       "parameters": [
-        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+        "SourceRegion / SourceFeature / Selection / View；geometry、source_id、selection_id、coordinate_kind、units、每视图矩阵及display_scale_note显式给出",
+        "prepare_region_views / emit_region_views；公开page_contour、selection_contour、ink_contour、anchors供外部规划器消费"
       ],
       "dependencies": [
-        "按需使用现有依赖；不自动安装提案中的候选库"
+        "既有path_regions / Shapely几何环境；只可降低的RegionViewBudget；不新增默认Scene registry"
       ],
-      "examples": [],
+      "examples": [
+        "examples/build_source_region_views_benchmark.py",
+        "examples/build_source_process_composition.py"
+      ],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "Exact selected bounded cases only; see family evidence for observed PowerPoint version, native edit targets and limits.",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "task-dependent",
-      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E4：源/视图/角色语义组、原生填充路径及位点可独立编辑；重新prepare传播输入变化，PowerPoint手改不自动重算源、选区或路由。",
+      "limitations": "仅显式二维PolygonRegion/PathRegion。planar概览和细节限可逆相似变换（含反射）；parameter chart允许有界可逆仿射，但不承诺保长、保面积、等距展开或三维局部放大。空/仅线点交集、单位/身份/坐标域不匹配明确拒绝。不从图像或三维宿主推断孔网、选区、科学结构、相机或尺度；无通用UV、弯曲变径空心壳体或实时联动。组合流程关系必须显式给出。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "subcapabilities": [
+        {
+          "id": "C035.supplied-region-views",
+          "status": "partial",
+          "scope": "同一个显式二维源∩选区驱动概览highlight和每个细节body，保留孔/岛、显式SourceFeature及每视图身份/单位/变换；planar限相似变换，parameter chart不宣称几何保真展开。",
+          "evidence": {
+            "path": "assets/validation/literature-source-process.json",
+            "cases": [
+              "region-views"
+            ],
+            "scope": "仅本条受限二维同源视图案例；不借用旧参数图或其他模块实机资格。"
+          }
+        },
+        {
+          "id": "C035.region-process-composition",
+          "status": "partial",
+          "scope": "将PreparedView公开ink_contour和显式锚点交给过程规划器；同一scientific source_id与不同view instance_id并存，draw_nodes=False避免重复主体，association不代表物料流。",
+          "evidence": {
+            "path": "assets/validation/literature-source-process.json",
+            "cases": [
+              "composition"
+            ],
+            "scope": "仅明确二维源区域与显式过程图的组合；不扩展三维多尺度或科学机制推断。"
+          }
+        }
+      ],
+      "evidence": {
+        "path": "assets/validation/literature-source-process.json",
+        "cases": [
+          "region-views",
+          "composition"
+        ],
+        "scope": "Only the bounded child scopes in this record; no generic 3D, chemical inference or live-update qualification."
+      }
     },
     {
       "id": "C036",
@@ -1635,31 +1677,72 @@
       "source_number": 43,
       "name": "科研语义关系",
       "category": "science",
-      "description": "处理科研语义关系相关的科研插图任务。",
+      "description": "对作者明确给定的科学节点、端口、边类型、条件归属和完整保护墨迹，规划有界过程图、标签与C1箭头；同一科学源可有不同页面实例。",
       "trigger": "任务需要科研语义关系时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "workflow",
+      "implementation_status": "partial",
       "implementation": [
-        "references/scientific-design.md"
+        "references/scientific-design.md",
+        "scripts/scientific_process_graph.py",
+        "references/scientific-process-graph.md",
+        "references/source-process-composition.md"
       ],
       "parameters": [
-        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+        "GraphNode / GraphPort / GraphEdge / GraphLabel / GraphCondition；source_id、instance_id、实际ink、anchor、escape及incident corridor显式给出",
+        "prepare_process_graph(...,canvas,font_faces,draw_nodes=False) / emit_process_graph；ready/not_ready报告及有限ProcessGraphBudget"
       ],
       "dependencies": [
-        "按需使用现有依赖；不自动安装提案中的候选库"
+        "既有label_layout / route_paths / scene_curve_arrows及字体度量；Shapely几何环境；不新增默认Scene registry"
       ],
-      "examples": [],
+      "examples": [
+        "examples/build_process_graph_benchmark.py",
+        "examples/build_source_process_composition.py"
+      ],
       "compatibility": {
-        "powerpoint_macos": "not-tested",
+        "powerpoint_macos": "Exact selected bounded cases only; see family evidence for observed PowerPoint version, native edit targets and limits.",
         "powerpoint_windows": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "task-dependent",
-      "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E4：科学节点/页面实例/端口/边/条件保留身份，原生文本、箭杆与箭头可编辑；重新prepare求值，PowerPoint手改不会自动重排或重新求解归属。",
+      "limitations": "只接受显式transport、authored_conversion、reagent_entry、product_branch、recycle、association。分支/汇合由不同端口和已给定关系表达，不推断机制、化学键、原子映射、计量、流量、速率或守恒。条件owner必须显式，几何近邻只排除部分视觉错绑；最终路线只豁免自身incident corridor，不豁免整节点。有限候选可not_ready且拒绝发射；无自动DAG摆放、鱼钩电子箭头、一般反应求解或动态重排。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
+      "subcapabilities": [
+        {
+          "id": "C043.authored-process-graph",
+          "status": "partial",
+          "scope": "作者显式科学节点/页面实例/端口、六类有向关系和node/edge条件归属，在完整原生ink保护下共规划标签与C1路线；条件须满足声明owner及有限视觉唯一性检查。",
+          "evidence": {
+            "path": "assets/validation/literature-source-process.json",
+            "cases": [
+              "process-graph"
+            ],
+            "scope": "只覆盖显式输入的受限过程图案例；不等于科学语义或机制推理。"
+          }
+        },
+        {
+          "id": "C043.region-process-composition",
+          "status": "partial",
+          "scope": "消费source_region_views公开实际ink/锚点，draw_nodes=False复用既有概览和细节；不同实例共享科学source_id，显式association与transport/product_branch/recycle语义分开。",
+          "evidence": {
+            "path": "assets/validation/literature-source-process.json",
+            "cases": [
+              "composition"
+            ],
+            "scope": "只覆盖明确二维材料概览/细节和作者声明流程的组合；回流不证明物料守恒或反应机理。"
+          }
+        }
+      ],
+      "evidence": {
+        "path": "assets/validation/literature-source-process.json",
+        "cases": [
+          "process-graph",
+          "composition"
+        ],
+        "scope": "Only the bounded child scopes in this record; no generic 3D, chemical inference or live-update qualification."
+      }
     },
     {
       "id": "C044",

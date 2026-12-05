@@ -1133,3 +1133,48 @@ published in the [learning gallery](scientific-ppt-illustration/assets/gallery/l
 Paper artwork, PDFs, private library identifiers, temporary outputs and local
 installation backups are excluded. The six papers and this exercise are known
 development samples, not untouched held-out tasks.
+
+## Source-region and process-graph learning batch — 2026-12-05
+
+Implementation commit `a85d1ef986f0bf3c531d2b5ffb99b1c61227d088` adds
+`source_region_views.py` and `scientific_process_graph.py`, then composes their
+public actual-ink contours and named anchors in an original material workflow.
+One supplied source/selection drives all planar views; scientific source IDs
+remain distinct from page instances and typed process/condition ownership.
+The integration exposed and fixed omitted `PolygonRegion.max_vertices` input
+in deterministic replay. Equal and nearly equal condition owners also reject.
+
+The same frozen implementation passed complete equipped regression in both
+Geometry and Office runtimes: **1,164 collected, 1,156 passed, 8 intentional
+absence-only skips, zero failures** per runtime. The eight skipped IDs were
+each actually executed under controlled import isolation, **8/8 passed** in
+both runtimes. Real historical PowerPoint-save fixtures were enabled. Local
+test results do not represent GitHub Actions, which was not run. Later changes
+are qualification/catalog/reference/gallery files; the runtime and generator
+hashes remain bound to the tested implementation, with focused catalog checks.
+
+Ten original pages completed native PowerPoint 16.115.2 export, visual review,
+actual save and independent reopen: four region-view cases, four explicit
+process cases, and two combined source-width/background variants. Five native
+edit probes cover view-root move, detail-fill recolor, arrowhead recolor,
+condition text, and whole-composition move. Disposable leaf copies ungroup their
+exact ancestors; group identity loss is disclosed. Original files preserve
+groups, leaf source metadata and editable native paths/text. Edits are static.
+No control-point or live-reflow qualification is implied.
+
+The independent saved-XML review confirms the combined source/selection,
+four edges and four conditions in actual PowerPoint saves. Ten corresponding
+cross-runtime PPTX pairs have **370 identical non-core members**. Normal Office
+ZIP/XML rewrites are separately recorded. Save/reopen raster differences are
+confined to saved text-frame neighborhoods; pixel identity and font calibration
+are not claimed. All final original, saved and edited copies have zero native
+audit errors, warnings or media.
+
+The [new gallery](scientific-ppt-illustration/assets/gallery/literature-source-process/manifest.json)
+publishes ten original PPTX, ten actual PNG and portable source/plan records.
+The [family evidence](scientific-ppt-illustration/assets/validation/literature-source-process.json)
+keeps exact scopes, source hashes, initial failures and editing limits. C035 and
+C043 move only their bounded child ranges from workflow to partial; the 110
+parents now count 2 implemented / 66 partial / 27 workflow / 15 planned. These
+known examples do not establish automatic 3D detail extraction, scientific
+mechanism inference, mass balance, automatic graph layout or blind performance.

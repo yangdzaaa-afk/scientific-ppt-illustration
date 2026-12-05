@@ -1393,6 +1393,70 @@
       "evidence": {"path": "assets/validation/round3-label-layout-macos-20261203.json", "cases": ["scientific-network-layout"], "scope": "Four conceptual network links routed in both variants with zero independent obstacle hits and 5 logical-pixel measured main-shaft clearance; a representative route object was moved, saved and independently reopened."},
       "example": "examples/build_labels_routing_benchmark.py",
       "limitations": "Straight polygonal paths only; no spline smoothing or live rerouting. Target arrow terminal is separately checked and is not included in RouteResult.net_clearance. No automatic chemical mechanism layout or interpretation is implied."
+    },
+    {
+      "id": "supplied-source-region-views",
+      "name": "显式二维同源区域、选区与独立尺度视图",
+      "category": "composition",
+      "tags": [
+        "multiscale",
+        "source_region_views",
+        "same-source",
+        "局部放大",
+        "同源",
+        "孔洞",
+        "parameter-chart"
+      ],
+      "entry": "scripts/source_region_views.py:prepare_region_views",
+      "parameters": {
+        "source": "SourceRegion / SourceFeature with explicit scientific IDs, units and coordinate kind",
+        "selection": "Selection belongs to that exact source; one intersection drives all view bodies/highlights",
+        "views": "Planar similarities including reflection; parameter-chart bounded affine with no isometric/area claim",
+        "composition": "Public native-grid/EMU contours and anchors can be passed to external label/process planners"
+      },
+      "editability": "Native root/view/role groups, fill paths and features; static page edits do not rerun source/selection/route planning",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_source_region_views_benchmark.py",
+      "limitations": "No inferred geometry, generic 3D host/detail extraction, camera propagation, general UV or live recomputation. Parameter charts do not preserve length/area by default; finite budget or topology failures reject.",
+      "evidence": {
+        "path": "assets/validation/literature-source-process.json",
+        "cases": [
+          "region-views"
+        ],
+        "scope": "Only supplied bounded two-dimensional cases; old parameter-chart evidence is separate."
+      }
+    },
+    {
+      "id": "explicit-scientific-process-graph",
+      "name": "显式科学过程图、端口归属与共同标签/C1路线",
+      "category": "composition",
+      "tags": [
+        "scientific_process_graph",
+        "process",
+        "ports",
+        "branch",
+        "recycle",
+        "条件归属",
+        "科研语义"
+      ],
+      "entry": "scripts/scientific_process_graph.py:prepare_process_graph",
+      "parameters": {
+        "nodes": "Scientific source_id distinct from page instance_id; full native ink and anchors supplied",
+        "relations": "transport / authored_conversion / reagent_entry / product_branch / recycle / association; explicit distinct ports",
+        "conditions": "Node/edge owner and anchor declared; bounded visual uniqueness check",
+        "composition": "draw_nodes=False consumes external geometry without duplicate subject drawing; only own incident corridors exempted"
+      },
+      "editability": "Native text, C1 shafts/heads and semantic identity; source edits can be replanned, manual page edits do not reroute",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_process_graph_benchmark.py",
+      "limitations": "No mechanism, stoichiometry, atom mapping, flow inference, automatic DAG layout, fishhook electron arrows or live reflow. Not-ready results remain explicit and cannot emit; FreeType/RAQM metrics are not PowerPoint glyph calibration.",
+      "evidence": {
+        "path": "assets/validation/literature-source-process.json",
+        "cases": [
+          "process-graph"
+        ],
+        "scope": "Only explicit authored graph cases; native geometry planning does not prove chemistry or material balance."
+      }
     }
   ]
 }

@@ -36,3 +36,9 @@ emit_process_graph(canvas, 'Material process', graph_plan)
 运行 `examples/build_source_process_composition.py --out-dir <新目录>`，生成两组源孔宽/背景变体。相同源、选区、P 点和显示矩阵同时产生概览与平面细节；源开口宽度变化应影响两者的实际原生面积。过程部分共用这两个实例的真实轮廓，再接入声明的处理、收集及回流。
 
 这只是已有输入协议的完整组合，不是膜处理实验、反应/输运求解或物料守恒证明。科学尺寸和显示比例保持分开；不从颜色、箭头宽度或标记大小推导数值。重新 prepare 会传播输入变化，PowerPoint 内手工移动、改色或改字不会自动重算源、选区或路由。按 [quality-gates](quality-gates.md) 为本次输出分别验证结构、实际显示、编辑及保存重开。
+
+## 已完成的组合资格
+
+两变体已在同一实现提交 `a85d1ef` 生成，完成 PowerPoint 16.115.2 实际导出、视觉检查、保存和独立重开。孔宽 26→38 使 overview 的实际孔宽 44.2→64.6 px、detail 的孔宽 78→114 px；各保留一个真孔。独立保存 XML 检查确认，两视图实际墨迹与图节点输入一致，四条边的实例/科学源/端口/锚点和四项条件的归属均保留。整体原生移动也已保存并独立重开；不据此宣称局部手改后仍有动态连接。
+
+第一版五边组合触及每路线 400 节点上限，保留其失败记录，发布例子改为四条明确的关系，预算与净空未放宽。实际箭头仍呈有限圆角折线路径，布局是作者给定节点加有界规划，不是整体视觉最优。逐例数据、首次问题及编辑范围见 [组合实机记录](../assets/validation/literature-source-process.json) 的 `composition`；[公开作品](../assets/gallery/literature-source-process/manifest.json)含两份原生 PPTX、实际 PNG 和输入。

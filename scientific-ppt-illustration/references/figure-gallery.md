@@ -2,6 +2,14 @@
 
 图册把项目自己生成的可编辑 PPTX、Microsoft PowerPoint 导出的 PNG、生成参数和验证记录放在一起。PNG 用于查看实际显示；图中主体、纹理、点与文字在对应 PPTX 内仍是原生对象。它们是明示输入的科研概念图，不代表实验数据、真实晶相或生物结构。
 
+2026-12-05 第二批将文献中学到的信息组织方法变为[同源区域视图和显式过程图](../assets/gallery/literature-source-process/manifest.json)。共公开10份原创原生文件、10张真实 PowerPoint 预览及各自输入，含四页区域视图、四页过程图和两页完整组合。均有实际保存及独立重开；五项代表性静态编辑另记于[家族验收](../assets/validation/literature-source-process.json)。这些是已知方法的开发例子，不是论文重绘、实验结论或新盲题。
+
+| 第二批代表图 | 原生 PPTX | 实际 PowerPoint 预览 | 参数 |
+| --- | --- | --- | --- |
+| 带孔材料的同源概览、细节与反射视图 | [材料视图](../assets/gallery/literature-source-process/porous-sheet-1.pptx) | [PNG](../assets/gallery/literature-source-process/porous-sheet-1-slide-1.png) | [参数](../assets/gallery/literature-source-process/porous-sheet-1-parameters.json) |
+| 材料处理、产品分支和载体回流 | [过程图](../assets/gallery/literature-source-process/materials-1.pptx) | [PNG](../assets/gallery/literature-source-process/materials-1-slide-1.png) | [参数](../assets/gallery/literature-source-process/materials-1-parameters.json) |
+| 同一材料源、选区细节及处理/收集/回流 | [组合 A](../assets/gallery/literature-source-process/source-process-A.pptx) / [B](../assets/gallery/literature-source-process/source-process-B.pptx) | [A](../assets/gallery/literature-source-process/source-process-A-slide-1.png) / [B](../assets/gallery/literature-source-process/source-process-B-slide-1.png) | [A](../assets/gallery/literature-source-process/source-process-A-parameters.json) / [B](../assets/gallery/literature-source-process/source-process-B-parameters.json) |
+
 2026-12-05 的[文献方法学习](literature-figure-methods.md)另有一组原创[同源曲面/参数图练习](../assets/gallery/literature-learning/manifest.json)。同一 UV 区域、孔和选点生成主体标记与独立尺度参数图，变体只声明改变标记孔宽与背景。每页 54 个含组对象、412 条路径命令、100 个渐变 stop、零媒体；这是两组学习参数变体，不是文献重绘或新的 held-out。
 
 | 原创学习练习 | 原生 PPTX | 实际 PowerPoint 预览 | 参数 |

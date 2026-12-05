@@ -1,0 +1,2177 @@
+{
+  "kind": "original-authored-source-and-plan",
+  "not_held_out": true,
+  "source_commit": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+  "preparation_scope": "Prepared records precede Office use; actual qualification is in the separate family evidence.",
+  "qualification_record": "../../validation/literature-source-process.json",
+  "family_case": "process-graph",
+  "case": "interface-1",
+  "prepared_plan": {
+    "protocol": "explicit-scientific-process-graph-v1",
+    "source_sha256": "b7a4d7c7fb9ad790b16d7fbc9b39bd5854f9b446669e2b7a0dde9228d286ab01",
+    "source": {
+      "budget": {
+        "max_attempts": 64,
+        "max_commands": 12000,
+        "max_conditions": 24,
+        "max_edges": 6,
+        "max_input_vertices": 12000,
+        "max_labels": 48,
+        "max_nodes": 12,
+        "max_ports": 24,
+        "max_route_nodes": 2000,
+        "max_search_states": 1000000,
+        "max_shapes": 1000,
+        "max_visibility_edges": 1000000
+      },
+      "canvas": [
+        1200.0,
+        800.0
+      ],
+      "conditions": [
+        {
+          "anchor": [
+            270.0,
+            255.0
+          ],
+          "condition_id": "input-a-condition",
+          "fixed_top_left": [
+            270.0,
+            255.0
+          ],
+          "max_distance_px": 80.0,
+          "min_gap": 6.0,
+          "owner_id": "input-A",
+          "owner_kind": "edge",
+          "preferred": [
+            "N",
+            "S"
+          ],
+          "size": 11,
+          "source_id": "author:a-condition",
+          "text": "declared feed A"
+        },
+        {
+          "anchor": [
+            270.0,
+            570.0
+          ],
+          "condition_id": "input-b-condition",
+          "fixed_top_left": [
+            270.0,
+            570.0
+          ],
+          "max_distance_px": 110,
+          "min_gap": 6.0,
+          "owner_id": "input-B",
+          "owner_kind": "edge",
+          "preferred": [
+            "N",
+            "S"
+          ],
+          "size": 11,
+          "source_id": "author:b-condition",
+          "text": "declared feed B"
+        },
+        {
+          "anchor": [
+            710.0,
+            250.0
+          ],
+          "condition_id": "output-condition",
+          "fixed_top_left": [
+            710.0,
+            250.0
+          ],
+          "max_distance_px": 110,
+          "min_gap": 6.0,
+          "owner_id": "output-A",
+          "owner_kind": "edge",
+          "preferred": [
+            "N",
+            "S"
+          ],
+          "size": 11,
+          "source_id": "author:output-condition",
+          "text": "author-defined change"
+        }
+      ],
+      "draw_nodes": true,
+      "edges": [
+        {
+          "edge_id": "input-A",
+          "ink": null,
+          "kind": "transport",
+          "source_id": "author:input-A",
+          "source_port": "a-out",
+          "target_port": "a-in"
+        },
+        {
+          "edge_id": "input-B",
+          "ink": null,
+          "kind": "transport",
+          "source_id": "author:input-B",
+          "source_port": "b-out",
+          "target_port": "b-in"
+        },
+        {
+          "edge_id": "reagent",
+          "ink": null,
+          "kind": "reagent_entry",
+          "source_id": "author:reagent",
+          "source_port": "r-out",
+          "target_port": "r-in"
+        },
+        {
+          "edge_id": "output-A",
+          "ink": null,
+          "kind": "authored_conversion",
+          "source_id": "author:output-A",
+          "source_port": "p-out",
+          "target_port": "p-in"
+        },
+        {
+          "edge_id": "output-B",
+          "ink": null,
+          "kind": "product_branch",
+          "source_id": "author:output-B",
+          "source_port": "q-out",
+          "target_port": "q-in"
+        }
+      ],
+      "labels": [
+        {
+          "anchor": [
+            65.0,
+            213.0
+          ],
+          "fixed_top_left": [
+            65.0,
+            213.0
+          ],
+          "label_id": "a-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "input-a",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:a-name",
+          "text": "Explicit input A"
+        },
+        {
+          "anchor": [
+            65.0,
+            598.0
+          ],
+          "fixed_top_left": [
+            65.0,
+            598.0
+          ],
+          "label_id": "b-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "input-b",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:b-name",
+          "text": "Explicit input B"
+        },
+        {
+          "anchor": [
+            400.0,
+            288.0
+          ],
+          "fixed_top_left": [
+            400.0,
+            288.0
+          ],
+          "label_id": "interface-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "interface",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:interface-name",
+          "text": "Declared interface"
+        },
+        {
+          "anchor": [
+            515.0,
+            123.0
+          ],
+          "fixed_top_left": [
+            515.0,
+            123.0
+          ],
+          "label_id": "r-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "reagent",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:r-name",
+          "text": "Declared co-input"
+        },
+        {
+          "anchor": [
+            955.0,
+            213.0
+          ],
+          "fixed_top_left": [
+            955.0,
+            213.0
+          ],
+          "label_id": "p-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "product-a",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:p-name",
+          "text": "Collection A"
+        },
+        {
+          "anchor": [
+            955.0,
+            598.0
+          ],
+          "fixed_top_left": [
+            955.0,
+            598.0
+          ],
+          "label_id": "q-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "product-b",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:q-name",
+          "text": "Collection B"
+        },
+        {
+          "anchor": [
+            40.0,
+            24.0
+          ],
+          "fixed_top_left": [
+            40.0,
+            24.0
+          ],
+          "label_id": "title",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": null,
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 22,
+          "source_id": "author:title",
+          "text": "Multiple explicit inputs at one declared interface"
+        },
+        {
+          "anchor": [
+            40.0,
+            78.0
+          ],
+          "fixed_top_left": [
+            40.0,
+            78.0
+          ],
+          "label_id": "scope",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": null,
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "author:scope",
+          "text": "An original process concept; arrows preserve authored relations rather than imply a mechanism."
+        },
+        {
+          "anchor": [
+            40.0,
+            690.0
+          ],
+          "fixed_top_left": [
+            40.0,
+            690.0
+          ],
+          "label_id": "legend",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": null,
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 11,
+          "source_id": "author:legend",
+          "text": "Independent ports bind each input/output to a named anchor; conditions belong to declared edge IDs."
+        },
+        {
+          "anchor": [
+            40.0,
+            736.0
+          ],
+          "fixed_top_left": [
+            40.0,
+            736.0
+          ],
+          "label_id": "limits",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": null,
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 10,
+          "source_id": "author:limits",
+          "text": "No chemical bonds, intermediate species, reaction yields or conservation law are inferred."
+        }
+      ],
+      "nodes": [
+        {
+          "anchors": [
+            [
+              "out",
+              [
+                210.0,
+                290.0
+              ]
+            ]
+          ],
+          "fill": "E2EAF0",
+          "instance_id": "input-a",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  65.0,
+                  255.0
+                ],
+                [
+                  210.0,
+                  255.0
+                ],
+                [
+                  210.0,
+                  325.0
+                ],
+                [
+                  65.0,
+                  325.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "material:input-A"
+        },
+        {
+          "anchors": [
+            [
+              "out",
+              [
+                210.0,
+                545.0
+              ]
+            ]
+          ],
+          "fill": "E2EAF0",
+          "instance_id": "input-b",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  65.0,
+                  510.0
+                ],
+                [
+                  210.0,
+                  510.0
+                ],
+                [
+                  210.0,
+                  580.0
+                ],
+                [
+                  65.0,
+                  580.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "material:input-B"
+        },
+        {
+          "anchors": [
+            [
+              "a",
+              [
+                505.0,
+                355.0
+              ]
+            ],
+            [
+              "b",
+              [
+                505.0,
+                415.0
+              ]
+            ],
+            [
+              "reagent",
+              [
+                585.0,
+                330.0
+              ]
+            ],
+            [
+              "p",
+              [
+                665.0,
+                355.0
+              ]
+            ],
+            [
+              "q",
+              [
+                665.0,
+                415.0
+              ]
+            ]
+          ],
+          "fill": "DDEAE7",
+          "instance_id": "interface",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  505.0,
+                  330.0
+                ],
+                [
+                  665.0,
+                  330.0
+                ],
+                [
+                  665.0,
+                  440.0
+                ],
+                [
+                  505.0,
+                  440.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "stage:declared-interface"
+        },
+        {
+          "anchors": [
+            [
+              "out",
+              [
+                585.0,
+                220.0
+              ]
+            ]
+          ],
+          "fill": "EAE2D8",
+          "instance_id": "reagent",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  515.0,
+                  165.0
+                ],
+                [
+                  655.0,
+                  165.0
+                ],
+                [
+                  655.0,
+                  220.0
+                ],
+                [
+                  515.0,
+                  220.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "material:declared-reagent"
+        },
+        {
+          "anchors": [
+            [
+              "in",
+              [
+                955.0,
+                290.0
+              ]
+            ]
+          ],
+          "fill": "E7ECD9",
+          "instance_id": "product-a",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  955.0,
+                  255.0
+                ],
+                [
+                  1115.0,
+                  255.0
+                ],
+                [
+                  1115.0,
+                  325.0
+                ],
+                [
+                  955.0,
+                  325.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "material:output-A"
+        },
+        {
+          "anchors": [
+            [
+              "in",
+              [
+                955.0,
+                545.0
+              ]
+            ]
+          ],
+          "fill": "E7ECD9",
+          "instance_id": "product-b",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  955.0,
+                  510.0
+                ],
+                [
+                  1115.0,
+                  510.0
+                ],
+                [
+                  1115.0,
+                  580.0
+                ],
+                [
+                  955.0,
+                  580.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "material:output-B"
+        }
+      ],
+      "options": {
+        "clearance": 3.0,
+        "head_length": 10.0,
+        "head_width": 7.0,
+        "max_attachment_length": 180.0,
+        "max_node_cut_fraction": 0.35,
+        "min_feature_px": 0.001,
+        "per_route_edges": 100000,
+        "per_route_nodes": 400,
+        "per_route_states": 30000,
+        "routing_margins": [
+          0.0
+        ],
+        "routing_tolerance_px": 2.0,
+        "smoothing": 3.0,
+        "text_color": "294653",
+        "width": 1.8
+      },
+      "ports": [
+        {
+          "anchor_id": "out",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            234.0,
+            290.0
+          ],
+          "node_id": "input-a",
+          "port_id": "a-out"
+        },
+        {
+          "anchor_id": "a",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            481.0,
+            355.0
+          ],
+          "node_id": "interface",
+          "port_id": "a-in"
+        },
+        {
+          "anchor_id": "out",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            234.0,
+            545.0
+          ],
+          "node_id": "input-b",
+          "port_id": "b-out"
+        },
+        {
+          "anchor_id": "b",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            481.0,
+            415.0
+          ],
+          "node_id": "interface",
+          "port_id": "b-in"
+        },
+        {
+          "anchor_id": "out",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            585.0,
+            244.0
+          ],
+          "node_id": "reagent",
+          "port_id": "r-out"
+        },
+        {
+          "anchor_id": "reagent",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            585.0,
+            306.0
+          ],
+          "node_id": "interface",
+          "port_id": "r-in"
+        },
+        {
+          "anchor_id": "p",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            689.0,
+            355.0
+          ],
+          "node_id": "interface",
+          "port_id": "p-out"
+        },
+        {
+          "anchor_id": "in",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            931.0,
+            290.0
+          ],
+          "node_id": "product-a",
+          "port_id": "p-in"
+        },
+        {
+          "anchor_id": "q",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            689.0,
+            415.0
+          ],
+          "node_id": "interface",
+          "port_id": "q-out"
+        },
+        {
+          "anchor_id": "in",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            931.0,
+            545.0
+          ],
+          "node_id": "product-b",
+          "port_id": "q-in"
+        }
+      ]
+    },
+    "cost": {
+      "shapes": 32,
+      "commands": 75,
+      "stops": 0,
+      "media": 0
+    },
+    "report": {
+      "attempts": {
+        "input-A": [
+          {
+            "edges": 25425,
+            "nodes": 226,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ],
+        "input-B": [
+          {
+            "edges": 35245,
+            "nodes": 266,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ],
+        "output-A": [
+          {
+            "edges": 59685,
+            "nodes": 346,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ],
+        "output-B": [
+          {
+            "edges": 74305,
+            "nodes": 386,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ],
+        "reagent": [
+          {
+            "edges": 46665,
+            "nodes": 306,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ]
+      },
+      "combined_reservations": {
+        "curve_evaluations": 100000,
+        "quality_evaluations": 100000,
+        "route_nodes": 2000,
+        "search_states": 150000,
+        "visibility_edges": 500000
+      },
+      "condition_bindings": [
+        {
+          "alternative_distances_px": {
+            "input-B": 166.89781634529598,
+            "output-A": 296.679698036779,
+            "output-B": 317.1449360291312,
+            "reagent": 207.09799999999998
+          },
+          "condition_id": "input-a-condition",
+          "owner_distance_px": 19.303808981950798,
+          "owner_id": "input-A",
+          "owner_kind": "edge",
+          "required_unique_margin_px": 0.5
+        },
+        {
+          "alternative_distances_px": {
+            "input-A": 238.26439983366356,
+            "output-A": 361.4886161179044,
+            "output-B": 328.5342053512848,
+            "reagent": 321.38406201825666
+          },
+          "condition_id": "input-b-condition",
+          "owner_distance_px": 44.961364656439976,
+          "owner_id": "input-B",
+          "owner_kind": "edge",
+          "required_unique_margin_px": 0.5
+        },
+        {
+          "alternative_distances_px": {
+            "input-A": 225.6548191197613,
+            "input-B": 253.21924838577988,
+            "output-B": 141.65408563426564,
+            "reagent": 130.09799999999996
+          },
+          "condition_id": "output-condition",
+          "owner_distance_px": 32.49142412217005,
+          "owner_id": "output-A",
+          "owner_kind": "edge",
+          "required_unique_margin_px": 0.5
+        }
+      ],
+      "condition_scope": "Declared owner identity and finite visual association only; no inference of scientific correctness",
+      "corridor_scope": "Planning cuts only; final original-ink checks allow each edge only its own incident corridors",
+      "failures": [],
+      "leader_port_bindings": {},
+      "measured": {
+        "route_nodes": 1530,
+        "successful_curve_evaluations": 5757,
+        "successful_curve_samples": 91,
+        "successful_quality_evaluations": 3059,
+        "visibility_edges": 241325
+      },
+      "reservations": {
+        "attempts": 5,
+        "curve_commands": 2560,
+        "curve_evaluations": 100000,
+        "curve_samples": 1280,
+        "curve_segments": 320,
+        "quality_evaluations": 100000,
+        "route_nodes": 2000,
+        "search_states": 150000,
+        "visibility_edges": 500000
+      },
+      "status": "ready",
+      "unplaced": []
+    },
+    "corridors": [
+      {
+        "anchor": [
+          210.0,
+          290.0
+        ],
+        "anchor_id": "out",
+        "direction": [
+          1.0,
+          0.0
+        ],
+        "escape": [
+          234.0,
+          290.0
+        ],
+        "node_id": "input-a",
+        "original_source_id": "material:input-A",
+        "polygon": [
+          [
+            198.0,
+            302.0
+          ],
+          [
+            246.0,
+            302.0
+          ],
+          [
+            246.0,
+            278.0
+          ],
+          [
+            198.0,
+            278.0
+          ]
+        ],
+        "port_id": "a-out",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          505.0,
+          355.0
+        ],
+        "anchor_id": "a",
+        "direction": [
+          -1.0,
+          0.0
+        ],
+        "escape": [
+          481.0,
+          355.0
+        ],
+        "node_id": "interface",
+        "original_source_id": "stage:declared-interface",
+        "polygon": [
+          [
+            517.0,
+            343.0
+          ],
+          [
+            469.0,
+            343.0
+          ],
+          [
+            469.0,
+            367.0
+          ],
+          [
+            517.0,
+            367.0
+          ]
+        ],
+        "port_id": "a-in",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          210.0,
+          545.0
+        ],
+        "anchor_id": "out",
+        "direction": [
+          1.0,
+          0.0
+        ],
+        "escape": [
+          234.0,
+          545.0
+        ],
+        "node_id": "input-b",
+        "original_source_id": "material:input-B",
+        "polygon": [
+          [
+            198.0,
+            557.0
+          ],
+          [
+            246.0,
+            557.0
+          ],
+          [
+            246.0,
+            533.0
+          ],
+          [
+            198.0,
+            533.0
+          ]
+        ],
+        "port_id": "b-out",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          505.0,
+          415.0
+        ],
+        "anchor_id": "b",
+        "direction": [
+          -1.0,
+          0.0
+        ],
+        "escape": [
+          481.0,
+          415.0
+        ],
+        "node_id": "interface",
+        "original_source_id": "stage:declared-interface",
+        "polygon": [
+          [
+            517.0,
+            403.0
+          ],
+          [
+            469.0,
+            403.0
+          ],
+          [
+            469.0,
+            427.0
+          ],
+          [
+            517.0,
+            427.0
+          ]
+        ],
+        "port_id": "b-in",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          585.0,
+          220.0
+        ],
+        "anchor_id": "out",
+        "direction": [
+          0.0,
+          1.0
+        ],
+        "escape": [
+          585.0,
+          244.0
+        ],
+        "node_id": "reagent",
+        "original_source_id": "material:declared-reagent",
+        "polygon": [
+          [
+            573.0,
+            208.0
+          ],
+          [
+            573.0,
+            256.0
+          ],
+          [
+            597.0,
+            256.0
+          ],
+          [
+            597.0,
+            208.0
+          ]
+        ],
+        "port_id": "r-out",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          585.0,
+          330.0
+        ],
+        "anchor_id": "reagent",
+        "direction": [
+          0.0,
+          -1.0
+        ],
+        "escape": [
+          585.0,
+          306.0
+        ],
+        "node_id": "interface",
+        "original_source_id": "stage:declared-interface",
+        "polygon": [
+          [
+            597.0,
+            342.0
+          ],
+          [
+            597.0,
+            294.0
+          ],
+          [
+            573.0,
+            294.0
+          ],
+          [
+            573.0,
+            342.0
+          ]
+        ],
+        "port_id": "r-in",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          665.0,
+          355.0
+        ],
+        "anchor_id": "p",
+        "direction": [
+          1.0,
+          0.0
+        ],
+        "escape": [
+          689.0,
+          355.0
+        ],
+        "node_id": "interface",
+        "original_source_id": "stage:declared-interface",
+        "polygon": [
+          [
+            653.0,
+            367.0
+          ],
+          [
+            701.0,
+            367.0
+          ],
+          [
+            701.0,
+            343.0
+          ],
+          [
+            653.0,
+            343.0
+          ]
+        ],
+        "port_id": "p-out",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          955.0,
+          290.0
+        ],
+        "anchor_id": "in",
+        "direction": [
+          -1.0,
+          0.0
+        ],
+        "escape": [
+          931.0,
+          290.0
+        ],
+        "node_id": "product-a",
+        "original_source_id": "material:output-A",
+        "polygon": [
+          [
+            967.0,
+            278.0
+          ],
+          [
+            919.0,
+            278.0
+          ],
+          [
+            919.0,
+            302.0
+          ],
+          [
+            967.0,
+            302.0
+          ]
+        ],
+        "port_id": "p-in",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          665.0,
+          415.0
+        ],
+        "anchor_id": "q",
+        "direction": [
+          1.0,
+          0.0
+        ],
+        "escape": [
+          689.0,
+          415.0
+        ],
+        "node_id": "interface",
+        "original_source_id": "stage:declared-interface",
+        "polygon": [
+          [
+            653.0,
+            427.0
+          ],
+          [
+            701.0,
+            427.0
+          ],
+          [
+            701.0,
+            403.0
+          ],
+          [
+            653.0,
+            403.0
+          ]
+        ],
+        "port_id": "q-out",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          955.0,
+          545.0
+        ],
+        "anchor_id": "in",
+        "direction": [
+          -1.0,
+          0.0
+        ],
+        "escape": [
+          931.0,
+          545.0
+        ],
+        "node_id": "product-b",
+        "original_source_id": "material:output-B",
+        "polygon": [
+          [
+            967.0,
+            533.0
+          ],
+          [
+            919.0,
+            533.0
+          ],
+          [
+            919.0,
+            557.0
+          ],
+          [
+            967.0,
+            557.0
+          ]
+        ],
+        "port_id": "q-in",
+        "radius_px": 12.0
+      }
+    ],
+    "portable_font_evidence": [
+      {
+        "alias": "sans",
+        "index": 0,
+        "family": "Arial",
+        "style": "Regular",
+        "fallback": false,
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      }
+    ],
+    "curve_scene": {
+      "objects": [
+        {
+          "geometry": {
+            "budgets": {
+              "max_path_commands": 12000,
+              "max_route_nodes": 2000,
+              "max_search_states": 1000000,
+              "max_shapes": 1000,
+              "max_visibility_edges": 1000000
+            },
+            "canvas": [
+              1200.0,
+              800.0
+            ],
+            "draw_obstacles": false,
+            "failure_policy": "report",
+            "forbidden": [],
+            "labels": [
+              {
+                "anchor": [
+                  65.0,
+                  213.0
+                ],
+                "fixed_top_left": [
+                  65.0,
+                  213.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:a-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:a-name",
+                "text": "Explicit input A"
+              },
+              {
+                "anchor": [
+                  65.0,
+                  598.0
+                ],
+                "fixed_top_left": [
+                  65.0,
+                  598.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:b-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:b-name",
+                "text": "Explicit input B"
+              },
+              {
+                "anchor": [
+                  400.0,
+                  288.0
+                ],
+                "fixed_top_left": [
+                  400.0,
+                  288.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:interface-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:interface-name",
+                "text": "Declared interface"
+              },
+              {
+                "anchor": [
+                  515.0,
+                  123.0
+                ],
+                "fixed_top_left": [
+                  515.0,
+                  123.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:r-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:r-name",
+                "text": "Declared co-input"
+              },
+              {
+                "anchor": [
+                  955.0,
+                  213.0
+                ],
+                "fixed_top_left": [
+                  955.0,
+                  213.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:p-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:p-name",
+                "text": "Collection A"
+              },
+              {
+                "anchor": [
+                  955.0,
+                  598.0
+                ],
+                "fixed_top_left": [
+                  955.0,
+                  598.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:q-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:q-name",
+                "text": "Collection B"
+              },
+              {
+                "anchor": [
+                  40.0,
+                  24.0
+                ],
+                "fixed_top_left": [
+                  40.0,
+                  24.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:title",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 22,
+                "source_id": "text:title",
+                "text": "Multiple explicit inputs at one declared interface"
+              },
+              {
+                "anchor": [
+                  40.0,
+                  78.0
+                ],
+                "fixed_top_left": [
+                  40.0,
+                  78.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:scope",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:scope",
+                "text": "An original process concept; arrows preserve authored relations rather than imply a mechanism."
+              },
+              {
+                "anchor": [
+                  40.0,
+                  690.0
+                ],
+                "fixed_top_left": [
+                  40.0,
+                  690.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:legend",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 11,
+                "source_id": "text:legend",
+                "text": "Independent ports bind each input/output to a named anchor; conditions belong to declared edge IDs."
+              },
+              {
+                "anchor": [
+                  40.0,
+                  736.0
+                ],
+                "fixed_top_left": [
+                  40.0,
+                  736.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:limits",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 10,
+                "source_id": "text:limits",
+                "text": "No chemical bonds, intermediate species, reaction yields or conservation law are inferred."
+              },
+              {
+                "anchor": [
+                  270.0,
+                  255.0
+                ],
+                "fixed_top_left": [
+                  270.0,
+                  255.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "condition:input-a-condition",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S"
+                ],
+                "size": 11,
+                "source_id": "condition:input-a-condition",
+                "text": "declared feed A"
+              },
+              {
+                "anchor": [
+                  270.0,
+                  570.0
+                ],
+                "fixed_top_left": [
+                  270.0,
+                  570.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "condition:input-b-condition",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S"
+                ],
+                "size": 11,
+                "source_id": "condition:input-b-condition",
+                "text": "declared feed B"
+              },
+              {
+                "anchor": [
+                  710.0,
+                  250.0
+                ],
+                "fixed_top_left": [
+                  710.0,
+                  250.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "condition:output-condition",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S"
+                ],
+                "size": 11,
+                "source_id": "condition:output-condition",
+                "text": "author-defined change"
+              }
+            ],
+            "obstacles": [
+              {
+                "id": "node:input-a",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        210.0,
+                        278.0
+                      ],
+                      [
+                        198.0,
+                        278.0
+                      ],
+                      [
+                        198.0,
+                        302.0
+                      ],
+                      [
+                        210.0,
+                        302.0
+                      ],
+                      [
+                        210.0,
+                        325.0
+                      ],
+                      [
+                        65.0,
+                        325.0
+                      ],
+                      [
+                        65.0,
+                        255.0
+                      ],
+                      [
+                        210.0,
+                        255.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:input-a"
+              },
+              {
+                "id": "node:input-b",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        210.0,
+                        533.0
+                      ],
+                      [
+                        198.0,
+                        533.0
+                      ],
+                      [
+                        198.0,
+                        557.0
+                      ],
+                      [
+                        210.0,
+                        557.0
+                      ],
+                      [
+                        210.0,
+                        580.0
+                      ],
+                      [
+                        65.0,
+                        580.0
+                      ],
+                      [
+                        65.0,
+                        510.0
+                      ],
+                      [
+                        210.0,
+                        510.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:input-b"
+              },
+              {
+                "id": "node:interface",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        573.0,
+                        330.0
+                      ],
+                      [
+                        573.0,
+                        342.0
+                      ],
+                      [
+                        597.0,
+                        342.0
+                      ],
+                      [
+                        597.0,
+                        330.0
+                      ],
+                      [
+                        665.0,
+                        330.0
+                      ],
+                      [
+                        665.0,
+                        343.0
+                      ],
+                      [
+                        653.0,
+                        343.0
+                      ],
+                      [
+                        653.0,
+                        367.0
+                      ],
+                      [
+                        665.0,
+                        367.0
+                      ],
+                      [
+                        665.0,
+                        403.0
+                      ],
+                      [
+                        653.0,
+                        403.0
+                      ],
+                      [
+                        653.0,
+                        427.0
+                      ],
+                      [
+                        665.0,
+                        427.0
+                      ],
+                      [
+                        665.0,
+                        440.0
+                      ],
+                      [
+                        505.0,
+                        440.0
+                      ],
+                      [
+                        505.0,
+                        427.0
+                      ],
+                      [
+                        517.0,
+                        427.0
+                      ],
+                      [
+                        517.0,
+                        403.0
+                      ],
+                      [
+                        505.0,
+                        403.0
+                      ],
+                      [
+                        505.0,
+                        367.0
+                      ],
+                      [
+                        517.0,
+                        367.0
+                      ],
+                      [
+                        517.0,
+                        343.0
+                      ],
+                      [
+                        505.0,
+                        343.0
+                      ],
+                      [
+                        505.0,
+                        330.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:interface"
+              },
+              {
+                "id": "node:reagent",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        597.0,
+                        220.0
+                      ],
+                      [
+                        597.0,
+                        208.0
+                      ],
+                      [
+                        573.0,
+                        208.0
+                      ],
+                      [
+                        573.0,
+                        220.0
+                      ],
+                      [
+                        515.0,
+                        220.0
+                      ],
+                      [
+                        515.0,
+                        165.0
+                      ],
+                      [
+                        655.0,
+                        165.0
+                      ],
+                      [
+                        655.0,
+                        220.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:reagent"
+              },
+              {
+                "id": "node:product-a",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        955.0,
+                        302.0
+                      ],
+                      [
+                        967.0,
+                        302.0
+                      ],
+                      [
+                        967.0,
+                        278.0
+                      ],
+                      [
+                        955.0,
+                        278.0
+                      ],
+                      [
+                        955.0,
+                        255.0
+                      ],
+                      [
+                        1115.0,
+                        255.0
+                      ],
+                      [
+                        1115.0,
+                        325.0
+                      ],
+                      [
+                        955.0,
+                        325.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:product-a"
+              },
+              {
+                "id": "node:product-b",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        955.0,
+                        557.0
+                      ],
+                      [
+                        967.0,
+                        557.0
+                      ],
+                      [
+                        967.0,
+                        533.0
+                      ],
+                      [
+                        955.0,
+                        533.0
+                      ],
+                      [
+                        955.0,
+                        510.0
+                      ],
+                      [
+                        1115.0,
+                        510.0
+                      ],
+                      [
+                        1115.0,
+                        580.0
+                      ],
+                      [
+                        955.0,
+                        580.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:product-b"
+              }
+            ],
+            "routes": [
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:input-A",
+                "ink": "3D718B",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  1.0,
+                  0.0
+                ],
+                "source_id": "node:input-a",
+                "source_ports": [
+                  {
+                    "point": [
+                      210.0,
+                      290.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  1.0,
+                  -0.0
+                ],
+                "target_id": "node:interface",
+                "target_ports": [
+                  {
+                    "point": [
+                      505.0,
+                      355.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              },
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:input-B",
+                "ink": "3D718B",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  1.0,
+                  0.0
+                ],
+                "source_id": "node:input-b",
+                "source_ports": [
+                  {
+                    "point": [
+                      210.0,
+                      545.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  1.0,
+                  -0.0
+                ],
+                "target_id": "node:interface",
+                "target_ports": [
+                  {
+                    "point": [
+                      505.0,
+                      415.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              },
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:reagent",
+                "ink": "407F76",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  0.0,
+                  1.0
+                ],
+                "source_id": "node:reagent",
+                "source_ports": [
+                  {
+                    "point": [
+                      585.0,
+                      220.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  -0.0,
+                  1.0
+                ],
+                "target_id": "node:interface",
+                "target_ports": [
+                  {
+                    "point": [
+                      585.0,
+                      330.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              },
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:output-A",
+                "ink": "A17643",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  1.0,
+                  0.0
+                ],
+                "source_id": "node:interface",
+                "source_ports": [
+                  {
+                    "point": [
+                      665.0,
+                      355.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  1.0,
+                  -0.0
+                ],
+                "target_id": "node:product-a",
+                "target_ports": [
+                  {
+                    "point": [
+                      955.0,
+                      290.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              },
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:output-B",
+                "ink": "657E47",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  1.0,
+                  0.0
+                ],
+                "source_id": "node:interface",
+                "source_ports": [
+                  {
+                    "point": [
+                      665.0,
+                      415.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  1.0,
+                  -0.0
+                ],
+                "target_id": "node:product-b",
+                "target_ports": [
+                  {
+                    "point": [
+                      955.0,
+                      545.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              }
+            ]
+          },
+          "id": "Graph",
+          "style": {
+            "fill": "FFFFFF",
+            "stroke": null,
+            "text_color": "294653"
+          },
+          "type": "curve_arrow_scene"
+        }
+      ],
+      "page": {
+        "height": 800.0,
+        "width": 1200.0
+      },
+      "schema_version": 1
+    },
+    "PowerPoint": "not run"
+  }
+}

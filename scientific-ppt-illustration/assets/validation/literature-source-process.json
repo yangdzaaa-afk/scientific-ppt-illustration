@@ -1,0 +1,2358 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "kind": "bounded-supplied-source-views-and-authored-process-graph",
+  "source_commit": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+  "runtime_module_sha256": {
+    "scripts/source_region_views.py": "b863031a74739428b23066e7d45f767585a54d7299215b57081f0df3ab1a625b",
+    "scripts/scientific_process_graph.py": "ba9d89daade6aa08793f24b659603ab3452f17c8ca932707c6dd7d3b481c94a7",
+    "tests/test_source_region_views.py": "391071fa021ff6c36038e13c9e81c9e3d0c8b3c9600e56627f94e32388170a11",
+    "tests/test_scientific_process_graph.py": "12c951a1d3f695bd5f318b38d4d8f06417331fde35fb6de5686b70f63c3bd841",
+    "examples/build_source_region_views_benchmark.py": "d899f13cbb2d2697c9986d2b85eacb600623b8fac4ac92fcf2fde042bd4f9404",
+    "examples/build_process_graph_benchmark.py": "563c9d8931e6d3ea16bc4c8f77d28ea9268ca00b981d733102da82fdc79ef30d",
+    "examples/build_source_process_composition.py": "29d85abd4c070655d53372f5b2b128db1e651ba73a58c5ed771b102e03b40b3a",
+    "scripts/scene_curve_arrows.py": "46d1b9140b532d3c6241cacc04b4329572f455329461abe262081a1ba16e3362",
+    "scripts/scene_label.py": "1a78f95948940652ca79fff7ae2a86e7755ce67c72e641bc13bbe486c613e8ea",
+    "scripts/label_layout.py": "6d469ed54a51e094da19b93998b2125efdecba4ee303b9b897a1f19eacdfb92f",
+    "scripts/curve_route_planner.py": "401eb9b9d96c7f84405a9bf4fce3e607197a636a9715cd23de8e90fbfdc06d25",
+    "scripts/curve_arrows.py": "d4da9c9e63a4d7d505f38d07c55bf7d630444b76e8b70b41982be9173cf571f2",
+    "scripts/path_regions.py": "55c029812810862dfe4d79a50d52a2f3f3642b3a23ea11d3b2843ccf6c419ebf",
+    "scripts/planar_geometry.py": "ac23a17888af6bb8fa5de03dd258f552c7295b2f62ed969b6fd3e63e358a91c9",
+    "scripts/font_metrics.py": "244692eef28f5dc2615e5403f96bf3df7254e06724695dddc300567d4c1e24ea",
+    "scripts/scene_compiler.py": "947667362ea6ee9e456f5e4bdc83cbc639a33e0018102576b4eb9ee15babf84b",
+    "scripts/pptx_primitives.py": "1759257898bc13d33419c4f4ae5466d635fcd69e1d85b51e81ea814367ac9f2f"
+  },
+  "sample_role": "original_known_examples_not_blind",
+  "PowerPoint_version": "16.115.2",
+  "paper_images_republished": false,
+  "literature_PDFs_in_project": false,
+  "GitHub_Actions": "not run",
+  "validation": {
+    "post_catalog_focused": {
+      "geometry": {"passed": 51, "skipped": 0, "failed": 0},
+      "office": {"passed": 51, "skipped": 0, "failed": 0},
+      "scope": "Existing capability catalog plus both new public modules after catalog/reference changes; complete runtime suite remains bound to source_commit."
+    },
+    "skill_validation": "pass",
+    "catalog_validation": "pass",
+    "runtime_hashes_unchanged_since_source_commit": true,
+    "full_regression": {
+      "geometry": {
+        "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+        "tests": 1164,
+        "skipped": 8,
+        "skipped_test_ids": [
+          "test_grain_texture.GrainTextureTests.test_office_actual_backend_absence_is_explicit",
+          "test_hollow_revolution.HollowSourceTests.test_import_and_source_mesh_work_without_optional_geometry",
+          "test_hollow_surface.Records.test_lazy_runtime_refusal",
+          "test_labels_routing.OptionalDependencyTests.test_modules_import_without_shapely_and_call_refuses",
+          "test_procedural_texture.ProceduralTextureTests.test_optional_geometry_backend_refusal_is_explicit",
+          "test_scene_label.SceneLabelOptionalDependencyTests.test_import_and_registration_work_without_shapely_then_prepare_refuses",
+          "test_surface_texture.SurfaceTextureValidationTests.test_missing_geometry_backend_refuses_lazily",
+          "test_variable_arrows.ProtocolTests.test_optional_backend_refusal_is_explicit"
+        ],
+        "exit_code": 0,
+        "seconds": 451.78915537499415,
+        "source_unchanged": true,
+        "log_sha256": "f2f41f5af8d5d050232ba702d20c0f33152d4f918c9505671f0124864bbebba0",
+        "passed": 1156,
+        "controlled_absence": {
+          "executed": 8,
+          "passed": 8,
+          "skipped": 0,
+          "complete": true,
+          "selected_test_ids": [
+            "test_grain_texture.GrainTextureTests.test_office_actual_backend_absence_is_explicit",
+            "test_hollow_revolution.HollowSourceTests.test_import_and_source_mesh_work_without_optional_geometry",
+            "test_hollow_surface.Records.test_lazy_runtime_refusal",
+            "test_labels_routing.OptionalDependencyTests.test_modules_import_without_shapely_and_call_refuses",
+            "test_procedural_texture.ProceduralTextureTests.test_optional_geometry_backend_refusal_is_explicit",
+            "test_scene_label.SceneLabelOptionalDependencyTests.test_import_and_registration_work_without_shapely_then_prepare_refuses",
+            "test_surface_texture.SurfaceTextureValidationTests.test_missing_geometry_backend_refuses_lazily",
+            "test_variable_arrows.ProtocolTests.test_optional_backend_refusal_is_explicit"
+          ]
+        },
+        "controlled_absence_report_sha256": "587f5ae44de1f2a7ceffa227d05d9bc8687b6f0edb0baaea0f0521418b8df5db"
+      },
+      "office": {
+        "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+        "tests": 1164,
+        "skipped": 8,
+        "skipped_test_ids": [
+          "test_grain_texture.GrainTextureTests.test_office_actual_backend_absence_is_explicit",
+          "test_hollow_revolution.HollowSourceTests.test_import_and_source_mesh_work_without_optional_geometry",
+          "test_hollow_surface.Records.test_lazy_runtime_refusal",
+          "test_labels_routing.OptionalDependencyTests.test_modules_import_without_shapely_and_call_refuses",
+          "test_procedural_texture.ProceduralTextureTests.test_optional_geometry_backend_refusal_is_explicit",
+          "test_scene_label.SceneLabelOptionalDependencyTests.test_import_and_registration_work_without_shapely_then_prepare_refuses",
+          "test_surface_texture.SurfaceTextureValidationTests.test_missing_geometry_backend_refuses_lazily",
+          "test_variable_arrows.ProtocolTests.test_optional_backend_refusal_is_explicit"
+        ],
+        "exit_code": 0,
+        "seconds": 450.2373623339954,
+        "source_unchanged": true,
+        "log_sha256": "99a9aacab5a70b122b7adf26aed574f9ff1a758ef5ca8e8283bccf248c44da00",
+        "passed": 1156,
+        "controlled_absence": {
+          "executed": 8,
+          "passed": 8,
+          "skipped": 0,
+          "complete": true,
+          "selected_test_ids": [
+            "test_grain_texture.GrainTextureTests.test_office_actual_backend_absence_is_explicit",
+            "test_hollow_revolution.HollowSourceTests.test_import_and_source_mesh_work_without_optional_geometry",
+            "test_hollow_surface.Records.test_lazy_runtime_refusal",
+            "test_labels_routing.OptionalDependencyTests.test_modules_import_without_shapely_and_call_refuses",
+            "test_procedural_texture.ProceduralTextureTests.test_optional_geometry_backend_refusal_is_explicit",
+            "test_scene_label.SceneLabelOptionalDependencyTests.test_import_and_registration_work_without_shapely_then_prepare_refuses",
+            "test_surface_texture.SurfaceTextureValidationTests.test_missing_geometry_backend_refuses_lazily",
+            "test_variable_arrows.ProtocolTests.test_optional_backend_refusal_is_explicit"
+          ]
+        },
+        "controlled_absence_report_sha256": "01222381fc6e5e01789e8c1f134ca5593e910548b8f690a2c3430ee53f806843"
+      }
+    },
+    "final_native_exports": {
+      "original_pages": 10,
+      "independent_reopen_pages": 10,
+      "edited_preview_pages": 5
+    },
+    "structure_audit": "All final original, actual-saved and five edited copies: zero errors/warnings/media."
+  },
+  "cases": {
+    "region-views": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "PowerPoint_version": "16.115.2",
+      "artifacts": [
+        {
+          "case": "porous-sheet-1",
+          "family": "region-views",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "7c3118edad8d15e33dfbcf78b567e4b09203429acf726c3a73d3c0814e17d903",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "views": [
+              {
+                "view_id": "overview",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 2,
+                    "area": 7014.999999999998,
+                    "expected_area": 7015.0,
+                    "source_boundary_error": 2.0097183471152322e-14,
+                    "symmetric_difference_area": 3.993250174971763e-12
+                  },
+                  "selected": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3071.999999999999,
+                    "expected_area": 3072.0,
+                    "source_boundary_error": 1.4210854715202004e-14,
+                    "symmetric_difference_area": 2.2168933355715126e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-main",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3072.000000000001,
+                    "expected_area": 3072.0,
+                    "source_boundary_error": 1.5888218580782548e-14,
+                    "symmetric_difference_area": 3.552713678800501e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-reflected",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3072.0,
+                    "expected_area": 3072.0,
+                    "source_boundary_error": 1.1368683772161603e-13,
+                    "symmetric_difference_area": 2.205524651799351e-11
+                  }
+                }
+              }
+            ],
+            "cost": {
+              "shapes": 15,
+              "commands": 192,
+              "stops": 0
+            },
+            "max_source_boundary_error": 1.1368683772161603e-13,
+            "max_source_symmetric_difference_area": 2.205524651799351e-11,
+            "max_page_anchor_error": 2.2737367544323206e-13,
+            "scope": "Measured sampled-region/source comparison, not ideal-curve or PowerPoint pixel certificate"
+          },
+          "saved_oracle": {
+            "views": [
+              {
+                "view_id": "overview",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 2,
+                    "area": 7014.999999999998,
+                    "expected_area": 7015.0,
+                    "source_boundary_error": 2.0097183471152322e-14,
+                    "symmetric_difference_area": 3.993250174971763e-12
+                  },
+                  "selected": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3071.999999999999,
+                    "expected_area": 3072.0,
+                    "source_boundary_error": 1.4210854715202004e-14,
+                    "symmetric_difference_area": 2.2168933355715126e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-main",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3072.000000000001,
+                    "expected_area": 3072.0,
+                    "source_boundary_error": 1.5888218580782548e-14,
+                    "symmetric_difference_area": 3.552713678800501e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-reflected",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3072.0,
+                    "expected_area": 3072.0,
+                    "source_boundary_error": 1.1368683772161603e-13,
+                    "symmetric_difference_area": 2.205524651799351e-11
+                  }
+                }
+              }
+            ],
+            "cost": {
+              "shapes": 15,
+              "commands": 192,
+              "stops": 0
+            },
+            "max_source_boundary_error": 1.1368683772161603e-13,
+            "max_source_symmetric_difference_area": 2.205524651799351e-11,
+            "max_page_anchor_error": 2.2737367544323206e-13,
+            "scope": "Measured sampled-region/source comparison, not ideal-curve or PowerPoint pixel certificate"
+          },
+          "saved_pptx_sha256": "cd8c38af3d48c4edc1cfbac09a36c9de823d6433200b001118d1209d69db1a6f",
+          "preview_sha256": "5f863b80270e35345eec58e61983c0a077c361c0ba8bb25691478123fdcbdd03",
+          "reopen_preview_sha256": "5f863b80270e35345eec58e61983c0a077c361c0ba8bb25691478123fdcbdd03",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 27,
+            "commands": 192,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "porous-sheet-1",
+            "exact": true,
+            "difference_bbox_px": null,
+            "mean_channel_difference": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/porous-sheet-1.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/porous-sheet-1-slide-1.png"
+        },
+        {
+          "case": "porous-sheet-2",
+          "family": "region-views",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "33d38bf9f41563b76353b4cb747c16750cf12adc5e9bbf94194612413d0c1a8e",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "views": [
+              {
+                "view_id": "overview",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 2,
+                    "area": 7622.999999999996,
+                    "expected_area": 7623.0,
+                    "source_boundary_error": 2.0097183471152322e-14,
+                    "symmetric_difference_area": 4.106937012693379e-12
+                  },
+                  "selected": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3251.999999999998,
+                    "expected_area": 3252.0,
+                    "source_boundary_error": 2.0097183471152322e-14,
+                    "symmetric_difference_area": 3.169020601490047e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-main",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3252.0000000000005,
+                    "expected_area": 3252.0,
+                    "source_boundary_error": 1.5888218580782548e-14,
+                    "symmetric_difference_area": 3.694822225952521e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-reflected",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3252.0,
+                    "expected_area": 3252.0,
+                    "source_boundary_error": 1.1368683772161603e-13,
+                    "symmetric_difference_area": 2.205524651799351e-11
+                  }
+                }
+              }
+            ],
+            "cost": {
+              "shapes": 15,
+              "commands": 192,
+              "stops": 0
+            },
+            "max_source_boundary_error": 1.1368683772161603e-13,
+            "max_source_symmetric_difference_area": 2.205524651799351e-11,
+            "max_page_anchor_error": 2.2737367544323206e-13,
+            "scope": "Measured sampled-region/source comparison, not ideal-curve or PowerPoint pixel certificate"
+          },
+          "saved_oracle": {
+            "views": [
+              {
+                "view_id": "overview",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 2,
+                    "area": 7622.999999999996,
+                    "expected_area": 7623.0,
+                    "source_boundary_error": 2.0097183471152322e-14,
+                    "symmetric_difference_area": 4.106937012693379e-12
+                  },
+                  "selected": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3251.999999999998,
+                    "expected_area": 3252.0,
+                    "source_boundary_error": 2.0097183471152322e-14,
+                    "symmetric_difference_area": 3.169020601490047e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-main",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3252.0000000000005,
+                    "expected_area": 3252.0,
+                    "source_boundary_error": 1.5888218580782548e-14,
+                    "symmetric_difference_area": 3.694822225952521e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-reflected",
+                "roles": {
+                  "body": {
+                    "islands": 1,
+                    "holes": 1,
+                    "area": 3252.0,
+                    "expected_area": 3252.0,
+                    "source_boundary_error": 1.1368683772161603e-13,
+                    "symmetric_difference_area": 2.205524651799351e-11
+                  }
+                }
+              }
+            ],
+            "cost": {
+              "shapes": 15,
+              "commands": 192,
+              "stops": 0
+            },
+            "max_source_boundary_error": 1.1368683772161603e-13,
+            "max_source_symmetric_difference_area": 2.205524651799351e-11,
+            "max_page_anchor_error": 2.2737367544323206e-13,
+            "scope": "Measured sampled-region/source comparison, not ideal-curve or PowerPoint pixel certificate"
+          },
+          "saved_pptx_sha256": "efb3643d5e09241b6cd0f96b357c34e04a3c672ed3a901569a312821f6da37bc",
+          "preview_sha256": "07c3a6999753a63dac89192250358bc428073de8e426449efe38436ab98d3cd0",
+          "reopen_preview_sha256": "07c3a6999753a63dac89192250358bc428073de8e426449efe38436ab98d3cd0",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 27,
+            "commands": 192,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "porous-sheet-2",
+            "exact": true,
+            "difference_bbox_px": null,
+            "mean_channel_difference": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/porous-sheet-2.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/porous-sheet-2-slide-1.png"
+        },
+        {
+          "case": "active-domains-1",
+          "family": "region-views",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "b20e753e6a104b144d0e93be0b985075f41ab886e5ce4cee6f842045fb8aea4e",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "views": [
+              {
+                "view_id": "overview",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 4802.999999999998,
+                    "expected_area": 4803.0,
+                    "source_boundary_error": 2.842170943040401e-14,
+                    "symmetric_difference_area": 2.8279600883251987e-12
+                  },
+                  "selected": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3435.999999999999,
+                    "expected_area": 3436.0,
+                    "source_boundary_error": 1.5888218580782548e-14,
+                    "symmetric_difference_area": 1.9326762412674725e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-main",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3436.000000000001,
+                    "expected_area": 3436.0,
+                    "source_boundary_error": 3.1776437161565096e-14,
+                    "symmetric_difference_area": 5.130118552187922e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-reflected",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3436.0000000000136,
+                    "expected_area": 3436.0,
+                    "source_boundary_error": 1.1368683772161603e-13,
+                    "symmetric_difference_area": 1.5347723092418164e-11
+                  }
+                }
+              }
+            ],
+            "cost": {
+              "shapes": 17,
+              "commands": 241,
+              "stops": 0
+            },
+            "max_source_boundary_error": 1.1368683772161603e-13,
+            "max_source_symmetric_difference_area": 1.5347723092418164e-11,
+            "max_page_anchor_error": 4.547473508864641e-13,
+            "scope": "Measured sampled-region/source comparison, not ideal-curve or PowerPoint pixel certificate"
+          },
+          "saved_oracle": {
+            "views": [
+              {
+                "view_id": "overview",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 4802.999999999998,
+                    "expected_area": 4803.0,
+                    "source_boundary_error": 2.842170943040401e-14,
+                    "symmetric_difference_area": 2.8279600883251987e-12
+                  },
+                  "selected": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3435.999999999999,
+                    "expected_area": 3436.0,
+                    "source_boundary_error": 1.5888218580782548e-14,
+                    "symmetric_difference_area": 1.9326762412674725e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-main",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3436.000000000001,
+                    "expected_area": 3436.0,
+                    "source_boundary_error": 3.1776437161565096e-14,
+                    "symmetric_difference_area": 5.130118552187922e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-reflected",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3436.0000000000136,
+                    "expected_area": 3436.0,
+                    "source_boundary_error": 1.1368683772161603e-13,
+                    "symmetric_difference_area": 1.5347723092418164e-11
+                  }
+                }
+              }
+            ],
+            "cost": {
+              "shapes": 17,
+              "commands": 241,
+              "stops": 0
+            },
+            "max_source_boundary_error": 1.1368683772161603e-13,
+            "max_source_symmetric_difference_area": 1.5347723092418164e-11,
+            "max_page_anchor_error": 4.547473508864641e-13,
+            "scope": "Measured sampled-region/source comparison, not ideal-curve or PowerPoint pixel certificate"
+          },
+          "saved_pptx_sha256": "cb753b96ce7a1c711cccb517fcceb752b1ea54c57e30cc43ce5544b0f33538c1",
+          "preview_sha256": "c9c28abed80c58d1239978767c832755abf3b566f17944c1bd96fbb552f8f89b",
+          "reopen_preview_sha256": "c9c28abed80c58d1239978767c832755abf3b566f17944c1bd96fbb552f8f89b",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 29,
+            "commands": 241,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "active-domains-1",
+            "exact": true,
+            "difference_bbox_px": null,
+            "mean_channel_difference": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/active-domains-1.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/active-domains-1-slide-1.png"
+        },
+        {
+          "case": "active-domains-2",
+          "family": "region-views",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "28703fab5628731eaa443d16f746918ce2d3f9d59bb989017107af1fd1a31c51",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "views": [
+              {
+                "view_id": "overview",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 5028.999999999998,
+                    "expected_area": 5029.0,
+                    "source_boundary_error": 2.842170943040401e-14,
+                    "symmetric_difference_area": 2.8990143619012088e-12
+                  },
+                  "selected": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3725.999999999999,
+                    "expected_area": 3726.0,
+                    "source_boundary_error": 1.5888218580782548e-14,
+                    "symmetric_difference_area": 2.0250467969162855e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-main",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3726.0000000000023,
+                    "expected_area": 3726.0,
+                    "source_boundary_error": 3.1776437161565096e-14,
+                    "symmetric_difference_area": 6.117772954894463e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-reflected",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3726.00000000001,
+                    "expected_area": 3726.0,
+                    "source_boundary_error": 1.1368683772161603e-13,
+                    "symmetric_difference_area": 1.1596057447604835e-11
+                  }
+                }
+              }
+            ],
+            "cost": {
+              "shapes": 17,
+              "commands": 241,
+              "stops": 0
+            },
+            "max_source_boundary_error": 1.1368683772161603e-13,
+            "max_source_symmetric_difference_area": 1.1596057447604835e-11,
+            "max_page_anchor_error": 4.547473508864641e-13,
+            "scope": "Measured sampled-region/source comparison, not ideal-curve or PowerPoint pixel certificate"
+          },
+          "saved_oracle": {
+            "views": [
+              {
+                "view_id": "overview",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 5028.999999999998,
+                    "expected_area": 5029.0,
+                    "source_boundary_error": 2.842170943040401e-14,
+                    "symmetric_difference_area": 2.8990143619012088e-12
+                  },
+                  "selected": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3725.999999999999,
+                    "expected_area": 3726.0,
+                    "source_boundary_error": 1.5888218580782548e-14,
+                    "symmetric_difference_area": 2.0250467969162855e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-main",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3726.0000000000023,
+                    "expected_area": 3726.0,
+                    "source_boundary_error": 3.1776437161565096e-14,
+                    "symmetric_difference_area": 6.117772954894463e-12
+                  }
+                }
+              },
+              {
+                "view_id": "detail-reflected",
+                "roles": {
+                  "body": {
+                    "islands": 3,
+                    "holes": 1,
+                    "area": 3726.00000000001,
+                    "expected_area": 3726.0,
+                    "source_boundary_error": 1.1368683772161603e-13,
+                    "symmetric_difference_area": 1.1596057447604835e-11
+                  }
+                }
+              }
+            ],
+            "cost": {
+              "shapes": 17,
+              "commands": 241,
+              "stops": 0
+            },
+            "max_source_boundary_error": 1.1368683772161603e-13,
+            "max_source_symmetric_difference_area": 1.1596057447604835e-11,
+            "max_page_anchor_error": 4.547473508864641e-13,
+            "scope": "Measured sampled-region/source comparison, not ideal-curve or PowerPoint pixel certificate"
+          },
+          "saved_pptx_sha256": "b80862cae0ef4a5b480b3f0efa70cf48329ce1824146d0e5d6a5d4805579466f",
+          "preview_sha256": "617f5cf92a472722d06b82e0e02df4775d8b7d3e6f9eb80f7d4edcb0db425ada",
+          "reopen_preview_sha256": "d532b44d66dac50af58af557eb2576b601f60ce107e6ae6cbc1d8a9f337b28e4",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 29,
+            "commands": 241,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "active-domains-2",
+            "exact": false,
+            "difference_bbox_px": [
+              217,
+              1172,
+              1507,
+              1200
+            ],
+            "mean_channel_difference": [
+              0.031087878151218995,
+              0.02693433161588866,
+              0.02446584792217295
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/active-domains-2.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/active-domains-2-slide-1.png"
+        }
+      ],
+      "limits": [
+        "Supplied 2D planar similarities or explicitly nonmetric affine parameter charts; no automatic 3D extraction.",
+        "Features, units and source geometry are authored inputs; prepared native contours have finite quantization.",
+        "Manual native edits do not update the source, other views, anchors or planner contours."
+      ],
+      "scope": "One source/selection produces native overview/details with actual ink and named feature anchors.",
+      "native_edit": {
+        "status": "pass",
+        "records": [
+          {
+            "source_sha256": "7c3118edad8d15e33dfbcf78b567e4b09203429acf726c3a73d3c0814e17d903",
+            "shape": "Source views",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 13,
+              "bounds_pt": [
+                68.199996948242,
+                190.800003051758,
+                783.320007324219,
+                167.039993286133
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 13,
+              "bounds_pt": [
+                80.199996948242,
+                198.800003051758,
+                783.320007324219,
+                167.039993286133
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 13,
+              "bounds_pt": [
+                80.199996948242,
+                198.800003051758,
+                783.320007324219,
+                167.039993286133
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "9d60d464715667816e32895fa7e70569034a6bb45622b1904ea1fc8d16d303bb",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0,
+            "edited_preview_sha256": "79ed0737964d7641f28e1795c3e0ef858d099a6833cd31f01477140ba5bf76ac",
+            "edited_preview_visually_inspected": true
+          },
+          {
+            "source_sha256": "28703fab5628731eaa443d16f746918ce2d3f9d59bb989017107af1fd1a31c51",
+            "target": "Source views / detail-main / body",
+            "mode": "color",
+            "ungrouped_in_disposable_copy": [
+              "Source views",
+              "Source views / detail-main"
+            ],
+            "ui_operation": false,
+            "scope": "Static native document API edit; no source/layout/route recomputation.",
+            "status": "pass",
+            "PowerPoint_version": "16.115.2",
+            "leaves_checked": 25,
+            "leaf_geometry_and_source_metadata_preserved": true,
+            "source_unchanged": true,
+            "output_sha256": "8962c1e88068ea9599c367220ceecea0adcee41de4e4d81c80fe58e8189766c3",
+            "native_audit_errors": 0,
+            "native_audit_warnings": 0,
+            "edited_preview_sha256": "1753b47c2688e61dc47103a11ed6b7cce48b5a90ae384e1bd63a11ecc2bb69a1",
+            "edited_preview_visually_inspected": true
+          }
+        ]
+      },
+      "source_mapping_checks": [
+        "Saved independent inverse-coordinate, holes/islands, selection/source/view IDs and cost oracles on all four original and actual-saved pages.",
+        "Independent public-API use: rotated/reflected planar detail, 87604 fill samples, no mismatches."
+      ]
+    },
+    "process-graph": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "PowerPoint_version": "16.115.2",
+      "artifacts": [
+        {
+          "case": "materials-1",
+          "family": "process-graph",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "3b1a04a25e6074fb81dc1ace745739922c883514838868de8538dc9ef6471f9a",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "relations": [
+              [
+                "feed-transfer",
+                "transport",
+                "feed",
+                "treat"
+              ],
+              [
+                "authored-change",
+                "authored_conversion",
+                "treat",
+                "split"
+              ],
+              [
+                "solid-branch",
+                "product_branch",
+                "split",
+                "solid"
+              ],
+              [
+                "carrier-branch",
+                "product_branch",
+                "split",
+                "carrier"
+              ],
+              [
+                "carrier-return",
+                "recycle",
+                "carrier",
+                "treat"
+              ]
+            ],
+            "condition_owners": [
+              [
+                "treatment",
+                "edge",
+                "authored-change"
+              ],
+              [
+                "return",
+                "edge",
+                "carrier-return"
+              ]
+            ],
+            "max_endpoint_error_px": 0.00042795869967449107,
+            "node_holes": {
+              "feed": 0,
+              "treat": 0,
+              "split": 1,
+              "solid": 0,
+              "carrier": 0
+            },
+            "cost": {
+              "shapes": 30,
+              "commands": 75,
+              "stops": 0,
+              "media": 0
+            },
+            "saved_text_count": 11,
+            "scope": "frozen author input vs saved native metadata, paths, full ink and text frames; finite curve sampling, no Office evidence"
+          },
+          "saved_oracle": {
+            "relations": [
+              [
+                "feed-transfer",
+                "transport",
+                "feed",
+                "treat"
+              ],
+              [
+                "authored-change",
+                "authored_conversion",
+                "treat",
+                "split"
+              ],
+              [
+                "solid-branch",
+                "product_branch",
+                "split",
+                "solid"
+              ],
+              [
+                "carrier-branch",
+                "product_branch",
+                "split",
+                "carrier"
+              ],
+              [
+                "carrier-return",
+                "recycle",
+                "carrier",
+                "treat"
+              ]
+            ],
+            "condition_owners": [
+              [
+                "treatment",
+                "edge",
+                "authored-change"
+              ],
+              [
+                "return",
+                "edge",
+                "carrier-return"
+              ]
+            ],
+            "max_endpoint_error_px": 0.00042795869967449107,
+            "node_holes": {
+              "feed": 0,
+              "treat": 0,
+              "split": 1,
+              "solid": 0,
+              "carrier": 0
+            },
+            "cost": {
+              "shapes": 30,
+              "commands": 75,
+              "stops": 0,
+              "media": 0
+            },
+            "saved_text_count": 11,
+            "scope": "frozen author input vs saved native metadata, paths, full ink and text frames; finite curve sampling, no Office evidence"
+          },
+          "saved_pptx_sha256": "825b353ca46bfeabdd561284b5de12fa156fc66646e7b3b034adb3d33b99c3da",
+          "preview_sha256": "b6df420d8b2e22b4bc5fac937befc31bf71137e436c6dac148ea81be635dbe54",
+          "reopen_preview_sha256": "164f7ded7cc6ef1d0eb40d38b777f54e1bf715e5d9cca26d5cbdaf527979e719",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 30,
+            "commands": 75,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "materials-1",
+            "exact": false,
+            "difference_bbox_px": [
+              142,
+              1323,
+              808,
+              1344
+            ],
+            "mean_channel_difference": [
+              0.1781539851719739,
+              0.15405465570645857,
+              0.14319345917682524
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/materials-1.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/materials-1-slide-1.png"
+        },
+        {
+          "case": "materials-2",
+          "family": "process-graph",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "0a6a0fab9a48893ceec8d8d344afe65d65bb9c92b78c7876daed4422bd796b33",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "relations": [
+              [
+                "feed-transfer",
+                "transport",
+                "feed",
+                "treat"
+              ],
+              [
+                "authored-change",
+                "authored_conversion",
+                "treat",
+                "split"
+              ],
+              [
+                "solid-branch",
+                "product_branch",
+                "split",
+                "solid"
+              ],
+              [
+                "carrier-branch",
+                "product_branch",
+                "split",
+                "carrier"
+              ],
+              [
+                "carrier-return",
+                "recycle",
+                "carrier",
+                "treat"
+              ]
+            ],
+            "condition_owners": [
+              [
+                "treatment",
+                "edge",
+                "authored-change"
+              ],
+              [
+                "return",
+                "edge",
+                "carrier-return"
+              ]
+            ],
+            "max_endpoint_error_px": 0.0004279586997313345,
+            "node_holes": {
+              "feed": 0,
+              "treat": 0,
+              "split": 1,
+              "solid": 0,
+              "carrier": 0
+            },
+            "cost": {
+              "shapes": 30,
+              "commands": 75,
+              "stops": 0,
+              "media": 0
+            },
+            "saved_text_count": 11,
+            "scope": "frozen author input vs saved native metadata, paths, full ink and text frames; finite curve sampling, no Office evidence"
+          },
+          "saved_oracle": {
+            "relations": [
+              [
+                "feed-transfer",
+                "transport",
+                "feed",
+                "treat"
+              ],
+              [
+                "authored-change",
+                "authored_conversion",
+                "treat",
+                "split"
+              ],
+              [
+                "solid-branch",
+                "product_branch",
+                "split",
+                "solid"
+              ],
+              [
+                "carrier-branch",
+                "product_branch",
+                "split",
+                "carrier"
+              ],
+              [
+                "carrier-return",
+                "recycle",
+                "carrier",
+                "treat"
+              ]
+            ],
+            "condition_owners": [
+              [
+                "treatment",
+                "edge",
+                "authored-change"
+              ],
+              [
+                "return",
+                "edge",
+                "carrier-return"
+              ]
+            ],
+            "max_endpoint_error_px": 0.0004279586997313345,
+            "node_holes": {
+              "feed": 0,
+              "treat": 0,
+              "split": 1,
+              "solid": 0,
+              "carrier": 0
+            },
+            "cost": {
+              "shapes": 30,
+              "commands": 75,
+              "stops": 0,
+              "media": 0
+            },
+            "saved_text_count": 11,
+            "scope": "frozen author input vs saved native metadata, paths, full ink and text frames; finite curve sampling, no Office evidence"
+          },
+          "saved_pptx_sha256": "1e0e9d63d15bdcef8e0013972626be4bdbefab2f3061aba85cb15586319342ed",
+          "preview_sha256": "525ca2a4b362c2603ef47a57616a07440ece21d11b5afb95f1990459c5be9f31",
+          "reopen_preview_sha256": "945e7f70e61fae710a4fb2721406389d5ebcbdd1ef0f755a1bd1d4e766d7b49f",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 30,
+            "commands": 75,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "materials-2",
+            "exact": false,
+            "difference_bbox_px": [
+              142,
+              1323,
+              808,
+              1344
+            ],
+            "mean_channel_difference": [
+              0.16566601310245854,
+              0.14487786340486097,
+              0.13569020397921153
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/materials-2.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/materials-2-slide-1.png"
+        },
+        {
+          "case": "interface-1",
+          "family": "process-graph",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "32b06f8f6a2a2e0d9ef515927650af09c3101411561dd1ee1950702c588f35ca",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "relations": [
+              [
+                "input-A",
+                "transport",
+                "input-a",
+                "interface"
+              ],
+              [
+                "input-B",
+                "transport",
+                "input-b",
+                "interface"
+              ],
+              [
+                "reagent",
+                "reagent_entry",
+                "reagent",
+                "interface"
+              ],
+              [
+                "output-A",
+                "authored_conversion",
+                "interface",
+                "product-a"
+              ],
+              [
+                "output-B",
+                "product_branch",
+                "interface",
+                "product-b"
+              ]
+            ],
+            "condition_owners": [
+              [
+                "input-a-condition",
+                "edge",
+                "input-A"
+              ],
+              [
+                "input-b-condition",
+                "edge",
+                "input-B"
+              ],
+              [
+                "output-condition",
+                "edge",
+                "output-A"
+              ]
+            ],
+            "max_endpoint_error_px": 0.00047958394947045235,
+            "node_holes": {
+              "input-a": 0,
+              "input-b": 0,
+              "interface": 0,
+              "reagent": 0,
+              "product-a": 0,
+              "product-b": 0
+            },
+            "cost": {
+              "shapes": 33,
+              "commands": 75,
+              "stops": 0,
+              "media": 0
+            },
+            "saved_text_count": 13,
+            "scope": "frozen author input vs saved native metadata, paths, full ink and text frames; finite curve sampling, no Office evidence"
+          },
+          "saved_oracle": {
+            "relations": [
+              [
+                "input-A",
+                "transport",
+                "input-a",
+                "interface"
+              ],
+              [
+                "input-B",
+                "transport",
+                "input-b",
+                "interface"
+              ],
+              [
+                "reagent",
+                "reagent_entry",
+                "reagent",
+                "interface"
+              ],
+              [
+                "output-A",
+                "authored_conversion",
+                "interface",
+                "product-a"
+              ],
+              [
+                "output-B",
+                "product_branch",
+                "interface",
+                "product-b"
+              ]
+            ],
+            "condition_owners": [
+              [
+                "input-a-condition",
+                "edge",
+                "input-A"
+              ],
+              [
+                "input-b-condition",
+                "edge",
+                "input-B"
+              ],
+              [
+                "output-condition",
+                "edge",
+                "output-A"
+              ]
+            ],
+            "max_endpoint_error_px": 0.00047958394947045235,
+            "node_holes": {
+              "input-a": 0,
+              "input-b": 0,
+              "interface": 0,
+              "reagent": 0,
+              "product-a": 0,
+              "product-b": 0
+            },
+            "cost": {
+              "shapes": 33,
+              "commands": 75,
+              "stops": 0,
+              "media": 0
+            },
+            "saved_text_count": 13,
+            "scope": "frozen author input vs saved native metadata, paths, full ink and text frames; finite curve sampling, no Office evidence"
+          },
+          "saved_pptx_sha256": "e8aca131d5891dcf41da1ff61f6db142a34b414688ffc7e1584f84f83c2cc79f",
+          "preview_sha256": "e1e5cfab9bda322ea0a5663e262ce84186817ac489aca0a4cda2657f85c008af",
+          "reopen_preview_sha256": "802df9b7400e29f6abd575e3bd08a2e790f7ac6b83fe0d2d9cb1927358bf8c34",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 33,
+            "commands": 75,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "interface-1",
+            "exact": false,
+            "difference_bbox_px": [
+              116,
+              394,
+              1849,
+              1344
+            ],
+            "mean_channel_difference": [
+              0.3035862826598241,
+              0.26250657790311926,
+              0.24407889927229787
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/interface-1.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/interface-1-slide-1.png"
+        },
+        {
+          "case": "interface-2",
+          "family": "process-graph",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "51705f56b8d74340995ce790ba312366518808b6c268cf8cce9c7641dbeca389",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "relations": [
+              [
+                "input-A",
+                "transport",
+                "input-a",
+                "interface"
+              ],
+              [
+                "input-B",
+                "transport",
+                "input-b",
+                "interface"
+              ],
+              [
+                "reagent",
+                "reagent_entry",
+                "reagent",
+                "interface"
+              ],
+              [
+                "output-A",
+                "authored_conversion",
+                "interface",
+                "product-a"
+              ],
+              [
+                "output-B",
+                "product_branch",
+                "interface",
+                "product-b"
+              ]
+            ],
+            "condition_owners": [
+              [
+                "input-a-condition",
+                "edge",
+                "input-A"
+              ],
+              [
+                "input-b-condition",
+                "edge",
+                "input-B"
+              ],
+              [
+                "output-condition",
+                "edge",
+                "output-A"
+              ]
+            ],
+            "max_endpoint_error_px": 0.00047958394947045235,
+            "node_holes": {
+              "input-a": 0,
+              "input-b": 0,
+              "interface": 0,
+              "reagent": 0,
+              "product-a": 0,
+              "product-b": 0
+            },
+            "cost": {
+              "shapes": 33,
+              "commands": 75,
+              "stops": 0,
+              "media": 0
+            },
+            "saved_text_count": 13,
+            "scope": "frozen author input vs saved native metadata, paths, full ink and text frames; finite curve sampling, no Office evidence"
+          },
+          "saved_oracle": {
+            "relations": [
+              [
+                "input-A",
+                "transport",
+                "input-a",
+                "interface"
+              ],
+              [
+                "input-B",
+                "transport",
+                "input-b",
+                "interface"
+              ],
+              [
+                "reagent",
+                "reagent_entry",
+                "reagent",
+                "interface"
+              ],
+              [
+                "output-A",
+                "authored_conversion",
+                "interface",
+                "product-a"
+              ],
+              [
+                "output-B",
+                "product_branch",
+                "interface",
+                "product-b"
+              ]
+            ],
+            "condition_owners": [
+              [
+                "input-a-condition",
+                "edge",
+                "input-A"
+              ],
+              [
+                "input-b-condition",
+                "edge",
+                "input-B"
+              ],
+              [
+                "output-condition",
+                "edge",
+                "output-A"
+              ]
+            ],
+            "max_endpoint_error_px": 0.00047958394947045235,
+            "node_holes": {
+              "input-a": 0,
+              "input-b": 0,
+              "interface": 0,
+              "reagent": 0,
+              "product-a": 0,
+              "product-b": 0
+            },
+            "cost": {
+              "shapes": 33,
+              "commands": 75,
+              "stops": 0,
+              "media": 0
+            },
+            "saved_text_count": 13,
+            "scope": "frozen author input vs saved native metadata, paths, full ink and text frames; finite curve sampling, no Office evidence"
+          },
+          "saved_pptx_sha256": "17ebf6ab85c8e2f0d90e15e71e5f39537f6aa84209dbfdff171848c659599b93",
+          "preview_sha256": "277a0aaa8b65dc58b6e4253e3e16b801b02a22487d7ed75dec7e94940fb36b2a",
+          "reopen_preview_sha256": "35a488992020343f9b9c7f1af82687754f02fdc477214871c4c9c0fa3ed5d1b0",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 33,
+            "commands": 75,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "interface-2",
+            "exact": false,
+            "difference_bbox_px": [
+              1830,
+              429,
+              1849,
+              449
+            ],
+            "mean_channel_difference": [
+              0.0010873710187632422,
+              0.0009500500875626753,
+              0.0008930800129878598
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/interface-2.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/interface-2-slide-1.png"
+        }
+      ],
+      "limits": [
+        "Author positions, complete ink contours, ports, relations and conditions are required.",
+        "Condition ownership is declared; finite unique-neighbor checks do not establish scientific intent.",
+        "No inferred chemistry, stoichiometry, mass balance, flow rate or automatic DAG layout.",
+        "Finite planning can refuse. C1 fitting retains a rounded-polyline appearance; no global aesthetic optimum."
+      ],
+      "scope": "Explicit typed branch, multiple input and recycle relations using named actual anchors and protected full ink.",
+      "native_edit": {
+        "status": "pass",
+        "records": [
+          {
+            "source_sha256": "3b1a04a25e6074fb81dc1ace745739922c883514838868de8538dc9ef6471f9a",
+            "target": "Process graph/routes/edge:feed-transfer/head",
+            "mode": "color",
+            "ungrouped_in_disposable_copy": [
+              "Process graph",
+              "Process graph/routes"
+            ],
+            "ui_operation": false,
+            "scope": "Static native document API edit; no source/layout/route recomputation.",
+            "status": "pass",
+            "PowerPoint_version": "16.115.2",
+            "leaves_checked": 27,
+            "leaf_geometry_and_source_metadata_preserved": true,
+            "source_unchanged": true,
+            "output_sha256": "591290f0bdfea157ebb0313107c7eb1af35ba66fa39311ca0e019f1a8e7177bf",
+            "native_audit_errors": 0,
+            "native_audit_warnings": 0,
+            "edited_preview_sha256": "9796f5b5aa315f195f46e1eeeda36d6bf9394c06b63446d00516b0eb7efb318b",
+            "edited_preview_visually_inspected": true
+          },
+          {
+            "source_sha256": "3b1a04a25e6074fb81dc1ace745739922c883514838868de8538dc9ef6471f9a",
+            "target": "Process graph/routes/labels/label:condition:treatment",
+            "mode": "text",
+            "ungrouped_in_disposable_copy": [
+              "Process graph",
+              "Process graph/routes",
+              "Process graph/routes/labels"
+            ],
+            "ui_operation": false,
+            "scope": "Static native document API edit; no source/layout/route recomputation.",
+            "status": "pass",
+            "PowerPoint_version": "16.115.2",
+            "leaves_checked": 27,
+            "leaf_geometry_and_source_metadata_preserved": true,
+            "source_unchanged": true,
+            "output_sha256": "d67c4d60dc813a4b741cca2293a327459d442ecc17ef6203e3c7bb45d492e083",
+            "native_audit_errors": 0,
+            "native_audit_warnings": 0,
+            "edited_preview_sha256": "c4166e12d87628be08805653506192c7d3adc1734baae377e5c0c9db62b0bbb7",
+            "edited_preview_visually_inspected": true
+          }
+        ]
+      },
+      "source_mapping_checks": [
+        "Saved relation kind/source, unique instance IDs, source/target ports/anchors, condition source/owner/text, arrow footprints and costs checked on all four original and actual-saved pages.",
+        "Four controlled saved mutations per authored process case detected. Equal/near-equal condition owners explicitly refused."
+      ]
+    },
+    "composition": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "PowerPoint_version": "16.115.2",
+      "artifacts": [
+        {
+          "case": "source-process-A",
+          "family": "composition",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "fcad27c64ec913bffa8c3be8868baf48e31083ed2ae7eff52786f0883b1eb7b6",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "overview": {
+              "area_symmetric_difference_px2": 1.884359335235786e-12,
+              "boundary_distance_px": 2.842170943040401e-14,
+              "actual_area_px2": 45332.54,
+              "holes": 1
+            },
+            "detail": {
+              "area_symmetric_difference_px2": 0.0,
+              "boundary_distance_px": 0.0,
+              "actual_area_px2": 34974.0,
+              "holes": 1
+            }
+          },
+          "saved_oracle": {
+            "overview": {
+              "area_symmetric_difference_px2": 1.884359335235786e-12,
+              "boundary_distance_px": 2.842170943040401e-14,
+              "actual_area_px2": 45332.54,
+              "holes": 1
+            },
+            "detail": {
+              "area_symmetric_difference_px2": 0.0,
+              "boundary_distance_px": 0.0,
+              "actual_area_px2": 34974.0,
+              "holes": 1
+            }
+          },
+          "saved_pptx_sha256": "2c5ba82b1ba999c979cc34f3f8b7ae29f684f61f5d512e712662e16641f91b97",
+          "preview_sha256": "5114dd2161be43deaa7922f7e2aed112a65d1c131af1b375ecb5ecd37e9b0f22",
+          "reopen_preview_sha256": "0fca03667d351f24d4b5967c6b4b94296848127751cf657cfb02dce27e346299",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 37,
+            "commands": 131,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "source-process-A",
+            "exact": false,
+            "difference_bbox_px": [
+              158,
+              1373,
+              983,
+              1395
+            ],
+            "mean_channel_difference": [
+              0.21921835227686748,
+              0.18956152192143383,
+              0.1762668784357412
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/source-process-A.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/source-process-A-slide-1.png"
+        },
+        {
+          "case": "source-process-B",
+          "family": "composition",
+          "revision": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+          "source_pptx_sha256": "f67b4112d5d426c9df889fc9486684f06d99b0d48e89f195b2d9b04951eb2c5d",
+          "PowerPoint_version": "16.115.2",
+          "render": "pass",
+          "actual_save": "pass",
+          "independent_reopen": "pass",
+          "visual_inspection": "pass",
+          "source_oracle": {
+            "overview": {
+              "area_symmetric_difference_px2": 1.884359335235786e-12,
+              "boundary_distance_px": 2.842170943040401e-14,
+              "actual_area_px2": 43980.02,
+              "holes": 1
+            },
+            "detail": {
+              "area_symmetric_difference_px2": 0.0,
+              "boundary_distance_px": 0.0,
+              "actual_area_px2": 30762.0,
+              "holes": 1
+            }
+          },
+          "saved_oracle": {
+            "overview": {
+              "area_symmetric_difference_px2": 1.884359335235786e-12,
+              "boundary_distance_px": 2.842170943040401e-14,
+              "actual_area_px2": 43980.02,
+              "holes": 1
+            },
+            "detail": {
+              "area_symmetric_difference_px2": 0.0,
+              "boundary_distance_px": 0.0,
+              "actual_area_px2": 30762.0,
+              "holes": 1
+            }
+          },
+          "saved_pptx_sha256": "75452f3938f35b17d95937181f517cad923022889ca5e2bbfaf523e3575e2dfe",
+          "preview_sha256": "7e9d3e17b3d2f21f06ea5a1d17cbd7dbd87df11fb929713b96a428cbc6fed9d9",
+          "reopen_preview_sha256": "7e9d3e17b3d2f21f06ea5a1d17cbd7dbd87df11fb929713b96a428cbc6fed9d9",
+          "native_audit_errors": 0,
+          "native_audit_warnings": 0,
+          "media": 0,
+          "native_cost": {
+            "shapes": 37,
+            "commands": 131,
+            "stops": 0,
+            "media": 0
+          },
+          "raster_save_reopen": {
+            "case": "source-process-B",
+            "exact": true,
+            "difference_bbox_px": null,
+            "mean_channel_difference": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "outside_saved_text_frame_difference_bbox_px": null
+          },
+          "raster_scope": "All observed raster differences lie within saved native text frames expanded by 3 pixels. Saved source/geometry checks pass; no pixel-equivalence or font-calibration claim.",
+          "gallery_pptx": "assets/gallery/literature-source-process/source-process-B.pptx",
+          "gallery_preview": "assets/gallery/literature-source-process/source-process-B-slide-1.png"
+        }
+      ],
+      "limits": [
+        "Association is distinct from transport; the declared recycle is not a conservation proof.",
+        "This is a planar authored material workflow, not a reconstructed membrane experiment or 3D pore network.",
+        "The first five-edge example exhausted its per-route cap; the released authored diagram uses four edges without increasing budgets."
+      ],
+      "scope": "Shared SourceRegion/Selection/features and final native ink consumed by the explicit process graph, drawing material only once.",
+      "native_edit": {
+        "status": "pass",
+        "records": [
+          {
+            "source_sha256": "fcad27c64ec913bffa8c3be8868baf48e31083ed2ae7eff52786f0883b1eb7b6",
+            "shape": "Integrated material workflow",
+            "slide": 1,
+            "method": "PowerPoint native document API move (+12,+8 pt), save and independent reopen",
+            "ui_dragging": "not performed",
+            "status": "pass",
+            "before": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 2,
+              "bounds_pt": [
+                40.0,
+                25.39999961853,
+                760.880004882812,
+                605.799987792969
+              ]
+            },
+            "after": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 2,
+              "bounds_pt": [
+                52.0,
+                33.400001525879,
+                760.880004882812,
+                605.799987792969
+              ]
+            },
+            "reopened": {
+              "version": "16.115.2",
+              "slides": 1,
+              "top_level_shapes": 2,
+              "bounds_pt": [
+                52.0,
+                33.400001525879,
+                760.880004882812,
+                605.799987792969
+              ]
+            },
+            "source_unchanged": true,
+            "output_sha256": "c1c2e229b48a116474e7b6ee8d7180b2ebcd97f094ed4cd9d54ec927c561a785",
+            "audit_errors": 0,
+            "audit_warnings": 0,
+            "native_attached_connectors_checked": 0,
+            "edited_preview_sha256": "2b2bfba3bf193141e99426b22b1e5d1e86b7a97798f28b21a018cb1c9f1384b1",
+            "edited_preview_visually_inspected": true
+          }
+        ]
+      },
+      "source_mapping_checks": [
+        "Independent saved-XML review of final original and actual PowerPoint saved A/B: source, selection, four edges and four conditions preserved.",
+        "Hole width26 to38 gives overview44.2 to64.6px and detail78 to114px; area deltas1352.52 and4212px2."
+      ]
+    }
+  },
+  "independent_review": {
+    "actual-powerpoint-evidence.json": {
+      "original_sha256": "7a725513cffd20cb05f923d7ac16225e94e5172068ea134936363cc5c55902b2",
+      "portable_evidence": {
+        "scope": "Independent checks of actual PowerPoint-saved decks against final frozen parameters",
+        "rows": [
+          {
+            "variant": "A",
+            "declared_width": 26,
+            "geometry": {
+              "overview": {
+                "body_area_px2": 45332.54,
+                "expected_body_area_px2": 45332.53999999999,
+                "source_hole_width": 26,
+                "saved_hole_width_px": 44.19999999999999,
+                "holes": 1,
+                "actual_ink_vs_graph_record_symdiff_px2": 0.0,
+                "feature_marker_count": 2
+              },
+              "detail": {
+                "body_area_px2": 34974.0,
+                "expected_body_area_px2": 34974,
+                "source_hole_width": 26,
+                "saved_hole_width_px": 78.0,
+                "holes": 1,
+                "actual_ink_vs_graph_record_symdiff_px2": 0.0,
+                "feature_marker_count": 1
+              }
+            },
+            "graph_source_sha256": "874e1c5a2378f5ccc6799d48eab8ba8aa5afdb2cc8ae6b304f4ecd7049da35d6",
+            "source_region_sha256": "d81634fe5050ca1cfad0b964356b437fb1b0b0dc8c3ffb13e8cd3c469be02dec",
+            "view_plan_sha256": "7d50b3bf9f20aff86e2a6efe4fd188869f29c4eee2ce3dae6696f128f6aeb67c",
+            "pptx_sha256": "2c5ba82b1ba999c979cc34f3f8b7ae29f684f61f5d512e712662e16641f91b97",
+            "edges": {
+              "detail-link": {
+                "kind": "association",
+                "source_instance": "overview",
+                "target_instance": "detail",
+                "relation_source_id": "relation:selection-P",
+                "source_anchor_error_px": 7.921734135152292e-05,
+                "target_tip_error_px": 0.0002637795275859389
+              },
+              "feed": {
+                "kind": "transport",
+                "source_instance": "overview",
+                "target_instance": "stage",
+                "relation_source_id": "flow:feed",
+                "source_anchor_error_px": 7.390323241907026e-05,
+                "target_tip_error_px": 0.00048425196848711494
+              },
+              "collection": {
+                "kind": "product_branch",
+                "source_instance": "stage",
+                "target_instance": "collected",
+                "relation_source_id": "flow:collection",
+                "source_anchor_error_px": 1.923182423979597e-05,
+                "target_tip_error_px": 0.00011023622050743143
+              },
+              "return": {
+                "kind": "recycle",
+                "source_instance": "collected",
+                "target_instance": "stage",
+                "relation_source_id": "flow:return",
+                "source_anchor_error_px": 0.0003545661764974284,
+                "target_tip_error_px": 0.00014960629914639867
+              }
+            },
+            "conditions": {
+              "detail-condition": {
+                "condition_source_id": "condition:detail",
+                "owner_kind": "edge",
+                "owner_id": "detail-link",
+                "text": "Same selected source",
+                "independent_saved_ink_distance_px": 14.08016849849223,
+                "all_edge_distances_px": {
+                  "detail-link": 14.08016849849223,
+                  "feed": 183.70054991922385,
+                  "collection": 335.3529242937212,
+                  "return": 365.0
+                }
+              },
+              "feed-condition": {
+                "condition_source_id": "condition:feed",
+                "owner_kind": "edge",
+                "owner_id": "feed",
+                "text": "Preparation",
+                "independent_saved_ink_distance_px": 9.320086589066179,
+                "all_edge_distances_px": {
+                  "detail-link": 220.07992105192457,
+                  "feed": 9.320086589066179,
+                  "collection": 199.65177235359218,
+                  "return": 118.99992959710892
+                }
+              },
+              "collection-condition": {
+                "condition_source_id": "condition:collection",
+                "owner_kind": "edge",
+                "owner_id": "collection",
+                "text": "Collection",
+                "independent_saved_ink_distance_px": 5.739337172649934,
+                "all_edge_distances_px": {
+                  "detail-link": 282.5022637795275,
+                  "feed": 251.3901620177083,
+                  "collection": 5.739337172649934,
+                  "return": 86.30757745868539
+                }
+              },
+              "return-condition": {
+                "condition_source_id": "condition:return",
+                "owner_kind": "edge",
+                "owner_id": "return",
+                "text": "Declared recycle",
+                "independent_saved_ink_distance_px": 34.82885053838646,
+                "all_edge_distances_px": {
+                  "detail-link": 426.50226377952754,
+                  "feed": 242.3961498555648,
+                  "collection": 109.8556558253123,
+                  "return": 34.82885053838646
+                }
+              }
+            },
+            "source_instance_bindings": {
+              "overview": "concept:patterned-membrane",
+              "detail": "concept:patterned-membrane",
+              "stage": "concept:processing-stage",
+              "collected": "concept:collected-material"
+            },
+            "labels_checked": 9,
+            "local_font_paths_in_native_metadata": 0,
+            "package": "powerpoint-roundtrip.pptx",
+            "powerpoint": "Actual PowerPoint-saved file supplied by parent; reviewer performed read-only XML checks",
+            "actual_powerpoint_saved_path": "work/literature-learning-round2-20261205/native-final/source-process-A-render/powerpoint-roundtrip.pptx",
+            "parameter_path": "work/literature-learning-round2-20261205/composition-final-geometry/source-process-A-parameters.json",
+            "parameter_sha256": "6806c7a6f3aab0d4b367d22ec3f706359e9c6dd0dabc2be01a17afc6ccb75c0f"
+          },
+          {
+            "variant": "B",
+            "declared_width": 38,
+            "geometry": {
+              "overview": {
+                "body_area_px2": 43980.02,
+                "expected_body_area_px2": 43980.02,
+                "source_hole_width": 38,
+                "saved_hole_width_px": 64.60000000000002,
+                "holes": 1,
+                "actual_ink_vs_graph_record_symdiff_px2": 0.0,
+                "feature_marker_count": 2
+              },
+              "detail": {
+                "body_area_px2": 30762.0,
+                "expected_body_area_px2": 30762,
+                "source_hole_width": 38,
+                "saved_hole_width_px": 114.0,
+                "holes": 1,
+                "actual_ink_vs_graph_record_symdiff_px2": 0.0,
+                "feature_marker_count": 1
+              }
+            },
+            "graph_source_sha256": "8ed6280ca4495d60ef4ce561ff0e9adccb51ac577ba4d026a11164764891641e",
+            "source_region_sha256": "77b4c2c496b55338815baa22d6d6b4380c076edabee1da2f53aac230ab2cc440",
+            "view_plan_sha256": "893c3d9310f04b4bf7a05c5b7b4c2969dcb513cc66d0ee13b347576059f22181",
+            "pptx_sha256": "75452f3938f35b17d95937181f517cad923022889ca5e2bbfaf523e3575e2dfe",
+            "edges": {
+              "detail-link": {
+                "kind": "association",
+                "source_instance": "overview",
+                "target_instance": "detail",
+                "relation_source_id": "relation:selection-P",
+                "source_anchor_error_px": 7.921734135152292e-05,
+                "target_tip_error_px": 0.0002637795275859389
+              },
+              "feed": {
+                "kind": "transport",
+                "source_instance": "overview",
+                "target_instance": "stage",
+                "relation_source_id": "flow:feed",
+                "source_anchor_error_px": 7.390323241907026e-05,
+                "target_tip_error_px": 0.00048425196848711494
+              },
+              "collection": {
+                "kind": "product_branch",
+                "source_instance": "stage",
+                "target_instance": "collected",
+                "relation_source_id": "flow:collection",
+                "source_anchor_error_px": 1.923182423979597e-05,
+                "target_tip_error_px": 0.00011023622050743143
+              },
+              "return": {
+                "kind": "recycle",
+                "source_instance": "collected",
+                "target_instance": "stage",
+                "relation_source_id": "flow:return",
+                "source_anchor_error_px": 0.0003545661764974284,
+                "target_tip_error_px": 0.00014960629914639867
+              }
+            },
+            "conditions": {
+              "detail-condition": {
+                "condition_source_id": "condition:detail",
+                "owner_kind": "edge",
+                "owner_id": "detail-link",
+                "text": "Same selected source",
+                "independent_saved_ink_distance_px": 14.08016849849223,
+                "all_edge_distances_px": {
+                  "detail-link": 14.08016849849223,
+                  "feed": 183.70054991922385,
+                  "collection": 335.3529242937212,
+                  "return": 365.0
+                }
+              },
+              "feed-condition": {
+                "condition_source_id": "condition:feed",
+                "owner_kind": "edge",
+                "owner_id": "feed",
+                "text": "Preparation",
+                "independent_saved_ink_distance_px": 9.320086589066179,
+                "all_edge_distances_px": {
+                  "detail-link": 220.07992105192457,
+                  "feed": 9.320086589066179,
+                  "collection": 199.65177235359218,
+                  "return": 118.99992959710892
+                }
+              },
+              "collection-condition": {
+                "condition_source_id": "condition:collection",
+                "owner_kind": "edge",
+                "owner_id": "collection",
+                "text": "Collection",
+                "independent_saved_ink_distance_px": 5.739337172649934,
+                "all_edge_distances_px": {
+                  "detail-link": 282.5022637795275,
+                  "feed": 251.3901620177083,
+                  "collection": 5.739337172649934,
+                  "return": 86.30757745868539
+                }
+              },
+              "return-condition": {
+                "condition_source_id": "condition:return",
+                "owner_kind": "edge",
+                "owner_id": "return",
+                "text": "Declared recycle",
+                "independent_saved_ink_distance_px": 34.82885053838646,
+                "all_edge_distances_px": {
+                  "detail-link": 426.50226377952754,
+                  "feed": 242.3961498555648,
+                  "collection": 109.8556558253123,
+                  "return": 34.82885053838646
+                }
+              }
+            },
+            "source_instance_bindings": {
+              "overview": "concept:patterned-membrane",
+              "detail": "concept:patterned-membrane",
+              "stage": "concept:processing-stage",
+              "collected": "concept:collected-material"
+            },
+            "labels_checked": 9,
+            "local_font_paths_in_native_metadata": 0,
+            "package": "powerpoint-roundtrip.pptx",
+            "powerpoint": "Actual PowerPoint-saved file supplied by parent; reviewer performed read-only XML checks",
+            "actual_powerpoint_saved_path": "work/literature-learning-round2-20261205/native-final/source-process-B-render/powerpoint-roundtrip.pptx",
+            "parameter_path": "work/literature-learning-round2-20261205/composition-final-geometry/source-process-B-parameters.json",
+            "parameter_sha256": "89edc675fa08251b9e3b4ee999e8ff61cbdd2cf7cf3259e375087a2c9ab64827"
+          }
+        ],
+        "coordinate_thresholds_changed": false,
+        "text_normalization": false,
+        "source_width_propagation_preserved": true,
+        "source_and_condition_bindings_preserved": true,
+        "visual_conclusion": "Not assessed by this reviewer; PNG review belongs to parent",
+        "production_imports": false,
+        "tracked_source_modified": false
+      }
+    },
+    "source-vs-actual-powerpoint-differences.json": {
+      "original_sha256": "5074f9bf399cf16f0aa9e4efd8ec44b08894919e12cf20412b0de15d8e750d3f",
+      "portable_evidence": {
+        "rows": [
+          {
+            "variant": "A",
+            "source_path": "work/literature-learning-round2-20261205/composition-final-geometry/source-process-A.pptx",
+            "powerpoint_saved_path": "work/literature-learning-round2-20261205/native-final/source-process-A-render/powerpoint-roundtrip.pptx",
+            "source_sha256": "fcad27c64ec913bffa8c3be8868baf48e31083ed2ae7eff52786f0883b1eb7b6",
+            "powerpoint_saved_sha256": "2c5ba82b1ba999c979cc34f3f8b7ae29f684f61f5d512e712662e16641f91b97",
+            "shape_and_group_names_equal": true,
+            "metadata_changes": [],
+            "path_changes": [],
+            "frame_changes": [],
+            "text_changes": [],
+            "line_width_changes": [],
+            "paragraph_structure_changes": [],
+            "text_body_xml_changes": [
+              "Background",
+              "Material views / overview / body",
+              "Material views / overview / selected",
+              "Material views / overview / feature:P",
+              "Material views / overview / feature:feed-port",
+              "Material views / detail / body",
+              "Material views / detail / feature:P",
+              "Process body / stage",
+              "Process body / collected",
+              "Material process/routes/labels/label:condition:collection-condition",
+              "Material process/routes/labels/label:condition:detail-condition",
+              "Material process/routes/labels/label:condition:feed-condition",
+              "Material process/routes/labels/label:condition:return-condition",
+              "Material process/routes/labels/label:label:detail-caption",
+              "Material process/routes/labels/label:label:overview-caption",
+              "Material process/routes/labels/label:label:product-caption",
+              "Material process/routes/labels/label:label:scope",
+              "Material process/routes/labels/label:label:source-caption",
+              "Material process/routes/labels/label:label:stage-caption",
+              "Material process/routes/labels/label:label:subtitle",
+              "Material process/routes/labels/label:label:title",
+              "Material process/routes/labels/label:label:variant",
+              "Material process/routes/edge:detail-link/shaft",
+              "Material process/routes/edge:detail-link/head",
+              "Material process/routes/edge:feed/shaft",
+              "Material process/routes/edge:feed/head",
+              "Material process/routes/edge:collection/shaft",
+              "Material process/routes/edge:collection/head",
+              "Material process/routes/edge:return/shaft",
+              "Material process/routes/edge:return/head"
+            ],
+            "max_path_coordinate_displacement_px": 0,
+            "max_frame_bound_change_px": 0
+          },
+          {
+            "variant": "B",
+            "source_path": "work/literature-learning-round2-20261205/composition-final-geometry/source-process-B.pptx",
+            "powerpoint_saved_path": "work/literature-learning-round2-20261205/native-final/source-process-B-render/powerpoint-roundtrip.pptx",
+            "source_sha256": "f67b4112d5d426c9df889fc9486684f06d99b0d48e89f195b2d9b04951eb2c5d",
+            "powerpoint_saved_sha256": "75452f3938f35b17d95937181f517cad923022889ca5e2bbfaf523e3575e2dfe",
+            "shape_and_group_names_equal": true,
+            "metadata_changes": [],
+            "path_changes": [],
+            "frame_changes": [],
+            "text_changes": [],
+            "line_width_changes": [],
+            "paragraph_structure_changes": [],
+            "text_body_xml_changes": [
+              "Background",
+              "Material views / overview / body",
+              "Material views / overview / selected",
+              "Material views / overview / feature:P",
+              "Material views / overview / feature:feed-port",
+              "Material views / detail / body",
+              "Material views / detail / feature:P",
+              "Process body / stage",
+              "Process body / collected",
+              "Material process/routes/labels/label:condition:collection-condition",
+              "Material process/routes/labels/label:condition:detail-condition",
+              "Material process/routes/labels/label:condition:feed-condition",
+              "Material process/routes/labels/label:condition:return-condition",
+              "Material process/routes/labels/label:label:detail-caption",
+              "Material process/routes/labels/label:label:overview-caption",
+              "Material process/routes/labels/label:label:product-caption",
+              "Material process/routes/labels/label:label:scope",
+              "Material process/routes/labels/label:label:source-caption",
+              "Material process/routes/labels/label:label:stage-caption",
+              "Material process/routes/labels/label:label:subtitle",
+              "Material process/routes/labels/label:label:title",
+              "Material process/routes/labels/label:label:variant",
+              "Material process/routes/edge:detail-link/shaft",
+              "Material process/routes/edge:detail-link/head",
+              "Material process/routes/edge:feed/shaft",
+              "Material process/routes/edge:feed/head",
+              "Material process/routes/edge:collection/shaft",
+              "Material process/routes/edge:collection/head",
+              "Material process/routes/edge:return/shaft",
+              "Material process/routes/edge:return/head"
+            ],
+            "max_path_coordinate_displacement_px": 0,
+            "max_frame_bound_change_px": 0
+          }
+        ],
+        "description": "Raw measured differences; no coordinate or text normalization applied to hide changes",
+        "visual_result": "not assessed by this reviewer"
+      }
+    },
+    "ten-page-cross-interpreter-equivalence.json": {
+      "original_sha256": "572ff705f585c9249cc86162cfedb7ce198c52b1a35968c98401d877c6c013fe",
+      "portable_evidence": {
+        "rows": [
+          {
+            "family": "region",
+            "name": "porous-sheet-1",
+            "geometry_path": "work/literature-learning-round2-20261205/region-final-geometry/porous-sheet-1.pptx",
+            "office_path": "work/literature-learning-round2-20261205/region-final-office/porous-sheet-1.pptx",
+            "geometry_sha256": "7c3118edad8d15e33dfbcf78b567e4b09203429acf726c3a73d3c0814e17d903",
+            "office_sha256": "7c3118edad8d15e33dfbcf78b567e4b09203429acf726c3a73d3c0814e17d903",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          },
+          {
+            "family": "region",
+            "name": "porous-sheet-2",
+            "geometry_path": "work/literature-learning-round2-20261205/region-final-geometry/porous-sheet-2.pptx",
+            "office_path": "work/literature-learning-round2-20261205/region-final-office/porous-sheet-2.pptx",
+            "geometry_sha256": "33d38bf9f41563b76353b4cb747c16750cf12adc5e9bbf94194612413d0c1a8e",
+            "office_sha256": "33d38bf9f41563b76353b4cb747c16750cf12adc5e9bbf94194612413d0c1a8e",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          },
+          {
+            "family": "region",
+            "name": "active-domains-1",
+            "geometry_path": "work/literature-learning-round2-20261205/region-final-geometry/active-domains-1.pptx",
+            "office_path": "work/literature-learning-round2-20261205/region-final-office/active-domains-1.pptx",
+            "geometry_sha256": "b20e753e6a104b144d0e93be0b985075f41ab886e5ce4cee6f842045fb8aea4e",
+            "office_sha256": "b20e753e6a104b144d0e93be0b985075f41ab886e5ce4cee6f842045fb8aea4e",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          },
+          {
+            "family": "region",
+            "name": "active-domains-2",
+            "geometry_path": "work/literature-learning-round2-20261205/region-final-geometry/active-domains-2.pptx",
+            "office_path": "work/literature-learning-round2-20261205/region-final-office/active-domains-2.pptx",
+            "geometry_sha256": "28703fab5628731eaa443d16f746918ce2d3f9d59bb989017107af1fd1a31c51",
+            "office_sha256": "28703fab5628731eaa443d16f746918ce2d3f9d59bb989017107af1fd1a31c51",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          },
+          {
+            "family": "process",
+            "name": "materials-1",
+            "geometry_path": "work/literature-learning-round2-20261205/process-final-geometry/materials-1.pptx",
+            "office_path": "work/literature-learning-round2-20261205/process-final-office/materials-1.pptx",
+            "geometry_sha256": "3b1a04a25e6074fb81dc1ace745739922c883514838868de8538dc9ef6471f9a",
+            "office_sha256": "84ab5032e09145f6c30aae688ec55eee80f0d84a3620572b6e92e733b246e80f",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [
+              "docProps/core.xml"
+            ],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          },
+          {
+            "family": "process",
+            "name": "materials-2",
+            "geometry_path": "work/literature-learning-round2-20261205/process-final-geometry/materials-2.pptx",
+            "office_path": "work/literature-learning-round2-20261205/process-final-office/materials-2.pptx",
+            "geometry_sha256": "0a6a0fab9a48893ceec8d8d344afe65d65bb9c92b78c7876daed4422bd796b33",
+            "office_sha256": "0a6a0fab9a48893ceec8d8d344afe65d65bb9c92b78c7876daed4422bd796b33",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          },
+          {
+            "family": "process",
+            "name": "interface-1",
+            "geometry_path": "work/literature-learning-round2-20261205/process-final-geometry/interface-1.pptx",
+            "office_path": "work/literature-learning-round2-20261205/process-final-office/interface-1.pptx",
+            "geometry_sha256": "32b06f8f6a2a2e0d9ef515927650af09c3101411561dd1ee1950702c588f35ca",
+            "office_sha256": "32b06f8f6a2a2e0d9ef515927650af09c3101411561dd1ee1950702c588f35ca",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          },
+          {
+            "family": "process",
+            "name": "interface-2",
+            "geometry_path": "work/literature-learning-round2-20261205/process-final-geometry/interface-2.pptx",
+            "office_path": "work/literature-learning-round2-20261205/process-final-office/interface-2.pptx",
+            "geometry_sha256": "51705f56b8d74340995ce790ba312366518808b6c268cf8cce9c7641dbeca389",
+            "office_sha256": "51705f56b8d74340995ce790ba312366518808b6c268cf8cce9c7641dbeca389",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          },
+          {
+            "family": "composition",
+            "name": "source-process-A",
+            "geometry_path": "work/literature-learning-round2-20261205/composition-final-geometry/source-process-A.pptx",
+            "office_path": "work/literature-learning-round2-20261205/composition-final-office/source-process-A.pptx",
+            "geometry_sha256": "fcad27c64ec913bffa8c3be8868baf48e31083ed2ae7eff52786f0883b1eb7b6",
+            "office_sha256": "fcad27c64ec913bffa8c3be8868baf48e31083ed2ae7eff52786f0883b1eb7b6",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          },
+          {
+            "family": "composition",
+            "name": "source-process-B",
+            "geometry_path": "work/literature-learning-round2-20261205/composition-final-geometry/source-process-B.pptx",
+            "office_path": "work/literature-learning-round2-20261205/composition-final-office/source-process-B.pptx",
+            "geometry_sha256": "f67b4112d5d426c9df889fc9486684f06d99b0d48e89f195b2d9b04951eb2c5d",
+            "office_sha256": "f67b4112d5d426c9df889fc9486684f06d99b0d48e89f195b2d9b04951eb2c5d",
+            "slide_count": 1,
+            "zip_members": 38,
+            "noncore_members": 37,
+            "unequal_members": [],
+            "unequal_noncore_members": [],
+            "all_slide_xml_byte_equal": true
+          }
+        ],
+        "pptx_pairs": 10,
+        "slide_pairs": 10,
+        "all_noncore_equal": true,
+        "native_content_normalization": false,
+        "excluded_member": "docProps/core.xml",
+        "summed_noncore_members": 370
+      }
+    }
+  },
+  "edit_limit": "Leaf edits ungroup only named ancestors in disposable copies. These group identities are absent there; original files preserve all groups. Leaf geometry/source metadata survive. Static edits do not recompute.",
+  "development_findings": [
+    "Pinned caption touching body and footer margin refused; only author example text placement changed.",
+    "Five-edge composition exceeded400-node route cap; example simplified to four edges with standard caps.",
+    "Ready external source contour with max_vertices20000 failed typed replay because source restore defaulted10000; exact budget field now frozen/restored, with red/green regression.",
+    "Condition owner uniqueness now requires every competing owner to be more than0.5px farther; equal/near-equal node and actual-edge negative probes refuse."
+  ],
+  "remaining_gaps": [
+    "Automatic 3D host/detail extraction and camera-linked multi-scale scenes.",
+    "Global aesthetic graph layout, automatic scientific owner inference and dynamic rerouting after manual edits.",
+    "Complex reaction-specific arrows and scientific transport/mass-balance solvers."
+  ],
+  "gallery": "assets/gallery/literature-source-process/manifest.json"
+}

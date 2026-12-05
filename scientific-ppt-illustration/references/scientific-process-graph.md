@@ -167,3 +167,18 @@ input, not inference of scientific truth.
 PowerPoint rendering, actual node/edge/condition edits and save/reopen are owned
 by the main session. Python resaving and these saved-OOXML oracles do not replace
 those checks. Native edits remain static and do not automatically reroute.
+
+On 2026-12-05, the main session completed all four pages in PowerPoint 16.115.2:
+native exports, visual inspection, actual save and independent reopen. A native
+arrowhead recolor and a condition-text edit both persisted. The leaf probes
+ungroup only their exact ancestors in disposable copies; those group identities
+are absent there, while leaf geometry/source metadata and original files remain
+intact. Node movement, control-point editing and live reflow were not qualified
+by these probes. Exact evidence is under `process-graph` in
+[the family record](../assets/validation/literature-source-process.json), with
+[original PPTX, actual previews and portable inputs](../assets/gallery/literature-source-process/manifest.json).
+
+The integrated use exposed a source-replay omission: a caller's
+`PolygonRegion.max_vertices=20000` was restored as the default 10000. Node source
+records now preserve that field exactly; typed replay remains strict. A real
+prepare/emit/save regression and pre-emission cap-tampering refusals cover it.
