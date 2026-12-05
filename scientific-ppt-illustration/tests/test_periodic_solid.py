@@ -89,6 +89,8 @@ class SymmetryTests(unittest.TestCase):
              SIMPLE.replace('-x,-y,-z','y,z,x'),
              SIMPLE.replace('-x,-y,-z','2x,y,z'),
              SIMPLE.replace('-x,-y,-z','x+1/97,y,z'),
+             SIMPLE.replace('-x,-y,-z','x+0.0000000000001,y,z'),
+             SIMPLE.replace('-x,-y,-z','x+9007199254740993,y,z'),
              SIMPLE.replace('-x,-y,-z','y,x,z').replace('_cell_length_b 5','_cell_length_b 6')]
         for raw in bad:
             with self.subTest(raw=raw[:80]),self.assertRaises(ValueError):expand_cif(raw)
