@@ -10,6 +10,7 @@
 
 | 任务 | 示例或检查器 |
 | --- | --- |
+| 从同一带孔 UV 区域生成曲面标记、参数域细节和有来源的关联线 | `examples/build_literature_composition_study.py --out-dir <新目录>`；两组声明参数变体，参数图不是相机局部放大或保长展开，标记缺口不是实体贯穿孔；方法见 [文献图例学习](literature-figure-methods.md) |
 | 同源 cubic/半径/相机/光照的 Mesh 与连续弯管原生 A/B | `examples/build_curved_sweep_benchmark.py --out-dir <新目录>`；输送管、导线和纤维各两变体，细小分区亮缝保留为显示限制 |
 | 真正贯通/带底旋转体、实际内壁及假孔对照 | `examples/build_hollow_revolution_benchmark.py --out-dir <新目录>`；导管、变径套筒和带底空腔各两变体，含背后物体与出版尺寸检查，需可选几何环境 |
 | 相同世界几何和接收域的无影/方向光投影阴影对照 | `examples/build_planar_shadow_benchmark.py --out-dir <新目录>`；支撑颗粒、悬空桥和含孔/多岛接收域各两变体，有限方向覆盖不是连续物理软影，需可选几何环境 |
