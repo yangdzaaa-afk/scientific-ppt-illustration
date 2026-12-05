@@ -74,7 +74,8 @@ def _operation(xyz):
     from pymatgen.core.operations import SymmOp
     if type(xyz) is not str or not 1 <= len(xyz) <= 128 or not re.fullmatch(r'[xyzXYZ0-9,+\-./ ]+',xyz):
         raise ValueError('restricted explicit XYZ operation required')
-    op=SymmOp.from_xyz_str(xyz)
+    try:op=SymmOp.from_xyz_str(xyz)
+    except (ValueError,IndexError,ZeroDivisionError,OverflowError) as error:raise ValueError('invalid explicit XYZ operation') from error
     rot=[]
     for row in op.rotation_matrix:
         rr=[]
@@ -83,9 +84,28 @@ def _operation(xyz):
             if abs(v-n)>1e-12 or abs(n)>2: raise ValueError('integral bounded crystallographic rotation required')
             rr.append(n)
         rot.append(tuple(rr))
-    R=tuple(rot);t=tuple(Fraction(float(v)).limit_denominator(48) for v in op.translation_vector)
-    if any(abs(float(a)-float(b))>1e-12 for a,b in zip(t,op.translation_vector)):
-        raise ValueError('translation denominator exceeds 48')
+    R=tuple(rot);translations=[];source_rot=[]
+    components=xyz.replace(' ','').lower().split(',')
+    if len(components)!=3:raise ValueError('three XYZ operation components required')
+    # Recover constants from their literal source rational, rather than rounding
+    # a library float (which would turn a tiny nonzero shift into identity).
+    for expression in components:
+        terms=re.findall(r'[+-]?[^+-]+',expression);constant=Fraction(0);coeff=[0,0,0]
+        if not terms or ''.join(terms)!=expression:raise ValueError('restricted linear XYZ terms required')
+        for term in terms:
+            if any(c in term for c in 'xyz'):
+                match=re.fullmatch(r'([+-]?)([012]?)([xyz])',term)
+                if not match:raise ValueError('bounded integral XYZ variable term required')
+                sign=-1 if match[1]=='-' else 1
+                coeff['xyz'.index(match[3])]+=sign*int(match[2] or '1')
+            else:
+                try:constant+=Fraction(term)
+                except (ValueError,ZeroDivisionError) as error:raise ValueError('explicit rational translation required') from error
+        if constant.denominator>48 or abs(constant)>1000:raise ValueError('translation denominator or magnitude exceeds finite domain')
+        source_rot.append(tuple(coeff));translations.append(constant)
+    t=tuple(translations)
+    if tuple(source_rot)!=R or any(abs(float(a)-float(b))>1e-12 for a,b in zip(t,op.translation_vector)):
+        raise ValueError('source rational operation and mature parser disagree')
     det=R[0][0]*(R[1][1]*R[2][2]-R[1][2]*R[2][1])-R[0][1]*(R[1][0]*R[2][2]-R[1][2]*R[2][0])+R[0][2]*(R[1][0]*R[2][1]-R[1][1]*R[2][0])
     if abs(det)!=1: raise ValueError('unimodular source rotation required')
     return R,t

@@ -34,7 +34,9 @@ The source must contain one explicit XYZ operation loop. The installed
 Pymatgen CIF tokenizer and `SymmOp.from_xyz_str` parse source syntax; no group
 operation is guessed from a name or a number. Rotations must have integral
 entries in [-2,2], determinant +/-1 and preserve the source cell metric.
-Translations must be rational with denominator at most 48. Source operation
+Translations are checked against their literal source rational, with denominator
+at most 48 and magnitude at most 1,000; a tiny nonzero shift is not rounded to
+identity and a large integer cannot lose precision in a library float. Source operation
 order is retained. Identity, uniqueness modulo integer translations and every
 ordered product are checked. Finite closure of this invertible table includes
 its inverses. The default bounds are 192 operations, 36,864 ordered products
