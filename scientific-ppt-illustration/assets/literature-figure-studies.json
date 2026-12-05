@@ -18,9 +18,33 @@
     {
       "id": "multiscale",
       "decision": "Associate a selected host region/site with a separately scaled detail, keeping source identity distinct from attachment and reaction edges.",
-      "explicit_inputs": ["parent object and selected region/site", "detail structure/particle source", "view kind: geometric detail versus parameter chart", "per-view scale and camera", "host/detail identity mapping", "callout ports and protected ink"],
-      "existing_foundations": ["references/surface-coordinates.md", "references/chemistry.md", "references/ball-stick-scene.md", "references/cylindrical-bonds.md", "references/curve-arrow-scene.md"],
-      "remaining_gap": "No general automatic host-to-detail extraction or common scale/camera/source propagation layer. A UV parameter chart is neither local geometric magnification nor a length/area-preserving unfolding; such claims require a separate metric/domain/error basis. Surface facing alone is not full visibility; coordinates and bonds are not inferred from a figure."
+      "explicit_inputs": [
+        "parent object and selected region/site",
+        "detail structure/particle source",
+        "view kind: geometric detail versus parameter chart",
+        "per-view scale and camera",
+        "host/detail identity mapping",
+        "callout ports and protected ink"
+      ],
+      "existing_foundations": [
+        "references/surface-coordinates.md",
+        "references/chemistry.md",
+        "references/ball-stick-scene.md",
+        "references/cylindrical-bonds.md",
+        "references/curve-arrow-scene.md",
+        "references/source-region-views.md",
+        "references/source-process-composition.md"
+      ],
+      "remaining_gap": "Supplied two-dimensional regions now have an explicit source/selection/view propagation API; no general automatic 3D host-to-detail extraction or common 3D camera propagation is established. A parameter chart is neither local geometric magnification nor a length/area-preserving unfolding; such claims require a separate metric/domain/error basis. Surface facing alone is not full visibility; coordinates and bonds are not inferred from a figure.",
+      "bounded_runtime": {
+        "entry": "scripts/source_region_views.py:prepare_region_views",
+        "scope": "Explicit supplied two-dimensional source/selection/features; planar similarity views and separately declared parameter charts",
+        "validation_reference": "assets/validation/literature-source-process.json",
+        "case_ids": [
+          "region-views",
+          "composition"
+        ]
+      }
     },
     {
       "id": "controlled-comparison",
@@ -39,9 +63,32 @@
     {
       "id": "typed-process-edges",
       "decision": "Assign conversion, migration, blocked transfer, branch, merge, reagent input, output and recycle meanings before routing; bind conditions to their edge or stage.",
-      "explicit_inputs": ["provided molecular/material nodes", "directed edge kind and endpoints", "branch/merge/recycle ownership", "condition text and attachment", "charge/radical/atom labels", "complete molecular/text/arrow ink obstacles"],
-      "existing_foundations": ["references/chemistry.md", "references/native-connections.md", "references/curve-arrow-scene.md", "references/variable-arrows.md"],
-      "remaining_gap": "Existing routers/arrows solve bounded geometry, not mechanism, stoichiometry, atom mapping or material balance. The variable band is a single-head C1 path, not an automatic branched network or fishhook electron-arrow API."
+      "explicit_inputs": [
+        "provided molecular/material nodes",
+        "directed edge kind and endpoints",
+        "branch/merge/recycle ownership",
+        "condition text and attachment",
+        "charge/radical/atom labels",
+        "complete molecular/text/arrow ink obstacles"
+      ],
+      "existing_foundations": [
+        "references/chemistry.md",
+        "references/native-connections.md",
+        "references/curve-arrow-scene.md",
+        "references/variable-arrows.md",
+        "references/scientific-process-graph.md",
+        "references/source-process-composition.md"
+      ],
+      "remaining_gap": "An explicit authored process graph now plans bounded node/port/condition/route geometry, including declared branch/recycle relations. It does not infer mechanism, stoichiometry, atom mapping, material balance or automatic DAG placement. The variable band remains a single-head C1 path, not a branched band or fishhook electron-arrow API.",
+      "bounded_runtime": {
+        "entry": "scripts/scientific_process_graph.py:prepare_process_graph",
+        "scope": "Explicit supplied scientific relations and full ink/port/condition ownership; bounded planning and not-ready refusal",
+        "validation_reference": "assets/validation/literature-source-process.json",
+        "case_ids": [
+          "process-graph",
+          "composition"
+        ]
+      }
     },
     {
       "id": "interface-field",

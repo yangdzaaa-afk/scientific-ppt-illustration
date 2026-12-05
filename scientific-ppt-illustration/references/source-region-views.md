@@ -83,4 +83,4 @@ python -B -m unittest discover -s tests -p test_source_region_views.py -v
 
 保存后的独立 oracle 不调用生产矩阵/布尔/原生解码器：从源多边形重建交集，逆解实际 DrawingML path 整数坐标、EMU viewport 与组映射，比较面积/孔岛/边界/点位置、RGB 和来源身份，并核成本。位置、颜色、来源身份被损坏的文件必须检出；聚焦测试也验证源、选区、选点与样式的多视图传播、预算和旧节点保护。误差是保存网格相对已采样输入的测量，不能扩为理想曲线、全局拓扑或 PowerPoint 像素误差界。
 
-PowerPoint 实机由主会话串行完成。代表目标为 `Source views`、`Source views / detail-main` 和 `Source views / detail-main / body`，可在副本中移动根/子组、单层改色，保存独立重开；生成、XML/oracle、Python readback 均不代表实际显示或编辑通过。
+2026-12-05 主会话已在 PowerPoint 16.115.2 完成四页实际导出、视觉检查、保存及独立重开，并对 `Source views` 做原生整体移动、对 `Source views / detail-main / body` 做独立改色。后者仅在任务副本中解组两个祖先；原稿分组保留，副本中的两个组身份不再存在。逐例范围见 [实机记录](../assets/validation/literature-source-process.json) 的 `region-views`，原生文件与真实预览见 [作品清单](../assets/gallery/literature-source-process/manifest.json)。子组单独移动、控制点编辑和编辑后自动联动没有在本轮取得资格；生成或 Python readback 仍不能代替实际显示检查。

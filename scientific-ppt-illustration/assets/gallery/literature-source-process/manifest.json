@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "source_commit": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+  "not_held_out": true,
+  "authored_originals": true,
+  "actual_renderer": "Microsoft PowerPoint16.115.2 native document API",
+  "cases": [
+    {
+      "case": "porous-sheet-1",
+      "family": "region-views",
+      "pptx": "porous-sheet-1.pptx",
+      "preview": "porous-sheet-1-slide-1.png",
+      "parameters": "porous-sheet-1-parameters.json",
+      "cost": {
+        "shapes": 27,
+        "commands": 192,
+        "stops": 0,
+        "media": 0
+      }
+    },
+    {
+      "case": "porous-sheet-2",
+      "family": "region-views",
+      "pptx": "porous-sheet-2.pptx",
+      "preview": "porous-sheet-2-slide-1.png",
+      "parameters": "porous-sheet-2-parameters.json",
+      "cost": {
+        "shapes": 27,
+        "commands": 192,
+        "stops": 0,
+        "media": 0
+      }
+    },
+    {
+      "case": "active-domains-1",
+      "family": "region-views",
+      "pptx": "active-domains-1.pptx",
+      "preview": "active-domains-1-slide-1.png",
+      "parameters": "active-domains-1-parameters.json",
+      "cost": {
+        "shapes": 29,
+        "commands": 241,
+        "stops": 0,
+        "media": 0
+      }
+    },
+    {
+      "case": "active-domains-2",
+      "family": "region-views",
+      "pptx": "active-domains-2.pptx",
+      "preview": "active-domains-2-slide-1.png",
+      "parameters": "active-domains-2-parameters.json",
+      "cost": {
+        "shapes": 29,
+        "commands": 241,
+        "stops": 0,
+        "media": 0
+      }
+    },
+    {
+      "case": "materials-1",
+      "family": "process-graph",
+      "pptx": "materials-1.pptx",
+      "preview": "materials-1-slide-1.png",
+      "parameters": "materials-1-parameters.json",
+      "cost": {
+        "shapes": 30,
+        "commands": 75,
+        "stops": 0,
+        "media": 0
+      }
+    },
+    {
+      "case": "materials-2",
+      "family": "process-graph",
+      "pptx": "materials-2.pptx",
+      "preview": "materials-2-slide-1.png",
+      "parameters": "materials-2-parameters.json",
+      "cost": {
+        "shapes": 30,
+        "commands": 75,
+        "stops": 0,
+        "media": 0
+      }
+    },
+    {
+      "case": "interface-1",
+      "family": "process-graph",
+      "pptx": "interface-1.pptx",
+      "preview": "interface-1-slide-1.png",
+      "parameters": "interface-1-parameters.json",
+      "cost": {
+        "shapes": 33,
+        "commands": 75,
+        "stops": 0,
+        "media": 0
+      }
+    },
+    {
+      "case": "interface-2",
+      "family": "process-graph",
+      "pptx": "interface-2.pptx",
+      "preview": "interface-2-slide-1.png",
+      "parameters": "interface-2-parameters.json",
+      "cost": {
+        "shapes": 33,
+        "commands": 75,
+        "stops": 0,
+        "media": 0
+      }
+    },
+    {
+      "case": "source-process-A",
+      "family": "composition",
+      "pptx": "source-process-A.pptx",
+      "preview": "source-process-A-slide-1.png",
+      "parameters": "source-process-A-parameters.json",
+      "cost": {
+        "shapes": 37,
+        "commands": 131,
+        "stops": 0,
+        "media": 0
+      }
+    },
+    {
+      "case": "source-process-B",
+      "family": "composition",
+      "pptx": "source-process-B.pptx",
+      "preview": "source-process-B-slide-1.png",
+      "parameters": "source-process-B-parameters.json",
+      "cost": {
+        "shapes": 37,
+        "commands": 131,
+        "stops": 0,
+        "media": 0
+      }
+    }
+  ],
+  "files": {
+    "active-domains-1-parameters.json": "05a3c7ebb61b6313e473e2e2554bd7582a2ae7942bf48dda76f1b17e362bb17b",
+    "active-domains-1-slide-1.png": "c9c28abed80c58d1239978767c832755abf3b566f17944c1bd96fbb552f8f89b",
+    "active-domains-1.pptx": "269639a00379aeb4950c76c39e9aa1dbb90ee4d2a830c94d99a362a41841614f",
+    "active-domains-2-parameters.json": "141f561b6355966815f7336673ad664d8776de67c7ca739bda98f91d35aa8942",
+    "active-domains-2-slide-1.png": "617f5cf92a472722d06b82e0e02df4775d8b7d3e6f9eb80f7d4edcb0db425ada",
+    "active-domains-2.pptx": "4cf6452d292d9d0deb842a42791eb99fcb01a5e831d1cf1bae77fef6f837c275",
+    "interface-1-parameters.json": "0138c80e0b08be2995c2156b5a79a2d5c99387b5275d37656c35ebc1ec33f1dd",
+    "interface-1-slide-1.png": "e1e5cfab9bda322ea0a5663e262ce84186817ac489aca0a4cda2657f85c008af",
+    "interface-1.pptx": "ef468eb6a31202ecf2fda0959a5685535c4488d31037a5866b402898778d5af8",
+    "interface-2-parameters.json": "dd78d482f9770838230188f6cd87ea15a488ad234156ff86e67e05de19ee7cef",
+    "interface-2-slide-1.png": "277a0aaa8b65dc58b6e4253e3e16b801b02a22487d7ed75dec7e94940fb36b2a",
+    "interface-2.pptx": "174f8ea56acf01cd95703f662e51038f299abb53607debda7078508776aae74e",
+    "materials-1-parameters.json": "fa69c519db54f9e866ffb78c3591ce3bf01b4c4109ad1b28dd47484034784711",
+    "materials-1-slide-1.png": "b6df420d8b2e22b4bc5fac937befc31bf71137e436c6dac148ea81be635dbe54",
+    "materials-1.pptx": "aa8557af0ded7751a54547939bff96b2cf14647d659c8045cce4a7c585c2add2",
+    "materials-2-parameters.json": "ac11b085401d5bb4e5381b70485900e6a7576ae59db65d5e13df16e405065051",
+    "materials-2-slide-1.png": "525ca2a4b362c2603ef47a57616a07440ece21d11b5afb95f1990459c5be9f31",
+    "materials-2.pptx": "7f672069d7abe96757fde5a70b36287628068f8b2c8b20b0c9de10b74a23c777",
+    "porous-sheet-1-parameters.json": "dd2a052395265594a242bb7087b0f6ab11c196c7a97e2ca7ebaf3540660cc60b",
+    "porous-sheet-1-slide-1.png": "5f863b80270e35345eec58e61983c0a077c361c0ba8bb25691478123fdcbdd03",
+    "porous-sheet-1.pptx": "9fee0677f028c342d7dd20debf82cb6f2f8a851ac9796fb1700ae3a24df8fddd",
+    "porous-sheet-2-parameters.json": "4a004b2e9335f65688652f07f2d8e0ec802dd27b2f3830b6cf476a56f081075f",
+    "porous-sheet-2-slide-1.png": "07c3a6999753a63dac89192250358bc428073de8e426449efe38436ab98d3cd0",
+    "porous-sheet-2.pptx": "4fc53c2c869388a5fb9e36b9ac99c22cf03079802cf2936920c95b476e91bacc",
+    "source-process-A-parameters.json": "0466d05dddd9461958d54d7a5d4738c35acac39b7ebdc922015b4075789f2f49",
+    "source-process-A-slide-1.png": "5114dd2161be43deaa7922f7e2aed112a65d1c131af1b375ecb5ecd37e9b0f22",
+    "source-process-A.pptx": "adf530ed8f82353d78a92bd993ae7680d7d596bec44ffffcbb3e1b0471958a17",
+    "source-process-B-parameters.json": "10a536b5ef3af8652884dc0aced04f18a6376e97d533ddbd89b05a221257f003",
+    "source-process-B-slide-1.png": "7e9d3e17b3d2f21f06ea5a1d17cbd7dbd87df11fb929713b96a428cbc6fed9d9",
+    "source-process-B.pptx": "0e226752c2b04124565647150d4c918c4cd3b5d7159d9d56712faf1d71f3a205"
+  }
+}

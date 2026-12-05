@@ -1,0 +1,2060 @@
+{
+  "kind": "original-authored-source-and-plan",
+  "not_held_out": true,
+  "source_commit": "a85d1ef986f0bf3c531d2b5ffb99b1c61227d088",
+  "preparation_scope": "Prepared records precede Office use; actual qualification is in the separate family evidence.",
+  "qualification_record": "../../validation/literature-source-process.json",
+  "family_case": "process-graph",
+  "case": "materials-1",
+  "prepared_plan": {
+    "protocol": "explicit-scientific-process-graph-v1",
+    "source_sha256": "fc6f7ae683da39d14c7508da873f3ccf6f828d8c6c97c17663d6987b908ec439",
+    "source": {
+      "budget": {
+        "max_attempts": 64,
+        "max_commands": 12000,
+        "max_conditions": 24,
+        "max_edges": 6,
+        "max_input_vertices": 12000,
+        "max_labels": 48,
+        "max_nodes": 12,
+        "max_ports": 24,
+        "max_route_nodes": 2000,
+        "max_search_states": 1000000,
+        "max_shapes": 1000,
+        "max_visibility_edges": 1000000
+      },
+      "canvas": [
+        1200.0,
+        800.0
+      ],
+      "conditions": [
+        {
+          "anchor": [
+            535.0,
+            333.0
+          ],
+          "condition_id": "treatment",
+          "fixed_top_left": [
+            535.0,
+            333.0
+          ],
+          "max_distance_px": 80.0,
+          "min_gap": 6.0,
+          "owner_id": "authored-change",
+          "owner_kind": "edge",
+          "preferred": [
+            "N",
+            "S"
+          ],
+          "size": 11,
+          "source_id": "author:treatment-condition",
+          "text": "author-defined step"
+        },
+        {
+          "anchor": [
+            585.0,
+            595.0
+          ],
+          "condition_id": "return",
+          "fixed_top_left": [
+            585.0,
+            595.0
+          ],
+          "max_distance_px": 100,
+          "min_gap": 6.0,
+          "owner_id": "carrier-return",
+          "owner_kind": "edge",
+          "preferred": [
+            "N",
+            "S"
+          ],
+          "size": 11,
+          "source_id": "author:return-condition",
+          "text": "carrier return"
+        }
+      ],
+      "draw_nodes": true,
+      "edges": [
+        {
+          "edge_id": "feed-transfer",
+          "ink": null,
+          "kind": "transport",
+          "source_id": "author:feed-transfer",
+          "source_port": "feed-out",
+          "target_port": "treat-in"
+        },
+        {
+          "edge_id": "authored-change",
+          "ink": null,
+          "kind": "authored_conversion",
+          "source_id": "author:treatment-step",
+          "source_port": "treat-out",
+          "target_port": "split-in"
+        },
+        {
+          "edge_id": "solid-branch",
+          "ink": null,
+          "kind": "product_branch",
+          "source_id": "author:solid-branch",
+          "source_port": "split-solid",
+          "target_port": "solid-in"
+        },
+        {
+          "edge_id": "carrier-branch",
+          "ink": null,
+          "kind": "product_branch",
+          "source_id": "author:carrier-branch",
+          "source_port": "split-carrier",
+          "target_port": "carrier-in"
+        },
+        {
+          "edge_id": "carrier-return",
+          "ink": null,
+          "kind": "recycle",
+          "source_id": "author:carrier-return",
+          "source_port": "carrier-out",
+          "target_port": "treat-return"
+        }
+      ],
+      "labels": [
+        {
+          "anchor": [
+            65.0,
+            295.0
+          ],
+          "fixed_top_left": [
+            65.0,
+            295.0
+          ],
+          "label_id": "feed-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "feed",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:feed-name",
+          "text": "Recovered feed"
+        },
+        {
+          "anchor": [
+            280.0,
+            288.0
+          ],
+          "fixed_top_left": [
+            280.0,
+            288.0
+          ],
+          "label_id": "treat-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "treat",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:treat-name",
+          "text": "Authored treatment"
+        },
+        {
+          "anchor": [
+            720.0,
+            288.0
+          ],
+          "fixed_top_left": [
+            720.0,
+            288.0
+          ],
+          "label_id": "split-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "split",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:split-name",
+          "text": "Separation stage"
+        },
+        {
+          "anchor": [
+            970.0,
+            140.0
+          ],
+          "fixed_top_left": [
+            970.0,
+            140.0
+          ],
+          "label_id": "solid-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "solid",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:solid-name",
+          "text": "Solid collection"
+        },
+        {
+          "anchor": [
+            970.0,
+            610.0
+          ],
+          "fixed_top_left": [
+            970.0,
+            610.0
+          ],
+          "label_id": "carrier-name",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": "carrier",
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "caption:carrier-name",
+          "text": "Carrier collection"
+        },
+        {
+          "anchor": [
+            40.0,
+            24.0
+          ],
+          "fixed_top_left": [
+            40.0,
+            24.0
+          ],
+          "label_id": "title",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": null,
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 22,
+          "source_id": "author:title",
+          "text": "Material processing, branches and carrier return"
+        },
+        {
+          "anchor": [
+            40.0,
+            78.0
+          ],
+          "fixed_top_left": [
+            40.0,
+            78.0
+          ],
+          "label_id": "scope",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": null,
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 12,
+          "source_id": "author:scope",
+          "text": "Original author-declared process; no measured rate, chemistry or mass-balance claim."
+        },
+        {
+          "anchor": [
+            40.0,
+            690.0
+          ],
+          "fixed_top_left": [
+            40.0,
+            690.0
+          ],
+          "label_id": "legend",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": null,
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 11,
+          "source_id": "author:legend",
+          "text": "Blue: transport | ochre: authored change | green: product branch | purple: carrier return"
+        },
+        {
+          "anchor": [
+            40.0,
+            736.0
+          ],
+          "fixed_top_left": [
+            40.0,
+            736.0
+          ],
+          "label_id": "symbol",
+          "leader_anchor": null,
+          "min_gap": 6.0,
+          "node_id": null,
+          "preferred": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "size": 10,
+          "source_id": "author:symbol",
+          "text": "Open center is a schematic stage symbol, not measured material porosity."
+        }
+      ],
+      "nodes": [
+        {
+          "anchors": [
+            [
+              "out",
+              [
+                195.0,
+                375.0
+              ]
+            ]
+          ],
+          "fill": "E2EAF0",
+          "instance_id": "feed",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  65.0,
+                  335.0
+                ],
+                [
+                  195.0,
+                  335.0
+                ],
+                [
+                  195.0,
+                  415.0
+                ],
+                [
+                  65.0,
+                  415.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "material:feed"
+        },
+        {
+          "anchors": [
+            [
+              "in",
+              [
+                360.0,
+                375.0
+              ]
+            ],
+            [
+              "out",
+              [
+                510.0,
+                375.0
+              ]
+            ],
+            [
+              "reagent",
+              [
+                435.0,
+                330.0
+              ]
+            ],
+            [
+              "return",
+              [
+                435.0,
+                420.0
+              ]
+            ]
+          ],
+          "fill": "EAE2D8",
+          "instance_id": "treat",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  360.0,
+                  330.0
+                ],
+                [
+                  510.0,
+                  330.0
+                ],
+                [
+                  510.0,
+                  420.0
+                ],
+                [
+                  360.0,
+                  420.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "stage:authored-treatment"
+        },
+        {
+          "anchors": [
+            [
+              "in",
+              [
+                720.0,
+                375.0
+              ]
+            ],
+            [
+              "solid",
+              [
+                870.0,
+                350.0
+              ]
+            ],
+            [
+              "carrier",
+              [
+                870.0,
+                400.0
+              ]
+            ]
+          ],
+          "fill": "DFEBE7",
+          "instance_id": "split",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  720.0,
+                  330.0
+                ],
+                [
+                  870.0,
+                  330.0
+                ],
+                [
+                  870.0,
+                  420.0
+                ],
+                [
+                  720.0,
+                  420.0
+                ]
+              ],
+              [
+                [
+                  [
+                    765.0,
+                    355.0
+                  ],
+                  [
+                    765.0,
+                    395.0
+                  ],
+                  [
+                    800.0,
+                    395.0
+                  ],
+                  [
+                    800.0,
+                    355.0
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "source_id": "stage:separation"
+        },
+        {
+          "anchors": [
+            [
+              "in",
+              [
+                970.0,
+                212.0
+              ]
+            ]
+          ],
+          "fill": "E6ECD9",
+          "instance_id": "solid",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  970.0,
+                  180.0
+                ],
+                [
+                  1115.0,
+                  180.0
+                ],
+                [
+                  1115.0,
+                  245.0
+                ],
+                [
+                  970.0,
+                  245.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "material:solid-product"
+        },
+        {
+          "anchors": [
+            [
+              "in",
+              [
+                970.0,
+                545.0
+              ]
+            ],
+            [
+              "out",
+              [
+                970.0,
+                572.0
+              ]
+            ]
+          ],
+          "fill": "E9E3EF",
+          "instance_id": "carrier",
+          "max_vertices": 10000,
+          "polygons": [
+            [
+              [
+                [
+                  970.0,
+                  520.0
+                ],
+                [
+                  1115.0,
+                  520.0
+                ],
+                [
+                  1115.0,
+                  585.0
+                ],
+                [
+                  970.0,
+                  585.0
+                ]
+              ],
+              []
+            ]
+          ],
+          "source_id": "material:carrier"
+        }
+      ],
+      "options": {
+        "clearance": 3.0,
+        "head_length": 10.0,
+        "head_width": 7.0,
+        "max_attachment_length": 180.0,
+        "max_node_cut_fraction": 0.35,
+        "min_feature_px": 0.001,
+        "per_route_edges": 100000,
+        "per_route_nodes": 400,
+        "per_route_states": 30000,
+        "routing_margins": [
+          0.0
+        ],
+        "routing_tolerance_px": 2.0,
+        "smoothing": 3.0,
+        "text_color": "294653",
+        "width": 1.8
+      },
+      "ports": [
+        {
+          "anchor_id": "out",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            219.0,
+            375.0
+          ],
+          "node_id": "feed",
+          "port_id": "feed-out"
+        },
+        {
+          "anchor_id": "in",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            336.0,
+            375.0
+          ],
+          "node_id": "treat",
+          "port_id": "treat-in"
+        },
+        {
+          "anchor_id": "out",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            534.0,
+            375.0
+          ],
+          "node_id": "treat",
+          "port_id": "treat-out"
+        },
+        {
+          "anchor_id": "in",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            696.0,
+            375.0
+          ],
+          "node_id": "split",
+          "port_id": "split-in"
+        },
+        {
+          "anchor_id": "solid",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            894.0,
+            350.0
+          ],
+          "node_id": "split",
+          "port_id": "split-solid"
+        },
+        {
+          "anchor_id": "in",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            946.0,
+            212.0
+          ],
+          "node_id": "solid",
+          "port_id": "solid-in"
+        },
+        {
+          "anchor_id": "carrier",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            894.0,
+            400.0
+          ],
+          "node_id": "split",
+          "port_id": "split-carrier"
+        },
+        {
+          "anchor_id": "in",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            946.0,
+            545.0
+          ],
+          "node_id": "carrier",
+          "port_id": "carrier-in"
+        },
+        {
+          "anchor_id": "out",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            946.0,
+            572.0
+          ],
+          "node_id": "carrier",
+          "port_id": "carrier-out"
+        },
+        {
+          "anchor_id": "return",
+          "corridor_radius_px": 12.0,
+          "escape": [
+            435.0,
+            444.0
+          ],
+          "node_id": "treat",
+          "port_id": "treat-return"
+        }
+      ]
+    },
+    "cost": {
+      "shapes": 29,
+      "commands": 75,
+      "stops": 0,
+      "media": 0
+    },
+    "report": {
+      "attempts": {
+        "authored-change": [
+          {
+            "edges": 30135,
+            "nodes": 246,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ],
+        "carrier-branch": [
+          {
+            "edges": 52650,
+            "nodes": 325,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ],
+        "carrier-return": [
+          {
+            "edges": 66066,
+            "nodes": 364,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ],
+        "feed-transfer": [
+          {
+            "edges": 21115,
+            "nodes": 206,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ],
+        "solid-branch": [
+          {
+            "edges": 40755,
+            "nodes": 286,
+            "reason": null,
+            "status": "placed",
+            "strategy": 0
+          }
+        ]
+      },
+      "combined_reservations": {
+        "curve_evaluations": 100000,
+        "quality_evaluations": 100000,
+        "route_nodes": 2000,
+        "search_states": 150000,
+        "visibility_edges": 500000
+      },
+      "condition_bindings": [
+        {
+          "alternative_distances_px": {
+            "carrier-branch": 209.3118791999534,
+            "carrier-return": 108.74776064514035,
+            "feed-transfer": 181.79459158766946,
+            "solid-branch": 205.0744922290461
+          },
+          "condition_id": "treatment",
+          "owner_distance_px": 16.098000000000013,
+          "owner_id": "authored-change",
+          "owner_kind": "edge",
+          "required_unique_margin_px": 0.5
+        },
+        {
+          "alternative_distances_px": {
+            "authored-change": 224.098,
+            "carrier-branch": 273.61885077232523,
+            "feed-transfer": 322.46660413198174,
+            "solid-branch": 316.7473033955153
+          },
+          "condition_id": "return",
+          "owner_distance_px": 91.80041914164833,
+          "owner_id": "carrier-return",
+          "owner_kind": "edge",
+          "required_unique_margin_px": 0.5
+        }
+      ],
+      "condition_scope": "Declared owner identity and finite visual association only; no inference of scientific correctness",
+      "corridor_scope": "Planning cuts only; final original-ink checks allow each edge only its own incident corridors",
+      "failures": [],
+      "leader_port_bindings": {},
+      "measured": {
+        "route_nodes": 1427,
+        "successful_curve_evaluations": 5801,
+        "successful_curve_samples": 113,
+        "successful_quality_evaluations": 2947,
+        "visibility_edges": 210721
+      },
+      "reservations": {
+        "attempts": 5,
+        "curve_commands": 2560,
+        "curve_evaluations": 100000,
+        "curve_samples": 1280,
+        "curve_segments": 320,
+        "quality_evaluations": 100000,
+        "route_nodes": 2000,
+        "search_states": 150000,
+        "visibility_edges": 500000
+      },
+      "status": "ready",
+      "unplaced": []
+    },
+    "corridors": [
+      {
+        "anchor": [
+          195.0,
+          375.0
+        ],
+        "anchor_id": "out",
+        "direction": [
+          1.0,
+          0.0
+        ],
+        "escape": [
+          219.0,
+          375.0
+        ],
+        "node_id": "feed",
+        "original_source_id": "material:feed",
+        "polygon": [
+          [
+            183.0,
+            387.0
+          ],
+          [
+            231.0,
+            387.0
+          ],
+          [
+            231.0,
+            363.0
+          ],
+          [
+            183.0,
+            363.0
+          ]
+        ],
+        "port_id": "feed-out",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          360.0,
+          375.0
+        ],
+        "anchor_id": "in",
+        "direction": [
+          -1.0,
+          0.0
+        ],
+        "escape": [
+          336.0,
+          375.0
+        ],
+        "node_id": "treat",
+        "original_source_id": "stage:authored-treatment",
+        "polygon": [
+          [
+            372.0,
+            363.0
+          ],
+          [
+            324.0,
+            363.0
+          ],
+          [
+            324.0,
+            387.0
+          ],
+          [
+            372.0,
+            387.0
+          ]
+        ],
+        "port_id": "treat-in",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          510.0,
+          375.0
+        ],
+        "anchor_id": "out",
+        "direction": [
+          1.0,
+          0.0
+        ],
+        "escape": [
+          534.0,
+          375.0
+        ],
+        "node_id": "treat",
+        "original_source_id": "stage:authored-treatment",
+        "polygon": [
+          [
+            498.0,
+            387.0
+          ],
+          [
+            546.0,
+            387.0
+          ],
+          [
+            546.0,
+            363.0
+          ],
+          [
+            498.0,
+            363.0
+          ]
+        ],
+        "port_id": "treat-out",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          720.0,
+          375.0
+        ],
+        "anchor_id": "in",
+        "direction": [
+          -1.0,
+          0.0
+        ],
+        "escape": [
+          696.0,
+          375.0
+        ],
+        "node_id": "split",
+        "original_source_id": "stage:separation",
+        "polygon": [
+          [
+            732.0,
+            363.0
+          ],
+          [
+            684.0,
+            363.0
+          ],
+          [
+            684.0,
+            387.0
+          ],
+          [
+            732.0,
+            387.0
+          ]
+        ],
+        "port_id": "split-in",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          870.0,
+          350.0
+        ],
+        "anchor_id": "solid",
+        "direction": [
+          1.0,
+          0.0
+        ],
+        "escape": [
+          894.0,
+          350.0
+        ],
+        "node_id": "split",
+        "original_source_id": "stage:separation",
+        "polygon": [
+          [
+            858.0,
+            362.0
+          ],
+          [
+            906.0,
+            362.0
+          ],
+          [
+            906.0,
+            338.0
+          ],
+          [
+            858.0,
+            338.0
+          ]
+        ],
+        "port_id": "split-solid",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          970.0,
+          212.0
+        ],
+        "anchor_id": "in",
+        "direction": [
+          -1.0,
+          0.0
+        ],
+        "escape": [
+          946.0,
+          212.0
+        ],
+        "node_id": "solid",
+        "original_source_id": "material:solid-product",
+        "polygon": [
+          [
+            982.0,
+            200.0
+          ],
+          [
+            934.0,
+            200.0
+          ],
+          [
+            934.0,
+            224.0
+          ],
+          [
+            982.0,
+            224.0
+          ]
+        ],
+        "port_id": "solid-in",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          870.0,
+          400.0
+        ],
+        "anchor_id": "carrier",
+        "direction": [
+          1.0,
+          0.0
+        ],
+        "escape": [
+          894.0,
+          400.0
+        ],
+        "node_id": "split",
+        "original_source_id": "stage:separation",
+        "polygon": [
+          [
+            858.0,
+            412.0
+          ],
+          [
+            906.0,
+            412.0
+          ],
+          [
+            906.0,
+            388.0
+          ],
+          [
+            858.0,
+            388.0
+          ]
+        ],
+        "port_id": "split-carrier",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          970.0,
+          545.0
+        ],
+        "anchor_id": "in",
+        "direction": [
+          -1.0,
+          0.0
+        ],
+        "escape": [
+          946.0,
+          545.0
+        ],
+        "node_id": "carrier",
+        "original_source_id": "material:carrier",
+        "polygon": [
+          [
+            982.0,
+            533.0
+          ],
+          [
+            934.0,
+            533.0
+          ],
+          [
+            934.0,
+            557.0
+          ],
+          [
+            982.0,
+            557.0
+          ]
+        ],
+        "port_id": "carrier-in",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          970.0,
+          572.0
+        ],
+        "anchor_id": "out",
+        "direction": [
+          -1.0,
+          0.0
+        ],
+        "escape": [
+          946.0,
+          572.0
+        ],
+        "node_id": "carrier",
+        "original_source_id": "material:carrier",
+        "polygon": [
+          [
+            982.0,
+            560.0
+          ],
+          [
+            934.0,
+            560.0
+          ],
+          [
+            934.0,
+            584.0
+          ],
+          [
+            982.0,
+            584.0
+          ]
+        ],
+        "port_id": "carrier-out",
+        "radius_px": 12.0
+      },
+      {
+        "anchor": [
+          435.0,
+          420.0
+        ],
+        "anchor_id": "return",
+        "direction": [
+          0.0,
+          1.0
+        ],
+        "escape": [
+          435.0,
+          444.0
+        ],
+        "node_id": "treat",
+        "original_source_id": "stage:authored-treatment",
+        "polygon": [
+          [
+            423.0,
+            408.0
+          ],
+          [
+            423.0,
+            456.0
+          ],
+          [
+            447.0,
+            456.0
+          ],
+          [
+            447.0,
+            408.0
+          ]
+        ],
+        "port_id": "treat-return",
+        "radius_px": 12.0
+      }
+    ],
+    "portable_font_evidence": [
+      {
+        "alias": "sans",
+        "index": 0,
+        "family": "Arial",
+        "style": "Regular",
+        "fallback": false,
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      }
+    ],
+    "curve_scene": {
+      "objects": [
+        {
+          "geometry": {
+            "budgets": {
+              "max_path_commands": 12000,
+              "max_route_nodes": 2000,
+              "max_search_states": 1000000,
+              "max_shapes": 1000,
+              "max_visibility_edges": 1000000
+            },
+            "canvas": [
+              1200.0,
+              800.0
+            ],
+            "draw_obstacles": false,
+            "failure_policy": "report",
+            "forbidden": [],
+            "labels": [
+              {
+                "anchor": [
+                  65.0,
+                  295.0
+                ],
+                "fixed_top_left": [
+                  65.0,
+                  295.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:feed-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:feed-name",
+                "text": "Recovered feed"
+              },
+              {
+                "anchor": [
+                  280.0,
+                  288.0
+                ],
+                "fixed_top_left": [
+                  280.0,
+                  288.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:treat-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:treat-name",
+                "text": "Authored treatment"
+              },
+              {
+                "anchor": [
+                  720.0,
+                  288.0
+                ],
+                "fixed_top_left": [
+                  720.0,
+                  288.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:split-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:split-name",
+                "text": "Separation stage"
+              },
+              {
+                "anchor": [
+                  970.0,
+                  140.0
+                ],
+                "fixed_top_left": [
+                  970.0,
+                  140.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:solid-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:solid-name",
+                "text": "Solid collection"
+              },
+              {
+                "anchor": [
+                  970.0,
+                  610.0
+                ],
+                "fixed_top_left": [
+                  970.0,
+                  610.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:carrier-name",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:carrier-name",
+                "text": "Carrier collection"
+              },
+              {
+                "anchor": [
+                  40.0,
+                  24.0
+                ],
+                "fixed_top_left": [
+                  40.0,
+                  24.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:title",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 22,
+                "source_id": "text:title",
+                "text": "Material processing, branches and carrier return"
+              },
+              {
+                "anchor": [
+                  40.0,
+                  78.0
+                ],
+                "fixed_top_left": [
+                  40.0,
+                  78.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:scope",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 12,
+                "source_id": "text:scope",
+                "text": "Original author-declared process; no measured rate, chemistry or mass-balance claim."
+              },
+              {
+                "anchor": [
+                  40.0,
+                  690.0
+                ],
+                "fixed_top_left": [
+                  40.0,
+                  690.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:legend",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 11,
+                "source_id": "text:legend",
+                "text": "Blue: transport | ochre: authored change | green: product branch | purple: carrier return"
+              },
+              {
+                "anchor": [
+                  40.0,
+                  736.0
+                ],
+                "fixed_top_left": [
+                  40.0,
+                  736.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "label:symbol",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S",
+                  "E",
+                  "W"
+                ],
+                "size": 10,
+                "source_id": "text:symbol",
+                "text": "Open center is a schematic stage symbol, not measured material porosity."
+              },
+              {
+                "anchor": [
+                  535.0,
+                  333.0
+                ],
+                "fixed_top_left": [
+                  535.0,
+                  333.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "condition:treatment",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S"
+                ],
+                "size": 11,
+                "source_id": "condition:treatment",
+                "text": "author-defined step"
+              },
+              {
+                "anchor": [
+                  585.0,
+                  595.0
+                ],
+                "fixed_top_left": [
+                  585.0,
+                  595.0
+                ],
+                "font": {
+                  "family": "sans"
+                },
+                "id": "condition:return",
+                "min_gap": 6.0,
+                "preferred": [
+                  "N",
+                  "S"
+                ],
+                "size": 11,
+                "source_id": "condition:return",
+                "text": "carrier return"
+              }
+            ],
+            "obstacles": [
+              {
+                "id": "node:feed",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        195.0,
+                        363.0
+                      ],
+                      [
+                        183.0,
+                        363.0
+                      ],
+                      [
+                        183.0,
+                        387.0
+                      ],
+                      [
+                        195.0,
+                        387.0
+                      ],
+                      [
+                        195.0,
+                        415.0
+                      ],
+                      [
+                        65.0,
+                        415.0
+                      ],
+                      [
+                        65.0,
+                        335.0
+                      ],
+                      [
+                        195.0,
+                        335.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:feed"
+              },
+              {
+                "id": "node:treat",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        510.0,
+                        363.0
+                      ],
+                      [
+                        498.0,
+                        363.0
+                      ],
+                      [
+                        498.0,
+                        387.0
+                      ],
+                      [
+                        510.0,
+                        387.0
+                      ],
+                      [
+                        510.0,
+                        420.0
+                      ],
+                      [
+                        447.0,
+                        420.0
+                      ],
+                      [
+                        447.0,
+                        408.0
+                      ],
+                      [
+                        423.0,
+                        408.0
+                      ],
+                      [
+                        423.0,
+                        420.0
+                      ],
+                      [
+                        360.0,
+                        420.0
+                      ],
+                      [
+                        360.0,
+                        387.0
+                      ],
+                      [
+                        372.0,
+                        387.0
+                      ],
+                      [
+                        372.0,
+                        363.0
+                      ],
+                      [
+                        360.0,
+                        363.0
+                      ],
+                      [
+                        360.0,
+                        330.0
+                      ],
+                      [
+                        510.0,
+                        330.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:treat"
+              },
+              {
+                "id": "node:split",
+                "parts": [
+                  {
+                    "holes": [
+                      [
+                        [
+                          765.0,
+                          355.0
+                        ],
+                        [
+                          765.0,
+                          395.0
+                        ],
+                        [
+                          800.0,
+                          395.0
+                        ],
+                        [
+                          800.0,
+                          355.0
+                        ]
+                      ]
+                    ],
+                    "outer": [
+                      [
+                        870.0,
+                        338.0
+                      ],
+                      [
+                        858.0,
+                        338.0
+                      ],
+                      [
+                        858.0,
+                        362.0
+                      ],
+                      [
+                        870.0,
+                        362.0
+                      ],
+                      [
+                        870.0,
+                        388.0
+                      ],
+                      [
+                        858.0,
+                        388.0
+                      ],
+                      [
+                        858.0,
+                        412.0
+                      ],
+                      [
+                        870.0,
+                        412.0
+                      ],
+                      [
+                        870.0,
+                        420.0
+                      ],
+                      [
+                        720.0,
+                        420.0
+                      ],
+                      [
+                        720.0,
+                        387.0
+                      ],
+                      [
+                        732.0,
+                        387.0
+                      ],
+                      [
+                        732.0,
+                        363.0
+                      ],
+                      [
+                        720.0,
+                        363.0
+                      ],
+                      [
+                        720.0,
+                        330.0
+                      ],
+                      [
+                        870.0,
+                        330.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:split"
+              },
+              {
+                "id": "node:solid",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        970.0,
+                        224.0
+                      ],
+                      [
+                        982.0,
+                        224.0
+                      ],
+                      [
+                        982.0,
+                        200.0
+                      ],
+                      [
+                        970.0,
+                        200.0
+                      ],
+                      [
+                        970.0,
+                        180.0
+                      ],
+                      [
+                        1115.0,
+                        180.0
+                      ],
+                      [
+                        1115.0,
+                        245.0
+                      ],
+                      [
+                        970.0,
+                        245.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:solid"
+              },
+              {
+                "id": "node:carrier",
+                "parts": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      [
+                        970.0,
+                        584.0
+                      ],
+                      [
+                        982.0,
+                        584.0
+                      ],
+                      [
+                        982.0,
+                        560.0
+                      ],
+                      [
+                        970.0,
+                        560.0
+                      ],
+                      [
+                        970.0,
+                        557.0
+                      ],
+                      [
+                        982.0,
+                        557.0
+                      ],
+                      [
+                        982.0,
+                        533.0
+                      ],
+                      [
+                        970.0,
+                        533.0
+                      ],
+                      [
+                        970.0,
+                        520.0
+                      ],
+                      [
+                        1115.0,
+                        520.0
+                      ],
+                      [
+                        1115.0,
+                        585.0
+                      ],
+                      [
+                        970.0,
+                        585.0
+                      ]
+                    ]
+                  }
+                ],
+                "source_id": "node:carrier"
+              }
+            ],
+            "routes": [
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:feed-transfer",
+                "ink": "3D718B",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  1.0,
+                  0.0
+                ],
+                "source_id": "node:feed",
+                "source_ports": [
+                  {
+                    "point": [
+                      195.0,
+                      375.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  1.0,
+                  -0.0
+                ],
+                "target_id": "node:treat",
+                "target_ports": [
+                  {
+                    "point": [
+                      360.0,
+                      375.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              },
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:authored-change",
+                "ink": "A17643",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  1.0,
+                  0.0
+                ],
+                "source_id": "node:treat",
+                "source_ports": [
+                  {
+                    "point": [
+                      510.0,
+                      375.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  1.0,
+                  -0.0
+                ],
+                "target_id": "node:split",
+                "target_ports": [
+                  {
+                    "point": [
+                      720.0,
+                      375.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              },
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:solid-branch",
+                "ink": "657E47",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  1.0,
+                  0.0
+                ],
+                "source_id": "node:split",
+                "source_ports": [
+                  {
+                    "point": [
+                      870.0,
+                      350.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  1.0,
+                  -0.0
+                ],
+                "target_id": "node:solid",
+                "target_ports": [
+                  {
+                    "point": [
+                      970.0,
+                      212.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              },
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:carrier-branch",
+                "ink": "657E47",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  1.0,
+                  0.0
+                ],
+                "source_id": "node:split",
+                "source_ports": [
+                  {
+                    "point": [
+                      870.0,
+                      400.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  1.0,
+                  -0.0
+                ],
+                "target_id": "node:carrier",
+                "target_ports": [
+                  {
+                    "point": [
+                      970.0,
+                      545.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              },
+              {
+                "clearance": 3.0,
+                "head_length": 10.0,
+                "head_width": 7.0,
+                "id": "edge:carrier-return",
+                "ink": "81709C",
+                "lead_length": 24.0,
+                "max_curve_commands": 512,
+                "max_curve_evaluations": 20000,
+                "max_curve_samples": 256,
+                "max_curve_segments": 64,
+                "max_nodes": 400,
+                "max_search_states": 30000,
+                "max_visibility_edges": 100000,
+                "smoothing": 3.0,
+                "source_direction": [
+                  -1.0,
+                  0.0
+                ],
+                "source_id": "node:carrier",
+                "source_ports": [
+                  {
+                    "point": [
+                      970.0,
+                      572.0
+                    ]
+                  }
+                ],
+                "strategies": [
+                  {
+                    "routing_margin": 0.0
+                  }
+                ],
+                "target_direction": [
+                  -0.0,
+                  -1.0
+                ],
+                "target_id": "node:treat",
+                "target_ports": [
+                  {
+                    "point": [
+                      435.0,
+                      420.0
+                    ]
+                  }
+                ],
+                "tolerance": 2.0,
+                "width": 1.8
+              }
+            ]
+          },
+          "id": "Graph",
+          "style": {
+            "fill": "FFFFFF",
+            "stroke": null,
+            "text_color": "294653"
+          },
+          "type": "curve_arrow_scene"
+        }
+      ],
+      "page": {
+        "height": 800.0,
+        "width": 1200.0
+      },
+      "schema_version": 1
+    },
+    "PowerPoint": "not run"
+  }
+}

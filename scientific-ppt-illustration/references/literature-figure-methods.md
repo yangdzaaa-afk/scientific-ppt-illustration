@@ -29,6 +29,17 @@
 
 **对比与隐喻只贡献组织方法。** PFAS 图形摘要用相同水域与支撑角色对照稳定状态，可借鉴共同背景、接触/粘结角色和一致图例；植物根系不是石墨烯坐标。CO spillover 图将宿主淡化、突出分子与路线，可借鉴阅读层级，不把物种配色或“红色支路”等局部约定设为跨学科标准。多孔碳的纹理同样只能是明示的概念层；[区域材质](visual-region.md)和[曲面纹理](surface-texture.md)各有有限域，不能代替真实孔网或显微结构。
 
+## 已落地的有界入口与证据范围
+
+阅读方法现有两个独立的可执行入口，均只消费明确提供的数据：
+
+- [同源二维区域视图](source-region-views.md) 从一个 `SourceRegion`、`Selection` 和显式位点生成概览、平面细节或单独声明的参数图。同一个交集驱动各视图，公开实际原生轮廓和锚点供外部规划器使用。planar 视图限可逆相似变换；参数图可用有界仿射，但不宣称保长、保面积或三维局部几何放大。
+- [显式科学过程图](scientific-process-graph.md) 接受作者给定的节点/实例、端口、关系类型及条件归属，共同规划标签与 C1 路线。分支和回流是显式输入的关系，几何规划不提供反应、计量、流量或物料守恒证明；`not_ready` 结果拒绝发射。
+
+[组合接口](source-process-composition.md) 将视图的公开 `ink_contour`、锚点和不同页面实例传给过程图，使用 `draw_nodes=False` 复用主体。共享科学 `source_id` 不等于共享页面 `instance_id`，`association` 不等于物料输送。重新 prepare 可以传播输入变化，PowerPoint 手改不会自动重算选区、标签或路线。
+
+新实现的逐例资格只见 [literature-source-process.json](../assets/validation/literature-source-process.json) 中 `region-views`、`process-graph`、`composition` 三个精确 case；pending/not-run 不表示实机通过。旧 [literature-composition-study.json](../assets/validation/literature-composition-study.json) 仍是其原参数图组合案例的历史证据，不能借给新接口。六篇已知文献是学习样本，新增原创例子也不是未接触的盲题；没有因此获得通用三维多尺度、弯曲变径空心壳体、任意 UV、机制求解或动态重排能力。
+
 ## 证据定位与后续使用
 
 | 已知样本 | 实际观察位置 | 本页采纳的方法 |
