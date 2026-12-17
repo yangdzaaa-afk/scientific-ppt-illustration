@@ -13,6 +13,7 @@ from math import cos,hypot,isfinite,pi
 
 from crystal_geometry import PreparedCrystal,prepare_crystal,emit_crystal
 from font_metrics import FontFace,TextRun,font_face,measure_text
+from native_scripts import apply_measured_run, normalize_runs
 from label_layout import LabelSpec,layout_labels
 from planar_geometry import PolygonRegion
 from route_paths import RouteRequest,route_requests
@@ -455,11 +456,12 @@ def _text(canvas,name,runs,metrics,frame,color):
         for item in metrics.runs:
             if item.line!=line:continue
             bold,italic=_font_style(item.font.style)
-            run=paragraph.add_run();run.text=item.text;run.font.name=item.font.family;run.font.size=Pt(item.size);run.font.color.rgb=RGBColor.from_string(color)
+            run=paragraph.add_run()
+            props=apply_measured_run(run,item)
+            run.font.color.rgb=RGBColor.from_string(color)
             run.font.bold=bold;run.font.italic=italic
-            props=run._r.get_or_add_rPr()
-            if item.baseline_shift:props.set('baseline',str(round(-item.baseline_shift/item.scale*100000)))
             props.append(el('ea',typeface=item.font.family));props.append(el('cs',typeface=item.font.family))
+    normalize_runs(shape._element)
     return shape
 
 

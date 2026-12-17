@@ -272,6 +272,8 @@ def _edit(shape, row, operation):
         if target is None:
             raise ValueError("Text run has no text node")
         target.text = text
+        from native_scripts import normalize_runs
+        normalize_runs(body)
 
 
 def patch_pptx(source, destination, operations, expected_sha256=None):

@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 
 from font_metrics import FontFace,TextRun,font_face,measure_text
+from native_scripts import apply_measured_run, normalize_runs
 from label_layout import ForbiddenZone,LabelSpec,layout_labels
 from planar_geometry import PolygonRegion
 from route_paths import NamedObstacle,RoutePort,route_connector
@@ -595,11 +596,11 @@ def _emit(canvas,name,payload,style,registered_fonts):
             paragraph.line_spacing=Pt(text.metrics.line_height*.8*payload.scale)
             paragraph.alignment=PP_ALIGN.RIGHT if text.direction=='rtl' else PP_ALIGN.LEFT
             for metric in by_line.get(line_index,()):
-                run=paragraph.add_run();run.text=metric.text;run.font.name=metric.font.family
-                run.font.size=Pt(metric.size*payload.scale);run.font.color.rgb=canvas_color(style['text_color'])
-                props=run._r.get_or_add_rPr()
-                if metric.baseline_shift:props.set('baseline',str(round(-metric.baseline_shift/metric.scale*100000)))
+                run=paragraph.add_run()
+                props=apply_measured_run(run,metric,payload.scale)
+                run.font.color.rgb=canvas_color(style['text_color'])
                 props.append(el('ea',typeface=metric.font.family));props.append(el('cs',typeface=metric.font.family))
+        normalize_runs(shape._element)
         font_rows=[{'alias':item.alias,'path':item.path,'index':item.index,'family':item.family,
                     'style':item.style,'requested_family':item.requested_family,
                     'fallback':item.fallback,'registered_requested_family':item.registered_requested_family,

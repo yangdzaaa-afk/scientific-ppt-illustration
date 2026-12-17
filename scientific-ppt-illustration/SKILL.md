@@ -14,6 +14,9 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 
 ## 共同要求
 
+- 全部科研文字统一采用目标软件的原生上下标。正文、标题、图注、图例、坐标轴、表格、标签、反应条件和备注中的化学式、离子式、同位素、物理量、单位及数学符号均适用。PowerPoint 用 `a:rPr/@baseline`，Word 用 `w:rPr/w:vertAlign`，保留标称字号。同一表达式尽量在同一框或段落内分 Run。禁止 Unicode 上下标、拆框、缩字号或手动移位模拟。数学公式使用原生公式编辑器结构（OMML），禁止图片替代。
+- 新建和检查已有文档均执行[科研文字检查](references/native-scripts.md)。将已有 Unicode 上下标转成原生格式并复核，保留字体、颜色、公式内容及其他排版。保存重开后再次检查。该规则独立于绘图模块、图形类型和输出模式。
+
 - “可选依赖”描述核心库的依赖边界；任务选用对应功能后，它就是任务所需依赖。先查本机环境清单并复用兼容解释器；已有安装授权时补齐缺包、验证并继续，不以缺依赖跳过所需构造或验收，也不重复请求相同授权。保留现有包版本与环境分工，单独记录无依赖拒绝测试。
 - 默认全原生：形状、自由曲线、复合路径、文字、连接符、填充、透明度、语义分组与原生三维。PNG/JPG、截图、SVG 图片对象和图片填充不能替代主体或细节；SVG 中间几何须转成 PPT 形状。混合输出需用户明确接受。
 - 先确定科学关系、部件、比例、锚点与遮挡，再处理样式。几何和样式分离，重复结构保留单元及排列规则，文字保持文本；避免缺乏编辑意义的碎片。不得编造原子坐标、化学键、反应路径或设备规格。
@@ -86,6 +89,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，如�
 | 以解析轮廓与有界渐变表达侧视变径管体/弯曲薄带，或斜视直轴锥台管体 | [smooth-surfaces.md](references/smooth-surfaces.md)，各入口有独立的几何合同、相机限制及验收证据 |
 | 改善斜视不透明锥台的颜色跳变、原生量化暗缝和分区暗楔 | [shared-color-fields.md](references/shared-color-fields.md)，显式 shared-grid-cover；不扩展透明对象或像素插值校准 |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](references/chemistry.md) |
+| 明确要求 ChemDraw 嵌入、单文件 OLE 或 Windows 双击编辑二维结构 | [chemdraw-ole.md](references/chemdraw-ole.md)，实验性混合输出。每个分子内嵌 CDX 与 EMF，Windows 交互回写待验证。保持默认全原生模式独立 |
 | 读取显式三维结构坐标/键表并生成共享相机的原生球棍图 | [ball-stick-scene.md](references/ball-stick-scene.md)，严格 3D V2000 或单帧 XYZ 加显式键；需要真实圆柱键杆时读 [cylindrical-bonds.md](references/cylindrical-bonds.md)，按全宽局部深度及显式分离条件求遮挡，不推断键/构象 |
 | 导入 POSCAR/CONTCAR 位置或受限 P1 CIF，组合晶胞/Miller 面及有限结构选择 | [periodic-structures.md](references/periodic-structures.md)，保留晶格、原始分数/笛卡尔坐标、占位率、PBC、标量不确定度和来源；CIF 可在既有 Pymatgen 环境读入后传递冻结记录，不自动展开一般对称性 |
 | 按原始 CIF 显式对称操作展开非 P1 位点，并组合周期像、有限圆柱键杆与原生球面 | [periodic-solids.md](references/periodic-solids.md)，保留源位点/操作/整数平移/占位率；键与边界策略必须显式给出，不从空间群名称推断操作，不推断化学键或无序占位实现 |

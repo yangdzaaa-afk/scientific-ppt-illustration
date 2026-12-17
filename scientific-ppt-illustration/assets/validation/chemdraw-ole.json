@@ -1,0 +1,92 @@
+{
+  "capability": "C069",
+  "date": "2026-12-17",
+  "status": "experimental",
+  "sample": "assets/gallery/chemdraw-ole/ChemDraw-Embedded.pptx",
+  "sha256": "9d8ce5918762148baf38655983a5a8282855c9ed22cd4a74254a755b842b0bde",
+  "preview": "assets/gallery/chemdraw-ole/slide-1.png",
+  "render_sha256": "a4629b510813e0b05b10d0b2c045d811e33177a25fd56be000f11c5083dd265c",
+  "renderer": "Microsoft PowerPoint for Mac 16.115.3, PDF export at 135 dpi via pdftoppm",
+  "render_and_independent_reopen_pixel_file_identical": true,
+  "review": "Caffeine atom-label bonds now use a 1.25 drawing-pixel white moat at visible heteroatom/isotope endpoints after PowerPoint EMF import. Internal CDX is unchanged. Visible bonds, aromatic rings, charge, isotope and opposing stereobonds inspected.",
+  "audit": {
+    "errors": 0,
+    "warnings": 0,
+    "external_relationships": 0,
+    "ole": 6,
+    "emf": 6,
+    "native_only": false
+  },
+  "objects": [
+    {
+      "name": "1/Vanillin",
+      "smiles": "COc1cc(C=O)ccc1O",
+      "cdx_sha256": "0dd3a76989e60818fe7a9321c4a3e886f3c8902089d05f8689d7b23b3c5d6aee",
+      "preview_sha256": "57a223c2598339903677b09a767699187f16078dd16499f95457cf759799b98f",
+      "preview_type": "image/x-emf",
+      "changed_after_second_mac_save": [],
+      "atoms": 11,
+      "bonds": 11
+    },
+    {
+      "name": "1/Caffeine",
+      "smiles": "Cn1c(=O)c2c(ncn2C)n(C)c1=O",
+      "cdx_sha256": "2fd7e24461c955994000c010eae63e97d6ac10390d4bbfdeae8b5e27703c7b74",
+      "preview_sha256": "4ff5ccb2cecd8cdf7a0bf8067db85d0667d85fac6513d2d2a4304747794eca1d",
+      "preview_type": "image/x-emf",
+      "changed_after_second_mac_save": [],
+      "atoms": 14,
+      "bonds": 15
+    },
+    {
+      "name": "1/Glycine zwitterion",
+      "smiles": "[NH3+]CC(=O)[O-]",
+      "cdx_sha256": "4de910941e5640d10b01fda9ce8927229d05501c8409da0451f9e764766a60a4",
+      "preview_sha256": "23c66ea7acbc4642314a2d083d77610c0339d453c8d4b4b37565ab78d5766832",
+      "preview_type": "image/x-emf",
+      "changed_after_second_mac_save": [],
+      "atoms": 5,
+      "bonds": 4
+    },
+    {
+      "name": "1/(S)-Lactic acid",
+      "smiles": "C[C@H](O)C(=O)O",
+      "cdx_sha256": "44b2664ad395e5d28d31abaab18c885957d3b7e30fc2f83613d4871829987787",
+      "preview_sha256": "4d85f8881a51c03397c40564ebec73b85c43c0349c7147de2caa87bfa04e09d6",
+      "preview_type": "image/x-emf",
+      "changed_after_second_mac_save": [],
+      "atoms": 6,
+      "bonds": 5
+    },
+    {
+      "name": "1/(R)-Lactic acid",
+      "smiles": "C[C@@H](O)C(=O)O",
+      "cdx_sha256": "59e6012ee7d888a3c1fa59d28b6bcaf9bd6e0c499f31a6b9c4c55041f976ce3f",
+      "preview_sha256": "c36500598cbb4b70d3bec094dee460d7a2f0486541203ae63b0f5c5ff07252b8",
+      "preview_type": "image/x-emf",
+      "changed_after_second_mac_save": [],
+      "atoms": 6,
+      "bonds": 5
+    },
+    {
+      "name": "1/Acetonitrile-2-13C",
+      "smiles": "[13CH3]C#N",
+      "cdx_sha256": "3e665907a24e327b6028708ee482d2dff69c8eaff146e035c51230a705185248",
+      "preview_sha256": "19d27efcd4fa823ae188c92212aeb0b47ede96adcf7d46a787304f71fa1cfdb8",
+      "preview_type": "image/x-emf",
+      "changed_after_second_mac_save": [],
+      "atoms": 3,
+      "bonds": 2
+    }
+  ],
+  "chemistry": "ChemDraw for Mac 26.0.0.6599 opened individually extracted CDX files from the six-molecule pilot after PowerPoint save and reopen. Each had one molecule. Counts above from ChemDraw. Release retains identical CDX and EMF digests with unique preview IDs and native caption superscript.",
+  "caption_isotope": {
+    "text": "13",
+    "baseline": 30000,
+    "size_pt": 16,
+    "reopened_baseline": 30000
+  },
+  "windows_activation": "not run",
+  "windows_edit_save_reopen": "not run",
+  "preview_fix": "Bond outline expansion is normal-only and visible heteroatom endpoints are shortened. This fixes line penetration in the rendered preview without changing CDX."
+}

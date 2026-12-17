@@ -17,6 +17,7 @@ from pptx_primitives import Canvas
 from route_paths import NamedObstacle,route_requests
 from label_routing_cases import build_cases
 from font_metrics import TextRun,measure_text,resolve_font
+from native_scripts import apply_measured_run
 
 
 def _line(canvas,name,points,color='455B63',width=1.05,arrow=False):
@@ -58,9 +59,7 @@ def _sample(canvas,name,metrics,x,y):
         if line_runs and any(0x590<=ord(char)<=0x8ff for item in line_runs for char in item.text):
             p.alignment=PP_ALIGN.RIGHT;p._p.get_or_add_pPr().set('rtl','1')
         for item in line_runs:
-            run=p.add_run();run.text=item.text;run.font.name=item.font.family;run.font.size=Pt(item.size)
-            props=run._r.get_or_add_rPr()
-            if item.baseline_shift:props.set('baseline',str(round(-item.baseline_shift/item.scale*100000)))
+            props=apply_measured_run(p.add_run(),item)
             # Explicit East Asian / complex-script names complement the Latin face.
             props.append(el('ea',typeface=item.font.family));props.append(el('cs',typeface=item.font.family))
     return shape

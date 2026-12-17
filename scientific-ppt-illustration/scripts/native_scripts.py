@@ -1,0 +1,174 @@
+# SPDX-License-Identifier: MIT
+"""Normalize ordinary scientific text runs in PowerPoint and Word packages."""
+
+import argparse
+from copy import deepcopy
+from functools import lru_cache
+from io import BytesIO
+from pathlib import Path
+import unicodedata
+from zipfile import ZipFile
+
+from lxml import etree as ET
+
+A = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
+W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+M = '{http://schemas.openxmlformats.org/officeDocument/2006/math}'
+SPACE = '{http://www.w3.org/XML/1998/namespace}space'
+
+
+@lru_cache(maxsize=2048)
+def script_char(ch):
+    """Return normal glyph and native baseline. Avoid normalizing unrelated symbols."""
+    if ch.isascii():
+        return ch, None
+    fields = unicodedata.decomposition(ch).split()
+    if len(fields) == 2 and fields[0] in ('<sub>', '<super>'):
+        normal = chr(int(fields[1], 16))
+        if ch not in 'ªº' and (normal.isalnum() or normal in '+−=()'):
+            return normal, -25000 if fields[0] == '<sub>' else 30000
+    return ch, None
+
+
+def has_scripts(text):
+    return bool(text and not text.isascii() and any(script_char(c)[1] for c in text))
+
+
+def segments(text):
+    """Split only at changes in script level. Never infer meaning from ordinary digits."""
+    chars, previous = [], None
+    for char in text:
+        normal, level = script_char(char)
+        if chars and previous != level:
+            yield ''.join(chars), previous
+            chars = []
+        chars.append(normal)
+        previous = level
+    if chars:
+        yield ''.join(chars), previous
+
+
+def _align(props, ns, level):
+    if ns == A:
+        props.set('baseline', str(level))
+        return
+    align = props.find(W+'vertAlign')
+    if align is None:
+        align = ET.Element(W+'vertAlign')
+        # CT_RPr order places vertAlign before rtl, lang and revision properties.
+        later = ('rtl', 'cs', 'em', 'lang', 'eastAsianLayout', 'specVanish', 'oMath', 'rPrChange')
+        index = next((i for i, child in enumerate(props) if child.tag in
+                      {W+t for t in later} or not str(child.tag).startswith(W)), len(props))
+        props.insert(index, align)
+    align.set(W+'val', 'superscript' if level > 0 else 'subscript')
+
+
+def count_scripts(root):
+    return sum(has_scripts(node.text) for node in root.iter(A+'t', W+'t', M+'t'))
+
+
+def apply_measured_run(run, metric, scale=1):
+    """Keep the label's nominal size. A metric scale can estimate script ink."""
+    from pptx.util import Pt
+    run.text = metric.text
+    run.font.name = metric.font.family
+    size = metric.size / metric.scale if metric.baseline_shift else metric.size
+    run.font.size = Pt(size * scale)
+    props = run._r.get_or_add_rPr()
+    if metric.baseline_shift:
+        props.set('baseline', str(round(-metric.baseline_shift * 100000)))
+    return props
+
+
+def normalize_runs(root):
+    """Split w:r or a:r in place. Keep non-text children once, in document order."""
+    changed = 0
+    for run in list(root.iter(A+'r', W+'r')):
+        ns = A if run.tag == A+'r' else W
+        if not any(has_scripts(t.text) for t in run.findall(ns+'t')):
+            continue
+        if any(p.tag in (M+'oMath', M+'oMathPara') for p in run.iterancestors()):
+            continue
+        props = run.find(ns+'rPr')
+        # Tracked formatting changes contain identity-bearing nodes.
+        if props is not None and props.find(W+'rPrChange') is not None:
+            continue
+        replacements = []
+        for child in run:
+            if child is props:
+                continue
+            is_text = child.tag == ns+'t' and child.text
+            pieces = segments(child.text) if is_text else [(None, None)]
+            for value, level in pieces:
+                new = ET.Element(run.tag, attrib=run.attrib)
+                if props is not None:
+                    new.append(deepcopy(props))
+                if level:
+                    _align(new[0] if len(new) else ET.SubElement(new, ns+'rPr'), ns, level)
+                leaf = deepcopy(child)
+                if is_text:
+                    leaf.text = value
+                    if ns == W and value != value.strip():
+                        leaf.set(SPACE, 'preserve')
+                new.append(leaf)
+                replacements.append(new)
+        replacements[-1].tail = run.tail
+        parent = run.getparent()
+        pos = parent.index(run)
+        parent[pos:pos+1] = replacements
+        changed += 1
+    return changed
+
+
+def check_document(source, output=None):
+    """Return affected text-node counts. Explicit output creates a new corrected copy."""
+    source = Path(source)
+    if source.suffix.lower() not in ('.pptx', '.docx'):
+        raise ValueError('expected .pptx or .docx')
+    if output is not None and Path(output).suffix.lower() != source.suffix.lower():
+        raise ValueError('keep the same file format')
+    findings, updates = {}, {}
+    with ZipFile(source) as src:
+        if len(set(src.namelist())) != len(src.namelist()):
+            raise ValueError('duplicate package members')
+        if output and any(n.startswith('_xmlsignatures/') for n in src.namelist()):
+            raise ValueError('cannot preserve a package signature after modification')
+        for name in src.namelist():
+            if not name.startswith(('word/', 'ppt/')) or not name.endswith('.xml'):
+                continue
+            tree = ET.parse(BytesIO(src.read(name)), ET.XMLParser(resolve_entities=False, no_network=True))
+            count = count_scripts(tree)
+            if not count:
+                continue
+            findings[name] = count
+            if output is not None:
+                normalize_runs(tree)
+                if count_scripts(tree):
+                    raise ValueError(f'{name}: review field, math or revision content in the native editor')
+                updates[name] = ET.tostring(tree, encoding='UTF-8', xml_declaration=True)
+        if output is not None:
+            buffer = BytesIO()
+            with ZipFile(buffer, 'w') as dest:
+                dest.comment = src.comment
+                for info in src.infolist():
+                    data = updates[info.filename] if info.filename in updates else src.read(info)
+                    dest.writestr(deepcopy(info), data)
+            with ZipFile(buffer) as check:
+                if check.testzip() or check.namelist() != src.namelist():
+                    raise ValueError('output package verification failed')
+                for name in check.namelist():
+                    if name not in updates and check.read(name) != src.read(name):
+                        raise ValueError(f'unexpected change in {name}')
+            with Path(output).open('xb') as f:
+                f.write(buffer.getbuffer())
+    return findings
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('--output', type=Path, help='convert to a new file')
+    args = parser.parse_args()
+    report = check_document(args.source, args.output)
+    print({'input_affected_text_nodes': report, 'output': str(args.output) if args.output else None})
+    raise SystemExit(int(bool(report) and not args.output))
