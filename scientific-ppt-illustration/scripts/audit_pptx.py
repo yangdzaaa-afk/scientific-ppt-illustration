@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlsplit
 from zipfile import BadZipFile, ZipFile
 
 from lxml import etree as E
+from native_scripts import count_scripts
 
 from drawingml import CAMERA_PRESETS, LIGHT_DIRECTIONS, LIGHT_RIGS, MATERIAL_PRESETS, BEVEL_PRESETS, SCHEME_COLORS
 
@@ -251,6 +252,8 @@ def audit(path, *, require_native=False):
             for name, root in xml.items():
                 if name.endswith('.xml'):
                     _drawingml_checks(name, root, out)
+                    if name.startswith('ppt/') and count_scripts(root):
+                        out['errors'].append(f'{name}: Unicode script characters in text, run native_scripts.py')
             presentation = xml.get('ppt/presentation.xml')
             size_node = presentation.find('p:sldSz', N) if presentation is not None else None
             slide_size = ([_number(size_node.get(key)) for key in ('cx', 'cy')]

@@ -9,11 +9,7 @@ stoichiometric subscript (for example ``SO_4^2-`` or ``Fe^3+``).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from numbers import Real
-
-
-SUBSCRIPT_CHARS = str.maketrans('₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎', '0123456789+-=()')
-SUPERSCRIPT_CHARS = str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾', '0123456789+-=()')
+from native_scripts import script_char, has_scripts
 
 
 @dataclass(frozen=True)
@@ -37,7 +33,7 @@ def _braced(text: str, start: int) -> tuple[str, int]:
 def formula_runs(formula: str, *, auto_subscripts: bool = True,
                  subscript_baseline: int = -25000,
                  superscript_baseline: int = 30000,
-                 script_scale: float = 0.82) -> list[FormulaRun]:
+                 script_scale: float = 1.0) -> list[FormulaRun]:
     """Split a formula into editable runs with native baseline attributes.
 
     Plain digit sequences following a symbol or closing parenthesis become
@@ -46,8 +42,10 @@ def formula_runs(formula: str, *, auto_subscripts: bool = True,
     """
     if not isinstance(formula, str) or not formula:
         raise ValueError('化学式必须为非空字符串')
-    if not isinstance(script_scale, Real) or not 0 < script_scale <= 1:
-        raise ValueError('script_scale 必须在 (0, 1] 内')
+    if script_scale != 1.0:
+        raise ValueError('上下标使用原字号和原生 baseline，script_scale 必须为 1')
+    if not (-100000 <= subscript_baseline < 0 < superscript_baseline <= 100000):
+        raise ValueError('上下标必须有方向正确的非零 baseline')
     result: list[FormulaRun] = []
 
     def append(text: str, baseline: int | None = None, scale: float = 1.0) -> None:
@@ -64,27 +62,23 @@ def formula_runs(formula: str, *, auto_subscripts: bool = True,
         char = formula[i]
         if char in '_^':
             value, i = _braced(formula, i + 1)
+            if not value or has_scripts(value):
+                raise ValueError('标记内须使用普通字符')
             if char == '^' and i < len(formula) and formula[i] in '+-':
                 value += formula[i]
                 i += 1
             append(value, subscript_baseline if char == '_' else superscript_baseline, script_scale)
             previous = value[-1:]
             continue
-        if char in '₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎':
-            value = char.translate(SUBSCRIPT_CHARS)
-            append(value, subscript_baseline, script_scale)
+        normal, level = script_char(char)
+        if level:
+            append(normal, subscript_baseline if level < 0 else superscript_baseline)
             previous = char
             i += 1
             continue
-        if char in '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾':
-            value = char.translate(SUPERSCRIPT_CHARS)
-            append(value, superscript_baseline, script_scale)
-            previous = char
-            i += 1
-            continue
-        if auto_subscripts and char.isdigit() and previous not in ('', '^'):
+        if auto_subscripts and char.isdecimal() and (previous.isalpha() or previous in (')', ']')):
             end = i + 1
-            while end < len(formula) and formula[end].isdigit():
+            while end < len(formula) and formula[end].isdecimal():
                 end += 1
             append(formula[i:end], subscript_baseline, script_scale)
             previous = formula[end - 1]

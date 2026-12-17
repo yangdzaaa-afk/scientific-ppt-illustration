@@ -1,0 +1,5 @@
+-r requirements.txt
+# Check Chem.HasChemDrawCDXSupport() on the actual build.
+rdkit==2026.3.4
+olefile==0.47
+fonttools>=4.63,<5

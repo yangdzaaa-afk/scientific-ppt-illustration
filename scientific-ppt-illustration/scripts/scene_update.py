@@ -30,7 +30,8 @@ POLICY = 'guarded-native-update-v1'
 RUNTIME_FILES = ('scene_update.py', 'scene_diff.py', 'scene_diff_mesh.py', 'scene_compiler.py',
                  'mesh_visibility.py',
                  'scene_mesh.py', 'mesh_processing.py', 'spatial_geometry.py', 'edit_native.py', 'audit_pptx.py',
-                 'scene_layout.py', 'native_connections.py', 'pptx_primitives.py')
+                 'scene_layout.py', 'native_connections.py', 'pptx_primitives.py',
+                 'chemistry.py', 'native_scripts.py')
 LIMITS = [
     'Root 2D rect/ellipse/text only: position, existing explicit RGB fill, one-paragraph one-run text.',
     'No addition/deletion, size, layer reordering, group, rotation, path, 3D, mesh, rich-text reconstruction or connector rerouting.',

@@ -2,7 +2,7 @@
 
 ## 化学式文字
 
-普通 `Canvas.text()` 只创建一个文字 run，不会解析化学式，也不会自动添加 DrawingML 的 `a:rPr/@baseline`。涉及化学式、离子电荷、同位素或反应条件时使用 `Canvas.formula_text()`：
+普通 `Canvas.text()` 会转换已有 Unicode 上下标，但不猜普通数字的科学含义。新写化学式、离子电荷、同位素或反应条件时使用 `Canvas.formula_text()`，同时遵守[全局科研文字规范](native-scripts.md)。
 
 ```python
 c.formula_text('co2-label', 'CO2', 100, 100, 160, 40, size=18)
