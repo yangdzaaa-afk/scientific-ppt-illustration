@@ -249,6 +249,9 @@ def package(data):
 def write(data, target, overwrite=False):
     target = Path(target)
     data = package(data)
+    with ZipFile(BytesIO(data)) as result:
+        if metadata(result):
+            raise ValueError("Office output property verification failed")
     if not overwrite:
         with target.open("xb") as stream:
             stream.write(data)

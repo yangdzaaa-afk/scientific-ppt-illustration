@@ -377,7 +377,11 @@ def restyle(config, report, folder):
                 doc = app.Presentations.Open(str(path), True, False, False)
                 try:
                     for n in sorted({int(k.split("/")[0]) for k in pairs}):
-                        doc.Slides(n).Export(str(out / f"{alias}-{n}.png"), "PNG", 1800)
+                        from delivery_check import generated_png
+
+                        target = out / f"{alias}-{n}.png"
+                        doc.Slides(n).Export(str(target), "PNG", 1800)
+                        generated_png(target)
                 finally:
                     doc.Close()
                 if mode == "draft":

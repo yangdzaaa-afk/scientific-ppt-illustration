@@ -49,13 +49,26 @@ def shirley(x, y):
     raise ValueError("Shirley iteration did not converge. Review endpoints.")
 
 
-def deconvolve(x, y, spec, baseline=None):
+def deconvolve(x, y, spec, baseline=None, sigma=None):
     """Constrained least squares. Scalars freeze parameters, triples give bounds and initial value."""
     from scipy.optimize import least_squares
 
     if not (np.all(np.diff(x) > 0) or np.all(np.diff(x) < 0)):
         raise ValueError("Require strictly monotone X")
-    if spec["baseline"] == "endpoints":
+    design = None
+    if sigma is not None and (
+        len(sigma) != len(x) or not np.isfinite(sigma).all() or np.any(sigma <= 0)
+    ):
+        raise ValueError("Standard deviations must be finite and positive")
+    if spec["baseline"] == "joint_polynomial":
+        degree = spec["degree"]
+        if type(degree) != int or not 0 <= degree <= 3:
+            raise ValueError("Joint polynomial degree must be 0–3")
+        design = np.polynomial.chebyshev.chebvander(
+            2 * (x - x.min()) / np.ptp(x) - 1, degree
+        )
+        baseline = np.zeros_like(x, dtype=float)
+    elif spec["baseline"] == "endpoints":
         baseline = y[0] + (y[-1] - y[0]) * (x - x[0]) / (x[-1] - x[0])
     elif spec["baseline"] == "zero":
         baseline = np.zeros_like(x)
@@ -86,16 +99,24 @@ def deconvolve(x, y, spec, baseline=None):
     free = []
     lower = []
     upper = []
+    ties = []
+    bounds = []
     for peak in peaks:
         model = peak.get("model", spec.get("model"))
-        if model not in ("gaussian", "lorentzian", "pseudo_voigt", "voigt"):
+        if model not in (
+            "gaussian",
+            "lorentzian",
+            "pseudo_voigt",
+            "voigt",
+            "split_gaussian",
+        ):
             raise ValueError("Specify a supported model for every peak")
         models.append(model)
         fields = (
             "area",
             "center",
             "fwhm",
-            "lorentz_fwhm" if model == "voigt" else "eta",
+            {"voigt": "lorentz_fwhm", "split_gaussian": "right_fwhm"}.get(model, "eta"),
         )
         keys.append(fields)
         peak = dict(peak)
@@ -115,7 +136,27 @@ def deconvolve(x, y, spec, baseline=None):
         names.append(name)
         for field in fields:
             value = peak[field]
-            if isinstance(value, list):
+            if isinstance(value, dict):
+                parent = value.get("tie")
+                if parent not in names[:-1] or set(value) - {"tie", "scale", "offset"}:
+                    raise ValueError("Tie to an earlier peak with matching parameter")
+                i = names.index(parent)
+                if field not in keys[i]:
+                    raise ValueError("Incompatible tied parameters")
+                src = i * 4 + keys[i].index(field)
+                factor = value.get("scale", 1)
+                offset = value.get("offset", 0)
+                if (
+                    not all(
+                        type(a) in (float, int) and np.isfinite(a)
+                        for a in (factor, offset)
+                    )
+                    or factor <= 0
+                ):
+                    raise ValueError("Require positive finite scale and finite offset")
+                ties.append((len(initial), src, factor, offset))
+                lo, v, hi = [factor * a + offset for a in bounds[src]]
+            elif isinstance(value, list):
                 lo, v, hi = value
                 if not lo < hi or not lo <= v <= hi:
                     raise ValueError("Require [lower, initial, upper]")
@@ -129,7 +170,7 @@ def deconvolve(x, y, spec, baseline=None):
             if (
                 field == "area"
                 and lo < 0
-                or field in ("fwhm", "lorentz_fwhm")
+                or field in ("fwhm", "lorentz_fwhm", "right_fwhm")
                 and lo <= 0
                 or field == "eta"
                 and not 0 <= lo <= hi <= 1
@@ -138,7 +179,9 @@ def deconvolve(x, y, spec, baseline=None):
             ):
                 raise ValueError("Invalid " + field + " range")
             initial.append(v)
-    if not 0 < len(free) < len(x):
+            bounds.append((lo, v, hi))
+    count = len(free) + (design.shape[1] if design is not None else 0)
+    if not 0 < count < len(x):
         raise ValueError(
             "Require more samples than free parameters and at least one free parameter"
         )
@@ -146,7 +189,9 @@ def deconvolve(x, y, spec, baseline=None):
 
     def unpack(values):
         params = start.copy()
-        params[free] = values
+        params[free] = values[: len(free)]
+        for idx, source, factor, offset in ties:
+            params[idx] = params[source] * factor + offset
         return params.reshape(-1, 4)
 
     def components(values):
@@ -154,7 +199,15 @@ def deconvolve(x, y, spec, baseline=None):
 
         curves = []
         for model, p in zip(models, unpack(values), strict=True):
-            if model == "voigt":
+            if model == "split_gaussian":
+                area, mu, left, right = p
+                width = np.where(x <= mu, left, right)
+                curves.append(
+                    pseudo_voigt_area(
+                        x, area * 2 * width / (left + right), mu, width, 0
+                    )
+                )
+            elif model == "voigt":
                 area, mu, g, lw = p
                 curves.append(
                     area * voigt_profile(x - mu, g / np.sqrt(8 * np.log(2)), lw / 2)
@@ -163,9 +216,32 @@ def deconvolve(x, y, spec, baseline=None):
                 curves.append(pseudo_voigt_area(x, *p))
         return np.array(curves)
 
+    def background(a):
+        return design @ a[len(free) :] if design is not None else baseline
+
+    def objective(a):
+        delta = components(a).sum(axis=0) + background(a) - y
+        return delta if sigma is None else delta / sigma
+
+    guess = start[free]
+    if design is not None:
+        coeff = np.linalg.lstsq(design, y - components(guess).sum(axis=0), rcond=None)[
+            0
+        ]
+        guess = np.r_[guess, coeff]
+        lower.extend([-np.inf] * len(coeff))
+        upper.extend([np.inf] * len(coeff))
+    loss = spec.get("loss", "linear")
+    if loss not in ("linear", "soft_l1", "huber"):
+        raise ValueError("Unsupported loss")
+    scale = spec.get("loss_scale", 1 if loss == "linear" else None)
+    if type(scale) not in (int, float) or not np.isfinite(scale) or scale <= 0:
+        raise ValueError("Declare positive loss_scale")
     result = least_squares(
-        lambda a: components(a).sum(axis=0) + baseline - y,
-        start[free],
+        objective,
+        guess,
+        loss=loss,
+        f_scale=scale,
         bounds=(lower, upper),
         x_scale="jac",
         max_nfev=5000,
@@ -173,6 +249,7 @@ def deconvolve(x, y, spec, baseline=None):
     if not result.success:
         raise ValueError(result.message)
     parts = components(result.x)
+    baseline = background(result.x)
     fit = baseline + parts.sum(axis=0)
     info = {
         "parameters": {
@@ -182,9 +259,20 @@ def deconvolve(x, y, spec, baseline=None):
         "models": dict(zip(names, models, strict=True)),
         "rmse": float(np.sqrt(np.mean((fit - y) ** 2))),
         "rank": int(np.linalg.matrix_rank(result.jac)),
-        "free": len(free),
+        "free": count,
+        "loss": loss,
+        "joint_chebyshev": result.x[len(free) :].tolist(),
+        "free_order": [[names[j // 4], keys[j // 4][j % 4]] for j in free]
+        + [["background", i] for i in range(count - len(free))],
+        "reduced_chi_square": float(np.sum(result.fun**2) / (len(x) - count))
+        if sigma is not None
+        and loss == "linear"
+        and np.linalg.matrix_rank(result.jac) == count
+        else None,
         "at_bounds": result.active_mask.tolist(),
     }
+    if info["rank"] < count:
+        info["warning"] = "Rank-deficient fit. Do not assign unique component areas."
     return baseline, parts, fit, info
 
 
@@ -237,6 +325,7 @@ def derive(job, names, data):
             y,
             job,
             col(job["baseline_column"]) if job["baseline"] == "column" else None,
+            col(job["sigma_column"]) if "sigma_column" in job else None,
         )
         series = {"Observed": y, "Fit": total, "Baseline": base}
         residuals = {"Observed - fit": y - total}
@@ -264,6 +353,10 @@ def derive(job, names, data):
             legend="auto" if "reference_column" in job else "hide",
             reverse_x=job.get("reverse_x", False),
         )
+    elif mode in ("drt", "shap", "replicate_ci"):
+        from origin_advanced import advanced
+
+        result = advanced(job, col, graph, graphs)
     elif mode in ("xrd_waterfall", "wt_exafs", "bet", "eis_fit"):
         from origin_special import specialize
 
@@ -471,17 +564,29 @@ def analyze(config, folder):
                     if headers:
                         writer.writerow(headers)
                     writer.writerows(values)
-                palette = job.get("residual_colors" if suffix else "colors")
+                palette = job.get(f"{suffix[1:]}_colors" if suffix else "colors")
                 if palette is not None:
                     if "curves" not in panel or len(palette) != len(panel["curves"]):
                         raise ValueError("One color per curve required")
                     panel["colors"] = palette
+                elif len(panel.get("curves", [])) > 1 and job["mode"] in (
+                    "drt",
+                    "shap",
+                    "peaks",
+                ):
+                    panel["series"] = [
+                        f"{key}/{curve.get('name', curve['y'])}"
+                        for curve in panel["curves"]
+                    ]
                 panels.append(dict(id=stem, source=filename, **panel))
         if not panels:
             raise ValueError("Empty analysis")
+        request = {"figures": [{"panels": panels}]}
+        if any("series" in p for p in panels):
+            request["palette"] = {"mode": "auto"}
         for filename, obj in (
             ("analysis", report),
-            ("request", {"figures": [{"panels": panels}]}),
+            ("request", request),
         ):
             (root / (filename + ".json")).write_text(
                 json.dumps(obj, indent=2, allow_nan=False, ensure_ascii=False),

@@ -7,6 +7,7 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
+from chemdraw_identity import evidence, verify_graph
 from chemdraw_measure import compare_scales, describe, display
 from chemdraw_ole import inspect_storage
 from chemdraw_storage import CLASS_ID, PROG_ID
@@ -101,30 +102,18 @@ def changes(source, edited):
 
 def verify_expected(rows, expected):
     """Compare explicitly mapped names to independent structures or exact label text."""
-    from chemdraw_ole import _chem
-
-    chem = _chem()
     for k, spec in expected.items():
-        if k not in rows or set(spec) not in ({"smiles"}, {"text"}):
+        if k not in rows or not isinstance(spec, dict):
             raise ValueError(f"{k}: invalid chemical reference")
-        if "smiles" in spec:
-            mol = chem.MolFromSmiles(spec["smiles"])
-            actual = rows[k]["smiles"]
-            if mol is None or chem.MolToSmiles(mol, isomericSmiles=True) != actual:
-                if (
-                    mol
-                    and actual
-                    and chem.MolToSmiles(mol, isomericSmiles=False)
-                    == chem.MolToSmiles(
-                        chem.MolFromSmiles(actual), isomericSmiles=False
-                    )
-                ):
-                    raise ValueError(
-                        f"{k}: structure mismatch, check stereochemistry or isotopes"
-                    )
-                raise ValueError(f"{k}: structure mismatch")
-        elif rows[k].get("text") != spec["text"]:
-            raise ValueError(f"{k}: label mismatch")
+        if set(spec) == {"text"}:
+            if (
+                rows[k].get("kind") != "label"
+                or not spec["text"]
+                or rows[k].get("text") != spec["text"]
+            ):
+                raise ValueError(f"{k}: label mismatch")
+        else:
+            verify_graph(k, rows[k], spec)
     return sorted(rows.keys() - expected.keys())
 
 
@@ -132,6 +121,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--edited", type=Path)
+    parser.add_argument("--chemistry", action="store_true")
     parser.add_argument("--native", action="store_true")
     parser.add_argument("--expected", type=Path)
     parser.add_argument("--peer", type=Path, action="append", default=[])
@@ -150,6 +140,14 @@ if __name__ == "__main__":
         f"peer{i}": inspect_presentation(path, edited=args.native, metrics=True)
         for i, path in enumerate(args.peer, 1)
     }
+    if args.chemistry:
+        subjects = {"original": original, **peers}
+        if args.edited:
+            subjects["edited"] = updated
+        report["chemistry"] = {
+            deck: {k: evidence(row) for k, row in rows.items() if row["smiles"]}
+            for deck, rows in subjects.items()
+        }
     report["scales"] = compare_scales(
         {"original": original, **peers}, tolerance=args.tolerance
     )

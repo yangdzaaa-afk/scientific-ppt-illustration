@@ -46,8 +46,17 @@ def stage(path, folder):
 def publish(project, output):
     if output.suffix.lower() != ".opju":
         raise ValueError("Provide a new OPJU path")
+    from delivery_check import require
+
+    require(project)
     with project.open("rb") as src, output.open("xb") as dst:
         shutil.copyfileobj(src, dst)
+
+
+def column_formulas(sheet):
+    # get_labels("F") reads a user parameter named F in originpro, not Fx.
+    # Read the column property used by WSheet.set_formula on supported versions.
+    return [sheet.obj[j].GetStrProp("formula") for j in range(sheet.cols)]
 
 
 def worksheet_rows(op):
@@ -58,7 +67,7 @@ def worksheet_rows(op):
                     book.name,
                     sheet.name,
                     sheet.get_labels("L"),
-                    sheet.get_labels("F"),
+                    column_formulas(sheet),
                     [sheet.to_list(j) for j in range(sheet.cols)],
                 )
 
@@ -89,26 +98,44 @@ def fingerprint(op):
         (g.name, [(links(l), [(p.name, p.group) for p in l.plot_list()]) for l in g])
         for g in op.graph_list("p")
     )
-    rows = sorted(worksheet_rows(op))
+    # Hash one column/plane at a time. Mixed matrix depths can use different
+    # element types and stacking them can silently coerce or round values.
+    rows = []
+    for book in op.pages("w"):
+        for sheet in book:
+            labels = [sheet.get_labels(k) for k in ("G", "L", "F", "U", "C")]
+            labels.append(column_formulas(sheet))
+            columns = [
+                digest(json.dumps(sheet.to_list(j), default=str).encode())
+                for j in range(sheet.cols)
+            ]
+            rows.append((book.name, sheet.name, sheet.rows, labels, columns))
     matrices = []
     for book in op.pages("m"):
         for sheet in book:
-            values = np.ascontiguousarray(sheet.to_np3d())
-            if values.dtype.kind not in "iufc":
-                raise ValueError("Unsupported matrix storage")
+            planes = []
+            for i in range(sheet.depth):
+                values = np.ascontiguousarray(sheet.to_np2d(i))
+                if values.dtype.kind not in "iufc":
+                    raise ValueError("Unsupported matrix storage")
+                planes.append(
+                    (values.shape, str(values.dtype), digest(values.tobytes()))
+                )
             matrices.append(
                 (
                     book.name,
                     sheet.name,
                     tuple(sheet.xymap),
-                    values.shape,
-                    str(values.dtype),
-                    digest(values.tobytes()),
+                    sheet.get_labels("L"),
+                    sheet.get_labels("C"),
+                    planes,
                 )
             )
     if not rows and not matrices:
         raise ValueError("Require a worksheet or numeric matrix")
-    return digest(json.dumps([plots, rows, sorted(matrices)], default=str).encode())
+    return digest(
+        json.dumps([plots, sorted(rows), sorted(matrices)], default=str).encode()
+    )
 
 
 def resolve_patch(config, base):
@@ -165,6 +192,7 @@ def patch_graph(graph, config, verify, op=None):
         "legend",
         "linked",
         "levels",
+        "contours",
         "style",
     }:
         raise ValueError("Unknown edit option")
@@ -201,39 +229,64 @@ def patch_graph(graph, config, verify, op=None):
     style = config.get("style", {})
     if style:
         from origin_native import style_graph
-        from origin_style import summarize
 
-        if parent or style.keys() - {"font", "tick_pt", "axis_pt", "title_pt"}:
-            raise ValueError("Use independent layer and supported metrics")
+        if "font" in style:
+            family = style["font"]
+            if not isinstance(family, str) or not re.fullmatch(r"[\w .-]+", family):
+                raise ValueError("Invalid font family")
+            font_id = op.lt_float(f"font({family})")
+            if not math.isfinite(font_id) or font_id <= 0:
+                raise ValueError("Unknown Origin font")
+
+        if style.keys() - {"font", "tick_pt", "axis_pt", "title_pt"}:
+            raise ValueError("Use supported layer metrics")
         for key, v in style.items():
             if key != "font":
                 number(v, 0.01, 200)
         if not verify:
             style_graph(op, [layer], style)
         else:
-            profile = summarize(op, graph, config.get("layer", 0), False)["profile"]
-            for key, v in style.items():
-                if key not in profile:
-                    raise ValueError("Missing or mixed " + key)
-                apply(profile[key], v, None)
+            # Read without normalizing layer units. Linked layers stay linked.
+            for axis in ("x", "y", "x2", "y2"):
+                for key, prop in (
+                    ("tick_pt", "label.pt"),
+                    ("axis_pt", "thickness"),
+                    ("font", "label.font"),
+                ):
+                    if key in style:
+                        expected = (
+                            style[key]
+                            if key != "font"
+                            else op.lt_float(f"font({style[key]})")
+                        )
+                        apply(op.lt_float(f"layer.{axis}.{prop}"), expected, None)
+            for key, prop in (("title_pt", "fsize"), ("font", "font")):
+                if key in style:
+                    titles = [
+                        t
+                        for name in ("XB", "YL", "XT", "YR")
+                        if (t := layer.label(name))
+                    ]
+                    if not titles and key == "title_pt":
+                        raise ValueError("Missing axis titles")
+                    for title in titles:
+                        expected = (
+                            style[key]
+                            if key != "font"
+                            else op.lt_float(f"font({style[key]})")
+                        )
+                        apply(title.get_float(prop), expected, None)
         changes += 1
+    from origin_changes import contour, followers
+
+    contours = config.get("contours", [])
     if "levels" in config:
-        edges = [number(v, -1e30, 1e30) for v in config["levels"]]
-        if (
-            len(plots) != 1
-            or not plots[0].zlevels.get("levels")
-            or len(edges) < 2
-            or any(a >= b for a, b in zip(edges, edges[1:]))
-        ):
-            raise ValueError("Supply increasing levels for a single contour")
-        if verify:
-            if plots[0].zlevels["minors"] != 0:
-                raise ValueError("Unexpected minor contour levels")
-            for v, edge in zip(plots[0].zlevels["levels"], edges, strict=True):
-                apply(v, edge, None)
-        else:
-            plots[0].zlevels = dict(minors=0, levels=edges)
-            changes += 1
+        if len(plots) != 1 or contours:
+            raise ValueError("Select contours by index and dataset")
+        contours = [{"index": 0, "dataset": plots[0].name, "levels": config["levels"]}]
+    for spec in contours:
+        contour(plots, spec, verify)
+        changes += 1
     for spec in config.get("plots", []):
         if spec.keys() - {
             "index",
@@ -282,8 +335,9 @@ def patch_graph(graph, config, verify, op=None):
         ("y", "YR" if parent and layer.label("YR") else "YL"),
     ):
         opts = config.get(axis, {})
-        if opts.keys() - {"range", "title"}:
+        if opts.keys() - {"range", "title", "followers"}:
             raise ValueError("Unknown axis option")
+        followers(graph, config.get("layer", 0), axis, opts, verify)
         if "title" in opts:
             from origin_native import origin_text
 
@@ -320,29 +374,6 @@ def patch_graph(graph, config, verify, op=None):
         raise ValueError("No edits specified")
 
 
-def untouched_group_styles(graph, config):
-    """Reject propagation to group members the patch does not address."""
-    if not config.get("plots"):
-        return []
-    layer = index(graph, config.get("layer", 0))
-    layer.activate()
-    touched = {p["index"]: p for p in config["plots"]}
-    result = []
-    for i, p in enumerate(layer.plot_list()):
-        if p.group:
-            spec = touched.get(i, {})
-            result.append(
-                (
-                    i,
-                    None if "color" in spec else p.get_int("color"),
-                    None if "line_pt" in spec else p.get_float("line.width"),
-                    None if "line_style" in spec else p.get_int("line.type"),
-                    None if "symbol_size" in spec else p.get_float("symbol.size"),
-                )
-            )
-    return result
-
-
 def receipt(output):
     return output.with_suffix(output.suffix + ".undo.json")
 
@@ -365,49 +396,95 @@ def undo(edited, original, output):
         f.write(data)
 
 
+def graph_guards(op, graphs, plan):
+    from origin_revision import invariants
+
+    result = {}
+    for name, graph in graphs.items():
+        graph.activate()
+        graph[0].activate()
+        layers = plan.get(name, {})
+        patch = {"changes": list(layers.values())} if layers else {}
+        for i, layer in enumerate(invariants(op, graph, patch)):
+            for category, fields in zip(
+                ("plots", "labels", "axes", "geometry", "limits"), layer, strict=True
+            ):
+                result[f"{name}/{i}/{category}"] = digest(
+                    json.dumps(fields, default=str).encode()
+                )
+    return result
+
+
+def transaction(op, graphs, plan, verify):
+    for name, layers in plan.items():
+        graph = graphs[name]
+        graph.activate()
+        for item in layers.values():
+            patch_graph(graph, item, verify, op)
+        if not verify:
+            op.lt_exec("doc -uw;")
+
+
 def edit(source, config, output, *, base=None):
+    from origin_changes import by_layer, split
     from origin_native import reopen
 
-    config = resolve_patch(config, base or source.parent)
+    config = dict(config)
+    pin = config.pop("source_sha256", None)
+    items = [resolve_patch(p, base or source.parent) for p in split(config)]
     journal = receipt(output)
     if journal.exists():
         raise FileExistsError(journal)
     with workspace(output) as (op, d):
         staged = stage(source, d)
         original = digest(staged.read_bytes())
-        g = reopen(op, staged, config.get("graph"))
+        if pin is not None and pin != original:
+            raise ValueError("Source digest changed")
+        first = reopen(op, staged, items[0].get("graph"))
+        name = first.name
+        graphs = {g.name: g for g in op.graph_list("p")}
+        by_graph = {}
+        for part in items:
+            key = part.get("graph", name)
+            if key not in graphs or ("graph" not in part and len(graphs) != 1):
+                raise ValueError("Supply the exact graph name for each edit")
+            by_graph.setdefault(key, []).append(part)
+        plan = {key: by_layer(parts) for key, parts in by_graph.items()}
         before = fingerprint(op)
-        original_styles = untouched_group_styles(g, config)
-        from origin_revision import invariants
-
-        protected = None
-        if not config.get("style") and "levels" not in config:
-            protected = json.dumps(invariants(op, g, config))
-        name = g.name
-        patch_graph(g, config, False, op)
+        protected = graph_guards(op, graphs, plan)
+        transaction(op, graphs, plan, False)
         result = d / "edited.opju"
         if not op.save(str(result)):
             raise ValueError("Origin save failed")
-        g = reopen(op, result, name)
-        patch_graph(g, config, True, op)
-        if protected is not None and json.dumps(invariants(op, g, config)) != protected:
-            raise ValueError("Unexpected plot, axis or annotation change")
-        if untouched_group_styles(g, config) != original_styles:
-            raise ValueError("Group style propagated outside the requested edit")
-        if fingerprint(op) != before:
+        reopen(op, result, name)
+        pages = {g.name: g for g in op.graph_list("p")}
+        if pages.keys() != graphs.keys() or fingerprint(op) != before:
             raise ValueError(
                 "Data, worksheet formula, matrix map, layer link or plot group changed"
             )
+        transaction(op, pages, plan, True)
+        after = graph_guards(op, pages, plan)
+        changed = [
+            k
+            for k in sorted(protected.keys() | after.keys())
+            if protected.get(k) != after.get(k)
+        ]
+        if changed:
+            raise ValueError(f"Unexpected changes outside edit scope: {changed[:8]}")
         op.new()
         if digest(source.read_bytes()) != original:
             raise ValueError("Source changed during edit")
-        record = dict(
-            format="origin-edit-1",
-            before=original,
-            after=digest(result.read_bytes()),
-            graph=name,
-            layer=config.get("layer", 0),
-        )
+        record = {
+            "format": "origin-edit-1",
+            "before": original,
+            "after": digest(result.read_bytes()),
+            "graph": name,
+            "layer": items[0].get("layer", 0),
+            "data_sha256": before,
+            "verified_layers": {k: list(v) for k, v in plan.items()},
+            "protected_sha256": digest(json.dumps(protected, sort_keys=True).encode()),
+            "request_sha256": digest(json.dumps(config, sort_keys=True).encode()),
+        }
         with journal.open("x", encoding="utf-8") as f:
             json.dump(record, f, indent=2)
         try:

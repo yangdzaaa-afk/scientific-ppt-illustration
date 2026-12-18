@@ -40,7 +40,7 @@ python scripts/origin_figures.py compare before.pptx after.pptx
 
 - 联动层按 inventory 的 parent_layer、x_link、y_link 核对。右轴示例 `{"layer":1,"linked":true,"y":{"range":[72,90]}}`。共享范围在父层改，先检查会受影响的所有子层。脚本不改联动公式。
 - 分组成员必须给 index、dataset 及完整有序组名，如 `{"plots":[{"index":1,"dataset":"Book1_C","group":["Book1_B","Book1_C"],"line_pt":2}]}`。保持分组，复读未请求的成员颜色、线宽、符号大小。自动递增、调色表和脚本效果还应渲染检查。
-- 数值矩阵保存重开后比对矩阵形状、数据类型、数值哈希与坐标映射。单个等高图可给 `{"levels":[0,0.1,0.2,0.3]}` 修改主分级，次分级归零。仅核查已支持的数值与图层属性，复杂公式和脚本须另验。
+- 数值矩阵保存重开后比对矩阵形状、数据类型、数值哈希与坐标映射。多页联动、分组和矩阵分级使用[多图页修订](origin-changes.md)。单个等高图可给 `{"levels":[0,0.1,0.2,0.3]}` 修改主分级，次分级归零。仅核查已支持的数值与图层属性，复杂公式和脚本须另验。
 
 ### 复用样式与撤销
 
@@ -70,6 +70,8 @@ edit 在新工程旁写 after.opju.undo.json。undo 同时核对原件和改后�
 jobs.json 交给 analyze，派生 CSV、矩阵和 request.json 可交给 build。colors 和 residual_colors 分别控制主图与残差图。示例颜色仅用于演示。嵌入对象保存建图数据，另存原始文件、参数与 analysis.json 才能复算变换。
 
 ## 仅按明确要求做分析
+
+DRT、SHAP、联动约束分峰和置信区间参见[专业分析](origin-advanced.md)。
 
 ```powershell
 python examples/origin_research_demo.py work/synthetic
