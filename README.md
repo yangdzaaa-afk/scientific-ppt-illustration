@@ -10,6 +10,11 @@ solver. See the [synthetic example](scientific-ppt-illustration/examples/origin_
 and [optional dependencies](scientific-ppt-illustration/requirements-origin.txt).
 Native activation and interactive edit persistence are separate checks.
 
+For a two-column XY table with unit-bearing headers, run
+`python scripts/origin_figures.py build data.csv output` from the skill directory.
+The default canvas fits the graph. Add `--purpose presentation` for a widescreen
+16:9 meeting slide with a larger plot. An explicit canvas takes precedence.
+
 The [literature-figure methods](scientific-ppt-illustration/references/literature-figure-methods.md)
 distinguish observed figure techniques, explicit scientific inputs, existing composition
 tools and remaining gaps across six known reference papers. An original

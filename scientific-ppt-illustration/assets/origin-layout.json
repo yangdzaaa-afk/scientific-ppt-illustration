@@ -1,0 +1,20 @@
+{
+  "figure": {
+    "frame_width": 44.25,
+    "frame_height": 35.65,
+    "row_pitch": 47.6,
+    "clearance": 1.75,
+    "font": "Arial",
+    "label_pt": 11,
+    "label_offset": [-5.28, -3.68]
+  },
+  "preferred_columns": 3,
+  "column_gap": 11.5,
+  "presentation": {
+    "page": [338.6666666666667, 190.5],
+    "margin": 9,
+    "clearance": 4,
+    "font": "Arial",
+    "label_pt": 18
+  }
+}

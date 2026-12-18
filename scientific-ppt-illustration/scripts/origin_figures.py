@@ -27,59 +27,114 @@ def dump(path, obj):
 
 
 def apply_template(config, preset):
-    """Resolve the opt-in layout without mutating the original request or preset."""
+    """Infer the fallback from input type and intended use, never a filename or figure ID."""
     from copy import deepcopy
 
-    if not config.get("layout_template"):
-        return config, preset
-    if config["layout_template"] != "cuag":
-        raise ValueError("Unknown layout_template")
     cfg = deepcopy(config)
-    spec = read(Path(__file__).resolve().parents[1] / "assets" / "origin-cuag.json")
+    spec = read(Path(__file__).resolve().parents[1] / "assets" / "origin-layout.json")
+    purpose = cfg.get("purpose", "auto")
+    if purpose not in ("auto", "paper", "si", "presentation"):
+        raise ValueError("purpose must be auto, paper, si or presentation")
+    base = spec["figure"]
     for sheet in cfg["figures"]:
-        panels = sheet["panels"] = [p.copy() for p in sheet["panels"]]
+        panels = sheet["panels"]
+        raw = all(
+            "image" not in p
+            and not p.get("template")
+            and Path(p.get("source", "")).suffix.lower()
+            in {".xlsx", ".csv", ".tsv", ".txt"}
+            for p in panels
+        )
         explicit = {}
         for field in ("project", "profile", "journal", "request"):
-            explicit.update(cfg.get(field, {}))
-            explicit.update(sheet.get(field, {}))
-        layout = spec["defaults"].copy()
-        ids = [p["id"] for p in panels]
-        for prefix, rule in spec["figures"].items():
-            cells = "".join(rule["rows"])
-            expected = [prefix + c for c in dict.fromkeys(cells)]
-            if ids != expected or explicit.get("columns", 3) != 3:
-                continue
-            if any(
-                p.get("break_before")
-                or p.get("span", cells.count(key[-1])) != cells.count(key[-1])
-                for p, key in zip(panels, ids)
-            ):
-                continue
-            for p in panels:
-                letter = p["id"][-1]
-                p.setdefault("label", letter)
-                p.setdefault("span", cells.count(letter))
-            layout.update({k: v for k, v in rule.items() if k != "rows"})
-            break
-        layout["columns"] = min(
-            layout["columns"], sum(p.get("span", 1) for p in panels)
+            for layer in (cfg, sheet):
+                explicit.update(
+                    {k: v for k, v in layer.get(field, {}).items() if v is not None}
+                )
+        geometry_keys = {"aspect", "frame_width", "frame_height"}
+        canvas = explicit.get("page")
+        wide = (
+            purpose == "auto"
+            and canvas
+            and len(canvas) == 2
+            and canvas[1] > 0
+            and math.isclose(canvas[0] / canvas[1], 16 / 9, rel_tol=0.002)
         )
-        if "gap" in explicit:
-            layout.pop("column_gaps", None)
-        if "row_gap" in explicit:
-            layout.pop("row_pitch", None)
-        if "aspect" in explicit and "frame_width" not in explicit:
-            layout.pop("frame_width", None)
-        if "width" not in explicit:
-            layout["width"] = min(
-                layout["width"],
-                explicit.get("page", layout["page"])[0] - 2 * explicit.get("margin", 0),
-            )
-        # User/project/journal fields retain their original provenance.
+        if purpose == "presentation" or wide:
+            layout = spec["presentation"].copy()
+            if raw and not geometry_keys.intersection(explicit):
+                layout["aspect"] = base["frame_width"] / base["frame_height"]
+            if "width" in explicit or "height" in explicit:
+                layout.pop("margin")
+        elif raw:
+            sheet["size_to_content"] = True
+            layout = base.copy()
+            units = sum(p.get("span", 1) for p in panels)
+            suggested = min(spec["preferred_columns"], units)
+            if explicit.get("width") and "columns" not in explicit:
+                # Narrow publications can take fewer columns without shrinking text.
+                suggested = min(
+                    suggested,
+                    max(
+                        1,
+                        int(
+                            explicit["width"]
+                            / (base["frame_width"] + spec["column_gap"])
+                        ),
+                    ),
+                )
+            layout["columns"] = max(suggested, max(p.get("span", 1) for p in panels))
+            cols = explicit.get("columns", layout["columns"])
+            if "gap" not in explicit and type(cols) is int and cols > 1:
+                layout["column_gaps"] = [spec["column_gap"]] * (cols - 1)
+            if "row_gap" in explicit:
+                layout.pop("row_pitch")
+            if "aspect" in explicit:
+                layout.pop("frame_width")
+                if "frame_width" in explicit:
+                    layout.pop("frame_height")
+        else:
+            # Respect source dimensions, user templates and microscopy.
+            continue
+        layout["labels"] = len(panels) > 1
         sheet["layout_defaults"] = {
             k: v for k, v in layout.items() if k not in explicit
         }
+    # A style preset can provide type metrics without assigning the same colors to every plot.
     return cfg, {k: v for k, v in preset.items() if k != "colors"}
+
+
+def content_page(panels, opts):
+    """Size an unconstrained canvas around the actual graph margins and labels."""
+    from origin_layout import pack
+
+    cols = opts["columns"]
+    rows = pack(panels, cols)
+    fw = opts.get("frame_width") or opts["frame_height"] * opts["aspect"]
+    fh = opts.get("frame_height") or fw / opts["aspect"]
+    label = opts["label_pt"] / PT if opts.get("labels", True) else 0
+    dx, dy = opts["label_offset"]
+    left = right = top = bottom = 0
+    for p in panels:
+        l, t, r, b = p["frame"]
+        sw, sh = p["size"]
+        scale = fh / (b - t)
+        left = max(left, l * scale)
+        right = max(right, (sw - r) * scale)
+        top = max(top, t * scale)
+        bottom = max(bottom, (sh - b) * scale)
+    if label:
+        left = max(left, label * 0.45 - dx)
+        top = max(top, label * 0.7 - dy)
+    clear = opts["clearance"]
+    gaps = opts.get("column_gaps", [opts.get("gap", clear)] * (cols - 1))
+    width = fw * cols + left + right + sum(max(g, left + right + clear) for g in gaps)
+    pitch = max(
+        opts.get("row_pitch", 0), fh + top + bottom + opts.get("row_gap", clear)
+    )
+    height = fh + top + bottom + (len(rows) - 1) * pitch
+    pad = 2 * (opts.get("margin", 0) + clear)
+    return [opts.get("width", width) + pad, opts.get("height", height) + pad]
 
 
 def options(config, page, panels):
@@ -92,6 +147,10 @@ def options(config, page, panels):
         settings[key] = config.get(key, {}) | page.get(key, {})
     settings["layout_defaults"] = page.get("layout_defaults", {})
     chosen, _ = resolve(settings)
+    if "page" in chosen:
+        return resolve(settings)
+    if page.get("size_to_content"):
+        return resolve(settings, {"page": content_page(panels, chosen)})
     cols = chosen.get("columns", cols)
     sizes = [
         [i["layer_mm"][1] * s / (i["frame"][3] - i["frame"][1]) for s in i["size"]]
@@ -370,13 +429,18 @@ def check_render(sheet, preview):
             raise ValueError(f"Blank plot {item['id']}")
 
 
-def build(config, folder):
+def build(config, folder, purpose=None):
     import originpro as op
     from origin_native import measure, prepare
     from PIL import Image
 
     config, folder = Path(config).resolve(), Path(folder).resolve()
-    cfg = read(config)
+    if config.suffix.lower() in {".csv", ".tsv", ".txt", ".xlsx"}:
+        cfg = {"figures": [{"panels": [{"id": "panel1", "source": config.name}]}]}
+    else:
+        cfg = read(config)
+    if purpose:
+        cfg["purpose"] = purpose
     sheets = cfg["figures"]
     if not sheets or not all(s["panels"] for s in sheets):
         raise ValueError("No panels")
@@ -617,6 +681,8 @@ def main():
         ("replace", "base donor pairs output"),
     ]:
         p = sub.add_parser(name)
+        if name == "build":
+            p.add_argument("--purpose", choices=["auto", "paper", "si", "presentation"])
         if name == "replace":
             p.add_argument("--donor-box", action="store_true")
         for field in args.split():
@@ -627,7 +693,7 @@ def main():
     elif a.action == "compare":
         print(json.dumps(compare(a.before, a.after), ensure_ascii=False, indent=2))
     elif a.action == "build":
-        build(a.config, a.folder)
+        build(a.config, a.folder, a.purpose)
     elif a.action == "recover":
         recover(a.folder, a.output)
     elif a.action == "inspect":
