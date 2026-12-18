@@ -1,0 +1,4 @@
+-r requirements-origin.txt
+# Optional modules for explicitly requested peak fitting and PDF export.
+scipy>=1.11,<2
+pypdf>=5,<8

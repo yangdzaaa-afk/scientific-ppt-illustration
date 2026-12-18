@@ -4,7 +4,7 @@ This repository contains original code, documentation, and example PowerPoint fi
 
 ## Origin data and axis helpers
 
-Selected routines in `scripts/origin_algorithms.py` are adapted from Origin-Sci-pipeline-Skills, Copyright (c) 2026 Jakiec. See the [upstream MIT license and source revision](scientific-ppt-illustration/references/origin-algorithms-license.md).
+Selected routines in `scripts/origin_algorithms.py`, `scripts/origin_layout_page.c` and `scripts/origin_analysis.py` are adapted from Origin-Sci-pipeline-Skills, Copyright (c) 2026 Jakiec. See the [upstream MIT license and source revision](scientific-ppt-illustration/references/origin-algorithms-license.md).
 
 ## Python dependencies
 

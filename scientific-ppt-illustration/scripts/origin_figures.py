@@ -457,7 +457,7 @@ def check_render(sheet, preview):
 
 
 def build(config, folder, purpose=None):
-    import originpro as op
+    from origin_session import origin_session
     from origin_native import measure, prepare
     from PIL import Image
 
@@ -498,8 +498,7 @@ def build(config, folder, purpose=None):
     if not native_only:
         project_dir.mkdir()
     all_ids = set()
-    try:
-        op.set_show(False)
+    with origin_session() as op:
         for sheet in sheets:
             items = sheet["panels"]
             opts, _ = resolve(
@@ -639,8 +638,6 @@ def build(config, folder, purpose=None):
                 source_base=str(config.parent),
             ),
         )
-    finally:
-        op.exit()
 
 
 def inventory(project):
@@ -648,7 +645,7 @@ def inventory(project):
     import shutil
     import tempfile
 
-    import originpro as op
+    from origin_session import origin_session
 
     if project.suffix.lower() not in (".opj", ".opju"):
         raise ValueError("Expected .opj or .opju")
@@ -656,8 +653,7 @@ def inventory(project):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / project.name
         shutil.copyfile(project, path)
-        try:
-            op.set_show(False)
+        with origin_session() as op:
             op.new()
             if not op.open(str(path)):
                 raise ValueError("Origin could not open the project copy")
@@ -676,8 +672,6 @@ def inventory(project):
                         record["tick_pt"] = op.lt_float("layer.x.label.pt")
                     layers.append(record)
                 found.append(dict(graph=g.name, layers=layers))
-        finally:
-            op.exit()
     return found
 
 
@@ -702,7 +696,7 @@ def recover(folder, output):
     from zipfile import ZipFile
 
     import numpy as np
-    import originpro as op
+    from origin_session import origin_session
     from origin_native import recover_table, reopen, verify_axes
     from origin_package import contents
 
@@ -712,8 +706,7 @@ def recover(folder, output):
     rows = scan(deck)
     output.mkdir(parents=True, exist_ok=False)
     checks = {}
-    try:
-        op.set_show(False)
+    with origin_session() as op:
         with ZipFile(deck) as z:
             for i, sheet in enumerate(report["figures"], 1):
                 for p in sheet["panels"]:
@@ -751,14 +744,16 @@ def recover(folder, output):
                         compared=int(np.isfinite(data).sum()), equal=True
                     )
         dump(output / "verification.json", checks)
-    finally:
-        op.exit()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     for name, args in [
+        ("analyze", "config folder"),
+        ("layout", "config output"),
+        ("edit", "project config output"),
+        ("export", "project folder"),
         ("inventory", "project"),
         ("extract-style", "project output"),
         ("compare", "before after"),
@@ -768,6 +763,12 @@ def main():
         ("replace", "base donor pairs output"),
     ]:
         p = sub.add_parser(name)
+        if name == "export":
+            p.add_argument("--formats", default="pdf,tif,png")
+            p.add_argument("--width-mm", type=float, required=True)
+            p.add_argument("--dpi", type=int, choices=(300, 600), default=600)
+            p.add_argument("--graph")
+            p.add_argument("--layout", action="store_true")
         if name == "build":
             p.add_argument("--purpose", choices=["auto", "paper", "si", "presentation"])
         if name == "extract-style":
@@ -779,7 +780,31 @@ def main():
         for field in args.split():
             p.add_argument(field, type=Path)
     a = parser.parse_args()
-    if a.action == "inventory":
+    if a.action == "analyze":
+        from origin_analysis import analyze
+
+        analyze(a.config, a.folder)
+    elif a.action == "layout":
+        from origin_projects import layout
+
+        layout(read(a.config), a.config.resolve().parent, a.output)
+    elif a.action == "edit":
+        from origin_projects import edit
+
+        edit(a.project, read(a.config), a.output)
+    elif a.action == "export":
+        from origin_publication import export
+
+        export(
+            a.project,
+            a.folder,
+            a.formats.split(","),
+            a.width_mm,
+            a.dpi,
+            a.graph,
+            a.layout,
+        )
+    elif a.action == "inventory":
         print(json.dumps(inventory(a.project), ensure_ascii=False, indent=2))
     elif a.action == "extract-style":
         from origin_style import extract

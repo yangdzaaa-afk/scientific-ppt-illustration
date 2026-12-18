@@ -57,10 +57,18 @@ def curve_table(path, item):
     with sheets(path, item) as fetch:
         for spec in specs:
             if (
-                set(spec) - {"sheet", "header_row", "x", "y", "yerr", "name", "missing"}
+                set(spec)
+                - {"sheet", "header_row", "x", "y", "yerr", "name", "missing", "kind"}
                 or not {"x", "y"} <= spec.keys()
             ):
                 raise ValueError("Expected x, y and optional yerr selections")
+            if spec.get("kind", "line") not in (
+                "scatter",
+                "line",
+                "line_symbol",
+                "column",
+            ):
+                raise ValueError("Unsupported curve kind")
             name, rows = fetch(spec.get("sheet", item.get("sheet")))
             h = spec.get("header_row", item.get("header_row", 1))
             if type(h) is not int or not 1 <= h < len(rows):
@@ -112,6 +120,7 @@ def curve_table(path, item):
             bindings.append(
                 {
                     "sheet": name,
+                    "kind": spec.get("kind"),
                     "header_row": h,
                     "source_columns": ix,
                     "rows": len(a),

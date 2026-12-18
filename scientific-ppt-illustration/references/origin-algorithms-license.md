@@ -1,6 +1,6 @@
 # Attribution for selected Origin algorithms
 
-Adapted from [Origin-Sci-pipeline-Skills](https://github.com/Jakiewbe/Origin-Sci-pipeline-Skills/tree/a4f21d152bad97c70508b79ffb1764a8a09b8385/skills/origin-sci-pipeline/scripts) at commit `a4f21d152bad97c70508b79ffb1764a8a09b8385`. The local helper `scripts/origin_algorithms.py` includes selected routines from `tabular_core.py`, `origin_theme.py` and `origin_builder.py`. Changes include strict ambiguity checks, tick option validation and precision preservation. No upstream skill installation, MCP server or external runtime is required.
+Adapted from [Origin-Sci-pipeline-Skills](https://github.com/Jakiewbe/Origin-Sci-pipeline-Skills/tree/a4f21d152bad97c70508b79ffb1764a8a09b8385/skills/origin-sci-pipeline/scripts) at commit `a4f21d152bad97c70508b79ffb1764a8a09b8385`. `scripts/origin_layout_page.c` adapts Layout::InsertGraph and linked-object checks from `origin_compat.py`. The area-normalized pseudo-Voigt kernel in `scripts/origin_analysis.py` adapts `fitting.py` with explicit positive widths. The local helper `scripts/origin_algorithms.py` includes selected routines from `tabular_core.py`, `origin_theme.py` and `origin_builder.py`. Changes include strict ambiguity checks, tick option validation and precision preservation. No upstream skill installation, MCP server or external runtime is required.
 
 ```text
 MIT License

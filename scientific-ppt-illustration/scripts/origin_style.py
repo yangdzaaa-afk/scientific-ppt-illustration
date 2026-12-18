@@ -115,7 +115,7 @@ def summarize(op, graph, index, include_colors):
 
 
 def extract(project, output, name, index, include_colors):
-    import originpro as op
+    from origin_session import origin_session
     from origin_native import reopen
 
     if (
@@ -129,11 +129,8 @@ def extract(project, output, name, index, include_colors):
         copy = Path(d) / project.name
         shutil.copyfile(project, copy)
         checksum = digest(copy.read_bytes())
-        try:
-            op.set_show(False)
+        with origin_session() as op:
             result = summarize(op, reopen(op, copy, name), index, include_colors)
-        finally:
-            op.exit()
     if checksum != digest(project.read_bytes()):
         raise ValueError("Source project changed")
     result["source_sha256"] = checksum

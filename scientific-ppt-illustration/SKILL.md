@@ -4,6 +4,10 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，处�
 ---
 # 科研 PowerPoint 插图与论文组图
 
+## Origin 后台运行
+
+所有 Origin 绘图、改图、提取、组图和导出默认用独立隐藏进程。只用 [origin_session.py](scripts/origin_session.py) 的 `origin_session()` 管理实例，包括新增脚本和临时验证。禁止连接、隐藏、关闭或修改用户实例，禁止按进程名或进程差集批量清理。正常及异常结束均核验本次实例 PID 和进程句柄，仅退出已确认归属的会话并等待退出。归属不明或变为可见时保留现场并报告。用户要求前台查看时交付保存后的文件，另开供用户操作的窗口须留给用户。
+
 ## 按需加载
 
 仅当任务涉及科研插图、论文数据图或正文与 SI 的组图、修改及制作方法分析时使用；不要仅因出现“化学”“三维”或“PPT”等词而加载。允许相关任务自动选用，也支持显式调用 `$scientific-ppt-illustration`。
@@ -33,6 +37,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，处�
 
 | 当前需要 | 读取文档 |
 | --- | --- |
+| 原生 LayoutPage、已有 OPJU 局部编辑、出版导出、指定分峰、DFT 与机器学习专业图型 | [原生工程和数据分析](references/origin-research.md)。仅选所需子命令，纯绘图不执行分析 |
 | 仅需单图 OPJU、明确列映射、独立 X、多工作表、误差棒、Tafel、Bode、XANES、EXAFS、图例避障或样式提取 | [origin-curves.md](references/origin-curves.md)。使用同一 build 入口，单个原生图直接写新 .opju。普通 XY 不加载复杂数据流程。绘图不隐含数据处理 |
 | Origin 原生图、期刊或个人版式、正文与 SI 组图、数据追溯、局部更新 | [origin-figures.md](references/origin-figures.md)，先区分外部工程与 PPT 内嵌版本，再实测绘图区和内容边界。按变量选择谱图或电化学图型，跨图按物质身份配色，汇报按投影字号分页 |
 | 检索已实现能力、技法、参数入口、平台状态或建立能力探针 | [capabilities.md](references/capabilities.md)，优先查询脚本而非预读全部数据库 |
