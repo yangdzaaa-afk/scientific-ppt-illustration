@@ -25,6 +25,7 @@ FIELDS = {
     "min_tick_pt",
     "colors",
     "tick_pt",
+    "colorbar_pt",
     "title_pt",
     "axis_pt",
     "line_pt",

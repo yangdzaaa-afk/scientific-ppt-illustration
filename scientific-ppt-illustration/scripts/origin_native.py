@@ -101,6 +101,12 @@ def style_graph(op, graph, settings):
                     op.lt_exec(f"layer.{a}.{key}={settings[opt]};")
             if font:
                 op.lt_exec(f"layer.{a}.label.font=font({font});")
+        if "colorbar_pt" in settings and math.isfinite(
+            op.lt_float("spectrum1.labels.fsize")
+        ):
+            op.lt_exec(f"spectrum1.labels.fsize={settings['colorbar_pt']};")
+            if font:
+                op.lt_exec(f"spectrum1.labels.font=font({font});")
         for name in ("XB", "YL", "XT", "YR"):
             title = layer.label(name)
             if title:
@@ -284,7 +290,15 @@ def create(op, path, item, opts, preset, *, parsed=None):
             for i, m in enumerate(bindings)
             for _ in range(1 + (m["yerr"] >= 0))
         ]
+    if kind == "contour" and "tick_pt" in appearance:
+        appearance.setdefault("colorbar_pt", appearance["tick_pt"])
     style_graph(op, graph, appearance)
+    # Keep source points separate from the final on-slide estimate.
+    item["source_points"] = {
+        k: appearance[k]
+        for k in ("tick_pt", "title_pt", "colorbar_pt")
+        if k in appearance
+    }
     if kind == "dual_y":
         colors = appearance.get("colors")
         if not colors:
@@ -423,6 +437,7 @@ def measure(op, graph, image, index=0):
         ],
         layer_mm=layer_mm,
         tick_pt=min(n("layer.x.label.pt"), n("layer.y.label.pt")),
+        layer_factor=n("layer.factor"),
         native_style=dict(
             tick=[
                 (
@@ -480,6 +495,36 @@ def reframe(op, graph, ratio):
 
 def plot_roles(item):
     return [k for m in item["column_map"] for k in ("y", "yerr") if m[k] >= 0]
+
+
+def verify_points(op, graph, item):
+    expected = item["source_points"]
+    for layer in graph:
+        layer.activate()
+        if "tick_pt" in expected and any(
+            not math.isclose(
+                op.lt_float(f"layer.{a}.label.pt"), expected["tick_pt"], abs_tol=0.01
+            )
+            for a in ("x", "y", "x2", "y2")
+        ):
+            raise ValueError("Origin tick size changed during save")
+        if "title_pt" in expected and any(
+            not math.isclose(
+                label.get_float("fsize"), expected["title_pt"], abs_tol=0.01
+            )
+            for name in ("XB", "YL", "XT", "YR")
+            if (label := layer.label(name))
+        ):
+            raise ValueError("Origin title size changed during save")
+    graph[0].activate()
+    if (
+        item.get("kind") == "contour"
+        and "colorbar_pt" in expected
+        and not math.isclose(
+            op.lt_float("spectrum1.labels.fsize"), expected["colorbar_pt"], abs_tol=0.01
+        )
+    ):
+        raise ValueError("Origin colorbar size changed during save")
 
 
 def verify_axes(graph, item):
@@ -567,6 +612,8 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
     g = reopen(op, project, name)
     if raw:
         verify_axes(g, item)
+        if item.get("source_points"):
+            verify_points(op, g, item)
     if "series" in item and "colors" in item:
         observed = [
             "#%02X%02X%02X" % tuple(p.color)

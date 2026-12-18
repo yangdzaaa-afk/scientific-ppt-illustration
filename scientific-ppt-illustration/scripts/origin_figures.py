@@ -33,6 +33,15 @@ def apply_template(config, preset):
 
     cfg = deepcopy(config)
     spec = read(Path(__file__).resolve().parents[1] / "assets" / "origin-layout.json")
+    preset = {k: v for k, v in preset.items() if k != "colors"}
+    style = dict(preset.get("style", {}))
+    metrics = spec["origin"].copy()
+    for key, field in (("tick_pt", "tickLabelPt"), ("title_pt", "axisTitlePt")):
+        if "preset" in cfg and field in style:
+            metrics[key] = style[field]
+        style[field] = metrics[key]
+    # Also cover raw panels mixed with existing OPJU or images.
+    preset["style"] = style
     purpose = cfg.get("purpose", "auto")
     if purpose not in ("auto", "paper", "si", "presentation"):
         raise ValueError("purpose must be auto, paper, si or presentation")
@@ -64,8 +73,9 @@ def apply_template(config, preset):
         if purpose == "presentation" or wide:
             sheet["projection"] = True
             layout = spec["presentation"].copy()
-            if raw:
-                layout.update(tick_pt=26, title_pt=28)
+            if not raw:
+                # A slide's label defaults must not re-font existing Origin pages.
+                layout.pop("font", None)
             if "tick_pt" not in explicit:
                 layout["min_tick_pt"] = 14
             if raw and not geometry_keys.intersection(explicit):
@@ -102,12 +112,14 @@ def apply_template(config, preset):
         else:
             # Respect source dimensions, user templates and microscopy.
             continue
+        if raw:
+            layout.update(metrics)
         layout["labels"] = len(panels) > 1
         sheet["layout_defaults"] = {
             k: v for k, v in layout.items() if k not in explicit
         }
     # A style preset can provide type metrics without assigning the same colors to every plot.
-    return cfg, {k: v for k, v in preset.items() if k != "colors"}
+    return cfg, preset
 
 
 def content_page(panels, opts):
@@ -201,7 +213,7 @@ def fit_template(sheet):
 
 
 def redraw(op, items, settings):
-    from origin_native import measure, reframe, reopen, verify_table
+    from origin_native import measure, reframe, reopen, verify_points, verify_table
 
     # Fit again after a changed native aspect, including ink from labels/colorbars.
     for attempt in range(5):
@@ -228,6 +240,8 @@ def redraw(op, items, settings):
                 raise ValueError("Origin reframe save failed")
             g = reopen(op, path, item["graph"])
             item.update(measure(op, g, item["_png"], item.get("layer", 0)))
+            if item.get("source_points"):
+                verify_points(op, g, item)
             if "numbers_sha256" in item["check"]:
                 verify_table(op, item["_source"], item)
             changed = True
@@ -591,7 +605,10 @@ def build(config, folder, purpose=None):
             if opts.get("labels", True) and "label_pt" not in opts:
                 preliminary = plan(sheet["panels"], opts | {"labels": False})
                 ticks = [
-                    item["tick_pt"] * preliminary["layer_height"] / item["layer_mm"][1]
+                    item["tick_pt"]
+                    * item["layer_factor"]
+                    * preliminary["layer_height"]
+                    / item["layer_mm"][1]
                     for item in sheet["panels"]
                     if item.get("tick_pt", 0) > 0
                 ]
@@ -608,6 +625,7 @@ def build(config, folder, purpose=None):
                 item["project_sha256"] = digest(item["_project"].read_bytes())
                 tick = (
                     item["tick_pt"]
+                    * item["layer_factor"]
                     * sheet["layout"]["layer_height"]
                     / item["layer_mm"][1]
                 )
@@ -775,6 +793,8 @@ def main():
         ("compare", "before after"),
         ("build", "config folder"),
         ("recover", "folder output"),
+        ("review", "config output"),
+        ("restyle", "config report folder"),
         ("inspect", "pptx"),
         ("replace", "base donor pairs output"),
     ]:
@@ -802,7 +822,15 @@ def main():
         for field in args.split():
             p.add_argument(field, type=Path)
     a = parser.parse_args()
-    if a.action == "analyze":
+    if a.action == "review":
+        from origin_decks import review
+
+        review(a.config, a.output)
+    elif a.action == "restyle":
+        from origin_decks import restyle
+
+        restyle(a.config, a.report, a.folder)
+    elif a.action == "analyze":
         from origin_analysis import analyze
 
         if a.purpose and not a.build:
