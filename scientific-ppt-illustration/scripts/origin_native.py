@@ -148,7 +148,7 @@ def create(op, path, item, opts, preset):
                 "layer.cmap.showLines(3);layer.cmap.showLabels(3);layer.cmap.updateScale();"
             )
     else:
-        code = {"line": "l", "scatter": "s", "line_symbol": "y", "column": "c"}[kind]
+        codes = {"line": "l", "scatter": "s", "line_symbol": "y", "column": "c"}
         bindings = (
             item["column_map"]
             if "curves" in item
@@ -184,7 +184,11 @@ def create(op, path, item, opts, preset):
         layer = graph[0]
         for series in bindings:
             plot = layer.add_plot(
-                sheet, series["y"], series["x"], type=code, colyerr=series["yerr"]
+                sheet,
+                series["y"],
+                series["x"],
+                type=codes[series.get("kind") or kind],
+                colyerr=series["yerr"],
             )
             if plot is None:
                 raise ValueError("Origin refused XY or error binding")
@@ -254,6 +258,13 @@ def create(op, path, item, opts, preset):
             for _ in range(1 + (m["yerr"] >= 0))
         ]
     style_graph(op, graph, appearance)
+    if item.get("reverse_x") and not item.get("template") and kind != "contour":
+        # Reversed X places Y titles to the right. Reserve room after text sizing.
+        old = int(op.lt_float("layer.unit"))
+        op.lt_exec(
+            "layer.unit=1;layer.left=9;layer.top=11.6;layer.width=64;"
+            f"layer.height=71.79;layer.factor=1;layer.unit={old};doc -uw;"
+        )
     if (
         kind != "contour"
         and layer.label("Legend")
