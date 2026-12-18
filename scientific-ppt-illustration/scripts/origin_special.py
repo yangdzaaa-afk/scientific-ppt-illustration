@@ -132,7 +132,8 @@ def wavelet(job, col, graphs):
     increasing(k)
     dk = k[1] - k[0]
     weight = job["kweight"]
-    order = job["order"]
+    existing = job.get("input_weight", 0)
+    kernel = job.get("kernel", "cauchy")
     lo, hi, n = job["r_grid"]
     if (
         len(k) < 16
@@ -140,28 +141,59 @@ def wavelet(job, col, graphs):
         or not np.allclose(np.diff(k), dk, rtol=1e-6, atol=1e-12)
         or type(weight) != int
         or not 0 <= weight <= 3
-        or type(order) != int
-        or not 2 <= order <= 200
+        or type(existing) != int
+        or not 0 <= existing <= weight
         or type(n) != int
         or not 2 <= n <= 2048
         or n * len(k) > 2000000
         or len(k) > 65536
-        or not 0 < lo < hi < np.pi / (2 * dk)
+        or not 0 <= lo < hi < np.pi / (2 * dk)
     ):
-        raise ValueError("Check uniform k, weight, order, R sampling and Nyquist limit")
-    # Positive-frequency Cauchy filters with unit gain at omega=2R.
+        raise ValueError(
+            "Check uniform k, existing and target weights, R grid and Nyquist limit"
+        )
+    limit = job.get("output_columns", len(k))
+    if type(limit) != int or not 2 <= limit <= len(k):
+        raise ValueError("output_columns must select existing k samples")
     size = 1 << (2 * len(k) - 1).bit_length()
-    omega = 2 * np.pi * np.fft.fftfreq(size, d=dk)
-    bins = omega > 0
-    if lo < omega[1] / 2:
-        raise ValueError("R below first nonzero Fourier bin")
-    spectrum = np.fft.fft(col(job["chi"]) * k**weight, n=size)
-    filtered = np.zeros_like(spectrum)
-    out = np.empty((n, len(k)))
-    for i, r in enumerate(np.linspace(lo, hi, n)):
-        q = omega[bins] / (2 * r)
-        filtered[bins] = spectrum[bins] * np.exp(order * (np.log(q) - q + 1))
-        out[i] = np.abs(np.fft.ifft(filtered)[: len(k)])
+    spectrum = np.fft.fft(col(job["chi"]) * k ** (weight - existing), n=size)
+    if kernel == "cauchy":
+        order = job["order"]
+        if "width" in job or type(order) != int or not 2 <= order <= 200:
+            raise ValueError("Supply Cauchy order 2–200")
+        omega = 2 * np.pi * np.fft.fftfreq(size, d=dk)
+        if lo < omega[1] / 2:
+            raise ValueError("R below first nonzero Fourier bin")
+        freq = omega[1 : size // 2]
+    elif kernel == "morlet":
+        width = positive(job["width"])
+        if "order" in job:
+            raise ValueError("order is only for Cauchy")
+        # Lag zero first. Padding to >=2N-1 prevents circular overlap on retained columns.
+        lag = (
+            np.r_[
+                np.arange(len(k)),
+                np.zeros(size - 2 * len(k) + 1),
+                np.arange(1 - len(k), 0),
+            ]
+            * dk
+        )
+    else:
+        raise ValueError("Choose cauchy or morlet")
+    out = np.empty((n, limit))
+    grid = np.linspace(lo, hi, n)
+    batch = max(1, min(8, n, 16384 // size))
+    for i in range(0, n, batch):
+        r = grid[i : i + batch, None]
+        if kernel == "morlet":
+            u = r * lag
+            filt = np.fft.fft(np.exp(2j * u - 0.5 * (u / width) ** 2), axis=1)
+            filt *= dk * np.sqrt(r) / (width * np.sqrt(2 * np.pi))
+        else:
+            q = freq / (2 * r)
+            filt = np.zeros((len(r), size))
+            filt[:, 1 : size // 2] = np.exp(order * (np.log(q) - q + 1))
+        out[i : i + len(r)] = np.abs(np.fft.ifft(filt * spectrum, axis=1)[:, :limit])
     if not np.isfinite(out).all() or not out.any():
         raise ValueError("Empty or invalid transform")
     graphs.append(
@@ -171,16 +203,69 @@ def wavelet(job, col, graphs):
             out,
             dict(
                 kind="contour",
-                xymap=[k[0], k[-1], lo, hi],
+                xymap=[k[0], k[limit - 1], lo, hi],
                 axes=job.get("axes", ["k (Å⁻¹)", "R (Å)"]),
                 fill_only=True,
             ),
         )
     )
     return dict(
-        kernel="Cauchy, peak-normalized modulus, zero padding",
+        kernel=kernel,
         fft_size=size,
         phase_corrected=False,
+        input_weight=existing,
+        applied_weight=weight - existing,
+        input_samples=len(k),
+        output_columns=limit,
+    )
+
+
+def compare_matrix(job, base, graph):
+    """Compare only declared, coincident grids. No resampling or rescaling."""
+    from origin_package import digest
+
+    ref = job["reference_matrix"]
+    _, _, values, panel = graph
+    if (
+        ref["kernel"] != job.get("kernel", "cauchy")
+        or ref["kweight"] != job["kweight"]
+        or len(ref["xymap"]) != 4
+        or not np.allclose(ref["xymap"], panel["xymap"], rtol=0, atol=1e-9)
+    ):
+        raise ValueError("Reference grid, weights or kernel mismatch")
+    param = "width" if ref["kernel"] == "morlet" else "order"
+    if ref[param] != job[param]:
+        raise ValueError("Different wavelet parameters")
+    path = base / ref["source"]
+    raw = path.read_bytes()
+    lines = raw.decode("utf-8-sig").splitlines()
+    first, last = ref.get("rows", [1, len(lines)])
+    if (
+        type(first) != int
+        or type(last) != int
+        or not 1 <= first <= last <= len(lines)
+        or last - first + 1 != len(values)
+    ):
+        raise ValueError(
+            "Provide matching reference rows, including explicit range for stacked matrices"
+        )
+    selected = (
+        line.strip().removeprefix(",").removesuffix(",")
+        if ref.get("edge_commas") is True
+        else line
+        for line in lines[first - 1 : last]
+    )
+    other = np.loadtxt(selected, delimiter=",", ndmin=2, comments=None)
+    if other.shape != values.shape or not np.isfinite(other).all():
+        raise ValueError("Require one numeric reference value per output cell")
+    delta = other - values
+    return dict(
+        sha256=digest(raw),
+        rows=[first, last],
+        source_rows=len(lines),
+        cells=values.size,
+        max_abs_error=float(abs(delta).max()),
+        rmse=float(np.mean(delta**2) ** 0.5),
     )
 
 

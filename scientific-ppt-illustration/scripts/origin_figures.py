@@ -768,6 +768,7 @@ def main():
         ("analyze", "config folder"),
         ("layout", "config output"),
         ("edit", "project config output"),
+        ("undo", "edited original output"),
         ("export", "project folder"),
         ("inventory", "project"),
         ("extract-style", "project output"),
@@ -784,7 +785,13 @@ def main():
             p.add_argument("--dpi", type=int, choices=(300, 600), default=600)
             p.add_argument("--graph")
             p.add_argument("--layout", action="store_true")
-        if name == "build":
+        if name == "analyze":
+            p.add_argument(
+                "--build",
+                type=Path,
+                help="Build the resulting request into a new directory",
+            )
+        if name in ("build", "analyze"):
             p.add_argument("--purpose", choices=["auto", "paper", "si", "presentation"])
         if name == "extract-style":
             p.add_argument("--graph")
@@ -798,7 +805,11 @@ def main():
     if a.action == "analyze":
         from origin_analysis import analyze
 
+        if a.purpose and not a.build:
+            parser.error("--purpose needs --build for analyze")
         analyze(a.config, a.folder)
+        if a.build:
+            build(a.folder / "request.json", a.build, a.purpose)
     elif a.action == "layout":
         from origin_projects import layout
 
@@ -806,7 +817,11 @@ def main():
     elif a.action == "edit":
         from origin_projects import edit
 
-        edit(a.project, read(a.config), a.output)
+        edit(a.project, read(a.config), a.output, base=a.config.resolve().parent)
+    elif a.action == "undo":
+        from origin_projects import undo
+
+        undo(a.edited, a.original, a.output)
     elif a.action == "export":
         from origin_publication import export
 

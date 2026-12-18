@@ -115,8 +115,8 @@ def style_graph(op, graph, settings):
                 plot.set_float("line.width", settings["line_pt"])
 
 
-def create(op, path, item, opts, preset):
-    headers, data = table(path, item)
+def create(op, path, item, opts, preset, *, parsed=None):
+    headers, data = table(path, item) if parsed is None else parsed
     if "curves" in item and any(m["gaps"] for m in item["column_map"]):
         item.setdefault("kind", "line_symbol")
     kind = item.get("kind", "line")
@@ -346,8 +346,9 @@ def read_xy(sheet, expected):
     return actual
 
 
-def verify_table(op, src, item):
-    _, data = table(src, item)
+def verify_table(op, src, item, data=None, *, return_values=False):
+    if data is None:
+        _, data = table(src, item)
     matrix = item.get("kind") == "contour"
     sheet = op.find_sheet("m" if matrix else "w", "[PanelData]1")
     if sheet is None:
@@ -360,6 +361,8 @@ def verify_table(op, src, item):
         saved = read_xy(sheet, data)
     if not np.array_equal(saved, data, equal_nan=True):
         raise ValueError(f"Source data changed: {item['id']}")
+    if return_values:
+        return saved
     return dict(
         shape=list(data.shape), numbers_sha256=digest(data.astype("<f8").tobytes())
     )
@@ -530,8 +533,10 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
     if item.get("legend", "preserve") not in ("preserve", "auto", "hide"):
         raise ValueError("legend must be preserve, hide or auto")
     if raw:
-        graph = create(op, source, item, opts, preset)
-        if native_only:
+        parsed = table(source, item)
+        graph = create(op, source, item, opts, preset, parsed=parsed)
+        # Apply a known single-panel aspect before the first save to avoid a second open/save cycle.
+        if native_only or (item.get("span", 1) == 1 and not item.get("template")):
             ratio = opts.get("aspect")
             if "frame_width" in opts and "frame_height" in opts:
                 ratio = opts["frame_width"] / opts["frame_height"]
@@ -576,7 +581,7 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
             raise ValueError(f"{item['id']}: Origin series color mismatch")
         item["verified_colors"] = observed
     check = (
-        verify_table(op, source, item)
+        verify_table(op, source, item, parsed[1])
         if raw
         else {"status": "source project, inspect plot ranges"}
     )
@@ -587,8 +592,7 @@ def recover_table(op, src, item):
     """For graphs authored here, recover embedded XY datasets or native matrix."""
     _, expected = table(src, item)
     if item.get("kind") == "contour":
-        verify_table(op, src, item)
-        return op.find_sheet("m", "[PanelData]1").to_np2d()
+        return verify_table(op, src, item, expected, return_values=True)
     from openpyxl.utils import get_column_letter
 
     sheet = op.find_sheet("w", "[PanelData]1")
