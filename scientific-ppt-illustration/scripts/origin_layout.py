@@ -1,0 +1,237 @@
+# SPDX-License-Identifier: MIT
+"""Layout in mm. Frame and ink bounds are relative to the original page."""
+
+from math import isfinite
+from statistics import median
+
+FIELDS = {
+    "page",
+    "width",
+    "height",
+    "columns",
+    "aspect",
+    "frame_width",
+    "frame_height",
+    "clearance",
+    "gap",
+    "row_gap",
+    "labels",
+    "label_pt",
+    "font",
+    "margin",
+    "min_tick_pt",
+    "colors",
+    "tick_pt",
+    "title_pt",
+    "axis_pt",
+    "line_pt",
+}
+
+
+def resolve(config, inferred=None):
+    """Highest priority last. Keep the provenance of every individual decision."""
+    values, origins = {}, {}
+    for source, fields in [("measured", inferred or {})] + [
+        (s, config.get(s, {})) for s in ("project", "profile", "journal", "request")
+    ]:
+        for k, v in fields.items():
+            if k not in FIELDS:
+                raise ValueError(f"Unknown option {source}.{k}")
+            if v is not None:
+                values[k], origins[k] = v, source
+    for k in values.keys() - {"page", "labels", "font", "colors"}:
+        v = values[k]
+        if (
+            type(v) not in (float, int)
+            or not isfinite(v)
+            or v < 0
+            or (not v and k not in ("margin", "gap", "row_gap", "clearance"))
+        ):
+            raise ValueError(f"Invalid {k}")
+    if "labels" in values and not isinstance(values["labels"], bool):
+        raise ValueError("labels must be boolean")
+    if "columns" in values and type(values["columns"]) is not int:
+        raise ValueError("columns must be an integer")
+    return values, origins
+
+
+def pack(items, cols):
+    rows = [[]]
+    col = 0
+    for item in items:
+        span = item.get("span", 1)
+        if type(span) is not int or not 1 <= span <= cols:
+            raise ValueError("Invalid column span")
+        if col + span > cols or (col and item.get("break_before")):
+            rows.append([])
+            col = 0
+        rows[-1].append((col, span, item))
+        col += span
+    return rows
+
+
+def geometry(panel):
+    # Input is in a common coordinate system for page, frame and ink.
+    w, h = panel["size"]
+    x, y, r, b = panel["frame"]
+    l, t, u, v = panel["ink"]
+    if not (
+        0 <= x < r <= w and 0 <= y < b <= h and 0 <= l < u <= w and 0 <= t < v <= h
+    ):
+        raise ValueError(f"Bad layer/ink bounds: {panel['id']}")
+    return (
+        (r - x) / (b - y),
+        [
+            (x - min(l, x)) / (b - y),
+            (y - min(t, y)) / (b - y),
+            (max(u, r) - r) / (b - y),
+            (max(v, b) - b) / (b - y),
+        ],
+    )
+
+
+def plan(items, opts):
+    """Try viable column counts, maximizing layer height subject to visible bounds."""
+    if not items or len({i["id"] for i in items}) != len(items):
+        raise ValueError("Missing or duplicate panels")
+    page = opts.get("page")
+    if not page:
+        raise ValueError("Provide a page or infer one from the presentation")
+    pw, ph = page
+    if not all(isfinite(x) and x > 0 for x in page):
+        raise ValueError("Invalid page")
+    margin = opts.get("margin", 0)
+    width = opts.get("width", pw - 2 * margin)
+    height = opts.get("height", ph - 2 * margin)
+    if not (0 < width <= pw - 2 * margin and 0 < height <= ph - 2 * margin):
+        raise ValueError("Figure exceeds page. Resolve conflicting constraints.")
+    aspects = [geometry(i)[0] for i in items if i.get("span", 1) == 1]
+    ratio = opts.get(
+        "aspect", median(aspects or [geometry(i)[0] / i.get("span", 1) for i in items])
+    )
+    fw, fh = opts.get("frame_width"), opts.get("frame_height")
+    if fw and fh:
+        if "aspect" in opts and abs(fw / fh - ratio) > 1e-5:
+            raise ValueError("Frame and aspect conflict")
+        ratio = fw / fh
+    fixed = fh or (fw / ratio if fw else None)
+    clear = opts.get("clearance", min(width, height) * 0.012)
+    label = opts.get("label_pt", 9) * 25.4 / 72 if opts.get("labels", True) else 0
+    if any(
+        type(i.get("span", 1)) is not int or not 1 <= i.get("span", 1) <= 100
+        for i in items
+    ):
+        raise ValueError("Invalid span")
+    n = sum(i.get("span", 1) for i in items)
+    candidates = (
+        [opts["columns"]]
+        if "columns" in opts
+        else range(max(i.get("span", 1) for i in items), n + 1)
+    )
+    best = None
+    for count in candidates:
+        rows = pack(items, count)
+
+        def fit(h, rows=rows, count=count):
+            gaps = [opts.get("gap", clear)] * (count - 1)
+            top, bottom, left, right = [], [], 0, 0
+            for row in rows:
+                before = 0
+                above = below = 0
+                for c, span, item in row:
+                    l, t, r, b = [v * h for v in geometry(item)[1]]
+                    above, below = max(above, t), max(below, b)
+                    if c:
+                        need = before + l + clear
+                        if "gap" in opts and need > opts["gap"] + 1e-6:
+                            return None
+                        gaps[c - 1] = max(gaps[c - 1], need)
+                    else:
+                        left = max(l, left)
+                    before = r
+                    if c + span == count:
+                        right = max(right, r)
+                    else:
+                        # A partially filled row can extend into an empty cell.
+                        right = max(right, r - (count - c - span) * h * ratio)
+                top.append(above + label * 1.45)
+                bottom.append(below)
+            if min(gaps or [clear]) < clear or opts.get("row_gap", clear) < clear:
+                return None
+            tw = count * h * ratio + sum(gaps) + left + right
+            th = (
+                len(rows) * h
+                + sum(top)
+                + sum(bottom)
+                + (len(rows) - 1) * opts.get("row_gap", clear)
+            )
+            if tw > width + 1e-7 or th > height + 1e-7:
+                return None
+            positions = {}
+            y = (ph - th) / 2
+            for j, row in enumerate(rows):
+                y += top[j]
+                for c, span, item in row:
+                    x = (pw - tw) / 2 + left + c * h * ratio + sum(gaps[:c])
+                    w = span * h * ratio + sum(gaps[c : c + span - 1])
+                    positions[item["id"]] = [x, y, w, h]
+                y += h + bottom[j] + opts.get("row_gap", clear)
+            # Only visible ink consumes column gaps. Blank page margins may enter
+            # the outside gutter, but the actual OLE box must stay on the slide.
+            xmin, ymin = pw, ph
+            xmax = ymax = 0
+            for panel in items:
+                x, y, w, _ = positions[panel["id"]]
+                l, t, r, b = panel["frame"]
+                sw, sh = panel["size"]
+                factor = h / (b - t)
+                xmin = min(xmin, x - l * factor)
+                ymin = min(ymin, y - t * factor)
+                xmax = max(xmax, x + w + (sw - r) * factor)
+                ymax = max(ymax, y + h + (sh - b) * factor)
+            # Allow for Office coordinate rounding without moving visible content
+            # outside the user-specified publication area.
+            pad = 0.01
+            dx = max(pad - xmin, min(0, pw - pad - xmax))
+            dy = max(pad - ymin, min(0, ph - pad - ymax))
+            if (
+                xmax - xmin > pw - 2 * pad
+                or ymax - ymin > ph - 2 * pad
+                or abs(dx) > (pw - tw) / 2 - margin + 1e-6
+                or abs(dy) > (ph - th) / 2 - margin + 1e-6
+            ):
+                return None
+            for box in positions.values():
+                box[0] += dx
+                box[1] += dy
+            return dict(columns=count, gaps=gaps, layer_height=h, frames=positions)
+
+        low, high = 0, height
+        if fixed is None:
+            for _ in range(42):
+                mid = (low + high) / 2
+                if fit(mid):
+                    low = mid
+                else:
+                    high = mid
+        result = fit(fixed or low)
+        if (
+            result
+            and result["layer_height"] > 0.01
+            and (best is None or best["layer_height"] < result["layer_height"])
+        ):
+            best = result
+    if not best:
+        raise ValueError("No fit. Check requested frame, margins, gaps and labels.")
+    return best
+
+
+def place(item, target):
+    """Compute a single uniform page scale. Never distort an existing graph."""
+    x, y, w, h = target
+    l, t, r, b = item["frame"]
+    s = h / (b - t)
+    pw, ph = item["size"]
+    if abs((r - l) * s - w) > max(0.03, w * 0.003):
+        raise ValueError(f"{item['id']}: reframe in Origin before placing")
+    return [x - s * l, y - s * t, pw * s, ph * s]

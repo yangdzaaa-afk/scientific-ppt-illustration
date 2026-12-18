@@ -1,5 +1,7 @@
 # 能力检索与验证范围
 
+C017 已提供 [Origin 原生图页与论文组图](origin-figures.md)的 Windows 部分实现。C020 的 Origin 排版单独标记范围，不能继承旧版原生图形的验收。以下历史统计保留当轮口径，当前结果以查询脚本为准。
+
 当前包的 110 条能力记录对应用户提出的需求范围，不能作为“已实现 110 项功能”的完成声明。先用 `scripts/query_capabilities.py` 查当前任务，再只读命中的参考和必要函数。完整数据在 `assets/capabilities.json`，可复用技法在 `assets/techniques.json`；无需把整个 JSON 读进上下文。
 
 ```bash

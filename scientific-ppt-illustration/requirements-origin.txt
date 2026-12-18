@@ -1,0 +1,8 @@
+-r requirements.txt
+# External Python on Windows. Native builds require registered OriginPro and PowerPoint.
+originpro>=1.1.15,<2; sys_platform == "win32"
+pywin32>=306; sys_platform == "win32"
+numpy>=1.26,<3
+Pillow>=10
+openpyxl>=3.1,<4
+olefile>=0.47,<1
