@@ -169,7 +169,8 @@ def paging(cfg, sheets):
                 h = layout["layer_height"]
                 if any(
                     "image" not in p
-                    and p["tick_pt"] * h / p["layer_mm"][1] < opts.get("min_tick_pt", 0)
+                    and p["tick_pt"] * p.get("layer_factor", 1) * h / p["layer_mm"][1]
+                    < opts.get("min_tick_pt", 0)
                     for p in chunk
                 ):
                     break
@@ -206,7 +207,11 @@ def shared_style(sheets):
             if "image" in p:
                 continue
             style = p["native_style"]
-            scale = s["layout"]["layer_height"] / p["layer_mm"][1]
+            scale = (
+                p.get("layer_factor", 1)
+                * s["layout"]["layer_height"]
+                / p["layer_mm"][1]
+            )
             if common is None:
                 common = style, scale
             if style != common[0] or abs(scale / common[1] - 1) > 0.01:

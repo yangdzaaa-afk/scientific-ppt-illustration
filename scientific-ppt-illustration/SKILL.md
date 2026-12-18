@@ -9,10 +9,10 @@ description: 创建、重绘、分析或局部修改可编辑的 PowerPoint 科�
 
 ## Origin 与数据图
 
-- 直接执行 `python scripts/origin_figures.py` 加子命令。简单两列数值表首行为含单位的轴名，用 `build data.csv graph.opju`。组图用 `build request.json new_folder`，组会加 `--purpose presentation`。用户只给数据用[默认参数](assets/origin-layout.json)，组会默认 16∶9，论文按期刊或原稿，未给用途按内容定幅，避免固定 A4 和跨项目固定配色。
+- 直接执行 `python scripts/origin_figures.py` 加子命令。简单两列数值表首行为含单位的轴名，用 `build data.csv graph.opju`。组图用 `build request.json new_folder`，组会加 `--purpose presentation`。只给数据用[默认参数](assets/origin-layout.json)。论文、SI 和组会复用同一 Origin 图页，源刻度和色标 24 pt、轴标题 28 pt。组会默认 16∶9，投影字小先放大整图或分页。论文按期刊或原稿，未给用途按内容定幅，避免固定 A4 和跨项目固定配色。
 - 纯绘图保留原值、缺口、顺序和单位。只有明确要求才做拟合、平滑、归一化或变换，记录源和参数。独立 X、误差棒、技术预设看[列与曲线](references/origin-curves.md)。WT-EXAFS、分峰、双轴、项目编辑及撤销、原生组版和导出按需查[对应章节](references/origin-research.md)。混合组图、分页、替换或回读才查[组图](references/origin-figures.md)。
 - Origin 只在 [origin_session()](scripts/origin_session.py) 独立隐藏实例内操作，包括探针。禁止连接、修改、隐藏或关闭用户进程。正常或异常结束均核对 PID、句柄、可见性，仅退出本次实例并等待退出；归属不明或已可见时保留并报告。需查看时交付文件，留给用户的前台窗口不关闭。
-- 原图优先保留样式。组图默认复制 Origin 图页为可见可编辑 OLE，禁止静态图遮盖；区分外部 OPJU 与内嵌版本。保留显微原图与标定、已有 ChemDraw 对象，编号和示意图用 PPT 原生对象。明确要求其他交付方式时说明编辑边界。
+- 原图优先保留样式。跨 PPT 检查或统一字号用 [review 和 restyle](references/origin-figures.md#跨文件检查和统一源字号)，保护锁定及待定图，保留图层缩放。组图默认复制 Origin 图页为可见可编辑 OLE，禁止静态图遮盖；区分外部 OPJU 与内嵌版本。保留显微原图与标定、已有 ChemDraw 对象，编号和示意图用 PPT 原生对象。明确要求其他交付方式时说明编辑边界。
 
 ## 科研示意图
 

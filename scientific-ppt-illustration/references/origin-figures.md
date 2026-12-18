@@ -10,6 +10,28 @@
 
 未明确的字段依次参考目标期刊、用户选用的个人或课题组配置、现有项目和源图实测。没有目标期刊时不强加期刊规范。推断时分析原 PPT 页面比例、已确认的相邻同类图、Origin 图层与边距、文字在最终缩印下的大小、图数和上下文。若只有原始数据且缺参考，按变量与量纲选择合理图型和有依据的工作尺寸。记录选择，可修改。不能猜测单位、元素、坐标、标尺、归一化过程和实验含义。
 
+## 跨文件检查和统一源字号
+
+已有组会图转论文时，优先复用 OPJU 或查看下文的 recover 与 replace。只改 PPT 中的尺寸、位置和分页即可满足要求时，保留 Origin 图页内容。新图默认在 Origin 内使用 24 pt 的刻度、24 pt 的色标刻度和 28 pt 的轴标题。可在 request 里指定 tick_pt、title_pt、colorbar_pt。未指定 colorbar_pt 的新等高线图跟随 tick_pt。单图或常规 build 不需要额外扫描整套 PPT。
+
+跨文件检查用 `python scripts/origin_figures.py review decks.json audit.json`。只在明确授权更改源图样式时用 `python scripts/origin_figures.py restyle decks.json audit.json new_folder`。示例配置如下。
+
+```json
+{
+  "decks": {"main": "paper.pptx", "si": "support.pptx"},
+  "targets": ["main/2/ChartA", "si/4/ChartB"],
+  "locked": ["main/1/ChartC"],
+  "pending": ["si/3/ChartD"],
+  "roles": {"main/2/ChartA": {"0/Text1": "title", "0/Text2": "tick"}},
+  "style": {"tick_pt": 24, "title_pt": 28, "colorbar_pt": 24}
+}
+```
+
+- 先用 inspect 确定别名后的页码（从 1 起）和 PPT 对象名。仅 decks 即可只读检查。targets 只选已获授权的对象，全选用 "all"。locked 和 pending 始终优先排除。改过文件或配置后重新检查。
+- 只统一字号就按示例指定 style。显式 style 只改所列字段，也支持 font、tick_bold、title_bold、colorbar_bold。省略整个 style 时对照 Arial 常规体和默认源字号。保留图例、峰名及其他手工注释。先从 layers 中的 custom 对照预览，确认后用 roles 标出手工刻度、轴题和色标，键为从 0 起的图层号和原生对象名。遇到内联字号、括号疑点或特殊缩放先复核。
+- layers.fields 的 pt 是 Origin 源设置。preview.estimated_fonts 按 EMF 文字和 PPT 尺寸估计显示字号，包含上下标与标注，不能直接用于反设源字号。检查每张预览中的轴题、色标裁切、图例、叠字和留白。
+- 适用于可信、单图页、可提取 Contents 和 EMF 的 Origin OLE。仅在替换时短暂使用剪贴板。仅输出有改动的副本、受影响页预览及 verified.json。校验图层比例、坐标、可读取的工作表或矩阵及隐藏 XY 数据、EMF 线条与文字、其他包部件。色标字号改变时，允许连续竖向色带右缘在三个 EMF 逻辑单位内微调并记录。特殊绘制、多个色标、栅格化笔画或复杂图层需人工复核，无法验证时不直接交付。禁止为统一源字号重置 layer.factor，以免改变标准峰、标尺、虚线或刻度线。
+
 ## 只给数据时的默认绘图与画布选择
 
 直接用[通用参数](../assets/origin-layout.json)。无需说明模板或提供示范图。先确认用户已给的约束，只补缺失项。默认参数优先级低于已有原稿、个人设置、期刊和本次要求。图号只作标识，不能决定排列、配色、标题或跨列关系。
@@ -98,7 +120,7 @@ python scripts/audit_pptx.py work/run1/figures.pptx --strict
 
 整篇正文和 SI 在可共用画布时一次构建。若尺寸不同，分别构建并复用同一 profile 和 series_colors，对照各 index。series 顺序对应每个 Y 列，可从单图显式 colors 汇集映射，缺色或冲突会报错。没有指定颜色时先按本次材料和可辨性选择，勿把列序当成物质身份。原工程保留来源风格，独立核对。由助手在同风格稿件中启用 consistent_style，自动统一未锁定图框高度，比较主图层两轴字体编号、字号、轴线、标题、线宽及最终缩放（相对偏差上限 1%）。用户明确要求差异时分别设置并关闭严格比较。图例、色标、次轴仍需目检。
 
-组会默认使用 16∶9、18 pt 编号，重绘数据图用 26 pt 源刻度和 28 pt 源轴题。按实测主图层两轴较小字号及最终缩放估算，缺省以 14 pt 为投影刻度下限，指定源刻度时按需要另设 request.min_tick_pt。根据投影距离和用户要求调整。图像内文字无法自动估算。自动按顺序分到多页，编号连续。顶层或每幅 figure 可设 `max_panels`、`paginate`，显式锁页用 false。论文默认保留 Figure 边界，分页前先确认允许拆页。无法满足单图或重新调整后仍不达标时报告冲突。
+组会默认使用 16∶9、18 pt 的 PPT 子图编号。论文、SI 和组会共用同一 Origin 源图，按实测主图层两轴较小字号、图层缩放和最终排版尺寸估算，缺省以 14 pt 为投影刻度下限，指定源刻度时按需要另设 request.min_tick_pt。根据投影距离和用户要求调整。图像内文字无法自动估算。自动按顺序分到多页，编号连续。顶层或每幅 figure 可设 `max_panels`、`paginate`，显式锁页用 false。论文默认保留 Figure 边界，分页前先确认允许拆页。无法满足单图或重新调整后仍不达标时报告冲突。
 
 ## 对齐与验收
 
