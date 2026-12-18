@@ -2,6 +2,10 @@
 
 This repository contains original code, documentation, and example PowerPoint files created for `scientific-ppt-illustration`. The MIT License in `LICENSE` applies only to those package-authored materials.
 
+## Origin data and axis helpers
+
+Selected routines in `scripts/origin_algorithms.py` are adapted from Origin-Sci-pipeline-Skills, Copyright (c) 2026 Jakiec. See the [upstream MIT license and source revision](scientific-ppt-illustration/references/origin-algorithms-license.md).
+
 ## Python dependencies
 
 - `python-pptx` is used under the MIT License. See the project distribution for its license text: <https://github.com/scanny/python-pptx>.

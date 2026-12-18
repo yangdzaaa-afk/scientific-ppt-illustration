@@ -28,9 +28,12 @@
 
 ## 命令与输入
 
-包根目录下调用，复用已有 Python 环境。原生构建需 Windows 外部 Python、已授权 OriginPro、已注册的 Origin OLE、桌面 PowerPoint 和 requirements-origin.txt。不要 attach 到用户正在使用的实例。只读取必要的脚本，优先用现有入口。命令示例中的工作目录只放本次材料，输出路径都用新名字。
+按交付物选择最短路径。仅需单张原生数据图时，build 的目标可直接写新的 .opju 文件，跳过 PowerPoint、组图求解和中间报告。只需普通两列 XY 图时无需建立配置。多工作表、不同长度曲线、误差列、对数坐标、样式提取、图例避障或专业谱图按需查阅 [专业数据图](origin-curves.md)。
+
+包根目录下调用，复用已有 Python 环境。原生构建需 Windows 外部 Python、已授权 OriginPro 和 requirements-origin.txt。组图嵌入另需已注册的 Origin OLE 和桌面 PowerPoint。不要 attach 到用户正在使用的实例。只读取必要的脚本，优先用现有入口。命令示例中的工作目录只放本次材料，输出路径都用新名字。
 
 ```powershell
+python scripts/origin_figures.py build measurements.csv work/graph.opju
 python scripts/origin_figures.py build measurements.csv work/data-figure
 python scripts/origin_figures.py build measurements.csv work/meeting --purpose presentation
 python scripts/origin_figures.py inspect paper.pptx

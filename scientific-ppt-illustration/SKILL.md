@@ -33,6 +33,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，处�
 
 | 当前需要 | 读取文档 |
 | --- | --- |
+| 仅需单图 OPJU、明确列映射、独立 X、多工作表、误差棒、Tafel、Bode、XANES、EXAFS、图例避障或样式提取 | [origin-curves.md](references/origin-curves.md)。使用同一 build 入口，单个原生图直接写新 .opju。普通 XY 不加载复杂数据流程。绘图不隐含数据处理 |
 | Origin 原生图、期刊或个人版式、正文与 SI 组图、数据追溯、局部更新 | [origin-figures.md](references/origin-figures.md)，先区分外部工程与 PPT 内嵌版本，再实测绘图区和内容边界。按变量选择谱图或电化学图型，跨图按物质身份配色，汇报按投影字号分页 |
 | 检索已实现能力、技法、参数入口、平台状态或建立能力探针 | [capabilities.md](references/capabilities.md)，优先查询脚本而非预读全部数据库 |
 | 选择复刻、风格借鉴、照片转写实、示意图或纯文字创作模式 | [creation-modes.md](references/creation-modes.md) |

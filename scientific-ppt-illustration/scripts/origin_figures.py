@@ -220,6 +220,10 @@ def redraw(op, items, settings):
             path = item["_project"]
             g = reopen(op, path, item["graph"])
             reframe(op, g, ratio)
+            if "legend_check" in item:
+                from origin_legend import arrange
+
+                arrange(op, g, item, path.parent)
             if not op.save(str(path)):
                 raise ValueError("Origin reframe save failed")
             g = reopen(op, path, item["graph"])
@@ -252,6 +256,18 @@ def transfer(graph, slide, item, state):
     raise RuntimeError("No matching Origin graph on clipboard")
 
 
+def open_clipboard(cb):
+    # PowerPoint may keep the clipboard locked briefly after closing a deck.
+    for i in range(8):
+        try:
+            cb.OpenClipboard()
+            return
+        except cb.error:
+            if i == 7:
+                raise
+            time.sleep(0.04 * (i + 1))
+
+
 def clipboard_snapshot():
     # Eagerly copy common by-value formats. An IDataObject proxy can point back
     # to the current clipboard and recurse on OleFlushClipboard.
@@ -261,7 +277,7 @@ def clipboard_snapshot():
         cb.RegisterClipboardFormat(n)
         for n in ("HTML Format", "Rich Text Format", "PNG")
     ]
-    cb.OpenClipboard()
+    open_clipboard(cb)
     try:
         return {
             fmt: cb.GetClipboardData(fmt)
@@ -278,12 +294,17 @@ def restore(snapshot, sequence):
     if not snapshot:
         return
     try:
-        cb.OpenClipboard()
+        open_clipboard(cb)
         try:
             if ctypes.windll.user32.GetClipboardSequenceNumber() == sequence:
                 cb.EmptyClipboard()
                 for fmt, value in snapshot.items():
-                    cb.SetClipboardData(fmt, value)
+                    try:
+                        cb.SetClipboardData(fmt, value)
+                    except cb.error as exc:
+                        print(
+                            f"Warning: clipboard format {fmt} could not be restored: {exc}"
+                        )
         finally:
             cb.CloseClipboard()
     except cb.error:
@@ -456,13 +477,26 @@ def build(config, folder, purpose=None):
     defaults = read(preset) if preset.is_file() else {}
     if "preset" in cfg and not defaults:
         raise ValueError("Missing preset")
-    folder.mkdir(parents=True, exist_ok=False)
-    dump(folder / "request.json", cfg)
+    native_only = folder.suffix.lower() == ".opju"
+    if native_only:
+        if folder.exists():
+            raise FileExistsError(folder)
+        if len(sheets) != 1 or len(sheets[0]["panels"]) != 1:
+            raise ValueError("A single OPJU target needs exactly one data panel")
+    else:
+        folder.mkdir(parents=True, exist_ok=False)
+        dump(folder / "request.json", cfg)
+    if "style_source" in cfg:
+        from origin_style import load_profile
+
+        inherited = load_profile(read(config.parent / cfg["style_source"]))
+        cfg["profile"] = inherited | cfg.get("profile", {})
     cfg, defaults = apply_template(cfg, defaults)
     registry = prepare_profiles(cfg, defaults)
     sheets = cfg["figures"]
     project_dir = folder / "projects"
-    project_dir.mkdir()
+    if not native_only:
+        project_dir.mkdir()
     all_ids = set()
     try:
         op.set_show(False)
@@ -490,6 +524,33 @@ def build(config, folder, purpose=None):
                 ).resolve()
                 item["_source"] = src
                 item["source_sha256"] = digest(src.read_bytes())
+                if native_only:
+                    from tempfile import TemporaryDirectory
+
+                    if "image" in item or src.suffix.lower() in (".opj", ".opju"):
+                        raise ValueError("Single OPJU output requires raw data")
+                    folder.parent.mkdir(parents=True, exist_ok=True)
+                    with TemporaryDirectory(dir=folder.parent) as d:
+                        project = Path(d) / folder.name
+                        appearance = opts | (
+                            {"colors": item["colors"]} if "colors" in item else {}
+                        )
+                        prepare(
+                            op,
+                            item,
+                            src,
+                            project,
+                            appearance,
+                            defaults,
+                            native_only=True,
+                        )
+                        op.new()
+                        if digest(src.read_bytes()) != item["source_sha256"]:
+                            raise ValueError("Source changed during build")
+                        data = project.read_bytes()
+                        with folder.open("xb") as output:
+                            output.write(data)
+                    return
                 if "image" in item:
                     with Image.open(src) as im:
                         w, h = im.size
@@ -642,7 +703,7 @@ def recover(folder, output):
 
     import numpy as np
     import originpro as op
-    from origin_native import recover_table, reopen
+    from origin_native import recover_table, reopen, verify_axes
     from origin_package import contents
 
     folder, output = folder.resolve(), output.resolve()
@@ -681,12 +742,14 @@ def recover(folder, output):
                     src = Path(report["source_base"]) / p["source"]
                     if digest(src.read_bytes()) != p["source_sha256"]:
                         raise ValueError(f"{key}: source changed")
-                    reopen(op, project, p["graph"])
+                    verify_axes(reopen(op, project, p["graph"]), p)
                     data = recover_table(op, src, p)
                     np.savetxt(
                         output / f"values_{name}.csv", data, delimiter=",", fmt="%.17g"
                     )
-                    checks[key] = dict(compared=int(data.size), equal=True)
+                    checks[key] = dict(
+                        compared=int(np.isfinite(data).sum()), equal=True
+                    )
         dump(output / "verification.json", checks)
     finally:
         op.exit()
@@ -697,6 +760,7 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     for name, args in [
         ("inventory", "project"),
+        ("extract-style", "project output"),
         ("compare", "before after"),
         ("build", "config folder"),
         ("recover", "folder output"),
@@ -706,6 +770,10 @@ def main():
         p = sub.add_parser(name)
         if name == "build":
             p.add_argument("--purpose", choices=["auto", "paper", "si", "presentation"])
+        if name == "extract-style":
+            p.add_argument("--graph")
+            p.add_argument("--layer", type=int, default=0)
+            p.add_argument("--include-colors", action="store_true")
         if name == "replace":
             p.add_argument("--donor-box", action="store_true")
         for field in args.split():
@@ -713,6 +781,10 @@ def main():
     a = parser.parse_args()
     if a.action == "inventory":
         print(json.dumps(inventory(a.project), ensure_ascii=False, indent=2))
+    elif a.action == "extract-style":
+        from origin_style import extract
+
+        extract(a.project, a.output, a.graph, a.layer, a.include_colors)
     elif a.action == "compare":
         print(json.dumps(compare(a.before, a.after), ensure_ascii=False, indent=2))
     elif a.action == "build":
