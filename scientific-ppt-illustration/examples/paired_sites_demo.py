@@ -1,32 +1,59 @@
 # SPDX-License-Identifier: MIT
-"""Synthetic paired site and a separate schematic view of a porous wall."""
+"""Illustrative pair, declared contacts and a separate material section."""
 
-from pathlib import Path
 import sys
-
+from pathlib import Path
 from catalyst_states_demo import sample
-from catalyst_states import draw_site_sequence
+from catalyst_states import draw_site_sequence, site_fill
 from pptx_primitives import Canvas
-from porous_shell import porous_shell
-from spatial_geometry import Camera, MeshLayer, draw_mesh_scene
+from porous_shell import porous_shell, shell_layers
+from spatial_geometry import Camera, draw_mesh_scene
 
 
 def example():
     c = Canvas()
-    ink = "143B48"
-    sub = "496976"
-    c.text("title", "双位点协同的三种候选状态", 48, 36, 1110, 58, 26, ink)
+    ink = "123F49"
+    sub = "43636C"
+
+    def heading(key, s, x, y, w, size):
+        t = c.text(key, s, x, y, w, 50, size, ink)
+        t.text_frame.paragraphs[0].runs[0].font.bold = True
+
+    heading("title", "双位点上吸附物 A 的三种候选构型", 45, 26, 1110, 27)
     c.text(
-        "description",
-        "M 和 X 为示例位点，圆环标记各状态涉及的原子。三个视图使用同一晶格投影。",
-        50,
-        100,
-        1110,
+        "guide",
+        "上排圆环标出参与吸附的位点，下排放大显示 A 与位点的接触关系。",
         46,
-        14,
+        88,
+        1110,
+        42,
+        15,
         sub,
     )
-    c.rect("rule", 52, 161, 1090, 1, "CBDBDE")
+    c.rect("rule", 53, 146, 1094, 1, "BBD4D5")
+    c.rect("divider", 321, 178, 1, 384, "D6E4E6")
+    c.text("pore", "孔壁剖面", 127, 174, 177, 44, 17, ink)
+    shell = porous_shell(
+        [
+            (-1, 0.52, 1.05),
+            (-0.48, 0.49, 1.0),
+            (0.05, 0.45, 0.97),
+            (0.47, 0.48, 0.98),
+            (1, 0.65, 1.07),
+        ],
+        start_deg=100,
+        sweep_deg=268,
+        segments=52,
+    )
+    draw_mesh_scene(
+        c,
+        "Pore section",
+        shell_layers(shell, outer="48979D", inner="265566", section="ADDACF"),
+        Camera(origin=(177, 376), scale=108, elevation=29, azimuth=19),
+        light=(-1, 2, 1),
+        ambient=0.43,
+        seam_width=0.32,
+    )
     a = ("M", (2, 2, 0))
     b = ("X", (2, 2, 0))
     draw_site_sequence(
@@ -36,38 +63,27 @@ def example():
         site=a,
         states=[("single", "M–A"), ("pair", "M–A–X"), ("transfer", "X–A")],
         active_sites={"single": [a], "pair": [a, b], "transfer": [b]},
-        box=(368, 198, 802, 342),
-        radius=85,
+        contact_pair=(a, b),
+        adsorbate="A",
+        box=(339, 173, 836, 386),
+        radius=79,
+        zoom=1.14,
         accent=ink,
         support="9EBFC3",
         source="Illustrative sequence, synthetic lattice",
     )
-    c.text("pore", "孔壁剖面", 138, 197, 230, 46, 17, ink)
-    shell = porous_shell(
-        [(-1, 0.55, 1.05), (-0.3, 0.49, 1), (0.36, 0.45, 0.97), (1, 0.65, 1.07)],
-        start_deg=98,
-        sweep_deg=276,
-    )
-    draw_mesh_scene(
-        c,
-        "Pore section",
-        [MeshLayer("wall", shell, "58A8AC")],
-        Camera(origin=(185, 398), scale=102, elevation=26, azimuth=24),
-        light=(-1, 2, 1),
-        ambient=0.37,
-        seam_width=0.3,
-    )
-    c.ellipse("M marker", 410, 546, 12, 12, "246775")
-    c.ellipse("X marker", 604, 546, 12, 12, "BD6336")
-    c.text("M legend", "M 位点", 430, 534, 130, 36, 14, sub)
-    c.text("X legend", "X 位点", 624, 534, 130, 36, 14, sub)
+    for i, (label, color) in enumerate([("M", "246775"), ("X", "BD6336")]):
+        x = 84 + i * 100
+        c.ellipse(label + " marker", x, 532, 19, 19, site_fill(color))
+        c.text(label + " legend", label + " 位点", x + 17, 521, 94, 38, 13, sub)
+    c.rect("footer rule", 53, 584, 1094, 1, "D6E4E6")
     c.text(
         "scope",
-        "孔壁剖面与晶格投影采用不同尺度。箭头仅表示示意顺序，具体构型和反应路径有待验证。",
-        50,
-        587,
-        1100,
-        48,
+        "孔壁与晶格采用不同尺度。箭头仅表示示意顺序，连线不指定键级，实际反应路径有待验证。",
+        46,
+        601,
+        1110,
+        45,
         14,
         sub,
     )

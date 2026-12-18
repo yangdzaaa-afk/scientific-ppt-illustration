@@ -6,7 +6,6 @@
 import csv
 import json
 import re
-import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -240,6 +239,13 @@ def derive(job, names, data):
             col(job["baseline_column"]) if job["baseline"] == "column" else None,
         )
         series = {"Observed": y, "Fit": total, "Baseline": base}
+        residuals = {"Observed - fit": y - total}
+        if "reference_column" in job:
+            reference = col(job["reference_column"])
+            series["Reference fit"] = reference
+            residuals["Observed - ref"] = y - reference
+            result["reference_rmse"] = float(np.mean((y - reference) ** 2) ** 0.5)
+        residuals["Zero"] = np.zeros_like(y)
         for peak, values in zip(job["peaks"], parts, strict=True):
             series["Peak " + peak["name"]] = base + values
         graph(
@@ -254,8 +260,8 @@ def derive(job, names, data):
             "_residual",
             [job["axes"][0], job["residual_axis"]],
             x,
-            {"Observed - fit": y - total, "Zero": np.zeros_like(y)},
-            legend="hide",
+            residuals,
+            legend="auto" if "reference_column" in job else "hide",
             reverse_x=job.get("reverse_x", False),
         )
     elif mode in ("xrd_waterfall", "wt_exafs", "bet", "eis_fit"):
@@ -360,6 +366,74 @@ def derive(job, names, data):
     return graphs, result
 
 
+def read_source(path, job):
+    if re.fullmatch(r"\.chik[123]", path.suffix.lower()):
+        if job["mode"] != "wt_exafs" or job["k"] != "k" or job["chi"] != "chi":
+            raise ValueError("Demeter export requires wt_exafs with k and chi columns")
+        with path.open(encoding="utf-8-sig", errors="replace") as f:
+            header = "".join(line for line in f if line.startswith("#"))
+        m = re.search(r"Demeter.output_filetype:.*?k\^(\d)\s*\*\s*chi\(k\)", header)
+        if (
+            not m
+            or int(m[1]) != int(path.suffix[-1])
+            or job.get("input_weight") != int(m[1])
+            or "Column.1: k inverse Angstrom" not in header
+        ):
+            raise ValueError(
+                "Confirm input_weight and k units against the Demeter header and suffix"
+            )
+        data = np.loadtxt(path, comments="#", encoding="latin1", ndmin=2)
+        if data.shape[1] != 3 or len(data) < 16 or not np.isfinite(data).all():
+            raise ValueError(
+                "Expected a single exported spectrum: k, energy, weighted chi"
+            )
+        return ["k", "energy", "chi"], data
+    if "columns" in job:
+        import openpyxl
+
+        if path.suffix.lower() != ".xlsx":
+            raise ValueError("Use columns with XLSX")
+        mapping = job["columns"]
+        start, stop = job["rows"]
+        if (
+            not isinstance(mapping, dict)
+            or not mapping
+            or any(not k.strip() for k in mapping)
+            or any(type(i) != int or i < 1 or i > 16384 for i in mapping.values())
+            or len(set(mapping.values())) != len(mapping)
+            or type(start) != int
+            or type(stop) != int
+            or not 1 <= start < stop <= 1048576
+        ):
+            raise ValueError(
+                "Give distinct one-based columns and an inclusive row interval"
+            )
+        book = openpyxl.load_workbook(path, read_only=True, data_only=True)
+        try:
+            rows = book[job["sheet"]].iter_rows(
+                min_row=start,
+                max_row=stop,
+                max_col=max(mapping.values()),
+                values_only=True,
+            )
+            values = np.array(
+                [[row[i - 1] for i in mapping.values()] for row in rows], dtype=float
+            )
+        finally:
+            book.close()
+        if len(values) != stop - start + 1 or not np.isfinite(values).all():
+            raise ValueError("Missing or non-numeric cell in selected range")
+        return list(mapping), values
+    return table(
+        path,
+        {
+            k: job[k]
+            for k in ("delimiter", "encoding", "sheet", "header_row")
+            if k in job
+        },
+    )
+
+
 def analyze(config, folder):
     if folder.exists():
         raise FileExistsError(folder)
@@ -378,15 +452,14 @@ def analyze(config, folder):
                 raise ValueError("Unique short job ID required")
             path = config.parent / job["source"]
             sha = digest(path.read_bytes())
-            names, data = table(
-                path,
-                {
-                    k: job[k]
-                    for k in ("delimiter", "encoding", "sheet", "header_row")
-                    if k in job
-                },
-            )
+            names, data = read_source(path, job)
             graphs, info = derive(job, names, data)
+            if "reference_matrix" in job:
+                if job["mode"] != "wt_exafs":
+                    raise ValueError("Matrix reference applies to WT only")
+                from origin_special import compare_matrix
+
+                info["comparison"] = compare_matrix(job, config.parent, graphs[0])
             if digest(path.read_bytes()) != sha:
                 raise ValueError("Source changed")
             report[key.lower()] = {"input": job, "source_sha256": sha, "results": info}
@@ -414,4 +487,6 @@ def analyze(config, folder):
                 json.dumps(obj, indent=2, allow_nan=False, ensure_ascii=False),
                 encoding="utf-8",
             )
-        shutil.copytree(root, folder)
+        if folder.exists():
+            raise FileExistsError(folder)
+        root.rename(folder)

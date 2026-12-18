@@ -58,3 +58,21 @@ def porous_shell(profile, *, segments=48, start_deg=0, sweep_deg=360):
                 cut = (a, b, b + 1, a + 1)
                 faces.append(cut if j == 0 else cut[::-1])
     return Mesh(tuple(vertices), tuple(faces))
+
+
+def shell_layers(mesh, *, outer, inner, section):
+    """Separate the wall and section faces while retaining a common depth sort."""
+    from spatial_geometry import MeshLayer
+
+    regions = {"exterior": [], "lumen": [], "section": []}
+    for f in mesh.faces:
+        sides = {i % 2 for i in f}
+        regions[
+            "exterior" if sides == {1} else "lumen" if sides == {0} else "section"
+        ].append(f)
+    return [
+        MeshLayer(name, Mesh(mesh.vertices, tuple(faces)), color)
+        for (name, faces), color in zip(
+            regions.items(), (outer, inner, section), strict=True
+        )
+    ]

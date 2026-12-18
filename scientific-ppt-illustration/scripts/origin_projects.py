@@ -9,7 +9,6 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from origin_native import origin_text, reopen, reframe
 from origin_package import digest
 
 
@@ -112,7 +111,51 @@ def fingerprint(op):
     return digest(json.dumps([plots, rows, sorted(matrices)], default=str).encode())
 
 
-def patch_graph(graph, config, verify):
+def resolve_patch(config, base):
+    """Use an extracted style as defaults only for explicitly selected properties."""
+    from origin_style import load_profile
+
+    config = dict(config)
+    if "style_source" not in config:
+        return config
+    record = json.loads(
+        (base / config.pop("style_source")).read_text(encoding="utf-8-sig")
+    )
+    profile = load_profile(record)
+    fields = config.pop("style_fields", [])
+    if not fields and not any("style_from" in p for p in config.get("plots", [])):
+        raise ValueError("Select style_fields or per-plot style_from")
+    if (
+        not isinstance(fields, list)
+        or set(fields) - {"font", "tick_pt", "title_pt", "axis_pt"}
+        or set(fields) - profile.keys()
+    ):
+        raise ValueError("Select available font, tick_pt, title_pt or axis_pt fields")
+    config["style"] = {k: profile[k] for k in fields} | config.get("style", {})
+    changes = []
+    for patch in config.get("plots", []):
+        item = dict(patch)
+        if "style_from" in item:
+            src = item.pop("style_from")
+            keys = src["fields"]
+            if (
+                set(src) != {"index", "fields"}
+                or not keys
+                or set(keys) - {"line_pt", "symbol_size", "color"}
+            ):
+                raise ValueError("Specify plot style index and supported fields")
+            template = index(record["observed"]["plots"], src["index"])
+            if set(keys) - template.keys():
+                raise ValueError(
+                    "Missing plot style. Extract colors explicitly if needed."
+                )
+            item = {k: template[k] for k in keys} | item
+        changes.append(item)
+    config["plots"] = changes
+    return config
+
+
+def patch_graph(graph, config, verify, op=None):
     if not config.keys() <= {
         "graph",
         "layer",
@@ -122,6 +165,7 @@ def patch_graph(graph, config, verify):
         "legend",
         "linked",
         "levels",
+        "style",
     }:
         raise ValueError("Unknown edit option")
     layer = index(graph, config.get("layer", 0))
@@ -154,6 +198,25 @@ def patch_graph(graph, config, verify):
         elif actual != value:
             raise ValueError(f"Read-back mismatch {actual} vs {value}")
 
+    style = config.get("style", {})
+    if style:
+        from origin_native import style_graph
+        from origin_style import summarize
+
+        if parent or style.keys() - {"font", "tick_pt", "axis_pt", "title_pt"}:
+            raise ValueError("Use independent layer and supported metrics")
+        for key, v in style.items():
+            if key != "font":
+                number(v, 0.01, 200)
+        if not verify:
+            style_graph(op, [layer], style)
+        else:
+            profile = summarize(op, graph, config.get("layer", 0), False)["profile"]
+            for key, v in style.items():
+                if key not in profile:
+                    raise ValueError("Missing or mixed " + key)
+                apply(profile[key], v, None)
+        changes += 1
     if "levels" in config:
         edges = [number(v, -1e30, 1e30) for v in config["levels"]]
         if (
@@ -212,6 +275,8 @@ def patch_graph(graph, config, verify):
         if opts.keys() - {"range", "title"}:
             raise ValueError("Unknown axis option")
         if "title" in opts:
+            from origin_native import origin_text
+
             t = layer.label(label)
             if not t:
                 raise ValueError("Axis title absent")
@@ -267,18 +332,48 @@ def untouched_group_styles(graph, config):
     return result
 
 
-def edit(source, config, output):
+def receipt(output):
+    return output.with_suffix(output.suffix + ".undo.json")
+
+
+def undo(edited, original, output):
+    """Restore exact original bytes without opening, overwriting or trusting stored paths."""
+    record = json.loads(receipt(edited).read_text(encoding="utf-8"))
+    if (
+        record.get("format") != "origin-edit-1"
+        or edited.suffix.lower() != ".opju"
+        or original.suffix.lower() not in (".opj", ".opju")
+        or output.suffix.lower() != original.suffix.lower()
+        or digest(edited.read_bytes()) != record["after"]
+    ):
+        raise ValueError("Changed edited project or invalid restore target")
+    data = original.read_bytes()
+    if digest(data) != record["before"]:
+        raise ValueError("Original project changed")
+    with output.open("xb") as f:
+        f.write(data)
+
+
+def edit(source, config, output, *, base=None):
+    from origin_native import reopen
+
+    config = resolve_patch(config, base or source.parent)
+    journal = receipt(output)
+    if journal.exists():
+        raise FileExistsError(journal)
     with workspace(output) as (op, d):
-        g = reopen(op, stage(source, d), config.get("graph"))
+        staged = stage(source, d)
+        original = digest(staged.read_bytes())
+        g = reopen(op, staged, config.get("graph"))
         before = fingerprint(op)
         original_styles = untouched_group_styles(g, config)
         name = g.name
-        patch_graph(g, config, False)
+        patch_graph(g, config, False, op)
         result = d / "edited.opju"
         if not op.save(str(result)):
             raise ValueError("Origin save failed")
         g = reopen(op, result, name)
-        patch_graph(g, config, True)
+        patch_graph(g, config, True, op)
         if untouched_group_styles(g, config) != original_styles:
             raise ValueError("Group style propagated outside the requested edit")
         if fingerprint(op) != before:
@@ -286,7 +381,22 @@ def edit(source, config, output):
                 "Data, worksheet formula, matrix map, layer link or plot group changed"
             )
         op.new()
-        publish(result, output)
+        if digest(source.read_bytes()) != original:
+            raise ValueError("Source changed during edit")
+        record = dict(
+            format="origin-edit-1",
+            before=original,
+            after=digest(result.read_bytes()),
+            graph=name,
+            layer=config.get("layer", 0),
+        )
+        with journal.open("x", encoding="utf-8") as f:
+            json.dump(record, f, indent=2)
+        try:
+            publish(result, output)
+        except Exception:
+            journal.unlink()
+            raise
 
 
 def frame(op, g):
@@ -336,6 +446,8 @@ def aligned_boxes(frames, cw, ch):
 
 
 def layout(config, base, output):
+    from origin_native import reframe
+
     panels = config["panels"]
     cols = config.get("columns", 2)
     if (

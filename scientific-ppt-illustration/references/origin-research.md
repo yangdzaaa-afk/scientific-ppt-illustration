@@ -42,6 +42,27 @@ python scripts/origin_figures.py compare before.pptx after.pptx
 - 分组成员必须给 index、dataset 及完整有序组名，如 `{"plots":[{"index":1,"dataset":"Book1_C","group":["Book1_B","Book1_C"],"line_pt":2}]}`。保持分组，复读未请求的成员颜色、线宽、符号大小。自动递增、调色表和脚本效果还应渲染检查。
 - 数值矩阵保存重开后比对矩阵形状、数据类型、数值哈希与坐标映射。单个等高图可给 `{"levels":[0,0.1,0.2,0.3]}` 修改主分级，次分级归零。仅核查已支持的数值与图层属性，复杂公式和脚本须另验。
 
+### 复用样式与撤销
+
+```powershell
+python scripts/origin_figures.py extract-style reference.opju style.json
+python scripts/origin_figures.py inventory before.opju
+python scripts/origin_figures.py edit before.opju patch.json after.opju
+python scripts/origin_figures.py undo after.opju before.opju restored.opju
+```
+
+patch.json 示例，先用 inventory 核实曲线名及索引。style_source 相对于补丁文件，style_from.index 指样板图层的曲线序号。
+
+```json
+{"style_source":"style.json","style_fields":["tick_pt","title_pt","axis_pt"],
+ "style":{"title_pt":24},
+ "plots":[{"index":0,"dataset":"PanelData_B","style_from":{"index":1,"fields":["line_pt"]}}]}
+```
+
+只迁移列出的属性，直接给定的值优先。style_fields 还可选 font，限样板中一致且可识别的指标，用于独立层。每条曲线可选 line_pt、symbol_size，显式要求颜色时先加 --include-colors 提取，再选 color。检查样板中对应曲线的数值是否有效。样式不携带源数据或轴范围。新建图仍用 build 的顶层 style_source。保存精度不符会拒绝交付，按读回结果选择可表示的值。
+
+edit 在新工程旁写 after.opju.undo.json。undo 同时核对原件和改后文件的 SHA-256，按原件字节恢复到新路径，不启动 Origin。保留每一步的两个版本及对应记录，撤销时按版本倒序操作。任一文件被替换或另存后校验失败，不覆盖人工修改；未记录的历史操作不能追溯。原件是 OPJ 时恢复文件也用 OPJ。
+
 ## 专业数据图
 
 [生成合成数据和配置](../examples/origin_special_demo.py) 用 `python examples/origin_special_demo.py work/special`。其中 dual.json 直接交给 build。三列依次为 X、左 Y、右 Y，`kind="dual_y"`，axes 写 X 和左 Y，right_title 写右 Y，均含单位。两个原生图层共享线性 X，左右 Y 独立，两条线分别与对应轴文字同色。可指定两种不同 colors，未给定时由列名生成。不混用自定义模板、误差棒或反向 X。
@@ -56,6 +77,8 @@ python scripts/origin_figures.py analyze work/synthetic/jobs.json work/derived
 python scripts/origin_figures.py build work/derived/request.json work/figures --purpose presentation
 ```
 
+要直接组图可合并后两步为 `python scripts/origin_figures.py analyze jobs.json derived --build deck --purpose presentation`。fit 和参考曲线都要在原始采样点上比较。拟合结果不能替代用户确认的化学模型。
+
 [合成示例](../examples/origin_research_demo.py) 给出 jobs 配置和各模式的数据组织。每个任务独立指定 id、mode、source。输入为带列名的有限数值表，工作表、表头和编码按需指定。报告 analysis.json 保留原始配置、源哈希、结果和诊断，另存派生表与可选建图请求。分析不启动 Origin。拟合、统计及变换前核对实验背景、单位和用户选择，不将合成样例用于真实结论。
 
 | 模式 | 计算约定和限制 |
@@ -69,6 +92,30 @@ python scripts/origin_figures.py build work/derived/request.json work/figures --
 | dos、pdos、bands | 读取已计算的能量、态密度或连续路径坐标与能带列。只有明确指定 fermi 才扣除参考能。断开的 k 路径须分开处理。图型不执行电子结构计算 |
 | parity | 已有实际值和预测值，输出一致性线、预测减实际的残差、MAE 和 RMSE。记录测试集来源，不据此推断泛化能力 |
 | pca | 显式选择特征、是否按样本标准差缩放，中心化后用 SVD 求前两轴。记录均值、尺度、主轴系数和方差占比，拒绝秩不足的输入 |
+
+### 实测文件与参考结果
+
+以下为 jobs 数组中的单个任务。普通未加权 χ(k) 表默认 input_weight 为 0。Demeter 单谱导出 .chik2 或 .chik3 读取 k、energy、chi 三列，其中 chi 已加权，须核对文件头和后缀，显式给已有权重。程序只补乘目标 kweight 与已有权重的差，禁止降权。默认 Cauchy 使用 order 且 R 起点大于零；历史复 Morlet 幅值用 width，令 u = R(k−k′)，对输入作零填充线性卷积，核为 exp(2iu−u²/(2 width²))，取模乘 Δk√R/(width√(2π))。output_columns 仅截取输出左侧列，保留完整输入参与变换。
+
+```json
+{"id":"scan","mode":"wt_exafs","source":"spectrum.chik2","k":"k","chi":"chi",
+ "input_weight":2,"kweight":2,"kernel":"morlet","width":5,
+ "r_grid":[0,4.95,100],"output_columns":240,
+ "reference_matrix":{"source":"reference.csv","kernel":"morlet","width":5,"kweight":2,
+ "xymap":[0,11.95,0,4.95],"rows":[1,100],"edge_commas":true}}
+```
+
+reference_matrix 可省。核对历史文件的算法、加窗、输入范围和归一化约定后再填。坐标由调用方依据独立轴记录声明，顺序为 k 起止、R 起止，行对应 R、列对应 k，数值矩阵无表头。rows 从 1 起且含两端，省略时用全表。仅明确存在外围分隔符时启用 edge_commas。analysis.json 记录参与行、点数、最大绝对误差和 RMSE。此比较不重采样、不归一化，compare 子命令仅比较 PPTX。
+
+XPS 工作簿含多行表头、空列或已导出包络时，从用户指定工作表按 1 起算的 columns 和 rows 读取。以下字段合入 peaks 任务，峰参数仍需显式指定。
+
+```json
+{"source":"spectrum.xlsx","sheet":"Sample","rows":[18,216],
+ "columns":{"E":1,"Y":3,"bg":7,"env":8},"x":"E","y":"Y",
+ "baseline":"column","baseline_column":"bg","reference_column":"env"}
+```
+
+核对背景区间、端点占位值和单位。reference_column 仅叠加已有包络并从观测值重算两组残差，保留相同区间和单位，不影响拟合。比较残差结构、触界和参数稳定性，勿据此自动归属物种。若给颜色，此时主图顺序为观测、拟合、背景、参考、各峰，残差图为新拟合、参考、零线。
 
 ## 出版输出
 
