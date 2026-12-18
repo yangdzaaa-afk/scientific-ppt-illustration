@@ -25,71 +25,79 @@ def item(name, right=10, **kw):
     )
 
 
-class CuAgTests(unittest.TestCase):
-    def test_no_implicit_palette_or_global_template(self):
+class DefaultLayoutTests(unittest.TestCase):
+    def settings(self, panels, **fields):
         preset = {
             "style": {"fontFace": "Arial"},
             "colors": {"themePalette": ["#000000"]},
         }
-        cfg = {"figures": [{"panels": [item("F2a")]}]}
-        self.assertEqual(apply_template(cfg, preset), (cfg, preset))
-        cfg["layout_template"] = "cuag"
-        active, style = apply_template(cfg, preset)
-        self.assertEqual(style, {"style": preset["style"]})
+        cfg, style = apply_template(
+            dict(figures=[{"panels": panels}], **fields), preset
+        )
+        self.assertNotIn("colors", style)
         self.assertIn("colors", preset)
-        page = active["figures"][0]
-        v, s = options(active, page, page["panels"])
+        sheet = cfg["figures"][0]
+        sheet["options"], sheet["decision_sources"] = options(cfg, sheet, panels)
+        fit_template(sheet)
+        return sheet["options"], plan(panels, sheet["options"])
+
+    def test_data_alone(self):
+        v, r = self.settings([item("a", source="data.csv")])
+        self.assertEqual(r["frames"]["a"][2:], [44.25, 35.65])
+        self.assertFalse(v["labels"])
+        self.assertLess(v["page"][0], 100)
+        self.assertLess(v["page"][1], 100)
         self.assertNotIn("colors", v)
-        self.assertEqual(v["page"], [210, 297])
-        self.assertEqual(v["columns"], 1)
-        self.assertEqual(s["frame_height"], "layout_defaults")
-        self.assertNotIn("layout_defaults", cfg["figures"][0])
 
-    def test_asymmetric_columns_and_spans(self):
-        panels = [item("F5" + letter, right=1) for letter in "abcdefg"]
-        cfg, _ = apply_template(
-            {"layout_template": "cuag", "figures": [{"panels": panels}]}, {}
-        )
-        p = cfg["figures"][0]
-        v, _ = options(cfg, p, p["panels"])
-        r = plan(p["panels"], v)
-        self.assertEqual(r["gaps"], [12.5, 16.85])
-        self.assertEqual(r["row_pitches"], [47.6, 47.6])
-        self.assertEqual(r["frames"]["F5a"][2:], [101, 35.65])
-        self.assertEqual(r["frames"]["F5g"][2:], [105.35, 35.65])
+    def test_identifier_never_selects_a_layout(self):
+        panels = [item("F5" + letter, source="data.xlsx") for letter in "abcdefg"]
+        v, r = self.settings(panels)
+        self.assertEqual(v["columns"], 3)
+        self.assertTrue(v["labels"])
+        self.assertEqual(list(r["frames"]), [p["id"] for p in panels])
+        self.assertTrue(all(b[2:] == [44.25, 35.65] for b in r["frames"].values()))
 
-    def test_journal_and_user_override(self):
-        cfg, _ = apply_template(
-            {
-                "layout_template": "cuag",
-                "journal": {"width": 84},
-                "request": {"columns": 2, "labels": False, "colors": ["#123456"]},
-                "figures": [{"panels": [item("S1a"), item("S1b")]}],
-            },
-            {},
-        )
-        p = cfg["figures"][0]
-        p["options"], p["decision_sources"] = options(cfg, p, p["panels"])
-        fit_template(p)
-        self.assertEqual(p["relaxed_defaults"]["frame_width"], 44.25)
-        self.assertEqual(p["options"]["colors"], ["#123456"])
-        self.assertEqual(p["options"]["width"], 84)
-        self.assertEqual(p["options"]["columns"], 2)
-        self.assertFalse(p["options"]["labels"])
+    def test_presentation_uses_the_canvas(self):
+        v, r = self.settings([item("a", source="data.csv")], purpose="presentation")
+        self.assertAlmostEqual(v["page"][0] / v["page"][1], 16 / 9)
+        self.assertGreater(r["layer_height"], 80)
+        self.assertAlmostEqual(r["frames"]["a"][2] / r["layer_height"], 44.25 / 35.65)
+        self.assertNotIn("width", v)
 
-    def test_keep_user_order_and_explicit_gap(self):
-        panels = [item("F2" + letter) for letter in "abcdef"]
-        cfg, _ = apply_template(
-            {
-                "layout_template": "cuag",
-                "request": {"gap": 17},
-                "figures": [{"panels": panels}, {"panels": panels[::-1]}],
-            },
-            {},
+    def test_explicit_wide_page_alone_uses_presentation_scale(self):
+        v, r = self.settings(
+            [item("a", source="data.csv")], request={"page": [320, 180]}
         )
-        for fig in cfg["figures"]:
-            self.assertNotIn("column_gaps", fig["layout_defaults"])
-        self.assertEqual(cfg["figures"][1]["panels"], panels[::-1])
+        self.assertEqual(v["page"], [320, 180])
+        self.assertGreater(r["layer_height"], 80)
+
+    def test_presentation_can_be_overridden(self):
+        v, _ = self.settings(
+            [item("a", source="data.csv")],
+            purpose="presentation",
+            request={"page": [240, 180], "labels": True, "colors": ["#123456"]},
+        )
+        self.assertEqual(v["page"], [240, 180])
+        self.assertEqual(v["colors"], ["#123456"])
+        self.assertTrue(v["labels"])
+
+    def test_journal_narrower_than_two_panels(self):
+        v, r = self.settings(
+            [item("a", source="a.tsv"), item("b", source="b.txt")],
+            journal={"width": 84},
+        )
+        self.assertEqual(v["width"], 84)
+        self.assertEqual(r["columns"], 1)
+        self.assertEqual(r["layer_height"], 35.65)
+
+    def test_preserve_existing_graphs_and_templates(self):
+        for graph in [
+            item("a", source="source.opju"),
+            item("a", source="raw.csv", template="Custom"),
+        ]:
+            v, r = self.settings([graph])
+            self.assertNotIn("frame_height", v)
+            self.assertNotIn("font", v)
 
 
 class LayoutTests(unittest.TestCase):
