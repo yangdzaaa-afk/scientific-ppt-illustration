@@ -12,15 +12,19 @@ description: 创建、重绘、分析或局部修改可编辑的 PowerPoint 科�
 - 直接执行 `python scripts/origin_figures.py` 加子命令。简单两列数值表首行为含单位的轴名，用 `build data.csv graph.opju`。组图用 `build request.json new_folder`，组会加 `--purpose presentation`。只给数据用[默认参数](assets/origin-layout.json)。论文、SI 和组会复用同一 Origin 图页，源刻度和色标 24 pt、轴标题 28 pt。组会默认 16∶9，投影字小先放大整图或分页。论文按期刊或原稿，未给用途按内容定幅，避免固定 A4 和跨项目固定配色。
 - 纯绘图保留原值、缺口、顺序和单位。只有明确要求才做拟合、平滑、归一化或变换，记录源和参数。独立 X、误差棒、技术预设看[列与曲线](references/origin-curves.md)。WT-EXAFS、分峰、双轴、项目编辑及撤销、原生组版和导出按需查[对应章节](references/origin-research.md)。混合组图、分页、替换或回读才查[组图](references/origin-figures.md)。
 - Origin 只在 [origin_session()](scripts/origin_session.py) 独立隐藏实例内操作，包括探针。禁止连接、修改、隐藏或关闭用户进程。正常或异常结束均核对 PID、句柄、可见性，仅退出本次实例并等待退出；归属不明或已可见时保留并报告。需查看时交付文件，留给用户的前台窗口不关闭。
-- 原图优先保留样式。跨 PPT 检查或统一字号用 [review 和 restyle](references/origin-figures.md#跨文件检查和统一源字号)，保护锁定及待定图，保留图层缩放。组图默认复制 Origin 图页为可见可编辑 OLE，禁止静态图遮盖；区分外部 OPJU 与内嵌版本。保留显微原图与标定、已有 ChemDraw 对象，编号和示意图用 PPT 原生对象。明确要求其他交付方式时说明编辑边界。
+- 组合图先继承系列归属和堆叠顺序，按需查[双轴和事件分隔](references/origin-combo.md)、[论文配色、图例与紧凑排版](references/origin-design.md)。用户选定内嵌图为准时，用 embedded_panel 原样复用，锁定数据指纹，避免旧表覆盖校正值。
+- 原图优先保留样式。跨 PPT 检查、局部修订和版本状态用 [review 和 restyle](references/origin-figures.md#跨文件检查和统一源字号)，保护锁定及待定图，保留图层缩放。组图默认复制 Origin 图页为可见可编辑 OLE，禁止静态图遮盖；区分外部 OPJU 与内嵌版本。保留显微原图与标定、已有 ChemDraw 对象，编号和示意图用 PPT 原生对象。明确要求其他交付方式时说明编辑边界。
 
 ## 科研示意图
 
 先确定科学关系、比例、锚点、遮挡和编辑单元。仅当[创作模式](references/creation-modes.md)或科学含义有实质歧义才询问。标明示意比例，不编造结构、键、路径或规格。默认用原生形状、路径、文字、连接符、渐变和语义组，不用图片或 SVG 对象替代。混合输出需用户认可。局部改图只调整目标和关联部件。
 
+- 分子式与结构分开核对。混合组图的结构核验、键长和修改回写看 [ChemDraw](references/chem-scheme.md)。钛网、液面、管式炉和机理箭头看[装置细节与证据](references/apparatus-detail.md)。
 - 材料与催化机理先看[位点与孔壁示例](examples/paired_sites_demo.py)，真实晶格看[周期结构](references/periodic-solids.md)，装置看[器皿](references/glassware.md)，重绘看[还原](references/reference-reproduction.md)，修改看[局部编辑](references/local-editing.md)。
 - 其他构造按关键词搜索[技法索引](references/techniques.md)。只读相关条目，脚本直接运行，排错时再读对应函数。不要预载全部资料或把整表数值、完整对象树放进对话。
 
 ## 核查
+
+跨设备交付检查[字体和字重](references/device-fonts.md)。新建文字优先用各设备共有字体，保留明确指定的字体和已有图，不因换设备修改 Origin 源字号。无目标清单时只报告本机结果。
 
 科学文字用目标软件原生上下标，PPT 用 baseline、Word 用 vertAlign，保持标称字号，同框分 run，数学公式用原生 OMML。[文字检查](references/native-scripts.md) 用 --review 查 Unicode、小字号、偏移和拆框，按语义修复并重开核查。新建或修改 PPT 后按[交付检查](references/quality-gates.md)审计结构，用 Microsoft PowerPoint 原生脚本导出检查外观、验证相关编辑动作，不用 computer use 或其他软件代验。交付所需文件和简要结果，区分实测、视觉近似与未验证部分。

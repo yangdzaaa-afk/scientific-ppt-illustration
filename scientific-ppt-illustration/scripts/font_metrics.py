@@ -11,10 +11,19 @@ from hashlib import sha256
 from math import ceil, isfinite
 from pathlib import Path
 import struct
+import os
+import sys
 import re
 import unicodedata
 
-DEFAULT_ROOTS=('/System/Library/Fonts','/Library/Fonts',str(Path.home()/'Library/Fonts'))
+if os.name == 'nt':
+    DEFAULT_ROOTS = (str(Path(os.environ.get('WINDIR', 'C:/Windows'))/'Fonts'),
+                     str(Path(os.environ.get('LOCALAPPDATA', Path.home()/'AppData/Local'))/'Microsoft/Windows/Fonts'))
+elif sys.platform == "darwin":
+    DEFAULT_ROOTS=('/System/Library/Fonts','/Library/Fonts',str(Path.home()/'Library/Fonts'))
+else:
+    DEFAULT_ROOTS=('/usr/share/fonts','/usr/local/share/fonts',str(Path.home()/'.fonts'),
+                   str(Path(os.environ.get('XDG_DATA_HOME', Path.home()/'.local/share'))/'fonts'))
 
 
 @dataclass(frozen=True)
@@ -109,7 +118,7 @@ def font_face(path, *, index=0, requested_family='', fallback=False):
 
 
 def available_fonts(*,roots=DEFAULT_ROOTS,max_files=1000):
-    """List usable default faces only; TTC extra faces require an explicit index.
+    """List usable individual faces, including styles grouped in TTC files.
     Enumeration stops with an error at the file budget, never silently truncates.
     """
     if isinstance(max_files,bool) or not isinstance(max_files,int) or not 1<=max_files<=5000:
@@ -122,17 +131,36 @@ def available_fonts(*,roots=DEFAULT_ROOTS,max_files=1000):
             if path.suffix.lower() not in ('.ttf','.ttc','.otf') or not path.is_file():continue
             count+=1
             if count>max_files:raise ValueError('font enumeration budget exceeded')
-            try:faces.append(font_face(path))
-            except ValueError:continue
+            total=1
+            if path.suffix.lower()=='.ttc':
+                try:
+                    with path.open('rb') as stream:
+                        header=stream.read(12)
+                except OSError:continue
+                if header[:4]==b'ttcf' and len(header)==12:
+                    total=min(256,int.from_bytes(header[8:12],'big'))
+            for index in range(total):
+                try:faces.append(font_face(path,index=index))
+                except (OSError,ValueError):continue
     return tuple(faces)
 
 
-def resolve_font(family, *, fallback_families=(), roots=DEFAULT_ROOTS):
+@lru_cache(maxsize=2)
+def _installed_fonts(stamp):
+    return available_fonts(max_files=5000)
+
+
+def resolve_font(family, *, fallback_families=(), roots=DEFAULT_ROOTS, style=None):
     """Exact family match; fallback requires an explicit ordered allowlist."""
     if not isinstance(family,str) or not family.strip():raise ValueError('font family must be nonempty text')
-    faces=available_fonts(roots=roots)
+    if roots is DEFAULT_ROOTS:
+        stamp=tuple(Path(r).stat().st_mtime_ns if Path(r).is_dir() else None for r in roots)
+        faces=_installed_fonts(stamp)
+    else:
+        faces=available_fonts(roots=roots)
     for candidate in (family,*fallback_families):
-        found=sorted((f for f in faces if f.family.casefold()==candidate.casefold()),
+        found=sorted((f for f in faces if f.family.casefold()==candidate.casefold()
+                      and (style is None or f.style.casefold()==style.casefold())),
                      key=lambda f:(f.style.casefold() not in ('regular','w3','normal'),f.path))
         if found:
             f=found[0]

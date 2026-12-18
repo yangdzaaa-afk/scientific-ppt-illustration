@@ -197,7 +197,8 @@ def diagnostic_saved(path,out_path):
     from PIL import Image,ImageDraw,ImageFont
     with ZipFile(path) as z:xml=etree.fromstring(z.read('ppt/slides/slide1.xml'))
     image=Image.new('RGB',(1200,800),'#F8FAFB');draw=ImageDraw.Draw(image)
-    font_path='/System/Library/Fonts/Supplemental/Arial.ttf'
+    from font_metrics import resolve_font
+    font_path=resolve_font('Arial').path
     def font(size):
         return ImageFont.truetype(font_path,size) if Path(font_path).is_file() else ImageFont.load_default(size=size)
     for shape in xml.findall('.//p:sp',N):

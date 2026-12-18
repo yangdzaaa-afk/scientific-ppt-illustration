@@ -179,7 +179,7 @@ def _summary(canvas,case,variant,left,top):
 
 
 def build_calibration(outdir):
-    canvas=Canvas(1200,675);arial=resolve_font('Arial');han=resolve_font('Hiragino Sans GB');symbols=resolve_font('Apple Symbols')
+    canvas=Canvas(1200,675);arial=resolve_font('Arial');han=resolve_font('Hiragino Sans GB', fallback_families=('Microsoft YaHei',));symbols=resolve_font('Apple Symbols', fallback_families=('Segoe UI Symbol',))
     cases=(('Ascii / sizes 8–24 pt',('Channel CO2: 0.72 V','ΔG° = −1.25 eV')),
            ('English + Chinese + notation',('Porous electrode / 电极孔隙','Fe3O4 · H2O · 10 mA cm−2','pH 7.4 → 8.0')),
            ('Multiline frame and spacing',('Curved membrane aperture','Minimum clearance: 2.0 px','Species: H₂ + O₂ → H₂O')),
@@ -213,7 +213,7 @@ def build_calibration(outdir):
                 samples.append({'page':page+1,'name':name,'frame':(50,y,*m.box_size),'metrics':asdict(m)})
                 _text(canvas,f'predicted multiline {row+1}',f'{m.box_size[0]} × {m.box_size[1]} logical px; PowerPoint calibration pending',710,y+4,430,40,size=11)
         else:
-            arabic=resolve_font('Geeza Pro');text='مرحبا بالعالم ١٢٣'
+            arabic=resolve_font('Geeza Pro', fallback_families=('Arial',));text='مرحبا بالعالم ١٢٣'
             run=TextRun(text,direction='rtl',language='ar')
             m=measure_text((run,),arabic,size=26,padding=(6,5,6,5))
             canvas.rect('calibration rtl frame',90,220,m.box_size[0],m.box_size[1],None,'94A7AC')

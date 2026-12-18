@@ -72,13 +72,13 @@ def negative_probes(canvas,plan):
 
 def font_style_fixture(out):
     """Small real-face same-family Regular vs Bold Italic native probe."""
-    from font_metrics import font_face,measure_text,TextRun
+    from font_metrics import measure_text,TextRun
     from crystal_annotations import _text
     from edit_native import set_semantic_metadata
     from lxml import etree
     from zipfile import ZipFile
-    regular=font_face('/System/Library/Fonts/Supplemental/Arial.ttf')
-    styled=font_face('/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf')
+    regular=resolve_font('Arial')
+    styled=resolve_font('Arial',style='Bold Italic')
     if regular.family!=styled.family or regular.style!='Regular' or styled.style!='Bold Italic':
         raise AssertionError('probe fonts must be the same family with real Regular and Bold Italic faces')
     sample=(TextRun('Miller plane (hkl), normal n'),TextRun('hkl',.7,.25))
@@ -155,7 +155,7 @@ def preview(canvas,path):
                 for run in paragraph.findall('a:r',N):
                     text=run.find('a:t',N).text or '';props=run.find('a:rPr',N);size=int(props.get('sz','900'))/100
                     baseline=int(props.get('baseline','0'))/100000;maximum=max(maximum,size)
-                    font=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf',round(size*1.25*scale))
+                    font=ImageFont.truetype(resolve_font('Arial').path,round(size*1.25*scale))
                     ink=props.find('a:solidFill/a:srgbClr',N);color='#'+ink.get('val') if ink is not None else '#334C5C'
                     pen.text((round(x*scale),round((y-baseline*size*1.25)*scale)),text,font=font,fill=color)
                     x+=font.getlength(text)/scale

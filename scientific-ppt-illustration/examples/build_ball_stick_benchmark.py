@@ -44,11 +44,11 @@ def legacy(canvas,name,case):
 
 def labels(canvas,case,plan):
     """Fixed text panel outside actual model bounds, finite native leader."""
-    from font_metrics import font_face,measure_text
+    from font_metrics import resolve_font,measure_text
     from shapely.geometry import box,LineString
     # Labels are a complete source/relationship panel. Atom identities and
     # anchor/contour exports remain available for caller-owned detailed layout.
-    face=font_face('/System/Library/Fonts/Supplemental/Arial.ttf')
+    face=resolve_font('Arial')
     rows=[('Coordinates',('RCSB CCD HOH ideal; CC0; angstrom' if case['family']=='water' else
         'Package-authored concept; angstrom')),
         ('Connectivity',f"{len(plan.structure.atoms)} explicit atoms; {len(plan.structure.bonds)} explicit bonds"),

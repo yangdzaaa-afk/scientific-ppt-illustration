@@ -149,7 +149,8 @@ def diagnostic_preview(scene,path):
     # Scene uses only standard nodes; prepare validates before diagnostic output.
     SceneCompiler().prepare(scene)
     image=Image.new('RGBA',(1200,760),(255,255,255,255))
-    font_path='/System/Library/Fonts/Supplemental/Arial.ttf'
+    from font_metrics import resolve_font
+    font_path=resolve_font('Arial').path
     def render(node):
         if node['type']=='group':
             for child in node['children']:render(child)

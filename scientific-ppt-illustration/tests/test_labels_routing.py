@@ -33,7 +33,7 @@ class FontMeasurementTests(unittest.TestCase):
         self.assertEqual(len(font_face(exact.path).path),len(exact.path))
 
     def test_latin_han_greek_multiline_and_glyph_extents_are_measured(self):
-        metrics=measure_text('Channel CO2 β\n孔洞 label',face(),fallback_faces=(resolve_font('Hiragino Sans GB'),),size=18,padding=(2,3,4,5))
+        metrics=measure_text('Channel CO2 β\n孔洞 label',face(),fallback_faces=(resolve_font('Hiragino Sans GB', fallback_families=('Microsoft YaHei',)),),size=18,padding=(2,3,4,5))
         self.assertEqual(metrics.units,'Canvas logical px; 10160 EMU; .8 pt')
         self.assertEqual(len(metrics.line_advances),2)
         self.assertGreater(metrics.line_advances[0],metrics.line_advances[1])
@@ -51,7 +51,7 @@ class FontMeasurementTests(unittest.TestCase):
         self.assertEqual(metrics.line_advances[0],sum(run.advance for run in metrics.runs))
 
     def test_missing_glyph_complex_scripts_bad_files_and_budgets_fail_clearly(self):
-        metrics=(('direction',lambda:measure_text('سلام',resolve_font('Geeza Pro'))),
+        metrics=(('direction',lambda:measure_text('سلام',resolve_font('Geeza Pro', fallback_families=('Arial',)))),
                  ('missing',lambda:measure_text('A\U0010ffff',face())),
                  ('characters',lambda:measure_text('x'*8,face(),max_characters=4)),
                  ('lines',lambda:measure_text('a\nb\nc',face(),max_lines=2)),
@@ -67,15 +67,15 @@ class FontMeasurementTests(unittest.TestCase):
         from PIL import features
         if not features.check_feature('raqm'):
             with self.assertRaisesRegex(ValueError,'RAQM'):
-                measure_text(TextRun('مرحبا',direction='rtl',language='ar'),resolve_font('Geeza Pro'))
+                measure_text(TextRun('مرحبا',direction='rtl',language='ar'),resolve_font('Geeza Pro', fallback_families=('Arial',)))
             return
         metrics=measure_text((TextRun('مرحبا',direction='rtl',language='ar'),),
-                             resolve_font('Geeza Pro'),size=18)
-        self.assertEqual(metrics.runs[0].font.family,'Geeza Pro')
+                             resolve_font('Geeza Pro', fallback_families=('Arial',)),size=18)
+        self.assertEqual(metrics.runs[0].font.family,resolve_font('Geeza Pro', fallback_families=('Arial',)).family)
         self.assertIn('RAQM',metrics.source)
         self.assertGreater(metrics.line_advances[0],0)
         with self.assertRaisesRegex(ValueError,'language|direction'):
-            measure_text(TextRun('مرحبا',direction='rtl'),resolve_font('Geeza Pro'),size=18)
+            measure_text(TextRun('مرحبا',direction='rtl'),resolve_font('Geeza Pro', fallback_families=('Arial',)),size=18)
 
 
 @unittest.skipUnless(HAS_SHAPELY,'optional Shapely geometry runtime is unavailable')

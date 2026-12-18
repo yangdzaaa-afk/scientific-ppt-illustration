@@ -5,6 +5,7 @@ import argparse
 import ctypes
 import json
 import math
+import os
 import re
 import time
 from pathlib import Path
@@ -152,7 +153,12 @@ def content_page(panels, opts):
     )
     height = fh + top + bottom + (len(rows) - 1) * pitch
     pad = 2 * (opts.get("margin", 0) + clear)
-    return [opts.get("width", width) + pad, opts.get("height", height) + pad]
+    page = [opts.get("width", width) + pad, opts.get("height", height) + pad]
+    if opts.get("compact"):
+        from origin_layout import compact_page
+
+        return compact_page(panels, opts, page)
+    return page
 
 
 def options(config, page, panels):
@@ -227,6 +233,10 @@ def redraw(op, items, settings):
                 continue
             if "image" in item:
                 continue
+            if "embedded_panel" in item:
+                raise ValueError(
+                    f"{key}: preserve the source aspect or edit a separate OPJU"
+                )
             if attempt == 4:
                 raise ValueError(f"{key}: layout did not converge")
             path = item["_project"]
@@ -414,6 +424,22 @@ def publish(op, folder, sheets):
     from origin_package import repair_preview_ids
 
     repair_preview_ids(path)
+    # Keep the authoritative OLE/preview pair exactly as stored in the source deck.
+    from tempfile import TemporaryDirectory
+
+    bound = {}
+    for i, sheet in enumerate(sheets, 1):
+        for p in sheet["panels"]:
+            if "embedded_panel" in p:
+                bound.setdefault(p["_source"], {})[f"{i}/{p['id']}"] = p[
+                    "embedded_panel"
+                ]
+    if bound:
+        with TemporaryDirectory(dir=folder) as d:
+            for src, pairs in bound.items():
+                candidate = Path(d) / "bound.pptx"
+                replace(path, src, pairs, candidate)
+                candidate.replace(path)
     rows = scan(path)
     expected = {
         f"{i}/{p['id']}"
@@ -434,6 +460,12 @@ def publish(op, folder, sheets):
                     if slide.Shapes(key).Type != 7:
                         raise ValueError("Lost editable object")
                     item["embedded"] = rows[f"{i}/{key}"]
+                    if (
+                        "embedded_panel" in item
+                        and item["embedded"]["contents_sha256"]
+                        != item["check"]["contents_sha256"]
+                    ):
+                        raise ValueError("Authoritative OLE mismatch")
     finally:
         fresh.Close()
 
@@ -471,8 +503,8 @@ def check_render(sheet, preview):
 
 
 def build(config, folder, purpose=None):
-    from origin_session import origin_session
     from origin_native import measure, prepare
+    from origin_session import origin_session
     from PIL import Image
 
     config, folder = Path(config).resolve(), Path(folder).resolve()
@@ -492,6 +524,13 @@ def build(config, folder, purpose=None):
     if "preset" in cfg and not defaults:
         raise ValueError("Missing preset")
     native_only = folder.suffix.lower() == ".opju"
+    devices = {}
+    if cfg.get("font_devices"):
+        if native_only:
+            raise ValueError("font_devices requires a PPTX build with rendered previews")
+        from device_fonts import load_devices
+
+        devices = load_devices(cfg["font_devices"], config.parent)
     if native_only:
         if folder.exists():
             raise FileExistsError(folder)
@@ -511,6 +550,7 @@ def build(config, folder, purpose=None):
     project_dir = folder / "projects"
     if not native_only:
         project_dir.mkdir()
+    embedded_sources = {}
     all_ids = set()
     with origin_session() as op:
         for sheet in sheets:
@@ -579,7 +619,45 @@ def build(config, folder, purpose=None):
                 appearance = opts | (
                     {"colors": item["colors"]} if "colors" in item else {}
                 )
-                g, item["check"] = prepare(op, item, src, project, appearance, defaults)
+                if "embedded_panel" in item:
+                    from zipfile import ZipFile
+
+                    from origin_native import reopen
+                    from origin_package import contents
+
+                    if src.suffix.lower() != ".pptx" or set(appearance).intersection(
+                        {
+                            "colors",
+                            "title_pt",
+                            "tick_pt",
+                            "colorbar_pt",
+                            "line_pt",
+                            "axis_pt",
+                            "font",
+                        }
+                    ):
+                        raise ValueError(
+                            "Reuse an embedded panel as-is, revise its source separately"
+                        )
+                    if src not in embedded_sources:
+                        embedded_sources[src] = scan(src)
+                    source_row = embedded_sources[src][item["embedded_panel"]]
+                    if (
+                        item.get("pin", source_row["contents_sha256"])
+                        != source_row["contents_sha256"]
+                    ):
+                        raise ValueError(f"{key}: authoritative graph changed")
+                    with ZipFile(src) as z:
+                        project.write_bytes(contents(z.read(source_row["ole"])))
+                    g = reopen(op, project, None)
+                    item["check"] = {
+                        "status": "embedded source",
+                        "contents_sha256": source_row["contents_sha256"],
+                    }
+                else:
+                    g, item["check"] = prepare(
+                        op, item, src, project, appearance, defaults
+                    )
                 item.update(measure(op, g, item["_png"], item.get("layer", 0)))
             sheet["options"], sheet["decision_sources"] = options(cfg, sheet, items)
         if all(sheet["decision_sources"]["page"] == "measured" for sheet in sheets):
@@ -641,19 +719,33 @@ def build(config, folder, purpose=None):
         publish(op, folder, sheets)
         for i, sheet in enumerate(sheets, 1):
             check_render(sheet, folder / f"page-{i}.png")
+            if cfg.get("palette", {}).get("previews"):
+                from origin_palette import preview_modes
+
+                preview_modes(folder / f"page-{i}.png")
             for item in sheet["panels"]:
                 if digest(item["_source"].read_bytes()) != item["source_sha256"]:
                     raise ValueError("Source changed during build")
                 for k in ("_project", "_source", "_png"):
                     item.pop(k, None)
+        font_check = {}
+        if devices:
+            from device_fonts import audit
+
+            font_check["font_check"] = audit(folder / "figures.pptx", devices, origin=True)
         dump(
             folder / "index.json",
             dict(
                 figures=sheets,
                 series_colors=registry,
+                **font_check,
                 activation="not tested",
                 edit_writeback="not tested",
-                source_base=str(config.parent),
+                source_base=(
+                    os.path.relpath(config.parent, folder)
+                    if config.drive == folder.drive
+                    else str(config.parent)
+                ),
             ),
         )
 
@@ -680,7 +772,7 @@ def inventory(project):
                 layers = []
                 for index, l in enumerate(g):
                     l.activate()
-                    from origin_projects import links, group_members
+                    from origin_projects import group_members, links
 
                     plots = l.plot_list()
                     parent, xlink, ylink = links(l)
@@ -729,9 +821,9 @@ def recover(folder, output):
     from zipfile import ZipFile
 
     import numpy as np
-    from origin_session import origin_session
     from origin_native import recover_table, reopen, verify_axes
     from origin_package import contents
+    from origin_session import origin_session
 
     folder, output = folder.resolve(), output.resolve()
     report = read(folder / "index.json")
@@ -765,7 +857,7 @@ def recover(folder, output):
                             "stream extracted, external graph datasets unverified"
                         )
                         continue
-                    src = Path(report["source_base"]) / p["source"]
+                    src = folder / report["source_base"] / p["source"]
                     if digest(src.read_bytes()) != p["source_sha256"]:
                         raise ValueError(f"{key}: source changed")
                     verify_axes(reopen(op, project, p["graph"]), p)

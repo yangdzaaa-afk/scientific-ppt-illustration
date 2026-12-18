@@ -152,7 +152,8 @@ def render(pptx, out_dir, dpi=160, pdftoppm=None, roundtrip=False, stage_root=No
         if saved is not None:
             if not saved.is_file():
                 raise RuntimeError("PowerPoint 没有生成往返保存副本")
-            shutil.copy2(saved, staged / "powerpoint-roundtrip.pptx")
+            from office_output import write
+            write(saved.read_bytes(), staged / "powerpoint-roundtrip.pptx")
         subprocess.run([ppm, "-r", str(dpi), "-png", str(pdf), str(staged / "slide")],
                        check=True, timeout=120, capture_output=True, text=True)
         pages = sorted((int(match[1]), path.name) for path in staged.iterdir()

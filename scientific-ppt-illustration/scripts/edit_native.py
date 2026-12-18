@@ -341,6 +341,12 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             output.comment = comment
             for info in infos:
                 output.writestr(info, replacements.get(info.filename, members[info.filename]))
+        from office_output import metadata, write
+        with ZipFile(candidate) as saved:
+            extra = metadata(saved)
+        if extra:
+            write(candidate.read_bytes(), candidate, overwrite=True)
+            changed.update(extra)
         check = audit(candidate)
         if check["errors"]:
             raise RuntimeError("Patched output failed structural audit: " + repr(check["errors"]))

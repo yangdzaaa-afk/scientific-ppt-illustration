@@ -4,13 +4,11 @@
 from math import sin, cos, radians
 from datetime import datetime, timezone
 import getpass
-from pathlib import Path
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Pt
 from pptx.dml.color import RGBColor
-from lxml import etree
 from drawingml import finite_numbers
 from native3d import native3d, native_scene, group_transform
 from chemistry import add_formula_runs
@@ -83,7 +81,8 @@ MATERIALS={
 }
 
 class Canvas:
-    def __init__(self,width=1200,height=675):
+    def __init__(self,width=1200,height=675,*,devices=()):
+        self.devices=tuple(devices)
         finite_numbers((width,height), '画布尺寸')
         if width<=0 or height<=0: raise ValueError('画布尺寸必须为正')
         self.presentation=Presentation(); self.presentation.slide_width=round(width*U); self.presentation.slide_height=round(height*U)
@@ -132,21 +131,25 @@ class Canvas:
         parts=[self.path(name+' / side',p,side,stroke,.7)]
         if top is not None: parts.append(self.ellipse(name+' / cap',x,y-ry,w,ellipse_height,top,stroke,.7))
         return parts
-    def text(self,name,text,x,y,w,h,size=14,hex_color='333333'):
+    def text(self,name,text,x,y,w,h,size=14,hex_color='333333',*,font_name=None):
         finite_numbers((x,y,w,h,size), '文字坐标、尺寸及字号')
         if min(w,h,size)<=0: raise ValueError('文本框尺寸及字号必须为正')
         sh=self.slide.shapes.add_textbox(*[round(v*U) for v in (x,y,w,h)]); sh.name=name
-        sh.text_frame.clear(); p=sh.text_frame.paragraphs[0]; r=p.add_run(); r.text=text; r.font.name='Arial';r.font.size=Pt(size);r.font.color.rgb=RGBColor.from_string(hex_color.lstrip('#'))
+        sh.text_frame.clear(); p=sh.text_frame.paragraphs[0]; r=p.add_run(); r.text=text; r.font.name=font_name or 'Arial';r.font.size=Pt(size);r.font.color.rgb=RGBColor.from_string(hex_color.lstrip('#'))
         if has_scripts(text):
             normalize_runs(sh._element)
+        from device_fonts import set_script_fonts
+        set_script_fonts(sh._element, self.devices, explicit=bool(font_name))
         return sh
-    def formula_text(self,name,formula,x,y,w,h,size=14,hex_color='333333',font_name='Arial',bold=False,auto_subscripts=True):
+    def formula_text(self,name,formula,x,y,w,h,size=14,hex_color='333333',font_name=None,bold=False,auto_subscripts=True):
         finite_numbers((x,y,w,h,size), '化学式坐标、尺寸及字号')
         if min(w,h,size)<=0: raise ValueError('文本框尺寸及字号必须为正')
         sh=self.slide.shapes.add_textbox(*[round(v*U) for v in (x,y,w,h)]); sh.name=name
-        add_formula_runs(sh.text_frame, formula, size_pt=size, font_name=font_name,
+        add_formula_runs(sh.text_frame, formula, size_pt=size, font_name=font_name or 'Arial',
                          color=RGBColor.from_string(hex_color.lstrip('#')), bold=bold,
                          auto_subscripts=auto_subscripts)
+        from device_fonts import set_script_fonts
+        set_script_fonts(sh._element, self.devices, explicit=bool(font_name))
         return sh
     def group(self,name,shapes):
         """Group contiguous top-level shapes without changing their stacking order.
@@ -173,26 +176,13 @@ class Canvas:
     def save(self,path,overwrite=False):
         """Save to a new file unless replacing an output was explicitly requested."""
         self.presentation.core_properties.modified=datetime.now(timezone.utc)
-        # New Canvas files otherwise retain the library template's author/date.
-        # TotalTime is a personal human-effort estimate (40 min per illustrated
-        # slide), not an elapsed-time measurement.
+        from office_output import save
         for part in self.presentation.part.package.iter_parts():
             if hasattr(part, '_element') and str(part.partname).startswith('/ppt/'):
                 normalize_runs(part._element)
                 if count_scripts(part._element):
                     raise ValueError(f'{part.partname}: use native editor for remaining scripts')
-            if str(part.partname)=='/docProps/app.xml':
-                root=etree.fromstring(part.blob)
-                namespace='{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}'
-                for name,value in (('Application',''),('TotalTime','40')):
-                    node=root.find(namespace+name)
-                    if node is None: node=etree.SubElement(root,namespace+name)
-                    node.text=value
-                part._blob=etree.tostring(root,xml_declaration=True,encoding='UTF-8',standalone=True)
-        target=Path(path)
-        mode='wb' if overwrite else 'xb'
-        with target.open(mode) as stream:
-            self.presentation.save(stream)
+        save(self.presentation,path,overwrite)
 
 def project(point,azimuth=30,elevation=20,origin=(0,0),scale=1):
     """正交投影，Y 轴向上，Z 为深度；返回画面 x,y 及相机深度（需自行排序）。"""

@@ -203,54 +203,63 @@ def create(op, path, item, opts, preset, *, parsed=None):
                     lname=origin_text(headers[j]),
                     axis=role,
                 )
-        graph = op.new_graph(template=item.get("template", "line"))
+        graph = op.new_graph(
+            template="StackColumn"
+            if kind == "stacked_combo"
+            else item.get("template", "line")
+        )
         layer = graph[0]
-        for i, series in enumerate(bindings):
-            if kind == "dual_y" and i == 1:
-                layer.rescale()
-                layer = graph.add_layer(2)
-            plot = layer.add_plot(
-                sheet,
-                series["y"],
-                series["x"],
-                type=codes[series.get("kind") or kind],
-                colyerr=series["yerr"],
-            )
-            if plot is None:
-                raise ValueError("Origin refused XY or error binding")
-        for axis in ("x", "y"):
-            if axis + "_scale" in item:
-                layer.axis(axis).scale = item[axis + "_scale"]
-        layer.rescale()
-        if (
-            any(m["yerr"] >= 0 for m in bindings)
-            and not item.get("template")
-            and layer.axis("x").scale == 1
-        ):
-            # Leave room for error bar caps at both ends of the X range.
-            low, high, _ = layer.xlim
-            xs = np.concatenate([data[: m["rows"], m["x"]] for m in bindings])
-            pad = 0.04 * float(np.ptp(xs))
-            layer.set_xlim(
-                min(low, float(xs.min()) - pad), max(high, float(xs.max()) + pad)
-            )
-        if {"tick_direction", "minor_ticks", "max_ticks"}.intersection(item):
-            from origin_curves import apply_axis_options
+        if kind == "stacked_combo":
+            from origin_combo import draw
 
-            apply_axis_options(layer, item)
-        if "reverse_x" in item:
-            if type(item["reverse_x"]) is not bool:
-                raise ValueError("reverse_x must be boolean")
-            layer.lt_exec(f"layer.x.reverse={int(item['reverse_x'])};")
-        if kind == "dual_y":
-            layer.label("YR").text = origin_text(item["right_title"])
-            for axis_layer in graph:
-                axis_layer.activate()
-                if axis_layer.label("Legend"):
-                    axis_layer.lt_exec("legend.show=0;")
-            layer = graph[0]
-        elif len(headers) > 2:
-            layer.lt_exec("legend -r;")
+            draw(sheet, graph, item, headers, data)
+        else:
+            for i, series in enumerate(bindings):
+                if kind == "dual_y" and i == 1:
+                    layer.rescale()
+                    layer = graph.add_layer(2)
+                plot = layer.add_plot(
+                    sheet,
+                    series["y"],
+                    series["x"],
+                    type=codes[series.get("kind") or kind],
+                    colyerr=series["yerr"],
+                )
+                if plot is None:
+                    raise ValueError("Origin refused XY or error binding")
+            for axis in ("x", "y"):
+                if axis + "_scale" in item:
+                    layer.axis(axis).scale = item[axis + "_scale"]
+            layer.rescale()
+            if (
+                any(m["yerr"] >= 0 for m in bindings)
+                and not item.get("template")
+                and layer.axis("x").scale == 1
+            ):
+                # Leave room for error bar caps at both ends of the X range.
+                low, high, _ = layer.xlim
+                xs = np.concatenate([data[: m["rows"], m["x"]] for m in bindings])
+                pad = 0.04 * float(np.ptp(xs))
+                layer.set_xlim(
+                    min(low, float(xs.min()) - pad), max(high, float(xs.max()) + pad)
+                )
+            if {"tick_direction", "minor_ticks", "max_ticks"}.intersection(item):
+                from origin_curves import apply_axis_options
+
+                apply_axis_options(layer, item)
+            if "reverse_x" in item:
+                if type(item["reverse_x"]) is not bool:
+                    raise ValueError("reverse_x must be boolean")
+                layer.lt_exec(f"layer.x.reverse={int(item['reverse_x'])};")
+            if kind == "dual_y":
+                layer.label("YR").text = origin_text(item["right_title"])
+                for axis_layer in graph:
+                    axis_layer.activate()
+                    if axis_layer.label("Legend"):
+                        axis_layer.lt_exec("legend.show=0;")
+                layer = graph[0]
+            elif len(headers) > 2:
+                layer.lt_exec("legend -r;")
     sheet.get_book().name = "PanelData"
     graph.activate()
     layer.activate()
@@ -299,6 +308,10 @@ def create(op, path, item, opts, preset, *, parsed=None):
         for k in ("tick_pt", "title_pt", "colorbar_pt")
         if k in appearance
     }
+    if kind == "stacked_combo":
+        from origin_combo import style
+
+        style(op, graph, item, headers, appearance)
     if kind == "dual_y":
         colors = appearance.get("colors")
         if not colors:
@@ -347,6 +360,10 @@ def create(op, path, item, opts, preset, *, parsed=None):
         )
     ):
         layer.lt_exec("legend.show=0;")
+    if "events" in item:
+        from origin_combo import add_events
+
+        add_events(layer, item, data)
     return graph
 
 
@@ -591,7 +608,12 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
             item.get(
                 "legend",
                 "auto"
-                if ("technique" in item or "curves" in item)
+                if (
+                    "technique" in item
+                    or "curves" in item
+                    or item.get("kind") == "stacked_combo"
+                    or "legend_policy" in item
+                )
                 and not item.get("template")
                 else "preserve",
             )
@@ -614,7 +636,15 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
         verify_axes(g, item)
         if item.get("source_points"):
             verify_points(op, g, item)
-    if "series" in item and "colors" in item:
+        if "events" in item:
+            from origin_combo import verify_events
+
+            verify_events(g[0], item)
+    if raw and item.get("kind") == "stacked_combo":
+        from origin_combo import verify_combo
+
+        verify_combo(op, g, item, parsed[1])
+    elif "series" in item and "colors" in item:
         observed = [
             "#%02X%02X%02X" % tuple(p.color)
             for l in (g if item.get("kind") == "dual_y" else [g[0]])

@@ -16,6 +16,15 @@ CURRENT = {
     "ecsa": "Current density_(ECSA) (mA cm⁻²)",
 }
 PROFILES = {
+    "dems": (
+        "dems",
+        {"seconds": "Time (s)", "minutes": "Time (min)"},
+        {
+            "raw": "Signal",
+            "normalized": "Normalized signal (a.u.)",
+            "arbitraryIntensity": "Intensity (a.u.)",
+        },
+    ),
     "lsv": ("polarization", DUAL, CURRENT),
     "cv": ("polarization", DUAL, CURRENT),
     "it": ("it", {"seconds": "Time (s)", "hours": "Time (h)"}, CURRENT),
@@ -105,13 +114,35 @@ def prepare_profiles(cfg, preset):
 
     for k, v in cfg.get("series_colors", {}).items():
         bind(k, v)
+    palette = cfg.get("palette")
+    if "palette" in cfg and not isinstance(palette, dict):
+        raise ValueError("Specify a palette object")
     for sheet in cfg["figures"]:
+        explicit = {}
+        if palette is not None:
+            for field in ("project", "profile", "journal", "request"):
+                for layer in (cfg, sheet):
+                    if layer.get(field, {}).get("colors") is not None:
+                        explicit["colors"] = layer[field]["colors"]
         for p in sheet["panels"]:
+            if "legend_policy" in p:
+                if (
+                    "image" in p
+                    or "template" in p
+                    or Path(p.get("source", "")).suffix.lower()
+                    in (".opju", ".opj", ".pptx")
+                    or p.get("kind") in ("contour", "dual_y")
+                ):
+                    raise ValueError("Legend policy requires a new XY chart")
+                from origin_legend import policy
+
+                policy(p["legend_policy"])
+                p.setdefault("legend", "auto")
             if not ("series" in p or "technique" in p):
                 continue
             if (
                 "image" in p
-                or Path(p["source"]).suffix.lower() in (".opju", ".opj")
+                or Path(p["source"]).suffix.lower() in (".opju", ".opj", ".pptx")
                 or p.get("kind") == "contour"
             ):
                 raise ValueError("Profiles and series identities need raw XY data")
@@ -125,10 +156,19 @@ def prepare_profiles(cfg, preset):
                 or not all(isinstance(n, str) and n.strip() for n in names)
             ):
                 raise ValueError("Specify one substance identity per Y column")
+            if "colors" not in p and explicit:
+                values = explicit["colors"]
+                if not isinstance(values, list) or not values:
+                    raise ValueError("Supply a nonempty colors list")
+                p["colors"] = [values[i % len(values)] for i in range(len(names))]
             if "colors" in p:
                 for n, c in zip(names, p["colors"], strict=True):
                     bind(n, c)
             assignments.append(p)
+    if palette is not None:
+        from origin_palette import plan_palette
+
+        plan_palette(palette, cfg["figures"], registry)
     for p in assignments:
         if registry:
             missing = set(p["series"]) - registry.keys()

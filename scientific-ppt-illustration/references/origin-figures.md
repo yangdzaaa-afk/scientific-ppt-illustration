@@ -32,6 +32,24 @@
 - layers.fields 的 pt 是 Origin 源设置。preview.estimated_fonts 按 EMF 文字和 PPT 尺寸估计显示字号，包含上下标与标注，不能直接用于反设源字号。检查每张预览中的轴题、色标裁切、图例、叠字和留白。
 - 适用于可信、单图页、可提取 Contents 和 EMF 的 Origin OLE。仅在替换时短暂使用剪贴板。仅输出有改动的副本、受影响页预览及 verified.json。校验图层比例、坐标、可读取的工作表或矩阵及隐藏 XY 数据、EMF 线条与文字、其他包部件。色标字号改变时，允许连续竖向色带右缘在三个 EMF 逻辑单位内微调并记录。特殊绘制、多个色标、栅格化笔画或复杂图层需人工复核，无法验证时不直接交付。禁止为统一源字号重置 layer.factor，以免改变标准峰、标尺、虚线或刻度线。
 
+### 局部修订和版本状态
+
+用同一组 review / restyle 命令，在任务目录沿用上次配置。以已有 PPT 为权威数据源时，先用 inspect 获取对象名称和 contents_sha256。若只为组会或正文复用旧图，在 build 的 panels 中指定 `{"id":"a","source":"original.pptx","embedded_panel":"2/ChartA"}`，可用 pin 锁定原指纹。保留完整的 OLE 与 EMF 及其比例，若版面冲突，调整图框布局。不要再从早期表格重画已校正曲线。
+
+```json
+{
+  "decks":{"main":"paper.pptx","si":"support.pptx"},
+  "mode":"revision",
+  "states":{"main/2/ChartA":"approved","si/3/ChartD":"pending"},
+  "edits":{"si/4/ChartB":{"layer":0,"plots":[{"index":0,"dataset":"Book1_B","color":"#326381"}]}}
+}
+```
+
+- mode 为 plan 时只读，draft 仅保留讨论预览和核验记录，revision 输出修订副本，final 在 delivery 目录汇集各稿，检查结果放在外层。states 内的 approved、pending、plan、final 对象受保护，draft 仅供讨论。待定、规划中或讨论稿未解决时不生成正式版。跨轮次保留配置和状态，由用户确认后变更。
+- 用 `pins` 按完整对象键锁定 contents_sha256。给 previous 提供上一份可信 review 报告路径，只复用相同数据、预览、尺寸和样式条件的检查。修改后需确认新指纹再更新 pins。复核每个对象的 structure 以继承图层、联动轴、分组与曲线顺序。
+- edits 只调整指定对象，沿用 edit 的 layer、linked、plots、x、y、legend 写法，索引从 0 起。plots 可选 color、line_pt、line_style（1 至 5）、symbol_size，组内曲线另列完整 group。与 style、roles 分开执行。改动范围或图例位置时尤其要检查受影响页预览。若软件对线宽取整导致回读不同，报告实际值。
+- 若只改字，按需使用 tick、title、colorbar、legend、spectrum、formula、panel 加 _font、_pt 或 _bold。图例仅在显式配置时纳入，手工谱名、分子式和编号需通过 roles 标明。此处仅涉及内嵌 Origin 文字，PPT 编号仍按版面控制。
+
 ## 只给数据时的默认绘图与画布选择
 
 直接用[通用参数](../assets/origin-layout.json)。无需说明模板或提供示范图。先确认用户已给的约束，只补缺失项。默认参数优先级低于已有原稿、个人设置、期刊和本次要求。图号只作标识，不能决定排列、配色、标题或跨列关系。
