@@ -1,0 +1,210 @@
+# SPDX-License-Identifier: MIT
+"""Domain-specific display conventions. Never transform input numbers."""
+
+import re
+from pathlib import Path
+
+from origin_layout import plan
+
+DUAL = {
+    "rhe": "Potential (V vs. RHE)",
+    "rawReference": "Potential (V, raw ref)",
+    "voltage": "Voltage (V)",
+}
+CURRENT = {
+    "geometricArea": "Current density (mA cm⁻²)",
+    "ecsa": "Current density_(ECSA) (mA cm⁻²)",
+}
+PROFILES = {
+    "lsv": ("polarization", DUAL, CURRENT),
+    "cv": ("polarization", DUAL, CURRENT),
+    "it": ("it", {"seconds": "Time (s)", "hours": "Time (h)"}, CURRENT),
+    "eis": (
+        "eis_nyquist",
+        {"ohm": "Z′ (Ω)", "areaNormalized": "Z′ (Ω·cm²)"},
+        {"ohm": "−Z″ (Ω)", "areaNormalized": "−Z″ (Ω·cm²)"},
+    ),
+    "xps": ("xps", "Binding energy (eV)", "Intensity (a.u.)"),
+    "xrd": ("xrd", "2 Theta (°)", "Intensity (a.u.)"),
+    "insitu": (
+        "insitu_spectra",
+        {"raman": "Raman shift (cm⁻¹)", "ftir": "Wavenumber (cm⁻¹)"},
+        {"intensity": "Intensity (a.u.)", "absorbance": "Absorbance"},
+    ),
+}
+
+
+def chart(item, preset):
+    if "technique" not in item:
+        return
+    kind = re.sub(r"[-–_ ]", "", item["technique"].lower())
+    if kind not in PROFILES or item.get("kind", "line") not in (
+        "line",
+        "line_symbol",
+        "scatter",
+    ):
+        raise ValueError("Expected a supported XY technique")
+    name, x, y = PROFILES[kind]
+    item.setdefault("kind", "scatter" if kind == "eis" else "line")
+    if kind == "xps":
+        item.setdefault("reverse_x", True)
+    if "axes" in item:
+        if (
+            not isinstance(item["axes"], list)
+            or len(item["axes"]) != 2
+            or not all(isinstance(a, str) and a.strip() for a in item["axes"])
+        ):
+            raise ValueError("Supply two explicit axis labels")
+        return
+    if kind == "eis" and (
+        item.get("imaginary") != "negative_imaginary"
+        or item.get("x_unit") != item.get("y_unit")
+    ):
+        raise ValueError(
+            "Nyquist expects matching units and already negated imaginary data. Otherwise specify axes explicitly."
+        )
+    labels = preset.get("axisLabels", {}).get(name, {})
+
+    def title(axis, fallback, option):
+        values = labels.get(axis, fallback)
+        if isinstance(values, str):
+            return values
+        key = item.get(option)
+        if key not in values:
+            raise ValueError(
+                f"{item['id']}: specify {option} from {list(values)} or supply axes"
+            )
+        return values[key]
+
+    item["axes"] = [
+        title("x", x, "x_unit"),
+        title("signalAxis" if kind == "insitu" else "y", y, "y_unit"),
+    ]
+
+
+def prepare_profiles(cfg, preset):
+    """Bind by stable series identity, independent of Y column order."""
+    registry = {}
+    assignments = []
+
+    def bind(name, color):
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or not isinstance(color, str)
+            or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color)
+        ):
+            raise ValueError("Expected series names and #RRGGBB colors")
+        if registry.setdefault(name, color.upper()) != color.upper():
+            raise ValueError(f"Conflicting series color for {name}")
+
+    for k, v in cfg.get("series_colors", {}).items():
+        bind(k, v)
+    for sheet in cfg["figures"]:
+        for p in sheet["panels"]:
+            if not ("series" in p or "technique" in p):
+                continue
+            if (
+                "image" in p
+                or Path(p["source"]).suffix.lower() in (".opju", ".opj")
+                or p.get("kind") == "contour"
+            ):
+                raise ValueError("Profiles and series identities need raw XY data")
+            chart(p, preset)
+            if "series" not in p:
+                continue
+            names = p["series"]
+            if (
+                not isinstance(names, list)
+                or not names
+                or not all(isinstance(n, str) and n.strip() for n in names)
+            ):
+                raise ValueError("Specify one substance identity per Y column")
+            if "colors" in p:
+                for n, c in zip(names, p["colors"], strict=True):
+                    bind(n, c)
+            assignments.append(p)
+    for p in assignments:
+        if registry:
+            missing = set(p["series"]) - registry.keys()
+            if missing:
+                raise ValueError(f"Missing series colors for {sorted(missing)}")
+            p["colors"] = [registry[n] for n in p["series"]]
+    return registry
+
+
+def paging(cfg, sheets):
+    pages = []
+    for index, s in enumerate(sheets, 1):
+        opts = s["options"]
+        cap = s.get("max_panels", cfg.get("max_panels", len(s["panels"])))
+        if type(cap) is not int or cap < 1:
+            raise ValueError("Invalid max_panels")
+        auto = s.get(
+            "paginate",
+            cfg.get("paginate", s.get("projection", False) or cap < len(s["panels"])),
+        )
+        if type(auto) is not bool:
+            raise ValueError("Invalid pagination settings")
+        if not auto:
+            pages.append(s)
+            continue
+        items = s["panels"]
+        start = 0
+        while start < len(items):
+            end = start
+            for stop in range(start + 1, min(start + cap, len(items)) + 1):
+                chunk = items[start:stop]
+                try:
+                    layout = plan(chunk, opts)
+                except ValueError as e:
+                    if not str(e).startswith("No fit."):
+                        raise
+                    break
+                h = layout["layer_height"]
+                if any(
+                    "image" not in p
+                    and p["tick_pt"] * h / p["layer_mm"][1] < opts.get("min_tick_pt", 0)
+                    for p in chunk
+                ):
+                    break
+                end = stop
+            if start == end:
+                raise ValueError(
+                    f"{items[start]['id']}: cannot fit one panel at requested minimum tick size"
+                )
+            page = dict(
+                s,
+                panels=items[start:end],
+                source_figure=index,
+                panel_start=start,
+                options=opts.copy(),
+                decision_sources=s["decision_sources"].copy(),
+            )
+            for j, p in enumerate(page["panels"], start):
+                p.setdefault("label", chr(97 + j) if j < 26 else str(j + 1))
+            pages.append(page)
+            start = end
+    return pages
+
+
+def shared_style(sheets):
+    """Require shared native style and common final scale for publication sets."""
+    common = labels = None
+    for s in sheets:
+        if s["options"].get("labels", True):
+            current = tuple(s["options"].get(k) for k in ("font", "label_pt"))
+            if labels is not None and labels != current:
+                raise ValueError("Inconsistent panel label style")
+            labels = current
+        for p in s["panels"]:
+            if "image" in p:
+                continue
+            style = p["native_style"]
+            scale = s["layout"]["layer_height"] / p["layer_mm"][1]
+            if common is None:
+                common = style, scale
+            if style != common[0] or abs(scale / common[1] - 1) > 0.01:
+                raise ValueError(
+                    f"{p['id']}: inconsistent final style. Match font, tick/title size, line width and frame height across figures."
+                )

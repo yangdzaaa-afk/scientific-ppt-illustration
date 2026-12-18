@@ -17,7 +17,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，处�
 ## 共同要求
 
 - 全部科研文字统一采用目标软件的原生上下标。正文、标题、图注、图例、坐标轴、表格、标签、反应条件和备注中的化学式、离子式、同位素、物理量、单位及数学符号均适用。PowerPoint 用 `a:rPr/@baseline`，Word 用 `w:rPr/w:vertAlign`，保留标称字号。同一表达式尽量在同一框或段落内分 Run。禁止 Unicode 上下标、拆框、缩字号或手动移位模拟。数学公式使用原生公式编辑器结构（OMML），禁止图片替代。
-- 新建和检查已有文档均执行[科研文字检查](references/native-scripts.md)。将已有 Unicode 上下标转成原生格式并复核，保留字体、颜色、公式内容及其他排版。保存重开后再次检查。该规则独立于绘图模块、图形类型和输出模式。
+- 新建和检查已有文档均执行[科研文字检查](references/native-scripts.md)。用 `--review` 检查小字号、异常偏移及分框模拟的上下标。按语义逐项选定后修复，将已有 Unicode 上下标转成原生格式并复核，保留字体、颜色、公式内容及其他排版。保存重开后再次检查。该规则独立于绘图模块、图形类型和输出模式。
 
 - “可选依赖”描述核心库的依赖边界；任务选用对应功能后，它就是任务所需依赖。先查本机环境清单并复用兼容解释器；已有安装授权时补齐缺包、验证并继续，不以缺依赖跳过所需构造或验收，也不重复请求相同授权。保留现有包版本与环境分工，单独记录无依赖拒绝测试。
 - 论文组图按对象保留编辑方式。用户未指定且源图来自 Origin 时，优先复制原生图页，显示对象本身可进入 Origin。显微图保留原始像素与标定，示意图与编号保留 PPT 原生编辑，既有 ChemDraw 对象保留。明确要求其他软件、纯 PPT 或静态交付时服从用户选择，说明编辑边界。禁止静态图遮盖隐藏的 OLE。
@@ -33,7 +33,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，处�
 
 | 当前需要 | 读取文档 |
 | --- | --- |
-| Origin 原生图、期刊或个人版式、正文与 SI 组图、数据追溯、局部更新 | [origin-figures.md](references/origin-figures.md)，先区分外部工程与 PPT 内嵌版本，再实测绘图区和内容边界 |
+| Origin 原生图、期刊或个人版式、正文与 SI 组图、数据追溯、局部更新 | [origin-figures.md](references/origin-figures.md)，先区分外部工程与 PPT 内嵌版本，再实测绘图区和内容边界。按变量选择谱图或电化学图型，跨图按物质身份配色，汇报按投影字号分页 |
 | 检索已实现能力、技法、参数入口、平台状态或建立能力探针 | [capabilities.md](references/capabilities.md)，优先查询脚本而非预读全部数据库 |
 | 选择复刻、风格借鉴、照片转写实、示意图或纯文字创作模式 | [creation-modes.md](references/creation-modes.md) |
 | 按示范图重绘、精确复现，或用户指出画得不像 | [reference-reproduction.md](references/reference-reproduction.md) |
@@ -99,6 +99,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，处�
 | 按原始 CIF 显式对称操作展开非 P1 位点，并组合周期像、有限圆柱键杆与原生球面 | [periodic-solids.md](references/periodic-solids.md)，保留源位点/操作/整数平移/占位率；键与边界策略必须显式给出，不从空间群名称推断操作，不推断化学键或无序占位实现 |
 | 绘制连续变宽、单一渐变的科研箭带并与标签/实际轮廓共同规划 | [variable-arrows.md](references/variable-arrows.md)，宽度按箭杆弧长，颜色为页面仿射场；单条闭合原生路径，受限 C1，非分支/电子语义推断 |
 | 将显式晶格、基元和超胞转换为晶胞边、Miller 面/切片与声明缺陷符号 | [crystal-geometry.md](references/crystal-geometry.md)，不推断真实晶相、空间群、键或缺陷 |
+| 同一催化位点在不同状态下的局部投影、原生公式、示意多孔载体 | [晶体与材料状态示例](examples/catalyst_states_demo.py) 调用 [draw_site_sequence](scripts/catalyst_states.py)。用基元标签与晶胞索引定位，逐步传入状态和来源。仅显示给定顺序，不推断键、吸附构型或动力学 |
 | 在固定晶格、位点与 Miller 几何上协调科学标签、保护文字与引线 | [crystal-annotations.md](references/crystal-annotations.md)，仅移动标签和引线；保留并报告 X-ray 网格交叉，无法安放时明确返回 unplaced |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |
 | 材质与透明度，或标注与构图 | 按需选 [materials.md](references/materials.md) 或 [composition.md](references/composition.md) |
