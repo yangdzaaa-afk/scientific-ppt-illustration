@@ -148,7 +148,24 @@ def create(op, path, item, opts, preset):
                 "layer.cmap.showLines(3);layer.cmap.showLabels(3);layer.cmap.updateScale();"
             )
     else:
-        codes = {"line": "l", "scatter": "s", "line_symbol": "y", "column": "c"}
+        codes = {
+            "line": "l",
+            "scatter": "s",
+            "line_symbol": "y",
+            "column": "c",
+            "dual_y": "l",
+        }
+        if kind == "dual_y" and (
+            len(headers) != 3
+            or set(item).intersection(
+                {"curves", "template", "x_scale", "y_scale", "reverse_x"}
+            )
+            or item.get("legend", "hide") != "hide"
+            or not item.get("right_title")
+        ):
+            raise ValueError(
+                "dual_y needs X,left,right, linear axes, right_title and no template or legend"
+            )
         bindings = (
             item["column_map"]
             if "curves" in item
@@ -182,7 +199,10 @@ def create(op, path, item, opts, preset):
                 )
         graph = op.new_graph(template=item.get("template", "line"))
         layer = graph[0]
-        for series in bindings:
+        for i, series in enumerate(bindings):
+            if kind == "dual_y" and i == 1:
+                layer.rescale()
+                layer = graph.add_layer(2)
             plot = layer.add_plot(
                 sheet,
                 series["y"],
@@ -216,7 +236,14 @@ def create(op, path, item, opts, preset):
             if type(item["reverse_x"]) is not bool:
                 raise ValueError("reverse_x must be boolean")
             layer.lt_exec(f"layer.x.reverse={int(item['reverse_x'])};")
-        if len(headers) > 2:
+        if kind == "dual_y":
+            layer.label("YR").text = origin_text(item["right_title"])
+            for axis_layer in graph:
+                axis_layer.activate()
+                if axis_layer.label("Legend"):
+                    axis_layer.lt_exec("legend.show=0;")
+            layer = graph[0]
+        elif len(headers) > 2:
             layer.lt_exec("legend -r;")
     sheet.get_book().name = "PanelData"
     graph.activate()
@@ -258,6 +285,30 @@ def create(op, path, item, opts, preset):
             for _ in range(1 + (m["yerr"] >= 0))
         ]
     style_graph(op, graph, appearance)
+    if kind == "dual_y":
+        colors = appearance.get("colors")
+        if not colors:
+            # Keep the axes distinguishable even when no palette is supplied.
+            from colorsys import hls_to_rgb
+
+            hue = int(digest("|".join(headers).encode())[:4], 16) / 65536
+            colors = [
+                "#%02X%02X%02X"
+                % tuple(round(255 * v) for v in hls_to_rgb((hue + d) % 1, 0.32, 0.72))
+                for d in (0, 0.46)
+            ]
+        if len(colors) != 2 or colors[0].lower() == colors[1].lower():
+            raise ValueError("Provide two distinct dual-axis colors")
+        item["colors"] = list(colors)
+        for i, l in enumerate(graph):
+            l.activate()
+            l.plot_list()[0].color = colors[i]
+            axis = "y2" if i else "y"
+            n = l.plot_list()[0].get_int("color")
+            op.lt_exec(f"layer.{axis}.label.color={n};")
+            l.label("YR" if i else "YL").set_int("color", n)
+        layer.activate()
+        op.lt_exec("layer.unit=1;layer.left=20;layer.width=60;layer.factor=1;doc -uw;")
     if item.get("reverse_x") and not item.get("template") and kind != "contour":
         # Reversed X places Y titles to the right. Reserve room after text sizing.
         old = int(op.lt_float("layer.unit"))
@@ -392,9 +443,18 @@ def measure(op, graph, image, index=0):
     )
 
 
+def linked_right(graph):
+    return (
+        len(graph) == 2
+        and [graph[1].get_int(k) for k in ("unit", "link", "x.link", "y.link")]
+        == [7, 1, 1, 0]
+        and bool(graph[1].label("YR"))
+    )
+
+
 def reframe(op, graph, ratio):
     """Change the layer, not PPT scaling. Preserve physical margins and layer factor."""
-    if len(graph) != 1:
+    if len(graph) != 1 and not linked_right(graph):
         raise ValueError("Multi-layer reflow needs a matching Origin template")
     graph.activate()
     graph[0].activate()
@@ -421,6 +481,17 @@ def plot_roles(item):
 
 def verify_axes(graph, item):
     layer = graph[0]
+    if item.get("kind") == "dual_y":
+        if (
+            not linked_right(graph)
+            or not np.allclose(layer.xlim[:2], graph[1].xlim[:2])
+            or graph[1].label("YR").text != origin_text(item["right_title"])
+            or ["#%02X%02X%02X" % tuple(p.color) for l in graph for p in l.plot_list()]
+            != [c.upper() for c in item["colors"]]
+            or [[p.name for p in l.plot_list()] for l in graph]
+            != [["PanelData_B"], ["PanelData_C"]]
+        ):
+            raise ValueError("Dual Y linkage, title, color or dataset mismatch")
     for axis in ("x", "y"):
         if (
             axis + "_scale" in item
@@ -492,7 +563,11 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
     if raw:
         verify_axes(g, item)
     if "series" in item and "colors" in item:
-        observed = ["#%02X%02X%02X" % tuple(p.color) for p in g[0].plot_list()]
+        observed = [
+            "#%02X%02X%02X" % tuple(p.color)
+            for l in (g if item.get("kind") == "dual_y" else [g[0]])
+            for p in l.plot_list()
+        ]
         if "curves" in item:
             observed = [
                 c for c, m in zip(observed, plot_roles(item), strict=True) if m == "y"

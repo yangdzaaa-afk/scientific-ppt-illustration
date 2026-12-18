@@ -65,7 +65,7 @@ python scripts/audit_pptx.py work/run1/figures.pptx --strict
 - 数据路径相对配置文件。每个 figure 一页，panels 给出阅读顺序。每个 id 在整份文件中唯一。每个 panel 的 label 可换编号，span 为跨列数，break_before 指定换行。layer 为从零起算的基准图层。显微原图用 image 代替 source，等比放入格子。组合复杂的 Scheme、ChemDraw、文字、标尺或不规则版式时先构造原生底稿，用现有 PowerPoint 脚本接口保留其语义分组，另行安放或替换 Origin 子图，不把整页拍平。
 - 配置顶层和单页均可写 project、profile、journal、request 四个对象。同级单页覆盖顶层，字段从低到高依次覆盖，用户明示的值写 request。缺省留空，0 与 false 是实际值。允许附加顶层 provenance 记录依据和用户取舍，保存在 request.json。冲突时回查低优先级约束，不静默压小指定图幅。
 - page 是 PPT 宽高数组，width、height 是组图可用上限，margin 是页面内边距。frame_width、frame_height 指单幅 XY 轴框的实际尺寸，aspect 为框宽高比。columns、gap、row_gap、clearance 分别为列数、水平框距、行间内容净距、最小内容间距。距离单位 mm。labels、label_pt 控制编号。font、tick_pt、title_pt、axis_pt、line_pt 和 colors 控制字体、原工程刻度/轴题/轴线/线宽及系列色。字号与线宽用 pt，颜色为十六进制数组。样式是 Origin 源尺寸，min_tick_pt 限制成图预计刻度字号，复核以最终显示为准。按单独子图修改颜色时先在工程副本处理，避免全页覆盖。
-- 支持 OPJ/OPJU。数据重绘接受首行标题的 CSV、TSV、制表符 TXT 或 XLSX，首列 X，其余列 Y，纯数值矩形。多表 Excel 指定 sheet。kind 可为 line、scatter、line_symbol、column。多 Y 显式给 axes 两个标题，或按下方技术类型指定轴含义。template 指本机可信 Origin 模板。缺省从本机 ElectroDesk 预设读取新图部分样式，显式 preset 可指向同结构 JSON。已有工程不强制套用。缺少科学信息、缺值、分组误差、双轴、拟合或堆积系列时先审查数据，使用同类 OPJU 或另写并验证专用建图脚本，不能用简单 XY 默认替代。
+- 支持 OPJ/OPJU。数据重绘接受首行标题的 CSV、TSV、制表符 TXT 或 XLSX，首列 X，其余列 Y，纯数值矩形。多表 Excel 指定 sheet。kind 可为 line、scatter、line_symbol、column。双 Y 轴用 [dual_y](origin-research.md)，要求三列共用 X。多 Y 显式给 axes 两个标题，或按下方技术类型指定轴含义。template 指本机可信 Origin 模板。缺省从本机 ElectroDesk 预设读取新图部分样式，显式 preset 可指向同结构 JSON。已有工程不强制套用。缺少科学信息、缺值、分组误差、复杂多轴、拟合或堆积系列时先审查数据，核对已有入口支持范围，必要时使用同类 OPJU 或另写并验证专用建图脚本，不能用简单 XY 默认替代。
 - contour 使用无表头矩阵，行对应 Y，列对应 X。提供 xymap 四个值（X 最小、最大、Y 最小、最大）及 axes。可设置 levels 递增边界、palette 和 fill_only。确认原始坐标是等距的。不可自动翻转、转置、插值、平滑或二次归一化。核对原生色标的范围、位置、单位与填色级数。指定位置或特殊色表需要在工程中实测。
 
 ## 数据图型与跨图样式

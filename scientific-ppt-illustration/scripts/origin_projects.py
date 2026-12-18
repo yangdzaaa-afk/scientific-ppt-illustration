@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from origin_native import origin_text, reopen
+from origin_native import origin_text, reopen, reframe
 from origin_package import digest
 
 
@@ -64,24 +64,81 @@ def worksheet_rows(op):
                 )
 
 
+def links(layer):
+    return tuple(layer.get_int(k) for k in ("link", "x.link", "y.link"))
+
+
+def group_members(plots, i):
+    if not plots[i].group:
+        return []
+    while i and plots[i].group > 1:
+        i -= 1
+    if plots[i].group != 1:
+        raise ValueError("Unknown group structure")
+    names = [plots[i].name]
+    for p in plots[i + 1 :]:
+        if p.group <= 1:
+            break
+        names.append(p.name)
+    return names
+
+
 def fingerprint(op):
+    import numpy as np
+
     plots = sorted(
-        (g.name, [[p.name for p in l.plot_list()] for l in g])
+        (g.name, [(links(l), [(p.name, p.group) for p in l.plot_list()]) for l in g])
         for g in op.graph_list("p")
     )
     rows = sorted(worksheet_rows(op))
-    if not rows or list(op.pages("m")):
-        raise ValueError("Editing requires a worksheet-backed project without matrices")
-    return digest(json.dumps([plots, rows], default=str).encode())
+    matrices = []
+    for book in op.pages("m"):
+        for sheet in book:
+            values = np.ascontiguousarray(sheet.to_np3d())
+            if values.dtype.kind not in "iufc":
+                raise ValueError("Unsupported matrix storage")
+            matrices.append(
+                (
+                    book.name,
+                    sheet.name,
+                    tuple(sheet.xymap),
+                    values.shape,
+                    str(values.dtype),
+                    digest(values.tobytes()),
+                )
+            )
+    if not rows and not matrices:
+        raise ValueError("Require a worksheet or numeric matrix")
+    return digest(json.dumps([plots, rows, sorted(matrices)], default=str).encode())
 
 
 def patch_graph(graph, config, verify):
-    if not config.keys() <= {"graph", "layer", "plots", "x", "y", "legend"}:
+    if not config.keys() <= {
+        "graph",
+        "layer",
+        "plots",
+        "x",
+        "y",
+        "legend",
+        "linked",
+        "levels",
+    }:
         raise ValueError("Unknown edit option")
     layer = index(graph, config.get("layer", 0))
     layer.activate()
-    if layer.get_int("unit") == 7:
-        raise ValueError("Linked layers require manual review")
+    parent, xlink, ylink = links(layer)
+    if layer.get_int("unit") == 7 or parent:
+        if (
+            config.get("linked") is not True
+            or not 1 <= parent <= len(graph)
+            or parent == config.get("layer", 0) + 1
+        ):
+            raise ValueError("Specify linked=true for a known parent")
+        for axis, link in (("x", xlink), ("y", ylink)):
+            if link and "range" in config.get(axis, {}):
+                raise ValueError("Change a linked range on its parent")
+    elif config.get("linked"):
+        raise ValueError("Selected layer is not linked")
     plots = layer.plot_list()
     seen = set()
     changes = 0
@@ -97,13 +154,39 @@ def patch_graph(graph, config, verify):
         elif actual != value:
             raise ValueError(f"Read-back mismatch {actual} vs {value}")
 
+    if "levels" in config:
+        edges = [number(v, -1e30, 1e30) for v in config["levels"]]
+        if (
+            len(plots) != 1
+            or not plots[0].zlevels.get("levels")
+            or len(edges) < 2
+            or any(a >= b for a, b in zip(edges, edges[1:]))
+        ):
+            raise ValueError("Supply increasing levels for a single contour")
+        if verify:
+            if plots[0].zlevels["minors"] != 0:
+                raise ValueError("Unexpected minor contour levels")
+            for v, edge in zip(plots[0].zlevels["levels"], edges, strict=True):
+                apply(v, edge, None)
+        else:
+            plots[0].zlevels = dict(minors=0, levels=edges)
+            changes += 1
     for spec in config.get("plots", []):
-        if spec.keys() - {"index", "dataset", "color", "line_pt", "symbol_size"}:
+        if spec.keys() - {
+            "index",
+            "dataset",
+            "color",
+            "line_pt",
+            "symbol_size",
+            "group",
+        }:
             raise ValueError("Unknown plot property")
         i = spec["index"]
         p = index(plots, i)
         if i in seen or p.name != spec["dataset"]:
             raise ValueError("Ambiguous or stale dataset selection")
+        if group_members(plots, i) != spec.get("group", []):
+            raise ValueError("Specify the ordered dataset names of the entire group")
         seen.add(i)
         if "color" in spec:
             color = spec["color"]
@@ -121,7 +204,10 @@ def patch_graph(graph, config, verify):
                     number(spec[key], 0.01, 200),
                     lambda v, prop=prop, p=p: p.set_float(prop, v),
                 )
-    for axis, label in (("x", "XB"), ("y", "YL")):
+    for axis, label in (
+        ("x", "XB"),
+        ("y", "YR" if parent and layer.label("YR") else "YL"),
+    ):
         opts = config.get(axis, {})
         if opts.keys() - {"range", "title"}:
             raise ValueError("Unknown axis option")
@@ -159,10 +245,33 @@ def patch_graph(graph, config, verify):
         raise ValueError("No edits specified")
 
 
+def untouched_group_styles(graph, config):
+    """Reject propagation to group members the patch does not address."""
+    if not config.get("plots"):
+        return []
+    layer = index(graph, config.get("layer", 0))
+    layer.activate()
+    touched = {p["index"]: p for p in config["plots"]}
+    result = []
+    for i, p in enumerate(layer.plot_list()):
+        if p.group:
+            spec = touched.get(i, {})
+            result.append(
+                (
+                    i,
+                    None if "color" in spec else p.get_int("color"),
+                    None if "line_pt" in spec else p.get_float("line.width"),
+                    None if "symbol_size" in spec else p.get_float("symbol.size"),
+                )
+            )
+    return result
+
+
 def edit(source, config, output):
     with workspace(output) as (op, d):
         g = reopen(op, stage(source, d), config.get("graph"))
         before = fingerprint(op)
+        original_styles = untouched_group_styles(g, config)
         name = g.name
         patch_graph(g, config, False)
         result = d / "edited.opju"
@@ -170,10 +279,60 @@ def edit(source, config, output):
             raise ValueError("Origin save failed")
         g = reopen(op, result, name)
         patch_graph(g, config, True)
+        if untouched_group_styles(g, config) != original_styles:
+            raise ValueError("Group style propagated outside the requested edit")
         if fingerprint(op) != before:
-            raise ValueError("Worksheet, column formula or plot list changed")
+            raise ValueError(
+                "Data, worksheet formula, matrix map, layer link or plot group changed"
+            )
         op.new()
         publish(result, output)
+
+
+def frame(op, g):
+    g.activate()
+    g[0].activate()
+    n = op.lt_float
+    old = int(n("layer.unit"))
+    if old == 7:
+        raise ValueError("Cannot anchor on a linked layer")
+    try:
+        op.lt_exec("layer.unit=1;")
+        x, y, w, h = [n("layer." + k) / 100 for k in ("left", "top", "width", "height")]
+        if min(x, y) < 0 or min(w, h) <= 0 or max(x + w, y + h) > 1.0001:
+            raise ValueError("Axis frame outside graph")
+        return x, y, w, h, n("page.width") / n("page.height")
+    finally:
+        op.lt_exec(f"layer.unit={old};")
+
+
+def aligned_boxes(frames, cw, ch):
+    # Margins in multiples of frame width/height, common across the entire grid.
+    left, top, right, bottom = [
+        max(v)
+        for v in zip(
+            *[
+                (x / w, y / h, (1 - x - w) / w, (1 - y - h) / h)
+                for x, y, w, h, _ in frames
+            ]
+        )
+    ]
+    aspect = frames[0][2] * frames[0][4] / frames[0][3]
+    height = min(ch / (1 + top + bottom), cw / (aspect * (1 + left + right)))
+    width = height * aspect
+    if min(width, height) < 80:
+        raise ValueError("Insufficient room for aligned axes")
+    x0 = (cw - width * (1 + left + right)) / 2 + left * width
+    y0 = (ch - height * (1 + top + bottom)) / 2 + top * height
+    boxes = []
+    for x, y, w, h, ratio in frames:
+        pw, ph = width / w, height / h
+        if abs(pw / ph / ratio - 1) > 0.001:
+            raise ValueError(
+                "Frame aspect mismatch, use page alignment or matching templates"
+            )
+        boxes.append((x0 - pw * x, y0 - ph * y, pw, ph))
+    return boxes, (x0, y0, x0 + width, y0 + height)
 
 
 def layout(config, base, output):
@@ -203,6 +362,10 @@ def layout(config, base, output):
         op.set_lt_str("spiFile", str(bridge.resolve()))
         if op.lt_float('run.LoadOC("%(spiFile$)",16)') != 0:
             raise ValueError("Cannot compile Origin C layout extension")
+        align = config.get("align", "axes")
+        if align not in ("axes", "page"):
+            raise ValueError("align must be axes or page")
+        graphs = []
         targets = []
         tags = []
         font = number(config.get("label_pt", 10), 4, 40)
@@ -220,14 +383,44 @@ def layout(config, base, output):
             g.activate()
             if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", g.name):
                 raise ValueError("Unsupported graph name")
-            ratio = op.lt_float("page.width") / op.lt_float("page.height")
-            w, h = min(cw, ch * ratio), min(ch, cw / ratio)
-            x = margin + (i % cols) * (cw + gap) + (cw - w) / 2
-            y = margin + (i // cols) * (ch + gap) + (ch - h) / 2
+            graphs.append(g)
+        expected = {}
+        if align == "axes":
+            frames = [frame(op, g) for g in graphs]
+            desired = number(
+                config.get("aspect", frames[0][2] * frames[0][4] / frames[0][3]),
+                0.05,
+                20,
+            )
+            for g, (_, _, fw, fh, ar) in zip(graphs, frames, strict=True):
+                if abs(fw * ar / fh / desired - 1) > 0.00045:
+                    reframe(op, g, desired)
+            boxes, edges = aligned_boxes([frame(op, g) for g in graphs], cw, ch)
+        for i, (panel, g) in enumerate(zip(panels, graphs, strict=True)):
+            ox = margin + (i % cols) * (cw + gap)
+            oy = margin + (i // cols) * (ch + gap)
+            if align == "axes":
+                dx, dy, w, h = boxes[i]
+                expected[g.name] = [
+                    ox + edges[0],
+                    oy + edges[1],
+                    ox + edges[2],
+                    oy + edges[3],
+                ]
+            else:
+                g.activate()
+                ratio = op.lt_float("page.width") / op.lt_float("page.height")
+                w, h = min(cw, ch * ratio), min(ch, cw / ratio)
+                dx, dy = (cw - w) / 2, (ch - h) / 2
+            x, y = ox + dx, oy + dy
             if "label" in panel:
                 if not re.fullmatch("[A-Za-z0-9]{1,3}", panel["label"]):
                     raise ValueError("Use a short panel label")
-                tags.append((f"Tag{i + 1}", panel["label"], round(x), round(y)))
+                tx, ty = x, y
+                if align == "axes":
+                    tx = ox + max(0, edges[0] - lu(12))
+                    ty = oy + max(0, edges[1] - lu(8))
+                tags.append((f"Tag{i + 1}", panel["label"], round(tx), round(ty)))
             targets.append(
                 f'"FigurePage","{g.name}","Panel{i + 1}",{round(x)},{round(y)},{round(w)},{round(h)}'
             )
@@ -261,6 +454,28 @@ def layout(config, base, output):
         ):
             raise ValueError("Layout page changed")
         invoke("verify")
+        if expected:
+            errors = []
+            names = {g.name: g for g in op.graph_list("p")}
+            for name, target in expected.items():
+                x, y, fw, fh, _ = frame(op, names[name])
+                op.lt_exec("win -a FigurePage;")
+                vals = []
+                for k in range(1, 5):
+                    op.lt_exec(
+                        f'spiRC=-1;spiRC=spi_verify("FigurePage","{name}","",0,0,-{k},0);'
+                    )
+                    vals.append(op.lt_float("spiRC"))
+                l, t, w, h = vals
+                if not all(math.isfinite(v) and v >= 0 for v in vals):
+                    raise ValueError("Cannot verify layout placement")
+                actual = [l + x * w, t + y * h, l + (x + fw) * w, t + (y + fh) * h]
+                errors.extend(
+                    abs(a - b) * 0.0254 for a, b in zip(actual, target, strict=True)
+                )
+            if max(errors) > 0.05:
+                raise ValueError("Reopened axis placement differs by more than 0.05 mm")
+            print(json.dumps({"max_frame_error_mm": max(errors)}))
         for tag, text, x, y in tags:
             if not math.isclose(op.lt_float(tag + ".fsize"), font, abs_tol=0.05):
                 raise ValueError("Layout label missing")

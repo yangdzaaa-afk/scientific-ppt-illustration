@@ -37,7 +37,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，处�
 
 | 当前需要 | 读取文档 |
 | --- | --- |
-| 原生 LayoutPage、已有 OPJU 局部编辑、出版导出、指定分峰、DFT 与机器学习专业图型 | [原生工程和数据分析](references/origin-research.md)。仅选所需子命令，纯绘图不执行分析 |
+| Origin 轴框对齐组图、联动层与矩阵编辑、出版导出、双 Y 轴、XRD 瀑布图、BET、WT-EXAFS、EIS 拟合、混合分峰、DFT 和机器学习图型 | [原生工程和数据分析](references/origin-research.md)。仅选所需子命令，纯绘图不执行分析 |
 | 仅需单图 OPJU、明确列映射、独立 X、多工作表、误差棒、Tafel、Bode、XANES、EXAFS、图例避障或样式提取 | [origin-curves.md](references/origin-curves.md)。使用同一 build 入口，单个原生图直接写新 .opju。普通 XY 不加载复杂数据流程。绘图不隐含数据处理 |
 | Origin 原生图、期刊或个人版式、正文与 SI 组图、数据追溯、局部更新 | [origin-figures.md](references/origin-figures.md)，先区分外部工程与 PPT 内嵌版本，再实测绘图区和内容边界。按变量选择谱图或电化学图型，跨图按物质身份配色，汇报按投影字号分页 |
 | 检索已实现能力、技法、参数入口、平台状态或建立能力探针 | [capabilities.md](references/capabilities.md)，优先查询脚本而非预读全部数据库 |
@@ -105,6 +105,7 @@ description: 创建、修改或分析可编辑的科研 PowerPoint 插图，处�
 | 按原始 CIF 显式对称操作展开非 P1 位点，并组合周期像、有限圆柱键杆与原生球面 | [periodic-solids.md](references/periodic-solids.md)，保留源位点/操作/整数平移/占位率；键与边界策略必须显式给出，不从空间群名称推断操作，不推断化学键或无序占位实现 |
 | 绘制连续变宽、单一渐变的科研箭带并与标签/实际轮廓共同规划 | [variable-arrows.md](references/variable-arrows.md)，宽度按箭杆弧长，颜色为页面仿射场；单条闭合原生路径，受限 C1，非分支/电子语义推断 |
 | 将显式晶格、基元和超胞转换为晶胞边、Miller 面/切片与声明缺陷符号 | [crystal-geometry.md](references/crystal-geometry.md)，不推断真实晶相、空间群、键或缺陷 |
+| 双位点协同、多位点转移、变壁厚孔道剖面 | [双位点示例](examples/paired_sites_demo.py) 用 active_sites 声明每步的基元标签和晶胞索引，保持晶格投影不变。[孔壁网格](scripts/porous_shell.py) 按高度、内外半径和切开角建立内壁、外壁、端面与剖面。固定视角输出可编辑面片，复核遮挡和接缝，不从示意孔壁推断吸附构型 |
 | 同一催化位点在不同状态下的局部投影、原生公式、示意多孔载体 | [晶体与材料状态示例](examples/catalyst_states_demo.py) 调用 [draw_site_sequence](scripts/catalyst_states.py)。用基元标签与晶胞索引定位，逐步传入状态和来源。仅显示给定顺序，不推断键、吸附构型或动力学 |
 | 在固定晶格、位点与 Miller 几何上协调科学标签、保护文字与引线 | [crystal-annotations.md](references/crystal-annotations.md)，仅移动标签和引线；保留并报告 X-ray 网格交叉，无法安放时明确返回 unplaced |
 | 厚度、顶底倒角、颗粒体积、相机、光照、深度或组级三维 | [native-3d.md](references/native-3d.md) |
