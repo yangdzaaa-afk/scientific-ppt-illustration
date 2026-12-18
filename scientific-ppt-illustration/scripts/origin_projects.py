@@ -240,6 +240,7 @@ def patch_graph(graph, config, verify, op=None):
             "dataset",
             "color",
             "line_pt",
+            "line_style",
             "symbol_size",
             "group",
         }:
@@ -259,6 +260,15 @@ def patch_graph(graph, config, verify, op=None):
                 "#{:02X}{:02X}{:02X}".format(*tuple(p.color)),
                 color.upper(),
                 lambda v, p=p: setattr(p, "color", v),
+            )
+        if "line_style" in spec:
+            style_id = spec["line_style"]
+            if type(style_id) is not int or not 1 <= style_id <= 5:
+                raise ValueError("Use an Origin line style index from 1 through 5")
+            apply(
+                p.get_int("line.type"),
+                style_id,
+                lambda v, p=p: p.set_int("line.type", v),
             )
         for key, prop in (("line_pt", "line.width"), ("symbol_size", "symbol.size")):
             if key in spec:
@@ -326,6 +336,7 @@ def untouched_group_styles(graph, config):
                     i,
                     None if "color" in spec else p.get_int("color"),
                     None if "line_pt" in spec else p.get_float("line.width"),
+                    None if "line_style" in spec else p.get_int("line.type"),
                     None if "symbol_size" in spec else p.get_float("symbol.size"),
                 )
             )
@@ -367,6 +378,11 @@ def edit(source, config, output, *, base=None):
         g = reopen(op, staged, config.get("graph"))
         before = fingerprint(op)
         original_styles = untouched_group_styles(g, config)
+        from origin_revision import invariants
+
+        protected = None
+        if not config.get("style") and "levels" not in config:
+            protected = json.dumps(invariants(op, g, config))
         name = g.name
         patch_graph(g, config, False, op)
         result = d / "edited.opju"
@@ -374,6 +390,8 @@ def edit(source, config, output, *, base=None):
             raise ValueError("Origin save failed")
         g = reopen(op, result, name)
         patch_graph(g, config, True, op)
+        if protected is not None and json.dumps(invariants(op, g, config)) != protected:
+            raise ValueError("Unexpected plot, axis or annotation change")
         if untouched_group_styles(g, config) != original_styles:
             raise ValueError("Group style propagated outside the requested edit")
         if fingerprint(op) != before:

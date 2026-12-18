@@ -55,7 +55,7 @@ def coordinated_periodic_example(canvas,case,plan,source_lines,panel_top):
     """
     from lxml import etree
     from crystal_annotations import FixedText,crystal_obstacles
-    from font_metrics import font_face,measure_text
+    from font_metrics import resolve_font,measure_text
     from label_layout import LabelSpec,layout_labels
     from planar_geometry import PolygonRegion
     from shapely.geometry import box,Point,Polygon,MultiPolygon
@@ -75,7 +75,7 @@ def coordinated_periodic_example(canvas,case,plan,source_lines,panel_top):
         MultiPolygon([Polygon(shell,holes) for shell,holes in o.polygons])
         if len(o.polygons)>1 else Polygon(*o.polygons[0])))
         for o in crystal_obstacles(plan.crystal,fixed=fixed) if o.policy=='protect_ink')
-    face=font_face('/System/Library/Fonts/Supplemental/Arial.ttf');specs=[]
+    face=resolve_font('Arial');specs=[]
     for primitive in plan.crystal.primitives:
         if primitive.role=='atom_label':
             atom=plan.crystal.atoms[int(primitive.key)];site=plan.structure.sites[atom.basis_index]

@@ -38,7 +38,9 @@ def source_data(op, path):
             write(r, values)
     if not book.worksheets:
         raise ValueError("No worksheet data")
-    book.save(path)
+    from office_output import save
+
+    save(book, path)
     check = load_workbook(path, read_only=True)
     try:
         if check.sheetnames != book.sheetnames:
@@ -100,10 +102,20 @@ def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
                     ):
                         raise ValueError("Origin export size mismatch")
                     rgb = im.convert("RGB")
+                from office_output import username
+                from PIL.PngImagePlugin import PngInfo
+
+                info = PngInfo()
+                info.add_text("Author", username())
+                rgb.info.clear()
                 rgb.save(
                     path,
                     dpi=(dpi, dpi),
-                    **({"compression": "tiff_lzw"} if fmt == "tif" else {}),
+                    **(
+                        {"compression": "tiff_lzw", "tiffinfo": {315: username()}}
+                        if fmt == "tif"
+                        else {"pnginfo": info}
+                    ),
                 )
                 with Image.open(path) as check:
                     if (
@@ -121,6 +133,11 @@ def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
                 writer = PdfWriter()
                 page = writer.add_page(PdfReader(src).pages[0])
                 page.scale_by(width_mm * 72 / 25.4 / float(page.mediabox.width))
+                from office_output import username
+
+                writer.add_metadata(
+                    {"/Author": username(), "/Creator": "Origin", "/Producer": "pypdf"}
+                )
                 writer.write(str(path))
                 check = PdfReader(path).pages[0]
                 meta["width_mm"] = float(check.mediabox.width) * 25.4 / 72

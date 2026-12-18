@@ -61,7 +61,7 @@ def label_node(prepared):
 class SceneLabelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.fonts={'sans':resolve_font('Arial'),'han':resolve_font('Hiragino Sans GB')}
+        cls.fonts={'sans':resolve_font('Arial'),'han':resolve_font('Hiragino Sans GB', fallback_families=('Microsoft YaHei',))}
         cls.registry=simple_registry(cls.fonts)
 
     def test_optional_shared_preparation_hook_preserves_default_payload(self):
@@ -116,7 +116,7 @@ class SceneLabelTests(unittest.TestCase):
         self.assertTrue(any(row['fallback'] and row['requested_family']=='sans'
                             for row in text_meta['font_evidence']))
         east_asian=text_leaf.xpath('.//a:rPr/a:ea/@typeface')
-        self.assertIn('Hiragino Sans GB',east_asian)
+        self.assertIn(self.fonts['han'].family,east_asian)
         leader=next(node for node in adapter_group._element.xpath('.//p:sp')
                     if '/leader:pore' in node.xpath('./p:nvSpPr/p:cNvPr/@name')[0])
         leader_meta=_metadata(_identity(leader));self.assertEqual(leader_meta['source_id'],'device:pore')

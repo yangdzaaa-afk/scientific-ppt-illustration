@@ -6,7 +6,7 @@ import math
 import re
 from pathlib import Path
 
-ROLES = ("tick", "title", "colorbar")
+ROLES = ("tick", "title", "colorbar", "legend", "spectrum", "formula", "panel")
 TITLES = {"XB", "YL", "XT", "YR"}
 
 
@@ -24,7 +24,7 @@ def target_style(style):
     if not isinstance(style, dict) or not style:
         raise ValueError("Provide non-empty typography settings")
     for k, v in style.items():
-        if k == "font":
+        if k == "font" or k in {r + "_font" for r in ROLES}:
             ok = isinstance(v, str) and re.fullmatch(r"[\w .-]+", v)
         elif k in {f"{r}_pt" for r in ROLES}:
             ok = type(v) in (float, int) and 0 < v <= 200
@@ -51,9 +51,12 @@ def regular(text):
 
 
 def inspect_graph(op, graph, style, roles, *, apply=False):
-    font = style.get("font")
-    font_id = int(op.lt_float(f"font({font})")) if font else None
-    if font and font_id <= 0:
+    families = {
+        k: int(op.lt_float(f"font({v})"))
+        for k, v in style.items()
+        if k == "font" or k.endswith("_font")
+    }
+    if any(v <= 0 for v in families.values()):
         raise ValueError("Unknown font")
     result = {"layers": [], "differences": [], "warnings": []}
     seen = set()
@@ -78,7 +81,7 @@ def inspect_graph(op, graph, style, roles, *, apply=False):
             expected = {
                 "pt": style.get(role + "_pt"),
                 "bold": style.get(role + "_bold"),
-                "font": font_id,
+                "font": families.get(role + "_font", families.get("font")),
             }
             diff = {
                 k: v for k, v in expected.items() if v is not None and v != actual[k]
@@ -112,6 +115,8 @@ def inspect_graph(op, graph, style, roles, *, apply=False):
             key = f"{i}/{name}"
             role = roles.get(key, "title" if name in TITLES else None)
             text = obj.Text
+            if name.lower() == "legend" and any(k.startswith("legend_") for k in style):
+                role = roles.get(key, "legend")
             if role is None:
                 record["custom"][name] = text
                 continue
@@ -140,7 +145,7 @@ def inspect_graph(op, graph, style, roles, *, apply=False):
             if "bold" in diff:
                 label.text = rf"\b({plain})" if diff["bold"] else plain
             if "font" in diff:
-                label.set_int("font", font_id)
+                label.set_int("font", diff["font"])
             if "pt" in diff:
                 label.set_float("fsize", diff["pt"])
     if roles.keys() - seen:

@@ -23,6 +23,7 @@ FIELDS = {
     "font",
     "margin",
     "min_tick_pt",
+    "compact",
     "colors",
     "tick_pt",
     "colorbar_pt",
@@ -60,6 +61,7 @@ def resolve(config, inferred=None):
     for k in values.keys() - {
         "page",
         "labels",
+        "compact",
         "font",
         "colors",
         "column_gaps",
@@ -77,6 +79,13 @@ def resolve(config, inferred=None):
         raise ValueError("labels must be boolean")
     if "columns" in values and type(values["columns"]) is not int:
         raise ValueError("columns must be an integer")
+    if type(values.get("compact", False)) is not bool:
+        raise ValueError("compact must be boolean")
+    if values.get("compact"):
+        for key in ("row_pitch", "column_gaps"):
+            if origins.get(key) == "layout_defaults":
+                values.pop(key)
+                origins.pop(key)
     return values, origins
 
 
@@ -235,13 +244,13 @@ def plan(items, opts):
             for box in positions.values():
                 box[0] += dx
                 box[1] += dy
-            return dict(
-                columns=count,
-                gaps=gaps,
-                row_pitches=pitches,
-                layer_height=h,
-                frames=positions,
-            )
+            return {
+                "columns": count,
+                "gaps": gaps,
+                "row_pitches": pitches,
+                "layer_height": h,
+                "frames": positions,
+            }
 
         low, high = 0, height
         if fixed is None:
@@ -261,6 +270,39 @@ def plan(items, opts):
     if not best:
         raise ValueError("No fit. Check requested frame, margins, gaps and labels.")
     return best
+
+
+def compact_page(items, opts, page):
+    """Trim inferred page margins while preserving measured marks and OLE extents."""
+    size = list(page)
+    if not ("frame_height" in opts or "frame_width" in opts):
+        return size
+
+    def fits():
+        try:
+            plan(items, opts | {"page": size})
+        except ValueError as exc:
+            if str(exc).startswith(("No fit.", "Figure exceeds page.")):
+                return False
+            raise
+        return True
+
+    if not fits():
+        return size
+    # Binary search only unconstrained dimensions. Preserve an outside gutter.
+    for axis, key in enumerate(("width", "height")):
+        if key in opts:
+            continue
+        limit = size[axis]
+        lo, hi = 0, limit
+        for _ in range(22):
+            size[axis] = (lo + hi) / 2
+            if fits():
+                hi = size[axis]
+            else:
+                lo = size[axis]
+        size[axis] = min(limit, hi + opts.get("clearance", 0) * 2)
+    return size if fits() else list(page)
 
 
 def place(item, target):

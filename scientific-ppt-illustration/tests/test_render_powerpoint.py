@@ -10,6 +10,17 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import render_powerpoint as renderer
+from io import BytesIO
+from pptx import Presentation
+
+
+def saved_copy():
+    stream = BytesIO()
+    Presentation().save(stream)
+    return stream.getvalue()
+
+
+ROUNDTRIP = saved_copy()
 _REAL_DEFAULT_STAGE_ROOT = renderer._default_stage_root
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'examples'))
 import verify_native_scenes as verifier
@@ -30,7 +41,7 @@ class PowerPointQueryTests(unittest.TestCase):
         self.clock=FakeClock()
         self.time_patch=patch.multiple(renderer.time,monotonic=self.clock.monotonic,sleep=self.clock.sleep)
         self.time_patch.start();self.addCleanup(self.time_patch.stop)
-        self.task=Path('/isolated/native-task-123.pptx')
+        self.task=Path('/isolated/native-task-123.pptx').resolve()
         stage_directory=tempfile.TemporaryDirectory()
         self.addCleanup(stage_directory.cleanup)
         default_stage=patch.object(renderer,'_default_stage_root',return_value=Path(stage_directory.name))
@@ -222,7 +233,7 @@ class PowerPointQueryTests(unittest.TestCase):
                     return result('FOUND')
                 if Path(command[1]).name=='export_powerpoint.applescript':
                     Path(command[3]).write_bytes(b'PDF')
-                    if command[4]:Path(command[4]).write_bytes(b'roundtrip')
+                    if command[4]:Path(command[4]).write_bytes(ROUNDTRIP)
                     return result('1\n16.103\n')
                 if command[0]=='pdftoppm':
                     Path(command[-1]+'-1.png').write_bytes(b'PNG')
@@ -327,7 +338,7 @@ class PowerPointQueryTests(unittest.TestCase):
                     if Path(command[1]).name=='export_powerpoint.applescript':
                         exports.append(command)
                         Path(command[3]).write_bytes(b'PDF')
-                        Path(command[4]).write_bytes(b'roundtrip')
+                        Path(command[4]).write_bytes(ROUNDTRIP)
                         return result('malformed output' if failure=='return_lines' else '1\n16.115.2\n')
                     if command[0]=='pdftoppm':
                         if failure=='rasterize':
@@ -345,7 +356,7 @@ class PowerPointQueryTests(unittest.TestCase):
                 self.assertEqual(len(exports),1)
                 pdf=Path(exports[0][3]);saved=Path(exports[0][4])
                 self.assertEqual(pdf.read_bytes(),b'PDF')
-                self.assertEqual(saved.read_bytes(),b'roundtrip')
+                self.assertEqual(saved.read_bytes(),ROUNDTRIP)
                 self.assertIn(str(pdf.parent),str(raised.exception))
                 self.assertFalse(output.exists())
                 self.assertEqual(source.read_bytes(),b'original source')

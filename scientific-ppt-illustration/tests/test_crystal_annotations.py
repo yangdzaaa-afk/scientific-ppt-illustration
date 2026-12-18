@@ -173,9 +173,10 @@ class AnnotationTests(unittest.TestCase):
             self.assertEqual(result['errors'],[])
 
     def test_real_styled_font_emits_native_bold_and_italic_flags(self):
-        candidates=(('/System/Library/Fonts/Supplemental/Arial Bold.ttf','Bold','b'),
-                    ('/System/Library/Fonts/Supplemental/Arial Italic.ttf','Italic','i'),
-                    ('/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf','Bold Italic','both'))
+        from font_metrics import available_fonts
+        flags={'Bold':'b','Italic':'i','Bold Italic':'both'}
+        candidates=[(face.path,face.style,flags[face.style]) for face in available_fonts()
+                    if face.family=='Arial' and face.style in flags]
         found=0
         for path,style,kind in candidates:
             if not Path(path).is_file():continue

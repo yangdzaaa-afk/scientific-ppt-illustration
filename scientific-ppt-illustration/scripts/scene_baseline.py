@@ -241,7 +241,7 @@ def _load_integrity(path):
         total += target.stat().st_size
         if total > MAX_BUNDLE_BYTES or _file_hash(target) != digest:
             raise ValueError('bundle member hash/budget conflict: ' + name)
-    present = {str(p.relative_to(path)) for p in path.rglob('*') if p.is_file() or p.is_symlink()}
+    present = {p.relative_to(path).as_posix() for p in path.rglob('*') if p.is_file() or p.is_symlink()}
     if present != set(files) | {'manifest.json'}:
         raise ValueError('bundle contains unmanifested files')
     bundle = AcceptedBaseline(path, _json(record))
@@ -323,6 +323,10 @@ def load_bundle(path, *, allow_stale=False):
 
 def _rename_exclusive(source, destination):
     """Atomic directory publication without replacing any existing directory."""
+    if os.name == 'nt':
+        # Windows rename fails if the destination already exists.
+        os.rename(source, destination)
+        return
     libc = ctypes.CDLL(None, use_errno=True)
     if sys.platform == 'darwin':
         function = libc.renamex_np
@@ -381,7 +385,7 @@ def _publish(destination, scene, pptx, origin_scene, origin_pptx, acceptance, co
             from scene_resolution import archive_records
             for name, value in archive_records(update_plan).items():
                 write_report(stage / name, value)
-        members = {str(p.relative_to(stage)): _file_hash(p) for p in sorted(stage.rglob('*')) if p.is_file()}
+        members = {p.relative_to(stage).as_posix(): _file_hash(p) for p in sorted(stage.rglob('*')) if p.is_file()}
         if sum(p.stat().st_size for p in stage.rglob('*') if p.is_file()) > MAX_BUNDLE_BYTES:
             raise ValueError('bundle size budget exceeded')
         payload = {'policy': POLICY, 'revision': len(lineage) - 1,

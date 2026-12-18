@@ -152,7 +152,7 @@ def main():
     parser.add_argument('--out-dir',required=True,type=Path)
     args=parser.parse_args()
     out=args.out_dir.resolve();out.mkdir(parents=True,exist_ok=False)
-    fonts={'sans':resolve_font('Arial'),'han':resolve_font('Hiragino Sans GB')}
+    fonts={'sans':resolve_font('Arial'),'han':resolve_font('Hiragino Sans GB', fallback_families=('Microsoft YaHei',))}
     registry=default_registry()
     register_label_scene(registry,PreparedGeometry,font_faces=fonts)
     artifacts=[];source_hashes={};aggregate={'native_shapes':0,'label_scene_shapes':0,

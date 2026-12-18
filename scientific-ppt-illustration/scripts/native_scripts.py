@@ -172,8 +172,8 @@ def check_document(source, output=None, *, review=None, choices=None):
                 for name in check.namelist():
                     if name not in updates and check.read(name) != src.read(name):
                         raise ValueError(f'unexpected change in {name}')
-            with Path(output).open('xb') as f:
-                f.write(buffer.getbuffer())
+            from office_output import write
+            write(buffer.getvalue(), output)
     return findings
 
 

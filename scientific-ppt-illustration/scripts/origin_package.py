@@ -196,8 +196,9 @@ def replace(base, donor, pairs, output, *, donor_box=False):
                 raise ValueError(f"{k}: failed geometry round trip")
             if any(row[key] != expected[key] for key in ("ole_sha256", "emf_sha256")):
                 raise ValueError(f"{k}: failed round trip")
-        with Path(output).open("xb") as f:
-            f.write(out.getvalue())
+        from office_output import write
+
+        write(out.getvalue(), output)
     return result
 
 
@@ -236,6 +237,8 @@ def repair_preview_ids(path):
                 out.writestr(info, data)
         if scan(path) != scan(dest):
             raise ValueError("Preview repair changed Origin content")
-        dest.replace(path)
+        from office_output import write
+
+        write(dest.read_bytes(), path, overwrite=True)
     finally:
         dest.unlink(missing_ok=True)

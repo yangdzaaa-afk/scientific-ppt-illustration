@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Monochrome vector EMF for RDKit-generated path geometry only."""
 
-from math import hypot
 import re
+from math import hypot
 from struct import pack
 from xml.etree import ElementTree as ET
 
@@ -56,7 +56,7 @@ def make_line_path(start, end):
     return f'M {start[0]},{start[1]} L {end[0]},{end[1]}'
 
 
-def vector_preview(mol):
+def vector_preview(mol, *, metrics=None, line_ratio=None, label_ratio=None):
     """Return EMF bytes, width and height in drawing units. Never rasterize."""
     from fontTools.pens.basePen import BasePen
     from fontTools.svgLib.path import parse_path
@@ -68,7 +68,15 @@ def vector_preview(mol):
     opts.clearBackground = False
     opts.scalingFactor = 40
     opts.padding = .085
+    if label_ratio is not None:
+        opts.baseFontSize = 1.5 * label_ratio
     draw.PrepareAndDrawMolecule(svg, mol)
+    from statistics import median
+    # RDKit rounds its canvas before fitting, so the scale varies by molecule.
+    bond = median((svg.GetDrawCoords(b.GetBeginAtomIdx()) -
+                   svg.GetDrawCoords(b.GetEndAtomIdx())).Length() for b in mol.GetBonds())
+    if metrics is not None:
+        metrics.update(bond=bond, label=svg.FontSize(), line=bond*line_ratio if line_ratio else opts.bondLineWidth)
     svg.FinishDrawing()
     root = ET.fromstring(svg.GetDrawingText())
     _, _, w, h = map(int, root.attrib['viewBox'].split())
@@ -137,8 +145,8 @@ def vector_preview(mol):
             emit(60)
             records.append(_record(62, bounds))
         else:
-            radius = float(style['stroke-width'].removesuffix('px'))/2
-            match = re.search(r'bond-d+ atom-(d+) atom-(d+)', node.get('class', ''))
+            radius = bond*line_ratio/2 if line_ratio else float(style['stroke-width'].removesuffix('px'))/2
+            match = re.search(r'\bbond-\d+ atom-(\d+) atom-(\d+)\b', node.get('class', ''))
             atom_trim = (0, 0)
             if match:
                 # RDKit already clips to its atom glyph. Add a small white
@@ -149,7 +157,8 @@ def vector_preview(mol):
                     or mol.GetAtomWithIdx(int(index)).GetIsotope() else 0
                     for index in match.groups())
             for start, end in stroke_segments(node.attrib['d']):
-                start, end = trim_segment(start, end, *atom_trim)
+                if hypot(end[0]-start[0], end[1]-start[1]) > sum(atom_trim) + 1:
+                    start, end = trim_segment(start, end, *atom_trim)
                 parse_path(make_line_path(start, end), BondPen(None))
     if len(records) < 6:
         raise ValueError('empty RDKit drawing')

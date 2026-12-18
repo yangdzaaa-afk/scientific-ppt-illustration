@@ -45,7 +45,9 @@ def example(folder):
                 + 0.55 * np.exp(-(((x - 0.78) / 0.07) ** 2)),
             ]
             ws.append([round(float(n), 7) for n in values])
-    book.save(folder / "synthetic.xlsx")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from office_output import save
+    save(book, folder / "synthetic.xlsx")
     book.close()
 
     def panel(key, technique, x, y, err=False, **kw):

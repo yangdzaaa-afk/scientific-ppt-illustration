@@ -125,7 +125,8 @@ def preview(diagram,path):
         if kind=='rect':
             x,y,w,h=value;pen.rectangle((x*scale,y*scale,(x+w)*scale,(y+h)*scale),fill=color(fill),outline=color(extra))
         elif kind=='text':
-            x,y,size=value;font=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf',round(size*1.25*scale))
+            from font_metrics import resolve_font
+            x,y,size=value;font=ImageFont.truetype(resolve_font('Arial').path,round(size*1.25*scale))
             pen.text((x*scale,y*scale),fill,font=font,fill=color(extra))
         elif kind=='line':pen.line(points(value),fill=color(fill),width=max(1,round(extra*scale)))
         elif kind=='polygon':pen.polygon(points(value),fill=color(fill))

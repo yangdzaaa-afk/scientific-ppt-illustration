@@ -9,6 +9,14 @@ from zipfile import ZipFile
 
 from origin_emf import check_preview, preview
 from origin_package import contents, digest, replace, scan
+from origin_revision import (
+    check_render_change,
+    edit,
+    invariants,
+    limits,
+    scope,
+    structure,
+)
 from origin_session import origin_session
 from origin_typography import ROLES, inspect_graph, target_style
 
@@ -17,7 +25,19 @@ def plan(config):
     from origin_figures import read
 
     cfg = read(config)
-    if cfg.keys() - {"decks", "style", "roles", "targets", "locked", "pending"}:
+    if cfg.keys() - {
+        "decks",
+        "style",
+        "roles",
+        "targets",
+        "locked",
+        "pending",
+        "mode",
+        "states",
+        "pins",
+        "edits",
+        "previous",
+    }:
         raise ValueError("Unknown deck setting")
     style = target_style(cfg.get("style"))
     decks, panels, hashes = {}, {}, {}
@@ -57,8 +77,11 @@ def plan(config):
         return set(values)
 
     blocked = keys("pending") | keys("locked")
-    selected = keys("targets") - blocked
+    selected = keys("targets") if "targets" in cfg else set(cfg.get("edits", {}))
+    revision = scope(cfg, panels, selected, blocked)
+    selected -= blocked
     manifest = {
+        **revision,
         "files": hashes,
         "style": style,
         "roles": roles,
@@ -81,18 +104,48 @@ def opened(op, z, row, temp):
 
 def review(config, output):
     decks, panels, manifest = plan(config)
+    from contextlib import ExitStack
+
+    from origin_figures import read
+
+    prior = read(config).get("previous")
+    previous = read(config.parent / prior).get("panels", {}) if prior else {}
     results = {}
     if output.exists():
         raise FileExistsError(output)
-    with TemporaryDirectory() as tmp, origin_session() as op:
+    with TemporaryDirectory() as tmp, ExitStack() as sessions:
+        op = None
         for alias, path in decks.items():
             with ZipFile(path) as z:
                 for key, row in panels.items():
                     if key.split("/", 1)[0] != alias:
                         continue
+                    stamp = digest(
+                        json.dumps(
+                            [
+                                3,
+                                row["contents_sha256"],
+                                row["emf_sha256"],
+                                row["box_mm"],
+                                manifest["style"],
+                                manifest["roles"].get(key, {}),
+                            ],
+                            sort_keys=True,
+                        ).encode()
+                    )
+                    if previous.get(key, {}).get("stamp") == stamp:
+                        results[key] = previous[key]
+                        continue
+                    if op is None:
+                        op = sessions.enter_context(origin_session())
                     g = opened(op, z, row, Path(tmp))
                     result = inspect_graph(
                         op, g, manifest["style"], manifest["roles"].get(key, {})
+                    )
+                    result.update(
+                        stamp=stamp,
+                        contents_sha256=row["contents_sha256"],
+                        structure=structure(op, g),
                     )
                     result["box_mm"] = row["box_mm"]
                     result["preview"] = preview(z.read(row["emf"]), row["box_mm"][3])
@@ -120,15 +173,18 @@ def unchanged(decks, manifest):
         raise ValueError("Deck changed during processing, review again")
 
 
-def protected(op, graph):
+def protected(op, graph, patch=None):
     """Fingerprint axes, strokes and data. Never save after probing hidden datasets."""
     from origin_projects import fingerprint, links
 
     geometry, names = [], []
-    for layer in graph:
+    if patch:
+        geometry.append(invariants(op, graph, patch))
+    for index, layer in enumerate(graph):
         layer.activate()
         plots = [
-            (p.name, p.group, p.get_float("line.width")) for p in layer.plot_list()
+            (p.name, p.group, None if patch else p.get_float("line.width"))
+            for p in layer.plot_list()
         ]
         names.extend(p[0] for p in plots)
         props = [
@@ -147,7 +203,7 @@ def protected(op, graph):
                 "y2.ticklength",
             )
         ]
-        geometry.append((layer.xlim, layer.ylim, links(layer), props, plots))
+        geometry.append((limits(layer, index, patch or {}), links(layer), props, plots))
     matrices = {b.name for b in op.pages("m")}
     books = list(op.pages("w"))
     data = fingerprint(op) if matrices or books else None
@@ -187,9 +243,17 @@ def make_donor(app, op, source, rows, alias, keys, manifest, tmp):
         with ZipFile(source) as z:
             for i, key in enumerate(keys, 1):
                 g = opened(op, z, rows[key], tmp)
-                inspect_graph(
-                    op, g, manifest["style"], manifest["roles"].get(key, {}), apply=True
-                )
+                patch = manifest["edits"].get(key)
+                if patch:
+                    edit(op, g, patch, False)
+                else:
+                    inspect_graph(
+                        op,
+                        g,
+                        manifest["style"],
+                        manifest["roles"].get(key, {}),
+                        apply=True,
+                    )
                 slide = doc.Slides.Add(i, 12)
                 size = [op.lt_float("page.width"), op.lt_float("page.height")]
                 shape = transfer(g, slide, {"size": size}, state)
@@ -210,8 +274,13 @@ def verify(op, source, output, alias, keys, rows, updated, manifest, tmp):
     changed = {rows[key][role] for key in keys for role in ("ole", "emf")}
     checked = {}
     with ZipFile(source) as a, ZipFile(output) as b:
-        if set(a.namelist()) != set(b.namelist()) or any(
-            a.read(p) != b.read(p) for p in a.namelist() if p not in changed
+        from office_output import metadata
+
+        expected = metadata(a)
+        if set(a.namelist()) | set(expected) != set(b.namelist()) or any(
+            (expected[p] if p in expected else a.read(p)) != b.read(p)
+            for p in b.namelist()
+            if p not in changed
         ):
             raise ValueError(f"{alias}: unrelated package changes")
         for key in keys:
@@ -223,26 +292,36 @@ def verify(op, source, output, alias, keys, rows, updated, manifest, tmp):
             result = inspect_graph(
                 op, graph, manifest["style"], manifest["roles"].get(key, {})
             )
-            bar = "colorbar_pt" in manifest["style"] and any(
-                "spectrum1" in layer["fields"] for layer in result["layers"]
+            patch = manifest["edits"].get(key)
+            if patch:
+                edit(op, graph, patch, True)
+            bar = (
+                not patch
+                and "colorbar_pt" in manifest["style"]
+                and any("spectrum1" in layer["fields"] for layer in result["layers"])
             )
             before = preview(a.read(row["emf"]), row["box_mm"][3], colorbar=bar)
             after = preview(b.read(new["emf"]), new["box_mm"][3], colorbar=bar)
             try:
-                check_preview(before, after)
+                if patch:
+                    check_render_change(before, after, patch)
+                else:
+                    check_preview(before, after)
             except ValueError as e:
                 raise ValueError(f"{key}: {e}") from e
             if before["colorbar_edge"] != after["colorbar_edge"]:
                 result["warnings"].append(
                     "Colorbar right edge adjusted by Origin within 3 EMF units"
                 )
-            if result["differences"]:
+            if not patch and result["differences"]:
                 raise ValueError(f"{key}: typography mismatch {result['differences']}")
-            original = protected(op, graph)
-            if protected(op, opened(op, a, row, tmp)) != original:
+            original = protected(op, graph, patch)
+            if protected(op, opened(op, a, row, tmp), patch) != original:
                 raise ValueError(f"{key}: axes, bindings or data changed")
             checked[key] = {
                 "protected_sha256": original,
+                "before": row["contents_sha256"],
+                "after": new["contents_sha256"],
                 "preview": after,
                 "warnings": result["warnings"],
             }
@@ -256,8 +335,15 @@ def restyle(config, report, folder):
     audit = read(report)
     if audit["manifest"] != manifest:
         raise ValueError("Files or scope changed, review again")
-    keys = [k for k in manifest["targets"] if audit["panels"][k]["differences"]]
-    if not keys:
+    mode = manifest["mode"]
+    if mode == "plan":
+        raise ValueError("Planning is read-only")
+    keys = [
+        k
+        for k in manifest["targets"]
+        if k in manifest["edits"] or audit["panels"][k]["differences"]
+    ]
+    if not keys and mode != "final":
         raise ValueError("No selected differences. No output created")
     folder = folder.resolve()
     if folder.exists():
@@ -270,8 +356,10 @@ def restyle(config, report, folder):
         tmp = Path(d)
         out = tmp / "result"
         out.mkdir()
-        app = wc.Dispatch("PowerPoint.Application")
-        with origin_session() as op:
+        from contextlib import nullcontext
+
+        app = wc.Dispatch("PowerPoint.Application") if keys else None
+        with origin_session() if keys else nullcontext() as op:
             for alias, source in decks.items():
                 selected = [k for k in keys if k.startswith(alias + "/")]
                 if not selected:
@@ -292,6 +380,19 @@ def restyle(config, report, folder):
                         doc.Slides(n).Export(str(out / f"{alias}-{n}.png"), "PNG", 1800)
                 finally:
                     doc.Close()
+                if mode == "draft":
+                    path.unlink()
+        if mode == "final":
+            from office_output import write
+
+            release = out / "delivery"
+            release.mkdir()
+            for alias, source in decks.items():
+                path = out / f"{alias}.pptx"
+                if path.exists():
+                    path.rename(release / path.name)
+                else:
+                    write(source.read_bytes(), release / path.name)
         unchanged(decks, manifest)
         dump(out / "verified.json", {"manifest": manifest, "checked": checked})
         out.rename(folder)

@@ -118,11 +118,14 @@ def preview(data, height_mm, *, colorbar=False):
                 pt = round(h * scale * height_mm * 72 / (25.4 * height), 2)
                 sizes[family, weight, pt] += 1
     edge = colorbar_edge((k, v) for k, v, _ in vectors) if colorbar else None
+    geometry = sha256()
     for k, v, header in vectors:
+        geometry.update(struct.pack("<II", k, len(v)) + v)
         strokes.update(header + aligned(v, k, edge))
     return {
         "colorbar_edge": edge,
         "strokes": strokes.hexdigest(),
+        "geometry": geometry.hexdigest(),
         "count": count,
         "text": sha256(b"".join(words)).hexdigest(),
         "runs": len(words),

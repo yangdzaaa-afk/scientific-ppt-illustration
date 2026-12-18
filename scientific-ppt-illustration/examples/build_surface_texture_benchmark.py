@@ -20,6 +20,7 @@ from pptx import Presentation
 from audit_pptx import audit
 from edit_native import set_semantic_metadata
 from pptx_primitives import Canvas
+from font_metrics import resolve_font
 from oblique_tube_surface import emit_oblique_tube
 from surface_coordinates import SurfaceMap
 from surface_texture import prepare_surface_texture,emit_surface_texture
@@ -140,7 +141,7 @@ def diagnostic(xml,path,background):
             if opacity<1:mask=mask.point(lambda x:round(x*opacity))
             image.paste(Image.new('RGB',image.size,fill),mask=mask)
         elif ring:draw.line(ring,fill=fill,width=3)
-    draw=ImageDraw.Draw(image);font=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf',20)
+    draw=ImageDraw.Draw(image);font=ImageFont.truetype(resolve_font('Arial').path,20)
     draw.text((35,25),'SOURCE DIAGNOSTIC - NOT A POWERPOINT RENDER',font=font,fill='#344E5C')
     draw.text((35,610),'Geometry preview only; gradients shown with a representative stop.',font=font,fill='#617C86')
     image.save(path)
@@ -148,7 +149,6 @@ def diagnostic(xml,path,background):
 
 def integrated_figure(case):
     """Reuse explicit curve-scene adapter and one true same-source body mask."""
-    from font_metrics import resolve_font
     from path_regions import fill_path
     from planar_geometry import PolygonRegion
     from shapely.ops import unary_union
