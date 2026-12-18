@@ -2,6 +2,7 @@
 """Normalize ordinary scientific text runs in PowerPoint and Word packages."""
 
 import argparse
+import json
 from copy import deepcopy
 from functools import lru_cache
 from io import BytesIO
@@ -120,7 +121,7 @@ def normalize_runs(root):
     return changed
 
 
-def check_document(source, output=None):
+def check_document(source, output=None, *, review=None, choices=None):
     """Return affected text-node counts. Explicit output creates a new corrected copy."""
     source = Path(source)
     if source.suffix.lower() not in ('.pptx', '.docx'):
@@ -128,6 +129,9 @@ def check_document(source, output=None):
     if output is not None and Path(output).suffix.lower() != source.suffix.lower():
         raise ValueError('keep the same file format')
     findings, updates = {}, {}
+    candidates = {}
+    if choices is not None and (not output or not isinstance(choices, dict)):
+        raise ValueError('provide a decision map and new output path')
     with ZipFile(source) as src:
         if len(set(src.namelist())) != len(src.namelist()):
             raise ValueError('duplicate package members')
@@ -138,14 +142,23 @@ def check_document(source, output=None):
                 continue
             tree = ET.parse(BytesIO(src.read(name)), ET.XMLParser(resolve_entities=False, no_network=True))
             count = count_scripts(tree)
-            if not count:
+            fixed = False
+            if review is not None or choices is not None:
+                from script_review import review_part
+                fixed = review_part(tree, name, src.read(name), candidates, choices or {})
+            if count:
+                findings[name] = count
+            elif not fixed:
                 continue
-            findings[name] = count
             if output is not None:
                 normalize_runs(tree)
                 if count_scripts(tree):
                     raise ValueError(f'{name}: review field, math or revision content in the native editor')
                 updates[name] = ET.tostring(tree, encoding='UTF-8', xml_declaration=True)
+        if review is not None:
+            review.update(candidates)
+        if choices and choices.keys() - candidates.keys():
+            raise ValueError('unknown or stale review decision')
         if output is not None:
             buffer = BytesIO()
             with ZipFile(buffer, 'w') as dest:
@@ -168,7 +181,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('--output', type=Path, help='convert to a new file')
+    parser.add_argument('--review', action='store_true', help='list simulated script candidates')
+    parser.add_argument('--decisions', type=Path, help='reviewed JSON mapping of IDs to sub or super')
     args = parser.parse_args()
-    report = check_document(args.source, args.output)
+    choices = json.loads(args.decisions.read_text(encoding='utf-8-sig')) if args.decisions else None
+    candidates = {} if args.review else None
+    report = check_document(args.source, args.output, review=candidates, choices=choices)
+    if args.review:
+        print(json.dumps(candidates, indent=2, ensure_ascii=False))
+        raise SystemExit(0)
     print({'input_affected_text_nodes': report, 'output': str(args.output) if args.output else None})
     raise SystemExit(int(bool(report) and not args.output))

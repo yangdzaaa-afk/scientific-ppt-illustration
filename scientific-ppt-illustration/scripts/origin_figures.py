@@ -12,6 +12,7 @@ from statistics import median
 
 from origin_layout import geometry, place, plan, resolve
 from origin_package import digest, replace, scan
+from origin_profiles import paging, prepare_profiles, shared_style
 
 PT = 72 / 25.4
 
@@ -61,7 +62,12 @@ def apply_template(config, preset):
             and math.isclose(canvas[0] / canvas[1], 16 / 9, rel_tol=0.002)
         )
         if purpose == "presentation" or wide:
+            sheet["projection"] = True
             layout = spec["presentation"].copy()
+            if raw:
+                layout.update(tick_pt=26, title_pt=28)
+            if "tick_pt" not in explicit:
+                layout["min_tick_pt"] = 14
             if raw and not geometry_keys.intersection(explicit):
                 layout["aspect"] = base["frame_width"] / base["frame_height"]
             if "width" in explicit or "height" in explicit:
@@ -453,6 +459,7 @@ def build(config, folder, purpose=None):
     folder.mkdir(parents=True, exist_ok=False)
     dump(folder / "request.json", cfg)
     cfg, defaults = apply_template(cfg, defaults)
+    registry = prepare_profiles(cfg, defaults)
     sheets = cfg["figures"]
     project_dir = folder / "projects"
     project_dir.mkdir()
@@ -507,8 +514,19 @@ def build(config, folder, purpose=None):
             )
             for sheet in sheets:
                 sheet["options"]["page"] = common
+        sheets = paging(cfg, sheets)
         for sheet in sheets:
             fit_template(sheet)
+        if cfg.get("consistent_style"):
+            height = min(
+                plan(s["panels"], s["options"])["layer_height"] for s in sheets
+            )
+            for sheet in sheets:
+                o = sheet["options"]
+                if not {"frame_width", "frame_height"}.intersection(o):
+                    o["frame_height"] = height
+                    sheet["decision_sources"]["frame_height"] = "common measured height"
+        for sheet in sheets:
             opts = sheet["options"]
             if opts.get("labels", True) and "label_pt" not in opts:
                 preliminary = plan(sheet["panels"], opts | {"labels": False})
@@ -534,10 +552,14 @@ def build(config, folder, purpose=None):
                     / item["layer_mm"][1]
                 )
                 item["estimated_tick_pt"] = tick
+                if "reverse_x" in item and item["reversed_x"] != item["reverse_x"]:
+                    raise ValueError(f"{item['id']}: Origin X direction mismatch")
                 if tick < sheet["options"].get("min_tick_pt", 0):
                     raise ValueError(
                         f"{item['id']}: estimated final tick {tick:.2f} pt below minimum"
                     )
+        if cfg.get("consistent_style"):
+            shared_style(sheets)
         publish(op, folder, sheets)
         for i, sheet in enumerate(sheets, 1):
             check_render(sheet, folder / f"page-{i}.png")
@@ -550,6 +572,7 @@ def build(config, folder, purpose=None):
             folder / "index.json",
             dict(
                 figures=sheets,
+                series_colors=registry,
                 activation="not tested",
                 edit_writeback="not tested",
                 source_base=str(config.parent),

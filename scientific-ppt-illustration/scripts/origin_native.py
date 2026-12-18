@@ -13,6 +13,7 @@ from PIL import Image
 
 
 def origin_text(value):
+    value = value.replace("_(ECSA)", r"\-(ECSA)")
     text = ""
     previous = None
     for c in value:
@@ -136,6 +137,8 @@ def create(op, path, item, opts, preset):
             )
     else:
         code = {"line": "l", "scatter": "s", "line_symbol": "y", "column": "c"}[kind]
+        if "series" in item and len(item["series"]) != data.shape[1] - 1:
+            raise ValueError("Expected one series identity per Y column")
         sheet = op.new_sheet()
         sheet.cols = data.shape[1]
         for j, name in enumerate(headers):
@@ -147,6 +150,10 @@ def create(op, path, item, opts, preset):
         for j in range(1, data.shape[1]):
             layer.add_plot(sheet, j, 0, type=code)
         layer.rescale()
+        if "reverse_x" in item:
+            if type(item["reverse_x"]) is not bool:
+                raise ValueError("reverse_x must be boolean")
+            layer.lt_exec(f"layer.x.reverse={int(item['reverse_x'])};")
         if len(headers) > 2:
             layer.lt_exec("legend -r;")
     sheet.get_book().name = "PanelData"
@@ -182,6 +189,23 @@ def create(op, path, item, opts, preset):
         appearance.pop("colors", None)
         appearance.pop("line_pt", None)
     style_graph(op, graph, appearance)
+    if item.get("technique") and not item.get("template") and layer.label("Legend"):
+        # Prefer an empty upper corner on linear XY graphs. Keep the native legend.
+        x0, x1, _ = layer.xlim
+        y0, y1, _ = layer.ylim
+        if x1 > x0 and y1 > y0:
+            x = (data[:, 0] - x0) / (x1 - x0)
+            if item.get("reverse_x"):
+                x = 1 - x
+            high = np.max(data[:, 1:], axis=1) > y0 + 0.75 * (y1 - y0)
+            if (high & (x > 0.7)).sum() > (high & (x < 0.3)).sum():
+                old = int(op.lt_float("layer.unit"))
+                try:
+                    op.lt_exec(
+                        "layer.unit=1;legend.left=page.width*(layer.left+layer.width*0.03)/100;doc -uw;"
+                    )
+                finally:
+                    op.lt_exec(f"layer.unit={old};")
     return graph
 
 
@@ -258,7 +282,25 @@ def measure(op, graph, image, index=0):
             int(yy.max() + 1),
         ],
         layer_mm=layer_mm,
-        tick_pt=n("layer.x.label.pt"),
+        tick_pt=min(n("layer.x.label.pt"), n("layer.y.label.pt")),
+        native_style=dict(
+            tick=[
+                (
+                    n(f"layer.{axis}.label.font"),
+                    n(f"layer.{axis}.label.pt"),
+                    n(f"layer.{axis}.thickness"),
+                )
+                for axis in ("x", "y")
+            ],
+            titles=[
+                (t.get_int("font"), t.get_float("fsize"))
+                if (t := layer.label(name))
+                else None
+                for name in ("XB", "YL")
+            ],
+            lines=sorted({plot.get_float("line.width") for plot in layer.plot_list()}),
+        ),
+        reversed_x=bool(n("layer.x.reverse")),
         graph=graph.name,
         plots=[[p.name for p in l.plot_list()] for l in graph],
     )
@@ -300,6 +342,11 @@ def prepare(op, item, source, project, opts, preset):
     if not op.save(str(project)):
         raise ValueError("Origin save failed")
     g = reopen(op, project, name)
+    if "series" in item and "colors" in item:
+        observed = ["#%02X%02X%02X" % tuple(p.color) for p in g[0].plot_list()]
+        if observed != [c.upper() for c in item["colors"]]:
+            raise ValueError(f"{item['id']}: Origin series color mismatch")
+        item["verified_colors"] = observed
     check = (
         verify_table(op, source, item)
         if raw

@@ -8,7 +8,7 @@
 
 ## 每次检查
 
-从 Skill 根目录运行，使用含 lxml 的解释器。首次检查发现残留时转换到新路径。不得覆盖原件。已签名文件、域、修订属性或已有数学公式内的特殊内容若无法安全拆分，须在原生编辑器内核查再交付。
+从 Skill 根目录运行，使用含 lxml 的解释器。首次检查发现残留时转换到新路径。已有文档同时运行下方候选检查。不得覆盖原件。已签名文件、域、修订属性或已有数学公式内的特殊内容若无法安全拆分，须在原生编辑器内核查再交付。
 
 ```bash
 "$SKILL_PYTHON" scripts/native_scripts.py "$SOURCE"
@@ -16,4 +16,18 @@
 "$SKILL_PYTHON" scripts/native_scripts.py "$NEW_COPY"
 ```
 
-工具扫描常规 DOCX、PPTX 包的 WordprocessingML 和 DrawingML 文字以及 OMML 文本。仅自动转换可安全拆分的普通文字 Run，保留超链接、换行、无关包成员和结构。严格审计也报告 PPT 中残留的 Unicode 上下标。普通数字、拆散的框、图片内字符、图表缓存、嵌入对象及位置伪装不能仅凭字符扫描判定。按上下文检查原生属性与实际渲染，特别注意化学计量、电荷、同位素与编号的区别。若改动了已追踪的场景文件，使用新文件重新审阅并接受基线。
+工具扫描常规 DOCX、PPTX 包的 WordprocessingML 和 DrawingML 文字以及 OMML 文本。仅自动转换可安全拆分的普通文字 Run，保留超链接、换行、无关包成员和结构。严格审计也报告 PPT 中残留的 Unicode 上下标。普通数字、图片内字符、图表缓存和嵌入对象仍须单独核实。按上下文检查原生属性与实际渲染，特别注意化学计量、电荷、同位素与编号的区别。若改动了已追踪的场景文件，使用新文件重新审阅并接受基线。
+
+## 识别用格式模拟的上下标
+
+```bash
+"$SKILL_PYTHON" scripts/native_scripts.py "$SOURCE" --review
+"$SKILL_PYTHON" scripts/native_scripts.py "$SOURCE" --decisions "$DECISIONS" --output "$NEW_COPY"
+"$SKILL_PYTHON" scripts/native_scripts.py "$NEW_COPY" --review
+```
+
+助手根据上下文审阅 JSON 列出的每一处。决定文件是 UTF-8 JSON 对象，键原样取候选 ID，值为 `"sub"` 或 `"super"`。省略不确定的项。不把字号单独作为方向证据，尤其检查样品名、年份和图号。候选 ID 包含部件摘要，原文变化后重新审阅。操作仅写新副本，也会同步做常规 Unicode 转换。
+
+- 检查有明确字号的相邻普通 Run。小于等于前段字号 85% 的短后缀、非标准偏移或 Word 的 position 进入复核。选中后恢复前段字号并使用原生属性。非标准 PowerPoint baseline 可能是有意排版，保留有依据的例外。
+- PPT 独立小文本框需在右侧紧邻、上下错位且唯一匹配。只合并简单单行单段、无旋转的顶层文本框，保留后缀 Run 样式并扩展原框。复杂组、动画、连接线、继承字号、前置同位素和有歧义的布局须另查。已签名文档不改写。
+- 在 PowerPoint 或 Word 实际重开，检查换行、裁切、大小和读序。无候选不能证明所有上下标正确。

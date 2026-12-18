@@ -60,10 +60,44 @@ python scripts/audit_pptx.py work/run1/figures.pptx --strict
 - 数据路径相对配置文件。每个 figure 一页，panels 给出阅读顺序。每个 id 在整份文件中唯一。每个 panel 的 label 可换编号，span 为跨列数，break_before 指定换行。layer 为从零起算的基准图层。显微原图用 image 代替 source，等比放入格子。组合复杂的 Scheme、ChemDraw、文字、标尺或不规则版式时先构造原生底稿，用现有 PowerPoint 脚本接口保留其语义分组，另行安放或替换 Origin 子图，不把整页拍平。
 - 配置顶层和单页均可写 project、profile、journal、request 四个对象。同级单页覆盖顶层，字段从低到高依次覆盖，用户明示的值写 request。缺省留空，0 与 false 是实际值。允许附加顶层 provenance 记录依据和用户取舍，保存在 request.json。冲突时回查低优先级约束，不静默压小指定图幅。
 - page 是 PPT 宽高数组，width、height 是组图可用上限，margin 是页面内边距。frame_width、frame_height 指单幅 XY 轴框的实际尺寸，aspect 为框宽高比。columns、gap、row_gap、clearance 分别为列数、水平框距、行间内容净距、最小内容间距。距离单位 mm。labels、label_pt 控制编号。font、tick_pt、title_pt、axis_pt、line_pt 和 colors 控制字体、原工程刻度/轴题/轴线/线宽及系列色。字号与线宽用 pt，颜色为十六进制数组。样式是 Origin 源尺寸，min_tick_pt 限制成图预计刻度字号，复核以最终显示为准。按单独子图修改颜色时先在工程副本处理，避免全页覆盖。
-- 支持 OPJ/OPJU。数据重绘接受首行标题的 CSV、TSV、制表符 TXT 或 XLSX，首列 X，其余列 Y，纯数值矩形。多表 Excel 指定 sheet。kind 可为 line、scatter、line_symbol、column。多 Y 显式给 axes 两个标题。template 指本机可信 Origin 模板。缺省从本机 ElectroDesk 预设读取新图部分样式，显式 preset 可指向同结构 JSON。已有工程不强制套用。缺少科学信息、缺值、分组误差、双轴、拟合或堆积系列时先审查数据，使用同类 OPJU 或另写并验证专用建图脚本，不能用简单 XY 默认替代。
+- 支持 OPJ/OPJU。数据重绘接受首行标题的 CSV、TSV、制表符 TXT 或 XLSX，首列 X，其余列 Y，纯数值矩形。多表 Excel 指定 sheet。kind 可为 line、scatter、line_symbol、column。多 Y 显式给 axes 两个标题，或按下方技术类型指定轴含义。template 指本机可信 Origin 模板。缺省从本机 ElectroDesk 预设读取新图部分样式，显式 preset 可指向同结构 JSON。已有工程不强制套用。缺少科学信息、缺值、分组误差、双轴、拟合或堆积系列时先审查数据，使用同类 OPJU 或另写并验证专用建图脚本，不能用简单 XY 默认替代。
 - contour 使用无表头矩阵，行对应 Y，列对应 X。提供 xymap 四个值（X 最小、最大、Y 最小、最大）及 axes。可设置 levels 递增边界、palette 和 fill_only。确认原始坐标是等距的。不可自动翻转、转置、插值、平滑或二次归一化。核对原生色标的范围、位置、单位与填色级数。指定位置或特殊色表需要在工程中实测。
 
+## 数据图型与跨图样式
+
+助手按表头、单位和实验说明填写 panel 的 `technique`。保留输入采集顺序和全部原始数值，不做参比换算、面积归一化、翻转信号、扣基线、平滑或拟合。显式 `axes` 优先。表头不足以判定实验含义时沿用通用 XY，注明不确定项。使用本机预设时先读 usage，轴名按匹配的 axisLabels 取值。以下适用于原始 XY 数据。
+
+| technique | x_unit | y_unit | 核对内容 |
+| --- | --- | --- | --- |
+| LSV、CV | rhe、rawReference 或 voltage | geometricArea 或 ecsa | 仅已换算数据使用 RHE。CV 保留折返，不按电位排序 |
+| i–t | seconds 或 hours | geometricArea 或 ecsa | 原始电流用显式轴名，不能标作电流密度 |
+| EIS | ohm 或 areaNormalized | 与横轴相同 | Nyquist 默认散点，要求 `imaginary` 为 `negative_imaginary`，即输入已为负虚部。原始虚部需明确写轴名和符号 |
+| XPS | 默认结合能 eV | 默认强度 a.u. | 默认 `reverse_x: true` 仅反转显示，核查纵轴和图例位置 |
+| XRD | 默认 2 Theta (°) | 默认强度 a.u. | 计数、时间归一化或其他横轴改用显式 axes |
+| insitu | raman 或 ftir | intensity 或 absorbance | 多 Y 按输入顺序叠绘。列标题保留实测时间或电位。热图走独立 contour 及坐标核验流程 |
+
+例如两幅图交换 Y 列顺序时，给出稳定的物质 ID。颜色仅为这个示例的局部选择，不写入通用模板。
+
+```json
+{
+  "purpose": "paper",
+  "consistent_style": true,
+  "profile": {"font":"Arial","tick_pt":18,"title_pt":22,"line_pt":3,"axis_pt":1.5},
+  "series_colors": {"A":"#137B80","B":"#B95739"},
+  "figures": [
+    {"panels":[{"id":"f1","source":"a.csv","technique":"CV","x_unit":"rhe","y_unit":"geometricArea","series":["A","B"]}]},
+    {"panels":[{"id":"f2","source":"b.csv","technique":"XRD","series":["B","A"]}]}
+  ]
+}
+```
+
+整篇正文和 SI 在可共用画布时一次构建。若尺寸不同，分别构建并复用同一 profile 和 series_colors，对照各 index。series 顺序对应每个 Y 列，可从单图显式 colors 汇集映射，缺色或冲突会报错。没有指定颜色时先按本次材料和可辨性选择，勿把列序当成物质身份。原工程保留来源风格，独立核对。由助手在同风格稿件中启用 consistent_style，自动统一未锁定图框高度，比较主图层两轴字体编号、字号、轴线、标题、线宽及最终缩放（相对偏差上限 1%）。用户明确要求差异时分别设置并关闭严格比较。图例、色标、次轴仍需目检。
+
+组会默认使用 16∶9、18 pt 编号，重绘数据图用 26 pt 源刻度和 28 pt 源轴题。按实测主图层两轴较小字号及最终缩放估算，缺省以 14 pt 为投影刻度下限，指定源刻度时按需要另设 request.min_tick_pt。根据投影距离和用户要求调整。图像内文字无法自动估算。自动按顺序分到多页，编号连续。顶层或每幅 figure 可设 `max_panels`、`paginate`，显式锁页用 false。论文默认保留 Figure 边界，分页前先确认允许拆页。无法满足单图或重新调整后仍不达标时报告冲突。
+
 ## 对齐与验收
+
+参见 [Windows 原生对象复核记录](windows-ole-checks.md)，独立区分原生激活、编辑器内直接回写和提取后替换。
 
 逐图读取真实 Layer 与 Page 比例，测量可见文字、图例及色标。用绘图区框线定尺寸，用相邻内容的实际边界留间距，不把空白页边当图幅。跨列图等高，宽度包含跨过的各列和间隙。自动比较可行列数，以容纳可见内容的最大框高为目标。若需改变纵横比，仅在副本调整单层画布和绘图区并重新测量，禁止横向拉伸 PPT 对象。复杂多层、联动轴、固定位置标注、外置色标需单独检查。多层工程比例不兼容时先处理模板。不同图页可共用指定框高以保证跨页协调。原生图页透明白边可能超出可见边界，必须检查裁切、覆盖和实际点击范围。
 
