@@ -26,6 +26,62 @@ def dump(path, obj):
     )
 
 
+def apply_template(config, preset):
+    """Resolve the opt-in layout without mutating the original request or preset."""
+    from copy import deepcopy
+
+    if not config.get("layout_template"):
+        return config, preset
+    if config["layout_template"] != "cuag":
+        raise ValueError("Unknown layout_template")
+    cfg = deepcopy(config)
+    spec = read(Path(__file__).resolve().parents[1] / "assets" / "origin-cuag.json")
+    for sheet in cfg["figures"]:
+        panels = sheet["panels"] = [p.copy() for p in sheet["panels"]]
+        explicit = {}
+        for field in ("project", "profile", "journal", "request"):
+            explicit.update(cfg.get(field, {}))
+            explicit.update(sheet.get(field, {}))
+        layout = spec["defaults"].copy()
+        ids = [p["id"] for p in panels]
+        for prefix, rule in spec["figures"].items():
+            cells = "".join(rule["rows"])
+            expected = [prefix + c for c in dict.fromkeys(cells)]
+            if ids != expected or explicit.get("columns", 3) != 3:
+                continue
+            if any(
+                p.get("break_before")
+                or p.get("span", cells.count(key[-1])) != cells.count(key[-1])
+                for p, key in zip(panels, ids)
+            ):
+                continue
+            for p in panels:
+                letter = p["id"][-1]
+                p.setdefault("label", letter)
+                p.setdefault("span", cells.count(letter))
+            layout.update({k: v for k, v in rule.items() if k != "rows"})
+            break
+        layout["columns"] = min(
+            layout["columns"], sum(p.get("span", 1) for p in panels)
+        )
+        if "gap" in explicit:
+            layout.pop("column_gaps", None)
+        if "row_gap" in explicit:
+            layout.pop("row_pitch", None)
+        if "aspect" in explicit and "frame_width" not in explicit:
+            layout.pop("frame_width", None)
+        if "width" not in explicit:
+            layout["width"] = min(
+                layout["width"],
+                explicit.get("page", layout["page"])[0] - 2 * explicit.get("margin", 0),
+            )
+        # User/project/journal fields retain their original provenance.
+        sheet["layout_defaults"] = {
+            k: v for k, v in layout.items() if k not in explicit
+        }
+    return cfg, {k: v for k, v in preset.items() if k != "colors"}
+
+
 def options(config, page, panels):
     # Prefer observed source sizes. Without physical constraints, derive a working
     # canvas from the actual graph pages. Never assume a paper or journal size.
@@ -34,6 +90,7 @@ def options(config, page, panels):
     settings = {}
     for key in ("project", "profile", "journal", "request"):
         settings[key] = config.get(key, {}) | page.get(key, {})
+    settings["layout_defaults"] = page.get("layout_defaults", {})
     chosen, _ = resolve(settings)
     cols = chosen.get("columns", cols)
     sizes = [
@@ -56,6 +113,26 @@ def options(config, page, panels):
     return resolve(
         settings, {"page": [width + inset, chosen.get("height", height) + inset]}
     )
+
+
+def fit_template(sheet):
+    """Relax inherited dimensions only when real labels or a higher priority limit require it."""
+    opts = sheet["options"]
+    source = sheet["decision_sources"]
+    if not sheet.get("layout_defaults"):
+        return
+    for fields in (("column_gaps", "row_pitch"), ("frame_width", "frame_height")):
+        try:
+            plan(sheet["panels"], opts)
+            return
+        except ValueError as exc:
+            if not str(exc).startswith("No fit."):
+                raise
+        for key in fields:
+            if source.get(key) == "layout_defaults":
+                sheet.setdefault("relaxed_defaults", {})[key] = opts.pop(key)
+                source.pop(key)
+    plan(sheet["panels"], opts)
 
 
 def redraw(op, items, settings):
@@ -216,6 +293,13 @@ def publish(op, folder, sheets):
                     tf.TextRange.Font.Name = opts.get("font", "Arial")
                     tf.TextRange.Font.Size = font
                     tf.TextRange.Font.Bold = -1
+                    if "label_offset" in opts:
+                        dx, dy = opts["label_offset"]
+                        tag.Width = max(font, tf.TextRange.BoundWidth + 1)
+                        tag.Left = (x + dx) * PT - tag.Width / 2
+                        tag.Top = (y + dy) * PT - tag.Height / 2
+                        tf.TextRange.ParagraphFormat.Alignment = 2
+                        tf.VerticalAnchor = 3
                     if (
                         tf.TextRange.BoundWidth > w * PT
                         or tf.TextRange.BoundHeight > font * 1.45
@@ -304,6 +388,8 @@ def build(config, folder):
         raise ValueError("Missing preset")
     folder.mkdir(parents=True, exist_ok=False)
     dump(folder / "request.json", cfg)
+    cfg, defaults = apply_template(cfg, defaults)
+    sheets = cfg["figures"]
     project_dir = folder / "projects"
     project_dir.mkdir()
     all_ids = set()
@@ -314,7 +400,13 @@ def build(config, folder):
             opts, _ = resolve(
                 {
                     k: cfg.get(k, {}) | sheet.get(k, {})
-                    for k in ("project", "profile", "journal", "request")
+                    for k in (
+                        "layout_defaults",
+                        "project",
+                        "profile",
+                        "journal",
+                        "request",
+                    )
                 }
             )
             for item in items:
@@ -339,7 +431,10 @@ def build(config, folder):
                     continue
                 project = project_dir / f"panel_{key}.opju"
                 item["_project"], item["_png"] = project, project.with_suffix(".png")
-                g, item["check"] = prepare(op, item, src, project, opts, defaults)
+                appearance = opts | (
+                    {"colors": item["colors"]} if "colors" in item else {}
+                )
+                g, item["check"] = prepare(op, item, src, project, appearance, defaults)
                 item.update(measure(op, g, item["_png"], item.get("layer", 0)))
             sheet["options"], sheet["decision_sources"] = options(cfg, sheet, items)
         if all(sheet["decision_sources"]["page"] == "measured" for sheet in sheets):
@@ -349,6 +444,7 @@ def build(config, folder):
             for sheet in sheets:
                 sheet["options"]["page"] = common
         for sheet in sheets:
+            fit_template(sheet)
             opts = sheet["options"]
             if opts.get("labels", True) and "label_pt" not in opts:
                 preliminary = plan(sheet["panels"], opts | {"labels": False})

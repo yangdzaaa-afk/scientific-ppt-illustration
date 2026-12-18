@@ -1,0 +1,21 @@
+{
+  "defaults": {
+    "page": [210, 297],
+    "width": 178,
+    "columns": 3,
+    "frame_width": 44.25,
+    "frame_height": 35.65,
+    "row_pitch": 47.6,
+    "clearance": 1.75,
+    "font": "Arial",
+    "label_pt": 11,
+    "label_offset": [-5.28, -3.68]
+  },
+  "figures": {
+    "F1": {"rows": ["abc", "dfg", "ehi"], "column_gaps": [11, 11], "row_pitch": 49.4},
+    "F2": {"rows": ["abc", "def"], "column_gaps": [15.5, 15.6]},
+    "F3": {"rows": ["abc", "def"], "column_gaps": [11.5, 11.5]},
+    "F4": {"rows": ["abc", "dee", "fgg"], "column_gaps": [12.5, 12.5]},
+    "F5": {"rows": ["aab", "cde", "fgg"], "column_gaps": [12.5, 16.85]}
+  }
+}

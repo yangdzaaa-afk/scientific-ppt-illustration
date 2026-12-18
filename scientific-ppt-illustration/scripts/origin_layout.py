@@ -15,6 +15,9 @@ FIELDS = {
     "clearance",
     "gap",
     "row_gap",
+    "row_pitch",
+    "column_gaps",
+    "label_offset",
     "labels",
     "label_pt",
     "font",
@@ -32,14 +35,35 @@ def resolve(config, inferred=None):
     """Highest priority last. Keep the provenance of every individual decision."""
     values, origins = {}, {}
     for source, fields in [("measured", inferred or {})] + [
-        (s, config.get(s, {})) for s in ("project", "profile", "journal", "request")
+        (s, config.get(s, {}))
+        for s in ("layout_defaults", "project", "profile", "journal", "request")
     ]:
         for k, v in fields.items():
             if k not in FIELDS:
                 raise ValueError(f"Unknown option {source}.{k}")
             if v is not None:
                 values[k], origins[k] = v, source
-    for k in values.keys() - {"page", "labels", "font", "colors"}:
+    for k in ("label_offset", "column_gaps"):
+        if k in values and (
+            not isinstance(values[k], list)
+            or len(values[k])
+            != (2 if k == "label_offset" else values.get("columns", 0) - 1)
+            or any(
+                type(n) not in (int, float)
+                or not isfinite(n)
+                or (k == "column_gaps" and n < 0)
+                for n in values[k]
+            )
+        ):
+            raise ValueError(f"Invalid {k}")
+    for k in values.keys() - {
+        "page",
+        "labels",
+        "font",
+        "colors",
+        "column_gaps",
+        "label_offset",
+    }:
         v = values[k]
         if (
             type(v) not in (float, int)
@@ -133,13 +157,17 @@ def plan(items, opts):
         rows = pack(items, count)
 
         def fit(h, rows=rows, count=count):
-            gaps = [opts.get("gap", clear)] * (count - 1)
+            gaps = list(opts.get("column_gaps", [opts.get("gap", clear)] * (count - 1)))
+            offset = opts.get("label_offset") if label else None
             top, bottom, left, right = [], [], 0, 0
             for row in rows:
                 before = 0
                 above = below = 0
                 for c, span, item in row:
                     l, t, r, b = [v * h for v in geometry(item)[1]]
+                    if offset:
+                        l = max(l, label * 0.45 - offset[0])
+                        t = max(t, label * 0.7 - offset[1])
                     above, below = max(above, t), max(below, b)
                     if c:
                         need = before + l + clear
@@ -154,28 +182,30 @@ def plan(items, opts):
                     else:
                         # A partially filled row can extend into an empty cell.
                         right = max(right, r - (count - c - span) * h * ratio)
-                top.append(above + label * 1.45)
+                top.append(above if offset else above + label * 1.45)
                 bottom.append(below)
             if min(gaps or [clear]) < clear or opts.get("row_gap", clear) < clear:
                 return None
             tw = count * h * ratio + sum(gaps) + left + right
-            th = (
-                len(rows) * h
-                + sum(top)
-                + sum(bottom)
-                + (len(rows) - 1) * opts.get("row_gap", clear)
-            )
+            pitches = [
+                max(
+                    opts.get("row_pitch", 0),
+                    h + bottom[j] + top[j + 1] + opts.get("row_gap", clear),
+                )
+                for j in range(len(rows) - 1)
+            ]
+            th = top[0] + sum(pitches) + h + bottom[-1]
             if tw > width + 1e-7 or th > height + 1e-7:
                 return None
             positions = {}
-            y = (ph - th) / 2
+            y = (ph - th) / 2 + top[0]
             for j, row in enumerate(rows):
-                y += top[j]
                 for c, span, item in row:
                     x = (pw - tw) / 2 + left + c * h * ratio + sum(gaps[:c])
                     w = span * h * ratio + sum(gaps[c : c + span - 1])
                     positions[item["id"]] = [x, y, w, h]
-                y += h + bottom[j] + opts.get("row_gap", clear)
+                if j < len(pitches):
+                    y += pitches[j]
             # Only visible ink consumes column gaps. Blank page margins may enter
             # the outside gutter, but the actual OLE box must stay on the slide.
             xmin, ymin = pw, ph
@@ -204,7 +234,13 @@ def plan(items, opts):
             for box in positions.values():
                 box[0] += dx
                 box[1] += dy
-            return dict(columns=count, gaps=gaps, layer_height=h, frames=positions)
+            return dict(
+                columns=count,
+                gaps=gaps,
+                row_pitches=pitches,
+                layer_height=h,
+                frames=positions,
+            )
 
         low, high = 0, height
         if fixed is None:
