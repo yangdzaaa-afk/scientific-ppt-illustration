@@ -38,13 +38,18 @@ def chart(item, preset):
     if "technique" not in item:
         return
     kind = re.sub(r"[-–_ ]", "", item["technique"].lower())
-    if kind not in PROFILES or item.get("kind", "line") not in (
+    if item.get("kind", "line") not in (
         "line",
         "line_symbol",
         "scatter",
     ):
         raise ValueError("Expected a supported XY technique")
-    name, x, y = PROFILES[kind]
+    if kind in PROFILES:
+        name, x, y = PROFILES[kind]
+    else:
+        from origin_domains import profile
+
+        name, x, y = profile(kind, item)
     item.setdefault("kind", "scatter" if kind == "eis" else "line")
     if kind == "xps":
         item.setdefault("reverse_x", True)

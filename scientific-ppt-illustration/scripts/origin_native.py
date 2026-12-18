@@ -30,6 +30,12 @@ def origin_text(value):
 
 def table(path, item):
     """Read explicit XY or matrix inputs. Never infer physical coordinates."""
+    if "curves" in item:
+        from origin_curves import curve_table
+
+        return curve_table(path, item)
+    if "missing" in item:
+        raise ValueError("Use curves for an explicit missing-value policy")
     matrix = item.get("kind") == "contour"
     if path.suffix.lower() == ".xlsx":
         import openpyxl
@@ -42,7 +48,7 @@ def table(path, item):
         finally:
             book.close()
     else:
-        with path.open(encoding="utf-8-sig", newline="") as f:
+        with path.open(encoding=item.get("encoding", "utf-8-sig"), newline="") as f:
             rows = list(
                 csv.reader(
                     f,
@@ -52,6 +58,10 @@ def table(path, item):
                     ),
                 )
             )
+    h = item.get("header_row", 1)
+    if type(h) is not int or h < 1 or (matrix and "header_row" in item):
+        raise ValueError("header_row is 1-based and for XY data only")
+    rows = rows[h - 1 :]
     if not rows:
         raise ValueError("Empty data")
     headers = [] if matrix else rows.pop(0)
@@ -107,6 +117,8 @@ def style_graph(op, graph, settings):
 
 def create(op, path, item, opts, preset):
     headers, data = table(path, item)
+    if "curves" in item and any(m["gaps"] for m in item["column_map"]):
+        item.setdefault("kind", "line_symbol")
     kind = item.get("kind", "line")
     op.new()
     if kind == "contour":
@@ -137,19 +149,65 @@ def create(op, path, item, opts, preset):
             )
     else:
         code = {"line": "l", "scatter": "s", "line_symbol": "y", "column": "c"}[kind]
-        if "series" in item and len(item["series"]) != data.shape[1] - 1:
-            raise ValueError("Expected one series identity per Y column")
+        bindings = (
+            item["column_map"]
+            if "curves" in item
+            else [
+                dict(x=0, y=j, yerr=-1, rows=len(data)) for j in range(1, len(headers))
+            ]
+        )
+        if "series" in item and len(item["series"]) != len(bindings):
+            raise ValueError("Expected one identity per series")
+        if "x_scale" in item or "y_scale" in item:
+            from origin_curves import validate_scales
+
+            validate_scales(data, bindings, item)
         sheet = op.new_sheet()
         sheet.cols = data.shape[1]
-        for j, name in enumerate(headers):
-            sheet.from_list(
-                j, data[:, j].tolist(), lname=origin_text(name), axis="Y" if j else "X"
-            )
+        for binding in bindings:
+            for key, role in (("x", "X"), ("y", "Y"), ("yerr", "E")):
+                j = binding[key]
+                if (
+                    j < 0
+                    or key == "x"
+                    and binding is not bindings[0]
+                    and "curves" not in item
+                ):
+                    continue
+                sheet.from_list(
+                    j,
+                    data[: binding["rows"], j].tolist(),
+                    lname=origin_text(headers[j]),
+                    axis=role,
+                )
         graph = op.new_graph(template=item.get("template", "line"))
         layer = graph[0]
-        for j in range(1, data.shape[1]):
-            layer.add_plot(sheet, j, 0, type=code)
+        for series in bindings:
+            plot = layer.add_plot(
+                sheet, series["y"], series["x"], type=code, colyerr=series["yerr"]
+            )
+            if plot is None:
+                raise ValueError("Origin refused XY or error binding")
+        for axis in ("x", "y"):
+            if axis + "_scale" in item:
+                layer.axis(axis).scale = item[axis + "_scale"]
         layer.rescale()
+        if (
+            any(m["yerr"] >= 0 for m in bindings)
+            and not item.get("template")
+            and layer.axis("x").scale == 1
+        ):
+            # Leave room for error bar caps at both ends of the X range.
+            low, high, _ = layer.xlim
+            xs = np.concatenate([data[: m["rows"], m["x"]] for m in bindings])
+            pad = 0.04 * float(np.ptp(xs))
+            layer.set_xlim(
+                min(low, float(xs.min()) - pad), max(high, float(xs.max()) + pad)
+            )
+        if {"tick_direction", "minor_ticks", "max_ticks"}.intersection(item):
+            from origin_curves import apply_axis_options
+
+            apply_axis_options(layer, item)
         if "reverse_x" in item:
             if type(item["reverse_x"]) is not bool:
                 raise ValueError("reverse_x must be boolean")
@@ -188,25 +246,42 @@ def create(op, path, item, opts, preset):
         # A contour's data scale uses a palette, never line-series colors.
         appearance.pop("colors", None)
         appearance.pop("line_pt", None)
+    if "curves" in item and appearance.get("colors"):
+        colors = appearance["colors"]
+        appearance["colors"] = [
+            colors[i % len(colors)]
+            for i, m in enumerate(bindings)
+            for _ in range(1 + (m["yerr"] >= 0))
+        ]
     style_graph(op, graph, appearance)
-    if item.get("technique") and not item.get("template") and layer.label("Legend"):
-        # Prefer an empty upper corner on linear XY graphs. Keep the native legend.
-        x0, x1, _ = layer.xlim
-        y0, y1, _ = layer.ylim
-        if x1 > x0 and y1 > y0:
-            x = (data[:, 0] - x0) / (x1 - x0)
-            if item.get("reverse_x"):
-                x = 1 - x
-            high = np.max(data[:, 1:], axis=1) > y0 + 0.75 * (y1 - y0)
-            if (high & (x > 0.7)).sum() > (high & (x < 0.3)).sum():
-                old = int(op.lt_float("layer.unit"))
-                try:
-                    op.lt_exec(
-                        "layer.unit=1;legend.left=page.width*(layer.left+layer.width*0.03)/100;doc -uw;"
-                    )
-                finally:
-                    op.lt_exec(f"layer.unit={old};")
+    if (
+        kind != "contour"
+        and layer.label("Legend")
+        and (
+            item.get("legend") == "hide"
+            or (
+                "legend" not in item
+                and not item.get("template")
+                and item.get("technique")
+                and len(bindings) == 1
+                and re.fullmatch(
+                    r"Y\d*", headers[bindings[0]["y"]], flags=re.IGNORECASE
+                )
+            )
+        )
+    ):
+        layer.lt_exec("legend.show=0;")
     return graph
+
+
+def read_xy(sheet, expected):
+    actual = np.full_like(expected, np.nan)
+    for j in range(expected.shape[1]):
+        values = sheet.to_list(j)
+        if len(values) > len(expected):
+            raise ValueError("Unexpected extra Origin rows")
+        actual[: len(values), j] = values
+    return actual
 
 
 def verify_table(op, src, item):
@@ -220,8 +295,8 @@ def verify_table(op, src, item):
         if not np.allclose(sheet.xymap, item["xymap"], rtol=1e-12, atol=1e-12):
             raise ValueError("Changed matrix coordinates")
     else:
-        saved = np.column_stack([sheet.to_list(j) for j in range(data.shape[1])])
-    if not np.array_equal(saved, data):
+        saved = read_xy(sheet, data)
+    if not np.array_equal(saved, data, equal_nan=True):
         raise ValueError(f"Source data changed: {item['id']}")
     return dict(
         shape=list(data.shape), numbers_sha256=digest(data.astype("<f8").tobytes())
@@ -329,10 +404,71 @@ def reframe(op, graph, ratio):
     )
 
 
-def prepare(op, item, source, project, opts, preset):
+def plot_roles(item):
+    return [k for m in item["column_map"] for k in ("y", "yerr") if m[k] >= 0]
+
+
+def verify_axes(graph, item):
+    layer = graph[0]
+    for axis in ("x", "y"):
+        if (
+            axis + "_scale" in item
+            and layer.axis(axis).scale
+            != {"linear": 1, "log10": 2}[item[axis + "_scale"]]
+        ):
+            raise ValueError(f"Origin {axis} scale mismatch")
+    if "reverse_x" in item:
+        layer.activate()
+        if bool(layer.get_int("x.reverse")) != item["reverse_x"]:
+            raise ValueError("Origin X direction mismatch")
+    if "curves" in item:
+        from openpyxl.utils import get_column_letter
+
+        expected = [
+            "PanelData_" + get_column_letter(m[k] + 1)
+            for m in item["column_map"]
+            for k in ("y", "yerr")
+            if m[k] >= 0
+        ]
+        if [p.name for p in layer.plot_list()] != expected:
+            raise ValueError("Changed Origin Y or error binding")
+        if item.get("colors"):
+            palette = item["colors"]
+            colors = [
+                palette[i % len(palette)].upper()
+                for i, m in enumerate(item["column_map"])
+                for _ in range(1 + (m["yerr"] >= 0))
+            ]
+            if ["#%02X%02X%02X" % tuple(p.color) for p in layer.plot_list()] != colors:
+                raise ValueError("Changed Origin curve or error color")
+
+
+def prepare(op, item, source, project, opts, preset, *, native_only=False):
     raw = source.suffix.lower() not in (".opj", ".opju")
+    if item.get("legend", "preserve") not in ("preserve", "auto", "hide"):
+        raise ValueError("legend must be preserve, hide or auto")
     if raw:
         graph = create(op, source, item, opts, preset)
+        if native_only:
+            ratio = opts.get("aspect")
+            if "frame_width" in opts and "frame_height" in opts:
+                ratio = opts["frame_width"] / opts["frame_height"]
+            if ratio:
+                reframe(op, graph, ratio)
+        if (
+            item.get(
+                "legend",
+                "auto"
+                if ("technique" in item or "curves" in item)
+                and not item.get("template")
+                else "preserve",
+            )
+            == "auto"
+            and item.get("kind") != "contour"
+        ):
+            from origin_legend import arrange
+
+            arrange(op, graph, item, project.parent)
     else:
         copy = project.with_suffix(source.suffix)
         shutil.copyfile(source, copy)
@@ -342,8 +478,14 @@ def prepare(op, item, source, project, opts, preset):
     if not op.save(str(project)):
         raise ValueError("Origin save failed")
     g = reopen(op, project, name)
+    if raw:
+        verify_axes(g, item)
     if "series" in item and "colors" in item:
         observed = ["#%02X%02X%02X" % tuple(p.color) for p in g[0].plot_list()]
+        if "curves" in item:
+            observed = [
+                c for c, m in zip(observed, plot_roles(item), strict=True) if m == "y"
+            ]
         if observed != [c.upper() for c in item["colors"]]:
             raise ValueError(f"{item['id']}: Origin series color mismatch")
         item["verified_colors"] = observed
@@ -371,7 +513,7 @@ def recover_table(op, src, item):
         for n in range(sheet.cols):
             name = get_column_letter(n + 1)
             sheet.lt_exec(f"col({name})=PanelData_{name};")
-    actual = np.column_stack([sheet.to_list(j) for j in range(expected.shape[1])])
-    if not np.array_equal(expected, actual):
+    actual = read_xy(sheet, expected)
+    if not np.array_equal(expected, actual, equal_nan=True):
         raise ValueError(f"Embedded XY mismatch: {item['id']}")
     return actual
