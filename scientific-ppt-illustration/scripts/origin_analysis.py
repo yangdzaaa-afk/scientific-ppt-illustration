@@ -29,30 +29,82 @@ def pseudo_voigt_area(
     return area * ((1.0 - eta) * gauss + eta * lorentz)
 
 
+def shirley(x, y):
+    """Iterative, endpoint-constrained background with trapezoidal integration."""
+    if len(x) < 5 or not (np.all(np.diff(x) > 0) or np.all(np.diff(x) < 0)):
+        raise ValueError(
+            "Shirley requires a monotonic spectrum and two background endpoints"
+        )
+    ds = np.abs(np.diff(x))
+    base = y[0] + (y[-1] - y[0]) * (x - x[0]) / (x[-1] - x[0])
+    scale = float(np.ptp(y))
+    for _ in range(200):
+        r = y - base
+        integral = np.r_[0, np.cumsum((r[1:] + r[:-1]) * 0.5 * ds)]
+        if not np.isfinite(integral[-1]) or integral[-1] <= 1e-12 * scale * ds.sum():
+            raise ValueError("No positive peak area for Shirley background")
+        new = y[0] + (y[-1] - y[0]) * integral / integral[-1]
+        if np.max(abs(new - base)) <= 1e-8 * scale:
+            return new
+        base = new
+    raise ValueError("Shirley iteration did not converge. Review endpoints.")
+
+
 def deconvolve(x, y, spec, baseline=None):
     """Constrained least squares. Scalars freeze parameters, triples give bounds and initial value."""
     from scipy.optimize import least_squares
 
-    if spec["model"] != "pseudo_voigt" or not (
-        np.all(np.diff(x) > 0) or np.all(np.diff(x) < 0)
-    ):
-        raise ValueError("Require pseudo_voigt and strictly monotone X")
+    if not (np.all(np.diff(x) > 0) or np.all(np.diff(x) < 0)):
+        raise ValueError("Require strictly monotone X")
     if spec["baseline"] == "endpoints":
         baseline = y[0] + (y[-1] - y[0]) * (x - x[0]) / (x[-1] - x[0])
     elif spec["baseline"] == "zero":
         baseline = np.zeros_like(x)
+    elif spec["baseline"] == "shirley":
+        baseline = shirley(x, y)
+    elif spec["baseline"] == "polynomial":
+        degree = spec["degree"]
+        mask = np.zeros(len(x), dtype=bool)
+        for lo, hi in spec["windows"]:
+            part = (x >= lo) & (x <= hi)
+            if not lo < hi or not part.any() or (part & mask).any():
+                raise ValueError("Use populated, non-overlapping baseline windows")
+            mask |= part
+        if type(degree) != int or not 0 <= degree <= 3 or mask.sum() <= degree + 1:
+            raise ValueError("Supply enough background points for degree 0-3")
+        baseline = np.polynomial.Polynomial.fit(x[mask], y[mask], degree)(x)
     elif spec["baseline"] != "column" or baseline is None:
-        raise ValueError("Choose endpoints, zero or column baseline")
+        raise ValueError(
+            "Choose shirley, polynomial, endpoints, zero or column baseline"
+        )
     peaks = spec["peaks"]
     if not peaks:
         raise ValueError("Supply explicit peaks")
-    fields = ("area", "center", "fwhm", "eta")
+    models = []
+    keys = []
     names = []
     initial = []
     free = []
     lower = []
     upper = []
     for peak in peaks:
+        model = peak.get("model", spec.get("model"))
+        if model not in ("gaussian", "lorentzian", "pseudo_voigt", "voigt"):
+            raise ValueError("Specify a supported model for every peak")
+        models.append(model)
+        fields = (
+            "area",
+            "center",
+            "fwhm",
+            "lorentz_fwhm" if model == "voigt" else "eta",
+        )
+        keys.append(fields)
+        peak = dict(peak)
+        peak.pop("model", None)
+        if model in ("gaussian", "lorentzian"):
+            if "eta" in peak:
+                raise ValueError("eta applies to pseudo_voigt only")
+            peak["eta"] = int(model == "lorentzian")
         name = peak["name"]
         if (
             not isinstance(name, str)
@@ -78,7 +130,7 @@ def deconvolve(x, y, spec, baseline=None):
             if (
                 field == "area"
                 and lo < 0
-                or field == "fwhm"
+                or field in ("fwhm", "lorentz_fwhm")
                 and lo <= 0
                 or field == "eta"
                 and not 0 <= lo <= hi <= 1
@@ -99,7 +151,18 @@ def deconvolve(x, y, spec, baseline=None):
         return params.reshape(-1, 4)
 
     def components(values):
-        return np.array([pseudo_voigt_area(x, *p) for p in unpack(values)])
+        from scipy.special import voigt_profile
+
+        curves = []
+        for model, p in zip(models, unpack(values), strict=True):
+            if model == "voigt":
+                area, mu, g, lw = p
+                curves.append(
+                    area * voigt_profile(x - mu, g / np.sqrt(8 * np.log(2)), lw / 2)
+                )
+            else:
+                curves.append(pseudo_voigt_area(x, *p))
+        return np.array(curves)
 
     result = least_squares(
         lambda a: components(a).sum(axis=0) + baseline - y,
@@ -115,8 +178,9 @@ def deconvolve(x, y, spec, baseline=None):
     info = {
         "parameters": {
             name: dict(zip(fields, row.tolist(), strict=True))
-            for name, row in zip(names, unpack(result.x), strict=True)
+            for name, fields, row in zip(names, keys, unpack(result.x), strict=True)
         },
+        "models": dict(zip(names, models, strict=True)),
         "rmse": float(np.sqrt(np.mean((fit - y) ** 2))),
         "rank": int(np.linalg.matrix_rank(result.jac)),
         "free": len(free),
@@ -194,6 +258,10 @@ def derive(job, names, data):
             legend="hide",
             reverse_x=job.get("reverse_x", False),
         )
+    elif mode in ("xrd_waterfall", "wt_exafs", "bet", "eis_fit"):
+        from origin_special import specialize
+
+        result = specialize(job, col, graph, graphs)
     elif mode == "parity":
         x, y = col(job["actual"]), col(job["predicted"])
         residual = y - x
@@ -327,12 +395,14 @@ def analyze(config, folder):
                 filename = stem + ".csv"
                 with (root / filename).open("x", encoding="utf-8", newline="") as f:
                     writer = csv.writer(f)
-                    writer.writerow(headers)
+                    if headers:
+                        writer.writerow(headers)
                     writer.writerows(values)
-                if "colors" in job and not suffix:
-                    if len(job["colors"]) != len(panel["curves"]):
+                palette = job.get("residual_colors" if suffix else "colors")
+                if palette is not None:
+                    if "curves" not in panel or len(palette) != len(panel["curves"]):
                         raise ValueError("One color per curve required")
-                    panel["colors"] = job["colors"]
+                    panel["colors"] = palette
                 panels.append(dict(id=stem, source=filename, **panel))
         if not panels:
             raise ValueError("Empty analysis")

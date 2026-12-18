@@ -662,7 +662,22 @@ def inventory(project):
                 layers = []
                 for index, l in enumerate(g):
                     l.activate()
-                    record = dict(layer=index, plots=[p.name for p in l.plot_list()])
+                    from origin_projects import links, group_members
+
+                    plots = l.plot_list()
+                    parent, xlink, ylink = links(l)
+                    record = dict(
+                        layer=index,
+                        plots=[p.name for p in plots],
+                        parent_layer=parent - 1 if parent else None,
+                        x_link=xlink,
+                        y_link=ylink,
+                        groups=[
+                            group_members(plots, i)
+                            for i, p in enumerate(plots)
+                            if p.group == 1
+                        ],
+                    )
                     if op.lt_float("layer.unit") != 7:
                         op.lt_exec("layer.unit=1;")
                         record["layer_percent"] = [

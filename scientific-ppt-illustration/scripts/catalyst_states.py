@@ -22,6 +22,7 @@ def draw_site_sequence(
     box=(40, 100, 1120, 450),
     radius=100,
     zoom=1.0,
+    active_sites=None,
 ):
     """Show 2–5 states of a supplied site. Radius and zoom operate in projection pixels.
 
@@ -72,6 +73,25 @@ def draw_site_sequence(
             selected.append((a, dx, dy))
     if len(selected) > 80:
         raise ValueError("Too many sites for a local view")
+    if active_sites is None:
+        active_sites = {key: [site] for key, _ in states}
+    if set(active_sites) != {key for key, _ in states}:
+        raise ValueError("Declare active sites for each state")
+    positions = {(a.label, a.cell): (dx, dy) for a, dx, dy in selected}
+    marked = {}
+    for key, sites in active_sites.items():
+        ids = tuple((label, tuple(cell)) for label, cell in sites)
+        if not ids or len(set(ids)) != len(ids) or not set(ids) <= positions.keys():
+            raise ValueError("Require unique visible sites per state")
+        for j, u in enumerate(ids):
+            dx, dy = positions[u]
+            if hypot(dx, dy) + 13 > min(step * 0.4, (h - 144) / 2) or any(
+                hypot(dx - positions[v][0], dy - positions[v][1]) < 27 for v in ids[:j]
+            ):
+                raise ValueError(
+                    "Highlights overlap or clip. Change projection or zoom."
+                )
+        marked[key] = ids
     tree = canvas.slide.shapes._spTree
     old = tuple(tree)
     try:
@@ -108,7 +128,8 @@ def draw_site_sequence(
                     )
                 )
             for atom, dx, dy in selected:
-                r = 8 if atom is anchor else 6
+                active = (atom.label, atom.cell) in marked[key]
+                r = 8 if active else 6
                 dot = canvas.ellipse(
                     f"{key} / {atom.label} {atom.cell}",
                     cx + dx - r,
@@ -126,15 +147,24 @@ def draw_site_sequence(
                         "cell": atom.cell,
                         "element": atom.element,
                         "fractional": atom.fractional,
-                        "selected": atom is anchor,
+                        "selected": active,
                     },
                 )
                 group.append(dot)
-            group.append(
-                canvas.ellipse(
-                    key + " / selected", cx - 13, cy - 13, 26, 26, None, accent, 1.6
+            for j, identity in enumerate(marked[key]):
+                dx, dy = positions[identity]
+                group.append(
+                    canvas.ellipse(
+                        f"{key} / selected {j + 1}",
+                        cx + dx - 13,
+                        cy + dy - 13,
+                        26,
+                        26,
+                        None,
+                        accent,
+                        1.6,
+                    )
                 )
-            )
             text = canvas.formula_text(
                 key + " / state",
                 formula,
@@ -150,7 +180,13 @@ def draw_site_sequence(
             group.append(text)
             state = canvas.group(key, group)
             set_semantic_metadata(
-                state, {"role": "declared_state", "id": key, "formula": formula}
+                state,
+                {
+                    "role": "declared_state",
+                    "id": key,
+                    "formula": formula,
+                    "active_sites": marked[key],
+                },
             )
             parts.append(state)
         result = canvas.group(name, parts)

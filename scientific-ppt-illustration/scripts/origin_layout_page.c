@@ -36,6 +36,10 @@ int spi_verify(string layoutName, string graphName, string objName, int x, int y
         int typ = -1;
         string detail = go.GetObjectType(&typ, TRUE);
         if (typ != 18 || detail.Find("[" + graphName + "]") < 0) continue;
+        if (w == -1) return go.Left;
+        if (w == -2) return go.Top;
+        if (w == -3) return go.Width;
+        if (w == -4) return go.Height;
         if (abs(go.Left-x)>2 || abs(go.Top-y)>2 || abs(go.Width-w)>2 || abs(go.Height-h)>2) return -4;
         return 1;
     }
