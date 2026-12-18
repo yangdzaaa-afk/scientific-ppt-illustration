@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "scope": "110项需求映射；数量不是已实现或已验证功能数。状态分开记录实现、实机显示和编辑。",
   "provenance": {
     "source_type": "用户提供的另一位agent建议文本",
@@ -637,23 +637,37 @@
       "source_number": 17,
       "name": "科研数据图表",
       "category": "science",
-      "description": "处理科研数据图表相关的科研插图任务。",
-      "trigger": "任务需要科研数据图表时按本条定位实现与限制。",
+      "description": "论文正文与 SI 组图。读取已有 Origin 工程，在 OriginPro 中绘制 XY 和矩阵图，将图页作为可见 OLE 嵌入 PowerPoint，检查数据与局部替换。",
+      "trigger": "OriginPro、OPJU、Copy Page、正文 Figure、SI、双击编辑、数据回查、XY 轴框对齐。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": [
+        "references/origin-figures.md",
+        "scripts/origin_figures.py",
+        "scripts/origin_layout.py",
+        "scripts/origin_native.py",
+        "scripts/origin_package.py"
+      ],
+      "parameters": [
+        "project / profile / journal / request",
+        "graphs, data, panel spans, measured layer and ink bounds"
+      ],
+      "dependencies": [
+        "requirements-origin.txt",
+        "Windows desktop OriginPro and PowerPoint for native builds"
+      ],
+      "examples": [
+        "examples/origin_figures_demo.py"
+      ],
       "compatibility": {
         "powerpoint_macos": "not-tested",
-        "powerpoint_windows": "not-tested",
+        "powerpoint_windows": "Windows local sample: render, reopen, OLE activation, XY/matrix value checks",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
+      "editability": "Embedded Origin OLE + EMF and independent OPJU copies",
+      "limitations": "仅合成小样验证原生编辑器激活和数据回查。未验证任意工程的交互编辑回写、多层重构、完整原始实验数据恢复或跨平台编辑。",
       "validation": "not-qualified",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
@@ -773,9 +787,15 @@
         "references/curve-arrow-scene.md",
         "references/label-layout-routing.md"
       ],
-      "parameters": ["Explicit page, PolygonRegion/PathRegion obstacles/holes, candidate positions, conservative text-frame estimates, pinned frames and bounded layout costs."],
-      "dependencies": ["Optional Shapely geometry; local FreeType/Pillow and optional RAQM for text-frame estimates."],
-      "examples": ["examples/build_labels_routing_benchmark.py"],
+      "parameters": [
+        "Explicit page, PolygonRegion/PathRegion obstacles/holes, candidate positions, conservative text-frame estimates, pinned frames and bounded layout costs."
+      ],
+      "dependencies": [
+        "Optional Shapely geometry; local FreeType/Pillow and optional RAQM for text-frame estimates."
+      ],
+      "examples": [
+        "examples/build_labels_routing_benchmark.py"
+      ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed helper layouts and six Scene IR adapter pages only",
         "powerpoint_windows": "not-tested",
@@ -787,8 +807,36 @@
       "limitations": "轮廓/孔洞感知标签、固定框、保守文字框、完整宽引线和曲线箭头共同参与有限候选规划；curve_arrow_scene使用独立预留leader预算，并支持外部实体轮廓。文字不是PowerPoint真实字形边界。预算不足返回未安放，不保证全局最优；没有实时重排、分支干线、通用科学叙事/场景自动构图或跨平台字体校准。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicitly registered Scene IR pages across three families, with actual save/reopen and representative native device/label edits; separate helper evidence remains in round3-label-layout."},
-      "additional_evidence": [{"path": "assets/validation/round9-curve-scene-macos.json", "cases": ["unified-label-route-c1-planning"], "scope": "Full leader widths, future-label protection and C1 replanning; static conservative text frames. See scripts/scene_curve_arrows.py and references/curve-arrow-scene.md."}, {"path": "assets/validation/round10-crystal-macos.json", "cases": ["fixed-scientific-geometry-crystal-label-coordination"], "scope": "Scientific geometry remains fixed while labels/whole leaders avoid protected text and glyphs. Permitted X-ray grid crossings are reported; native edits are static."}]
+      "evidence": {
+        "path": "assets/validation/round6-label-scene-macos-20261203.json",
+        "cases": [
+          "scene-label-layout-adapter"
+        ],
+        "scope": "Six explicitly registered Scene IR pages across three families, with actual save/reopen and representative native device/label edits; separate helper evidence remains in round3-label-layout."
+      },
+      "additional_evidence": [
+        {
+          "path": "assets/validation/round9-curve-scene-macos.json",
+          "cases": [
+            "unified-label-route-c1-planning"
+          ],
+          "scope": "Full leader widths, future-label protection and C1 replanning; static conservative text frames. See scripts/scene_curve_arrows.py and references/curve-arrow-scene.md."
+        },
+        {
+          "path": "assets/validation/round10-crystal-macos.json",
+          "cases": [
+            "fixed-scientific-geometry-crystal-label-coordination"
+          ],
+          "scope": "Scientific geometry remains fixed while labels/whole leaders avoid protected text and glyphs. Permitted X-ray grid crossings are reported; native edits are static."
+        }
+      ],
+      "subcapabilities": [
+        {
+          "id": "C020.origin",
+          "status": "partial",
+          "scope": "Origin 论文组图，按 Layer 和标注边界排版，配置覆盖自动分析。见 references/origin-figures.md。"
+        }
+      ]
     },
     {
       "id": "C021",

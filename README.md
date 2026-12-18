@@ -1,5 +1,15 @@
 # scientific-ppt-illustration
 
+[Origin and manuscript figure assembly](scientific-ppt-illustration/references/origin-figures.md)
+adds an optional Windows workflow for main and supporting figures. Inspect native
+projects, build XY and matrix graphs, align measured plotting frames, embed the
+actual Origin graphs with EMF previews, compare revisions and recover numeric
+data from supported generated panels. Explicit user choices take priority over
+journal and personal profiles. No journal dimensions are built into the layout
+solver. See the [synthetic example](scientific-ppt-illustration/examples/origin_figures_demo.py)
+and [optional dependencies](scientific-ppt-illustration/requirements-origin.txt).
+Native activation and interactive edit persistence are separate checks.
+
 The [literature-figure methods](scientific-ppt-illustration/references/literature-figure-methods.md)
 distinguish observed figure techniques, explicit scientific inputs, existing composition
 tools and remaining gaps across six known reference papers. An original
@@ -78,7 +88,7 @@ Round eight adds [finite-width concept grain boundaries](scientific-ppt-illustra
 
 [SVG paint](scientific-ppt-illustration/references/svg-gradients.md) adds bounded colors and native gradient parameter mapping. Gradient import requires explicit approximation mode: actual PowerPoint color interpolation differs from SVG sRGB, so strict import refuses gradients. The native output remains editable, with unsupported geometry/paint semantics rejected.
 
-Read `scientific-ppt-illustration/SKILL.md` first. Choose an already verified Python environment with `python-pptx` and `lxml`; planar Boolean operations additionally require the optional Shapely environment listed in `requirements-geometry.txt`. Do not install into a shared environment merely to run an example. PowerPoint rendering and editing checks require Microsoft PowerPoint on macOS. The included audit is structural and does not replace PowerPoint visual inspection.
+Read `scientific-ppt-illustration/SKILL.md` first. Choose an already verified Python environment with `python-pptx` and `lxml`; planar Boolean operations additionally require the optional Shapely environment listed in `requirements-geometry.txt`. Do not install into a shared environment merely to run an example. PowerPoint rendering and editing checks require desktop Microsoft PowerPoint on a supported platform for that workflow. The included audit is structural and does not replace PowerPoint visual inspection.
 
 ## License and third-party notices
 
