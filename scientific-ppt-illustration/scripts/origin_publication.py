@@ -8,9 +8,9 @@ import shutil
 import struct
 from itertools import zip_longest
 
+from delivery_check import author_emf, author_svg, require
 from lxml import etree as ET
 from origin_native import select_graph
-from origin_package import digest
 from origin_projects import number, stage, worksheet_rows, workspace
 from PIL import Image
 
@@ -136,7 +136,7 @@ def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
                 from office_output import username
 
                 writer.add_metadata(
-                    {"/Author": username(), "/Creator": "Origin", "/Producer": "pypdf"}
+                    {"/Author": username(), "/Creator": "Origin", "/Producer": "Origin"}
                 )
                 writer.write(str(path))
                 check = PdfReader(path).pages[0]
@@ -152,6 +152,7 @@ def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
                 )
                 if len(box) != 4 or min(box[2:]) <= 0:
                     raise ValueError("Missing SVG viewBox")
+                author_svg(root)
                 root.set("width", f"{width_mm}mm")
                 root.set("height", f"{width_mm * box[3] / box[2]}mm")
                 path.write_bytes(
@@ -176,11 +177,13 @@ def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
                     x + width,
                     y + round(width * (b - y) / (r - x)),
                 )
-                path.write_bytes(frame)
+                path.write_bytes(author_emf(frame))
                 meta["width_mm"] = width / 100
             report[fmt] = meta
         for fmt in formats:
-            report[fmt]["sha256"] = digest((out / f"figure.{fmt}").read_bytes())
+            check = require(out / f"figure.{fmt}", publication=True)
+            report[fmt]["sha256"] = check["sha256"]
+            report[fmt]["verified"] = check["scope"]
         (out / "report.json").write_text(
             json.dumps(report, indent=2, allow_nan=False), encoding="utf-8"
         )

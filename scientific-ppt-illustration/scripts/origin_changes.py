@@ -1,0 +1,220 @@
+# SPDX-License-Identifier: MIT
+"""Bounded transactions for graph pages, grouped series and linked axis ranges."""
+
+import itertools
+import math
+
+from origin_projects import group_members, index, links, number
+
+PROPERTIES = {"color", "line_pt", "line_style", "symbol_size"}
+ACTIONS = {"x", "y", "legend", "plots", "groups", "levels", "contours", "style"}
+
+
+def split(config, *, embedded=False):
+    """Accept the original single-layer format, or a list of scoped changes."""
+    if not isinstance(config, dict):
+        raise TypeError("Expected edit object")
+    if "changes" in config:
+        if config.keys() - ({"changes"} if embedded else {"graph", "changes"}):
+            raise ValueError("Use graph and changes only in an edit transaction")
+        items = config["changes"]
+        if not isinstance(items, list) or not 1 <= len(items) <= 256:
+            raise ValueError("Supply 1–256 graph changes")
+    else:
+        items = [config]
+    result = []
+    for item in items:
+        permitted = ACTIONS | {"layer", "linked"}
+        if embedded:
+            permitted.discard("style")
+        else:
+            permitted.update(("graph", "style_source", "style_fields"))
+        if not isinstance(item, dict) or item.keys() - permitted:
+            raise ValueError("Unknown or unsupported edit option")
+        if "style_fields" in item and "style_source" not in item:
+            raise ValueError("style_fields requires style_source")
+        layer = item.get("layer", 0)
+        if (
+            type(layer) is not int
+            or layer < 0
+            or type(item.get("linked", False)) is not bool
+        ):
+            raise ValueError("Invalid layer or linked flag")
+        if not (item.keys() & (ACTIONS | {"style_source"})):
+            raise ValueError("Empty edit")
+        part = dict(item)
+        if "graph" in config:
+            if part.get("graph", config["graph"]) != config["graph"]:
+                raise ValueError("Conflicting graph selector")
+            part["graph"] = config["graph"]
+        if "graph" in part and (
+            not isinstance(part["graph"], str) or not part["graph"].strip()
+        ):
+            raise ValueError("Supply a graph short name")
+        result.append(part)
+    return result
+
+
+def expand(item):
+    plots = list(item.get("plots", []))
+    for group in item.get("groups", []):
+        if group.keys() - {"index", "datasets", "members"}:
+            raise ValueError("Unknown group field")
+        start, names, styles = (group.get(k) for k in ("index", "datasets", "members"))
+        if (
+            type(start) is not int
+            or start < 0
+            or not isinstance(names, list)
+            or len(names) < 2
+            or not isinstance(styles, list)
+            or len(names) != len(styles)
+        ):
+            raise ValueError(
+                "Provide the first plot index and matching group datasets and members"
+            )
+        for j, style in enumerate(styles):
+            if not isinstance(style, dict) or style.keys() - PROPERTIES:
+                raise ValueError("Unsupported group style")
+            if style:
+                plots.append(
+                    {"index": start + j, "dataset": names[j], "group": names, **style}
+                )
+        if not any(styles):
+            raise ValueError("No changes to group")
+    return plots
+
+
+def by_layer(items):
+    """Merge distinct properties only. Disallow order-dependent overrides."""
+    result = {}
+    for item in items:
+        i = item.get("layer", 0)
+        entry = result.setdefault(i, {"layer": i, "linked": item.get("linked", False)})
+        if entry["linked"] != item.get("linked", False):
+            raise ValueError("Conflicting layer link flag")
+        for key in item.keys() & (ACTIONS - {"plots", "groups", "contours"}):
+            if key in entry:
+                if (
+                    key not in {"x", "y", "style"}
+                    or entry[key].keys() & item[key].keys()
+                ):
+                    raise ValueError("Duplicate edit for " + key)
+                entry[key] = entry[key] | item[key]
+            else:
+                entry[key] = item[key]
+        for key, specs in [
+            ("plots", expand(item)),
+            ("contours", item.get("contours", [])),
+        ]:
+            if specs:
+                entry.setdefault(key, []).extend(specs)
+    for item in result.values():
+        if "levels" in item and "contours" in item:
+            raise ValueError("Use either levels or contours")
+        for key in ("plots", "contours"):
+            seen = set()
+            for spec in item.get(key, []):
+                j = spec.get("index")
+                if type(j) is not int or j < 0 or j in seen or "dataset" not in spec:
+                    raise ValueError("Duplicate or incomplete plot selector")
+                seen.add(j)
+    return result
+
+
+def descendants(graph, start, axis):
+    """Layer numbers exposed by Origin are 1-based, configuration uses zero."""
+    children = {}
+    for i, l in enumerate(graph):
+        parent, xlink, ylink = links(l)
+        if xlink if axis == "x" else ylink:
+            if not 1 <= parent <= len(graph):
+                raise ValueError("Unknown axis link parent")
+            children.setdefault(parent - 1, []).append(i)
+    found = set()
+    todo = list(children.get(start, ()))
+    while todo:
+        i = todo.pop()
+        if i == start or i in found:
+            raise ValueError("Cycle in linked axes")
+        found.add(i)
+        todo.extend(children.get(i, ()))
+    return found
+
+
+def followers(graph, start, axis, opts, verify):
+    """Validate every affected linked scale, including custom and chained links."""
+    if "range" not in opts:
+        if "followers" in opts:
+            raise ValueError("followers requires range")
+        return
+    children = descendants(graph, start, axis)
+    expected = {}
+    for spec in opts.get("followers", []):
+        if not isinstance(spec, dict) or set(spec) != {"layer", "range"}:
+            raise ValueError("Expected linked layer number and final range")
+        i = spec["layer"]
+        index(graph, i)
+        if i in expected:
+            raise ValueError("Duplicate linked layer")
+        lo, hi = (number(v, -1e30, 1e30) for v in spec["range"])
+        if lo >= hi:
+            raise ValueError("Invalid linked range")
+        expected[i] = (lo, hi)
+    if expected.keys() != children:
+        raise ValueError(
+            f"Declare expected {axis} followers for layers {sorted(children)}"
+        )
+    if verify:
+        for i, limits in expected.items():
+            l = graph[i]
+            l.activate()
+            for actual, wanted in zip(
+                getattr(l, axis + "lim")[:2], limits, strict=True
+            ):
+                if not math.isclose(actual, wanted, rel_tol=1e-6, abs_tol=1e-12):
+                    raise ValueError(f"Unexpected linked {axis} range in layer {i}")
+        graph[start].activate()
+
+
+def masked(items):
+    """Also exclude inherited ranges that are separately checked after reopening."""
+    masks = {i: dict(item) for i, item in items.items()}
+    for item in items.values():
+        for axis in ("x", "y"):
+            for spec in item.get(axis, {}).get("followers", []):
+                dest = masks.setdefault(spec["layer"], {})
+                dest[axis] = dest.get(axis, {}) | {"range": spec["range"]}
+    return masks
+
+
+def contour(plots, spec, verify):
+    if spec.keys() - {"index", "dataset", "levels", "minors", "group"}:
+        raise ValueError("Unknown contour property")
+    i = spec["index"]
+    p = index(plots, i)
+    if p.name != spec["dataset"] or group_members(plots, i) != spec.get("group", []):
+        raise ValueError("Contour binding or group changed")
+    edges = [number(v, -1e30, 1e30) for v in spec["levels"]]
+    minors = spec.get("minors", 0)
+    if (
+        type(minors) is not int
+        or not 0 <= minors <= 99
+        or not 2 <= len(edges) <= 4096
+        or (len(edges) - 1) * (1 + minors) > 4096
+        or any(a >= b for a, b in itertools.pairwise(edges))
+    ):
+        raise ValueError("Expected increasing levels and bounded minor count")
+    z = p.zlevels
+    if len(z.get("levels", [])) < 2:
+        raise ValueError("Select a contour plot")
+    if not verify:
+        p.zlevels = {"levels": edges, "minors": minors}
+    elif (
+        z["minors"] != minors
+        or len(z["levels"]) != len(edges)
+        or any(
+            not math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-12)
+            for a, b in zip(z["levels"], edges)
+        )
+    ):
+        raise ValueError("Contour read-back mismatch")

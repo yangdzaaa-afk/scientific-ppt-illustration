@@ -6,7 +6,8 @@ from math import dist, isfinite
 from statistics import median
 from struct import unpack_from
 
-from chemdraw_ole import SCALE_NS, cdx_identity
+from chemdraw_identity import read_identity
+from chemdraw_ole import SCALE_NS
 from chemdraw_storage import CDX_HEADER
 
 
@@ -77,7 +78,7 @@ def describe(data):
         # Do not infer connectivity from a label, even when software offers a guess.
         result.update(kind="label", text=labels[0], smiles=None)
     else:
-        result.update(kind="molecule", smiles=cdx_identity(data))
+        result.update(kind="molecule", **read_identity(data))
     lengths = [
         dist(points[b[0x604]], points[b[0x605]])
         for b in bonds.values()

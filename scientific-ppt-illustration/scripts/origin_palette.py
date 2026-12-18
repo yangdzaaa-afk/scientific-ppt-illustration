@@ -83,7 +83,11 @@ def preview_modes(path):
             a = np.clip(linear(rgb[j : j + 128]) @ np.transpose(matrix), 0, 1)
             s = np.where(a <= 0.0031308, 12.92 * a, 1.055 * a ** (1 / 2.4) - 0.055)
             out[j : j + 128] = np.rint(255 * s).astype(np.uint8)
-        Image.fromarray(out).save(path.with_name(f"{path.stem}-{mode}.png"))
+        from delivery_check import generated_png
+
+        target = path.with_name(f"{path.stem}-{mode}.png")
+        Image.fromarray(out).save(target)
+        generated_png(target)
 
 
 def contrast(y, background):

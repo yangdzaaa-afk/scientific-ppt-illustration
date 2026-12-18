@@ -1,0 +1,41 @@
+# DRT、SHAP、联动分峰和点置信区间
+
+仅在用户要求相应分析时运行。先核实单位、模型、约束和参考数据。若只要求展示已有结果，直接读现有曲线。以下为[合成测试样例](../examples/origin_advanced_demo.py)，各路径需为新目录。
+
+```sh
+python examples/origin_advanced_demo.py raw
+python scripts/origin_figures.py analyze raw/jobs.json derived
+python scripts/origin_figures.py build derived/request.json figures
+```
+
+分析会单独保留参数、源文件摘要、结果和各图数据表。主图用 colors，各附图可分别给出 nyquist_colors、residual_colors 或 dependence_colors。其他模式见[分析与导出](origin-research.md)。
+
+## drt
+
+输入 frequency 为 Hz，real 与 imag 为 Ω，imaginary 明确选 Im 或 -Im。频率严格单调，需 12 至 20000 个正频点，有电容响应。只适用于非负弛豫分布，可选 series_inductance 拟合串联电感。明显感性回路、漂移或非线性响应需另选模型，先核对 EIS 质量。
+
+在自然对数时间网格上按[阻抗积分](https://pmc.ncbi.nlm.nih.gov/articles/PMC12976329/)离散 1/(1+jωτ)，梯形求积，联合拟合实部和虚部。非负最小二乘目标为复残差模平方求和加 alpha 乘 γ 对 ln τ 的二阶导数平方积分。alpha 必须明确给出，不能跨采样密度直接照搬。points 默认 81，可在 12 至 256 间选择。tau_seconds 为以秒计的上下界，默认从 1/ω最大 到 1/ω最小。可选 huber_ohm 为复残差迭代降权阈值，保留所有点并报告受影响的行。
+
+输出对数时间轴 DRT、Nyquist 回代、原符号的实虚部残差。γ 的单位为 Ω，沿 ln τ 的积分为 Rp。检查边界占比、残差结构以及不同 alpha 和时间窗下的稳定性。主峰时间只指网格密度最大点，不能自动归属过程或据此确定反应步骤。
+
+## shap
+
+以 features 给出特征列，prediction 为同一标度的单输出预测列。按样本核对基值与各特征贡献之和，无法加和时拒绝绘图。可加性只能核对一致性，仍需确认模型、背景数据和特征变换。
+
+- linear 用 coefficients、background_mean 两个以特征名为键的表及 intercept，计算[线性模型干预式贡献](https://shap.readthedocs.io/en/latest/generated/shap.LinearExplainer.html)。不做相关特征条件分配。
+- provided 用 contributions 将每个特征名映射到外部 SHAP 列，base_column 指向基值列。用于已导出的树模型或其他模型结果。分类模型请明确类别和输出标度，避免混用概率与对数几率。
+- 对可信的小型非线性模型可从 origin_advanced 调用 exact_shap(predict, samples, background)，返回贡献矩阵、基值向量和预测向量，可随原表写入 provided 模式。函数按[精确枚举](https://shap.readthedocs.io/en/latest/generated/shap.ExactExplainer.html)逐个特征集合用同一背景行补齐其余特征后取均值，最多 12 个特征及 200 万行模型求值。仅接受确定性的标量预测函数，不加载模型附件或任意表达式。
+
+横轴为有符号贡献，纵轴是按平均绝对贡献排序的分类层级，最重要的特征在上方。点只沿分类方向错开。图例标识特征。top 控制显示 2 至 12 个特征，完整排序写在 analysis.json。指定 dependence 特征名和 feature_axis 单位后另绘依赖图。
+
+## peaks
+
+兼容已有模型。split_gaussian 为连续非对称高斯，fwhm、right_fwhm 对应低 X 和高 X 两侧各自延拓为对称峰的全宽，实际半高全宽是两者的平均值，area 为两侧面积之和。降序 X 仍按数值高低指定两侧。
+
+每个峰参数可引用前面峰的同名参数。例如第二峰给出 `"center":{"tie":"A","offset":0.8},"area":{"tie":"A","scale":0.5},"fwhm":{"tie":"A"}` 约束间距、面积比及共享宽度。每个约束遵循原值乘正比例再加偏移，在整个允许范围内检查边界。示例比例无物种含义，实际任务需独立证据。
+
+baseline 选 joint_polynomial 可将 degree 0 至 3 的切比雪夫背景与所有峰共同拟合，X 线性映射到 [-1,1]。已有 polynomial 仍只拟合指定背景窗口。可给正标准差列 sigma_column，目标使用标准化残差，图示残差保持原单位。loss 默认 linear，可明确选 huber 或 soft_l1 并提供正 loss_scale，尺度与优化残差同单位。检查自由参数顺序 free_order、触界情况、雅可比秩及背景敏感性。给定独立标准差、线性损失且满秩时报告约化卡方。
+
+## replicate_ci
+
+以 x 指定严格单调自变量，replicates 对应至少两列同尺度独立重复，confidence 指定 0 到 1 之间的置信水平。输出均值曲线与双侧 Student t 点置信区间半宽的原生 Y 误差棒。适用于独立同分布且近似正态的重复测量，不能解读为预测区间或全曲线同时置信带。

@@ -421,9 +421,10 @@ def publish(op, folder, sheets):
         doc.Close()
         if state[0] != original:
             restore(clip, state[0])
-    from origin_package import repair_preview_ids
+    from origin_package import isolate_previews, repair_preview_ids
 
     repair_preview_ids(path)
+    isolate_previews(path)
     # Keep the authoritative OLE/preview pair exactly as stored in the source deck.
     from tempfile import TemporaryDirectory
 
@@ -438,7 +439,7 @@ def publish(op, folder, sheets):
         with TemporaryDirectory(dir=folder) as d:
             for src, pairs in bound.items():
                 candidate = Path(d) / "bound.pptx"
-                replace(path, src, pairs, candidate)
+                replace(path, src, pairs, candidate, reuse_source=True)
                 candidate.replace(path)
     rows = scan(path)
     expected = {
@@ -454,6 +455,9 @@ def publish(op, folder, sheets):
         for i, sheet in enumerate(sheets, 1):
             slide = fresh.Slides(i)
             slide.Export(str(folder / f"page-{i}.png"), "PNG", 2200)
+            from delivery_check import generated_png
+
+            generated_png(folder / f"page-{i}.png")
             for item in sheet["panels"]:
                 key = item["id"]
                 if "image" not in item:
@@ -514,6 +518,15 @@ def build(config, folder, purpose=None):
         cfg = read(config)
     if purpose:
         cfg["purpose"] = purpose
+    if "learn_from" in cfg:
+        from paper_scope import apply, learn
+
+        sample = config.parent / cfg["learn_from"]
+        if sample.suffix.lower() == ".pptx":
+            profile = learn([sample])
+        else:
+            profile = read(sample)
+        cfg = apply(cfg, profile)
     sheets = cfg["figures"]
     if not sheets or not all(s["panels"] for s in sheets):
         raise ValueError("No panels")
@@ -527,7 +540,9 @@ def build(config, folder, purpose=None):
     devices = {}
     if cfg.get("font_devices"):
         if native_only:
-            raise ValueError("font_devices requires a PPTX build with rendered previews")
+            raise ValueError(
+                "font_devices requires a PPTX build with rendered previews"
+            )
         from device_fonts import load_devices
 
         devices = load_devices(cfg["font_devices"], config.parent)
@@ -551,6 +566,8 @@ def build(config, folder, purpose=None):
     if not native_only:
         project_dir.mkdir()
     embedded_sources = {}
+    source_hashes = {}
+    measured = {}
     all_ids = set()
     with origin_session() as op:
         for sheet in sheets:
@@ -576,7 +593,9 @@ def build(config, folder, purpose=None):
                     config.parent / item.get("image", item.get("source", ""))
                 ).resolve()
                 item["_source"] = src
-                item["source_sha256"] = digest(src.read_bytes())
+                if src not in source_hashes:
+                    source_hashes[src] = digest(src.read_bytes())
+                item["source_sha256"] = source_hashes[src]
                 if native_only:
                     from tempfile import TemporaryDirectory
 
@@ -600,6 +619,9 @@ def build(config, folder, purpose=None):
                         op.new()
                         if digest(src.read_bytes()) != item["source_sha256"]:
                             raise ValueError("Source changed during build")
+                        from delivery_check import require
+
+                        require(project)
                         data = project.read_bytes()
                         with folder.open("xb") as output:
                             output.write(data)
@@ -649,16 +671,28 @@ def build(config, folder, purpose=None):
                         raise ValueError(f"{key}: authoritative graph changed")
                     with ZipFile(src) as z:
                         project.write_bytes(contents(z.read(source_row["ole"])))
-                    g = reopen(op, project, None)
                     item["check"] = {
                         "status": "embedded source",
                         "contents_sha256": source_row["contents_sha256"],
                     }
+                    token = (source_row["contents_sha256"], item.get("layer", 0))
+                    if token in measured:
+                        import shutil
+                        from copy import deepcopy
+
+                        prior, metrics = measured[token]
+                        shutil.copyfile(prior, item["_png"])
+                        item.update(deepcopy(metrics))
+                        continue
+                    g = reopen(op, project, None)
                 else:
                     g, item["check"] = prepare(
                         op, item, src, project, appearance, defaults
                     )
-                item.update(measure(op, g, item["_png"], item.get("layer", 0)))
+                metrics = measure(op, g, item["_png"], item.get("layer", 0))
+                if "embedded_panel" in item:
+                    measured[token] = item["_png"], metrics
+                item.update(metrics)
             sheet["options"], sheet["decision_sources"] = options(cfg, sheet, items)
         if all(sheet["decision_sources"]["page"] == "measured" for sheet in sheets):
             common = list(
@@ -700,7 +734,10 @@ def build(config, folder, purpose=None):
                 if "image" in item:
                     continue
                 item["project"] = item["_project"].relative_to(folder).as_posix()
-                item["project_sha256"] = digest(item["_project"].read_bytes())
+                from delivery_check import generated_png, require
+
+                generated_png(item["_png"])
+                item["project_sha256"] = require(item["_project"])["sha256"]
                 tick = (
                     item["tick_pt"]
                     * item["layer_factor"]
@@ -724,15 +761,35 @@ def build(config, folder, purpose=None):
 
                 preview_modes(folder / f"page-{i}.png")
             for item in sheet["panels"]:
-                if digest(item["_source"].read_bytes()) != item["source_sha256"]:
-                    raise ValueError("Source changed during build")
                 for k in ("_project", "_source", "_png"):
                     item.pop(k, None)
+        for source, expected in source_hashes.items():
+            if digest(source.read_bytes()) != expected:
+                raise ValueError("Source changed during build")
+        from delivery_check import require
+
+        if cfg.get("embed_fonts"):
+            from tempfile import TemporaryDirectory
+
+            from font_pack import embed
+
+            with TemporaryDirectory(dir=folder) as tmp:
+                packed = Path(tmp) / "embedded.pptx"
+                extra = cfg["embed_fonts"]
+                if extra is not True and not isinstance(extra, list):
+                    raise ValueError(
+                        "embed_fonts must be true or a list of family names"
+                    )
+                embed(folder / "figures.pptx", packed, () if extra is True else extra)
+                packed.replace(folder / "figures.pptx")
+        require(folder / "figures.pptx")
         font_check = {}
         if devices:
             from device_fonts import audit
 
-            font_check["font_check"] = audit(folder / "figures.pptx", devices, origin=True)
+            font_check["font_check"] = audit(
+                folder / "figures.pptx", devices, origin=True
+            )
         dump(
             folder / "index.json",
             dict(
@@ -905,6 +962,8 @@ def main():
             )
         if name in ("build", "analyze"):
             p.add_argument("--purpose", choices=["auto", "paper", "si", "presentation"])
+        if name in ("inspect", "inventory"):
+            p.add_argument("--summary", action="store_true")
         if name == "extract-style":
             p.add_argument("--graph")
             p.add_argument("--layer", type=int, default=0)
@@ -955,7 +1014,17 @@ def main():
             a.layout,
         )
     elif a.action == "inventory":
-        print(json.dumps(inventory(a.project), ensure_ascii=False, indent=2))
+        result = inventory(a.project)
+        if a.summary:
+            result = [
+                {
+                    "graph": g.get("graph"),
+                    "layers": len(g["layers"]),
+                    "plots": sum(len(l["plots"]) for l in g["layers"]),
+                }
+                for g in result
+            ]
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     elif a.action == "extract-style":
         from origin_style import extract
 
@@ -967,7 +1036,14 @@ def main():
     elif a.action == "recover":
         recover(a.folder, a.output)
     elif a.action == "inspect":
-        print(json.dumps(scan(a.pptx), indent=2, ensure_ascii=False))
+        result = scan(a.pptx)
+        if a.summary:
+            result = {
+                "panels": len(result),
+                "slides": len({r["slide_part"] for r in result.values()}),
+                "unique_projects": len({r["contents_sha256"] for r in result.values()}),
+            }
+        print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
         if a.output.suffix.lower() != ".pptx":
             parser.error("Provide a new .pptx path")

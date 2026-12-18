@@ -152,10 +152,89 @@ def move_box(z, fresh, changes, prev, nxt, key, new):
     )
 
 
-def replace(base, donor, pairs, output, *, donor_box=False):
+def isolate_previews(path):
+    """PowerPoint may coalesce identical preview media. Split them only in new builds."""
+    rows = scan(path)
+    counts = Counter(r["emf"] for r in rows.values())
+    if max(counts.values(), default=0) < 2:
+        return
+    from tempfile import TemporaryDirectory
+
+    from office_output import serialize, write
+
+    with TemporaryDirectory(dir=path.parent) as folder:
+        temp = Path(folder) / "isolated.pptx"
+        with ZipFile(path) as z, ZipFile(temp, "w") as out:
+            edits = {}
+            serial = 0
+            types = xml(z, "[Content_Types].xml")
+            for row in rows.values():
+                media = row["emf"]
+                if counts[media] < 2:
+                    continue
+                counts[media] -= 1
+                part = row["slide_part"]
+                relfile = posixpath.join(
+                    posixpath.dirname(part), "_rels", posixpath.basename(part) + ".rels"
+                )
+                if part not in edits:
+                    edits[part] = xml(z, part)
+                    edits[relfile] = xml(z, relfile)
+                rels = edits[relfile]
+                links = relationships(z, part)
+                while True:
+                    serial += 1
+                    new = f"ppt/media/independent{serial}.emf"
+                    rid = f"rIdPreview{serial}"
+                    if new not in z.namelist() and rid not in links:
+                        break
+                changed = 0
+                for frame in edits[part].iter(P + "graphicFrame"):
+                    if not any(
+                        links.get(o.get(R + "id")) == (row["ole"], "oleObject")
+                        for o in frame.iter(P + "oleObj")
+                    ):
+                        continue
+                    for blip in frame.iter(A + "blip"):
+                        if links.get(blip.get(R + "embed")) == (media, "image"):
+                            blip.set(R + "embed", rid)
+                            changed += 1
+                if not changed:
+                    raise ValueError("Cannot separate shared preview")
+                ET.SubElement(
+                    rels,
+                    rels[0].tag,
+                    Id=rid,
+                    Type=R[1:-1] + "/image",
+                    Target="../media/" + posixpath.basename(new),
+                )
+                ET.SubElement(
+                    types,
+                    "{" + ET.QName(types).namespace + "}Override",
+                    PartName="/" + new,
+                    ContentType="image/x-emf",
+                )
+                out.writestr(new, z.read(media))
+            edits["[Content_Types].xml"] = types
+            for info in z.infolist():
+                part = info.filename
+                out.writestr(
+                    info, serialize(edits[part]) if part in edits else z.read(part)
+                )
+        after = scan(temp)
+        if (
+            rows.keys() != after.keys()
+            or len({r["emf"] for r in after.values()}) != len(rows)
+            or any(rows[k] != (v | {"emf": rows[k]["emf"]}) for k, v in after.items())
+        ):
+            raise ValueError("Preview isolation failed")
+        write(temp.read_bytes(), path, overwrite=True)
+
+
+def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
     """Conservative update of same-aspect panels. Never touch shared parts."""
     source, other = scan(base), scan(donor)
-    if not pairs or len(set(pairs.values())) != len(pairs):
+    if not pairs or (not reuse_source and len(set(pairs.values())) != len(pairs)):
         raise ValueError("Supply distinct replacement panels")
     changes = {}
     with ZipFile(base) as z, ZipFile(donor) as fresh:

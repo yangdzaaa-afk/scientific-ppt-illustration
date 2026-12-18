@@ -94,7 +94,9 @@ def prepare_chemdraw(smiles, *, scheme=None):
     left, top = min(xyz[:, 0]), max(xyz[:, 1])
     for i, (x, y, _) in enumerate(xyz):
         conf.SetAtomPosition(i, (x-left+2, y-top-2, 0))
-    cdx = chem.MolToCDXMLBlock(mol, chem.CDXMLFormat.CDX)
+    from delivery_check import new_cdx
+
+    cdx = new_cdx(chem.MolToCDXMLBlock(mol, chem.CDXMLFormat.CDX))
     storage = drawing_storage(cdx)
     if inspect_storage(storage)['smiles'] != identity:
         raise ValueError('CDX round trip changed chemical identity or stereochemistry')

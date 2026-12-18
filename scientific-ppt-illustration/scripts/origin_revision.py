@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Scope edits to approved layers and compare the rest of each embedded graph."""
 
+from origin_changes import by_layer, expand, masked, split
 from origin_projects import links, patch_graph
 
 
@@ -33,22 +34,16 @@ def scope(cfg, panels, selected, blocked):
     if edits and set(edits) != selected:
         raise ValueError("Specify exactly the edit keys as targets or omit targets")
     for key, patch in edits.items():
-        if not isinstance(patch, dict) or patch.keys() - {
-            "layer",
-            "plots",
-            "x",
-            "y",
-            "legend",
-            "linked",
-        }:
-            raise ValueError(f"{key}: unsupported embedded edit")
-        if not (patch.keys() & {"plots", "legend", "x", "y"}):
-            raise ValueError(f"{key}: empty patch")
+        try:
+            by_layer(split(patch, embedded=True))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{key}: unsupported embedded edit: {exc}") from exc
     return {"mode": mode, "states": states, "pins": pins, "edits": edits}
 
 
 def edit(op, g, patch, verify):
-    patch_graph(g, patch, verify, op)
+    for item in by_layer(split(patch, embedded=True)).values():
+        patch_graph(g, item, verify, op)
     g[0].activate()
     if not verify:
         op.lt_exec("doc -uw;")
@@ -82,10 +77,13 @@ def structure(op, g):
 
 def invariants(op, graph, patch):
     """Exclude only the requested native properties. Keep untargeted labels in place."""
+    edits = masked(by_layer(split(patch))) if patch else {}
     result = []
     for i, l in enumerate(graph):
         l.activate()
-        edit = patch if i == patch.get("layer", 0) else {}
+        edit = edits.get(i, {})
+        style = edit.get("style", {})
+        contours = {spec["index"] for spec in edit.get("contours", [])}
         plots = {p["index"]: p for p in edit.get("plots", [])}
         series = []
         for j, p in enumerate(l.plot_list()):
@@ -96,6 +94,15 @@ def invariants(op, graph, patch):
                 "symbol_size": p.get_float("symbol.size"),
                 "symbol": p.get_int("symbol.kind"),
             }
+            # Non-contours expose zero levels. Use the indexed layer property
+            # rather than reading the active layer's first contour repeatedly.
+            if (
+                j not in contours
+                and "levels" not in edit
+                and p.layer.GetNumProp(f"plot{j + 1}.cmap.numcolors") > 0
+            ):
+                values["levels"] = p.zlevels
+                values["palette"] = p.colormap
             series.append(
                 (
                     p.name,
@@ -104,14 +111,19 @@ def invariants(op, graph, patch):
                 )
             )
         labels = []
+        y_label = "YR" if links(l)[0] and l.label("YR") else "YL"
         for obj in l.obj.GraphObjects:
-            if not obj.Text or obj.GetNumProp("show") != 1:
-                continue
             name = obj.Name
-            axis = "x" if name == "XB" else "y" if name in {"YL", "YR"} else None
+            axis = "x" if name == "XB" else "y" if name == y_label else None
+            title = name in {"XB", "XT", "YL", "YR"}
             content = None if axis and "title" in edit.get(axis, {}) else obj.Text
-            fields = ["font", "fsize", "color", "rotate"]
-            if not (name.lower() == "legend" and "legend" in edit) and not axis:
+            fields = ["show", "color", "rotate"]
+            if not title or "font" not in style:
+                fields.append("font")
+            if not title or "title_pt" not in style:
+                fields.append("fsize")
+            auto_title = title and bool(style or edit.get("x") or edit.get("y"))
+            if not (name.lower() == "legend" and "legend" in edit) and not auto_title:
                 fields += ["left", "top"]
             labels.append((name, content, [obj.GetNumProp(k) for k in fields]))
         axes = []
@@ -126,16 +138,30 @@ def invariants(op, graph, patch):
                         "label.pt",
                         "label.bold",
                         "reverse",
+                        "type",
                     )
+                    if {
+                        "thickness": "axis_pt",
+                        "label.font": "font",
+                        "label.pt": "tick_pt",
+                    }.get(k)
+                    not in style
                 ]
             )
-        geometry = [op.lt_float("layer." + k) for k in ("factor", "left", "top", "width", "height")]
-        result.append((series, labels, axes, geometry, limits(l, i, patch)))
+        geometry = [
+            op.lt_float("layer." + k)
+            for k in ("factor", "left", "top", "width", "height")
+        ]
+        ranges = [
+            None if "range" in edit.get(axis, {}) else getattr(l, axis + "lim")
+            for axis in ("x", "y")
+        ]
+        result.append((series, labels, axes, geometry, ranges))
     return result
 
 
 def limits(layer, index, patch):
-    edit = patch if index == patch.get("layer", 0) else {}
+    edit = masked(by_layer(split(patch))).get(index, {}) if patch else {}
     return [
         None if "range" in edit.get(axis, {}) else getattr(layer, axis + "lim")
         for axis in ("x", "y")
@@ -150,7 +176,8 @@ def check_render_change(before, after, patch):
         or not after["count"]
     ):
         raise ValueError("Empty edited preview")
-    axes = any(patch.get(a) for a in ("x", "y"))
+    edits = split(patch)
+    axes = any(item.get(a) for item in edits for a in ("x", "y", "levels", "contours"))
     if not axes and (
         before["text"] != after["text"]
         or before["estimated_fonts"] != after["estimated_fonts"]
@@ -158,7 +185,11 @@ def check_render_change(before, after, patch):
         raise ValueError("Unexpected rendered text change")
     if (
         not axes
-        and "legend" not in patch
-        and not any("symbol_size" in p or "line_style" in p for p in patch.get("plots", []))
+        and not any("legend" in item for item in edits)
+        and not any(
+            "symbol_size" in p or "line_style" in p
+            for item in edits
+            for p in expand(item)
+        )
     ) and before["geometry"] != after["geometry"]:
         raise ValueError("Unexpected change in rendered geometry")

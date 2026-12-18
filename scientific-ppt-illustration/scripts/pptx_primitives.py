@@ -81,8 +81,9 @@ MATERIALS={
 }
 
 class Canvas:
-    def __init__(self,width=1200,height=675,*,devices=()):
+    def __init__(self,width=1200,height=675,*,devices=(),portable=False):
         self.devices=tuple(devices)
+        self.portable=portable or bool(self.devices)
         finite_numbers((width,height), '画布尺寸')
         if width<=0 or height<=0: raise ValueError('画布尺寸必须为正')
         self.presentation=Presentation(); self.presentation.slide_width=round(width*U); self.presentation.slide_height=round(height*U)
@@ -138,9 +139,7 @@ class Canvas:
         sh.text_frame.clear(); p=sh.text_frame.paragraphs[0]; r=p.add_run(); r.text=text; r.font.name=font_name or 'Arial';r.font.size=Pt(size);r.font.color.rgb=RGBColor.from_string(hex_color.lstrip('#'))
         if has_scripts(text):
             normalize_runs(sh._element)
-        from device_fonts import set_script_fonts
-        set_script_fonts(sh._element, self.devices, explicit=bool(font_name))
-        return sh
+        return self._finish_text(sh,font_name)
     def formula_text(self,name,formula,x,y,w,h,size=14,hex_color='333333',font_name=None,bold=False,auto_subscripts=True):
         finite_numbers((x,y,w,h,size), '化学式坐标、尺寸及字号')
         if min(w,h,size)<=0: raise ValueError('文本框尺寸及字号必须为正')
@@ -148,8 +147,16 @@ class Canvas:
         add_formula_runs(sh.text_frame, formula, size_pt=size, font_name=font_name or 'Arial',
                          color=RGBColor.from_string(hex_color.lstrip('#')), bold=bold,
                          auto_subscripts=auto_subscripts)
+        return self._finish_text(sh,font_name)
+    def _finish_text(self,sh,font_name):
         from device_fonts import set_script_fonts
         set_script_fonts(sh._element, self.devices, explicit=bool(font_name))
+        if self.portable:
+            from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+            sh.text_frame.vertical_anchor=MSO_ANCHOR.TOP
+            sh.text_frame.auto_size=None
+            for paragraph in sh.text_frame.paragraphs:
+                paragraph.alignment=PP_ALIGN.LEFT
         return sh
     def group(self,name,shapes):
         """Group contiguous top-level shapes without changing their stacking order.
