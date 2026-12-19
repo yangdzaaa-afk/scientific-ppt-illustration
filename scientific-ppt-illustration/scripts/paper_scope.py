@@ -361,6 +361,7 @@ def apply(cfg, profile):
                         "curves",
                         "embedded_panel",
                         "image",
+                        "native",
                     )
                 )
             ):

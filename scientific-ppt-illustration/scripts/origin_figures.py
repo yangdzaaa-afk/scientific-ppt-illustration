@@ -8,9 +8,11 @@ import math
 import os
 import re
 import time
+from contextlib import nullcontext
 from pathlib import Path
 from statistics import median
 
+from figure_panels import artwork, contain
 from origin_layout import geometry, place, plan, resolve
 from origin_package import digest, replace, scan
 from origin_profiles import paging, prepare_profiles, shared_style
@@ -61,7 +63,7 @@ def apply_template(config, preset):
     for sheet in cfg["figures"]:
         panels = sheet["panels"]
         raw = all(
-            "image" not in p
+            not artwork(p)
             and not p.get("template")
             and Path(p.get("source", "")).suffix.lower()
             in {".xlsx", ".csv", ".tsv", ".txt"}
@@ -82,6 +84,13 @@ def apply_template(config, preset):
             and canvas[1] > 0
             and math.isclose(canvas[0] / canvas[1], 16 / 9, rel_tol=0.002)
         )
+        if any("box_mm" in p for p in panels):
+            if not canvas:
+                raise ValueError("Set an explicit page in mm for box_mm panels")
+            sheet.setdefault("layout_defaults", {}).setdefault(
+                "labels", len(panels) > 1
+            )
+            continue
         if purpose == "presentation" or wide:
             sheet["projection"] = True
             layout = spec["presentation"].copy()
@@ -128,6 +137,10 @@ def apply_template(config, preset):
                     layout.pop("frame_height")
         else:
             # Respect source dimensions, user templates and microscopy.
+            if any(artwork(p) for p in panels):
+                sheet.setdefault("layout_defaults", {}).setdefault(
+                    "labels", len(panels) > 1
+                )
             continue
         if raw:
             layout.update(metrics)
@@ -238,6 +251,7 @@ def fit_template(sheet):
 
 def redraw(op, items, settings):
     from origin_native import measure, reframe, reopen, verify_points, verify_table
+    from origin_publication import apply, needs_change
 
     # Fit again after a changed native aspect, including ink from labels/colorbars.
     for attempt in range(5):
@@ -247,11 +261,11 @@ def redraw(op, items, settings):
             key = item["id"]
             frame = result["frames"][key]
             ratio = frame[2] / frame[3]
-            if abs(geometry(item)[0] / ratio - 1) <= 0.0008:
+            resize = abs(geometry(item)[0] / ratio - 1) > 0.0008
+            restyle = needs_change(item, frame[3])
+            if artwork(item) or not (resize or restyle):
                 continue
-            if "image" in item:
-                continue
-            if item.get("kind") == "ternary":
+            if resize and item.get("kind") == "ternary":
                 from origin_specialty import fit_frame
 
                 fit_frame(item, ratio)
@@ -265,7 +279,10 @@ def redraw(op, items, settings):
                 raise ValueError(f"{key}: layout did not converge")
             path = item["_project"]
             g = reopen(op, path, item["graph"])
-            reframe(op, g, ratio)
+            if resize:
+                reframe(op, g, ratio)
+            if restyle:
+                apply(op, g, item, frame[3], adjust=True)
             if item.get("drawing", {}).get("equal_units"):
                 from origin_layers import equalize
 
@@ -273,7 +290,7 @@ def redraw(op, items, settings):
             if "legend_check" in item:
                 from origin_legend import arrange
 
-                arrange(op, g, item, path.parent)
+                g = arrange(op, g, item, path)
             if not op.save(str(path)):
                 raise ValueError("Origin reframe save failed")
             g = reopen(op, path, item["graph"])
@@ -393,16 +410,11 @@ def publish(op, folder, sheets):
                 key = item["id"]
                 frame = sheet["layout"]["frames"][key]
                 x, y, w, h = frame
-                if "image" in item:
-                    # Explicit microscopy or supplied artwork. No generated graph substitutes.
-                    iw, ih = item["size"]
-                    ratio = min(w / iw, h / ih)
-                    box = [
-                        x + (w - iw * ratio) / 2,
-                        y + (h - ih * ratio) / 2,
-                        iw * ratio,
-                        ih * ratio,
-                    ]
+                shape = None
+                if "native" in item:
+                    box = contain(item["size"], frame)
+                elif "image" in item:
+                    box = contain(item["size"], frame)
                     shape = slide.Shapes.AddPicture(
                         str(item["_source"]), False, True, *[a * PT for a in box]
                     )
@@ -416,9 +428,10 @@ def publish(op, folder, sheets):
                     actual = shape.Width / PT
                     if abs(actual - box[2]) > 0.005 * box[2]:
                         raise ValueError(f"{key}: wrong pasted width")
-                shape.Name = key
+                if shape is not None:
+                    shape.Name = key
                 item["page_box_mm"] = box
-                if opts.get("labels", True):
+                if opts.get("labels", True) and item.get("label", True):
                     font = opts.get("label_pt", 9)
                     text = item.get("label", chr(97 + j) if j < 26 else str(j + 1))
                     y0 = tops[y]
@@ -429,11 +442,26 @@ def publish(op, folder, sheets):
                     tf = tag.TextFrame
                     tf.AutoSize = 0
                     tf.MarginLeft = tf.MarginRight = tf.MarginTop = tf.MarginBottom = 0
-                    tf.TextRange.Text = text
+                    from native_scripts import scientific_segments
+
+                    runs = list(scientific_segments(text))
+                    tf.TextRange.Text = "".join(t for t, level in runs)
                     tf.TextRange.Font.Name = opts.get("font", "Arial")
                     tf.TextRange.Font.Size = font
                     tf.TextRange.Font.Bold = -1
-                    if "label_offset" in opts:
+                    start = 1
+                    for value, level in runs:
+                        length = len(value.encode("utf-16-le")) // 2
+                        if level:
+                            tf.TextRange.Characters(
+                                start, length
+                            ).Font.BaselineOffset = level / 100000
+                        start += length
+                    if "box_mm" in item:
+                        lx, ly, lw, _ = item["box_mm"]
+                        tag.Left, tag.Top, tag.Width = lx * PT, ly * PT, lw * PT
+                        w = lw
+                    elif "label_offset" in opts:
                         dx, dy = opts["label_offset"]
                         tag.Width = max(font, tf.TextRange.BoundWidth + 1)
                         tag.Left = (x + dx) * PT - tag.Width / 2
@@ -451,9 +479,10 @@ def publish(op, folder, sheets):
         doc.Close()
         if state[0] != original:
             restore(clip, state[0])
+    from tempfile import TemporaryDirectory
+
     from office_output import write
     from origin_package import isolate_previews, repair_preview_ids
-    from tempfile import TemporaryDirectory
 
     # Only this freshly assembled deck is new. Revisions preserve their original author.
     with TemporaryDirectory(dir=folder) as tmp:
@@ -476,12 +505,19 @@ def publish(op, folder, sheets):
                 candidate = Path(d) / "bound.pptx"
                 replace(path, src, pairs, candidate, reuse_source=True)
                 candidate.replace(path)
+    if any("native" in p for sh in sheets for p in sh["panels"]):
+        from figure_panels import assemble
+
+        original = scan(path)
+        assemble(path, sheets, fresh=False)
+        if scan(path) != original:
+            raise ValueError("Inserting native artwork changed an Origin object")
     rows = scan(path)
     expected = {
         f"{i}/{p['id']}"
         for i, s in enumerate(sheets, 1)
         for p in s["panels"]
-        if "image" not in p
+        if not artwork(p)
     }
     if set(rows) != expected:
         raise ValueError("Embedded panel mismatch")
@@ -495,7 +531,7 @@ def publish(op, folder, sheets):
             generated_png(folder / f"page-{i}.png")
             for item in sheet["panels"]:
                 key = item["id"]
-                if "image" not in item:
+                if not artwork(item):
                     if slide.Shapes(key).Type != 7:
                         raise ValueError("Lost editable object")
                     item["embedded"] = rows[f"{i}/{key}"]
@@ -518,7 +554,7 @@ def check_render(sheet, preview):
     ph, pw = mask.shape
     w, h = sheet["options"]["page"]
     for item in sheet["panels"]:
-        if "image" in item:
+        if artwork(item):
             continue
         x, y, a, b = sheet["layout"]["frames"][item["id"]]
         l, t, r, d = [
@@ -541,11 +577,38 @@ def check_render(sheet, preview):
             raise ValueError(f"Blank plot {item['id']}")
 
 
-def build(config, folder, purpose=None):
-    from origin_native import measure, prepare
-    from origin_session import origin_session
-    from PIL import Image
+def _inherit_style(cfg, learned):
+    """Fill only unassigned properties on each sheet, below all explicit scopes."""
+    for sheet in cfg["figures"]:
+        reserved = {
+            key
+            for obj in (cfg, sheet)
+            for group in ("layout_defaults", "project", "profile", "journal", "request")
+            for key, value in obj.get(group, {}).items()
+            if value is not None
+        }
+        if {"frame_width", "frame_height"} <= reserved:
+            reserved.add("aspect")
+        for obj in (cfg, sheet):
+            reserved.update(obj.get("publication_pt", {}))
+        # Use project-level fallbacks so user profile/journal/request still win.
+        for k, v in learned.items():
+            if k not in reserved:
+                sheet.setdefault("project", {})[k] = v
 
+
+def _inherit_print_size(cfg, profile):
+    """Read measured vector text at its final on-slide size, never as source points."""
+    from origin_publication import ppt_type
+
+    sizes, family = ppt_type([p for ex in profile["examples"] for p in ex["panels"]])
+    if family:
+        _inherit_style(cfg, {"font": family})
+    if sizes:
+        cfg["publication_pt"] = sizes | cfg.get("publication_pt", {})
+
+
+def build(config, folder, purpose=None):
     config, folder = Path(config).resolve(), Path(folder).resolve()
     if config.suffix.lower() in {".csv", ".tsv", ".txt", ".xlsx"}:
         cfg = {"figures": [{"panels": [{"id": "panel1", "source": config.name}]}]}
@@ -553,6 +616,7 @@ def build(config, folder, purpose=None):
         cfg = read(config)
     if purpose:
         cfg["purpose"] = purpose
+    style_project = None
     if "learn_from" in cfg:
         from paper_scope import apply, learn
 
@@ -560,13 +624,26 @@ def build(config, folder, purpose=None):
         if sample.suffix.lower() == ".pptx":
             profile = learn([sample])
             cfg = apply(cfg, profile)
+            _inherit_print_size(cfg, profile)
+        elif sample.suffix.lower() in (".opju", ".opj"):
+            style_project = sample
         elif sample.suffix.lower() == ".pdf":
             from paper_pdf_style import apply_to_request
 
+            explicit = dict(cfg.get("profile", {}))
             cfg = apply_to_request(cfg, sample)
+            learned = cfg.get("profile", {})
+            cfg["profile"] = explicit
+            _inherit_style(cfg, learned)
         else:
             profile = read(sample)
-            cfg = apply(cfg, profile)
+            if profile.get("format") == "origin-style-1":
+                from origin_style import load_profile
+
+                _inherit_style(cfg, load_profile(profile))
+            else:
+                cfg = apply(cfg, profile)
+                _inherit_print_size(cfg, profile)
     sheets = cfg["figures"]
     if not sheets or not all(s["panels"] for s in sheets):
         raise ValueError("No panels")
@@ -577,6 +654,28 @@ def build(config, folder, purpose=None):
     if "preset" in cfg and not defaults:
         raise ValueError("Missing preset")
     native_only = folder.suffix.lower() == ".opju"
+    panels = [p for s in sheets for p in s["panels"]]
+    for p in panels:
+        if len(p.keys() & {"image", "native", "source"}) != 1:
+            raise ValueError(
+                "Provide exactly one source, native or image for each panel"
+            )
+        if (
+            "slide" in p
+            and "native" not in p
+            or "embedded_panel" in p
+            and "source" not in p
+        ):
+            raise ValueError("Use slide with native and embedded_panel with source")
+    if native_only and artwork(panels[0]):
+        raise ValueError("Single OPJU output requires raw data")
+    # Explicit whole-page placements can reuse existing embedded OLE and
+    # vector preview pairs without opening Origin or touching the clipboard.
+    portable = all(
+        artwork(p) or ("embedded_panel" in p and "box_mm" in p) for p in panels
+    )
+    if portable and style_project:
+        raise ValueError("OPJU style learning needs a new Origin panel")
     devices = {}
     if cfg.get("font_devices"):
         if native_only:
@@ -597,36 +696,40 @@ def build(config, folder, purpose=None):
         from origin_style import load_profile
 
         inherited = load_profile(read(config.parent / cfg["style_source"]))
-        cfg["profile"] = inherited | cfg.get("profile", {})
-    cfg, defaults = apply_template(cfg, defaults)
-    if cfg.get("learned_pdf_style"):
-        from origin_publication import ppt_type, targets
+        _inherit_style(cfg, inherited)
+    if not portable:
+        from origin_native import measure, prepare
+        from origin_session import origin_session
 
-        inferred, family = ppt_type(
-            [
-                p
-                for sheet in cfg["figures"]
-                for p in sheet["panels"]
-                if p.get("native_style")
-            ]
-        )
-        if family:
-            cfg.setdefault("profile", {}).setdefault("font", family)
-        for sheet in cfg["figures"]:
-            for item in sheet["panels"]:
-                item["print_targets"] = targets(cfg, sheet, item) | inferred
-    registry = prepare_profiles(cfg, defaults)
-    if not native_only:
-        dump(folder / "request.json", cfg)
-    sheets = cfg["figures"]
-    project_dir = folder / "projects"
-    if not native_only:
-        project_dir.mkdir()
-    embedded_sources = {}
-    source_hashes = {}
-    measured = {}
-    all_ids = set()
-    with origin_session() as op:
+    with nullcontext() if portable else origin_session() as op:
+        if style_project:
+            from origin_style import learn_project
+
+            inherited = learn_project(
+                op, style_project, cfg.get("learn_graph"), cfg.get("learn_layer", 0)
+            )
+            _inherit_style(cfg, inherited)
+        cfg, defaults = apply_template(cfg, defaults)
+        if not portable:
+            from origin_publication import targets
+
+            for sheet in cfg["figures"]:
+                for item in sheet["panels"]:
+                    goals = targets(cfg, sheet, item)
+                    if goals:
+                        item["print_targets"] = goals
+        registry = prepare_profiles(cfg, defaults)
+        if not native_only:
+            dump(folder / "request.json", cfg)
+        sheets = cfg["figures"]
+        project_dir = folder / "projects"
+        if not native_only and not portable:
+            project_dir.mkdir()
+        embedded_sources = {}
+        source_hashes = {}
+        measured = {}
+        scene_decks = {}
+        all_ids = set()
         for sheet in sheets:
             items = sheet["panels"]
             opts, _ = resolve(
@@ -647,7 +750,12 @@ def build(config, folder, purpose=None):
                     raise ValueError("Provide unique short panel IDs")
                 all_ids.add(key.lower())
                 src = (
-                    config.parent / item.get("image", item.get("source", ""))
+                    config.parent
+                    / (
+                        item.get("native")
+                        or item.get("image")
+                        or item.get("source", "")
+                    )
                 ).resolve()
                 item["_source"] = src
                 if src not in source_hashes:
@@ -656,7 +764,10 @@ def build(config, folder, purpose=None):
                 if native_only:
                     from tempfile import TemporaryDirectory
 
-                    if "image" in item or src.suffix.lower() in (".opj", ".opju"):
+                    if "embedded_panel" in item or src.suffix.lower() in (
+                        ".opj",
+                        ".opju",
+                    ):
                         raise ValueError("Single OPJU output requires raw data")
                     folder.parent.mkdir(parents=True, exist_ok=True)
                     with TemporaryDirectory(dir=folder.parent) as d:
@@ -683,7 +794,29 @@ def build(config, folder, purpose=None):
                         with folder.open("xb") as output:
                             output.write(data)
                     return
+                if "native" in item:
+                    from figure_panels import slide_size
+
+                    if src.suffix.lower() == ".json":
+                        if src not in scene_decks:
+                            from visual_scenes import run
+
+                            scene_decks[src] = run(src, folder / "artwork" / key)
+                        item["artwork_path"] = (
+                            scene_decks[src].relative_to(folder).as_posix()
+                        )
+                        src = item["_source"] = scene_decks[src]
+                    w, h = slide_size(src, item.get("slide", 1))
+                    item.update(
+                        size=[w, h],
+                        frame=[0, 0, w, h],
+                        ink=[0, 0, w, h],
+                        layer_mm=[w / 36000, h / 36000],
+                    )
+                    continue
                 if "image" in item:
+                    from PIL import Image
+
                     with Image.open(src) as im:
                         w, h = im.size
                     item.update(
@@ -694,7 +827,11 @@ def build(config, folder, purpose=None):
                     )
                     continue
                 project = project_dir / f"panel_{key}.opju"
-                item["_project"], item["_png"] = project, project.with_suffix(".png")
+                if not portable:
+                    item["_project"], item["_png"] = (
+                        project,
+                        project.with_suffix(".png"),
+                    )
                 appearance = opts | (
                     {"colors": item["colors"]} if "colors" in item else {}
                 )
@@ -726,6 +863,19 @@ def build(config, folder, purpose=None):
                         != source_row["contents_sha256"]
                     ):
                         raise ValueError(f"{key}: authoritative graph changed")
+                    if portable:
+                        w, h = source_row["box_mm"][2:]
+                        item.update(
+                            size=[w, h],
+                            frame=[0, 0, w, h],
+                            ink=[0, 0, w, h],
+                            layer_mm=[w, h],
+                            check={
+                                "status": "embedded source",
+                                "contents_sha256": source_row["contents_sha256"],
+                            },
+                        )
+                        continue
                     with ZipFile(src) as z:
                         project.write_bytes(contents(z.read(source_row["ole"])))
                     item["check"] = {
@@ -746,10 +896,6 @@ def build(config, folder, purpose=None):
                     g, item["check"] = prepare(
                         op, item, src, project, appearance, defaults
                     )
-                    if item.get("print_targets"):
-                        from origin_publication import apply
-
-                        apply(op, g, item, opts.get("frame_height", 35.65))
                 metrics = measure(
                     op, g, item["_png"], item.get("layer", 0), item.get("drawing")
                 )
@@ -757,15 +903,6 @@ def build(config, folder, purpose=None):
                     measured[token] = item["_png"], metrics
                 item.update(metrics)
             sheet["options"], sheet["decision_sources"] = options(cfg, sheet, items)
-            if any(item.get("print_targets") for item in items):
-                from origin_publication import record
-
-                frame_height = sheet["options"].get("frame_height")
-                if not frame_height:
-                    frame_height = plan(items, sheet["options"])["layer_height"]
-                for item in items:
-                    if item.get("print_targets"):
-                        record(item, frame_height)
         if all(sheet["decision_sources"]["page"] == "measured" for sheet in sheets):
             common = list(
                 map(max, zip(*(sheet["options"]["page"] for sheet in sheets)))
@@ -801,10 +938,19 @@ def build(config, folder, purpose=None):
                     sheet["decision_sources"]["label_pt"] = (
                         "estimated from final tick labels"
                     )
-            sheet["layout"] = redraw(op, sheet["panels"], opts)
+            sheet["layout"] = (
+                plan(sheet["panels"], opts)
+                if portable
+                else redraw(op, sheet["panels"], opts)
+            )
             for item in sheet["panels"]:
-                if "image" in item:
+                if artwork(item) or portable:
                     continue
+                height = sheet["layout"]["frames"][item["id"]][3]
+                if item.get("source_points"):
+                    from origin_publication import record
+
+                    record(item, height)
                 item["project"] = item["_project"].relative_to(folder).as_posix()
                 from delivery_check import generated_png, require
 
@@ -813,7 +959,7 @@ def build(config, folder, purpose=None):
                 tick = (
                     item["tick_pt"]
                     * item["layer_factor"]
-                    * sheet["layout"]["layer_height"]
+                    * height
                     / item["layer_mm"][1]
                 )
                 item["estimated_tick_pt"] = tick
@@ -823,11 +969,39 @@ def build(config, folder, purpose=None):
                     raise ValueError(
                         f"{item['id']}: estimated final tick {tick:.2f} pt below minimum"
                     )
-        if cfg.get("consistent_style"):
+        if (
+            portable
+            and cfg.get("consistent_style")
+            and any(not artwork(p) for p in panels)
+        ):
+            raise ValueError(
+                "Use measured grid placement to compare embedded project styles"
+            )
+        if cfg.get("consistent_style") and not portable:
             shared_style(sheets)
-        publish(op, folder, sheets)
+        if portable:
+            from figure_panels import assemble, render
+
+            path = folder / "figures.pptx"
+            assemble(path, sheets, fresh=True)
+            copied = scan(path)
+            for i, sheet in enumerate(sheets, 1):
+                for p in sheet["panels"]:
+                    if "embedded_panel" in p:
+                        row = copied[f"{i}/{p['id']}"]
+                        source = embedded_sources[p["_source"]][p["embedded_panel"]]
+                        if any(
+                            row[k] != source[k] for k in ("ole_sha256", "emf_sha256")
+                        ):
+                            raise ValueError("Embedded source changed")
+                        p["embedded"] = row
+            if cfg.get("render", False) or cfg.get("palette", {}).get("previews"):
+                render(path, sheets)
+        else:
+            publish(op, folder, sheets)
         for i, sheet in enumerate(sheets, 1):
-            check_render(sheet, folder / f"page-{i}.png")
+            if not portable:
+                check_render(sheet, folder / f"page-{i}.png")
             if cfg.get("palette", {}).get("previews"):
                 from origin_palette import preview_modes
 
@@ -860,7 +1034,9 @@ def build(config, folder, purpose=None):
             from device_fonts import audit
 
             font_check["font_check"] = audit(
-                folder / "figures.pptx", devices, origin=True
+                folder / "figures.pptx",
+                devices,
+                origin=any(not artwork(p) for p in panels),
             )
         dump(
             folder / "index.json",
@@ -879,7 +1055,7 @@ def build(config, folder, purpose=None):
         )
 
 
-def inventory(project):
+def inventory(project, *, session=None, summary=False):
     """List graph names, layers and dataset references in a disposable project."""
     import shutil
     import tempfile
@@ -892,11 +1068,20 @@ def inventory(project):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / project.name
         shutil.copyfile(project, path)
-        with origin_session() as op:
+        with origin_session() if session is None else nullcontext(session) as op:
             op.new()
             if not op.open(str(path)):
                 raise ValueError("Origin could not open the project copy")
             for g in op.graph_list("p"):
+                if summary:
+                    found.append(
+                        {
+                            "graph": g.name,
+                            "layers": len(g),
+                            "plots": sum(len(l.plot_list()) for l in g),
+                        }
+                    )
+                    continue
                 g.activate()
                 layers = []
                 for index, l in enumerate(g):
@@ -926,7 +1111,109 @@ def inventory(project):
                         record["tick_pt"] = op.lt_float("layer.x.label.pt")
                     layers.append(record)
                 found.append(dict(graph=g.name, layers=layers))
+            if session is not None:
+                op.new()
     return found
+
+
+def batch_inventory(projects, *, summary=True):
+    """Inspect successive disposable copies in a single private Origin session."""
+    from origin_session import origin_session
+
+    if len(projects) == 1:
+        return inventory(projects[0], summary=summary)
+    with origin_session() as op:
+        return [
+            {"file": p.name, "graphs": inventory(p, session=op, summary=summary)}
+            for p in projects
+        ]
+
+
+def inspect_deck(path, *, full=False, find=None, slide=None, limit=12, summary=False):
+    """Filter slides on disk. Never load or expand OLE payloads to search a label."""
+    from zipfile import ZipFile
+
+    from origin_package import P, R, relationships, xml
+
+    if full:
+        return scan(path)
+    if summary and find is None:
+        # Backward-compatible counts require a payload digest. Keep this explicit.
+        rows = scan(path)
+        if slide is not None:
+            rows = {k: v for k, v in rows.items() if k.startswith(f"{slide}/")}
+        return {
+            "slides": len({r["slide_part"] for r in rows.values()}),
+            "panels": len(rows),
+            "unique_projects": len({r["contents_sha256"] for r in rows.values()}),
+        }
+    with ZipFile(path) as z:
+        pres = "ppt/presentation.xml"
+        sids = xml(z, pres).find(P + "sldIdLst")
+        if slide is not None and not 1 <= slide <= len(sids):
+            raise ValueError("Unknown slide")
+        rels = relationships(z, pres)
+        if find is None:
+            # Read only slide XML, even for decks with gigabytes of project data.
+            # Count frames, not alternate representations of their OLE objects.
+            origin, chemistry = [], []
+            for i, sid in enumerate(sids, 1):
+                if slide is not None and i != slide:
+                    continue
+                part = rels[sid.get(R + "id")][0]
+                for frame in xml(z, part).iter(P + "graphicFrame"):
+                    obj = frame.find(".//" + P + "oleObj")
+                    if obj is None:
+                        continue
+                    key = str(i) + "/" + frame.find(".//" + P + "cNvPr").get("name", "")
+                    program = obj.get("progId", "").lower()
+                    if program.startswith("origin"):
+                        origin.append(key)
+                    elif program.startswith("chemdraw"):
+                        chemistry.append(key)
+            return {
+                "slides": len(sids),
+                "panels": len(origin),
+                "origin": origin[:limit],
+                "molecules": len(chemistry),
+                "chemdraw": chemistry[:limit],
+            }
+        from edit_native import _shapes
+
+        matches = []
+        if not find.strip():
+            raise ValueError("Use non-empty search text")
+        hits = 0
+        for i, sid in enumerate(sids, 1):
+            if slide is not None and slide != i:
+                continue
+            part = rels[sid.get(R + "id")][0]
+            for row, shape in _shapes(xml(z, part)):
+                text = row["text"] or ""
+                if (
+                    find.casefold()
+                    not in (
+                        row["name"]
+                        + " "
+                        + text
+                        + " "
+                        + str(row["metadata"].get("id", ""))
+                    ).casefold()
+                ):
+                    continue
+                hits += 1
+                if len(matches) < limit:
+                    result = {
+                        "slide": i,
+                        "shape_id": row["shape_id"],
+                        "name": row["name"],
+                    }
+                    if row["parent_path"]:
+                        result["within"] = row["parent_path"][0]["name"]
+                    if text:
+                        result["text"] = text[:160]
+                    matches.append(result)
+        return {"hits": hits, "matches": matches}
 
 
 def compare(before, after):
@@ -964,7 +1251,7 @@ def recover(folder, output):
         with ZipFile(deck) as z:
             for i, sheet in enumerate(report["figures"], 1):
                 for p in sheet["panels"]:
-                    if "image" in p:
+                    if artwork(p):
                         continue
                     name = p["id"]
                     if not re.fullmatch(r"[\w-]{1,80}", name):
@@ -1018,6 +1305,8 @@ def main():
         ("review", "config output"),
         ("restyle", "config report folder"),
         ("inspect", "pptx"),
+        ("patch", "pptx config output"),
+        ("molecule", "pptx output"),
         ("replace", "base donor pairs output"),
     ]:
         p = sub.add_parser(name)
@@ -1027,16 +1316,44 @@ def main():
             p.add_argument("--dpi", type=int, choices=(300, 600), default=600)
             p.add_argument("--graph")
             p.add_argument("--layout", action="store_true")
-        if name == "analyze":
+        if name in ("analyze", "micro", "fields"):
             p.add_argument(
                 "--build",
                 type=Path,
                 help="Build the resulting request into a new directory",
             )
-        if name in ("build", "analyze"):
+        if name in ("build", "analyze", "micro", "fields"):
             p.add_argument("--purpose", choices=["auto", "paper", "si", "presentation"])
         if name in ("inspect", "inventory"):
-            p.add_argument("--summary", action="store_true")
+            granularity = p.add_mutually_exclusive_group()
+            granularity.add_argument(
+                "--summary",
+                action="store_true",
+                help="Legacy Origin project counts with payload hashes"
+                if name == "inspect"
+                else "Concise counts (default)",
+            )
+            granularity.add_argument(
+                "--full", action="store_true", help="Full Origin bindings and metadata"
+            )
+        if name == "inspect":
+            p.add_argument(
+                "--find", help="Find native objects by name, text, or semantic ID"
+            )
+            p.add_argument("--slide", type=int)
+            p.add_argument("--limit", type=int, default=12)
+        if name == "patch":
+            p.add_argument("--expected-sha256")
+        if name == "molecule":
+            p.add_argument(
+                "--key",
+                required=True,
+                help="Slide number/name of existing ChemDraw object",
+            )
+            p.add_argument("--smiles", required=True)
+            p.add_argument(
+                "--match", help="Expected current SMILES, including stereochemistry"
+            )
         if name == "extract-style":
             p.add_argument("--graph")
             p.add_argument("--layer", type=int, default=0)
@@ -1044,12 +1361,42 @@ def main():
         if name == "replace":
             p.add_argument("--donor-box", action="store_true")
         for field in args.split():
-            p.add_argument(field, type=Path)
+            p.add_argument(
+                field, type=Path, **({"nargs": "+"} if name == "inventory" else {})
+            )
     a = parser.parse_args()
     if a.action in ("scenes", "micro", "fields"):
         from importlib import import_module
 
+        if a.action != "scenes" and a.purpose and not a.build:
+            parser.error("--purpose needs --build")
         import_module("visual_" + a.action).run(a.config, a.folder)
+        if a.action != "scenes" and a.build:
+            recipe = a.folder / "compose.json"
+            if not recipe.exists() or a.build.suffix.lower() == ".opju":
+                recipe = a.folder / "request.json"
+            if not recipe.is_file():
+                parser.error("The selected operation produced no graph request")
+            build(recipe, a.build, a.purpose)
+    elif a.action == "patch":
+        from edit_native import patch_pptx
+
+        report = patch_pptx(a.pptx, a.output, read(a.config), a.expected_sha256)
+        print(
+            json.dumps(
+                {"changed": len(report["changes"]), "parts": report["changed_parts"]},
+                ensure_ascii=False,
+            )
+        )
+    elif a.action == "molecule":
+        from chemdraw_update import substitute
+
+        print(
+            json.dumps(
+                substitute(a.pptx, a.key, a.smiles, a.output, match=a.match),
+                ensure_ascii=False,
+            )
+        )
     elif a.action == "review":
         from origin_decks import review
 
@@ -1091,17 +1438,8 @@ def main():
             a.layout,
         )
     elif a.action == "inventory":
-        result = inventory(a.project)
-        if a.summary:
-            result = [
-                {
-                    "graph": g.get("graph"),
-                    "layers": len(g["layers"]),
-                    "plots": sum(len(l["plots"]) for l in g["layers"]),
-                }
-                for g in result
-            ]
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        result = batch_inventory(a.project, summary=not a.full)
+        print(json.dumps(result, ensure_ascii=False, indent=2 if a.full else None))
     elif a.action == "extract-style":
         from origin_style import extract
 
@@ -1113,14 +1451,19 @@ def main():
     elif a.action == "recover":
         recover(a.folder, a.output)
     elif a.action == "inspect":
-        result = scan(a.pptx)
-        if a.summary:
-            result = {
-                "panels": len(result),
-                "slides": len({r["slide_part"] for r in result.values()}),
-                "unique_projects": len({r["contents_sha256"] for r in result.values()}),
-            }
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+        if a.limit < 1 or a.full and (a.find is not None or a.slide is not None):
+            parser.error(
+                "--limit must be positive. Use --full without --find or --slide"
+            )
+        result = inspect_deck(
+            a.pptx,
+            full=a.full,
+            find=a.find,
+            slide=a.slide,
+            limit=a.limit,
+            summary=a.summary,
+        )
+        print(json.dumps(result, indent=2 if a.full else None, ensure_ascii=False))
     else:
         if a.output.suffix.lower() != ".pptx":
             parser.error("Provide a new .pptx path")

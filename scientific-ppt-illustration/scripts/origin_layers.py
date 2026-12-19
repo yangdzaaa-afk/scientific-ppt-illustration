@@ -115,15 +115,25 @@ def decorate(op, graph, item, data, opts, *, explicit_colors=None):
         )
     labels = list(d.get("labels", []))
     if "categories" in d:
-        low, high, _ = layer.ylim
-        layer.lt_exec("layer.x.showlabels=0;layer.x.ticks=0;")
-        title = layer.label("XB")
-        title.set_int("attach", 2)
-        title.set_float("y1", low - 0.11 * (high - low))
-        labels.extend(
-            (i - 0.03 * len(k), low - 0.012 * (high - low), k)
-            for i, k in enumerate(d["categories"], 1)
-        )
+        from openpyxl.utils import get_column_letter
+
+        categories = d["categories"]
+        if (not isinstance(categories, list) or not categories or
+                not all(isinstance(k, str) and k.strip() for k in categories)):
+            raise ValueError("Supply category text, indexed from X = 1")
+        # Origin's type 2 displays text in worksheet row X. Keep this auxiliary
+        # column separate from the original numeric columns and bindings.
+        column = sheet.cols
+        sheet.cols = column + 1
+        sheet.obj[column].SetDataFormat(op.po.DF_TEXT)
+        sheet.from_list(column, [origin_text(k) for k in categories], lname="Category", axis="N")
+        graph.activate()
+        layer.activate()
+        if "xlim" not in d:
+            layer.set_xlim(0.5, len(categories)+0.5, 1)
+        name = "PanelData_"+get_column_letter(column+1)
+        layer.lt_exec(f"layer.x.showlabels=1;layer.x.ticks=0;layer.x.label.type=2;layer.x.label.dataset$={name};doc -uw;")
+        item["category_column"] = column
     for x, y, text in labels:
         note = layer.add_label(origin_text(str(text)))
         note.set_int("attach", 2)
@@ -248,7 +258,7 @@ def decorate(op, graph, item, data, opts, *, explicit_colors=None):
             "layer.x.showlabels=0;layer.y.showlabels=0;layer.x.ticks=0;layer.y.ticks=0;"
         )
     if "categories" in d:
-        layer.lt_exec("layer.x.showlabels=0;layer.x.ticks=0;")
+        layer.lt_exec("layer.x.showlabels=1;layer.x.ticks=0;")
     if "broken_axis" in d:
         graph[1].lt_exec("layer.x.showlabels=0;layer.x.ticks=0;")
     if "marginal" in d:
@@ -257,6 +267,24 @@ def decorate(op, graph, item, data, opts, *, explicit_colors=None):
                 "layer.x.showlabels=0;layer.y.showlabels=0;layer.x.ticks=0;layer.y.ticks=0;"
             )
     layer.activate()
+
+
+def tick_weights(layer, item, opts):
+    """New axes follow the frame weight unless the panel overrides it."""
+    import math
+
+    width = opts.get("axis_pt")
+    if width is None:
+        return
+    for key, prop, factor in (
+        ("major_tick_pt", "tickthickness", 1),
+        ("minor_tick_pt", "mtickthickness", 0.8),
+    ):
+        value = item.get(key, opts.get(key, round(width*factor,3)))
+        if type(value) not in (int,float) or not math.isfinite(value) or value <= 0:
+            raise ValueError(f"Invalid {key}")
+        axes = ("x","y","z") if item.get("kind") == "ternary" else ("x","y","x2","y2")
+        layer.lt_exec("".join(f"layer.{axis}.{prop}={value};" for axis in axes))
 
 
 def fresh_axes(graph, item, opts):
@@ -287,6 +315,7 @@ def fresh_axes(graph, item, opts):
     dual = item.get("kind") in ("dual_y", "stacked_combo")
     for i, layer in enumerate(graph):
         layer.activate()
+        tick_weights(layer, item, opts)
         # Linked right axes retain the template's functional axis visibility.
         if item.get("kind") == "ternary":
             continue

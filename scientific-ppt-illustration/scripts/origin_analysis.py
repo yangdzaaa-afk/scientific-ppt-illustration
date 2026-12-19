@@ -622,10 +622,14 @@ def analyze(config, folder):
                     ]
                 for key_style in (
                     "tick_direction", "minor_ticks", "max_ticks", "symbol_pt",
-                    "tick_length_pt", "text_bold", "legend_pt",
+                    "tick_length_pt", "text_bold", "legend_pt", "major_tick_pt", "minor_tick_pt",
                 ):
                     if key_style in job:
                         panel[key_style] = job[key_style]
+                if panel.get("kind") == "contour":
+                    for key_style in ("levels", "level_minors", "color_scale"):
+                        if key_style in job:
+                            panel[key_style] = job[key_style]
                 panels.append(dict(id=stem, source=filename, **panel))
         if not panels:
             raise ValueError("Empty analysis")
@@ -634,6 +638,8 @@ def analyze(config, folder):
             for k in (
                 "purpose",
                 "learn_pages",
+                "learn_graph",
+                "learn_layer",
                 "embed_fonts",
                 "publication_pt",
                 "consistent_style",

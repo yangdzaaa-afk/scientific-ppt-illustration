@@ -4,6 +4,7 @@
 import re
 from pathlib import Path
 
+from figure_panels import artwork
 from origin_layout import plan
 
 DUAL = {
@@ -132,7 +133,7 @@ def prepare_profiles(cfg, preset):
         for p in sheet["panels"]:
             if "legend_policy" in p:
                 if (
-                    "image" in p
+                    artwork(p)
                     or "template" in p
                     or Path(p.get("source", "")).suffix.lower()
                     in (".opju", ".opj", ".pptx")
@@ -146,7 +147,7 @@ def prepare_profiles(cfg, preset):
             if not ("series" in p or "technique" in p):
                 continue
             if (
-                "image" in p
+                artwork(p)
                 or Path(p["source"]).suffix.lower() in (".opju", ".opj", ".pptx")
                 or p.get("kind") == "contour"
             ):
@@ -196,7 +197,7 @@ def paging(cfg, sheets):
         )
         if type(auto) is not bool:
             raise ValueError("Invalid pagination settings")
-        if not auto:
+        if not auto or any("box_mm" in p for p in s["panels"]):
             pages.append(s)
             continue
         items = s["panels"]
@@ -213,7 +214,7 @@ def paging(cfg, sheets):
                     break
                 h = layout["layer_height"]
                 if any(
-                    "image" not in p
+                    not artwork(p)
                     and p["tick_pt"] * p.get("layer_factor", 1) * h / p["layer_mm"][1]
                     < opts.get("min_tick_pt", 0)
                     for p in chunk
@@ -249,14 +250,15 @@ def shared_style(sheets):
                 raise ValueError("Inconsistent panel label style")
             labels = current
         for p in s["panels"]:
-            if "image" in p:
+            if artwork(p):
                 continue
             style = p["native_style"]
-            scale = (
-                p.get("layer_factor", 1)
-                * s["layout"]["layer_height"]
-                / p["layer_mm"][1]
+            layout = s["layout"]
+            height = (
+                layout["frames"][p["id"]][3]
+                if "frames" in layout else layout["layer_height"]
             )
+            scale = p.get("layer_factor", 1) * height / p["layer_mm"][1]
             if common is None:
                 common = style, scale
             if style != common[0] or abs(scale / common[1] - 1) > 0.01:

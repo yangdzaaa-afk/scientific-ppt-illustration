@@ -1,0 +1,345 @@
+# SPDX-License-Identifier: MIT
+"""Place native slide artwork, images and existing embedded figures at publication size.
+
+Only copy the selected drawing tree and its embedded resources. Never import
+masters, notes, macros, or unrelated slides. OLE drawings remain top-level so
+that the existing ChemDraw and Origin revision tools can still address them.
+"""
+
+from copy import deepcopy
+from itertools import count, groupby
+from pathlib import Path
+
+from origin_package import A, P, R
+
+EMU = 36000
+PT = 72 / 25.4
+
+
+def artwork(panel):
+    return "native" in panel or "image" in panel
+
+
+def contain(size, box):
+    x, y, w, h = box
+    iw, ih = size
+    ratio = min(w / iw, h / ih)
+    return [x + (w - iw * ratio) / 2, y + (h - ih * ratio) / 2, iw * ratio, ih * ratio]
+
+
+def slide_size(path, number):
+    from zipfile import ZipFile
+
+    from origin_package import xml
+
+    if path.suffix.lower() != ".pptx":
+        raise ValueError("native requires a PPTX slide")
+    with ZipFile(path) as z:
+        root = xml(z, "ppt/presentation.xml")
+        if type(number) is not int or not 1 <= number <= len(root.find(P + "sldIdLst")):
+            raise ValueError("Use an existing one-based slide number")
+        return [int(root.find(P + "sldSz").get(k)) for k in ("cx", "cy")]
+
+
+def _scale_text_and_strokes(node, scale):
+    # PowerPoint applies group transforms to geometry but leaves absolute
+    # styles in document units. Never scale baseline percentages or rotations.
+    attributes = {
+        "ln": ("w",),
+        "rPr": ("sz", "spc"),
+        "defRPr": ("sz", "spc"),
+        "endParaRPr": ("sz",),
+        "spcPts": ("val",),
+        "pPr": ("marL", "marR", "indent"),
+        "outerShdw": ("dist", "blurRad"),
+        "innerShdw": ("dist", "blurRad"),
+        "glow": ("rad",),
+        "softEdge": ("rad",),
+        "bevelT": ("w", "h"),
+        "bevelB": ("w", "h"),
+        "sp3d": ("extrusionH", "contourW", "z"),
+    }
+    for el in node.iter():
+        if not isinstance(el.tag, str) or not el.tag.startswith(A):
+            continue
+        key = el.tag[len(A) :]
+        if key == "bodyPr":
+            for side, default in (
+                ("lIns", 91440),
+                ("rIns", 91440),
+                ("tIns", 45720),
+                ("bIns", 45720),
+            ):
+                el.set(side, str(round(int(el.get(side, default)) * scale)))
+        for attr in attributes.get(key, ()):
+            value = el.get(attr)
+            if value is not None:
+                number = round(int(value) * scale)
+                if attr == "sz" and number < 100:
+                    raise ValueError(
+                        "Text below PowerPoint's 1 pt limit. Enlarge the panel."
+                    )
+                el.set(attr, str(number))
+
+
+def _rebind(nodes, original, slide, ids):
+    """Reassign local shape IDs and copy the referenced original binary parts."""
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    from pptx.opc.package import Part
+
+    package = slide.part.package
+    ids_by_old, new_rels = {}, {}
+    for node in nodes:
+        for el in node.iter(P + "cNvPr"):
+            old = el.get("id")
+            if old in ids_by_old and old != "0":
+                raise ValueError("Duplicate source shape IDs")
+            value = str(next(ids))
+            ids_by_old[old] = value
+            el.set("id", value)
+    for node in nodes:
+        for el in node.iter():
+            if el.tag in (A + "stCxn", A + "endCxn"):
+                if el.get("id") not in ids_by_old:
+                    raise ValueError("Missing native connector endpoint")
+                el.set("id", ids_by_old[el.get("id")])
+            for attr, rid in list(el.attrib.items()):
+                if not attr.startswith(R):
+                    continue
+                if rid not in new_rels:
+                    rel = original.part.rels[rid]
+                    if rel.is_external or rel.reltype not in (RT.IMAGE, RT.OLE_OBJECT):
+                        raise ValueError(
+                            "Expected only self-contained image and OLE relationships"
+                        )
+                    source = rel.target_part
+                    if len(source.rels):
+                        raise ValueError(
+                            "An imported image or OLE part has dependent resources"
+                        )
+                    ext = Path(str(source.partname)).suffix
+                    folder = "media" if rel.reltype == RT.IMAGE else "embeddings"
+                    name = package.next_partname(f"/ppt/{folder}/artwork%d{ext}")
+                    part = Part(name, source.content_type, package, source.blob)
+                    new_rels[rid] = slide.part.relate_to(part, rel.reltype)
+                el.set(attr, new_rels[rid])
+
+
+def _set_box(transform, box):
+    for key, tags, pair in (
+        ("off", ("x", "y"), box[:2]),
+        ("ext", ("cx", "cy"), box[2:]),
+    ):
+        child = transform.find(A + key)
+        for tag, value in zip(tags, pair, strict=True):
+            child.set(tag, str(round(value)))
+
+
+def _ole(node, slide, key, box):
+    name = node.find(P + "nvGraphicFramePr/" + P + "cNvPr")
+    name.set("name", key)
+    _set_box(node.find(P + "xfrm"), box)
+    for obj in node.iter(P + "oleObj"):
+        obj.set("imgW", str(round(box[2])))
+        obj.set("imgH", str(round(box[3])))
+        for xf in obj.findall(".//" + P + "pic/" + P + "spPr/" + A + "xfrm"):
+            _set_box(xf, box)
+    slide.shapes._spTree.insert_element_before(node, "p:extLst")
+
+
+def _copy_slide(item, original, slide, ids):
+    from pptx.oxml.ns import qn
+    from pptx.oxml.xmlchemy import OxmlElement
+
+    tree = original.shapes._spTree
+    nodes = [
+        deepcopy(n)
+        for n in tree
+        if n.tag not in (P + "nvGrpSpPr", P + "grpSpPr", P + "extLst")
+    ]
+    allowed = {P + t for t in ("sp", "cxnSp", "pic", "grpSp", "graphicFrame")}
+    if not nodes or any(n.tag not in allowed for n in nodes):
+        raise ValueError("Expected a nonempty slide of native figures")
+    if original._element.find(P + "cSld/" + P + "bg") is not None:
+        raise ValueError("Use a native background shape in place of a slide background")
+    for node in nodes:
+        if node.find(".//" + P + "ph") is not None:
+            raise ValueError("Use explicit shapes instead of master placeholders")
+        for frame in node.iter(P + "graphicFrame"):
+            objects = list(frame.iter(P + "oleObj"))
+            if (
+                frame is not node
+                or not objects
+                or not all(
+                    obj.get("progId")
+                    in ("ChemDraw.Document.6.0", "ChemDraw_x64.Document.6.0")
+                    and obj.find(P + "embed") is not None
+                    for obj in objects
+                )
+            ):
+                raise ValueError(
+                    "Use top-level ChemDraw drawings. Select Origin via embedded_panel."
+                )
+    _rebind(nodes, original, slide, ids)
+    key = item["id"]
+    x, y, w, h = [v * EMU for v in item["page_box_mm"]]
+    sw, sh = item["size"]
+    scale = w / sw
+    groups, drawings = [], []
+    for chemical, block in groupby(nodes, lambda e: e.tag == P + "graphicFrame"):
+        if chemical:
+            for frame in block:
+                name = key + "." + frame.find(".//" + P + "cNvPr").get("name")
+                if name in drawings:
+                    raise ValueError(f"Ambiguous molecular drawing {name}")
+                xf = frame.find(P + "xfrm")
+                off, ext = xf.find(A + "off"), xf.find(A + "ext")
+                bounds = [
+                    base + scale * int(el.get(axis))
+                    for base, el, axis in (
+                        (x, off, "x"),
+                        (y, off, "y"),
+                        (0, ext, "cx"),
+                        (0, ext, "cy"),
+                    )
+                ]
+                _ole(frame, slide, name, bounds)
+                drawings.append(name)
+            continue
+        # Split only at OLE boundaries. Moving an overlay in front of its
+        # neighbours would change the scientific meaning of the drawing.
+        group = slide.shapes.add_group_shape()
+        group.name = key if not groups else f"{key}.{len(groups) + 1}"
+        groups.append(group.name)
+        group._element.find(".//" + P + "cNvPr").set("id", str(next(ids)))
+        xf = group._element.find(P + "grpSpPr/" + A + "xfrm")
+        _set_box(xf, [x, y, w, h])
+        for tag, values in (
+            ("chOff", {"x": 0, "y": 0}),
+            ("chExt", {"cx": sw, "cy": sh}),
+        ):
+            entry = xf.find(qn("a:" + tag))
+            if entry is None:
+                entry = OxmlElement("a:" + tag)
+                xf.append(entry)
+            entry.attrib.update({k: str(v) for k, v in values.items()})
+        for node in block:
+            _scale_text_and_strokes(node, scale)
+            group._element.insert_element_before(node, "p:extLst")
+    item["native_objects"] = {"groups": groups, "drawings": drawings, "scale": scale}
+
+
+def _copy_origin(item, original, slide, ids):
+    key = item["embedded_panel"].split("/", 1)[1]
+    matches = [sh for sh in original.shapes if sh.name == key]
+    if len(matches) != 1 or matches[0]._element.tag != P + "graphicFrame":
+        raise ValueError("Choose an ungrouped Origin frame")
+    frame = deepcopy(matches[0]._element)
+    _rebind([frame], original, slide, ids)
+    _ole(frame, slide, item["id"], [v * EMU for v in item["page_box_mm"]])
+
+
+def _label(slide, item, seq, opts, pos):
+    from native_scripts import scientific_segments
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.util import Mm, Pt
+
+    font = opts.get("label_pt", 9)
+    x, y, w = pos
+    value = item.get("label", chr(97 + seq) if seq < 26 else str(seq + 1))
+    if not value:
+        return
+    shape = slide.shapes.add_textbox(Mm(x), Mm(y), Mm(w), Pt(font * 1.4))
+    shape.name = item["id"] + "_label"
+    tf = shape.text_frame
+    tf.auto_size = None
+    tf.word_wrap = False
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.LEFT
+    for text, baseline in scientific_segments(value):
+        run = p.add_run()
+        run.text = text
+        run.font.name = opts.get("font", "Arial")
+        run.font.size = Pt(font)
+        run.font.bold = True
+        if baseline:
+            run._r.get_or_add_rPr().set("baseline", str(baseline))
+
+
+def assemble(path, sheets, *, fresh):
+    """Use an empty package or a freshly built OLE deck. Never save a donor."""
+    from office_output import save
+    from origin_layout import geometry
+    from pptx import Presentation
+    from pptx.util import Mm
+
+    prs = Presentation() if fresh else Presentation(path)
+    page = sheets[0]["options"]["page"]
+    if any(s["options"]["page"] != page for s in sheets):
+        raise ValueError("A presentation requires one common page size")
+    if fresh:
+        prs.slide_width, prs.slide_height = map(Mm, page)
+    cache = {}
+    for index, sheet in enumerate(sheets):
+        slide = (
+            prs.slides.add_slide(prs.slide_layouts[6]) if fresh else prs.slides[index]
+        )
+        opts = sheet["options"]
+        frames = sheet["layout"]["frames"]
+        tops = {}
+        for item in sheet["panels"]:
+            _, y, _, h = frames[item["id"]]
+            tops[y] = min(tops.get(y, y), y - geometry(item)[1][1] * h)
+        for j, item in enumerate(sheet["panels"]):
+            frame = frames[item["id"]]
+            if not fresh and "native" not in item:
+                continue
+            box = contain(item["size"], frame)
+            item["page_box_mm"] = box
+            src = item["_source"]
+            if "image" in item:
+                shape = slide.shapes.add_picture(str(src), *map(Mm, box))
+                shape.name = item["id"]
+            else:
+                if src not in cache:
+                    cache[src] = Presentation(src)
+                ids = count(slide.shapes._next_shape_id)
+                if "native" in item:
+                    _copy_slide(
+                        item, cache[src].slides[item.get("slide", 1) - 1], slide, ids
+                    )
+                else:
+                    number = int(item["embedded_panel"].split("/", 1)[0])
+                    _copy_origin(item, cache[src].slides[number - 1], slide, ids)
+            if fresh and opts.get("labels", True):
+                x, y, w, _ = frame
+                pos = (x, tops[y] - opts.get("label_pt", 9) * 1.4 / PT, w)
+                if "box_mm" in item:
+                    pos = item["box_mm"][:3]
+                elif "label_offset" in opts:
+                    dx, dy = opts["label_offset"]
+                    pos = (
+                        x + dx - opts.get("label_pt", 9) * 0.45 / PT,
+                        y + dy - opts.get("label_pt", 9) * 0.7 / PT,
+                        w,
+                    )
+                _label(slide, item, j, opts, pos)
+    save(prs, path, new=fresh, overwrite=not fresh)
+
+
+def render(path, sheets):
+    """Optional preview for portable assemblies, without activating their objects."""
+    import win32com.client as wc
+    from delivery_check import generated_png
+
+    app = wc.Dispatch("PowerPoint.Application")
+    deck = app.Presentations.Open(str(path), True, False, False)
+    try:
+        for i in range(1, len(sheets) + 1):
+            out = path.parent / f"page-{i}.png"
+            deck.Slides(i).Export(str(out), "PNG", 2200)
+            generated_png(out)
+    finally:
+        deck.Close()

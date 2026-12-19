@@ -183,6 +183,7 @@ def write_graphs(cfg, root, profiles, unit):
     }
     chart = {**graph, "label": cfg.get("profile_label", "b"), "legend": "hide"}
     combined = {
+        "purpose": "paper",
         "figures": [{"panels": [deck, chart]}],
         "request": {
             "page": [160, 90],

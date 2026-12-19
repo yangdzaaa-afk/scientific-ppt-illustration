@@ -29,6 +29,8 @@ FIELDS = {
     "colorbar_pt",
     "title_pt",
     "axis_pt",
+    "major_tick_pt",
+    "minor_tick_pt",
     "line_pt",
 }
 
@@ -124,6 +126,59 @@ def geometry(panel):
     )
 
 
+def _boxed(items, opts, page):
+    """Fit whole graph pages and authored slides, never stretch or cut a frame."""
+    from figure_panels import contain
+
+    frames = {}
+    boxes = []
+    header = (
+        opts.get("label_pt", 9) * 1.4 * 25.4 / 72 if opts.get("labels", True) else 0
+    )
+    margin = opts.get("margin", 0)
+    for item in items:
+        box = item.get("box_mm")
+        if (
+            not isinstance(box, list)
+            or len(box) != 4
+            or not all(type(n) in (int, float) and isfinite(n) for n in box)
+        ):
+            raise ValueError(
+                "Set box_mm [x, y, width, height] for every panel on the page"
+            )
+        x, y, w, h = box
+        pad = header if item.get("label", True) else 0
+        if (
+            w <= 0
+            or h <= pad
+            or min(x, y) < margin
+            or x + w > page[0] - margin + 1e-7
+            or y + h > page[1] - margin + 1e-7
+        ):
+            raise ValueError(f"{item['id']}: invalid box_mm inside page margins")
+        if any(
+            min(a + c, x + w) - max(a, x) > 1e-7
+            and min(b + d, y + h) - max(b, y) > 1e-7
+            for a, b, c, d in boxes
+        ):
+            raise ValueError("Overlapping panel boxes")
+        boxes.append(box)
+        left, top, width, _ = contain(item["size"], [x, y + pad, w, h - pad])
+        l, t, r, b = item["frame"]
+        scale = width / item["size"][0]
+        frames[item["id"]] = [
+            left + l * scale,
+            top + t * scale,
+            (r - l) * scale,
+            (b - t) * scale,
+        ]
+    return {
+        "frames": frames,
+        "layer_height": min(v[3] for v in frames.values()),
+        "mode": "box_mm",
+    }
+
+
 def plan(items, opts):
     """Try viable column counts, maximizing layer height subject to visible bounds."""
     if not items or len({i["id"] for i in items}) != len(items):
@@ -134,6 +189,8 @@ def plan(items, opts):
     pw, ph = page
     if not all(isfinite(x) and x > 0 for x in page):
         raise ValueError("Invalid page")
+    if any("box_mm" in item for item in items):
+        return _boxed(items, opts, page)
     margin = opts.get("margin", 0)
     width = opts.get("width", pw - 2 * margin)
     height = opts.get("height", ph - 2 * margin)
