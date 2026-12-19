@@ -34,6 +34,20 @@
 
 fields.json 的 sampled_forward_eV、sampled_reverse_eV 分别以最高采样点减首、末态。sampled_peaks 逐个记录内部峰及其相邻局部谷底或端点的正反势垒，等高峰顶保留整个区间。单调曲线没有内部峰。图中仅连接采样点，不拟合过渡态，需另行核对收敛性。
 
+## 已完成 NEB 的逐原子追踪
+
+对固定晶胞且共线自旋的 VASP 路径，fields 的任务可直接给出按图像顺序排列的 outcars 列表及逐原子的 species 列表。每份文件末尾 4 MiB 需包含完整的末次晶格、位置、energy(sigma->0)、磁矩投影和作业完成记录。也可用 source 指向提取后的 JSON，每帧含 cell_A、species、positions_A、energy_eV、moment_muB。
+
+```json
+{"mode":"neb_projection","id":"hop","source":"fe31.json","site":8,
+ "match":"nearest","max_jump_A":1.0,"neighbors":4,"show":[0,2,4],
+ "shell":18,"guides":4,"eye":[1,0.25,0.24],"up":[0,1,-1]}
+```
+
+site 从 1 开始，show 从 0 开始。默认 match=order 保留输入顺序。同种元素重排且相邻构型位移足够小时可用 nearest，在周期边界下逐帧做最近邻匹配，拒绝重复指派、等距歧义和超过 max_jump_A 的跳跃。检查 fields.json 中的索引及展开坐标，不适用于需要猜测原子交换的路径。路径长度为相邻构型全部原子的位移向量合并后取欧氏范数再累加，不做质量加权。
+
+除能量图外，还输出目标原子的局域磁矩与最近 neighbors 个不同原子的平均距离。每个原子仅计一个最小镜像，小晶胞的多重等价配位不适用。show 省略时只输出数值；启用时，shell 固定最高采样点附近的原子子集。guides 与 neighbors 设为同一值可显示计入平均距离的线段。每个构型另存 VTP 点集。作业完成不等于力收敛，使用前核对计算设置。
+
 ## VTK 视图
 
 ```json

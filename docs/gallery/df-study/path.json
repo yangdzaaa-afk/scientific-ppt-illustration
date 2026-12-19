@@ -1,0 +1,21 @@
+{
+  "jobs": [
+    {
+      "id": "Fe",
+      "mode": "neb_projection",
+      "source": "fe31.json",
+      "match": "nearest",
+      "max_jump_A": 1.0,
+      "site": 8,
+      "neighbors": 4,
+      "shell": 18,
+      "guides": 4,
+      "neighbor_radius_A": 0.46,
+      "show": [0, 2, 4],
+      "eye": [1, 0.25, 0.24],
+      "up": [0, 1, -1],
+      "scale_A": 3.25,
+      "size": [1540, 1100]
+    }
+  ]
+}

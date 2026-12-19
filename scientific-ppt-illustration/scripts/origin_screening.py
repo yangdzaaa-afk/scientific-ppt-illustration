@@ -6,12 +6,18 @@ from origin_distributions import Panel, matrix
 
 MODES = set(
     """roc pr confusion reliability correlation cluster mutual_information pareto learning active
-embedding tsne umap pca_biplot shap_waterfall shap_decision shap_interaction effect ale coverage periodic_table""".split()
+embedding tsne umap pca_biplot shap_waterfall shap_decision shap_interaction effect ale coverage periodic_table screening_audit""".split()
 )
 
 
 def evaluate(job, col, graph, graphs):
     m = job["mode"]
+    if m == "screening_audit":
+        from screening_results import compare
+
+        panels, info = compare(job, col)
+        graphs.extend(panels)
+        return info
     axes = job.get("axes")
 
     def get(k):
