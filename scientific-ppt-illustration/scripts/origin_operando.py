@@ -30,20 +30,26 @@ def window(x, lo, hi):
     if right - left < 2 or len(np.unique(x[(lo <= x) & (x <= hi)])) < 3:
         raise ValueError("At least three measured positions required per band")
     xx = x[left : right + 1]
-    t = xx.copy()
+    t = np.array(xx, dtype=float, copy=True)
     t[0], t[-1] = lo, hi
     return slice(left, right + 1), xx, t
 
 
-def band_metrics(x, t, y, baseline, polarity, sigma):
-    """Linear trapezoid and baseline weights refer to actual independent measurements."""
-    raw = y.copy()
+def window_signal(x, t, y, baseline):
+    """Keep observations intact, interpolating only the requested boundaries."""
+    raw = np.array(y, dtype=float, copy=True)
     raw[0], raw[-1] = np.interp(t[[0, -1]], x, y)
-    u = (t - t[0]) / (t[-1] - t[0])
+    if baseline == "endpoints":
+        u = (t - t[0]) / (t[-1] - t[0])
+        raw -= raw[0] * (1 - u) + raw[-1] * u
+    return raw
+
+
+def area_uncertainty(x, t, baseline, sigma):
+    """Linear trapezoid and baseline weights refer to actual independent measurements."""
     weights = np.diff(t) / 2
     weights = np.r_[weights, 0] + np.r_[0, weights]
     if baseline == "endpoints":
-        raw -= raw[0] * (1 - u) + raw[-1] * u
         weights[[0, -1]] -= (t[-1] - t[0]) / 2
     # Propagate endpoint interpolation back onto the source samples. This
     # includes covariance induced by reusing both samples in the baseline.
@@ -51,11 +57,20 @@ def band_metrics(x, t, y, baseline, polarity, sigma):
         fraction = (t[i] - x[i]) / (x[j] - x[i])
         weights[j] += weights[i] * fraction
         weights[i] *= 1 - fraction
-    area = float(weights @ y)
-    result = {"signed_area": area}
-    if sigma is not None:
-        result["area_se"] = float(np.linalg.norm(weights * sigma))
+    return float(np.linalg.norm(weights * sigma))
 
+
+def band_metrics(x, t, y, baseline, polarity, sigma):
+    raw = window_signal(x, t, y, baseline)
+    area = np.sum(np.diff(t) * (raw[1:] + raw[:-1]) * 0.5)
+    result = {"signed_area": float(area)}
+    if sigma is not None:
+        result["area_se"] = area_uncertainty(x, t, baseline, sigma)
+    result.update(peak_location(x, t, y, raw, polarity))
+    return result
+
+
+def peak_location(x, t, y, raw, polarity):
     signal = raw if polarity == "positive" else -raw
     height = signal.max()
     tolerance = 16 * np.finfo(float).eps * np.max(abs(y))
@@ -68,7 +83,7 @@ def band_metrics(x, t, y, baseline, polarity, sigma):
         status = "window_boundary"
     else:
         status = "resolved"
-    result.update(status=status, position=None)
+    result = dict(status=status, position=None)
     if status == "resolved":
         i = ties[0]
         # A rounded instrument export may repeat the peak coordinate. Nearest
@@ -144,7 +159,16 @@ def operando(job, col):
     }
     graphs = [("", [job["x"], *names], np.column_stack((x, y.T)), raw)]
     result = {"series": names, "conditions": q.tolist(), "map": "disabled"}
-    if job.get("heatmap", True):
+    if "map_duplicates" in job:
+        raise ValueError("Shared coordinates must be strictly monotone")
+    if "map_grid" in job:
+        if not job.get("heatmap", True):
+            raise ValueError("map_grid conflicts with heatmap false")
+        graphs.append(_interpolated_map(job, [(x, v, None) for v in y], q))
+        result.update(
+            map="linear_interpolation_no_extrapolation", map_grid=job["map_grid"]
+        )
+    elif job.get("heatmap", True):
         if uniform(x) and uniform(q):
             ix = np.argsort(x)
             iq = np.argsort(q)
@@ -172,6 +196,8 @@ def operando(job, col):
         raise ValueError("Specify scalar sigma or sigma_columns")
     sigma = None
     if "sigma" in job:
+        if type(job["sigma"]) not in (int, float):
+            raise ValueError("Use a finite nonnegative scalar sigma")
         sigma = np.full(y.shape, float(job["sigma"]))
     if "sigma_columns" in job:
         sigma = np.array([col(k) for k in job["sigma_columns"]], float)
@@ -242,6 +268,15 @@ def _bands(job, q, rows, result, graphs):
         ]
         if resolved:
             positions.trace(k, *zip(*resolved), kind="scatter", group=i)
+    if rows[0][2] is not None:
+        # Append after all XY pairs so Panel.trace keeps its pair indexing.
+        # Error plots get their colours from the associated native XY series.
+        areas.options.pop("drawing")
+        for i, name in enumerate(labels):
+            header = f"area_se_{i}"
+            areas.headers.append(header)
+            areas.columns.append([v["area_se"] for v in result["bands"][name]])
+            areas.options["curves"][i]["yerr"] = header
     for panel, suffix in ((areas, "_area"), (positions, "_position")):
         if panel.columns:
             panel.options["legend"] = (

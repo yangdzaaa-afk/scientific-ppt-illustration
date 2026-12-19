@@ -10,7 +10,7 @@
 
 - Origin 原始图、重绘或组合使用 [专业科研图和分析](origin-research.md)。图例排列、双轴绑定和事件背景按需读 [组合图](origin-combo.md)。
 - Raman、FTIR 与原位谱图可用 `raman`、`ftir`、`insitu` 绘图配置。GITT 的 `gitt` 轴标签配置用于电压-时间图，`gitt_diffusion` 用于按已分段数据定量计算。
-- `origin_figures.py analyze` 支持 `gitt_diffusion`，以用户明确给出的每个脉冲时长、稳态电位变化和去除瞬时 IR 跌落后的瞬态电位变化，按 Weber–Schlitt 半无限扩散近似计算表观扩散系数。质量、摩尔质量、摩尔体积、活性面积和单位必须明确。该近似依赖一维扩散、小组成变化等假设，不替用户提取脉冲或判断 IR 校正。
+- `origin_figures.py analyze` 支持 `gitt_diffusion`，以用户明确给出的每个脉冲时长、稳态电位变化和去除瞬时 IR 跌落后的瞬态电位变化，按 Weppner–Huggins 半无限扩散近似计算表观扩散系数。质量、摩尔质量、摩尔体积、活性面积和单位必须明确。该近似依赖一维扩散、小组成变化等假设，不替用户提取脉冲或判断 IR 校正。
 - `spectral_metrics` 对明确指定的 Raman/FTIR 波数区间计算基线校正面积、峰高、峰位、强度质心与半高宽，并可按指定峰对输出面积比。基线必须选择端点直线、零值或输入列。窗口不能重叠，边界不足以测得半高宽时报告为空。重叠峰需要用 `peaks` 模式显式声明峰型和约束。
 - 将 PDF 样式提取自动用于 Origin 新图时，在绘图请求中设置 `learn_from` 和可选的 `learn_pages`（从 1 开始）。提取出的字体、刻度字级和轴标题字级作为继承样式，`profile` 中显式给出的值优先。只有文字对象可读取时才应用，图形被栅格化或转曲线时该能力无法恢复字型；仍应快速预览最终画幅。
 - Tafel、LSV/CV、i–t、Nyquist/Bode 等按 [专业数据图](origin-research.md) 的单位、符号及归一化条件处理。已有 Tafel、EIS 拟合或峰拟合接口仅在用户要求分析时调用。

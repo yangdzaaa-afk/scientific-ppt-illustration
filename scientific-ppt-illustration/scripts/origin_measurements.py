@@ -47,13 +47,14 @@ def measure(job, col, graph, graphs):
         if len(x) < 3 or not np.ptp(x) or not np.ptp(y):
             raise ValueError("Need three points with variation")
         f = linregress(x, y)
-        order = x.argsort()
+        reference = np.sort(x, kind="stable")
         graph(
             "",
             axes,
-            x[order],
-            {"Observed": y[order], "OLS": f.intercept + f.slope * x[order]},
+            x,
+            {"Observed": y, "OLS": f.intercept + f.slope * reference},
             ["scatter", "line"],
+            reference=reference,
         )
         from scipy.stats import t
 
@@ -87,7 +88,7 @@ def measure(job, col, graph, graphs):
         graphs.append(matrix(axes, z, x, y, heatmap=True))
         return dict(z=job["z"], range=[z.min(), z.max()])
     if m == "cdl":
-        axes = axes or ["Scan rate (mV s⁻¹)", "|Δj|/2 (mA cm⁻²)"]
+        axes = axes or ["Scan rate (mV s⁻¹)", "|ΔI|/2 (mA cm⁻²)"]
         r = fit(
             positive(get("rate_mv_s")), abs(get("ja_ma_cm2") - get("jc_ma_cm2")) / 2
         )
@@ -108,7 +109,26 @@ def measure(job, col, graph, graphs):
         )
         return r
     if m == "rrde":
+        if len({job["x"], job["disk"], job["ring"]}) != 3:
+            raise ValueError("Supply distinct potential, disk and ring columns")
+        if not isinstance(axes, list) or len(axes) != 2:
+            raise ValueError("Supply RRDE axes with the potential reference and unit")
         disk, ring = abs(get("disk")), abs(get("ring"))
+        if "disk_unit" in job or "ring_unit" in job:
+            factors = {
+                "A": 1.0,
+                "mA": 1e-3,
+                "μA": 1e-6,
+                "µA": 1e-6,
+                "uA": 1e-6,
+                "nA": 1e-9,
+            }
+            if any(job.get(k) not in factors for k in ("disk_unit", "ring_unit")):
+                raise ValueError(
+                    "Supply both disk_unit and ring_unit in A, mA, µA or nA"
+                )
+            disk = disk * factors[job["disk_unit"]]
+            ring = ring * factors[job["ring_unit"]]
         efficiency = positive(job["collection"])
         if efficiency > 1:
             raise ValueError("Collection must be a fraction")
@@ -136,11 +156,13 @@ def measure(job, col, graph, graphs):
         r["x_intercept"] = -r["intercept"] / r["slope"] if r["slope"] else None
         return r
     if m == "arrhenius":
+        axes = axes or ["1/T (K⁻¹)", "ln(rate)"]
         r = fit(1 / positive(get("temperature_K")), np.log(positive(get("rate"))))
         r["Ea_kJ_mol"] = -0.008314462618 * r["slope"]
         r["Ea_ci95_kJ_mol"] = [-0.008314462618 * v for v in r["slope_ci95"][::-1]]
         return r
     if m == "reaction_order":
+        axes = axes or ["ln(concentration)", "ln(rate)"]
         return fit(
             np.log(positive(get("concentration"))), np.log(positive(get("rate")))
         )
@@ -155,7 +177,11 @@ def measure(job, col, graph, graphs):
                 if not np.isfinite(value):
                     raise ValueError("Finite calibration responses required")
                 estimate = (value - r["intercept"]) / r["slope"]
-                inside = lower <= estimate <= upper
+                # Exact endpoint standards can round one ulp outside the range.
+                tolerance = 16 * np.finfo(float).eps * max(abs(lower), abs(upper))
+                inside = lower - tolerance <= estimate <= upper + tolerance
+                if inside:
+                    estimate = np.clip(estimate, lower, upper)
                 r["inverse"][name] = {
                     "x": estimate if inside else None,
                     "outside_calibration": not inside,
@@ -221,9 +247,10 @@ def measure(job, col, graph, graphs):
         if job.get("asynchronous"):
             t = np.asarray(job["perturbation"], float)
             if (
-                len(t) != len(a)
-                or not np.allclose(np.diff(t), np.diff(t)[0])
-                or t[-1] <= t[0]
+                t.shape != (len(a),)
+                or not np.isfinite(t).all()
+                or not np.all(np.diff(t) > 0)
+                or not np.allclose(np.diff(t), np.diff(t)[0], rtol=1e-7, atol=0)
             ):
                 raise ValueError("Ordered uniform perturbation required")
             n = np.arange(len(a))
@@ -342,7 +369,14 @@ def measure(job, col, graph, graphs):
     x, y = get("x"), get("y")
     if m == "nmr":
         axes = axes or ["ppm", job["y"]]
-    graph("", axes, x, {job["y"]: y}, reverse_x=m == "nmr", legend="hide")
+    graph(
+        "",
+        axes,
+        x,
+        {job["y"]: y},
+        reverse_x=job.get("reverse_x", m == "nmr"),
+        legend="hide",
+    )
     if "labels" in job:
         graphs[-1][3]["drawing"] = {"labels": job["labels"]}
     if "standard" in job and (m != "nmr" or "regions" not in job):

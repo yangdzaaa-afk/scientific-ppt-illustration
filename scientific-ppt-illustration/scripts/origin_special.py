@@ -20,7 +20,9 @@ def integrate(y, x):
 
 
 def gitt_diffusion(job, col, graph):
-    """Weber–Schlitt apparent diffusion coefficients for explicit GITT pulses."""
+    """Weppner–Huggins apparent diffusion coefficients for explicit GITT pulses."""
+    if len({job["duration_s"], job["delta_steady_v"], job["delta_transient_v"]}) != 3:
+        raise ValueError("Select distinct GITT duration and voltage change columns")
     tau = col(job["duration_s"])
     steady = np.abs(col(job["delta_steady_v"]))
     transient = np.abs(col(job["delta_transient_v"]))
@@ -36,6 +38,7 @@ def gitt_diffusion(job, col, graph):
     mass, molar_mass, molar_volume, area = constants
     if (
         len(tau) < 2
+        or not np.isfinite([tau, steady, transient]).all()
         or np.any(tau <= 0)
         or np.any(steady <= 0)
         or np.any(transient <= 0)
@@ -50,9 +53,14 @@ def gitt_diffusion(job, col, graph):
         * (mass * molar_volume / (molar_mass * area)) ** 2
         * (steady / transient) ** 2
     )
-    pulse = np.arange(1, len(tau) + 1, dtype=float)
+    if "x" in job:
+        if "axes" not in job:
+            raise ValueError("Supply axes with units for the selected GITT coordinate")
+        pulse = col(job["x"])
+    else:
+        pulse = np.arange(1, len(tau) + 1, dtype=float)
     result = {
-        "model": "Weber–Schlitt semi-infinite diffusion approximation",
+        "model": "Weppner–Huggins semi-infinite diffusion approximation",
         "diffusion_cm2_s": diffusion.tolist(),
         "pulses": len(tau),
         "assumptions": [
@@ -63,7 +71,7 @@ def gitt_diffusion(job, col, graph):
     }
     graph(
         "",
-        job["axes"],
+        job.get("axes", ["Pulse number", "Apparent diffusion coefficient (cm² s⁻¹)"]),
         pulse,
         {"Apparent diffusion coefficient": diffusion},
         ["scatter"],
@@ -72,12 +80,26 @@ def gitt_diffusion(job, col, graph):
     return result
 
 
+def _half_width(x, signal, peak):
+    half = signal[peak] / 2
+    left = np.flatnonzero(signal[:peak] <= half)
+    right = np.flatnonzero(signal[peak + 1 :] <= half)
+    if not len(left) or not len(right):
+        return None
+
+    def crossing(i):
+        scale = (half - signal[i]) / (signal[i + 1] - signal[i])
+        return x[i] + scale * (x[i + 1] - x[i])
+
+    return float(crossing(peak + right[0]) - crossing(left[-1]))
+
+
 def spectral_metrics(job, col, graph):
     """Integrate explicit Raman/FTIR bands and report baseline-aware metrics."""
+    from origin_operando import area_uncertainty, peak_location, window, window_signal
+
     x, y = col(job["x"]), col(job["y"])
-    if len(x) < 5 or not (
-        np.all(np.diff(x) > 0) or np.all(np.diff(x) < 0)
-    ):
+    if len(x) < 5 or not (np.all(np.diff(x) > 0) or np.all(np.diff(x) < 0)):
         raise ValueError("Require at least five points on a strictly monotone spectrum")
     baseline_mode = job["baseline"]
     if baseline_mode == "column":
@@ -87,72 +109,77 @@ def spectral_metrics(job, col, graph):
     else:
         raise ValueError("Choose baseline endpoints, zero or column explicitly")
     bands = job["bands"]
-    if (
-        not isinstance(bands, list)
-        or not bands
-    ):
+    if not isinstance(bands, list) or not bands:
         raise ValueError("Supply uniquely named spectral bands")
     names = [band.get("name") for band in bands]
     if len(set(names)) != len(names) or any(
         not isinstance(name, str) or not name.strip() for name in names
     ):
         raise ValueError("Supply uniquely named spectral bands")
+    order = slice(None, None, 1 if x[0] < x[-1] else -1)
+    axis = x[order]
+    observed = np.asarray(y, float)[order]
+    if base is not None:
+        observed = observed - base[order]
+    sigma = None
+    if "sigma_column" in job:
+        if "sigma" in job:
+            raise ValueError("Specify scalar sigma or sigma_column")
+        sigma = col(job["sigma_column"])[order]
+    elif "sigma" in job:
+        if type(job["sigma"]) not in (int, float):
+            raise ValueError("Use a finite nonnegative scalar sigma")
+        sigma = np.full(len(x), job["sigma"], dtype=float)
+    if sigma is not None and (not np.isfinite(sigma).all() or np.any(sigma < 0)):
+        raise ValueError("Use finite nonnegative standard uncertainty")
+
+    intervals = sorted(band["range"] for band in bands)
+    if any(a[1] > b[0] for a, b in zip(intervals, intervals[1:])):
+        raise ValueError("Band windows must not overlap")
     values = {}
-    occupied = np.zeros(len(x), dtype=bool)
     for band in bands:
         low, high = band["range"]
-        if not low < high:
-            raise ValueError("Band ranges must be increasing")
-        mask = (x >= low) & (x <= high)
-        if mask.sum() < 5:
+        polarity = band.get("polarity", "positive")
+        if polarity not in ("positive", "negative"):
+            raise ValueError("Band polarity must be positive or negative")
+        sl, xx, bx = window(axis, low, high)
+        if np.count_nonzero((low <= xx) & (xx <= high)) < 5:
             raise ValueError(f"{band['name']}: require at least five in-window samples")
-        if np.any(occupied & mask):
-            raise ValueError("Band windows must not overlap")
-        occupied |= mask
-        bx, by = x[mask], y[mask]
-        order = np.argsort(bx)
-        bx, by = bx[order], by[order]
-        if baseline_mode == "column":
-            bb = base[mask][order]
-        elif baseline_mode == "endpoints":
-            bb = by[0] + (by[-1] - by[0]) * (bx - bx[0]) / (bx[-1] - bx[0])
-        else:
-            bb = np.zeros_like(by)
-        signal = by - bb
-        if not np.isfinite(signal).all() or signal.max() <= 0:
-            raise ValueError(f"{band['name']}: no positive baseline-corrected peak")
+        raw = window_signal(xx, bx, observed[sl], baseline_mode)
+        peak = peak_location(xx, bx, observed[sl], raw, polarity)
+        signal = raw if polarity == "positive" else -raw
         area = integrate(signal, bx)
-        if area <= 0:
-            raise ValueError(f"{band['name']}: integrated peak area is not positive")
-        peak = int(np.argmax(signal))
-        height = float(signal[peak])
-        half = height / 2
-        left_candidates = np.flatnonzero(signal[:peak] <= half)
-        right_candidates = np.flatnonzero(signal[peak + 1 :] <= half)
-        if not len(left_candidates) or not len(right_candidates):
-            fwhm = None
-        else:
-            li = int(left_candidates[-1])
-            ri = peak + 1 + int(right_candidates[0])
-
-            def crossing(i, j):
-                delta = signal[j] - signal[i]
-                if delta == 0:
-                    return float((bx[i] + bx[j]) / 2)
-                return bx[i] + (half - signal[i]) * (bx[j] - bx[i]) / delta
-
-            left = crossing(li, li + 1)
-            right = crossing(ri - 1, ri)
-            fwhm = float(right - left)
-        values[band["name"]] = {
+        if not np.isfinite(area) or area <= 0:
+            raise ValueError(f"{band['name']}: check band polarity and baseline")
+        # Exact first moment of each linear segment. Integrating sampled x*y
+        # with trapezoids would bias a centroid on an irregular grid.
+        dx = np.diff(bx)
+        moment = np.sum(
+            dx * (bx[:-1] - low) * (signal[:-1] + signal[1:]) / 2
+            + dx**2 * (signal[:-1] + 2 * signal[1:]) / 6
+        )
+        height = float(signal.max())
+        fwhm = None
+        status = peak["status"]
+        if status == "resolved":
+            i = int(np.argmax(signal))
+            fwhm = _half_width(bx, signal, i)
+            status = "measured" if fwhm is not None else "outside_window"
+        metrics = {
             "range": [float(low), float(high)],
+            "polarity": polarity,
             "area": area,
+            "signed_area": area if polarity == "positive" else -area,
             "maximum_intensity": height,
-            "maximum_position": float(bx[peak]),
-            "centroid_position": integrate(bx * signal, bx) / area,
+            "maximum_position": peak["position"],
+            "position_status": peak["status"],
+            "centroid_position": float(low + moment / area),
             "fwhm": fwhm,
-            "fwhm_status": "measured" if fwhm is not None else "outside_window",
+            "fwhm_status": status,
         }
+        if sigma is not None:
+            metrics["area_se"] = area_uncertainty(xx, bx, baseline_mode, sigma[sl])
+        values[band["name"]] = metrics
     ratios = {}
     for pair in job.get("ratios", []):
         numerator, denominator = pair["numerator"], pair["denominator"]
@@ -168,13 +195,13 @@ def spectral_metrics(job, col, graph):
         x,
         {"Observed spectrum": y},
         ["line"],
-        reverse_x=job.get("reverse_x", False),
+        reverse_x=job.get("reverse_x", bool(x[0] > x[-1])),
     )
     return {
         "baseline": baseline_mode,
         "bands": values,
         "area_ratios": ratios,
-        "fwhm_note": "null means the half-height crossings fall outside the declared band window",
+        "fwhm_note": "Requires a unique interior extremum and two half-height crossings. See fwhm_status.",
     }
 
 
@@ -238,7 +265,11 @@ def eis(job, col, graph):
         raise ValueError(
             "Require Im or -Im and at least five ordered positive frequencies in Hz"
         )
+    if len({job["frequency"], job["real"], job["imag"]}) != 3:
+        raise ValueError("Select distinct frequency, real and imaginary columns")
     z = col(job["real"]) + (1j if sign == "Im" else -1j) * col(job["imag"])
+    if not np.any(z.imag < 0):
+        raise ValueError("No capacitive response for this circuit. Check Im or -Im")
     keys = {
         "Rs+(Rct||C)": ["Rs", "Rct", "C"],
         "Rs+(Rct||CPE)": ["Rs", "Rct", "Q", "alpha"],
@@ -284,6 +315,8 @@ def eis(job, col, graph):
     )
     return dict(
         parameters=dict(zip(keys, np.exp(res.x).tolist(), strict=True)),
+        parameter_units={k: {"Rs": "Ω", "Rct": "Ω", "C": "F", "Q": "S s^α", "alpha": "1"}[k] for k in keys},
+        inductive_rows=np.flatnonzero(z.imag > 0).tolist(),
         complex_rmse_ohm=float(np.mean(abs(dz) ** 2) ** 0.5),
         condition=float(np.linalg.cond(res.jac)),
         at_bounds=res.active_mask.tolist(),
