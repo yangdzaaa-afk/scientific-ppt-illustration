@@ -329,17 +329,101 @@ def assemble(path, sheets, *, fresh):
     save(prs, path, new=fresh, overwrite=not fresh)
 
 
-def render(path, sheets):
-    """Optional preview for portable assemblies, without activating their objects."""
+def _windows_export(path, folder, width, roundtrip=False):
+    """Open a private task copy. Never activate, edit, or close an author's deck."""
+    from shutil import copyfile
+    from tempfile import TemporaryDirectory
+
     import win32com.client as wc
     from delivery_check import generated_png
+    from office_output import write
 
-    app = wc.Dispatch("PowerPoint.Application")
-    deck = app.Presentations.Open(str(path), True, False, False)
-    try:
-        for i in range(1, len(sheets) + 1):
-            out = path.parent / f"page-{i}.png"
-            deck.Slides(i).Export(str(out), "PNG", 2200)
-            generated_png(out)
-    finally:
-        deck.Close()
+    pages = []
+    with TemporaryDirectory(dir=folder.parent) as tmp:
+        staged = Path(tmp) / "preview.pptx"
+        copyfile(path, staged)
+        app = wc.Dispatch("PowerPoint.Application")
+        version = app.Version
+        deck = app.Presentations.Open(str(staged), True, False, False)
+        try:
+            for i in range(1, deck.Slides.Count + 1):
+                out = folder / f"page-{i}.png"
+                deck.Slides(i).Export(str(out), "PNG", width)
+                generated_png(out)
+                pages.append(out.name)
+            if roundtrip:
+                saved = Path(tmp) / "roundtrip.pptx"
+                deck.SaveCopyAs(str(saved), 24)
+                write(
+                    saved.read_bytes(),
+                    folder / "powerpoint-roundtrip.pptx",
+                    source=path,
+                )
+        finally:
+            deck.Close()
+    return {
+        "renderer": "Microsoft PowerPoint (Windows)",
+        "powerpoint_version": version,
+        "page_count": len(pages),
+        "pages": pages,
+        "width_px": width,
+        "powerpoint_saved_roundtrip": roundtrip,
+    }
+
+
+def preview(path, destination, *, width=2400, roundtrip=False):
+    """Export editable originals on the host, with no fallback or desktop activation."""
+    import sys
+    from tempfile import TemporaryDirectory
+    from zipfile import ZipFile
+
+    from origin_package import digest, xml
+    from render_pptx import _publish, _require_empty
+
+    path, destination = Path(path).resolve(), Path(destination).resolve()
+    if path.suffix.lower() != ".pptx" or not path.is_file():
+        raise ValueError("Supply a PPTX file")
+    if type(width) is not int or width < 1:
+        raise ValueError("Specify a positive width in pixels")
+    _require_empty(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "darwin":
+        from render_powerpoint import render
+
+        with ZipFile(path) as z:
+            emu = int(xml(z, "ppt/presentation.xml").find(P + "sldSz").get("cx"))
+        return render(
+            path,
+            destination,
+            dpi=max(1, round(width * 914400 / emu)),
+            roundtrip=roundtrip,
+        )
+    if sys.platform != "win32":
+        raise RuntimeError(
+            "Native preview requires desktop PowerPoint on Windows or macOS"
+        )
+    signature = digest(path.read_bytes())
+    with TemporaryDirectory(dir=destination.parent) as tmp:
+        out = Path(tmp) / "rendered"
+        out.mkdir()
+        report = _windows_export(path, out, width, roundtrip)
+        if signature != digest(path.read_bytes()):
+            raise ValueError("PPTX changed during export")
+        report["source_sha256"] = signature
+        _publish(out, destination)
+    return report
+
+
+def render(path, sheets):
+    """Optional preview when assembling an existing presentation without Origin."""
+    import sys
+
+    if sys.platform == "win32":
+        _windows_export(path, path.parent, 2200)
+    else:
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory(dir=path.parent) as tmp:
+            report = preview(path, tmp, width=2200)
+            for i, page in enumerate(report["pages"], 1):
+                (Path(tmp) / page).rename(path.parent / f"page-{i}.png")
