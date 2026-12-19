@@ -56,3 +56,9 @@ fields.json 的 sampled_forward_eV、sampled_reverse_eV 分别以最高采样点
 | profile | line 为两端点坐标，segments 默认 200，axes 为距离和标量或有向切向分量标题。按采样距离梯形积分，结果单位为纵轴单位乘长度单位 |
 
 section 和 surface 也可读上述体数据。默认平行投影，view 可选 xy、xz、yz、iso，size 为像素宽高，cmap 为色表。矢量切片和流线先插值各分量再取模，箭头保留量值比例，零矢量不绘制。多时刻按 frames 顺序供图，frame_labels 可逐帧标明时刻。未给世界 bounds 或色限 clim 时预读序列统一范围，均给定时直接渲染。clipped_points 记录几何顶点中超出色限的数量。加 duration_ms 才输出 GIF 预览，长序列优先逐帧 PNG。图稿需标明时刻、方向和单位。
+
+## 公开计算结果复验
+
+1. 下载 pymatgen-core 的 [CHGCAR.nospin.gz](https://raw.githubusercontent.com/materialsproject/pymatgen-core/c5f34ca05754951368102937ff3ca3282d848895/test-files/io/vasp/outputs/CHGCAR.nospin.gz) 和 [CHGCAR.spin.gz](https://raw.githubusercontent.com/materialsproject/pymatgen-core/c5f34ca05754951368102937ff3ca3282d848895/test-files/io/vasp/outputs/CHGCAR.spin.gz)。在 fields 的 jobs 数组分别使用 `{"id":"charge","mode":"average","source":"CHGCAR.spin.gz","format":"chgcar","axis":2}`，按样本更改 id 和 source。对自旋样本另做一项 `"channel":"diff"`。
+2. 两个文件的总密度全晶胞积分均约为 1 e。解压各文件，使用 ASE 的 `VaspChargeDensity(path).chg[-1].mean(axis=(0,1))` 对比输出 CSV 第二列，自旋差改用 chgdiff。三组数据在本机与 ASE 对照时最大绝对差约 2.8×10⁻¹⁷ e/Å³。
+3. 依次读取 [pymatgen 的 neb1](https://github.com/materialsproject/pymatgen/tree/349ab92fdd819c52a5f55a5226ab8dd958fe07af/test-files/io/vasp/fixtures/neb_analysis/neb1/neb) 中 00 至 04 子目录各 OUTCAR 的末次 energy(sigma->0)。将图像编号和该能量写入两列 Image,Energy 的 neb.csv。用 `{"id":"sample","mode":"neb","source":"neb.csv","coordinate":"Image","energy_eV":"Energy"}` 生成采样曲线。最高点编号为 2，正向势垒为 0.32520181 eV，反向为 0.32625277 eV。这里使用离散图像序号作为横坐标，不能将其标成距离。
