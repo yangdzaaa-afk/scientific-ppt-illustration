@@ -28,6 +28,11 @@ PROFILES = {
     "lsv": ("polarization", DUAL, CURRENT),
     "cv": ("polarization", DUAL, CURRENT),
     "it": ("it", {"seconds": "Time (s)", "hours": "Time (h)"}, CURRENT),
+    "gitt": (
+        "gitt",
+        {"seconds": "Time (s)", "hours": "Time (h)"},
+        {"voltage": "Potential (V)"},
+    ),
     "eis": (
         "eis_nyquist",
         {"ohm": "Z′ (Ω)", "areaNormalized": "Z′ (Ω·cm²)"},
