@@ -13,6 +13,19 @@ The sample is Cu-CHA with Cu/Al = 0.5 and Si/Al = 15. The authors collected in s
 | c | [Fourier-transform magnitudes](ft.csv) for reduction and reoxidation. The authors transformed k²χ(k) over 2.4–12.0 Å⁻¹ and reported magnitudes in Å⁻³. R denotes the Fourier coordinate, without any additional phase correction here. The deposited oxidized curve has no scan number. |
 | d | [Published Morlet wavelet map](wt.csv) for the oxidized sample, σ = 1 and η = 7. The source gives 100 columns from k = 0 to 12 Å⁻¹ and 51 rows from R = 1.9949 to 4.0151 Å. The color scale retains the deposited coefficients, for which the file gives no unit. The k axis follows the supplied matrix header, independent of the Fourier window in c. |
 
+### Wavelet coordinate and color checks
+
+Source columns run left to right and source rows run bottom to top. With zero-based column j and row i, k = 12j/99 and R = 1.9949 + 2.0202i/50. No axis is flipped or transposed during extraction.
+
+| Matrix corner in the plot | k (Å⁻¹) | R (Å) | Deposited value |
+| --- | ---: | ---: | ---: |
+| Lower left | 0 | 1.9949 | 0.06286 |
+| Lower right | 12 | 1.9949 | 0.04292 |
+| Upper left | 0 | 4.0151 | 0.000227074 |
+| Upper right | 12 | 4.0151 | 0.00405 |
+
+The 5,100 cells contain 4,146 distinct values spanning 0.000227074 to 0.37221. The maximum is in the first row, column 28 (k ≈ 3.273 Å⁻¹, R = 1.9949 Å), at the lower boundary of this cropped map. The source gives neither a physical unit nor a normalization convention for these values. Display colors represent the original WT values. Changing the number of color intervals leaves the matrix unchanged.
+
 ## Rebuild
 
 Run from the repository root on a machine with the project dependencies and OriginPro. Choose a fresh output directory. No archive download is needed to build the figure.
