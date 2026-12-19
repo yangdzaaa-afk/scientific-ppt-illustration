@@ -1,0 +1,18 @@
+{
+  "canvas": [1200, 675],
+  "slides": [
+    {
+      "diagram": "electrolyzer",
+      "source": "Original schematic of a membrane electrolyzer with two isolated fluid paths. No measured dimensions or specified chemistry.",
+      "passes": 8,
+      "anode": {"label":"Anode flow field", "color":"BA5125", "inlet":"Inlet", "outlet":"Outlet"},
+      "cathode": {"label":"Cathode flow field", "color":"116B94", "inlet":"Inlet", "outlet":"Outlet"},
+      "membrane": ["Membrane", "Ion transport"],
+      "catalyst": ["Catalyst layers", "Electrode reactions"],
+      "porous": ["Porous transport layer", "Fluid and electron transport"],
+      "assembly": "Catalyst-coated membrane",
+      "cutaway": "Cathode plate shown in cutaway",
+      "note": "Exploded view, not to scale"
+    }
+  ]
+}
