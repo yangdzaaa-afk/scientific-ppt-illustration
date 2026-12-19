@@ -1,0 +1,37 @@
+{
+  "jobs": [
+    {
+      "id": "section",
+      "source": "CHGCAR.spin.gz",
+      "mode": "slice",
+      "format": "chgcar",
+      "axis": 2,
+      "index": 24,
+      "size": [
+        1600,
+        1600
+      ],
+      "cmap": "viridis",
+      "bounds": [
+        -0.914,
+        1.868,
+        -0.305,
+        1.645,
+        1.2,
+        1.22
+      ],
+      "quantity": "Electron density (e/Å³)"
+    },
+    {
+      "id": "density",
+      "source": "CHGCAR.spin.gz",
+      "mode": "average",
+      "format": "chgcar",
+      "axis": 2,
+      "axes": [
+        "Normal distance (Å)",
+        "Electron density (e Å⁻³)"
+      ]
+    }
+  ]
+}

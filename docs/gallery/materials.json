@@ -1,0 +1,68 @@
+{
+  "canvas": [
+    1200,
+    675
+  ],
+  "slides": [
+    {
+      "components": [
+        {
+          "kind": "heterojunction",
+          "id": "interface",
+          "box": [
+            34,
+            62,
+            685,
+            535
+          ],
+          "rows": 4,
+          "columns": 5,
+          "layers": 2,
+          "azimuth": 19,
+          "elevation": 28,
+          "color": "2F4F75",
+          "second": "16858A",
+          "pitch": 29
+        },
+        {
+          "kind": "core_shell",
+          "id": "particle",
+          "box": [
+            814,
+            169,
+            308,
+            308
+          ],
+          "layers": 3,
+          "core_fraction": 0.56,
+          "start_deg": 15,
+          "sweep_deg": 277,
+          "accent": "DF8038",
+          "color": "246778"
+        }
+      ],
+      "annotations": [
+        {
+          "text": "Layered interface",
+          "box": [
+            110,
+            556,
+            540,
+            58
+          ],
+          "size": 23
+        },
+        {
+          "text": "Core–shell particle",
+          "box": [
+            744,
+            556,
+            450,
+            58
+          ],
+          "size": 23
+        }
+      ]
+    }
+  ]
+}

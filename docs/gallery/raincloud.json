@@ -1,0 +1,31 @@
+{
+  "jobs": [
+    {
+      "id": "petals",
+      "source": "petals.csv",
+      "mode": "raincloud",
+      "axes": [
+        "Species",
+        "Petal length (cm)"
+      ],
+      "series": [
+        "Setosa",
+        "Versicolor",
+        "Virginica"
+      ],
+      "colors": [
+        "#197B83",
+        "#C46A31",
+        "#37568B"
+      ]
+    }
+  ],
+  "request": {
+    "frame_width": 68.314,
+    "frame_height": 36,
+    "tick_pt": 27,
+    "title_pt": 30,
+    "axis_pt": 3,
+    "line_pt": 4.5
+  }
+}

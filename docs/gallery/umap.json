@@ -1,0 +1,44 @@
+{
+  "jobs": [
+    {
+      "id": "wine",
+      "source": "wine.csv",
+      "mode": "umap",
+      "features": [
+        "x00",
+        "x01",
+        "x02",
+        "x03",
+        "x04",
+        "x05",
+        "x06",
+        "x07",
+        "x08",
+        "x09",
+        "x10",
+        "x11",
+        "x12"
+      ],
+      "group": "label",
+      "standardize": true,
+      "n_neighbors": 15,
+      "min_dist": 0.15,
+      "seed": 17,
+      "colors": [
+        "#197B83",
+        "#C46A31",
+        "#37568B"
+      ],
+      "symbol_pt": 12,
+      "legend_pt": 24
+    }
+  ],
+  "request": {
+    "frame_width": 68.314,
+    "frame_height": 36,
+    "tick_pt": 27,
+    "title_pt": 30,
+    "axis_pt": 3,
+    "line_pt": 4.5
+  }
+}
