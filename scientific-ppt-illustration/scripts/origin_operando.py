@@ -1,0 +1,225 @@
+# SPDX-License-Identifier: MIT
+"""Measured spectra, true-condition trajectories and calibrated maps. No implicit fits."""
+
+import numpy as np
+from origin_distributions import Panel, matrix
+
+
+def monotone(values):
+    delta = np.diff(values)
+    return np.all(delta > 0) or np.all(delta < 0)
+
+
+def uniform(values):
+    delta = np.diff(values)
+    return monotone(values) and np.allclose(delta, delta[0], rtol=1e-7, atol=0)
+
+
+def window(x, lo, hi):
+    """Two interpolation stencils and interior indices on the observed abscissa."""
+    if not x[0] <= lo < hi <= x[-1]:
+        raise ValueError("Band must lie within the measured coordinate range")
+    left = np.searchsorted(x, lo, side="right") - 1
+    right = np.searchsorted(x, hi, side="left")
+    if right - left < 2 or np.count_nonzero((lo <= x) & (x <= hi)) < 3:
+        raise ValueError("At least three measured positions required per band")
+    xx = x[left : right + 1]
+    t = xx.copy()
+    t[0], t[-1] = lo, hi
+    return slice(left, right + 1), xx, t
+
+
+def band_metrics(x, t, y, baseline, polarity, sigma):
+    """Linear trapezoid and baseline weights refer to actual independent measurements."""
+    raw = y.copy()
+    raw[0], raw[-1] = np.interp(t[[0, -1]], x, y)
+    u = (t - t[0]) / (t[-1] - t[0])
+    weights = np.diff(t) / 2
+    weights = np.r_[weights, 0] + np.r_[0, weights]
+    if baseline == "endpoints":
+        raw -= raw[0] * (1 - u) + raw[-1] * u
+        weights[[0, -1]] -= (t[-1] - t[0]) / 2
+    # Propagate endpoint interpolation back onto the source samples. This
+    # includes covariance induced by reusing both samples in the baseline.
+    for i, j in ((0, 1), (-1, -2)):
+        fraction = (t[i] - x[i]) / (x[j] - x[i])
+        weights[j] += weights[i] * fraction
+        weights[i] *= 1 - fraction
+    area = float(weights @ y)
+    result = {"signed_area": area}
+    if sigma is not None:
+        result["area_se"] = float(np.linalg.norm(weights * sigma))
+
+    signal = raw if polarity == "positive" else -raw
+    height = signal.max()
+    tolerance = 16 * np.finfo(float).eps * np.max(abs(y))
+    ties = np.flatnonzero(np.isclose(signal, height, rtol=1e-12, atol=tolerance))
+    if height <= tolerance or np.ptp(signal) <= tolerance:
+        status = "no_contrast"
+    elif len(ties) > 1:
+        status = "tied_extrema"
+    elif ties[0] in (0, len(t) - 1):
+        status = "window_boundary"
+    else:
+        status = "resolved"
+    result.update(status=status, position=None)
+    if status == "resolved":
+        i = ties[0]
+        result.update(
+            position=float(t[i]),
+            signed_height=float(raw[i]),
+            sampling_interval=[
+                float((x[i - 1] + x[i]) / 2),
+                float((x[i] + x[i + 1]) / 2),
+            ],
+        )
+    elif status == "tied_extrema":
+        result["tied_positions"] = t[ties].tolist()
+    return result
+
+
+def operando(job, col):
+    names = job["series"]
+    axes = job["axes"]
+    condition = job["condition_axis"]
+    if (
+        not isinstance(axes, list)
+        or len(axes) != 2
+        or not all(isinstance(a, str) and a.strip() for a in [*axes, condition])
+    ):
+        raise ValueError("Give spectral axes and condition_axis with units")
+    if (
+        not isinstance(names, list)
+        or len(names) < 2
+        or len(set(names)) != len(names)
+        or job["x"] in names
+    ):
+        raise ValueError("Supply distinct spectrum columns")
+    q = np.asarray(job["conditions"], float)
+    if (
+        type(job.get("heatmap", True)) != bool
+        or type(job.get("reverse_x", False)) != bool
+    ):
+        raise ValueError("heatmap and reverse_x must be boolean")
+    if q.shape != (len(names),) or not np.isfinite(q).all() or not np.ptp(q):
+        raise ValueError(
+            "One finite condition per spectrum, with at least two distinct values"
+        )
+    x = np.asarray(col(job["x"]), float)
+    y = np.array([col(name) for name in names], float)
+    if (
+        len(x) < 2
+        or not monotone(x)
+        or y.shape != (len(names), len(x))
+        or not np.isfinite(x).all()
+        or not np.isfinite(y).all()
+    ):
+        raise ValueError("Use finite spectra on a strictly monotone shared X axis")
+
+    # Preserve the original measured data and acquisition sequence.
+    curves = [{"x": job["x"], "y": name, "kind": "line"} for name in names]
+    raw = {
+        "axes": axes,
+        "curves": curves,
+        "reverse_x": job.get("reverse_x", bool(x[0] > x[-1])),
+        "legend": "auto",
+    }
+    graphs = [("", [job["x"], *names], np.column_stack((x, y.T)), raw)]
+    result = {"series": names, "conditions": q.tolist(), "map": "disabled"}
+    if job.get("heatmap", True):
+        if uniform(x) and uniform(q):
+            ix = np.argsort(x)
+            iq = np.argsort(q)
+            graphs.append(
+                matrix(
+                    [axes[0], condition],
+                    y[np.ix_(iq, ix)],
+                    x[ix],
+                    q[iq],
+                    "_map",
+                    heatmap=True,
+                )
+            )
+            result["map"] = "ascending_measured_grid"
+        else:
+            result["map"] = "omitted_nonuniform_or_repeated_coordinates"
+    if "bands" not in job:
+        return graphs, result
+
+    bands = job["bands"]
+    labels = [b["name"] for b in bands]
+    if (
+        not labels
+        or len(set(labels)) != len(labels)
+        or not all(isinstance(v, str) and v.strip() for v in labels)
+    ):
+        raise ValueError("Supply distinct nonempty band names")
+    baseline = job.get("baseline")
+    if baseline not in ("zero", "endpoints", "column"):
+        raise ValueError("Declare baseline zero, endpoints or column")
+    if "sigma" in job and "sigma_columns" in job:
+        raise ValueError("Specify scalar sigma or sigma_columns")
+    sigma = None
+    if "sigma" in job:
+        sigma = np.full(y.shape, float(job["sigma"]))
+    if "sigma_columns" in job:
+        sigma = np.array([col(k) for k in job["sigma_columns"]], float)
+    if sigma is not None and (
+        sigma.shape != y.shape or not np.isfinite(sigma).all() or np.any(sigma < 0)
+    ):
+        raise ValueError(
+            "Supply a finite nonnegative standard uncertainty per observation"
+        )
+    if baseline == "column":
+        y = y - np.asarray(col(job["baseline_column"]), float)
+        if not np.isfinite(y).all():
+            raise ValueError("Nonfinite supplied baseline")
+
+    ix = np.argsort(x)
+    sx = x[ix]
+    area_axis = job.get("area_axis", f"{axes[1]} × {axes[0]}")
+    areas = Panel([condition, area_axis])
+    positions = Panel([condition, job.get("position_axis", axes[0])])
+    result["bands"] = {}
+    result["baseline"] = baseline
+    result["uncertainty_model"] = (
+        "Independent intensity errors. X and any external baseline fixed. Endpoint reuse included."
+        if sigma is not None
+        else "No intensity uncertainty supplied"
+    )
+    result["position_resolution"] = (
+        "Sample midpoint interval only. No statistical position uncertainty estimated."
+    )
+    for i, band in enumerate(bands):
+        k = band["name"]
+        polarity = band.get("polarity", "positive")
+        if polarity not in ("positive", "negative"):
+            raise ValueError("Band polarity must be positive or negative")
+        sl, xx, t = window(sx, *band["range"])
+        values = [
+            band_metrics(
+                xx,
+                t,
+                v[ix[sl]],
+                baseline,
+                polarity,
+                None if sigma is None else sigma[j, ix[sl]],
+            )
+            for j, v in enumerate(y)
+        ]
+        result["bands"][k] = values
+        areas.trace(k, q, [v["signed_area"] for v in values], "scatter", i)
+        resolved = [
+            (value, v["position"])
+            for value, v in zip(q, values)
+            if v["position"] is not None
+        ]
+        if resolved:
+            positions.trace(k, *zip(*resolved), kind="scatter", group=i)
+    for panel, suffix in ((areas, "_area"), (positions, "_position")):
+        if panel.columns:
+            panel.options["legend"] = (
+                "auto" if len(panel.options["curves"]) > 1 else "hide"
+            )
+            graphs.append(panel.finish(suffix))
+    return graphs, result

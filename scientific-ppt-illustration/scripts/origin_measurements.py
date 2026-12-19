@@ -36,7 +36,10 @@ def measure(job, col, graph, graphs):
         return col(job[k])
 
     def series():
-        return {k: col(k) for k in job["series"]}
+        names = job["series"]
+        if not isinstance(names, list) or not names or len(set(names)) != len(names):
+            raise ValueError("Supply distinct nonempty series")
+        return {k: col(k) for k in names}
 
     def fit(x, y):
         from scipy.stats import linregress
@@ -52,11 +55,21 @@ def measure(job, col, graph, graphs):
             {"Observed": y[order], "OLS": f.intercept + f.slope * x[order]},
             ["scatter", "line"],
         )
+        from scipy.stats import t
+
+        residual = y - (f.intercept + f.slope * x)
+        df = len(x) - 2
+        half = t.ppf(0.975, df) * f.stderr
         return dict(
             slope=f.slope,
             intercept=f.intercept,
             r_squared=f.rvalue**2,
             slope_se=f.stderr,
+            intercept_se=f.intercept_stderr,
+            slope_ci95=[f.slope - half, f.slope + half],
+            residual_sd=np.sqrt((residual @ residual) / df),
+            n=len(x),
+            fit_x_range=[float(x.min()), float(x.max())],
         )
 
     if m in ("map", "pourbaix", "phase_map", "selectivity"):
@@ -86,11 +99,12 @@ def measure(job, col, graph, graphs):
         graphs.append(matrix(axes, z, x, y))
         return dict(z=job["z"], range=[z.min(), z.max()])
     if m == "cdl":
-        axes = axes or ["Scan rate (mV s⁻¹)", "|ΔI|/2 (mA cm⁻²)"]
+        axes = axes or ["Scan rate (mV s⁻¹)", "|Δj|/2 (mA cm⁻²)"]
         r = fit(
             positive(get("rate_mv_s")), abs(get("ja_ma_cm2") - get("jc_ma_cm2")) / 2
         )
-        r["cdl_F_cm2"] = r["slope"]
+        r["cdl_F_cm2"] = positive(r["slope"])
+        r["cdl_mF_cm2"] = 1000 * r["slope"]
         if "cs_F_cm2" in job:
             r["ecsa_cm2"] = (
                 positive(r["slope"])
@@ -100,7 +114,11 @@ def measure(job, col, graph, graphs):
         return r
     if m == "kl":
         speed = positive(get("rpm")) * 2 * np.pi / 60
-        return fit(speed ** (-0.5), 1 / positive(abs(get("current"))))
+        r = fit(speed ** (-0.5), 1 / positive(abs(get("current"))))
+        r["kinetic_current_magnitude"] = (
+            1 / r["intercept"] if r["intercept"] > 0 and r["slope"] > 0 else None
+        )
+        return r
     if m == "rrde":
         disk, ring = abs(get("disk")), abs(get("ring"))
         efficiency = positive(job["collection"])
@@ -119,22 +137,50 @@ def measure(job, col, graph, graphs):
             {"H₂O₂": peroxide},
             legend="hide",
         )
-        return dict(n=n.tolist(), peroxide_pct=peroxide.tolist())
+        outside = (n < 2 - 1e-10) | (peroxide > 100 + 1e-10)
+        return dict(
+            n=n.tolist(),
+            peroxide_pct=peroxide.tolist(),
+            outside_two_four_e_rows=np.flatnonzero(outside).tolist(),
+        )
     if m == "mott":
-        return fit(get("x"), 1 / positive(get("capacitance")) ** 2)
+        r = fit(get("x"), 1 / positive(get("capacitance")) ** 2)
+        r["x_intercept"] = -r["intercept"] / r["slope"] if r["slope"] else None
+        return r
     if m == "arrhenius":
         r = fit(1 / positive(get("temperature_K")), np.log(positive(get("rate"))))
         r["Ea_kJ_mol"] = -0.008314462618 * r["slope"]
+        r["Ea_ci95_kJ_mol"] = [-0.008314462618 * v for v in r["slope_ci95"][::-1]]
         return r
     if m == "reaction_order":
         return fit(
             np.log(positive(get("concentration"))), np.log(positive(get("rate")))
         )
     if m == "calibration":
-        return fit(get("x"), get("y"))
+        r = fit(get("x"), get("y"))
+        if "responses" in job:
+            if not r["slope"]:
+                raise ValueError("Cannot invert a zero-slope calibration")
+            r["inverse"] = {}
+            lower, upper = r["fit_x_range"]
+            for name, value in job["responses"].items():
+                if not np.isfinite(value):
+                    raise ValueError("Finite calibration responses required")
+                estimate = (value - r["intercept"]) / r["slope"]
+                inside = lower <= estimate <= upper
+                r["inverse"][name] = {
+                    "x": estimate if inside else None,
+                    "outside_calibration": not inside,
+                }
+            r["slope_ci_includes_zero"] = bool(
+                r["slope_ci95"][0] <= 0 <= r["slope_ci95"][1]
+            )
+        return r
     if m == "balance":
         feed = positive(get("feed"))
         products = series()
+        if "Recovery" in products:
+            raise ValueError("Reserved balance series name Recovery")
         if any((v < 0).any() for v in products.values()):
             raise ValueError("Negative amount")
         # All flows are already in moles of the balancing element.
@@ -147,7 +193,11 @@ def measure(job, col, graph, graphs):
         if any((v < 0).any() or (v > 100).any() for v in fe.values()):
             raise ValueError("FE in percent required")
         graph("", axes, get("x"), {k: v * get("current") / 100 for k, v in fe.items()})
-        return dict(sum_FE_pct=sum(fe.values()).tolist())
+        total = sum(fe.values())
+        return dict(
+            sum_FE_pct=total.tolist(),
+            over_100_rows=np.flatnonzero(total > 100 + 1e-10).tolist(),
+        )
     if m in ("stability", "tga"):
         x = get("x")
         for i, (k, y) in enumerate(series().items()):
@@ -172,7 +222,9 @@ def measure(job, col, graph, graphs):
         return {}
     if m == "correlation_2d":
         x = get("x")
-        a = np.array(list(series().values()))
+        a = np.array(list(series().values()), dtype=float)
+        if np.all(np.diff(x) < 0):
+            x, a = x[::-1], a[:, ::-1]
         if len(a) < 3:
             raise ValueError("At least three ordered spectra")
         a -= a.mean(axis=0)
@@ -200,14 +252,24 @@ def measure(job, col, graph, graphs):
         if m == "xanes_lcf":
             from scipy.optimize import minimize
 
+            if job["y"] in components or len(components) < 2:
+                raise ValueError("Provide two or more independent reference standards")
             a = np.column_stack(list(components.values()))
             n = a.shape[1]
-            if n < 2 or np.linalg.matrix_rank(np.vstack((a, np.ones(n)))) < n:
+            # Remove the common offset under sum(w)=1 and normalize the objective
+            # to avoid scale-dependent early convergence on weak spectra.
+            delta = a - a[:, :1]
+            scale = positive(np.max(abs(delta)))
+            design = delta / scale
+            target = (y - a[:, 0]) / scale
+            if np.linalg.matrix_rank(design[:, 1:]) < n - 1:
                 raise ValueError("Unidentifiable standards")
+            r["condition_number"] = np.linalg.cond(design[:, 1:])
             f = minimize(
-                lambda w: np.sum((a @ w - y) ** 2),
+                lambda w: np.mean((design @ w - target) ** 2),
                 np.ones(n) / n,
                 method="SLSQP",
+                jac=lambda w: 2 * design.T @ (design @ w - target) / len(y),
                 bounds=[(0, 1)] * n,
                 constraints={"type": "eq", "fun": lambda w: w.sum() - 1},
                 tol=1e-12,
@@ -238,14 +300,27 @@ def measure(job, col, graph, graphs):
     if m in ("peak_track", "xanes_edge"):
         x = get("x")
         lo, hi = job["window"]
-        mask = (lo <= x) & (x <= hi)
-        xx = x[mask]
-        if len(xx) < 3 or not np.all(np.diff(xx) > 0):
-            raise ValueError("Need increasing data inside window")
+        if not (np.all(np.diff(x) > 0) or np.all(np.diff(x) < 0)):
+            raise ValueError("Strictly monotone spectrum required")
+        if not x.min() <= lo < hi <= x.max():
+            raise ValueError("Window outside measured data")
+        order = x.argsort()
+        xx = x[order]
+        mask = (lo <= xx) & (xx <= hi)
+        if mask.sum() < 3:
+            raise ValueError("Need three observed positions inside window")
 
         def position(y):
-            signal = np.gradient(y[mask], xx) if m == "xanes_edge" else y[mask]
-            return xx[np.argmax(signal)]
+            ordered = y[order]
+            signal = (np.gradient(ordered, xx) if m == "xanes_edge" else ordered)[mask]
+            peaks = np.flatnonzero(np.isclose(signal, signal.max(), rtol=1e-12, atol=0))
+            if len(peaks) != 1 or peaks[0] in (0, len(signal) - 1):
+                raise ValueError(
+                    "Ambiguous or boundary maximum, review spectrum and window"
+                )
+            if m == "xanes_edge" and signal.max() <= 0:
+                raise ValueError("No positive absorption edge in window")
+            return xx[mask][peaks[0]]
 
         peaks = {k: position(v) for k, v in series().items()}
         t = job["conditions"]
@@ -282,6 +357,8 @@ def measure(job, col, graph, graphs):
     graph("", axes, x, {job["y"]: y}, reverse_x=m == "nmr", legend="hide")
     if "labels" in job:
         graphs[-1][3]["drawing"] = {"labels": job["labels"]}
+    if "standard" in job and (m != "nmr" or "regions" not in job):
+        raise ValueError("Internal-standard nuclear counts apply only to NMR regions")
     if "regions" not in job:
         return {}
     # Integrate supplied, baseline-corrected intensities. Never auto-phase spectra.
@@ -299,6 +376,15 @@ def measure(job, col, graph, graphs):
     r = dict(integrals=areas)
     if "standard" in job:
         ref = job["standard"]
+        regions = sorted(job["regions"].values())
+        if (
+            ref not in areas
+            or len(areas) < 2
+            or any(a[1] > b[0] for a, b in zip(regions, regions[1:]))
+        ):
+            raise ValueError(
+                "Give a standard and distinct non-overlapping analyte regions"
+            )
         amounts = {
             k: positive(v) / positive(job["nuclei"][k]) for k, v in areas.items()
         }
