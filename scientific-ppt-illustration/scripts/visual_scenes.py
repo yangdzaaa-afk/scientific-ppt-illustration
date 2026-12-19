@@ -930,6 +930,15 @@ def site_views(c, spec, width, height):
 def make_scene(c, spec, width, height):
     from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 
+    if spec.get("diagram") in ("rde_section", "orr_routes"):
+        from electrode_diagrams import draw
+
+        return draw(c, spec, width, height)
+    if spec.get("diagram") in ("reduction_network", "ketyl_branch"):
+        from reaction_plate import ketyl_branch, reaction_network
+
+        draw = ketyl_branch if spec["diagram"] == "ketyl_branch" else reaction_network
+        return draw(c, spec, width, height)
     if "diagram" in spec:
         from native_diagrams import draw_diagram
 

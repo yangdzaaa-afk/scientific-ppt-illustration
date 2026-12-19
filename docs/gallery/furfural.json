@@ -1,0 +1,77 @@
+{
+  "canvas": [
+    1200,
+    675
+  ],
+  "slides": [
+    {
+      "diagram": "ketyl_branch",
+      "source": "One proposed ketyl pathway discussed in DOI 10.1002/cssc.202400638. No surface binding assignment.",
+      "substrate": {
+        "name": "Furfural",
+        "smiles": "O=Cc1ccco1"
+      },
+      "ketyl": {
+        "name": "Ketyl radical",
+        "smiles": "O[CH]c1ccco1"
+      },
+      "alcohol": {
+        "name": "Furfuryl alcohol",
+        "smiles": "OCc1ccco1"
+      },
+      "dimer": {
+        "name": "Hydrofuroin",
+        "smiles": "OC(c1ccco1)C(O)c1ccco1"
+      },
+      "note": "Proposed ketyl pathway. Adsorption sites and the stereochemistry of hydrofuroin are unspecified."
+    },
+    {
+      "diagram": "reduction_network",
+      "source": "Formal branches from DOI 10.1039/D3EY00040K and 10.1002/cssc.202400638. No measured product ratios or adsorption sites.",
+      "substrate": {
+        "name": "Furfural",
+        "symbol": "FF",
+        "smiles": "O=Cc1ccco1"
+      },
+      "metal": "58778C",
+      "surface": "Cathode interface",
+      "scale": {
+        "bond_pt": 30,
+        "label_pt": 17,
+        "line_pt": 2.1
+      },
+      "products": [
+        {
+          "name": "Furfuryl alcohol",
+          "smiles": "OCc1ccco1",
+          "protons": 2,
+          "electrons": 2,
+          "process": "Carbonyl hydrogenation",
+          "color": "06736D",
+          "step": "C=O reduction"
+        },
+        {
+          "name": "2-Methylfuran",
+          "smiles": "Cc1ccco1",
+          "protons": 4,
+          "electrons": 4,
+          "water": 1,
+          "process": "Hydrodeoxygenation",
+          "color": "355D91",
+          "step": "C–O cleavage"
+        },
+        {
+          "name": "Hydrofuroin",
+          "smiles": "OC(c1ccco1)C(O)c1ccco1",
+          "reactants": 2,
+          "protons": 2,
+          "electrons": 2,
+          "process": "Reductive coupling",
+          "color": "A64C24",
+          "step": "C–C bond formation"
+        }
+      ],
+      "note": "Net cathodic reactions in proton equivalents. Product stereochemistry is unspecified."
+    }
+  ]
+}

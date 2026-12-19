@@ -80,9 +80,10 @@ def prepare_chemdraw(smiles, *, scheme=None):
         raise ValueError('provide one SMILES without salts, annotations or names')
     mol = chem.MolFromSmiles(smiles)
     if (mol is None or not 2 <= mol.GetNumAtoms() <= 128
-            or any(a.GetAtomMapNum() or not a.GetAtomicNum() or a.GetNumRadicalElectrons()
-                   for a in mol.GetAtoms())):
-        raise ValueError('expected 2–128 atoms without maps, wildcards or radicals')
+            or any(a.GetAtomMapNum() or not a.GetAtomicNum() for a in mol.GetAtoms())):
+        raise ValueError('expected 2–128 atoms without maps or wildcards')
+    if sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms()) > 1:
+        raise ValueError('at most one explicitly located unpaired electron is supported')
     identity = chem.MolToSmiles(mol, isomericSmiles=True)
     if scheme:
         # Equivalent SMILES must yield the same placement in different schemes.
