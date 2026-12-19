@@ -14,7 +14,7 @@ from scipy import ndimage as ndi
 
 
 def positive(number):
-    if not math.isfinite(number) or number <= 0:
+    if isinstance(number, bool) or not math.isfinite(number) or number <= 0:
         raise ValueError("Positive finite calibration or length required")
     return number
 
@@ -55,6 +55,90 @@ def fft_image(a, step, annulus=None):
             raise ValueError("Empty annular mask")
         filtered = np.fft.ifft2(np.fft.ifftshift(f * mask)).real
     return spectrum, filtered
+
+
+def split_particles(mask, components, step, spec):
+    """Flood an EDT from reproducible pixel markers. Keep all foreground pixels."""
+    from skimage.morphology import h_maxima
+    from skimage.segmentation import watershed
+
+    if not mask.any():
+        raise ValueError("Empty foreground mask")
+    if not isinstance(spec, dict) or set(spec) not in ({"prominence"}, {"markers"}):
+        raise ValueError("Give watershed prominence or markers, never both")
+    distance = ndi.distance_transform_edt(np.pad(mask, 1))
+    if "markers" in spec:
+        points = spec["markers"]
+        if not isinstance(points, list) or not points:
+            raise ValueError("Expected a nonempty list of [x, y] markers")
+        for p in points:
+            if not isinstance(p, list) or len(p) != 2 or any(type(v) != int for v in p):
+                raise ValueError("Markers must use integer pixel centers")
+            x, y = point(p, mask.shape)
+            if not mask[y, x]:
+                raise ValueError("Marker outside foreground")
+        if len(set(map(tuple, points))) != len(points):
+            raise ValueError("Duplicate marker")
+    else:
+        h = positive(spec["prominence"]) / step
+        # An isolated small particle has no higher neighbor. Lower only the
+        # exterior saddle so its own maximum remains eligible regardless of h.
+        footprint = ndi.generate_binary_structure(2, 1)
+        peaks = h_maxima(np.where(distance > 0, distance, -h), h, footprint=footprint)
+        plateaus, _ = ndi.label(peaks[1:-1, 1:-1], structure=footprint)
+        # Pick one pixel per regional maximum, resolving flat peaks consistently.
+        points = []
+        for i, box in enumerate(ndi.find_objects(plateaus), 1):
+            y, x = np.nonzero(plateaus[box] == i)
+            central = np.argmin((x - x.mean()) ** 2 + (y - y.mean()) ** 2)
+            points.append(
+                [int(x[central] + box[1].start), int(y[central] + box[0].start)]
+            )
+
+    markers = np.zeros(mask.shape, dtype=np.int32)
+    for i, (x, y) in enumerate(points, 1):
+        markers[y, x] = i
+    if np.unique(components[markers > 0]).size != components.max():
+        raise ValueError(
+            "At least one marker per connected foreground component required"
+        )
+    labels = watershed(
+        -distance[1:-1, 1:-1], markers, mask=mask, connectivity=1, watershed_line=False
+    )
+    if not np.array_equal(labels > 0, mask):
+        raise ValueError("Incomplete watershed partition")
+    return labels, points
+
+
+def segmentation_preview(path, labels, kept, points):
+    """Derived RGB review image only. Numeric measurements use the full label map."""
+    from skimage.segmentation import find_boundaries
+
+    with Image.open(path) as im:
+        if im.mode.startswith(("I", "F")):
+            data = np.array(im, dtype=float)
+            if not np.isfinite(data).all():
+                raise ValueError("Invalid source intensities")
+            gray = (data - data.min()) * (255 / (np.ptp(data) or 1))
+            image = np.repeat(gray.astype(np.uint8)[:, :, None], 3, axis=2)
+        else:
+            image = np.array(im.convert("RGB"))
+    inner = find_boundaries(np.pad(labels, 1), connectivity=1, mode="inner")[1:-1, 1:-1]
+    image[inner & (kept > 0)] = [0, 220, 210]
+    image[inner & (kept == 0)] = [255, 100, 50]
+    radius = max(1, min(image.shape[:2]) // 250)
+    seeds = np.zeros(labels.shape, bool)
+    for x, y in points:
+        seeds[y, x] = True
+    image[ndi.binary_dilation(seeds, iterations=radius)] = [255, 231, 30]
+    return image
+
+
+def diameter_bins(values, bins):
+    """Avoid NumPy's default +/- 0.5 length expansion for a constant sample."""
+    if type(bins) == int and np.ptp(values) == 0:
+        return np.linspace(values[0] * 0.95, values[0] * 1.05, bins + 1)
+    return np.histogram_bin_edges(values, bins=bins)
 
 
 def grain_table(a, step, minimum, exclude_border):
@@ -228,6 +312,8 @@ def make(cfg, base, root):
     graphs = []
     info = {"input": cfg, "sources": {}}
     mode = cfg.get("mode", "image")
+    if "watershed" in cfg and mode != "particles":
+        raise ValueError("Watershed applies to particles only")
     if ("step" in cfg) != ("unit" in cfg):
         raise ValueError("Provide both pixel pitch and length unit")
     step = positive(cfg.get("step", 1))
@@ -248,11 +334,15 @@ def make(cfg, base, root):
             raise ValueError("Provide pixel calibration for a physical scale bar")
         cal["bar"] = cfg["bar"]
 
-    def read(name, ndim=2):
+    def input_path(name):
         path = base / name
-        with path.open("rb") as fp:
-            if name not in info["sources"]:
+        if name not in info["sources"]:
+            with path.open("rb") as fp:
                 info["sources"][name] = file_digest(fp, "sha256").hexdigest()
+        return path
+
+    def read(name, ndim=2):
+        path = input_path(name)
         if path.suffix.lower() == ".npy":
             a = np.load(path, mmap_mode="r", allow_pickle=False)
         elif path.suffix.lower() == ".csv":
@@ -270,7 +360,7 @@ def make(cfg, base, root):
             ndim is None
             or a.ndim != ndim
             or min(a.shape) < 2
-            or a.dtype.kind not in "fiu"
+            or a.dtype.kind not in "fiub"
         ):
             raise ValueError("Expected real scalar data with specified dimensions")
         if ndim == 2:
@@ -404,22 +494,68 @@ def make(cfg, base, root):
             if "threshold" in cfg and "mask" in cfg:
                 raise ValueError("Choose threshold or binary mask")
             if "threshold" in cfg:
-                if not math.isfinite(cfg["threshold"]):
+                if isinstance(cfg["threshold"], bool) or not math.isfinite(
+                    cfg["threshold"]
+                ):
                     raise ValueError("Finite threshold required")
                 mask = a > cfg["threshold"]
                 if cfg.get("dark"):
                     mask = ~mask
-            elif "mask" in cfg and np.isin(a, [0, 1, 255]).all():
+            elif (
+                "mask" in cfg
+                and np.isin(a, [0, 1, 255, 65535]).all()
+                and np.unique(a[a > 0]).size <= 1
+            ):
+                if "dark" in cfg:
+                    raise ValueError(
+                        "Binary masks must directly identify positive foreground"
+                    )
                 mask = a > 0
             else:
                 raise ValueError("Supply threshold or registered binary mask")
-            labels, _ = ndi.label(mask)
+            labels, n = ndi.label(mask)
+            info["components"] = int(n)
+            info["length_unit"] = unit
+            info["foreground_area"] = int(mask.sum()) * step**2
+            if "watershed" in cfg:
+                settings = cfg["watershed"]
+                if isinstance(settings, dict) and isinstance(
+                    settings.get("markers"), str
+                ):
+                    marker_file = input_path(settings["markers"])
+                    settings = {
+                        **settings,
+                        "markers": json.loads(
+                            marker_file.read_text(encoding="utf-8-sig")
+                        ),
+                    }
+                labels, points = split_particles(mask, labels, step, settings)
+                (root / "markers.json").write_text(json.dumps(points), encoding="utf8")
+                np.save(root / "partition.npy", labels)
+                info["basins"] = len(points)
+            if "min_area" in cfg:
+                if "min_pixels" in cfg or not cal:
+                    raise ValueError(
+                        "min_area needs calibration and replaces min_pixels"
+                    )
+                minimum = math.nextafter(positive(cfg["min_area"]) / step**2, 0)
+            else:
+                minimum = positive(cfg.get("min_pixels", 1))
+                if not float(minimum).is_integer():
+                    raise ValueError("Use a positive integer for min_pixels")
             data, kept = grain_table(
                 labels,
                 step,
-                positive(cfg.get("min_pixels", 1)),
+                minimum,
                 cfg.get("exclude_border", True),
             )
+            info["retained_area"] = int(np.count_nonzero(kept)) * step**2
+            if "watershed" in cfg:
+                raster(
+                    "segmentation",
+                    f"Watershed   {len(data)} of {len(points)} retained",
+                    segmentation_preview(path, labels, kept, points),
+                )
             np.save(root / "labels.npy", kept)
             raster("mask", "Retained particles", kept > 0, [0, 1])
             np.savetxt(
@@ -430,11 +566,15 @@ def make(cfg, base, root):
                 comments="",
             )
             info["count"] = len(data)
+            info["mean_diameter"] = float(data[:, 4].mean())
+            info["median_diameter"] = float(np.median(data[:, 4]))
             if "bins" in cfg:
                 bins = cfg["bins"]
                 if type(bins) != int or bins < 2:
                     raise ValueError("Give at least two equal-width bins")
-                counts, edges = np.histogram(data[:, 4], bins=bins)
+                counts, edges = np.histogram(
+                    data[:, 4], bins=diameter_bins(data[:, 4], bins)
+                )
                 info["edges"] = edges.tolist()
                 centers = (edges[1:] + edges[:-1]) / 2
                 graph(
@@ -469,9 +609,16 @@ def make(cfg, base, root):
         names = []
         series = []
         for i, rep in enumerate(cfg["replicates"]):
-            path = base / rep["source"]
-            with path.open("rb") as fp:
-                info["sources"][rep["source"]] = file_digest(fp, "sha256").hexdigest()
+            path = input_path(rep["source"])
+            sibling = path.with_name("measurements.json")
+            if path.name == "particles.csv" and sibling.exists():
+                metadata = json.loads(sibling.read_text(encoding="utf-8-sig"))
+                if metadata.get("input", {}).get("mode") == "particles":
+                    recorded = metadata["input"].get("unit", "px")
+                    if recorded != cfg["diameter_unit"]:
+                        raise ValueError(
+                            "Repeat diameter unit differs from source calibration"
+                        )
             with path.open(encoding="utf-8-sig") as fp:
                 if next(csv.reader(fp), [])[4:5] != ["diameter"]:
                     raise ValueError("Expected particles.csv from a calibrated repeat")
@@ -482,9 +629,10 @@ def make(cfg, base, root):
             names.append(rep["name"])
         if len(series) < 2 or len(set(names)) != len(names) or "Diameter" in names:
             raise ValueError("Supply two or more distinct replicate names")
-        edges = np.histogram_bin_edges(np.concatenate(series), bins=cfg["bins"])
+        edges = diameter_bins(np.concatenate(series), cfg["bins"])
         if (
             len(edges) < 3
+            or not np.isfinite(edges).all()
             or np.any(np.diff(edges) <= 0)
             or edges[0] > min(a.min() for a in series)
             or edges[-1] < max(a.max() for a in series)

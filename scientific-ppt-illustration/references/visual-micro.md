@@ -38,9 +38,24 @@ step 为每像素长度，unit 为单位。沿用可靠的等距标定，可指�
 输出出现 request.json 时可直接运行 `python scripts/origin_figures.py build new_folder/request.json graph_folder`。
 
 - afm 用原始高度矩阵，给 height_unit。输出相对全图均值的 Sa、Sq，不做平整。可选 profile 如 [[0,10],[100,10]]，沿线双线性采样到 Profile.csv。可选 tile 为同时整除宽高的方块边长，Sq.csv 按块记录相对于各自均值的均方根粗糙度。非恒定、至少两行两列时生成等值图请求。坐标为相对左上块中心的偏移，Y 沿图像向下递增。
-- particles 给原始显微图 source 和配准的二值 mask，或给灰度图及 threshold。默认取大于阈值的前景，dark 为真时取小于等于阈值。四连通，默认 exclude_border 为真，可用 min_pixels 排除小颗粒。先排除标尺、文字并检查 mask.png，黏连颗粒需预分割。输出 labels.npy、particles.csv。质心为像素坐标，面积为单位平方，等效圆直径为长度，长宽比用像素二阶矩，圆度用四方向 Crofton 周长估计，小颗粒可有离散偏差。整数 bins 至少为 2，生成等宽计数柱图。仅显式要求 fit 为 lognormal 时拟合固定零位置的对数正态分布，以每个区间的累计概率差乘样本量计算期望计数。
-- repeats 汇总独立的 particles.csv，先确认标定单位一致。按共同分箱分别除以各组样本数转为百分比，仅生成 Origin 请求和统计结果。
+- particles 给原始显微图 source 和配准的二值 mask，或给灰度图及 threshold。默认取大于阈值的前景，dark 为真时取小于等于阈值。四连通，默认 exclude_border 为真，可用 min_pixels 排除小颗粒。先排除标尺、文字并检查 mask.png，显式选择 watershed 时再拆分黏连颗粒。输出 labels.npy、particles.csv。质心为像素坐标，面积为单位平方，等效圆直径为长度，长宽比用像素二阶矩，圆度用四方向 Crofton 周长估计，小颗粒可有离散偏差。整数 bins 至少为 2，生成等宽计数柱图。仅显式要求 fit 为 lognormal 时拟合固定零位置的对数正态分布，以每个区间的累计概率差乘样本量计算期望计数。
+- repeats 汇总独立的 particles.csv，先确认标定单位一致。按共同分箱分别除以各组样本数转为百分比，仅生成 Origin 请求和统计结果。若同目录保留原测量报告，自动核对其长度单位。
 
 ```json
 {"mode":"repeats","diameter_unit":"nm","bins":12,"replicates":[{"name":"R1","source":"run1/particles.csv"},{"name":"R2","source":"run2/particles.csv"}]}
 ```
+
+## 黏连颗粒分割与修订
+
+可选依赖见 [requirements-micro.txt](../requirements-micro.txt)，仅在指定 watershed 时加载 scikit-image。颗粒统计默认逐个测量四连通区域。需要分开黏连颗粒时可使用预先配准的 mask 或单通道 source 加阈值。mask 的背景为零，前景统一为 1、255 或 65535 中一种，也支持布尔矩阵。掩膜与原图必须在同一坐标系，先根据实验依据剔除标尺、文字与无效区域。
+
+```json
+{"mode":"particles","source":"sem.tif","mask":"foreground.png","step":0.25,"unit":"nm","watershed":{"prominence":0.5},"min_area":1.5,"bins":12}
+```
+
+1. 由前景到背景的欧氏距离确定峰，在负距离图上执行有标记的四连通分水岭。prominence 为 h-maxima 的高度阈值，单位随 step 和 unit，未标定时为像素。每个连通区域保留局部最高峰。较高阈值可抑制浅峰，等高峰仍可能分别保留。此参数不指定最小粒径。
+2. 查看 segmentation.png 中叠加的轮廓和种子。黄色为种子，青色为保留的轮廓，橙色为过滤掉的轮廓。原照片独立保留。预览中的高位深灰度会线性拉伸到 8 位。mask.png 展示保留的二值前景，两个相邻标签在其中可能连成一块。
+3. 如果种子位置不合适，编辑导出的 markers.json 副本，改用 `"watershed":{"markers":"revised.json"}` 并指定新输出目录。也能内联 `"watershed":{"markers":[[26,30],[51,30]]}`。每个种子为原图整数 [x,y]，落在前景内，互不重复。每个连通区域至少提供一个种子，包括随后可能过滤的区域。
+4. partition.npy 保留完整分割，无前景像素损失。按分割后标签分别排除触边区域和过小区域。min_area 采用标定长度的平方单位，与 min_pixels 二选一。labels.npy 与 particles.csv 保留原种子序号，编号从 1 开始。measurements.json 记录连通区域数、分割数、保留数、筛选前后面积以及保留颗粒的平均和中位等效直径。等直径样本的整数分箱范围取该直径的 95% 至 105%。
+
+分水岭推测二维边界，不能恢复被遮蔽部分的真实粒径。长条、空心、多孔或深度重叠的颗粒容易过分割或漏分割。先用代表性区域和人工计数比较，跨样本对比时保持统一标定和分割依据。
