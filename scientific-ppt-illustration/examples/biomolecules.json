@@ -1,0 +1,46 @@
+{
+  "style": "illustration",
+  "pages": [
+    {
+      "kind":"biomolecules", "view":"sugar",
+      "title":"D-Glucose in open-chain and cyclic forms",
+      "source":"Original idealized aldohexose projections following IUPAC 2-Carb-3 and 2-Carb-5.4.",
+      "oh_sides":["right","left","right","right"],
+      "note":"Horizontal Fischer bonds point toward the viewer. The highlighted hydroxyl is at C1."
+    },
+    {
+      "kind":"biomolecules", "view":"glycan",
+      "title":"A biantennary N-glycan",
+      "source":"Original connectivity example using the NCBI SNFG symbol table, 2024.",
+      "root":"n1",
+      "residues":{"n1":"GlcNAc","n2":"GlcNAc","m":"Man","m3":"Man","m6":"Man",
+                  "n3":"GlcNAc","n6":"GlcNAc","g3":"Gal","g6":"Gal"},
+      "links":[
+        ["n2","n1","β",1,4], ["m","n2","β",1,4],
+        ["m3","m","α",1,3], ["m6","m","α",1,6],
+        ["n3","m3","β",1,2], ["n6","m6","β",1,2],
+        ["g3","n3","β",1,4], ["g6","n6","β",1,4]
+      ],
+      "note":"The reducing end is at right. Linkage labels specify anomer, donor and acceptor positions."
+    },
+    {
+      "kind":"biomolecules", "view":"peptide",
+      "title":"Disulfide connectivity of human insulin",
+      "source":"UniProtKB P01308 INS_HUMAN, mature chains at precursor positions 90–110 and 25–54. UniProt Consortium, CC BY 4.0.",
+      "chains":{"A":"GIVEQCCTSICSLYQLENYCN","B":"FVNQHLCGSHLVEALYLVCGERGFFYTPKT"},
+      "disulfides":[["A",6,"A",11],["A",7,"B",7],["A",20,"B",19]],
+      "note":"UniProt P01308   ·   Each chain is numbered from its own N-terminus. Lines denote disulfide bridges."
+    },
+    {
+      "kind":"biomolecules", "view":"coordination",
+      "title":"Coordination geometry at a metal centre",
+      "source":"Original idealized geometries following OpenStax Chemistry 2e, section 19.2.",
+      "entries":[
+        {"geometry":"square_planar","centre":"Pt","ligands":["Cl","Cl","Cl","Cl"],"charge":-2},
+        {"geometry":"tetrahedral","centre":"Ni","ligands":["CO","OC","OC","CO"],"charge":0},
+        {"geometry":"octahedral","centre":"Co","ligands":["NH_{3}","NH_{3}","H_{3}N","NH_{3}","H_{3}N","NH_{3}"],"charge":3}
+      ],
+      "note":"Solid wedges project toward the viewer. Hashed wedges recede behind the page."
+    }
+  ]
+}

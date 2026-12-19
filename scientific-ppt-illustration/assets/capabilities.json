@@ -2616,7 +2616,7 @@
       "source_number": 69,
       "name": "二维化学结构",
       "category": "science",
-      "description": "有机结构和立体化学、公共骨架对齐、底物拓展、合成路线、催化循环与电子转移。每个分子独立嵌入 ChemDraw CDX 和矢量预览，投影图用 PPT 原生组。",
+      "description": "复杂结构、公共骨架、定宽底物矩阵、折行路线与耦合双环。按形式电荷或孤对、单电子、化学键定位电子流，移动后局部重排。原生糖、肽和配位示意。",
       "trigger": "检查 SMILES、反应步骤、ChemDraw OLE、天然产物、构象或已有结构的局部修改。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -2632,12 +2632,24 @@
         "scripts/organic_arrows.py",
         "scripts/organic_projections.py",
         "scripts/chemdraw_update.py",
-        "references/organic-synthesis.md"
+        "references/organic-synthesis.md",
+        "scripts/organic_network.py",
+        "scripts/organic_electrons.py",
+        "scripts/organic_sites.py",
+        "scripts/organic_links.py",
+        "scripts/organic_print.py",
+        "scripts/organic_biomolecules.py",
+        "references/organic-electrons.md",
+        "references/organic-networks.md",
+        "references/chemical-layout.md",
+        "references/organic-biomolecules.md"
       ],
       "parameters": [
         "add_chemdraw(slide, name, smiles, box_pt)",
         "organic config.json output.pptx",
-        "molecule source.pptx output.pptx --key KEY --smiles SMILES --keep-core"
+        "molecule source.pptx output.pptx --key KEY --smiles SMILES --keep-core",
+        "relink source.pptx new.pptx [--slide 1]",
+        "electron_style, print_mm, hydrogens, sites, contacts, transition_state"
       ],
       "dependencies": [
         "requirements-chemdraw.txt",
@@ -2645,17 +2657,22 @@
       ],
       "examples": [
         "examples/build_chemdraw_ole.py",
-        "examples/organic.json"
+        "examples/organic.json",
+        "examples/electrons.json",
+        "examples/network.json",
+        "examples/complex-structures.json",
+        "examples/literature-route.json",
+        "examples/biomolecules.json"
       ],
       "compatibility": {
         "powerpoint_macos": "16.115.3 rendered, saved and reopened six embedded drawings",
-        "powerpoint_windows": "PowerPoint 16.0 and ChemDraw Professional 26.0.0.6141. Two decks, 67 objects, one activated edit and reactivation.",
+        "powerpoint_windows": "PowerPoint 16.0 and ChemDraw Professional 26.0.0.6141. Seven decks, 171 embedded placements, one 3c OLE rewrite and one local translation probe.",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "CDX through ChemDraw, annotations and projection groups in PowerPoint",
-      "limitations": "单连通分子。构象示意须声明，复杂桥环需复核，GUI 回写只在列出的环境与单个对象验证。",
+      "limitations": "单个原子最多一个自由基电子，不推断机理或立体构型。圈负号属于矢量预览。relink 只用于未换结构的平移。自动网络至多双环。Mac 未复测新样稿。",
       "validation": "powerpoint-case-passed",
       "fallback": "无 ChemDraw 宿主时可保留嵌入结构并另存副本，使用 molecule 更新指定对象。",
       "evidence": {
@@ -2664,7 +2681,21 @@
           "organic-pressure",
           "organic-mechanism"
         ]
-      }
+      },
+      "additional_evidence": [
+        {
+          "path": "assets/validation/organic-depth.json",
+          "cases": [
+            "organic-electrons",
+            "organic-plate",
+            "organic-complex",
+            "organic-route",
+            "organic-bio",
+            "organic-mechanism",
+            "organic-pressure"
+          ]
+        }
+      ]
     },
     {
       "id": "C070",

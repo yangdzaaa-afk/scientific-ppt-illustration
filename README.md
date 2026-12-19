@@ -53,27 +53,26 @@ Scientific PPT Illustration 是一个面向化学、材料、能源、计算和�
 </tr>
 </table>
 
-## 用 ChemDraw 画有机合成图
+## 从电子流到合成路线
 
-同系列分子按公共骨架对齐，反应路线按中间体与步骤排版。分子保存在可编辑的 ChemDraw 对象中，箭头、条件、产率和脚注可直接在 PowerPoint 里修改。
+点击图稿下载可编辑 PPTX。分子保存在独立的 ChemDraw 对象中，箭头、条件与产率可在 PowerPoint 里修改。
 
-| 复杂天然产物 | 底物拓展与立体选择性 |
+| 甲氧负离子与中性甲醇 | 七步咖啡因合成 |
 | :---: | :---: |
-| [![紫杉醇、长春碱等四个多环结构](docs/gallery/output/organic-pressure/page-1.png)](docs/gallery/output/organic-pressure/page-1.png) | [![5a 至 5t 的公共骨架、产率与 ee](docs/gallery/output/organic-pressure/page-3.png)](docs/gallery/output/organic-pressure/page-3.png) |
-| **亲核酰基取代的电子转移** | **DMAP 催化循环** |
-| [![加成和消除的双电子箭头](docs/gallery/output/organic-mechanism/page-1.png)](docs/gallery/output/organic-mechanism/page-1.png) | [![酰基转移的四步示意](docs/gallery/output/organic-mechanism/page-2.png)](docs/gallery/output/organic-mechanism/page-2.png) |
+| [![圈负号和孤对起笔的电子流](docs/gallery/output/organic-electrons/page-1.png)](docs/gallery/output/organic-electrons/figure.pptx) | [![以茶碱为中间体的折行路线](docs/gallery/output/organic-route/page-1.png)](docs/gallery/output/organic-route/figure.pptx) |
+| **天然产物与立体化学** | **光氧化还原与镍催化双循环** |
+| [![紫杉醇、长春碱等多环结构](docs/gallery/output/organic-pressure/page-1.png)](docs/gallery/output/organic-pressure/figure.pptx) | [![双循环及单电子转移](docs/gallery/output/organic-electrons/page-8.png)](docs/gallery/output/organic-electrons/figure.pptx) |
 
-- [天然产物、34 个底物拓展产物与三条合成路线选段 · PPTX](docs/gallery/output/organic-pressure/figure.pptx) · [路线预览](docs/gallery/output/organic-pressure/page-4.png) · [JSON](docs/gallery/organic-pressure.json) · [文献与 SI](docs/gallery/organic-pressure-study/README.md)
-- [机理、配位与构象投影 · PPTX](docs/gallery/output/organic-mechanism/figure.pptx) · [JSON](docs/gallery/organic-mechanism.json) · [逐页说明](docs/gallery/organic-mechanism-study/README.md)
+**34 个产物，一张 183 × 244 mm 底物拓展图。** 同系列按公共骨架对齐，键长统一为 10.6 pt。蓝色突出骨架外的取代基，收率和 ee 分列。
 
-在仓库根目录运行以下命令，生成包含底物系列和分支路线的两页样稿。
+[高清预览](docs/gallery/output/organic-plate/page-1.png) · [PPTX](docs/gallery/output/organic-plate/figure.pptx) · [原始数据与 SI](docs/gallery/organic-pressure-study/README.md) · [糖、肽与金属几何](docs/gallery/output/organic-bio/figure.pptx) · [全部案例与复现](docs/gallery/chemistry.md)
 
 ```sh
 python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt
-python scientific-ppt-illustration/scripts/origin_figures.py organic scientific-ppt-illustration/examples/organic.json work/esters.pptx
+python scientific-ppt-illustration/scripts/origin_figures.py organic scientific-ppt-illustration/examples/electrons.json work/electrons.pptx
 ```
 
-在 Windows PowerPoint 16 与 ChemDraw 26 上，两个样稿的 67 个 CDX 另存后结构一致。对其中一个分子做了 OLE 激活、换原子和重开验证。 [三种风格与局部修改](scientific-ppt-illustration/references/organic-synthesis.md) · [实测范围](scientific-ppt-illustration/assets/validation/organic-chemistry.json)
+机理图按供体形式电荷选择圈负号或参与反应的孤对。平移分子并保存后，用 [`relink`](scientific-ppt-illustration/references/organic-electrons.md) 更新关联箭头。 [绘图配置](scientific-ppt-illustration/references/organic-synthesis.md) · [Windows 实测范围](scientific-ppt-illustration/assets/validation/organic-depth.json)
 
 ## 能力范围
 

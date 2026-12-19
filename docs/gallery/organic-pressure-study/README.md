@@ -31,7 +31,7 @@ python docs/gallery/rebuild.py ../work/public-gallery --only organic-pressure --
 python scientific-ppt-illustration/scripts/origin_figures.py organic docs/gallery/organic-pressure-study/independent.json ../work/independent.pptx
 ```
 
-[Additional input](independent.json) uses PubChem CIDs [6466](https://pubchem.ncbi.nlm.nih.gov/compound/6466), [12560](https://pubchem.ncbi.nlm.nih.gov/compound/12560), [11973122](https://pubchem.ncbi.nlm.nih.gov/compound/11973122), [5904](https://pubchem.ncbi.nlm.nih.gov/compound/5904) and [47936](https://pubchem.ncbi.nlm.nih.gov/compound/47936). Erythromycin exposed a straight, nearly invisible methylene. The rerun after improving the layout is a regression case. For a fresh blind evaluation, use different compounds. [Recorded host checks](../../../scientific-ppt-illustration/assets/validation/organic-chemistry.json) cover the final saved structures.
+[Additional input](independent.json) uses PubChem CIDs [6466](https://pubchem.ncbi.nlm.nih.gov/compound/6466), [12560](https://pubchem.ncbi.nlm.nih.gov/compound/12560), [11973122](https://pubchem.ncbi.nlm.nih.gov/compound/11973122), [5904](https://pubchem.ncbi.nlm.nih.gov/compound/5904) and [47936](https://pubchem.ncbi.nlm.nih.gov/compound/47936). Erythromycin exposed a straight, nearly invisible methylene. The rerun after improving the layout is a regression case. For a fresh blind evaluation, use different compounds. [Recorded host checks](../../../scientific-ppt-illustration/assets/validation/organic-depth.json) cover the final saved structures.
 
 ## Attribution
 

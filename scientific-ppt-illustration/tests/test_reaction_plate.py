@@ -48,8 +48,12 @@ def test_radical_branch_preserves_atom_identity_and_skeletal_connections():
         ketyl_products(spec | {"dimer": {"smiles": "OCC(O)(c1ccco1)c1ccco1"}})
     with pytest.raises(ValueError, match="radical electron"):
         ketyl_products(spec | {"ketyl": spec["alcohol"]})
-    with pytest.raises(ValueError, match="one explicitly"):
-        prepare_chemdraw("[CH2][CH2]")
+    # A two-site diradical is drawable but cannot be substituted for a ketyl.
+    assert [i for i, _, _ in prepare_chemdraw("[CH2][CH2]").radicals] == [0, 1]
+    with pytest.raises(ValueError, match="radical electron"):
+        ketyl_products(spec | {"ketyl": {"smiles": "[CH2][CH2]"}})
+    with pytest.raises(ValueError, match="one unpaired"):
+        prepare_chemdraw("[C]C")
 
 
 def test_net_products_reject_atom_charge_and_isotope_mismatches():

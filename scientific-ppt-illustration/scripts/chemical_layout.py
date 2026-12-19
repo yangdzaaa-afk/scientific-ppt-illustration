@@ -2,7 +2,7 @@
 """2-D graph layout and ChemDraw document settings. No reaction prediction."""
 
 from functools import lru_cache
-from math import cos, sin, pi
+from math import cos, pi, sin
 from statistics import median
 from struct import pack, pack_into, unpack
 
@@ -48,7 +48,7 @@ def document(raw, style, selected=()):
             remove.append((offset - 4, offset + len(value)))
         elif kind == 0x8004 and tag == 0x422 and value == b"\x01":
             # This writer emits the electron count. CDX expects the spin
-            # multiplicity. The input contract permits only one radical electron.
+            # multiplicity. Each marked site has one unpaired electron.
             data[offset] = 2
         elif kind == 0x8004 and tag == 0x200:
             points[idx] = (offset, np.array(unpack("<ii", value), dtype=float))
@@ -58,7 +58,7 @@ def document(raw, style, selected=()):
     # BondLength is not the measured length and varies between RDKit builds.
     unit = median(
         np.linalg.norm(points[a][1] - points[b][1]) for a, b in links.values()
-    )
+    ) if links else 1.0  # one atom: position only, no distance to normalize
     corner = np.min([p for _, p in points.values()], axis=0)
     for offset, p in points.values():
         xy = (p - corner) * (style.bond_pt / unit) + max(24, 2 * style.label_pt)
@@ -113,7 +113,10 @@ def _crowding(m, xy):
     lengths = np.linalg.norm(v, axis=1)
     visible = np.array(
         [
-            a.GetAtomicNum() != 6 or a.GetIsotope() or a.GetFormalCharge() != 0
+            a.GetAtomicNum() != 6
+            or a.GetIsotope()
+            or a.GetFormalCharge() != 0
+            or bool(a.GetNumRadicalElectrons())
             for a in m.GetAtoms()
         ],
         dtype=bool,
@@ -123,6 +126,20 @@ def _crowding(m, xy):
     np.fill_diagonal(aa, np.inf)
     gap = 0.69 + 0.21 * visible[:, None] + 0.21 * visible
     score = 120 * np.sum(np.maximum(0, gap - aa) ** 2)
+    # A hydroxyl or amine can extend horizontally even if the bond is
+    # vertical. Allow the extra glyph width on either side of the label.
+    extended = np.array(
+        [
+            atom.GetAtomicNum() in (7, 8, 16) and atom.GetTotalNumHs() > 0
+            for atom in m.GetAtoms()
+        ]
+    )
+    if extended.any():
+        clearance = aa[extended][:, visible]
+        score += 32 * np.sum(np.maximum(0, 1.46 - clearance) ** 2)
+    # Equal weight on compression and extension relative to the median
+    # prevents selecting a tiny inner ring inside a much larger polygon.
+    score += 145 * np.sum(np.maximum(0, np.abs(np.log(lengths)) - 0.29) ** 2)
     t = np.clip(np.sum((xy[:, None] - a) * v, axis=2) / lengths**2, 0, 1)
     dist = np.linalg.norm(xy[:, None] - a - t[:, :, None] * v, axis=2)
     dist[i, np.arange(len(i))] = dist[j, np.arange(len(j))] = np.inf
@@ -130,7 +147,21 @@ def _crowding(m, xy):
     side_a = _cross(v[:, None], a - a[:, None])
     side_b = _cross(v[:, None], b - a[:, None])
     cuts = side_a * side_b < -1e-7
-    score += 30 * np.count_nonzero(cuts & cuts.T)
+    # Near-parallel crossings are harder to read than a clean bridge gap.
+    crossing = cuts & cuts.T
+    score += 30 * np.count_nonzero(crossing)
+    if crossing.any():
+        lhs, rhs = np.where(crossing)
+        sine = abs(_cross(v[lhs], v[rhs])) / (lengths[lhs] * lengths[rhs])
+        score += 45 * np.sum(np.maximum(0, 0.82 - sine) ** 2)
+    # Reward evenly spaced exit vectors, particularly at stereocentres.
+    for atom in m.GetAtoms():
+        if atom.GetDegree() < 3:
+            continue
+        rays = xy[[n.GetIdx() for n in atom.GetNeighbors()]] - xy[atom.GetIdx()]
+        rays /= np.linalg.norm(rays, axis=1)[:, None]
+        score += 30 * np.sum(np.maximum(0, np.triu(rays @ rays.T, 1) - 0.62) ** 2)
+
     # A branch folded completely into the face of a drawn ring can hide
     # a multiple bond even when no two bond centre lines intersect.
     for ring in m.GetRingInfo().AtomRings():
@@ -182,6 +213,8 @@ def _orient(m, xy):
         # Keep acyclic zig-zags horizontal instead of climbing stairs.
         cost += 0.18 * np.mean(1 + np.cos(6 * (angles + theta)))
         for atom in hydrogens:
+            if not atom.GetDegree():
+                continue
             center = p[atom.GetIdx()]
             axis = center - np.mean(
                 p[[n.GetIdx() for n in atom.GetNeighbors()]], axis=0
@@ -196,6 +229,17 @@ def _orient(m, xy):
 
 
 def _free(mol, layout):
+    # Binary keys preserve input atom order, isotopes and stereo. Hand each
+    # caller fresh conformers so a rotated or edited drawing never poisons reuse.
+    return [
+        (score, Chem.Mol(m), match)
+        for score, m, match in _cached_free(mol.ToBinary(), layout)
+    ]
+
+
+@lru_cache(maxsize=96)
+def _cached_free(key, layout):
+    mol = Chem.Mol(key)
     if layout not in ("auto", "rdkit", "coordgen"):
         raise ValueError("Use auto, rdkit or coordgen layout")
     candidates = []
@@ -203,6 +247,10 @@ def _free(mol, layout):
     if layout == "auto" and any(
         b.GetBondType() == Chem.BondType.DATIVE for b in mol.GetBonds()
     ):
+        methods = ["rdkit"]
+    large = mol.GetNumAtoms() > 96
+    disconnected = len(Chem.GetMolFrags(mol)) > 1
+    if layout == "auto" and (large or disconnected):
         methods = ["rdkit"]
     for method in methods:
         m = Chem.Mol(mol)
@@ -223,12 +271,24 @@ def _free(mol, layout):
                     nFlipsPerSample=3 if sampled else 0,
                     sampleSeed=37,
                 )
-            xy, cost = _orient(m, _normalized(m))
+            xy = _normalized(m)
+            if disconnected:
+                xy = _pack_components(m, xy)
+                cost = 0
+            else:
+                xy, cost = _orient(m, xy)
             _place(m, xy)
             candidates.append((_crowding(m, xy) + cost, m, ()))
-        except (ImportError, RuntimeError, ValueError):
+        except (ImportError, RuntimeError, ValueError, IndexError):
             if layout != "auto":
                 raise
+    if disconnected or large:
+        return sorted(candidates, key=lambda x: x[0])
+    if layout == "auto" and candidates and methods != ["rdkit"]:
+        for seed in _ring_seeds(mol, min(c[0] for c in candidates)):
+            xy, cost = _orient(seed, _normalized(seed))
+            _place(seed, xy)
+            candidates.append((_crowding(seed, xy) + cost, seed, ()))
     candidates.sort(key=lambda x: x[0])
     if (
         layout == "auto"
@@ -310,7 +370,7 @@ def candidates(mol, layout, core):
         rdDepictor.GenerateDepictionMatching2DStructure(
             m, ref, list(enumerate(match)), -1, params
         )
-        xy = _normalized(m)
+        xy = _pack_components(m, _normalized(m))
         _place(m, xy)
         results.append((_crowding(m, xy), m, match))
     if soft or (
@@ -339,44 +399,77 @@ def candidates(mol, layout, core):
     return sorted(results, key=lambda x: x[0])
 
 
-def abbreviated(mol, names, protected):
-    """Shorten the display copy only. Never condense a marked or stereo site."""
+_GROUPS = {
+    "TBDPS": "*[Si](c1ccccc1)(c1ccccc1)C(C)(C)C",
+    "TIPS": "*[Si](C(C)C)(C(C)C)C(C)C",
+    "TBS": "*[Si](C)(C)C(C)(C)C",
+    "TMS": "*[Si](C)(C)C",
+    "Fmoc": "*C(=O)OCC1c2ccccc2-c2ccccc21",
+    "Cbz": "*C(=O)OCc1ccccc1",
+    "Boc": "*C(=O)OC(C)(C)C",
+    "Ts": "*S(=O)(=O)c1ccc(C)cc1",
+    "Ms": "*S(=O)(=O)C",
+    "Bz": "*C(=O)c1ccccc1",
+    "Bn": "*Cc1ccccc1",
+    "Ph": "*c1ccccc1",
+    "OAc": "*OC(=O)C",
+    "OMe": "*OC OMe MeO",
+    "OEt": "*OCC OEt EtO",
+    "Ac": "*C(=O)C",
+    "tBu": "*C(C)(C)C",
+    "iPr": "*C(C)C",
+    "Et": "*CC",
+    "Me": "*[CH3]",
+}
+
+
+@lru_cache(maxsize=64)
+def _abbreviation_rules(names):
     from rdkit.Chem import rdAbbreviations as ab
 
-    definitions = {
-        "Boc": "*C(=O)OC(C)(C)C",
-        "Ph": "*c1ccccc1",
-        "OMe": "*OC OMe MeO",
-        "Ac": "*C(=O)C",
-        "Me": "*[CH3]",
-        "tBu": "*C(C)(C)C",
-        "Et": "*CC",
-    }
-    if not set(names) <= definitions.keys():
-        raise ValueError(f"Choose abbreviations from {list(definitions)}")
-    choices = ab.ParseAbbreviations(
-        "\n".join(k + " " + v for k, v in definitions.items() if k in names)
+    if not names <= _GROUPS.keys():
+        raise ValueError(f"Choose abbreviations from {list(_GROUPS)}")
+    return ab.ParseAbbreviations(
+        "\n".join(k + " " + v for k, v in _GROUPS.items() if k in names)
     )
-    copy = ab.CondenseMolAbbreviations(mol, choices, 0.65)
-    indices = list(
-        copy.GetPropsAsDict(includePrivate=True).get(
-            "_origAtomMapping", range(mol.GetNumAtoms())
-        )
-    )
-    hidden = set(range(mol.GetNumAtoms())) - {
-        i for i, a in zip(indices, copy.GetAtoms()) if a.GetAtomicNum()
-    }
-    for i in hidden:
-        a = mol.GetAtomWithIdx(i)
+
+
+def abbreviated(mol, names, protected):
+    """Shorten independent safe matches in a display copy, never the CDX."""
+    from rdkit.Chem import rdAbbreviations as ab
+
+    choices = _abbreviation_rules(frozenset(names))
+    labeled = ab.LabelMolAbbreviations(mol, choices, 0.8)
+    blocked = set(protected)
+    for atom in mol.GetAtoms():
         if (
-            i in protected
-            or a.GetIsotope()
-            or a.GetFormalCharge()
-            or a.GetNumRadicalElectrons()
-            or a.GetChiralTag()
-            or any(b.GetStereo() or b.GetBondDir() for b in a.GetBonds())
+            atom.GetIsotope()
+            or atom.GetFormalCharge()
+            or atom.GetNumRadicalElectrons()
+            or atom.GetChiralTag()
+            or any(
+                b.GetStereo()
+                or b.GetBondDir()
+                or b.GetBondType() == Chem.BondType.DATIVE
+                for b in atom.GetBonds()
+            )
         ):
-            return mol, list(range(mol.GetNumAtoms()))
+            blocked.add(atom.GetIdx())
+    copy = Chem.Mol(mol)
+    Chem.ClearMolSubstanceGroups(copy)
+    for group in Chem.GetMolSubstanceGroups(labeled):
+        if blocked.isdisjoint(group.GetAtoms()):
+            Chem.AddMolSubstanceGroup(copy, group)
+    if not Chem.GetMolSubstanceGroups(copy):
+        return mol, list(range(mol.GetNumAtoms()))
+    copy = ab.CondenseAbbreviationSubstanceGroups(copy)
+    west = {"OMe": "MeO", "OEt": "EtO", "OAc": "AcO"}
+    for atom in copy.GetAtoms():
+        if atom.HasProp("atomLabel") and atom.GetProp("atomLabel") in west:
+            label = atom.GetProp("atomLabel")
+            atom.SetProp("_displayLabel", label)
+            atom.SetProp("_displayLabelW", west[label])
+    indices = list(copy.GetPropsAsDict(includePrivate=True)["_origAtomMapping"])
     if not copy.GetNumBonds():
         return mol, list(range(mol.GetNumAtoms()))
     _place(copy, _normalized(copy))
@@ -397,6 +490,8 @@ def _relax(mol, *, retry=True):
     seed = _normalized(mol)
     for idx, first, last in _straight_carbons(mol, seed):
         u = seed[first] - seed[last]
+        if np.linalg.norm(u) < 1e-8:
+            continue
         perp = np.array([-u[1], u[0]]) / np.linalg.norm(u)
         options = [seed[idx] + sign * 0.38 * perp for sign in (-1, 1)]
         seed[idx] = max(
@@ -417,6 +512,16 @@ def _relax(mol, *, retry=True):
     )
     ai, bi = i[y], j[y]
 
+    bend = [
+        (atom.GetIdx(), *(a.GetIdx() for a in atom.GetNeighbors()))
+        for atom in mol.GetAtoms()
+        if atom.GetAtomicNum() == 6
+        and atom.GetDegree() == 2
+        and atom.GetHybridization() == Chem.HybridizationType.SP3
+    ]
+    if bend:
+        center, left, right = np.array(bend).T
+
     def objective(flat):
         points = flat.reshape(-1, 2)
         diff = points - seed
@@ -435,8 +540,25 @@ def _relax(mol, *, retry=True):
             np.add.at(grad, first, f)
             np.add.at(grad, second, -f)
 
+        # A long second-neighbour spring cannot distinguish a bent pair
+        # of long bonds from a straight pair of short bonds. Penalize the
+        # actual angle so unlabeled methylene vertices remain visible.
+        if bend:
+            q = points[left] - points[center]
+            r = points[right] - points[center]
+            u = np.maximum(np.linalg.norm(q, axis=1), 1e-8)[:, None]
+            v = np.maximum(np.linalg.norm(r, axis=1), 1e-8)[:, None]
+            q, r = q / u, r / v
+            cosine = np.sum(q * r, axis=1, keepdims=True)
+            delta = np.minimum(cosine + 0.80, 0)
+            loss += 90 * np.sum(delta**2)
+            grad_l = 180 * delta * (r - cosine * q) / u
+            grad_r = 180 * delta * (q - cosine * r) / v
+            np.add.at(grad, left, grad_l)
+            np.add.at(grad, right, grad_r)
+            np.add.at(grad, center, -grad_l - grad_r)
         spring(i, j, 1.0, 38)
-        spring(a[diagonal], b[diagonal], np.clip(distance[diagonal], 1.29, 1.96), 5.0)
+        spring(a[diagonal], b[diagonal], np.clip(distance[diagonal], 1.29, 1.89), 5.0)
         outside = pairs > 1
         spring(a[outside], b[outside], gap[outside], 32, True)
         v = points[bi] - points[ai]
@@ -519,6 +641,134 @@ def _straight_carbons(mol, xy):
         i = atom.GetIdx()
         a, b = [n.GetIdx() for n in atom.GetNeighbors()]
         u, v = xy[a] - xy[i], xy[b] - xy[i]
-        if np.dot(u, v) < -0.95 * np.linalg.norm(u) * np.linalg.norm(v):
+        if np.dot(u, v) < -0.87 * np.linalg.norm(u) * np.linalg.norm(v):
             result.append((i, a, b))
     return result
+
+
+def _pack_components(mol, xy):
+    """Move intact disconnected fragments apart without inserting dummy bonds."""
+    pieces = Chem.GetMolFrags(mol)
+    if len(pieces) == 1:
+        return xy
+    cursor = 0.0
+    xy = xy.copy()
+    for piece in sorted(pieces, key=len, reverse=True):
+        indices = list(piece)
+        p = xy[indices]
+        xy[indices] += [cursor - p[:, 0].min(), -p[:, 1].mean()]
+        cursor += np.ptp(p[:, 0]) + 3.2
+    return xy - xy.mean(axis=0)
+
+
+def _ring_seeds(mol, best):
+    """Use the graph only. These projections never assign molecular geometry."""
+    rings = mol.GetRingInfo().AtomRings()
+    if not rings:
+        return
+    n = mol.GetNumAtoms()
+    trials = []
+    if len(rings) == 1 and len(rings[0]) == n and n >= 9:
+        # A polygon keeps the central opening accessible in crown ethers.
+        theta = np.arange(n) * 2 * pi / n
+        xy = np.empty((n, 2))
+        xy[list(rings[0])] = np.column_stack((np.cos(theta), np.sin(theta)))
+        trials.append(xy)
+    if len(rings) >= 2 and n <= 48 and best > 10:
+        # A regular prism has two isomorphic faces joined by a perfect
+        # matching. Compare the usual oblique projection against nested rings.
+        for ring in rings:
+            if len(ring) * 2 != n or len(ring) < 4:
+                continue
+            across = [
+                [
+                    a.GetIdx()
+                    for a in mol.GetAtomWithIdx(i).GetNeighbors()
+                    if a.GetIdx() not in ring
+                ]
+                for i in ring
+            ]
+            if any(len(part) != 1 for part in across):
+                continue
+            opposite = [part[0] for part in across]
+            if len(set(opposite)) != len(ring) or not any(
+                set(opposite) == set(r) for r in rings
+            ):
+                continue
+            if any(
+                mol.GetBondBetweenAtoms(k, opposite[j - 1]) is None
+                for j, k in enumerate(opposite)
+            ):
+                continue
+            theta = np.arange(len(ring)) * 2 * pi / len(ring)
+            face = np.column_stack((np.cos(theta), np.sin(theta))) / (
+                2 * sin(pi / len(ring))
+            )
+            for angle in (0, pi / (2 * len(ring))):
+                xy = np.empty((n, 2))
+                xy[list(ring)] = face
+                xy[opposite] = face + 0.79 * np.array([cos(angle), sin(angle)])
+                trials.append(xy)
+            break
+        # Harmonic embeddings with alternative outer faces. For a cage the
+        # inner face is often too small, so try expanding the interior too.
+        adjacency = Chem.GetAdjacencyMatrix(mol).astype(float)
+        laplacian = np.diag(adjacency.sum(axis=1)) - adjacency
+        for ring in sorted(rings, key=len, reverse=True)[:6]:
+            if len(ring) < 4:
+                continue
+            boundary = list(ring)
+            inside = np.setdiff1d(np.arange(n), boundary)
+            if not len(inside):
+                continue
+            theta = np.arange(len(ring)) * 2 * pi / len(ring)
+            xy = np.zeros((n, 2))
+            xy[boundary] = np.column_stack((np.cos(theta), np.sin(theta)))
+            xy[inside] = np.linalg.solve(
+                laplacian[np.ix_(inside, inside)], adjacency[inside] @ xy
+            )
+            # Project pendant branches away from their junctions.
+            for atom in mol.GetAtoms():
+                if atom.GetDegree() == 1:
+                    base = atom.GetNeighbors()[0]
+                    j = base.GetIdx()
+                    v = xy[j] - np.mean(
+                        xy[[a.GetIdx() for a in base.GetNeighbors()]], axis=0
+                    )
+                    xy[atom.GetIdx()] += (
+                        v / max(np.linalg.norm(v), 1e-8) * sin(pi / len(ring))
+                    )
+            for scale in (1.0, 1.4):
+                scaled = xy.copy()
+                scaled[inside] *= scale
+                trials.append(scaled)
+        # Additional projections for cages without a planar embedding.
+        _, eigenvectors = np.linalg.eigh(laplacian)
+        cloud = eigenvectors[:, 1:4]
+        for k in range(10):
+            z = (k + 0.5) / 10
+            angle = k * pi * (3 - 5**0.5)
+            trials.append(
+                cloud
+                @ np.array(
+                    [
+                        [-sin(angle), cos(angle) * z],
+                        [cos(angle), sin(angle) * z],
+                        [0, -((1 - z * z) ** 0.5)],
+                    ]
+                )
+            )
+    if not trials:
+        return
+    ranked = []
+    for xy in trials:
+        seed = Chem.Mol(mol)
+        seed.AddConformer(Chem.Conformer(n))
+        _place(seed, xy)
+        try:
+            norm = _normalized(seed)
+        except ValueError:
+            continue
+        ranked.append((_crowding(seed, norm), seed))
+    for _, seed in sorted(ranked, key=lambda t: t[0])[:3]:
+        yield seed

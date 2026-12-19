@@ -23,7 +23,7 @@ from chemdraw_ole import add_chemdraw
 shape = add_chemdraw(slide, "Vanillin", "COc1cc(C=O)ccc1O", (60, 52, 240, 160))
 ```
 
-输入一个已知连通性的 SMILES，解析后为 2 至 128 个原子，最多一个明确定位的未配对电子。支持本文示例的显式配位键。多片段、通配符、原子映射及扩展注释不在本入口范围。结构写入 CDX 后重读并比较规范异构 SMILES。核对输入的手性、质子化与电荷仍需独立参照。
+使用 [SMILES 与布局约束](chemical-layout.md)中支持的结构。单价游离离子需采用统一的 SchemeScale，单个原子按标签尺寸定位，没有实测键长。结构写入 CDX 后重读并比较规范异构 SMILES。核对输入的手性、质子化与电荷仍需独立参照。
 
 [有机合成与构象](organic-synthesis.md)详述 `journal`、`mechanism`、`illustration`、自动择优布局、公共骨架对齐和电子转移标注。`layout="rdkit"` 和 `layout="coordgen"` 可指定后端。
 
@@ -46,3 +46,7 @@ shape = add_chemdraw(slide, "Vanillin", "COc1cc(C=O)ccc1O", (60, 52, 240, 160))
 按页码和对象名查看 changed_fields。检查目标的 smiles、cdx_sha256 和 preview_sha256，结合实际显示复核。预览重新编码也会改变哈希。其他对象重新序列化时应核对其化学内容。仅支持本生成器的顶层对象。Windows 写回若改变类名、结构流或预览组织方式，应留存副本继续分析，解析失败本身不能证明编辑失败。
 
 [Mac 原记录](../assets/validation/chemdraw-ole.json)覆盖六个结构的生成、显示、保存、独立重开和提取。[Windows 实测](../assets/validation/organic-chemistry.json)覆盖 67 个结构的独立另存与一个对象在 PowerPoint 正常编辑视图中经 `DoVerb(1)` 激活、修改、保存和重新激活。隐藏窗口直接修改曾仅更新预览，须按保存后的 CDX 判断。
+
+
+
+[本轮 Windows 检查](../assets/validation/organic-depth.json)区分独立 CDX 另存、嵌入对象编辑和整页重开。拖动分子后，对带绑定的机理图使用 [relink](organic-electrons.md)。圈负号是矢量预览中的电荷字形，ChemDraw 读取原子正式电荷。宿主更新预览时可能改回普通负号。更换结构或重新排布原子后需要重新指定锚点。

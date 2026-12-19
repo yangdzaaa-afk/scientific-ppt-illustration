@@ -1,5 +1,7 @@
 {
   "capability": "C069",
+  "revision": "a7678ae",
+  "scope": "Historical evidence. The revised mechanism and pressure decks are covered by organic-depth.json.",
   "date": "2026-12-20",
   "host": {
     "os": "Windows",

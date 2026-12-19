@@ -2,6 +2,7 @@
 """Rebuild selected public studies with the normal CLI and no network downloads."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -10,7 +11,16 @@ import sys
 GALLERY = Path(__file__).resolve().parent
 CLI = GALLERY.parents[1] / "scientific-ppt-illustration/scripts/origin_figures.py"
 SCENES = ("flow-cell", "interface", "furfural")
-ORGANIC = ("organic-mechanism", "organic-pressure")
+EXAMPLES = CLI.parents[1] / "examples"
+ORGANIC = {
+    "organic-mechanism": GALLERY / "organic-mechanism.json",
+    "organic-pressure": GALLERY / "organic-pressure.json",
+    "organic-plate": GALLERY / "organic-plate.json",
+    "organic-electrons": EXAMPLES / "electrons.json",
+    "organic-complex": EXAMPLES / "complex-structures.json",
+    "organic-bio": EXAMPLES / "biomolecules.json",
+    "organic-route": EXAMPLES / "literature-route.json",
+}
 STUDIES = (*SCENES, "electro", "xas", "micro", "df", "ml", *ORGANIC)
 
 
@@ -29,7 +39,27 @@ def rebuild(name, args):
     prepared = args.output / f"prepared-{name}"
     if name in ORGANIC:
         deck = out / "figure.pptx"
-        run(CLI, "organic", GALLERY / f"{name}.json", deck)
+        config = ORGANIC[name]
+        if name == "organic-plate":
+            # Use the same structures, SI identifiers and reported values as the
+            # original two series. Emit a portable, complete CLI recipe.
+            recipe = json.loads(config.read_text(encoding="utf-8"))
+            study = json.loads(ORGANIC["organic-pressure"].read_text(encoding="utf-8"))
+            for group in recipe["pages"][0]["groups"]:
+                prefix = group.pop("series")
+                (group["entries"],) = [
+                    page["entries"]
+                    for page in study["pages"]
+                    if page.get("entries")
+                    and all(
+                        row["id"].startswith(prefix) and "yield_text" in row
+                        for row in page["entries"]
+                    )
+                ]
+            prepared.mkdir(parents=True, exist_ok=False)
+            config = prepared / "plate.json"
+            config.write_text(json.dumps(recipe, ensure_ascii=False), encoding="utf-8")
+        run(CLI, "organic", config, deck)
     elif name in SCENES:
         run(CLI, "scenes", GALLERY / f"{name}.json", out)
         deck = out / "scenes.pptx"

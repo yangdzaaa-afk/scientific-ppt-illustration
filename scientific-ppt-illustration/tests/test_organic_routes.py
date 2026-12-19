@@ -211,3 +211,86 @@ def test_parallel_paths_and_explicit_branch_order():
     page["nodes"][2]["branch"] = -1
     # Incompatible fixed ordering uses separate pages rather than crossed arrows.
     assert len(routes.render_routes(Canvas(800, 450), page, SCALE)) == 2
+
+
+def test_long_chain_wrap_and_overlay():
+    page = example(10, [(j, j + 1) for j in range(9)])
+    for e in page["edges"]:
+        e.pop("label")
+        e.pop("selectivity_text")
+    page["nodes"][0]["padding"] = 10
+    calls = []
+
+    def record(canvas, item, drawing, box, scheme, name):
+        assert drawing.atoms and scheme == SCALE and name.endswith(item["id"])
+        calls.append((item["id"], box))
+
+    canvas = Canvas(800, 450)
+    plan = routes.render_routes(canvas, page, SCALE, node_overlay=record)
+    assert len(plan) == 1 and len(calls) == 10
+    assert len({round(box[1] + box[3] / 2) for _, box in calls}) >= 2
+    assert plan[0]["edges"] == list(range(9))
+    assert_clear(canvas)
+    check_objects(canvas, plan, page)
+    page["wrap"] = False
+    assert len(routes.render_routes(Canvas(800, 450), page, SCALE)) > 1
+
+
+def test_network_example():
+    import json
+
+    config = json.loads(
+        (Path(__file__).parents[1] / "examples/network.json").read_text("utf8")
+    )
+    canvas = Canvas(*config["size"])
+    page = config["pages"][0]
+    plan = routes.render_routes(canvas, page, SCALE)
+    assert len(plan) == 1 and len(plan[0]["edges"]) == 5
+    assert_clear(canvas)
+    assert len(canvas.slide._element.xpath(".//p:oleObj")) == 2
+    assert canvas.slide._element.xpath(".//a:prstDash[@val='dash']")
+    shape = next(s for s in canvas.slide.shapes if s.name == "Step 5 / arrow")
+    desc = json.loads(shape._element.xpath("./p:nvSpPr/p:cNvPr/@descr")[0])
+    assert desc["label"] == "2 × 1 e⁻" and desc["highlight"]
+    assert shape._element.xpath(".//a:srgbClr/@val") == [SCALE.accent]
+
+
+def test_shared_intermediate_and_explicit_return():
+    page = example(
+        7, [(0, 1), (1, 2), (2, 3), (3, 0), (0, 4), (4, 5), (5, 6), (6, 0)], "network"
+    )
+    page["cycles"] = [["0", "1", "2", "3"], ["0", "4", "5", "6"]]
+    for e in page["edges"]:
+        for key in ("conditions", "yield_text", "selectivity_text"):
+            del e[key]
+    page["edges"][1]["relation"] = "resonance"
+    page["edges"][4]["relation"] = "equilibrium"
+    canvas = Canvas(800, 450)
+    plan = routes.render_routes(canvas, page, SCALE)
+    assert len(plan[0]["nodes"]) == 7
+    assert len(canvas.slide._element.xpath(".//a:headEnd")) == 1
+    assert_clear(canvas)
+    check_objects(canvas, plan, page)
+    page["edges"].pop()
+    with pytest.raises(ValueError, match="closing"):
+        routes.render_routes(Canvas(), page, SCALE)
+
+
+def test_pinned_branch_backflow():
+    nodes = [
+        {"id": k, "text": k, "pos": p}
+        for k, p in zip("abc", [[0.2, 0.25], [0.8, 0.25], [0.5, 0.75]], strict=True)
+    ]
+    page = {
+        "kind": "network",
+        "nodes": nodes,
+        "edges": [{"source": a, "target": b} for a, b in ("ab", "bc", "cb", "ca")],
+    }
+    page["edges"][0].update(label="Transfer", label_pos=[0.5, 0.1])
+    c = Canvas(800, 450)
+    plan = routes.render_routes(c, page, SCALE)
+    assert sorted(plan[0]["edges"]) == [0, 1, 2, 3]
+    assert_clear(c)
+    page["edges"][0]["label_pos"] = [0.2, 0.25]
+    with pytest.raises(ValueError, match="overlaps"):
+        routes.render_routes(Canvas(), page, SCALE)
