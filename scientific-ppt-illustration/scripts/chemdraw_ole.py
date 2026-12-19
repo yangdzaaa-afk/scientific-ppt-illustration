@@ -7,7 +7,7 @@ from hashlib import sha256
 from io import BytesIO
 from math import isfinite
 
-from chemdraw_preview import vector_preview
+from chemdraw_preview import DativeClearanceError, vector_preview
 from chemdraw_storage import CLASS_ID, CONTROL_STREAMS, PROG_ID, drawing_storage
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.oxml.ns import qn
@@ -18,6 +18,7 @@ from pptx.util import Pt
 
 def _chem():
     from rdkit import Chem
+
     if not getattr(Chem, 'HasChemDrawCDXSupport', lambda: False)():
         raise RuntimeError('Use an RDKit build with ChemDraw CDX read/write support')
     return Chem
@@ -34,9 +35,13 @@ def cdx_identity(data):
 def inspect_storage(blob):
     """Read generated storage independently with olefile. Never activate OLE."""
     import olefile
-    with olefile.OleFileIO(BytesIO(blob), raise_defects=olefile.DEFECT_INCORRECT) as obj:
-        if (obj.root.clsid.lower() != str(CLASS_ID)
-                or sorted(obj.listdir()) != sorted([[s] for s in (*CONTROL_STREAMS, 'CONTENTS')])):
+
+    with olefile.OleFileIO(
+        BytesIO(blob), raise_defects=olefile.DEFECT_INCORRECT
+    ) as obj:
+        if obj.root.clsid.lower() != str(CLASS_ID) or sorted(obj.listdir()) != sorted(
+            [[s] for s in (*CONTROL_STREAMS, 'CONTENTS')]
+        ):
             raise ValueError('unexpected storage class or stream directory')
         for name, expected in CONTROL_STREAMS.items():
             if obj.openstream(name).read() != expected:
@@ -55,111 +60,321 @@ class Drawing:
     bond: float
     label: float
     line: float
+    atoms: tuple
+    core: tuple
 
 
 @dataclass(frozen=True)
 class SchemeScale:
     """Shared display dimensions in points. Reuse across slides and presentations."""
+
     bond_pt: float
     label_pt: float
     line_pt: float
+    bold_pt: float = 2.0
+    hash_pt: float = 2.5
+    margin_pt: float = 1.6
+    spacing: float = 0.18
+    angle: float = 120
+    font: str = "Arial"
+    accent: str = "106C78"
 
     def __post_init__(self):
-        if (any(type(v) not in (int, float) or not isfinite(v) or v <= 0
-                for v in (self.bond_pt, self.label_pt, self.line_pt))
-                or not self.line_pt < self.label_pt < self.bond_pt):
+        if (
+            any(
+                type(v) not in (int, float) or not isfinite(v) or v <= 0
+                for v in (
+                    self.bond_pt,
+                    self.label_pt,
+                    self.line_pt,
+                    self.bold_pt,
+                    self.hash_pt,
+                    self.margin_pt,
+                    self.spacing,
+                    self.angle,
+                )
+            )
+            or not self.spacing < 0.5
+            or not self.angle <= 180
+            or self.bond_pt > 300
+            or not self.font.isascii()
+            or not self.font.strip()
+            or len(self.font) > 64
+            or len(self.accent) != 6
+            or not set(self.accent) <= set("0123456789ABCDEFabcdef")
+            or not self.line_pt < self.label_pt < self.bond_pt
+        ):
             raise ValueError('expected positive line < label < bond dimensions')
 
 
-def prepare_chemdraw(smiles, *, scheme=None):
-    """One connected small molecule, with an explicit stereochemical round trip."""
+ACS_DOCUMENT_1996 = SchemeScale(14.4, 10, 0.6)
+SCIENTIFIC_DEFAULT_SCALE = ACS_DOCUMENT_1996
+STYLES = {
+    'journal': ACS_DOCUMENT_1996,
+    'mechanism': SchemeScale(23, 12, 1, 3.2, 3.7, 1.9, accent="A53C25"),
+    'illustration': SchemeScale(32, 16, 1.55, 4.6, 4.5, 2.4, accent="006F83"),
+}
+
+
+def prepare_chemdraw(
+    smiles,
+    *,
+    scheme=None,
+    layout="auto",
+    core=None,
+    abbreviations=(),
+    highlight=(),
+    rotation=0,
+):
+    """Atom indices refer to input SMILES order, before canonicalization."""
+    from chemical_layout import abbreviated, candidates, document
+    from delivery_check import new_cdx
+    import json
+
     chem = _chem()
-    from rdkit.Chem import rdDepictor
-    if (not isinstance(smiles, str) or not 1 <= len(smiles) <= 2048
-            or not smiles.isascii() or any(ch.isspace() or ch in '.|\0' for ch in smiles)):
+    if (
+        not isinstance(smiles, str)
+        or not 1 <= len(smiles) <= 2048
+        or not smiles.isascii()
+        or any(ch.isspace() or ch in '.|\0' for ch in smiles)
+    ):
         raise ValueError('provide one SMILES without salts, annotations or names')
     mol = chem.MolFromSmiles(smiles)
-    if (mol is None or not 2 <= mol.GetNumAtoms() <= 128
-            or any(a.GetAtomMapNum() or not a.GetAtomicNum() for a in mol.GetAtoms())):
+    if (
+        mol is None
+        or not 2 <= mol.GetNumAtoms() <= 128
+        or any(a.GetAtomMapNum() or not a.GetAtomicNum() for a in mol.GetAtoms())
+    ):
         raise ValueError('expected 2–128 atoms without maps or wildcards')
     if sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms()) > 1:
-        raise ValueError('at most one explicitly located unpaired electron is supported')
+        raise ValueError(
+            'at most one explicitly located unpaired electron is supported'
+        )
     identity = chem.MolToSmiles(mol, isomericSmiles=True)
+    order = list(range(mol.GetNumAtoms()))
     if scheme:
-        # Equivalent SMILES must yield the same placement in different schemes.
+        order = json.loads(mol.GetProp("_smilesAtomOutputOrder"))
         mol = chem.MolFromSmiles(identity)
-    rdDepictor.Compute2DCoords(mol, forceRDKit=True)
-    # Put the CDX drawing inside the positive quadrant of the ChemDraw page.
-    conf = mol.GetConformer()
-    xyz = conf.GetPositions()
-    left, top = min(xyz[:, 0]), max(xyz[:, 1])
-    for i, (x, y, _) in enumerate(xyz):
-        conf.SetAtomPosition(i, (x-left+2, y-top-2, 0))
-    from delivery_check import new_cdx
+    if any(type(i) != int or i not in order for i in highlight):
+        raise ValueError("Invalid highlight atom index")
+    style = scheme or ACS_DOCUMENT_1996
+    selected = {i for i, n in enumerate(order) if n in highlight}
+    trials = candidates(mol, layout, core)
+    if (
+        not core
+        and not rotation
+        and any(b.GetBondType() == chem.BondType.DATIVE for b in mol.GetBonds())
+    ):
+        from chemical_layout import rotate
 
-    cdx = new_cdx(chem.MolToCDXMLBlock(mol, chem.CDXMLFormat.CDX))
-    storage = drawing_storage(cdx)
-    if inspect_storage(storage)['smiles'] != identity:
-        raise ValueError('CDX round trip changed chemical identity or stereochemistry')
-    metrics = {}
-    preview = vector_preview(mol, metrics=metrics,
-                             line_ratio=scheme.line_pt/scheme.bond_pt if scheme else None,
-                             label_ratio=scheme.label_pt/scheme.bond_pt if scheme else None)
-    if scheme and abs(metrics['label']*scheme.bond_pt/metrics['bond']-scheme.label_pt) > .05:
-        raise ValueError('RDKit cannot represent requested atom label scale')
-    return Drawing(identity, storage, *preview, **metrics)
+        for _, original, match in trials[:1]:
+            for angle in (90, 45, 30, 120):
+                rotated = chem.Mol(original)
+                rotate(rotated, angle)
+                trials.append((0, rotated, match))
+    error = None
+    for _, candidate, match in trials:
+        if rotation:
+            from chemical_layout import rotate
+
+            rotate(candidate, rotation)
+        try:
+            raw = chem.MolToCDXMLBlock(candidate, chem.CDXMLFormat.CDX)
+            cdx = new_cdx(document(raw, style, selected))
+            if cdx_identity(cdx) != identity:
+                continue
+        except (RuntimeError, ValueError):
+            continue
+        indices = list(range(len(order)))
+        if abbreviations:
+            candidate, indices = abbreviated(
+                candidate, abbreviations, selected | set(match)
+            )
+        metrics = {}
+        try:
+            preview = vector_preview(
+                candidate,
+                metrics=metrics,
+                style=style,
+                highlight={i for i, j in enumerate(indices) if j in selected},
+                line_ratio=style.line_pt / style.bond_pt if scheme else None,
+                label_ratio=style.label_pt / style.bond_pt if scheme else None,
+            )
+        except DativeClearanceError as exc:
+            error = exc
+            continue
+        if (
+            scheme
+            and abs(metrics["label"] * style.bond_pt / metrics["bond"] - style.label_pt)
+            > 0.05
+        ):
+            raise ValueError("RDKit cannot represent requested atom label scale")
+        atoms = [None] * len(order)
+        for i, pt in zip(indices, metrics.pop("positions")):
+            atoms[order[i]] = pt
+        return Drawing(
+            identity,
+            drawing_storage(cdx),
+            *preview,
+            **metrics,
+            atoms=tuple(atoms),
+            core=tuple(order[i] for i in match),
+        )
+    if error is not None:
+        raise error
+    raise ValueError("No layout preserved CDX identity and stereochemistry")
 
 
-@lru_cache(maxsize=128)
-def _shared_drawing(smiles, scheme):
-    return prepare_chemdraw(smiles, scheme=scheme)
+@lru_cache(maxsize=256)
+def _shared_drawing(
+    smiles, scheme, layout, core, abbreviations, highlight, rotation, author
+):
+    return prepare_chemdraw(
+        smiles,
+        scheme=scheme,
+        layout=layout,
+        core=core,
+        abbreviations=abbreviations,
+        highlight=highlight,
+        rotation=rotation,
+    )
+
+
+def shared(
+    smiles,
+    *,
+    scheme,
+    layout="auto",
+    core=None,
+    abbreviations=(),
+    highlight=(),
+    rotation=0,
+):
+    from office_output import username
+
+    return _shared_drawing(
+        smiles,
+        scheme,
+        layout,
+        core,
+        tuple(abbreviations),
+        tuple(highlight),
+        rotation,
+        username(),
+    )
 
 
 SCALE_NS = '{urn:chemistry:display-scale:v1}'
 
 
-def add_chemdraw(slide, name, smiles, box_pt, *, scheme=None):
+def add_chemdraw(
+    slide,
+    name,
+    smiles,
+    box_pt,
+    *,
+    scheme=None,
+    layout="auto",
+    core=None,
+    abbreviations=(),
+    highlight=(),
+    rotation=0,
+):
     """Add a self-contained drawing to a python-pptx slide, centered in x,y,w,h (pt)."""
     if not isinstance(name, str) or not name.strip() or any(ord(c) < 32 for c in name):
         raise ValueError('a nonempty object name is required')
     if any(shape.name == name for shape in slide.shapes):
         raise ValueError('duplicate shape name')
     x, y, w, h = box_pt
-    if any(type(a) not in (float, int) or not 0 <= a <= 4032 for a in (x, y, w, h)) or min(w, h) < 1:
+    if (
+        any(type(a) not in (float, int) or not 0 <= a <= 4032 for a in (x, y, w, h))
+        or min(w, h) < 1
+    ):
         raise ValueError('invalid point box')
     if scheme is not None and not isinstance(scheme, SchemeScale):
         raise ValueError('expected SchemeScale')
-    drawing = _shared_drawing(smiles, scheme) if scheme else prepare_chemdraw(smiles)
-    scale = scheme.bond_pt/drawing.bond if scheme else min(w/drawing.width, h/drawing.height)
-    if drawing.width*scale > w+1e-6 or drawing.height*scale > h+1e-6:
-        raise ValueError(f'{name} needs at least {drawing.width*scale:.2f} × {drawing.height*scale:.2f} pt at shared scale')
-    width, height = drawing.width*scale, drawing.height*scale
+    options = dict(
+        scheme=scheme,
+        layout=layout,
+        core=core,
+        abbreviations=abbreviations,
+        highlight=highlight,
+        rotation=rotation,
+    )
+    drawing = (
+        shared(smiles, **options) if scheme else prepare_chemdraw(smiles, **options)
+    )
+    scale = (
+        scheme.bond_pt / drawing.bond
+        if scheme
+        else min(w / drawing.width, h / drawing.height)
+    )
+    if drawing.width * scale > w + 1e-6 or drawing.height * scale > h + 1e-6:
+        raise ValueError(
+            f'{name} needs at least {drawing.width * scale:.2f} × {drawing.height * scale:.2f} pt at shared scale'
+        )
+    width, height = drawing.width * scale, drawing.height * scale
     cx, cy = Pt(width), Pt(height)
     # add_ole_object's image sniffer treats EMF as WMF. Declare the correct
     # media type and extension; keep the standard graphicFrame construction.
     package = slide.part.package
-    preview = ImagePart(package.next_image_partname('emf'), 'image/x-emf',
-                        package, drawing.emf, 'drawing.emf')
+    preview = ImagePart(
+        package.next_image_partname('emf'),
+        'image/x-emf',
+        package,
+        drawing.emf,
+        'drawing.emf',
+    )
     frame_id = slide.shapes._next_shape_id
     frame = CT_GraphicalObjectFrame.new_ole_object_graphicFrame(
-        frame_id, name, 'rId1', PROG_ID, 'rId2',
-        Pt(x+(w-width)/2), Pt(y+(h-height)/2), cx, cy, cx, cy)
-    # Store only dimensions and content hashes. Discard stale measurements after edits.
+        frame_id,
+        name,
+        'rId1',
+        PROG_ID,
+        'rId2',
+        Pt(x + (w - width) / 2),
+        Pt(y + (h - height) / 2),
+        cx,
+        cy,
+        cx,
+        cy,
+    )
+    # Measured bounds and atom centroid permit a later core-preserving edit.
     from lxml.etree import SubElement
+
     ext_list = SubElement(frame.xpath('.//p:cNvPr')[0], qn('a:extLst'))
-    ext = SubElement(ext_list, qn('a:ext'), uri='{FE72D27C-0591-45B4-A665-E32376E12CF2}')
-    SubElement(ext, SCALE_NS+'drawing', width=str(drawing.width), height=str(drawing.height),
-               bond=str(drawing.bond), label=str(drawing.label), line=str(drawing.line),
-               preview=sha256(drawing.emf).hexdigest(), storage=sha256(drawing.storage).hexdigest())
+    ext = SubElement(
+        ext_list, qn('a:ext'), uri='{FE72D27C-0591-45B4-A665-E32376E12CF2}'
+    )
+    metadata = SubElement(
+        ext,
+        SCALE_NS + 'drawing',
+        width=str(drawing.width),
+        height=str(drawing.height),
+        bond=str(drawing.bond),
+        label=str(drawing.label),
+        line=str(drawing.line),
+        preview=sha256(drawing.emf).hexdigest(),
+        storage=sha256(drawing.storage).hexdigest(),
+    )
+    if not abbreviations:
+        for axis, points in zip(("centerX", "centerY"), zip(*drawing.atoms)):
+            metadata.set(axis, str(sum(points) / len(points)))
     # python-pptx otherwise assigns 0 to every nested preview.
-    preview_id = slide.shapes._next_shape_id if slide.shapes.turbo_add_enabled else frame_id+1
+    preview_id = (
+        slide.shapes._next_shape_id if slide.shapes.turbo_add_enabled else frame_id + 1
+    )
     frame.xpath('.//p:pic/p:nvPicPr/p:cNvPr')[0].set('id', str(preview_id))
     ole = frame.xpath('.//p:oleObj')[0]
     ole.set('showAsIcon', '0')
     ole.set('name', 'CS ChemDraw Drawing')
     ole.find(qn('p:embed')).set('followColorScheme', 'none')
-    object_id = slide.part.add_embedded_ole_object_part(PROG_ID, BytesIO(drawing.storage))
+    object_id = slide.part.add_embedded_ole_object_part(
+        PROG_ID, BytesIO(drawing.storage)
+    )
     ole.set(qn('r:id'), object_id)
-    frame.xpath('.//a:blip')[0].set(qn('r:embed'), slide.part.relate_to(preview, RT.IMAGE))
+    frame.xpath('.//a:blip')[0].set(
+        qn('r:embed'), slide.part.relate_to(preview, RT.IMAGE)
+    )
     slide.shapes._spTree.insert_element_before(frame, 'p:extLst')
     return slide.shapes[-1]

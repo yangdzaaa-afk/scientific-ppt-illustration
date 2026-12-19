@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Monochrome vector EMF for RDKit-generated path geometry only."""
+"""Vector EMF for RDKit-generated path geometry only."""
 
 import re
 from math import hypot
@@ -11,45 +11,50 @@ _U = 32
 
 
 def _record(kind, payload=b''):
-    return pack('<II', kind, len(payload)+8) + payload
+    return pack('<II', kind, len(payload) + 8) + payload
 
 
 def _point(pt):
-    return pack('<ii', *(round(x*_U) for x in pt))
+    return pack('<ii', *(round(x * _U) for x in pt))
 
 
 def stroke_quad(start, end, radius):
     """Return the closed stroke outline without changing its endpoints."""
     x, y = start
     u, v = end
-    length = hypot(u-x, v-y)
+    length = hypot(u - x, v - y)
     if length <= 0 or radius < 0:
         raise ValueError('stroke segment must have positive length and radius')
-    nx, ny = -(v-y)*radius/length, (u-x)*radius/length
-    return ((x+nx, y+ny), (u+nx, v+ny),
-            (u-nx, v-ny), (x-nx, y-ny))
+    nx, ny = -(v - y) * radius / length, (u - x) * radius / length
+    return ((x + nx, y + ny), (u + nx, v + ny), (u - nx, v - ny), (x - nx, y - ny))
 
 
 def trim_segment(start, end, start_trim=0, end_trim=0):
     """Leave a small intentional gap between a bond and a visible atom label."""
     x, y = start
     u, v = end
-    length = hypot(u-x, v-y)
+    length = hypot(u - x, v - y)
     if length <= start_trim + end_trim:
         raise ValueError('bond label gaps consume the segment')
-    dx, dy = (u-x)/length, (v-y)/length
-    return (x+dx*start_trim, y+dy*start_trim), (u-dx*end_trim, v-dy*end_trim)
+    dx, dy = (u - x) / length, (v - y) / length
+    return (x + dx * start_trim, y + dy * start_trim), (
+        u - dx * end_trim,
+        v - dy * end_trim,
+    )
 
 
 def stroke_segments(path):
     """Read the line subpaths used for single, double and triple bonds."""
-    pattern = (r'M\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)'
-               r'\s*L\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)')
+    pattern = (
+        r'M\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)'
+        r'\s*L\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)'
+    )
     matches = re.findall(pattern, path)
     if not matches or any(command not in 'ML ,.-0123456789' for command in path):
         raise ValueError('only straight ChemDraw bond paths are supported')
-    return [((float(x0), float(y0)), (float(x1), float(y1)))
-            for x0, y0, x1, y1 in matches]
+    return [
+        ((float(x0), float(y0)), (float(x1), float(y1))) for x0, y0, x1, y1 in matches
+    ]
 
 
 def make_line_path(start, end):
@@ -90,7 +95,58 @@ def _radical_ink(mark, anchor, bond, width, height):
     mark.set("d", "M " + " L ".join(f"{x:.3f},{y:.3f}" for x, y in points) + " Z")
 
 
-def vector_preview(mol, *, metrics=None, line_ratio=None, label_ratio=None):
+def _hatches(root, style, bond):
+    """Resample RDKit wedge cross-sections as a family, never trim them like bonds."""
+    from itertools import groupby
+
+    for key, paths in groupby(root, key=lambda p: p.get("class", "")):
+        group = list(paths)
+        if (
+            not style
+            or not key.startswith("bond-")
+            or len(group) < 4
+            or any("fill:none" not in p.get("style", "") for p in group)
+        ):
+            yield from group
+            continue
+        sections = [stroke_segments(p.attrib["d"])[0] for p in group]
+        widths = [hypot(a[0] - b[0], a[1] - b[1]) for a, b in sections]
+        if max(widths) > 0.35 * bond or widths[-1] <= widths[0]:
+            yield from group
+            continue
+
+        def mid(pair):
+            return [(a + b) / 2 for a, b in zip(*pair)]
+
+        x, y = mid(sections[0])
+        u, v = mid(sections[-1])
+        count = min(
+            len(group),
+            max(
+                3, round(hypot(u - x, v - y) * style.bond_pt / bond / style.hash_pt) + 1
+            ),
+        )
+        for i in range(count):
+            a, b = sections[round(i * (len(group) - 1) / (count - 1))]
+            cx, cy = mid((a, b))
+            f = bond * style.bold_pt / style.bond_pt / widths[-1]
+            node = ET.Element(group[0].tag, group[0].attrib.copy())
+            node.set("hatch", "true")
+            node.set(
+                "d",
+                make_line_path(
+                    *[
+                        (round(cx + (px - cx) * f, 4), round(cy + (py - cy) * f, 4))
+                        for px, py in (a, b)
+                    ]
+                ),
+            )
+            yield node
+
+
+def vector_preview(
+    mol, *, metrics=None, line_ratio=None, label_ratio=None, style=None, highlight=()
+):
     """Return EMF bytes, width and height in drawing units. Never rasterize."""
     from fontTools.pens.basePen import BasePen
     from fontTools.svgLib.path import parse_path
@@ -101,33 +157,64 @@ def vector_preview(mol, *, metrics=None, line_ratio=None, label_ratio=None):
     opts.useBWAtomPalette()
     opts.clearBackground = False
     opts.scalingFactor = 40
-    opts.padding = .085
+    opts.padding = 0.057
+    opts.maxFontSize = -1
+    if style:
+        from font_metrics import resolve_font
+
+        face = resolve_font(
+            style.font, fallback_families=("Liberation Sans", "DejaVu Sans")
+        )
+        opts.fontFile = str(face.path)
+        opts.multipleBondOffset = style.spacing
+        opts.additionalAtomLabelPadding = 0.03
+    scheme = style
     if label_ratio is not None:
         opts.baseFontSize = 1.5 * label_ratio
-    draw.PrepareAndDrawMolecule(svg, mol)
+    # RDKit may place extra bridgehead hydrogens over ring oxygens.
+    # Wedge existing bonds instead, retaining every specified stereo centre.
+    prepared = draw.PrepareMolForDrawing(mol, addChiralHs=False)
+    opts.prepareMolsBeforeDrawing = False
+    svg.DrawMolecule(prepared)
     from statistics import median
+
     # RDKit rounds its canvas before fitting, so the scale varies by molecule.
-    bond = median((svg.GetDrawCoords(b.GetBeginAtomIdx()) -
-                   svg.GetDrawCoords(b.GetEndAtomIdx())).Length() for b in mol.GetBonds())
+    bond = median(
+        (
+            svg.GetDrawCoords(b.GetBeginAtomIdx())
+            - svg.GetDrawCoords(b.GetEndAtomIdx())
+        ).Length()
+        for b in mol.GetBonds()
+    )
     if metrics is not None:
-        metrics.update(bond=bond, label=svg.FontSize(), line=bond*line_ratio if line_ratio else opts.bondLineWidth)
+        metrics.update(
+            positions=[tuple(svg.GetDrawCoords(i)) for i in range(mol.GetNumAtoms())],
+            bond=bond,
+            label=svg.FontSize(),
+            line=bond * line_ratio if line_ratio else opts.bondLineWidth,
+        )
     svg.FinishDrawing()
     root = ET.fromstring(svg.GetDrawingText())
     _, _, w, h = map(int, root.attrib['viewBox'].split())
+    _dative_heads(root, mol, bond)
     for atom in mol.GetAtoms():
         if atom.GetNumRadicalElectrons():
             # RDKit draws the unpaired electron as an atom-specific filled path
             # with an outline, separate from ordinary atom label glyphs.
-            marks = [p for p in root if p.get('class') == f'atom-{atom.GetIdx()}'
-                     and 'fill:#000000' in p.get('style', '')
-                     and 'stroke:#000000' in p.get('style', '')]
+            marks = [
+                p
+                for p in root
+                if p.get('class') == f'atom-{atom.GetIdx()}'
+                and 'fill:#000000' in p.get('style', '')
+                and 'stroke:#000000' in p.get('style', '')
+            ]
             if len(marks) != 1:
                 raise ValueError('No unique radical mark in this RDKit vector preview')
             _radical_ink(marks[0], svg.GetDrawCoords(atom.GetIdx()), bond, w, h)
     if not 0 < max(w, h) <= 20000 or min(w, h) <= 0:
         raise ValueError('invalid molecule preview size')
-    bounds = pack('<4i', 0, 0, w*_U-1, h*_U-1)
-    frame = pack('<4i', 0, 0, round(w*2540/96), round(h*2540/96))
+    bounds = pack('<4i', 0, 0, w * _U - 1, h * _U - 1)
+    frame = pack('<4i', 0, 0, round(w * 2540 / 96), round(h * 2540 / 96))
     records = []
 
     def emit(kind, *values):
@@ -141,7 +228,9 @@ def vector_preview(mol, *, metrics=None, line_ratio=None, label_ratio=None):
             records.append(_record(54, _point(p)))
 
         def _curveToOne(self, a, b, c):
-            records.append(_record(5, bounds + pack('<I', 3) + _point(a) + _point(b) + _point(c)))
+            records.append(
+                _record(5, bounds + pack('<I', 3) + _point(a) + _point(b) + _point(c))
+            )
 
         def _closePath(self):
             emit(61)
@@ -155,7 +244,7 @@ def vector_preview(mol, *, metrics=None, line_ratio=None, label_ratio=None):
         def _lineTo(self, p):
             x, y = self._getCurrentPoint()
             u, v = p
-            if hypot(u-x, v-y) == 0:
+            if hypot(u - x, v - y) == 0:
                 return
             emit(59)
             pen = Pen(None)
@@ -173,15 +262,25 @@ def vector_preview(mol, *, metrics=None, line_ratio=None, label_ratio=None):
 
     emit(19, 1)  # ALTERNATE, including counters in outlined heteroatom labels
     emit(37, 0x80000004)  # BLACK_BRUSH
-    for node in root:
+    if highlight:
+        rgb = int.from_bytes(bytes.fromhex(scheme.accent), "little")
+        emit(39, 1, 0, rgb, 0)  # EMR_CREATEBRUSHINDIRECT
+    _bridge_gaps(root, mol, bond)
+    for node in _hatches(root, scheme, bond):
+        if highlight:
+            atoms = [int(i) for i in re.findall(r"atom-(\d+)", node.get("class", ""))]
+            emit(37, 1 if atoms and all(i in highlight for i in atoms) else 0x80000004)
         if node.tag != '{http://www.w3.org/2000/svg}path' or 'transform' in node.attrib:
             raise ValueError('unexpected RDKit geometry')
         style = dict(kv.split(':') for kv in node.get('style', '').split(';') if kv)
         fill = style.get('fill', node.get('fill', 'none'))
         stroke = style.get('stroke', 'none')
-        if (not {fill, stroke} <= {'none', '#000000'} or fill == stroke == 'none'
-                or 'stroke-dasharray' in style or any(float(v) != 1 for k, v in style.items()
-                                                       if k.endswith('opacity'))):
+        if (
+            not {fill, stroke} <= {'none', '#000000'}
+            or fill == stroke == 'none'
+            or 'stroke-dasharray' in style
+            or any(float(v) != 1 for k, v in style.items() if k.endswith('opacity'))
+        ):
             raise ValueError('unsupported RDKit paint')
         if fill != 'none':  # outlined text or a solid stereobond
             emit(59)
@@ -189,26 +288,152 @@ def vector_preview(mol, *, metrics=None, line_ratio=None, label_ratio=None):
             emit(60)
             records.append(_record(62, bounds))
         else:
-            radius = bond*line_ratio/2 if line_ratio else float(style['stroke-width'].removesuffix('px'))/2
-            match = re.search(r'\bbond-\d+ atom-(\d+) atom-(\d+)\b', node.get('class', ''))
+            radius = (
+                bond * line_ratio / 2
+                if line_ratio
+                else float(style['stroke-width'].removesuffix('px')) / 2
+            )
+            match = re.search(
+                r'\bbond-\d+ atom-(\d+) atom-(\d+)\b', node.get('class', '')
+            )
             atom_trim = (0, 0)
-            if match:
+            if (
+                match
+                and not node.get("hatch")
+                and node.attrib["d"].count("M") == 1
+                and not mol.GetBondBetweenAtoms(*map(int, match.groups()))
+                .GetBondType()
+                .name.startswith("DATIVE")
+            ):
                 # RDKit already clips to its atom glyph. Add a small white
                 # moat for PowerPoint EMF importers that render the stroke
                 # cap over the glyph outline.
                 atom_trim = tuple(
-                    1.25 if mol.GetAtomWithIdx(int(index)).GetSymbol() != 'C'
-                    or mol.GetAtomWithIdx(int(index)).GetIsotope() else 0
-                    for index in match.groups())
+                    1.25
+                    if mol.GetAtomWithIdx(int(index)).GetSymbol() != 'C'
+                    or mol.GetAtomWithIdx(int(index)).GetIsotope()
+                    else 0
+                    for index in match.groups()
+                )
             for start, end in stroke_segments(node.attrib['d']):
-                if hypot(end[0]-start[0], end[1]-start[1]) > sum(atom_trim) + 1:
+                if hypot(end[0] - start[0], end[1] - start[1]) > sum(atom_trim) + 1:
                     start, end = trim_segment(start, end, *atom_trim)
                 parse_path(make_line_path(start, end), BondPen(None))
     if len(records) < 6:
         raise ValueError('empty RDKit drawing')
+    if highlight:
+        emit(37, 0x80000004)
+        emit(40, 1)
     emit(14, 0, 0, 20)
     body = b''.join(records)
-    header = bounds + frame + pack('<4I2H3I2i2i3I2i', 0x464d4520, 0x10000,
-                                    108+len(body), len(records)+1, 2, 0, 0, 0, 0,
-                                    960*_U, 960*_U, 254, 254, 0, 0, 0, 254000, 254000)
+    header = (
+        bounds
+        + frame
+        + pack(
+            '<4I2H3I2i2i3I2i',
+            0x464D4520,
+            0x10000,
+            108 + len(body),
+            len(records) + 1,
+            2,
+            0,
+            0,
+            0,
+            0,
+            960 * _U,
+            960 * _U,
+            254,
+            254,
+            0,
+            0,
+            0,
+            254000,
+            254000,
+        )
+    )
     return _record(1, header) + body, w, h
+
+
+class DativeClearanceError(ValueError):
+    """The metal or donor label consumes too much of the shaft."""
+
+
+def _dative_heads(root, mol, unit):
+    """Bound donor arrows to their actual clipped shafts, even for wide metal labels."""
+    for b in mol.GetBonds():
+        if b.GetBondType().name != "DATIVE":
+            continue
+        paths = [
+            p for p in root if p.get("class", "").startswith(f"bond-{b.GetIdx()} ")
+        ]
+        if len(paths) != 3:
+            raise ValueError("Unexpected dative preview")
+        first, second, head = paths
+        a, _ = stroke_segments(first.get("d"))[0]
+        _, z = stroke_segments(second.get("d"))[0]
+        x, y = a
+        u, v = z
+        length = hypot(u - x, v - y)
+        if length < unit * 0.12:
+            raise DativeClearanceError(
+                "Too little space for a dative arrow. Reduce label_pt or rotate the drawing"
+            )
+        c, s = (u - x) / length, (v - y) / length
+        size = min(0.19 * unit, 0.55 * length)
+        root.remove(second)
+        first.set("d", make_line_path(a, z))
+        head.set(
+            "d",
+            f"M {u - size * c - 0.36 * size * s},{v - size * s + 0.36 * size * c} L {u},{v} L {u - size * c + 0.36 * size * s},{v - size * s - 0.36 * size * c} Z",
+        )
+
+
+def _bridge_gaps(root, mol, bond):
+    """Break the rear stroke at a crossing of non-incident bonds in the EMF only."""
+    import numpy as np
+    from chemical_layout import _cross
+
+    paths = []
+    for node in root:
+        m = re.match(r"bond-(\d+) atom-(\d+) atom-(\d+)", node.get("class", ""))
+        if not m or "fill:none" not in node.get("style", ""):
+            continue
+        i, j, k = map(int, m.groups())
+        if mol.GetBondWithIdx(i).GetBondType().name == "DATIVE":
+            continue
+        parts = stroke_segments(node.get("d"))
+        if len(parts) == 1:
+            a, b = map(np.array, parts[0])
+            if np.linalg.norm(a - b) > 0.42 * bond:
+                paths.append((i, {j, k}, a, b - a, node))
+    if not paths:
+        return
+    origin = np.array([r[2] for r in paths])
+    vec = np.array([r[3] for r in paths])
+    for i, ends, a, v, node in paths:
+        diff = origin - a
+        den = _cross(v, vec)
+        den[abs(den) < 1e-6] = np.nan
+        t = _cross(diff, vec) / den
+        u = _cross(diff, v) / den
+        size = np.linalg.norm(v)
+        half = 0.105 * bond / size
+        gaps = []
+        for index in np.where(
+            (t > half + 0.08) & (t < 0.92 - half) & (u > 0.1) & (u < 0.9)
+        )[0]:
+            j, other, _, _, _ = paths[index]
+            if i < j and not ends.intersection(other):
+                gaps.append((t[index] - half, t[index] + half))
+        if gaps:
+            lines = []
+            prev = 0.0
+            for start, end in sorted(gaps) + [(1, 1)]:
+                if start > prev:
+                    coords = [
+                        tuple(round(float(z), 4) for z in a + v * f)
+                        for f in (prev, start)
+                    ]
+                    lines.append(make_line_path(*coords))
+                prev = max(prev, end)
+            node.set("d", " ".join(lines))

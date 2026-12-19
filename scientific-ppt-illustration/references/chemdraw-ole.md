@@ -23,13 +23,15 @@ from chemdraw_ole import add_chemdraw
 shape = add_chemdraw(slide, "Vanillin", "COc1cc(C=O)ccc1O", (60, 52, 240, 160))
 ```
 
-输入一个已知连通性的单分子 SMILES，最多 128 个解析后原子。多片段、自由基、通配符、原子映射和扩展注释不在本入口范围。不得从分子式推断异构体。RDKit 生成二维布局，写入二进制 CDX 后重读，核对规范异构 SMILES。该检查针对解析后的分子，不能替代对输入手性、质子化态及命名的科学核查。复杂配位、增强立体化学、反应和自定义 ChemDraw 文档均未验证。
+输入一个已知连通性的 SMILES，解析后为 2 至 128 个原子，最多一个明确定位的未配对电子。支持本文示例的显式配位键。多片段、通配符、原子映射及扩展注释不在本入口范围。结构写入 CDX 后重读并比较规范异构 SMILES。核对输入的手性、质子化与电荷仍需独立参照。
+
+[有机合成与构象](organic-synthesis.md)详述 `journal`、`mechanism`、`illustration`、自动择优布局、公共骨架对齐和电子转移标注。`layout="rdkit"` 和 `layout="coordgen"` 可指定后端。
 
 ## 存储与显示
 
 结构采用 ChemDraw.Document.6.0 和类标识 41BA6D21-A02E-11CE-8FD9-0020AFD1F20C。格式依据来自一个真实 Office 文档内的 ChemDraw 19.1 对象。按其标识和流约定新建 CFB v3，CONTENTS 直接存储新生成的 CDX，另外写入 CompObj、Ole、ObjInfo 控制流。没有使用原文档的分子、预览或二进制模板。
 
-用同一二维构象生成黑色 EMF 预览，文字转为路径，键线展开成有宽度的填充轮廓。PPT 中的 p:embed 与矢量预览各自使用内部关系。常规结构审计和 check_chemdraw 应分别通过。全原生审计会拒绝此模式中的预览，不能放宽全原生标准。预览采用 RDKit 画法，ChemDraw 重新排版后字形、边距和显示尺寸可能变化。
+用同一二维构象生成可带强调色的 EMF 预览，文字转为路径，键线展开成有宽度的填充轮廓。PPT 中的 p:embed 与矢量预览各自使用内部关系。常规结构审计和 check_chemdraw 应分别通过。全原生审计会拒绝此模式中的预览，不能放宽全原生标准。预览采用 RDKit 画法，ChemDraw 重新排版后字形、边距和显示尺寸可能变化。
 
 ## Windows 验收方法
 
@@ -43,4 +45,4 @@ shape = add_chemdraw(slide, "Vanillin", "COc1cc(C=O)ccc1O", (60, 52, 240, 160))
 
 按页码和对象名查看 changed_fields。检查目标的 smiles、cdx_sha256 和 preview_sha256，结合实际显示复核。预览重新编码也会改变哈希。其他对象重新序列化时应核对其化学内容。仅支持本生成器的顶层对象。Windows 写回若改变类名、结构流或预览组织方式，应留存副本继续分析，解析失败本身不能证明编辑失败。
 
-[当前实测](../assets/validation/chemdraw-ole.json)仅覆盖 Mac 生成、显示、保存、独立重开和提取 CDX 后在 ChemDraw 中读取。Windows OLE 激活和编辑回写待实测。
+[Mac 原记录](../assets/validation/chemdraw-ole.json)覆盖六个结构的生成、显示、保存、独立重开和提取。[Windows 实测](../assets/validation/organic-chemistry.json)覆盖 67 个结构的独立另存与一个对象在 PowerPoint 正常编辑视图中经 `DoVerb(1)` 激活、修改、保存和重新激活。隐藏窗口直接修改曾仅更新预览，须按保存后的 CDX 判断。

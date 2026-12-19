@@ -1,0 +1,33 @@
+{
+  "style": "journal",
+  "pages": [
+    {
+      "kind": "scope",
+      "core": "COC(=O)c1ccccc1",
+      "highlight_core": true,
+      "title": "Methyl benzoates",
+      "note": "Reference structures only. The common scaffold is coloured.",
+      "entries": [
+        {"id": "A", "label": "4-Fluoro", "smiles": "COC(=O)c1ccc(F)cc1"},
+        {"id": "B", "label": "4-Chloro", "smiles": "COC(=O)c1ccc(Cl)cc1"},
+        {"id": "C", "label": "4-Methoxy", "smiles": "COC(=O)c1ccc(OC)cc1"}
+      ]
+    },
+    {
+      "kind": "route",
+      "title": "Two esters from benzoic acid",
+      "style": "mechanism",
+      "core": "O=C(O)c1ccccc1",
+      "nodes": [
+        {"id":"acid", "label":"Benzoic acid", "smiles":"O=C(O)c1ccccc1"},
+        {"id":"Me", "label":"Methyl benzoate", "smiles":"COC(=O)c1ccccc1"},
+        {"id":"Et", "label":"Ethyl benzoate", "smiles":"CCOC(=O)c1ccccc1"}
+      ],
+      "edges":[
+        {"source":"acid", "target":"Me", "conditions":"MeOH, H^{+}"},
+        {"source":"acid", "target":"Et", "conditions":"EtOH, H^{+}"}
+      ],
+      "note": "Alternative esterifications shown in the forward direction. Water is omitted."
+    }
+  ]
+}

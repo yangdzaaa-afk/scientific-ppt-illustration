@@ -1302,6 +1302,7 @@ def main():
     for name, args in [
         ("analyze", "config folder"),
         *((name, "config folder") for name in ("scenes", "micro", "fields")),
+        ("organic", "config output"),
         ("layout", "config output"),
         ("edit", "project config output"),
         ("undo", "edited original output"),
@@ -1372,6 +1373,11 @@ def main():
             )
             p.add_argument("--smiles", required=True)
             p.add_argument(
+                "--keep-core",
+                action="store_true",
+                help="Constrain the common scaffold to the existing CDX coordinates",
+            )
+            p.add_argument(
                 "--match", help="Expected current SMILES, including stereochemistry"
             )
         if name == "extract-style":
@@ -1398,6 +1404,10 @@ def main():
             if not recipe.is_file():
                 parser.error("The selected operation produced no graph request")
             build(recipe, a.build, a.purpose)
+    elif a.action == "organic":
+        from organic_synthesis import build as build_organic
+
+        print(json.dumps(build_organic(read(a.config), a.output)))
     elif a.action == "preview":
         from figure_panels import preview
 
@@ -1426,7 +1436,14 @@ def main():
 
         print(
             json.dumps(
-                substitute(a.pptx, a.key, a.smiles, a.output, match=a.match),
+                substitute(
+                    a.pptx,
+                    a.key,
+                    a.smiles,
+                    a.output,
+                    match=a.match,
+                    keep_core=a.keep_core,
+                ),
                 ensure_ascii=False,
             )
         )

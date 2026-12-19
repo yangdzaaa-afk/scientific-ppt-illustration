@@ -20,7 +20,7 @@
 
 三组分别有六页 PowerPoint 显示/保存/独立重开及两个原生编辑探针，证据分为[弯管](../assets/validation/round11-curved.json)、[空腔](../assets/validation/round11-hollow.json)和[阴影](../assets/validation/round11-shadows.json)。后续应保持同源科学几何处理可见亮缝、有限采样层界与接收域边界分区，保留当前失败外观和成本；不通过静默增加预算、改视向或改变科学结构来声称通用改善。
 
-[显式结构输入与球棍场景](ball-stick-scene.md)另将严格 3D V2000、单帧 XYZ/显式键 sidecar、来源 SHA 和单位带入共享相机的原生球面与有限宽三维平面 ribbon。显示半径/宽度为示意控制，不是实测原子尺寸或圆柱键；不推断键、加氢、构象优化或周期晶格。该切片记入 C018/C019，二维结构另见 [C069 实验性 ChemDraw OLE](chemdraw-ole.md)，周期输入见 [CIF 与 POSCAR](periodic-structures.md)。外部理想水分子保留原文与显式转录；其余结构是已声明概念，不作为真实物相或实验结构。
+[显式结构输入与球棍场景](ball-stick-scene.md)另将严格 3D V2000、单帧 XYZ/显式键 sidecar、来源 SHA 和单位带入共享相机的原生球面与有限宽三维平面 ribbon。显示半径/宽度为示意控制，不是实测原子尺寸或圆柱键；不推断键、加氢、构象优化或周期晶格。该切片记入 C018/C019，二维结构另见 [C069 ChemDraw OLE](chemdraw-ole.md)，周期输入见 [CIF 与 POSCAR](periodic-structures.md)。外部理想水分子保留原文与显式转录；其余结构是已声明概念，不作为真实物相或实验结构。
 
 [球棍证据](../assets/validation/round11-ball-stick.json)覆盖六页与三个原生编辑探针，保留旧 A 固定照明与新 B 材质/世界光向差异。[共同世界完整图](r11-integrated-figures.md)的[四页实际证据](../assets/validation/round11-integrated-figure.json)验证有影/无影组合及三个编辑探针；内壁面片/细白缝和弯曲主体细亮缝仍可见，不能称为精致无缝渲染或连续物理阴影。
 

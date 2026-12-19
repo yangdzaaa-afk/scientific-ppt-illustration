@@ -1,0 +1,52 @@
+{
+  "size": [
+    1350,
+    820
+  ],
+  "style": "journal",
+  "pages": [
+    {
+      "kind": "scope",
+      "title": "Independent reference compounds",
+      "columns": 3,
+      "entries": [
+        {
+          "id": "6466",
+          "label": "gibberellic acid",
+          "smiles": "C[C@@]12[C@H](C=C[C@@]3([C@@H]1[C@@H]([C@]45[C@H]3CC[C@](C4)(C(=C)C5)O)C(=O)O)OC2=O)O",
+          "inchi_key": "IXORZMNAPKEEDV-OBDJNFEBSA-N",
+          "formula": "C19H22O6"
+        },
+        {
+          "id": "12560",
+          "label": "erythromycin",
+          "smiles": "CC[C@@H]1[C@@]([C@@H]([C@H](C(=O)[C@@H](C[C@@]([C@@H]([C@H]([C@@H]([C@H](C(=O)O1)C)O[C@H]2C[C@@]([C@H]([C@@H](O2)C)O)(C)OC)C)O[C@H]3[C@@H]([C@H](C[C@H](O3)C)N(C)C)O)(C)O)C)C)O)(C)O",
+          "inchi_key": "ULGZDMOVFRHVEP-RWJQBGPGSA-N",
+          "formula": "C37H67NO13"
+        },
+        {
+          "id": "11973122",
+          "label": "ginkgolide B",
+          "smiles": "C[C@@H]1C(=O)O[C@@H]2[C@]1([C@@]34C(=O)O[C@H]5[C@]3([C@@H]2O)[C@@]6([C@@H](C5)C(C)(C)C)[C@H](C(=O)O[C@H]6O4)O)O",
+          "inchi_key": "SQOJOAFXDQDRGF-ZMVGXLHTSA-N",
+          "formula": "C20H24O10"
+        },
+        {
+          "id": "5904",
+          "label": "penicillin G",
+          "smiles": "CC1([C@@H](N2[C@H](S1)[C@@H](C2=O)NC(=O)CC3=CC=CC=C3)C(=O)O)C",
+          "inchi_key": "JGSARLDLIJGVTE-MBNYWOFBSA-N",
+          "formula": "C16H18N2O4S"
+        },
+        {
+          "id": "47936",
+          "label": "forskolin",
+          "smiles": "CC(=O)O[C@H]1[C@H]([C@@H]2[C@]([C@H](CCC2(C)C)O)([C@@]3([C@@]1(O[C@@](CC3=O)(C)C=C)C)O)C)O",
+          "inchi_key": "OHCQJHSOBUTRHG-KGGHGJDLSA-N",
+          "formula": "C22H34O7"
+        }
+      ],
+      "note": "Isomeric structures from PubChem. Entry IDs in the input file are PubChem CIDs."
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "capability": "C069",
+  "date": "2026-12-20",
+  "host": {
+    "os": "Windows",
+    "PowerPoint": "16.0",
+    "ChemDraw": "Professional 26.0.0.6141",
+    "rdkit": "2026.03.4"
+  },
+  "cases": {
+    "organic-pressure": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-pressure/figure.pptx",
+      "sha256": "33d0d378dcdffc9c8af99edcb5d21de38dd8d7ea1ef7a6bf87c09c63a98349d2",
+      "slides": 5,
+      "powerpoint_export_width_px": 2400,
+      "embedded_drawings": 53,
+      "powerpoint_roundtrip_changes": [],
+      "chemdraw_open_and_resave": {
+        "tested": 53,
+        "chemical_warnings": 0,
+        "isomeric_smiles_differences": 0
+      }
+    },
+    "organic-mechanism": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-mechanism/figure.pptx",
+      "sha256": "1f0a93edf8d10c57f2de7570dc613c1312c7797e71f0ae6c689180f6117a983b",
+      "slides": 7,
+      "powerpoint_export_width_px": 2400,
+      "embedded_drawings": 14,
+      "powerpoint_roundtrip_changes": [],
+      "chemdraw_open_and_resave": {
+        "tested": 14,
+        "chemical_warnings": 0,
+        "isomeric_smiles_differences": 0
+      }
+    }
+  },
+  "edit_probe": {
+    "case": "organic-pressure",
+    "object": "2/Compound 3c",
+    "activation": "PowerPoint normal view, OLEFormat.DoVerb(1)",
+    "operation": "Replace Cl with F on a copy, save the object, save the presentation and close. Reopen, reactivate and read the embedded molecule.",
+    "after": "ChemDraw_x64.Document.6.0",
+    "atoms": 20,
+    "bonds": 23,
+    "chemical_warnings": 0,
+    "expected_identity": "2/Compound 3b",
+    "changed": [
+      "cdx_sha256",
+      "preview_sha256",
+      "smiles"
+    ],
+    "other_objects_unchanged": 52,
+    "scaffold_colour_retained": true
+  },
+  "additional_series": {
+    "source": "docs/gallery/organic-pressure-study/independent.json",
+    "pubchem_cids": [
+      6466,
+      12560,
+      11973122,
+      5904,
+      47936
+    ],
+    "chemdraw_resaved": 5,
+    "chemical_warnings": 0,
+    "isomeric_smiles_differences": 0,
+    "powerpoint_roundtrip_changes": 0,
+    "scope": "Additional public examples. Erythromycin exposed a collinear methylene and was rerun after fixing it."
+  },
+  "limits": [
+    "One Windows host. DoVerb activation was tested, not a physical double click. Hidden-window edits can update just the preview.",
+    "A CDX identity match verifies representation, not the assignment in a paper, the mechanism or 3D geometry.",
+    "CDX BondSpacing is 180 before and after the native save, but the COM setting read 18.5 for a requested 18 percent.",
+    "Abbreviations are display-only. The embedded structure is complete."
+  ]
+}

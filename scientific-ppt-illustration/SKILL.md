@@ -1,6 +1,6 @@
 ---
 name: scientific-ppt-illustration
-description: 创建、重绘、分析或局部修改科研统计图、实验谱图、计算结果、显微图像和可编辑 PowerPoint 材料、装置与机理图。制作 Origin 原生数据图、编辑 OPJU、将图页嵌入 PPT，组排论文正文、SI 和组会科研图。普通论文写作、科研问答或通用幻灯片排版不适用。
+description: 创建、重绘、分析或局部修改科研统计图、实验谱图、计算结果、显微图像和可编辑 PowerPoint 材料、装置与机理图，绘制 ChemDraw 有机结构、底物拓展和合成路线。制作 Origin 原生数据图、编辑 OPJU、将图页嵌入 PPT，组排论文正文、SI 和组会科研图。普通论文写作、科研问答或通用幻灯片排版不适用。
 ---
 
 # 科研插图与论文组图
@@ -23,7 +23,7 @@ description: 创建、重绘、分析或局部修改科研统计图、实验谱�
 
 先确定科学关系、比例、锚点、遮挡和编辑单元。出版级示意图按[视觉打磨](references/scientific-design.md#figure-视觉打磨)先定焦点与阅读层级，再精修材质和细节。仅当[创作模式](references/creation-modes.md)或科学含义有实质歧义才询问。标明示意比例，不编造结构、键、路径或规格。默认用原生形状、路径、文字、连接符、渐变和语义组，不用图片或 SVG 对象替代。混合输出需用户认可。局部改图只调整目标和关联部件。
 
-- 分子式与结构分开核对。混合组图的结构核验、键长和修改回写看 [ChemDraw](references/chem-scheme.md)。钛网、液面、管式炉和机理箭头看[装置细节与证据](references/apparatus-detail.md)。
+- 分子式与结构分开核对。底物、合成路线和机理用 [organic 配置](references/organic-synthesis.md)，结构核验与局部回写看 [ChemDraw](references/chem-scheme.md)。钛网、液面、管式炉和机理箭头看[装置细节与证据](references/apparatus-detail.md)。
 - 表面吸附、桥位和多位点迁移看[三维模型与投影](references/adsorption-scene.md)。材料与催化机理先看[位点与孔壁示例](examples/paired_sites_demo.py)，真实晶格看[周期结构](references/periodic-solids.md)，装置看[器皿](references/glassware.md)，重绘看[还原](references/reference-reproduction.md)，修改看[局部编辑](references/local-editing.md)。
 - 其他构造按关键词搜索[技法索引](references/techniques.md)。只读相关条目，脚本直接运行，排错时再读对应函数。不要预载全部资料或把整表数值、完整对象树放进对话。
 
