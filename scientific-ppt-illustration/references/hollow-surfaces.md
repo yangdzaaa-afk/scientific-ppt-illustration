@@ -173,7 +173,7 @@ The R11 **actual PowerPoint** gallery was inspected before implementation:
 The initial candidate is generated first with:
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python examples/build_hollow_surface_benchmark.py --probe --out-dir <new-probe-directory>
+python examples/build_hollow_surface_benchmark.py --probe --out-dir <new-probe-directory>
 ```
 
 The worker sends this one native A/B page for the main chat's serial PowerPoint
@@ -181,7 +181,7 @@ judgement before freezing all case figures. Its first output retains a source
 manifest and is never overwritten. After that judgement, the full generator:
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python examples/build_hollow_surface_benchmark.py --out-dir <new-final-directory>
+python examples/build_hollow_surface_benchmark.py --out-dir <new-final-directory>
 ```
 
 produces six core pages (through conduit, thick sleeve, bottomed vessel; two

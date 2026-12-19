@@ -148,9 +148,9 @@ contours, named anchors, conditions, planning cuts and work reports without
 embedding interpreter paths into the native deck.
 
 ```bash
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+python -B \
   examples/build_process_graph_benchmark.py --out-dir /new/private/directory
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B -m unittest discover \
+python -B -m unittest discover \
   -s tests -p test_scientific_process_graph.py -v
 ```
 

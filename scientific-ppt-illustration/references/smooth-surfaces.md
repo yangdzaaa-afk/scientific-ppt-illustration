@@ -100,7 +100,7 @@ bounds、关键参数与 evidence）。超限或与规范计划不一致均在�
 ## 六幅概念图与独立对照
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_smooth_surface_benchmark.py \
+python -B examples/build_smooth_surface_benchmark.py \
   --out-dir <全新目录> --preview
 ```
 

@@ -201,9 +201,9 @@ transaction is implied by this slide-XML guarantee.
 ## Reproducible sources and checks
 
 ```bash
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -m unittest discover \
+python -m unittest discover \
   -s tests -p test_periodic_solid.py -v
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+python -B \
   examples/build_periodic_solid_benchmark.py --out-dir /absolute/new/directory
 ```
 

@@ -44,7 +44,7 @@ do not require extra long labels or imply functionalization chemistry.
 Run from the skill directory:
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_r11_integrated_benchmark.py --out-dir /absolute/new/output
+python -B examples/build_r11_integrated_benchmark.py --out-dir /absolute/new/output
 ```
 
 Per-PPTX parameters, annotation Scene IR, source mesh, native costs, audit,

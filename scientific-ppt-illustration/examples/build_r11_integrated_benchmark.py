@@ -200,8 +200,9 @@ def oracle(path, case, world, payload, structure):
             raise AssertionError('file metadata author is not current workstation user')
         app=etree.fromstring(archive.read('docProps/app.xml'))
         app_ns='{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}'
-        if app.findtext(app_ns+'Application') not in ('',None):
-            raise AssertionError('generator-identifying application metadata')
+        application=app.findtext(app_ns+'Application')
+        if application!='Microsoft Office PowerPoint':
+            raise AssertionError('unexpected PowerPoint application metadata')
     named={s.find('p:nvSpPr/p:cNvPr',NS).get('name'):s for s in root.findall('.//p:sp',NS)}
     texts={name:box(*native_text_box(s)) for name,s in named.items()
            if any((t.text or '').strip() for t in s.findall('p:txBody//a:t',NS))}
@@ -302,7 +303,7 @@ def oracle(path, case, world, payload, structure):
         site_errors.append(error)
     return {'receiver_native_hausdorff_measured_px':receiver_error,
         'page_emu':[1400*10160,850*10160],
-        'file_metadata':{'author':creator,'last_modifier':modifier,'application':'',
+        'file_metadata':{'author':creator,'last_modifier':modifier,'application':application,
                          'total_time_minutes':app.findtext(app_ns+'TotalTime'),
                          'time_scope':'Canvas personal estimate of equivalent human effort, not elapsed runtime'},
         'native_text_frames':{n:list(g.bounds) for n,g in texts.items()},
@@ -443,7 +444,7 @@ def build(out_dir):
         'source_hashes':sources,'output_hashes':output_hashes,'artifacts':artifacts,
         'shadow_ab_nonshadow_native_xml_equal':True,
         'elapsed_seconds':perf_counter()-started,
-        'command':'/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_r11_integrated_benchmark.py --out-dir <new-directory>',
+        'command':'python -B examples/build_r11_integrated_benchmark.py --out-dir <new-directory>',
         'structure_inset':'RCSB CCD HOH ideal database structure; unchanged atom coordinates and explicit bonds; independent local view',
         'powerpoint':'not run'})
     return out_dir

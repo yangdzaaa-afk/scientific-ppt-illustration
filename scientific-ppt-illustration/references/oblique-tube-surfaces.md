@@ -73,8 +73,8 @@ save/reopen were not performed in the worker.
 From `scientific-ppt-illustration`:
 
 ```sh
-GEOMETRY=/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python
-OFFICE=/Users/yangz/Python/venvs/office/bin/python
+GEOMETRY="${GEOMETRY_PYTHON:-python}"
+OFFICE="${OFFICE_PYTHON:-python}"
 "$GEOMETRY" -B -m unittest discover -s tests -p 'test_oblique_tube_surface.py' -v
 "$OFFICE" -B -m unittest discover -s tests -p 'test_oblique_tube_surface.py' -v
 "$GEOMETRY" -B examples/build_oblique_tube_benchmark.py --out-dir work/oblique-tube-benchmark-r7

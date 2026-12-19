@@ -52,8 +52,8 @@ compiled = SceneCompiler(registry=registry).compile(scene)
 ## 六页对照与验收
 
 ```bash
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_curved_sweep_benchmark.py --out-dir /absolute/new/curved-sweep-geometry
-/Users/yangz/Python/venvs/office/bin/python -B examples/build_curved_sweep_benchmark.py --out-dir /absolute/new/curved-sweep-office
+"${GEOMETRY_PYTHON:-python}" -B examples/build_curved_sweep_benchmark.py --out-dir /absolute/new/curved-sweep-geometry
+"${OFFICE_PYTHON:-python}" -B examples/build_curved_sweep_benchmark.py --out-dir /absolute/new/curved-sweep-office
 ```
 
 输出六个单页：输送弯管、柔性导线弯头、双段弯纤维，各两个视角/半径配置。每页 A 为旧原生 flat Lambert Mesh（不加 seam outline），B 为新连续路径，同一 cubic/半径/视向/光向/RGB/背景/尺寸，只水平平移。页内输入/输出、方向箭头和参数文字均在主体外，保存后检查实际文字框与主体控制框净空。真实图面若有渐变分区带界或端面跳变，必须如实保留；原生/数值检查不等于视觉通过。

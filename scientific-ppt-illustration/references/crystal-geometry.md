@@ -166,11 +166,12 @@ are loaded and no installed skill files are written.
 
 ## Evidence and PowerPoint qualification
 
-Run both installed interpreters' focused suite:
+Set GEOMETRY_PYTHON and OFFICE_PYTHON to test two environments. If both
+use the same Python, run the command once.
 
 ```text
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B -m unittest discover -s tests -p test_crystal_geometry.py -v
-/Users/yangz/Python/venvs/office/bin/python -B -m unittest discover -s tests -p test_crystal_geometry.py -v
+"${GEOMETRY_PYTHON:-python}" -B -m unittest discover -s tests -p test_crystal_geometry.py -v
+"${OFFICE_PYTHON:-python}" -B -m unittest discover -s tests -p test_crystal_geometry.py -v
 ```
 
 Tests use independent partial-pivot Gaussian elimination to solve a plane plus
@@ -186,7 +187,7 @@ Build the three metric pages (two variants each), six standalone probes and
 full source/plan/XML evidence in a **new directory**:
 
 ```text
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_crystal_geometry_benchmark.py --out-dir work/crystal-geometry-r8-new
+"${GEOMETRY_PYTHON:-python}" -B examples/build_crystal_geometry_benchmark.py --out-dir work/crystal-geometry-r8-new
 ```
 
 All pages contain only native editable paths, ellipses and text. Final XML

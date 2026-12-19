@@ -108,7 +108,7 @@ annotation API supports its stated256. It exports no guessed chemical routes.
 ## Six A/B pairs and independent native verification
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+python -B \
   examples/build_crystal_annotation_benchmark.py --out-dir <new-directory> --preview
 ```
 

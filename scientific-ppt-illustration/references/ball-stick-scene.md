@@ -120,7 +120,7 @@ contours remain queryable through the frozen plan and `annotation_geometry`.
 Reproducible six-page benchmark:
 
 ```bash
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+python -B \
   examples/build_ball_stick_benchmark.py --out-dir /absolute/new/ball-stick
 ```
 

@@ -220,7 +220,7 @@ appearance and does not resample or delete marks to fit.
 ## Native comparisons and verification
 
 ```bash
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+python -B \
   examples/build_surface_texture_benchmark.py --out-dir /absolute/new/output
 ```
 

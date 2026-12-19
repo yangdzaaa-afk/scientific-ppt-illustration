@@ -100,7 +100,7 @@ ObliqueTube 的声明参数方向导致 `du × dv` 向内，因此它的 `frame_
 ## 六幅原生概念图与核验
 
 ```bash
-/Users/yangz/Python/venvs/office/bin/python -B \
+python -B \
   examples/build_surface_coordinate_benchmark.py --out-dir /absolute/new/surface-coordinate-delivery
 ```
 

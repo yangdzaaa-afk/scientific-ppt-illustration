@@ -98,9 +98,9 @@ statistics and live reflow after manual path edits are outside this contract.
 Run from `scientific-ppt-illustration`:
 
 ```sh
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B -m unittest discover -s tests -p test_grain_texture.py -v
-/Users/yangz/Python/venvs/office/bin/python -B -m unittest discover -s tests -p test_grain_texture.py -v
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_grain_texture_benchmark.py --out-dir work/grain-r8-new
+"${GEOMETRY_PYTHON:-python}" -B -m unittest discover -s tests -p test_grain_texture.py -v
+"${OFFICE_PYTHON:-python}" -B -m unittest discover -s tests -p test_grain_texture.py -v
+"${GEOMETRY_PYTHON:-python}" -B examples/build_grain_texture_benchmark.py --out-dir work/grain-r8-new
 ```
 
 The six examples cover alloy apertures, a concave ceramic channel, and active

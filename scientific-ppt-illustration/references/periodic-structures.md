@@ -131,14 +131,14 @@ never paired by row number.
 No space-group search, symmetrization, coordinate rounding or automatic
 asymmetric-unit expansion occurs.
 
-The verified geometry runtime lacks Pymatgen; the existing `python-main`
-scientific environment has it. No library installation is needed. Parse there
-and transport a bound frozen record to the drawing runtime:
+Use a Python installation with Pymatgen for import. If you keep the drawing
+libraries in a separate environment, set SCIENTIFIC_PYTHON and GEOMETRY_PYTHON
+to their respective interpreters. Both commands default to the active Python.
 
 ```bash
-/Users/yangz/Python/bin/python-main examples/periodic_structure_cases.py \
+"${SCIENTIFIC_PYTHON:-python}" examples/periodic_structure_cases.py \
   --write-records /absolute/new/import-records
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python \
+"${GEOMETRY_PYTHON:-python}" \
   examples/build_periodic_structure_benchmark.py \
   --records-dir /absolute/new/import-records --out-dir /absolute/new/periodic-pages
 ```
@@ -242,7 +242,7 @@ cell, occupancy, camera/view, Miller geometry, runtime/Scene modules and tests
 remain frozen at the accepted core commit.
 
 ```bash
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+"${GEOMETRY_PYTHON:-python}" -B \
   examples/build_periodic_structure_benchmark.py \
   --records-dir /absolute/import-records --out-dir /absolute/new/label-probe \
   --case cod-nacl-2 --coordinated-labels

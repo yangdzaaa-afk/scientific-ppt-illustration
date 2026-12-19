@@ -66,7 +66,7 @@ emit 直接调用原 `emit_spatial_sweep`。全部 deterministic source replay�
 
 ```bash
 cd scientific-ppt-illustration
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_scene_spatial_sweep_benchmark.py --out-dir /absolute/new/scene-spatial
+python -B examples/build_scene_spatial_sweep_benchmark.py --out-dir /absolute/new/scene-spatial
 ```
 
 输出两个参数变体的 `scene-spatial-1/2.pptx`、原始表达式与 compiled mapping 的 `.scene.json`、保存后 oracle 和 manifest。两条非平面变径实心 conduit 复用同一内核；`Apparatus/Conduits` 有真实嵌套，根标签以 bbox layout 绑定到内部 `Feed/Product`。新图面的 render/edit/save-reopen 在工作会话均为 `not run`。

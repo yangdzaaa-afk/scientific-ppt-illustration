@@ -86,7 +86,7 @@ collision 原来把 bbox 早退放在 `_triangle_collision` 内，因此该函�
 ## 六组端到端基准
 
 ```sh
-GEOMETRY=/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python
+GEOMETRY="${GEOMETRY_PYTHON:-python}"
 "$GEOMETRY" -B examples/build_mesh_index_benchmark.py --out-dir <全新目录> --runs 3 --grid 41
 "$GEOMETRY" -B -m unittest discover -s tests -p 'test_mesh_visibility_index.py' -v
 ```

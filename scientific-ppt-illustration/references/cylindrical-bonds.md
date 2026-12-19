@@ -181,7 +181,7 @@ to the default registry and does not change `ball_stick` behavior.
 ## Benchmark and qualification
 
 ```text
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+python -B \
   examples/build_cylinder_bond_benchmark.py --out-dir /absolute/new-dir --probe
 # Remove --probe for six same-input B/C figures plus a complete explicit
 # structure / source panel / magnified detached-section composition.

@@ -65,9 +65,9 @@ normal = normalize((1-r κ·u)u - (dr/ds)T)
 
 ```bash
 cd scientific-ppt-illustration
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_spatial_sweep_benchmark.py --out-dir /absolute/new/spatial-sweep-geometry
-/Users/yangz/Python/venvs/office/bin/python -B examples/build_spatial_sweep_benchmark.py --out-dir /absolute/new/spatial-sweep-office
-/Users/yangz/Python/environments/main-py312/bin/python -B examples/build_spatial_sweep_benchmark.py --out-dir /absolute/new/spatial-sweep-main
+"${GEOMETRY_PYTHON:-python}" -B examples/build_spatial_sweep_benchmark.py --out-dir /absolute/new/spatial-sweep-geometry
+"${OFFICE_PYTHON:-python}" -B examples/build_spatial_sweep_benchmark.py --out-dir /absolute/new/spatial-sweep-office
+"${MAIN_PYTHON:-python}" -B examples/build_spatial_sweep_benchmark.py --out-dir /absolute/new/spatial-sweep-main
 ```
 
 两类源为非平面变径输送线和双段变截面电极引线，各两个姿态，白/彩背景。A 用独立参考源24×20每段的 Mesh / 原生 flat Lambert 面，关闭 seam outline；B用本准备器。两者 centerline/radius/camera/light/base/ambient/background/scale 完全相同，仅水平平移；不通过换光或加大 B 掩盖失败。画幅和文本保留，根组为 `B spatial sweep`，`side-field-*` 与可见 `start-cap-*`/`end-cap-*` 可单独编辑。

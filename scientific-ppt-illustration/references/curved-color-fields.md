@@ -68,8 +68,8 @@ Scene可解析现有数值表达的 `width_px/guard_px/flatten_px`，mode为明�
 ## 生成与独立检查
 
 ```bash
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_curved_field_benchmark.py --probes-only --out-dir /absolute/new/curved-probes
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B examples/build_curved_field_benchmark.py --out-dir /absolute/new/curved-six
+python -B examples/build_curved_field_benchmark.py --probes-only --out-dir /absolute/new/curved-probes
+python -B examples/build_curved_field_benchmark.py --out-dir /absolute/new/curved-six
 ```
 
 六页为三类源×两配置，A原R11、B显式内部字段覆盖。第一变体使用完整画幅与白底，第二变体整页/对象/文字同比缩为.5并保留彩底；每对共享源/视向/光和实际出版尺寸，不换光或删暗侧。完整概念图包含输入/输出、选择的方向箭头与参数文字，主体位于全部文字/箭头之外。worker不会在页面中嵌诊断PNG或把它当实机图。

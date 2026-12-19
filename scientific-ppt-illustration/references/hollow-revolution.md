@@ -181,7 +181,7 @@ imports, callbacks, files, native-3D settings or hidden transparency options.
 ## Six-page native benchmark and independent evidence
 
 ```bash
-/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python -B \
+python -B \
   examples/build_hollow_revolution_benchmark.py --out-dir /absolute/new/output
 ```
 
