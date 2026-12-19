@@ -294,6 +294,25 @@ def fresh_axes(graph, item, opts):
             layer.lt_exec(
                 "layer.x.showaxes=3;layer.y.showaxes=3;layer.x2.ticks=0;layer.y2.ticks=0;"
             )
+        if (
+            not dual
+            and not item.get("template")
+            and not item.get("drawing", {}).get("diameters")
+            and item.get("kind") not in ("contour", "box", "raincloud", "violin")
+            and any(
+                c.get("kind") in ("scatter", "line_symbol")
+                for c in item.get("curves", [])
+            )
+        ):
+            # Leave a symbol radius at either end without changing the observations.
+            for name in ("x", "y"):
+                if layer.axis(name).scale == 1 and name + "lim" not in item.get(
+                    "drawing", {}
+                ):
+                    a, b, _ = getattr(layer, name + "lim")
+                    layer.axis(name).set_limits(
+                        a - 0.035 * (b - a), b + 0.035 * (b - a)
+                    )
         apply_axis_options(layer, settings)
         if dual and i == 1:
             flag = resolve_origin_tick_bitmask(

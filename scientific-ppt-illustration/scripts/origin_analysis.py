@@ -462,6 +462,14 @@ def derive(job, names, data):
             graph("", job["axes"], energy - ef, curves)
         result = {"energy_subtracted": ef}
     else:
+        if mode == "sisso":
+            from origin_sisso import sisso
+
+            return sisso(job, col)
+        if mode == "operando":
+            from origin_operando import operando
+
+            return operando(job, col)
         from origin_measurements import MODES, measure
 
         if mode in MODES:
@@ -483,6 +491,10 @@ def derive(job, names, data):
 
 
 def read_source(path, job):
+    if job["mode"] == "sisso":
+        from origin_sisso import read_sisso
+
+        return read_sisso(path, job)
     if re.fullmatch(r"\.chik[123]", path.suffix.lower()):
         if job["mode"] != "wt_exafs" or job["k"] != "k" or job["chi"] != "chi":
             raise ValueError("Demeter export requires wt_exafs with k and chi columns")
@@ -566,17 +578,23 @@ def analyze(config, folder):
                 or key.lower() in report
             ):
                 raise ValueError("Unique short job ID required")
-            path = config.parent / job["source"]
-            sha = digest(path.read_bytes())
-            names, data = read_source(path, job)
-            graphs, info = derive(job, names, data)
+            if job["mode"] == "operando" and "sources" in job:
+                from origin_operando import operando_sources
+
+                graphs, info, sha = operando_sources(job, config.parent)
+                path = None
+            else:
+                path = config.parent / job["source"]
+                sha = digest(path.read_bytes())
+                names, data = read_source(path, job)
+                graphs, info = derive(job, names, data)
             if "reference_matrix" in job:
                 if job["mode"] != "wt_exafs":
                     raise ValueError("Matrix reference applies to WT only")
                 from origin_special import compare_matrix
 
                 info["comparison"] = compare_matrix(job, config.parent, graphs[0])
-            if digest(path.read_bytes()) != sha:
+            if path is not None and digest(path.read_bytes()) != sha:
                 raise ValueError("Source changed")
             report[key.lower()] = {"input": job, "source_sha256": sha, "results": info}
             for suffix, headers, values, panel in graphs:
@@ -617,6 +635,8 @@ def analyze(config, folder):
                 "purpose",
                 "learn_pages",
                 "embed_fonts",
+                "publication_pt",
+                "consistent_style",
                 "layout_defaults",
                 "project",
                 "profile",

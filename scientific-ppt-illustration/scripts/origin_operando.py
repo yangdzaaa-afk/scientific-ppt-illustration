@@ -156,6 +156,7 @@ def operando(job, col):
                     q[iq],
                     "_map",
                     heatmap=True,
+                    reverse_x=raw["reverse_x"],
                 )
             )
             result["map"] = "ascending_measured_grid"
@@ -316,6 +317,7 @@ def _interpolated_map(job, rows, q):
         np.sort(q),
         "_map",
         heatmap=True,
+        reverse_x=job.get("reverse_x", bool(rows[0][0][0] > rows[0][0][-1])),
     )
 
 

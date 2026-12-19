@@ -1,18 +1,24 @@
 # SPDX-License-Identifier: MIT
-"""Native publication exports at explicit physical size. No clipboard or PowerPoint."""
+"""Map measured print sizes and export native Origin figures."""
 
 import json
 import math
 import re
 import shutil
 import struct
+from collections import Counter
 from itertools import zip_longest
+from pathlib import Path
+from statistics import median
 
 from delivery_check import author_emf, author_svg, require
 from lxml import etree as ET
 from origin_native import select_graph
 from origin_projects import number, stage, worksheet_rows, workspace
 from PIL import Image
+
+
+METRICS = {"tick_pt", "title_pt", "colorbar_pt", "axis_pt", "line_pt"}
 
 
 def source_data(op, path):
@@ -50,6 +56,7 @@ def source_data(op, path):
 
 
 def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
+    """Export an Origin graph with normalized physical size and local authorship."""
     formats = [s.lower().strip().replace("tiff", "tif") for s in formats]
     if (
         not formats
@@ -188,3 +195,134 @@ def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
             json.dumps(report, indent=2, allow_nan=False), encoding="utf-8"
         )
         shutil.copytree(out, folder)
+
+
+def ppt_type(panels):
+    """Use repeated text in Origin's vector preview, excluding sparse outliers."""
+    samples = []
+    families = Counter()
+    for panel in panels:
+        rows = [
+            r
+            for r in panel.get("fonts", [])
+            if 2 <= r.get("pt", 0) <= 72 and r.get("font") and r.get("runs", 0) > 0
+        ]
+        if not rows:
+            continue
+        tick = max(rows, key=lambda v: v["runs"])
+        if tick["runs"] < 3:
+            continue
+        families[tick["font"]] += tick["runs"]
+        title = [
+            r
+            for r in rows
+            if r["font"] == tick["font"] and 1.04 < r["pt"] / tick["pt"] <= 1.55
+        ]
+        samples.append(
+            (tick["pt"], max(title, key=lambda v: v["runs"])["pt"] if title else None)
+        )
+    if not samples:
+        return {}, None
+    ticks = [v for v, _ in samples]
+    sizes = {"tick_pt": round(median(ticks), 2)}
+    titles = [t for _, t in samples if t is not None]
+    if titles:
+        sizes["title_pt"] = round(median(titles), 2)
+    return sizes, families.most_common(1)[0][0]
+
+
+def targets(config, sheet, item):
+    if (
+        "image" in item
+        or "embedded_panel" in item
+        or item.get("template")
+        or Path(item.get("source", "")).suffix.lower() in (".opju", ".opj", ".pptx")
+    ):
+        return {}
+    result = {}
+    for layer in (config, sheet, item):
+        values = layer.get("publication_pt", {})
+        if not isinstance(values, dict) or values.keys() - METRICS:
+            raise ValueError(
+                "publication_pt accepts tick_pt, title_pt, colorbar_pt, axis_pt and line_pt"
+            )
+        result.update(values)
+    # A source setting in any explicit scope takes precedence over inference.
+    for layer in (config, sheet):
+        for field in ("project", "profile", "journal", "request"):
+            for k, v in layer.get(field, {}).items():
+                if v is not None:
+                    result.pop(k, None)
+    if item.get("kind") != "contour":
+        result.pop("colorbar_pt", None)
+    if item.get("kind") in ("box", "violin", "raincloud", "ternary", "contour"):
+        result.pop("line_pt", None)
+    for k, v in result.items():
+        if type(v) not in (float, int) or not math.isfinite(v) or v <= 0:
+            raise ValueError(f"Invalid final size for {k}")
+    return result
+
+
+def source_points(goals, source_height_mm, frame_height_mm, layer_factor):
+    if not all(
+        math.isfinite(v) and v > 0
+        for v in (source_height_mm, frame_height_mm, layer_factor)
+    ):
+        raise ValueError(
+            "Expected positive graph height, printed frame height and layer factor"
+        )
+    scale = source_height_mm / (frame_height_mm * layer_factor)
+    return {k: round(v * scale, 3) for k, v in goals.items()}
+
+
+def apply(op, graph, item, height, *, adjust=False):
+    """Make a physical measurement after reframing. Inset axes share source points."""
+    from origin_native import style_graph
+
+    goals = item.get("print_targets")
+    if not goals or not height:
+        return
+    layer = graph[0]
+    layer.activate()
+    old = int(op.lt_float("layer.unit"))
+    try:
+        op.lt_exec("layer.unit=4;")
+        mm = op.lt_float("layer.height")
+        factor = op.lt_float("layer.factor")
+    finally:
+        op.lt_exec(f"layer.unit={old};")
+    if adjust:
+        mm = item["layer_mm"][1]
+    style = source_points(goals, mm, height, factor)
+    style_graph(op, graph, style)
+    item.setdefault("source_points", {}).update(style)
+    if "_drawing_style" in item:
+        item["_drawing_style"].update(style)
+    if item.get("kind") == "ternary":
+        from origin_specialty import finish_samples
+
+        finish_samples(op, layer, item, [], style)
+    for layer in graph:
+        legend = layer.label("Legend")
+        if legend and "tick_pt" in style and "legend_pt" not in item:
+            legend.set_float("fsize", style["tick_pt"])
+    graph[0].activate()
+
+
+def needs_change(item, height):
+    if not item.get("print_targets"):
+        return False
+    values = source_points(
+        item["print_targets"], item["layer_mm"][1], height, item["layer_factor"]
+    )
+    return any(
+        abs(item["source_points"].get(k, 0) - v) > max(0.03, v * 0.004)
+        for k, v in values.items()
+    )
+
+
+def record(item, height):
+    scale = height * item["layer_factor"] / item["layer_mm"][1]
+    item["final_points"] = {
+        k: round(scale * v, 3) for k, v in item.get("source_points", {}).items()
+    }

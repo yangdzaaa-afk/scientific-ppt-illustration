@@ -75,28 +75,16 @@ def measure(job, col, graph, graphs):
     if m in ("map", "pourbaix", "phase_map", "selectivity"):
         x, y, z = grid(job, col)
         if m in ("phase_map", "pourbaix"):
-            # Use discrete boundaries and nearest-cell replication to avoid spurious phases.
             labels = job["phases"]
-            if not np.isin(z, np.arange(len(labels))).all():
-                raise ValueError("Supply zero-based phase codes")
-            matrix(axes, z, x, y)
-            nx, ny = len(x), len(y)
-            dx, dy = x[1] - x[0], y[1] - y[0]
-            n = 16
-            z = np.repeat(np.repeat(z, n, 0), n, 1)
-            x = np.linspace(
-                x[0] - 0.5 * dx + 0.5 * dx / n, x[-1] + 0.5 * dx - 0.5 * dx / n, n * nx
-            )
-            y = np.linspace(
-                y[0] - 0.5 * dy + 0.5 * dy / n, y[-1] + 0.5 * dy - 0.5 * dy / n, n * ny
-            )
-            graphs.append(
-                matrix(
-                    axes, z, x, y, levels=(np.arange(len(labels) + 1) - 0.5).tolist()
-                )
-            )
+            if (not labels or len(set(labels)) != len(labels)
+                    or not np.isin(z, np.arange(len(labels))).all()):
+                raise ValueError("Supply distinct phases and zero-based phase codes")
+            # A native 105 matrix draws a constant colour for each measured cell.
+            graphs.append(matrix(axes, z, x, y, heatmap=True,
+                                 levels=(np.arange(len(labels)+1)-0.5).tolist(),
+                                 phases=labels))
             return dict(phase_codes=labels)
-        graphs.append(matrix(axes, z, x, y))
+        graphs.append(matrix(axes, z, x, y, heatmap=True))
         return dict(z=job["z"], range=[z.min(), z.max()])
     if m == "cdl":
         axes = axes or ["Scan rate (mV s⁻¹)", "|Δj|/2 (mA cm⁻²)"]

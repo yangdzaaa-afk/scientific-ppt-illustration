@@ -32,7 +32,16 @@ def evaluate(job, col, graph, graphs):
             labels = np.union1d(y, pred)
             z = metrics.confusion_matrix(y, pred, labels=labels)
             graphs.append(
-                matrix(axes or ["Predicted class index", "Actual class index"], z)
+                matrix(
+                    axes or ["Predicted", "Actual"],
+                    z,
+                    heatmap=True,
+                    cells=dict(
+                        columns=[f"{v:g}" for v in labels],
+                        rows=[f"{v:g}" for v in labels],
+                        numbers=True,
+                    ),
+                )
             )
             return dict(labels=labels.tolist(), counts=z.tolist())
         if set(y) != {0, 1}:
@@ -71,6 +80,7 @@ def evaluate(job, col, graph, graphs):
         a = features()
         fields = job["features"]
         info = dict(features=fields)
+        cells = dict(columns=fields, rows=fields)
         if m == "correlation":
             if job["method"] == "spearman":
                 from scipy.stats import rankdata
@@ -104,17 +114,56 @@ def evaluate(job, col, graph, graphs):
         else:
             from scipy.cluster.hierarchy import leaves_list, linkage
 
-            rows = linkage(a, method="average", optimal_ordering=True)
-            cols = linkage(a.T, method="average", optimal_ordering=True)
+            method = job.get("linkage", "average")
+            metric = job.get("metric", "euclidean")
+            if method not in ("average", "single", "complete", "ward"):
+                raise ValueError("Use average, single, complete or ward linkage")
+            if method == "ward" and metric != "euclidean":
+                raise ValueError("Ward linkage requires Euclidean distances")
+            scale = job.get("standardize", False)
+            if type(scale) is not bool:
+                raise ValueError("Specify standardize as true or false")
+            if scale:
+                sd = a.std(axis=0, ddof=1)
+                if np.any(sd == 0):
+                    raise ValueError("Cannot standardize a constant feature")
+                a = (a - a.mean(axis=0)) / sd
+            rows = linkage(a, method=method, metric=metric, optimal_ordering=True)
+            cols = linkage(a.T, method=method, metric=metric, optimal_ordering=True)
             i, j = leaves_list(rows), leaves_list(cols)
             z = a[i][:, j]
+            row_names = job.get("row_labels", [str(k + 1) for k in range(len(a))])
+            if len(row_names) != len(a) or len(set(map(str, row_names))) != len(a):
+                raise ValueError("Specify one distinct row label per sample")
+            cells = dict(
+                columns=[fields[k] for k in j],
+                rows=[str(row_names[k]) for k in i],
+                trees=[rows.tolist(), cols.tolist()],
+                orders=[i.tolist(), j.tolist()],
+            )
             info.update(
+                method=method,
+                metric=metric,
+                standardize=scale,
+                row_labels=cells["rows"],
                 rows=(i + 1).tolist(),
                 features=[fields[k] for k in j],
                 row_linkage=rows.tolist(),
                 column_linkage=cols.tolist(),
             )
-        graphs.append(matrix(axes, z))
+        options = dict(heatmap=True, cells=cells)
+        if m == "correlation" or info.get("standardize"):
+            limit = 1 if m == "correlation" else float(np.ceil(np.abs(z).max() * 2) / 2)
+            options.update(
+                levels=np.linspace(-limit, limit, 11).tolist(), palette="BlueOrange.PAL"
+            )
+        graphs.append(
+            matrix(
+                axes or ["Features", "Samples" if m == "cluster" else "Features"],
+                z,
+                **options,
+            )
+        )
         return info
     if m == "pareto":
         x, y = get("x"), get("y")

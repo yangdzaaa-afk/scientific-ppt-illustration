@@ -161,3 +161,29 @@ def test_geometric_plots_preserve_angles_without_cropping():
         assert math.isclose((x[1] - x[0]) / (y[1] - y[0]), aspect)
         assert x[0] <= -1 and x[1] >= 2 and y[0] <= -2 and y[1] >= 2
         assert x[2] == y[2] == 0.5
+
+
+def test_publication_source_points_scale_from_print_targets():
+    from origin_publication import source_points, needs_change
+
+    values = source_points({"tick_pt": 6, "title_pt": 7}, 44.25, 35.65, 1)
+    assert values["tick_pt"] == 7.447
+    assert values["title_pt"] == 8.689
+    assert needs_change(
+        {
+            "print_targets": {"tick_pt": 6},
+            "layer_mm": [44.25, 35.65],
+            "layer_factor": 1,
+            "source_points": {"tick_pt": 7.455},
+        },
+        35.65,
+    ) is True
+    assert needs_change(
+        {
+            "print_targets": {"tick_pt": 6},
+            "layer_mm": [44.25, 44.25],
+            "layer_factor": 1,
+            "source_points": {"tick_pt": 7.455},
+        },
+        35.65,
+    ) is False

@@ -101,7 +101,9 @@ def apply_template(config, preset):
             suggested = min(spec["preferred_columns"], units)
             if len(panels) == units == 4 and suggested == 3:
                 suggested = 2
-            inherited = cfg.get("layout_defaults", {}) | sheet.get("layout_defaults", {})
+            inherited = cfg.get("layout_defaults", {}) | sheet.get(
+                "layout_defaults", {}
+            )
             if explicit.get("width") and "columns" not in explicit:
                 # Narrow publications can take fewer columns without shrinking text.
                 suggested = min(
@@ -130,9 +132,11 @@ def apply_template(config, preset):
         if raw:
             layout.update(metrics)
         layout["labels"] = len(panels) > 1
-        sheet["layout_defaults"] = {
-            k: v for k, v in layout.items() if k not in explicit
-        } | cfg.get("layout_defaults", {}) | sheet.get("layout_defaults", {})
+        sheet["layout_defaults"] = (
+            {k: v for k, v in layout.items() if k not in explicit}
+            | cfg.get("layout_defaults", {})
+            | sheet.get("layout_defaults", {})
+        )
     # A style preset can provide type metrics without assigning the same colors to every plot.
     return cfg, preset
 
@@ -273,7 +277,9 @@ def redraw(op, items, settings):
             if not op.save(str(path)):
                 raise ValueError("Origin reframe save failed")
             g = reopen(op, path, item["graph"])
-            item.update(measure(op, g, item["_png"], item.get("layer", 0), item.get("drawing")))
+            item.update(
+                measure(op, g, item["_png"], item.get("layer", 0), item.get("drawing"))
+            )
             if item.get("source_points"):
                 verify_points(op, g, item)
             if "numbers_sha256" in item["check"]:
@@ -593,6 +599,22 @@ def build(config, folder, purpose=None):
         inherited = load_profile(read(config.parent / cfg["style_source"]))
         cfg["profile"] = inherited | cfg.get("profile", {})
     cfg, defaults = apply_template(cfg, defaults)
+    if cfg.get("learned_pdf_style"):
+        from origin_publication import ppt_type, targets
+
+        inferred, family = ppt_type(
+            [
+                p
+                for sheet in cfg["figures"]
+                for p in sheet["panels"]
+                if p.get("native_style")
+            ]
+        )
+        if family:
+            cfg.setdefault("profile", {}).setdefault("font", family)
+        for sheet in cfg["figures"]:
+            for item in sheet["panels"]:
+                item["print_targets"] = targets(cfg, sheet, item) | inferred
     registry = prepare_profiles(cfg, defaults)
     if not native_only:
         dump(folder / "request.json", cfg)
@@ -724,6 +746,10 @@ def build(config, folder, purpose=None):
                     g, item["check"] = prepare(
                         op, item, src, project, appearance, defaults
                     )
+                    if item.get("print_targets"):
+                        from origin_publication import apply
+
+                        apply(op, g, item, opts.get("frame_height", 35.65))
                 metrics = measure(
                     op, g, item["_png"], item.get("layer", 0), item.get("drawing")
                 )
@@ -731,6 +757,15 @@ def build(config, folder, purpose=None):
                     measured[token] = item["_png"], metrics
                 item.update(metrics)
             sheet["options"], sheet["decision_sources"] = options(cfg, sheet, items)
+            if any(item.get("print_targets") for item in items):
+                from origin_publication import record
+
+                frame_height = sheet["options"].get("frame_height")
+                if not frame_height:
+                    frame_height = plan(items, sheet["options"])["layer_height"]
+                for item in items:
+                    if item.get("print_targets"):
+                        record(item, frame_height)
         if all(sheet["decision_sources"]["page"] == "measured" for sheet in sheets):
             common = list(
                 map(max, zip(*(sheet["options"]["page"] for sheet in sheets)))

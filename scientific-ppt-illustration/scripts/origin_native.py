@@ -163,6 +163,9 @@ def create(op, path, item, opts, preset, *, parsed=None):
             plot.colormap = "Viridis.PAL"
         if cells:
             layer.lt_exec("layer.x.label.rotate=0;")
+            if item.get("reverse_x"):
+                layer.lt_exec("layer.x.reverse=1;")
+            item["origin_plot_id"] = 105
         if item.get("fill_only") and not cells:
             layer.activate()
             op.lt_exec(
@@ -688,6 +691,10 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
         shutil.copyfile(source, copy)
         graph = reopen(op, copy, item.get("graph"))
         style_graph(op, graph, opts)
+    if raw and item.get("cells"):
+        from origin_cells import decorate_cells
+
+        decorate_cells(op, graph, item, parsed[1], opts)
     if raw and item.get("drawing"):
         from origin_layers import decorate
 
