@@ -78,6 +78,11 @@ def test_distribution_request_roundtrip(tmp_path, mode):
 
 def test_small_distribution_and_ternary():
     graphs, _ = invoke("box", dict(a=[1, 2, 3, 100], b=[2, 3, 4, 5]), series=["a", "b"])
+    assert graphs[0][3]["kind"] == "box"
+    assert graphs[0][2][-1].tolist() == [100, 5]
+    graphs, _ = invoke(
+        "box", dict(a=[1, 2, 3, 100], b=[2, 3, 4, 5]), series=["a", "b"], backend="xy"
+    )
     assert any(v.get("missing") == "gap" for v in graphs[0][3]["curves"])
     _, r = invoke(
         "ternary", dict(a=[1, 2], b=[2, 1], c=[0, 0]), series=["a", "b", "c"], total=3

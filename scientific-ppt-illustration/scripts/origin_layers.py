@@ -288,6 +288,8 @@ def fresh_axes(graph, item, opts):
     for i, layer in enumerate(graph):
         layer.activate()
         # Linked right axes retain the template's functional axis visibility.
+        if item.get("kind") == "ternary":
+            continue
         if not dual:
             layer.lt_exec(
                 "layer.x.showaxes=3;layer.y.showaxes=3;layer.x2.ticks=0;layer.y2.ticks=0;"
@@ -313,7 +315,7 @@ def fresh_axes(graph, item, opts):
             if opts.get("font"):
                 layer.lt_exec(f"Legend.font=font({opts['font']});")
         # Bubble diameters are a worksheet mapping, not a uniform symbol size.
-        if "diameters" not in item.get("drawing", {}):
+        if item.get("kind") not in ("box", "violin", "raincloud", "contour") and "diameters" not in item.get("drawing", {}):
             for plot in layer.plot_list():
                 plot.symbol_size = settings["symbol_pt"]
     graph[0].activate()

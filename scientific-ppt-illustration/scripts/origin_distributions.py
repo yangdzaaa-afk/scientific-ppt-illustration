@@ -77,12 +77,53 @@ def matrix(axes, z, x=None, y=None, suffix="", **options):
     )
 
 
+def validate_compositions(values, total):
+    if (
+        values.shape[1] != 3
+        or not np.isfinite(total)
+        or total <= 0
+        or np.min(values) < 0
+        or np.any(values.sum(axis=1) <= 0)
+        or not np.allclose(values.sum(axis=1), total, rtol=1e-5, atol=1e-10)
+    ):
+        raise ValueError(
+            "Three nonnegative components must sum to the supplied positive total"
+        )
+
+
 def distributions(job, col):
     mode = job["mode"]
-    axes = job["axes"]
+    axes = job.get("axes") if mode == "ternary" else job["axes"]
     p = Panel(axes)
     d = p.options["drawing"]
     result = {}
+    # Keep the actual samples in the editable project. Explicit KDE options or
+    # XY geometry are a request for reproducible, precomputed coordinates.
+    if mode in ("box", "violin", "raincloud", "ternary"):
+        route = job.get("backend", "xy" if "bandwidth" in job else "native")
+        if route not in ("native", "xy") or (route == "native" and "bandwidth" in job):
+            raise ValueError("Custom KDE bandwidth needs backend=xy")
+        fields = job["series"]
+        if not fields or len(set(fields)) != len(fields):
+            raise ValueError("Specify distinct sample columns")
+        if route == "native":
+            values = np.column_stack([col(k) for k in fields])
+            panel = dict(axes=axes, kind=mode, legend="hide")
+            if mode == "ternary":
+                validate_compositions(values, job["total"])
+                panel["total"] = job["total"]
+                result["vertices_left_right_top"] = fields
+            else:
+                if mode != "box" and (np.ptp(values, axis=0) == 0).any():
+                    raise ValueError("KDE needs variation")
+                for key, sample in zip(fields, values.T):
+                    result[key] = dict(
+                        n=len(sample),
+                        median=float(np.median(sample)),
+                        mean=float(sample.mean()),
+                        sd=float(sample.std(ddof=1)),
+                    )
+            return [("", fields, values, panel)], result
     if mode in ("box", "violin", "raincloud"):
         fields = job["series"]
         from scipy.stats import gaussian_kde
@@ -178,12 +219,7 @@ def distributions(job, col):
     elif mode == "ternary":
         a, b, c = [col(k) for k in job["series"]]
         total = a + b + c
-        if (
-            np.min([a, b, c]) < 0
-            or np.any(total <= 0)
-            or not np.allclose(total, job["total"], rtol=1e-5, atol=1e-10)
-        ):
-            raise ValueError("Ternary totals must match supplied total")
+        validate_compositions(np.column_stack((a, b, c)), job["total"])
         h = np.sqrt(3) / 2
         p.trace("Simplex", [0, 1, 0.5, 0], [0, 0, h, 0], group=0)
         parts = []
