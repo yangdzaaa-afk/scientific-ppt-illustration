@@ -1,0 +1,125 @@
+# 通用科研可视化
+
+沿用统一 CLI，只加载本次任务所需模块。纯绘图用 build，显式要求分析才用 analyze。数据图交付原生 OPJU，需要混合组图时再 build 为 PPTX。无需注册 MCP，也不增加日常制图的审计步骤。
+
+| 输入与目标 | CLI 子命令 | 详细参数 |
+| --- | --- | --- |
+| 数值表及 Origin 工程，统计、谱学、模型诊断 | analyze 后 build，或直接 build | 下文与[列选择](origin-curves.md) |
+| 材料、界面、装置及流程概念图 | scenes | [原生场景](visual-scenes.md) |
+| 显微照片、FFT、Mapping、AFM、颗粒与切片 | micro | [显微图像](visual-micro.md) |
+| CHGCAR、ELF、LOCPOT、ACF、NEB 与 VTK 场 | fields 后 build | [计算结果与场](visual-fields.md) |
+| 分子结构及化学反应 | 现有 ChemDraw 工作流 | [ChemDraw](chem-scheme.md) |
+
+命令形式为 python scripts/origin_figures.py analyze jobs.json prepared，再执行 python scripts/origin_figures.py build prepared/request.json figure。scenes、micro、fields 也接受配置文件和新输出目录两个参数。输出目录需尚不存在。已有文件编辑和撤销继续使用[工程修订](origin-changes.md)。
+
+按功能选依赖，统计和谱学使用 requirements-origin-research.txt，模型评价使用 requirements-screening.txt，其中 umap-learn 用于降维，pymatgen-core 用于周期表，体数据与三维场使用 requirements-fields.txt，PDF 样式使用 requirements-pdf-style.txt。先复用本机兼容环境，基础数据绘图无需安装全部扩展。analyze 会保留顶层 learn_from、learn_pages、purpose 及 project、profile、journal、request 等样式配置，并重定位外部样式路径，生成的请求可直接交给 build。
+
+## 新图默认样式
+
+[origin-layout.json](../assets/origin-layout.json) 中 origin 是源图参数，figure 和 presentation 是组排参数。默认 Arial 常规体，刻度与色标 24 pt，轴标题 28 pt，轴线与数据曲线 3 pt。论文和组会共用源图，按期刊与实际内容定稿幅，组会默认 16∶9。等宽四联数据图默认排为两行两列，可用 columns 指定其他列数。不固定项目配色，命名系列可沿用已有[论文配色](origin-design.md)。
+
+new_graph 为新建且未指定模板的图提供外向主次刻度、约 5 个主刻度、8 pt 主刻度长、9 pt 符号及 24 pt 图例。双轴保留左右轴职责，上下镜像刻度不会替代独立右轴。刻度粗细沿用 Origin 的 axis.thickness，不虚设独立刻度线宽接口。等值线不应用数据曲线线宽。高密度散点可单独缩小符号，专用图型仍需按用途调整。
+
+project、profile、journal、request 中显式设置的字体、字号、axis_pt 和 line_pt 覆盖默认值。单个 panel 或分析 job 可用 tick_direction、minor_ticks、max_ticks、symbol_pt、tick_length_pt、text_bold、legend_pt 调整新图细节。已指定模板或读取既有 OPJU 时保留原样式，批量统一修改必须明确调用修订功能。默认设置不改变数据、单位、坐标变换、科学模型和实验归一化。
+
+## 分析请求
+
+~~~json
+{"jobs":[
+  {"id":"distribution","source":"replicates.csv","mode":"raincloud",
+   "series":["Control","Sample"],"axes":["Group","Response (a.u.)"]},
+  {"id":"uncertainty","source":"prediction.csv","mode":"interval",
+   "x":"Time","y":"Estimate","lower":"Low","upper":"High",
+   "axes":["Time (s)","Response (a.u.)"]},
+  {"id":"kinetics","source":"rates.csv","mode":"arrhenius",
+   "temperature_K":"T","rate":"k",
+   "axes":["1/T (K⁻¹)","ln[k/(s⁻¹)]"]}
+]}
+~~~
+
+CSV/TSV 或选定 XLSX 表/列，数值需有限。每个 job 给唯一 id、source、mode 及两个 axes 标题，按实际变量与单位命名。列参数使用原表列名。图型使用的数据列必须等长，原生 build 的 curves 入口另支持独立 X、不同长度及缺口。analysis.json 保存来源指纹、参数与结果，request.json 和派生 CSV 可复用。原始数据不写回。
+
+## 高级统计和多变量图
+
+这些统计图由 Origin 原生 XY 曲线、符号和独立图层构造，几何及派生坐标可编辑。它们不等同于 Origin 专用统计对象，修改重复实验后应按同一配置重新计算统计量。
+
+| mode | 必要参数与定义 |
+| --- | --- |
+| box | series 为重复实验列，各列取 Q1、中位数、Q3，须线为 1.5 IQR 内最远观测，离群值另画 |
+| violin、raincloud | 同 box，KDE 默认 Scott 带宽，可用 bandwidth 指定。每组须有变异，雨云点偏移是确定的显示偏移 |
+| asymmetric | x、y、lower、upper 为估计及区间端点，保留不对称上下界 |
+| interval | 同上，X 严格单调，阴影只展示给定区间，不自行估计置信度 |
+| bubble、fat_band | x、y、size，面积与非负 size 成正比，最大直径 diameter_pt 默认 32 |
+| inset | x、y、limits 为放大窗 [xmin,xmax,ymin,ymax]，从四个候选角选择少遮挡位置 |
+| broken_axis | x、y、limits 为 Y 轴省略区间 [low,high]，区间内有观测时拒绝省略。使用两独立原生层 |
+| marginal | x、y、bins，顶部与右侧为直方分布，未自动拟合分布 |
+| ternary | series 为左、右、顶点三组分列，total 为显式总量，非负且每行和应匹配 |
+| radar、parallel | features 与逐特征 ranges，按给定上下限显示归一化坐标，不更改源数据 |
+| polar | degrees、radius 为角度和非负半径，转换为原生 XY 坐标 |
+| sankey | from、to 为数字节点 ID，weight 为正流量，nodes 可用字符串 ID 映射显示名称。目前支持两阶段流向 |
+
+普通图用连续坐标，断轴须明确标出，三元、雷达和极坐标由派生 XY 构图，按实际图框比例扩展坐标范围，保持横纵单位等长，出版时按预览核对标注及几何比例。长类别名称、密集能级及大量平行坐标曲线需要按内容调整版式。
+
+## 实验与谱学
+
+| mode | 参数与运算边界 |
+| --- | --- |
+| cdl | rate_mv_s、ja_ma_cm2、jc_ma_cm2，OLS 拟合 \|ja−jc\|/2，斜率为 F cm⁻²。给 cs_F_cm2 和 area_cm2 才算 ECSA |
+| kl | rpm、current，横轴 ω⁻¹ᐟ²，纵轴 1/\|I\|，电流或电流密度单位由 axes 说明 |
+| rrde | x、disk、ring、collection，电流同单位，collection 为 0–1 收集效率，输出 n 和 H₂O₂ 百分比 |
+| mott | x、capacitance，拟合 1/C²，不自动推导掺杂浓度 |
+| arrhenius | temperature_K、rate，拟合 ln(rate) 对 1/T，报告斜率与 Ea，Ea 使用 kJ mol⁻¹ |
+| reaction_order、calibration | 前者 concentration、rate 作 ln–ln OLS，后者 x、y 作 OLS。均需至少三个有变异的观测 |
+| partial_current | x、current、series，series 为百分数 FE，输出各自分电流 |
+| balance | x、feed、series，进料及所有产物须预先转为同一元素的摩尔流，报告回收率和未计入比例，不自行判断化学计量 |
+| stability、tga | x、series、titles 映射各纵轴名，各指标独立成图。tga 指定 mass 和 dtg_axis 才计算数值导数 |
+| map、selectivity | x、y、z，完整等距二维网格，不插值补缺 |
+| pourbaix、phase_map | 同上，加 phases 列表及从 0 开始的物种编码。只展示已有稳定相数据，不求解热力学 |
+| volcano、benchmark | x、series，保留给定描述符与性能，不自动拟合火山形 |
+| sticks | x、y 为已知反射位置与强度 |
+| xanes_lcf | x、y、series 为共网格参考谱，非负且和为 1 的线性组合，输出分数、残差与 RMSE |
+| xanes_edge、peak_track | x、series、window、conditions，指定窗口内最大一阶导数或最大强度的位置随条件变化，不自动判定价态或归属峰 |
+| exafs_fit、rietveld | x、y、fit，可选 series 为已有路径/物相分量，绘制实验、给定拟合和残差。未执行 EXAFS 物理拟合或 Rietveld 精修 |
+| correlation_2d | x、series 为有序光谱列，均值中心化后计算同步矩阵。asynchronous=true 时 perturbation 须给均匀递增条件 |
+| nmr、chromatogram | x、y。NMR 反转 ppm 轴。可用 labels 标注、regions 给积分区间。输入应已校相及扣基线 |
+| tauc | wavelength_nm、alpha、exponent，按指定指数变换为 (αhν)ᵖ，不自动选窗口或报告带隙 |
+
+nmr 内标定量额外给 standard、standard_mmol、nuclei，其中 standard 是 regions 的参考区域名，nuclei 按区域给等效核数。结果单位 mmol。一般色谱可积分已校正峰区，摩尔定量仍需独立校准。GITT、BET、Raman/FTIR 峰区及多峰拟合继续用[现有专业分析](origin-research.md)和[高级分析](origin-advanced.md)，不要用展示接口冒充物理求解。
+
+## 电子结构结果
+
+| mode | 参数 |
+| --- | --- |
+| cohp、coop、icohp | energy_eV、reference_eV、series、negate，默认能量在 Y 轴，可设 energy_on_y=false。icohp 读已积分结果，不重复积分。轴名明确正负号及单位 |
+| levels | energy_eV、reference_eV、group 数字 ID，names 映射名称。show_values 默认 true，每条能级为原生线段，不推断占据和轨道 |
+| phonon | distance、series，可选 boundaries 为 [距离,标签] 列表。保留负频率与重复路径端点，不修改虚频 |
+| fat_band | 见气泡接口，输入已完成的投影权重。多轨道可各自成图，不读取求解器波函数 |
+
+DOS/PDOS、能带、多路径和多电位自由能继续沿用[专业分析](origin-research.md)。体电荷、自旋密度、ELF、静电势、功函数、Bader 和 NEB 构型使用 fields。输入结果的参考能、单位、电子数及自旋约定由用户数据确定，不接管计算。
+
+## 模型与高通量筛选
+
+| mode | 参数与边界 |
+| --- | --- |
+| roc、pr、reliability | actual 为 0/1，score 为正类分数，校准图要求概率。报告 AUC、AP 或 Brier |
+| confusion | actual、predicted，显示原始计数，analysis.json 保留类别与索引 |
+| correlation | features、method 为 pearson 或 spearman，不接受常数列 |
+| mutual_information | features、bins，离散直方估计的互信息，单位 nats，未做偏差校正 |
+| cluster | features，两向 average linkage 和重排矩阵，输出 linkage 数组。目前未将树状图拼接进热图 |
+| pareto | x、y、goals 如 ["min","max"]，可加 constraints 映射列名到区间，返回前沿和可行样本行号 |
+| umap | features、n_neighbors、standardize 显式指定，可给 min_dist、metric、seed 和数值 group。按原行顺序保存二维坐标，按组绘图 |
+| tsne | features、perplexity，可加 seed，报告 KL divergence |
+| pca_biplot | features、standardize 显式布尔值，SVD 对称缩放的样本/载荷双标图 |
+| embedding、coverage | x、y，可选 group 为数字分组，显示已计算的 PCA/t-SNE/UMAP 等二维坐标，不重新训练 |
+| learning、active | x、series 为已给训练量/迭代指标，不自行重训模型 |
+| effect | x、series 是预先算好的 ICE 曲线，逐点均值为 PDP |
+| ale | x 是递增箱中心，series 依次为箱内平均局部差和样本数，累计后按计数中心化 |
+| shap_waterfall、shap_decision | features 是已计算贡献列，base 明确同一输出尺度，waterfall 加从 0 开始的 row |
+| shap_interaction | x、contribution、partner、threshold，按给定交互特征阈值分组 |
+| periodic_table | atomic_number 为不重复原子序数，value 非负，符号面积编码数值 |
+
+不加载未知 pickle 模型，不把相关性当因果，不在绘图阶段计算 SHAP 或假造不确定度。专用 SISSO 解析尚未接入，已有坐标/描述符表可用 embedding、benchmark、pareto 和 interval 展示。
+
+## 输出与限制
+
+build 输出的原生数据图、scenes 的形状与 micro 的标注可编辑。原始显微图和 fields 的三维渲染保持图片，三维派生网格可供 ParaView 等工具继续编辑。颜色、数据精度、实验校正和字体按现有规范处理。九个方向采用同一入口组合，细分格式解析和复杂专用图型仍逐步补齐，不以接口数量代表全部领域均已验证。

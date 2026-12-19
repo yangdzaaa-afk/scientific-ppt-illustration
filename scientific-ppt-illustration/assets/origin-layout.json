@@ -1,5 +1,12 @@
 {
-  "origin": {"tick_pt": 24, "title_pt": 28},
+  "origin": {
+    "tick_pt": 24,
+    "title_pt": 28,
+    "axis_pt": 3,
+    "line_pt": 3,
+    "font": "Arial",
+    "colorbar_pt": 24
+  },
   "figure": {
     "frame_width": 44.25,
     "frame_height": 35.65,
@@ -7,15 +14,30 @@
     "clearance": 1.75,
     "font": "Arial",
     "label_pt": 11,
-    "label_offset": [-5.28, -3.68]
+    "label_offset": [
+      -5.28,
+      -3.68
+    ]
   },
   "preferred_columns": 3,
   "column_gap": 11.5,
   "presentation": {
-    "page": [338.6666666666667, 190.5],
+    "page": [
+      338.6666666666667,
+      190.5
+    ],
     "margin": 9,
     "clearance": 4,
     "font": "Arial",
     "label_pt": 18
+  },
+  "new_graph": {
+    "tick_direction": "out",
+    "minor_ticks": true,
+    "max_ticks": 5,
+    "symbol_pt": 9,
+    "tick_length_pt": 8,
+    "text_bold": false,
+    "legend_pt": 24
   }
 }

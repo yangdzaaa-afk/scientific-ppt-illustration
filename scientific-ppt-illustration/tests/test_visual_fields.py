@@ -53,7 +53,7 @@ def test_vasp(tmp_path):
     )
     assert report["potential"]["results"]["work_function_eV"] == pytest.approx(4.5)
     np.testing.assert_allclose(
-        np.loadtxt(tmp_path / "new/rho.csv", delimiter=",", skiprows=1),
+        np.loadtxt(tmp_path / "new/rho.csv", delimiter=",", skiprows=1, encoding="utf-8"),
         [[0, 0], [2, 0.5], [4, 1]],
     )
     np.testing.assert_allclose(np.loadtxt(tmp_path / "new/xy.csv", delimiter=","), 0.5)

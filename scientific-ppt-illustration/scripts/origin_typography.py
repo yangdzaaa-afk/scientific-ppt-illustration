@@ -13,7 +13,11 @@ TITLES = {"XB", "YL", "XT", "YR"}
 def target_style(style):
     if style is None:
         path = Path(__file__).resolve().parents[1] / "assets/origin-layout.json"
-        style = json.loads(path.read_text(encoding="utf8"))["origin"]
+        style = {
+            k: v
+            for k, v in json.loads(path.read_text(encoding="utf8"))["origin"].items()
+            if k in {"font", "tick_pt", "title_pt", "colorbar_pt"}
+        }
         style.update(
             font="Arial",
             tick_bold=False,

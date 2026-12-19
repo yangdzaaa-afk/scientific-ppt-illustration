@@ -287,6 +287,15 @@ def create(op, path, item, opts, preset, *, parsed=None):
             defaults["colors"] = preset["colors"][
                 "themePalette" if len(headers) == 2 else "groupCurvePalette"
             ]
+    if (
+        kind not in ("contour", "dual_y", "stacked_combo")
+        and not item.get("template")
+        and not defaults.get("colors")
+        and len(bindings) > 1
+    ):
+        from origin_layers import series_colors
+
+        defaults["colors"] = series_colors([headers[m["y"]] for m in bindings])
     appearance = defaults | opts
     if kind == "contour":
         # A contour's data scale uses a palette, never line-series colors.
@@ -302,10 +311,14 @@ def create(op, path, item, opts, preset, *, parsed=None):
     if kind == "contour" and "tick_pt" in appearance:
         appearance.setdefault("colorbar_pt", appearance["tick_pt"])
     style_graph(op, graph, appearance)
+    if not item.get("template"):
+        from origin_layers import fresh_axes
+
+        fresh_axes(graph, item, appearance)
     # Keep source points separate from the final on-slide estimate.
     item["source_points"] = {
         k: appearance[k]
-        for k in ("tick_pt", "title_pt", "colorbar_pt")
+        for k in ("tick_pt", "title_pt", "colorbar_pt", "axis_pt")
         if k in appearance
     }
     if kind == "stacked_combo":
@@ -364,6 +377,8 @@ def create(op, path, item, opts, preset, *, parsed=None):
         from origin_combo import add_events
 
         add_events(layer, item, data)
+    if item.get("drawing"):
+        item["_drawing_style"] = appearance
     return graph
 
 
@@ -417,7 +432,7 @@ def reopen(op, path, name):
     return select_graph(op, name)
 
 
-def measure(op, graph, image, index=0):
+def measure(op, graph, image, index=0, composite=None):
     graph.activate()
     layer = graph[index]
     layer.activate()
@@ -439,6 +454,16 @@ def measure(op, graph, image, index=0):
     yy, xx = np.nonzero(mask)
     if not len(xx):
         raise ValueError("Empty graph")
+    # Split Y and marginal axes occupy a single combined panel frame.
+    if composite and "broken_axis" in composite:
+        y -= h * 0.565 / 0.435
+        h /= 0.435
+        layer_mm[1] /= 0.435
+    if composite and "marginal" in composite:
+        y -= h * 0.24 / 0.76
+        h /= 0.76
+        w /= 0.76
+        layer_mm = [v / 0.76 for v in layer_mm]
     ph, pixels = mask.shape
     # Integer raster export dimensions round differently from an OLE page.
     # Use the physical layer for geometry, raster pixels only for ink bounds.
@@ -525,6 +550,13 @@ def verify_points(op, graph, item):
             for a in ("x", "y", "x2", "y2")
         ):
             raise ValueError("Origin tick size changed during save")
+        if "axis_pt" in expected and any(
+            not math.isclose(
+                op.lt_float(f"layer.{a}.thickness"), expected["axis_pt"], abs_tol=0.01
+            )
+            for a in ("x", "y", "x2", "y2")
+        ):
+            raise ValueError("Origin axis thickness changed during save")
         if "title_pt" in expected and any(
             not math.isclose(
                 label.get_float("fsize"), expected["title_pt"], abs_tol=0.01
@@ -628,6 +660,14 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
         shutil.copyfile(source, copy)
         graph = reopen(op, copy, item.get("graph"))
         style_graph(op, graph, opts)
+    if raw and item.get("drawing"):
+        from origin_layers import decorate
+
+        appearance = item.pop("_drawing_style")
+        decorate(
+            op, graph, item, parsed[1], appearance,
+            explicit_colors=bool(item.get("colors") or opts.get("colors") or preset.get("colors")),
+        )
     name = graph.name
     if not op.save(str(project)):
         raise ValueError("Origin save failed")
