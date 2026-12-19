@@ -29,3 +29,5 @@
 - 例如旧版 desc_dat 或 Models/data_top1 导出的列名若为 `Index y_true y_pred descriptor_1 descriptor_2`，使用 `"sample_id":"Index","actual":"y_true","predictions":{"2D":"y_pred"},"descriptors":["descriptor_1","descriptor_2"]`。按实际文件头调整。原表需逐行对应同一样本，各模型基于相同样本集、目标单位和评估划分。多任务先按任务拆分。
 - views 可选 parity、residual、space 和 errors 的子集，默认按输入列生成适用的图。残差为预测减实测。记录 RMSE、MAE、最大绝对误差、平均偏差和 R²，常数目标的 R² 为 null。predictions 中给出多个模型名与已有预测列时可比较模型误差，metric 可选 rmse、mae 或 max_ae，error_axes 可补充单位。
 - space 要求两个明确的特征或描述符列。color_by 可选 actual、predicted、residual、absolute_error。涉及多个预测时用 color_model 指定模型名。cuts 必须升序，等于切点归入较高组，省略时仅画一组。space_colors 可按非空组的升序指定颜色。descriptor_groups 中 rows 为从 1 开始的数据行号，与 sample_ids 顺序对应。
+
+跨样本比较时复用同一套 cuts，默认颜色按完整区间编号 bin_index 分配，编号从 0 开始。缺失区间不显示，同一区间在各样本中保留相同颜色。手动指定 space_colors 时只列实际出现的颜色。图例保留区分相邻切点所需的有效数字，例如 1.0000001 和 1.0000002 之间的区间不会显示成空区间。

@@ -67,9 +67,17 @@ site 从 1 开始，show 从 0 开始。默认 match=order 保留输入顺序。
 | arrows | factor 设矢量长度比例，stride 设点采样步长 |
 | streamlines | seeds、length、radius 控制种子、最大长度和管半径 |
 | sites | radius 设点位球半径 |
-| profile | line 为两端点坐标，segments 默认 200，axes 为距离和标量或有向切向分量标题。按采样距离梯形积分，结果单位为纵轴单位乘长度单位 |
+| profile | line 按起点、终点顺序给两个 XYZ 坐标，segments 默认为 200，axes 标明距离及物理量单位。按直线弧长作梯形积分，结果单位为纵轴单位乘网格坐标单位 |
 
 section 和 surface 也可读上述体数据。默认平行投影，view 可选 xy、xz、yz、iso，size 为像素宽高，cmap 为色表。矢量切片和流线先插值各分量再取模，箭头保留量值比例，零矢量不绘制。多时刻按 frames 顺序供图，frame_labels 可逐帧标明时刻。未给世界 bounds 或色限 clim 时预读序列统一范围，均给定时直接渲染。clipped_points 记录几何顶点中超出色限的数量。加 duration_ms 才输出 GIF 预览，长序列优先逐帧 PNG。图稿需标明时刻、方向和单位。
+
+### 路径积分的方向与单位
+
+profile 将坐标与连续物理量转换为双精度后采样。标量采用沿线数值，矢量投影到起点指向终点的单位向量。反转端点时标量积分保持不变，有向矢量积分变号。fields.json 的 length 沿用原网格长度单位，component 标明 scalar 或 tangential。修改坐标轴标题不会换算物理量。若坐标用毫米、电场用 V/m，积分单位为 V·mm/m，需乘 0.001 才是伏特。
+
+仅适用于连续量。整数编码的相、晶粒或材料标签不应插值。数据文件自身量化掉的空间精度无法通过双精度采样恢复。复杂场应增加 segments 检查数值收敛。
+
+可用 test_visual_fields.py 的 test_profile_large_offset_integer_field_and_direction 复验。对从 10⁸ m 到 10⁸ + 1 m 的路径，线性标量从 0 V 增至 1 V，四段积分为 0.5 V·m。常矢量 (2, 3, 0) m/s 沿正、负 x 方向积分分别为 2 和 −2 m²/s。
 
 ## 公开计算结果复验
 
