@@ -12,7 +12,8 @@
        "sites":[[1,2,2],[1,3,2]],"vacancies":[[1,2,1]],"box":[730,100,420,430],"label":"Surface sites"}
     ]},
     {"components":[{"kind":"pump"},{"kind":"valve","scale":0.62},{"kind":"separator"}],
-     "links":[{"points":["pump.right","valve.left"]},{"points":["valve.right","separator.left"]}]}
+     "links":[{"points":["pump.outlet","valve.inlet"],"route":"hvh"},
+              {"points":["valve.outlet","separator.inlet"],"route":"hvh"}]}
   ]
 }
 ~~~
@@ -27,7 +28,7 @@
 | lattice、honeycomb、heterojunction、cof | rows、columns、pitch、layers、azimuth、elevation、strain。方格可用 twin 表示镜面对称错切。异质层用 second 改上层色 |
 | foam、mesoporous | pore_radius 控制网棱粗细或介孔半径，foam 使用 SciPy Voronoi 和固定 seed 提供可复现示意 |
 | polymer、solvation、double_layer | chains 控制交联链数，count 调配位图标数，双电层默认负表面 |
-| mea、flow_cell | 分层电极、膜、扩散层和流道。gap 调展开距离，membrane 调膜厚。间距为零时部分后层被遮挡 |
+| mea、flow_cell | 分层电极、膜、扩散层和流道。两端流道朝向膜，左板可见流道用实线，右板背面的流道用虚线透视表示。gap 调展开距离，membrane 调膜厚。间距为零时部分后层被遮挡 |
 | three_electrode、h_cell、rde、rrde | 电极体系与旋转盘底面，溶液高度分数 level |
 | raman、atr、xas | 侧窗拉曼、底部棱镜红外和荧光检测光路 |
 | furnace、mesh、microfluidic、autoclave、sputter | 炉膛剖面、编织网、蛇形流道、反应釜剖面、溅射装置 |
@@ -35,4 +36,22 @@
 
 sites 和 vacancies 为 [层, i, j] 列表，层从底部 0 开始。方格 i、j 为从零起的列和行，蜂窝网按横向半晶格宽度、纵向半边长编号，可在选择窗格查看 Node 层.i.j。位点颜色用于突出指定节点。蜂窝网络仅描述拓扑，未推断真实化学结构或物相。
 
-每页 links 的 points 接受显式 [x,y] 转折点或 id.left、right、top、bottom、center 对应组件外框。用 arrow、width、color 设置末端、宽度、颜色。端点在生成时计算，PPT 内手动移动后需同步调整。精确连接管口请给出坐标。annotations 接受含 text、box、size 的文字对象。dimensions 接受 {"from":"cell.left","to":"cell.right","axis":"x","offset":24,"text":"120 mm"} 形式的列表，轴可选 x、y。仅使用用户已提供的真实尺寸，预留标注空间。无标定时省略尺寸。
+## 管路和电极接线
+
+从技能目录运行 `python scripts/origin_figures.py scenes assets/visual-scenes-example.json new_folder`。第一页的两个泵分别接入芯片上下两个入口，合流后进入搅拌釜。第二页可检查铜管内壁、环形端面和展开流场板。示例仅说明几何关系，流向和管口用途按实物核对。
+
+每页 links 的 points 接受显式 [x,y] 坐标、外框锚点 id.left、right、top、bottom、center 和下列功能锚点。管口位置随 box、scale 和标签占位重新计算。外框中点用于布局或标尺寸，与管口可能不同。
+
+| 组件 | 可接线或标注的锚点 |
+| --- | --- |
+| pump、valve | inlet、outlet |
+| microfluidic | inlet_a（上）、inlet_b（下）、outlet |
+| reactor、separator | inlet（侧进料）、drain（底出口）。separator 另有 gas（顶出口），搅拌釜顶部是电机和轴封 |
+| furnace | inlet、outlet、boat（舟中心） |
+| three_electrode、h_cell、raman、atr、xas | working、reference、counter 对应三根电极上端 |
+
+例如 `{"points":["chip.outlet","tank.inlet"],"route":"hvh","radius":18,"width":3}` 先水平出管、在两端横坐标中点竖向转折，再水平进管。两点之间的 route 可用 hv、vh、hvh、vhv，h 表示水平，v 表示竖直。默认转弯半径 14 逻辑像素。省略 route 或设置 direct 时依次直连所有给定点，默认半径为 0，指定正 radius 可平滑中间折点。半径过大时按邻段长度收小。折返需给两个分开的拐角。
+
+用 arrow、width、color 设置末端箭头、宽度、颜色。电极引线一般设 `"arrow":false`。单条连线是独立的原生可编辑路径，按声明顺序绘制在组件上方。遇到遮挡请显式指定途经点，程序不会自动绕开其他部件。PPT 内移动组件后需同步调整路径。
+
+annotations 接受含 text、box、size 的文字对象。dimensions 接受 {"from":"cell.left","to":"cell.right","axis":"x","offset":24,"text":"120 mm"} 形式的列表，轴可选 x、y。仅使用用户已提供的真实尺寸，预留标注空间。无标定时省略尺寸。

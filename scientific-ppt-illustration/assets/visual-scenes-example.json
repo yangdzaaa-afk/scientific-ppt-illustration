@@ -1,0 +1,39 @@
+{
+  "canvas": [1200, 675],
+  "slides": [
+    {
+      "components": [
+        {"kind":"pump","id":"a","box":[85,100,148,150]},
+        {"kind":"pump","id":"b","box":[85,420,148,150],"color":"D78A46"},
+        {"kind":"microfluidic","id":"chip","box":[330,160,488,320]},
+        {"kind":"reactor","id":"tank","box":[890,80,260,480],"level":0.56}
+      ],
+      "links": [
+        {"points":[[28,169],"a.inlet"],"color":"287F85","width":4},
+        {"points":[[28,489],"b.inlet"],"color":"D78A46","width":4},
+        {"points":["a.outlet","chip.inlet_a"],"route":"hvh","radius":24,"color":"287F85","width":4},
+        {"points":["b.outlet","chip.inlet_b"],"route":"hvh","radius":24,"color":"D78A46","width":4},
+        {"points":["chip.outlet","tank.inlet"],"route":"hvh","width":4},
+        {"points":["tank.drain",[1157,598]],"route":"vh","width":4}
+      ],
+      "annotations": [
+        {"text":"Feed A","box":[74,57,170,36]},
+        {"text":"Feed B","box":[74,558,170,36]},
+        {"text":"Serpentine channel","box":[344,455,460,40]},
+        {"text":"Stirred vessel","box":[892,26,280,40]},
+        {"text":"Schematic, not to scale","size":13,"box":[405,613,390,40]}
+      ]
+    },
+    {
+      "components": [
+        {"kind":"tube","id":"bundle","count":3,"bore":0.66,"material":"copper",
+         "box":[55,88,304,497],"label":"Copper tubes"},
+        {"kind":"flow_cell","id":"stack","gap":96,"box":[423,88,726,497],"label":"Exploded flow cell"}
+      ],
+      "annotations": [
+        {"text":"Dashed line shows the hidden channel","size":14,"box":[499,441,600,42]},
+        {"text":"Schematics, not to scale","size":13,"box":[405,613,390,40]}
+      ]
+    }
+  ]
+}
