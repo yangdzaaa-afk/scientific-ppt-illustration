@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Extract a compact, reusable typography and page-style profile from a paper PDF."""
+"""Extract compact publication-scale typography and layout cues from a paper PDF."""
 
 import argparse
 import json
@@ -7,11 +7,16 @@ import re
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
-from statistics import median
 
 import pymupdf
 
-CAPTION = re.compile(r"^\s*(?:fig(?:ure)?|scheme|table)\s*[\dIVX]", re.IGNORECASE)
+CAPTION = re.compile(
+    r"^\s*(?:(?:fig(?:ure)?|scheme|table|图|表)\s*[.．]?\s*S?\s*[\dIVX一二三四五六七八九十]|(?:supplementary|extended data)\s+fig)",
+    re.IGNORECASE,
+)
+NUMBER = re.compile(
+    r"^[+−–-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+−-]?\d+|[×x]10[+−-]?\d+)?[%°]?$"
+)
 
 
 def color(value):
@@ -21,268 +26,373 @@ def color(value):
 def pdf_color(value):
     if isinstance(value, int):
         return color(value)
-    if value is None or not value:
+    if not value:
         return None
+    if len(value) == 1:
+        value = value * 3
     return "#" + "".join(
         f"{max(0, min(255, round(channel * 255))):02X}" for channel in value[:3]
     )
 
 
-def extract(path, *, pages=None):
+def weighted_median(counts):
+    # Keep an observed size, weighted by the amount of supporting text.
+    remaining = sum(counts.values())
+    for size, n in sorted(counts.items()):
+        remaining -= 2 * n
+        if remaining <= 0:
+            return size
+
+
+def style(span):
+    family = re.sub(r"^[A-Z]{6}\+", "", span["font"])
+    family = re.sub(
+        r"[-,](?:Bold|Italic|Regular|Roman|Oblique).*$", "", family, flags=re.IGNORECASE
+    )
+    family = {
+        "ArialMT": "Arial",
+        "TimesNewRomanPSMT": "Times New Roman",
+        "TimesNewRomanPS": "Times New Roman",
+        "HelveticaNeue": "Helvetica Neue",
+    }.get(family, family)
+    return family, round(span["size"], 1), bool(span["flags"] & 16)
+
+
+def fraction(box, rect):
+    return [
+        round(v, 4)
+        for v in (
+            box.x0 / rect.width,
+            box.y0 / rect.height,
+            box.width / rect.width,
+            box.height / rect.height,
+        )
+    ]
+
+
+def regions(page, rect, images, vector_colors):
+    """Keep nearby strokes together without bridging distinct panels or page rules."""
+    strokes = []
+    drawings = page.get_cdrawings()
+    for path in drawings:
+        for key in ("fill", "color"):
+            c = pdf_color(path.get(key))
+            if c:
+                vector_colors[c] += 1
+        r = pymupdf.Rect(path["rect"])
+        if (
+            r.width > 0.92 * rect.width
+            or r.height > 0.88 * rect.height
+            or r.get_area() > 0.7 * rect.get_area()
+        ):
+            continue
+        if r.width >= 24 or r.height >= 24:
+            # Expand hairlines slightly: PyMuPDF treats zero-height Rects as empty.
+            strokes.append({"rect": r + (-0.1, -0.1, 0.1, 0.1)})
+    boxes = [pymupdf.Rect(img["bbox"]) for img in images]
+    if strokes:
+        boxes.extend(
+            page.cluster_drawings(
+                clip=rect, drawings=strokes, x_tolerance=2, y_tolerance=2
+            )
+        )
+    return len(drawings), [
+        box
+        for box in boxes
+        if box.width >= 36
+        and box.height >= 24
+        and box.width < 0.93 * rect.width
+        and box.height < 0.9 * rect.height
+        and box.get_area() < 0.7 * rect.get_area()
+    ]
+
+
+def figure_labels(lines, boxes):
+    """Require repeated numeric labels aligned along the same local axis."""
+    matched = {}
+    for frame in boxes:
+        candidates = []
+        ticks = {}
+        for index, (text, box, vertical, spans) in enumerate(lines):
+            size = max(s["size"] for s in spans)
+            if (
+                not 2 <= size <= 28
+                or len(text) > 62
+                or len(text.split()) > 9
+                or text.endswith(("。", "."))
+            ):
+                continue
+            cx, cy = (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2
+            numeric = bool(NUMBER.fullmatch(text.replace(" ", "")))
+            sides = []
+            if frame.x0 - size <= cx <= frame.x1 + size:
+                sides.extend(
+                    [("bottom", cy - frame.y1, cx), ("top", frame.y0 - cy, cx)]
+                )
+            if frame.y0 - size <= cy <= frame.y1 + size:
+                sides.extend(
+                    [("left", frame.x0 - cx, cy), ("right", cx - frame.x1, cy)]
+                )
+            for side, distance, along in sides:
+                if numeric and -1.8 * size <= distance <= 3 * size:
+                    ticks.setdefault(side, []).append((index, distance, along, size))
+                elif not numeric and -size <= distance <= 6 * size:
+                    horizontal = side in ("bottom", "top")
+                    if vertical == horizontal:
+                        continue
+                    middle = (
+                        (frame.x0 + frame.x1) / 2
+                        if horizontal
+                        else (frame.y0 + frame.y1) / 2
+                    )
+                    span = frame.width if horizontal else frame.height
+                    if (
+                        abs(along - middle) < 0.22 * span
+                        and (box.height if vertical else box.width) < 1.18 * span
+                        and len(text) >= 2
+                    ):
+                        candidates.append((index, side, distance, abs(along - middle)))
+        for side, items in ticks.items():
+            group = [
+                row
+                for row in items
+                if any(
+                    abs(row[1] - other[1]) < max(row[3], other[3])
+                    and abs(row[2] - other[2]) > max(row[3], other[3]) * 1.2
+                    for other in items
+                )
+            ]
+            if not group:
+                continue
+            for index, *_ in group:
+                matched[index] = "tick"
+            outer = max(row[1] for row in group)
+            titles = [
+                (d, offset, index)
+                for index, key, d, offset in candidates
+                if key == side and d > outer + 2
+            ]
+            if titles:
+                matched[min(titles)[-1]] = "axis_title"
+    return matched
+
+
+def font_rows(counter, limit):
+    return [
+        {"family": family, "size_pt": size, "bold": bold, "text_weight": weight}
+        for (family, size, bold), weight in counter.most_common(limit)
+    ]
+
+
+def role_report(fonts):
+    sizes = {}
+    for name, rows in fonts.items():
+        weights = Counter()
+        for (_, size, _), weight in rows.items():
+            weights[size] += weight
+        sizes[name] = [
+            {"size_pt": size, "text_weight": weight}
+            for size, weight in weights.most_common(12)
+        ]
+    return sizes, {name: font_rows(values, 12) for name, values in fonts.items()}
+
+
+def extract(path, *, pages=None, include_samples=True):
     path = Path(path)
-    raw = path.read_bytes()
-    doc = pymupdf.open(stream=raw, filetype="pdf")
-    try:
+    digest = sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    fonts = Counter()
+    colors = Counter()
+    vector_colors = Counter()
+    roles = {k: Counter() for k in ("caption", "heading", "body")}
+    figure_roles = {
+        k: Counter() for k in ("caption", "heading", "body", "tick", "axis_title")
+    }
+    page_rows = []
+    page_sizes = Counter()
+    with pymupdf.open(path) as doc:
         selected = list(range(doc.page_count)) if pages is None else list(pages)
         if not selected or min(selected) < 0 or max(selected) >= doc.page_count:
             raise ValueError("Page selection is empty or outside the PDF")
-        fonts = Counter()
-        colors = Counter()
-        vector_colors = Counter()
-        roles = {"caption": Counter(), "heading": Counter(), "body": Counter()}
-        role_fonts = {"caption": Counter(), "heading": Counter(), "body": Counter()}
-        figure_roles = {"caption": Counter(), "heading": Counter(), "body": Counter()}
-        figure_fonts = {"caption": Counter(), "heading": Counter(), "body": Counter()}
-        page_rows = []
-        page_sizes = Counter()
-        all_sizes = [
-            span["size"]
-            for page_index in selected
-            for block in doc[page_index].get_text("dict")["blocks"]
-            if block.get("type") == 0
-            for line in block.get("lines", [])
-            for span in line.get("spans", [])
-            if span.get("text", "").strip()
-        ]
-        typical_size = median(all_sizes) if all_sizes else 10
         for index in selected:
             page = doc[index]
-            rect = page.rect
-            page_sizes[(round(rect.width, 1), round(rect.height, 1))] += 1
-            image_rects = [pymupdf.Rect(item["bbox"]) for item in page.get_image_info()]
-            drawings = page.get_drawings()
-            drawing_boxes = [item["rect"] for item in drawings if not item["rect"].is_empty]
-            vector_box = pymupdf.Rect(drawing_boxes[0]) if drawing_boxes else None
-            for box in drawing_boxes[1:]:
-                vector_box |= box
-            vector_fraction = (
-                vector_box.get_area() / (rect.width * rect.height)
-                if vector_box
-                else 0
-            )
-            if vector_fraction < 0.05 or vector_fraction > 0.8:
-                vector_box = None
-            elif vector_box is not None:
-                vector_box.x0 = max(rect.x0, vector_box.x0 - 8)
-                vector_box.y0 = max(rect.y0, vector_box.y0 - 8)
-                vector_box.x1 = min(rect.x1, vector_box.x1 + 8)
-                vector_box.y1 = min(rect.y1, vector_box.y1 + 8)
-            page_dict = page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)
-            spans = []
-            blocks = []
-            for block in page_dict["blocks"]:
-                if block.get("type") != 0:
-                    continue
-                block_spans = [
-                    span
-                    for line in block.get("lines", [])
-                    for span in line.get("spans", [])
-                    if span.get("text", "").strip()
-                ]
-                if not block_spans:
-                    continue
-                text = " ".join(s["text"].strip() for s in block_spans)
-                box = block["bbox"]
-                size = max(s["size"] for s in block_spans)
+            # Text and drawing bboxes use the unrotated page coordinates.
+            rect = page.rect * page.derotation_matrix
+            page_sizes[round(rect.width, 1), round(rect.height, 1)] += 1
+            images = page.get_image_info()
+            count, boxes = regions(page, rect, images, vector_colors)
+            blocks = page.get_text(
+                "dict", flags=pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_PRESERVE_IMAGES
+            )["blocks"]
+            size_counts = Counter()
+            text_blocks = []
+            for block in blocks:
+                lines = []
+                for line in block.get("lines", []):
+                    spans = [
+                        s
+                        for s in line["spans"]
+                        if s["text"].strip() and s.get("alpha", 255) > 0
+                    ]
+                    if not spans:
+                        continue
+                    text = "".join(s["text"] for s in spans).strip()
+                    lines.append(
+                        (
+                            text,
+                            pymupdf.Rect(line["bbox"]),
+                            abs(line["dir"][1]) > 0.75,
+                            spans,
+                        )
+                    )
+                    for s in spans:
+                        weight = len(s["text"].strip())
+                        key = style(s)
+                        fonts[key] += weight
+                        colors[color(s["color"])] += weight
+                        size_counts[key[1]] += weight
+                if lines:
+                    text_blocks.append((pymupdf.Rect(block["bbox"]), lines))
+            typical = weighted_median(size_counts) or 10
+            samples = []
+            captions = []
+            eligible = []
+            for box, lines in text_blocks:
+                text = " ".join(line[0] for line in lines)
+                size = max(s["size"] for *_, spans in lines for s in spans)
+                caption = CAPTION.match(text)
                 role = (
                     "caption"
-                    if CAPTION.match(text)
+                    if caption
                     else "heading"
-                    if box[1] < rect.height * 0.38 and size >= 1.16 * typical_size
+                    if size >= 1.16 * typical and box.y0 < rect.height * 0.38
                     else "body"
                 )
-                center = pymupdf.Point((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
-                in_figure = any(image.contains(center) for image in image_rects) or (
-                    vector_box is not None and vector_box.contains(center)
-                )
-                for span in block_spans:
-                    family = re.sub(
-                        r"[-,](?:Bold|Italic|Regular|Roman).*$", "", span["font"]
-                    )
-                    row = (family, round(span["size"], 1), bool(span["flags"] & 16))
-                    fonts[row] += max(1, len(span["text"].strip()))
-                    colors[color(span["color"])] += max(1, len(span["text"].strip()))
-                    roles[role][round(span["size"], 1)] += max(
-                        1, len(span["text"].strip())
-                    )
-                    role_fonts[role][
-                        (family, round(span["size"], 1), bool(span["flags"] & 16))
-                    ] += max(1, len(span["text"].strip()))
-                    if in_figure:
-                        figure_roles[role][round(span["size"], 1)] += max(
-                            1, len(span["text"].strip())
+                for line in lines:
+                    for s in line[3]:
+                        roles[role][style(s)] += len(s["text"].strip())
+                    if (
+                        not caption
+                        and not CAPTION.match(line[0])
+                        and (len(text) <= 96 or NUMBER.fullmatch(line[0]))
+                    ):
+                        eligible.append(line)
+                if include_samples:
+                    if caption and len(captions) < 12:
+                        captions.append(text[:180])
+                    if len(samples) < 120:
+                        samples.append(
+                            {
+                                "role": role,
+                                "box_fraction": fraction(box, rect),
+                                "text_sample": text[:180],
+                            }
                         )
-                        figure_fonts[role][
-                            (family, round(span["size"], 1), bool(span["flags"] & 16))
-                        ] += max(1, len(span["text"].strip()))
-                    spans.append(span)
-                blocks.append(
+            found = figure_labels(eligible, boxes)
+            for i, role in found.items():
+                spans = eligible[i][3]
+                principal = max(s["size"] for s in spans)
+                for s in spans:
+                    if s["size"] >= 0.85 * principal:
+                        figure_roles[role][style(s)] += len(s["text"].strip())
+            if include_samples:
+                page_rows.append(
                     {
-                        "role": role,
-                        "box_fraction": [
-                            round(box[0] / rect.width, 4),
-                            round(box[1] / rect.height, 4),
-                            round((box[2] - box[0]) / rect.width, 4),
-                            round((box[3] - box[1]) / rect.height, 4),
+                        "page": index + 1,
+                        "size_pt": [round(rect.width, 2), round(rect.height, 2)],
+                        "text_block_count": len(text_blocks),
+                        "figure_caption_samples": captions,
+                        "text_blocks": samples,
+                        "vector_path_count": count,
+                        "embedded_image_count": len(images),
+                        "image_box_fractions": [
+                            fraction(pymupdf.Rect(i["bbox"]), rect) for i in images[:24]
                         ],
-                        "text_sample": text[:180],
+                        "figure_box_fractions": [fraction(b, rect) for b in boxes[:24]],
+                        "figure_role_counts": dict(Counter(found.values())),
                     }
                 )
-            for drawing in drawings:
-                for key in ("fill", "color"):
-                    value = pdf_color(drawing.get(key))
-                    if value is not None:
-                        vector_colors[value] += 1
-            images = page.get_image_info(xrefs=True)
-            page_rows.append(
-                {
-                    "page": index + 1,
-                    "size_pt": [round(rect.width, 2), round(rect.height, 2)],
-                    "text_block_count": len(blocks),
-                    "figure_caption_samples": [
-                        b["text_sample"] for b in blocks if b["role"] == "caption"
-                    ][:12],
-                    "text_blocks": blocks[:120],
-                    "vector_path_count": len(drawings),
-                    "embedded_image_count": len(images),
-                    "image_box_fractions": [
-                        [
-                            round(i["bbox"][0] / rect.width, 4),
-                            round(i["bbox"][1] / rect.height, 4),
-                            round((i["bbox"][2] - i["bbox"][0]) / rect.width, 4),
-                            round((i["bbox"][3] - i["bbox"][1]) / rect.height, 4),
-                        ]
-                        for i in images[:24]
-                    ],
-                }
-            )
-        font_rows = [
-            {"family": family, "size_pt": size, "bold": bold, "text_weight": count}
-            for (family, size, bold), count in fonts.most_common(24)
-        ]
-        role_rows = {
-            role: [
-                {"size_pt": size, "text_weight": count}
-                for size, count in values.most_common(8)
-            ]
-            for role, values in roles.items()
-        }
-        return {
-            "source": {"name": path.name, "sha256": sha256(raw).hexdigest()},
-            "page_count": doc.page_count,
-            "analyzed_pages": [i + 1 for i in selected],
-            "common_page_sizes_pt": [
-                {"width": w, "height": h, "count": n}
-                for (w, h), n in page_sizes.most_common(8)
-            ],
-            "font_styles": font_rows,
-            "text_role_sizes": role_rows,
-            "text_role_fonts": {
-                role: [
-                    {
-                        "family": family,
-                        "size_pt": size,
-                        "bold": bold,
-                        "text_weight": count,
-                    }
-                    for (family, size, bold), count in values.most_common(12)
-                ]
-                for role, values in role_fonts.items()
-            },
-            "figure_text_role_sizes": {
-                role: [
-                    {"size_pt": size, "text_weight": count}
-                    for size, count in values.most_common(8)
-                ]
-                for role, values in figure_roles.items()
-            },
-            "figure_text_role_fonts": {
-                role: [
-                    {
-                        "family": family,
-                        "size_pt": size,
-                        "bold": bold,
-                        "text_weight": count,
-                    }
-                    for (family, size, bold), count in values.most_common(12)
-                ]
-                for role, values in figure_fonts.items()
-            },
-            "text_colors": [
-                {"color": value, "text_weight": count}
-                for value, count in colors.most_common(12)
-            ],
-            "vector_colors": [
-                {"color": value, "path_weight": count}
-                for value, count in vector_colors.most_common(12)
-            ],
-            "pages": page_rows,
-            "scope": (
-                "PDF layout cues only; confirm selected figures visually before reuse"
-            ),
-        }
-    finally:
-        doc.close()
+        total = doc.page_count
+
+    role_sizes, role_fonts = role_report(roles)
+    figure_sizes, figure_fonts = role_report(figure_roles)
+    return {
+        "source": {"name": path.name, "sha256": digest.hexdigest()},
+        "page_count": total,
+        "analyzed_pages": [i + 1 for i in selected],
+        "common_page_sizes_pt": [
+            {"width": w, "height": h, "count": n}
+            for (w, h), n in page_sizes.most_common(8)
+        ],
+        "font_styles": font_rows(fonts, 24),
+        "text_role_sizes": role_sizes,
+        "text_role_fonts": role_fonts,
+        "figure_text_role_sizes": figure_sizes,
+        "figure_text_role_fonts": figure_fonts,
+        "text_colors": [
+            {"color": v, "text_weight": n} for v, n in colors.most_common(12)
+        ],
+        "vector_colors": [
+            {"color": v, "path_weight": n} for v, n in vector_colors.most_common(12)
+        ],
+        "pages": page_rows,
+        "scope": "Publication-scale labels inferred from local axis geometry. Confirm ambiguous panel layouts.",
+    }
 
 
 def origin_profile(report):
-    """Translate observed PDF text into conservative Origin type metrics."""
+    """Return observed print sizes only. These are never source graph point sizes."""
     sizes = report.get("figure_text_role_sizes", {})
-    body = [row["size_pt"] for row in sizes.get("body", [])]
-    heading = [row["size_pt"] for row in sizes.get("heading", [])]
     fonts = report.get("figure_text_role_fonts", {})
-    candidates = [row for role in ("body", "heading") for row in fonts.get(role, [])]
-    profile = {}
-    if candidates:
-        profile["font"] = max(candidates, key=lambda row: row["text_weight"])["family"]
-    if body:
-        profile["tick_pt"] = float(median(body))
-    if heading:
-        profile["title_pt"] = float(median(heading))
-    elif body:
-        profile["title_pt"] = float(median(body) * 1.2)
-    return profile
+    families = Counter()
+    result = {}
+    for role, key in (("tick", "tick_pt"), ("axis_title", "title_pt")):
+        weights = Counter()
+        for row in sizes.get(role, []):
+            weights[row["size_pt"]] += row["text_weight"]
+        if weights:
+            result[key] = float(weighted_median(weights))
+        for row in fonts.get(role, []):
+            if re.fullmatch(r"[\w .-]+", row["family"]):
+                families[row["family"]] += row["text_weight"]
+    if families:
+        result["font"] = families.most_common(1)[0][0]
+    return result
 
 
 def load_origin_style(path, pages=None):
-    report = extract(path, pages=pages)
-    profile = origin_profile(report)
-    return profile, {
+    report = extract(path, pages=pages, include_samples=False)
+    observed = origin_profile(report)
+    return observed, {
         "source": report["source"],
         "pages": report["analyzed_pages"],
-        "applied": profile,
-        "scope": (
-            report["scope"]
-            if profile
-            else "No extractable text inside figure regions; project defaults retained"
-        ),
+        "observed": observed,
+        "scope": report["scope"]
+        if observed
+        else "No reliable figure-axis text found, project defaults retained.",
     }
 
 
 def apply_to_request(config, path):
-    """Apply an explicitly selected PDF as inherited Origin typography."""
+    """Inherit the family directly and keep print sizes separate until placement."""
     selected = config.get("learn_pages")
     if selected is not None and (
         not isinstance(selected, list)
         or not selected
-        or any(type(page) is not int or page < 1 for page in selected)
+        or any(type(p) is not int or p < 1 for p in selected)
         or len(set(selected)) != len(selected)
     ):
         raise ValueError("learn_pages must contain unique 1-based page numbers")
     observed, evidence = load_origin_style(
-        path, pages=None if selected is None else [page - 1 for page in selected]
+        path, pages=None if selected is None else [p - 1 for p in selected]
     )
-    config["profile"] = observed | config.get("profile", {})
+    family = {"font": observed["font"]} if "font" in observed else {}
+    metrics = {k: v for k, v in observed.items() if k != "font"}
+    config["profile"] = family | config.get("profile", {})
+    if metrics:
+        config["publication_pt"] = metrics | config.get("publication_pt", {})
     config["learned_pdf_style"] = evidence
     config.pop("learn_pages", None)
     return config
