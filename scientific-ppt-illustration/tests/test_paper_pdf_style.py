@@ -8,7 +8,7 @@ import pymupdf
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from paper_pdf_style import extract, main, parse_pages
+from paper_pdf_style import apply_to_request, extract, main, origin_profile, parse_pages
 
 
 def make_paper(path):
@@ -31,6 +31,8 @@ def make_paper(path):
             color=(0.25, 0.314, 0.376),
         )
         page.draw_rect(pymupdf.Rect(48, 150, 530, 520), color=(0.188, 0.251, 0.314))
+        page.insert_text((60, 175), "Chart title", fontsize=12)
+        page.insert_text((60, 210), "Wavenumber", fontsize=7)
     document.save(path)
     document.close()
 
@@ -51,7 +53,37 @@ def test_pdf_style_profile_extracts_reusable_page_typography(tmp_path):
         }
     ]
     assert result["font_styles"]
+    assert result["text_role_fonts"]["body"]
     assert result["source"]["sha256"]
+    style = origin_profile(result)
+    assert style["tick_pt"] == 7
+    assert style["title_pt"] == 12
+    assert style["font"]
+
+
+def test_pdf_style_flows_into_origin_request_and_user_values_win(tmp_path):
+    source = tmp_path / "paper.pdf"
+    make_paper(source)
+    request = {"learn_pages": [2], "profile": {"tick_pt": 24}}
+    result = apply_to_request(request, source)
+    assert result["profile"]["tick_pt"] == 24
+    assert result["profile"]["title_pt"] == 12
+    assert result["learned_pdf_style"]["pages"] == [2]
+    assert "learn_pages" not in result
+
+
+def test_raster_figure_page_does_not_apply_article_body_font(tmp_path):
+    source = tmp_path / "paper.pdf"
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    page.insert_text((48, 92), "Body typography", fontsize=12)
+    pixels = pymupdf.Pixmap(pymupdf.csRGB, 2, 2, bytes([80, 120, 160] * 4), False)
+    page.insert_image(pymupdf.Rect(48, 150, 530, 520), pixmap=pixels)
+    document.save(source)
+    document.close()
+    result = apply_to_request({"learn_pages": [1]}, source)
+    assert result["profile"] == {}
+    assert "project defaults retained" in result["learned_pdf_style"]["scope"]
 
 
 def test_page_selection_parser():

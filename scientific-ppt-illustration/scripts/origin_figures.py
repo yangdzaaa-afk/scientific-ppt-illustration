@@ -524,9 +524,14 @@ def build(config, folder, purpose=None):
         sample = config.parent / cfg["learn_from"]
         if sample.suffix.lower() == ".pptx":
             profile = learn([sample])
+            cfg = apply(cfg, profile)
+        elif sample.suffix.lower() == ".pdf":
+            from paper_pdf_style import apply_to_request
+
+            cfg = apply_to_request(cfg, sample)
         else:
             profile = read(sample)
-        cfg = apply(cfg, profile)
+            cfg = apply(cfg, profile)
     sheets = cfg["figures"]
     if not sheets or not all(s["panels"] for s in sheets):
         raise ValueError("No panels")
@@ -553,7 +558,6 @@ def build(config, folder, purpose=None):
             raise ValueError("A single OPJU target needs exactly one data panel")
     else:
         folder.mkdir(parents=True, exist_ok=False)
-        dump(folder / "request.json", cfg)
     if "style_source" in cfg:
         from origin_style import load_profile
 
@@ -561,6 +565,8 @@ def build(config, folder, purpose=None):
         cfg["profile"] = inherited | cfg.get("profile", {})
     cfg, defaults = apply_template(cfg, defaults)
     registry = prepare_profiles(cfg, defaults)
+    if not native_only:
+        dump(folder / "request.json", cfg)
     sheets = cfg["figures"]
     project_dir = folder / "projects"
     if not native_only:

@@ -357,7 +357,14 @@ def derive(job, names, data):
         from origin_advanced import advanced
 
         result = advanced(job, col, graph, graphs)
-    elif mode in ("xrd_waterfall", "wt_exafs", "bet", "eis_fit"):
+    elif mode in (
+        "xrd_waterfall",
+        "wt_exafs",
+        "bet",
+        "eis_fit",
+        "gitt_diffusion",
+        "spectral_metrics",
+    ):
         from origin_special import specialize
 
         result = specialize(job, col, graph, graphs)

@@ -40,6 +40,9 @@ def extract(path, *, pages=None):
         colors = Counter()
         vector_colors = Counter()
         roles = {"caption": Counter(), "heading": Counter(), "body": Counter()}
+        role_fonts = {"caption": Counter(), "heading": Counter(), "body": Counter()}
+        figure_roles = {"caption": Counter(), "heading": Counter(), "body": Counter()}
+        figure_fonts = {"caption": Counter(), "heading": Counter(), "body": Counter()}
         page_rows = []
         page_sizes = Counter()
         all_sizes = [
@@ -56,6 +59,24 @@ def extract(path, *, pages=None):
             page = doc[index]
             rect = page.rect
             page_sizes[(round(rect.width, 1), round(rect.height, 1))] += 1
+            image_rects = [pymupdf.Rect(item["bbox"]) for item in page.get_image_info()]
+            drawings = page.get_drawings()
+            drawing_boxes = [item["rect"] for item in drawings if not item["rect"].is_empty]
+            vector_box = pymupdf.Rect(drawing_boxes[0]) if drawing_boxes else None
+            for box in drawing_boxes[1:]:
+                vector_box |= box
+            vector_fraction = (
+                vector_box.get_area() / (rect.width * rect.height)
+                if vector_box
+                else 0
+            )
+            if vector_fraction < 0.05 or vector_fraction > 0.8:
+                vector_box = None
+            elif vector_box is not None:
+                vector_box.x0 = max(rect.x0, vector_box.x0 - 8)
+                vector_box.y0 = max(rect.y0, vector_box.y0 - 8)
+                vector_box.x1 = min(rect.x1, vector_box.x1 + 8)
+                vector_box.y1 = min(rect.y1, vector_box.y1 + 8)
             page_dict = page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)
             spans = []
             blocks = []
@@ -80,6 +101,10 @@ def extract(path, *, pages=None):
                     if box[1] < rect.height * 0.38 and size >= 1.16 * typical_size
                     else "body"
                 )
+                center = pymupdf.Point((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+                in_figure = any(image.contains(center) for image in image_rects) or (
+                    vector_box is not None and vector_box.contains(center)
+                )
                 for span in block_spans:
                     family = re.sub(
                         r"[-,](?:Bold|Italic|Regular|Roman).*$", "", span["font"]
@@ -90,6 +115,16 @@ def extract(path, *, pages=None):
                     roles[role][round(span["size"], 1)] += max(
                         1, len(span["text"].strip())
                     )
+                    role_fonts[role][
+                        (family, round(span["size"], 1), bool(span["flags"] & 16))
+                    ] += max(1, len(span["text"].strip()))
+                    if in_figure:
+                        figure_roles[role][round(span["size"], 1)] += max(
+                            1, len(span["text"].strip())
+                        )
+                        figure_fonts[role][
+                            (family, round(span["size"], 1), bool(span["flags"] & 16))
+                        ] += max(1, len(span["text"].strip()))
                     spans.append(span)
                 blocks.append(
                     {
@@ -103,7 +138,6 @@ def extract(path, *, pages=None):
                         "text_sample": text[:180],
                     }
                 )
-            drawings = page.get_drawings()
             for drawing in drawings:
                 for key in ("fill", "color"):
                     value = pdf_color(drawing.get(key))
@@ -153,6 +187,37 @@ def extract(path, *, pages=None):
             ],
             "font_styles": font_rows,
             "text_role_sizes": role_rows,
+            "text_role_fonts": {
+                role: [
+                    {
+                        "family": family,
+                        "size_pt": size,
+                        "bold": bold,
+                        "text_weight": count,
+                    }
+                    for (family, size, bold), count in values.most_common(12)
+                ]
+                for role, values in role_fonts.items()
+            },
+            "figure_text_role_sizes": {
+                role: [
+                    {"size_pt": size, "text_weight": count}
+                    for size, count in values.most_common(8)
+                ]
+                for role, values in figure_roles.items()
+            },
+            "figure_text_role_fonts": {
+                role: [
+                    {
+                        "family": family,
+                        "size_pt": size,
+                        "bold": bold,
+                        "text_weight": count,
+                    }
+                    for (family, size, bold), count in values.most_common(12)
+                ]
+                for role, values in figure_fonts.items()
+            },
             "text_colors": [
                 {"color": value, "text_weight": count}
                 for value, count in colors.most_common(12)
@@ -162,10 +227,65 @@ def extract(path, *, pages=None):
                 for value, count in vector_colors.most_common(12)
             ],
             "pages": page_rows,
-            "scope": "PDF layout cues only; confirm selected figures visually before reuse",
+            "scope": (
+                "PDF layout cues only; confirm selected figures visually before reuse"
+            ),
         }
     finally:
         doc.close()
+
+
+def origin_profile(report):
+    """Translate observed PDF text into conservative Origin type metrics."""
+    sizes = report.get("figure_text_role_sizes", {})
+    body = [row["size_pt"] for row in sizes.get("body", [])]
+    heading = [row["size_pt"] for row in sizes.get("heading", [])]
+    fonts = report.get("figure_text_role_fonts", {})
+    candidates = [row for role in ("body", "heading") for row in fonts.get(role, [])]
+    profile = {}
+    if candidates:
+        profile["font"] = max(candidates, key=lambda row: row["text_weight"])["family"]
+    if body:
+        profile["tick_pt"] = float(median(body))
+    if heading:
+        profile["title_pt"] = float(median(heading))
+    elif body:
+        profile["title_pt"] = float(median(body) * 1.2)
+    return profile
+
+
+def load_origin_style(path, pages=None):
+    report = extract(path, pages=pages)
+    profile = origin_profile(report)
+    return profile, {
+        "source": report["source"],
+        "pages": report["analyzed_pages"],
+        "applied": profile,
+        "scope": (
+            report["scope"]
+            if profile
+            else "No extractable text inside figure regions; project defaults retained"
+        ),
+    }
+
+
+def apply_to_request(config, path):
+    """Apply an explicitly selected PDF as inherited Origin typography."""
+    selected = config.get("learn_pages")
+    if selected is not None and (
+        not isinstance(selected, list)
+        or not selected
+        or any(type(page) is not int or page < 1 for page in selected)
+        or len(set(selected)) != len(selected)
+    ):
+        raise ValueError("learn_pages must contain unique 1-based page numbers")
+    observed, evidence = load_origin_style(
+        path, pages=None if selected is None else [page - 1 for page in selected]
+    )
+    config["profile"] = observed | config.get("profile", {})
+    config["learned_pdf_style"] = evidence
+    config.pop("learn_pages", None)
+    return config
 
 
 def parse_pages(value):

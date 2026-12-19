@@ -8,6 +8,16 @@
 
 ## 纯数据图的原生组版
 
+PDF 论文可直接作为新图的字体与字级来源，生成页仍需视觉预览。`learn_pages` 使用 PDF 的 1 起页码，单个请求显式覆盖提取值：
+
+```json
+{"learn_from":"paper.pdf","learn_pages":[4,5],"profile":{"tick_pt":24},
+ "figures":[{"panels":[{"id":"spectrum","source":"spectrum.csv",
+ "technique":"raman","x_unit":"cm-1","y_unit":"intensity"}]}]}
+```
+
+只抽取 PDF 中仍保留为文字的字体与字级。扫描图或矢量转曲线的图内文字无法提取，遇到这种情况应使用明确给定的 profile。
+
 ```powershell
 python scripts/origin_figures.py layout panels.json figure.opju
 python scripts/origin_figures.py export figure.opju publication --layout --width-mm 178 --dpi 600 --formats pdf,tif,png,svg,emf,xlsx
@@ -89,11 +99,31 @@ python scripts/origin_figures.py build work/derived/request.json work/figures --
 | xrd_waterfall | 按声明的 series 顺序逐条加正 offset 的整数倍，x 为递增角度，记录每条偏移。二维错位叠谱，不扣背景或归一化，不用于直接读取绝对强度 |
 | bet | 选择吸附支的 relative_pressure、uptake_mmol_g 和显式 range。线性拟合输出 C、单层容量、R² 和区间诊断。另给 cross_section_nm2，且区间内吸附量乘以一减相对压力的乘积递增、模型单层压力位于区间内才报告面积。只覆盖正斜率与正截距，仍须按 [IUPAC 技术报告](https://doi.org/10.1515/pac-2014-1117) 复核适用性和区间 |
 | wt_exafs | 输入等步长 k 与 χ(k)，明确 kweight、order 和 r_grid 最小值、最大值、行数。输出正频率 [Cauchy 小波](https://xraypy.github.io/xraylarch/xafs_wavelets.html) 模值矩阵，滤波器在角频率 2R 处增益为 1，补零，未校正相移。复核边界效应，不能直接读作键长或与其他归一化的绝对强度比较 |
+| gitt_diffusion | 一行对应一个已分段脉冲，显式指定 duration_s、delta_steady_v、delta_transient_v、active_mass_g、molar_mass_g_mol、molar_volume_cm3_mol 和 area_cm2。按 Weber–Schlitt 半无限扩散式计算 D（cm²/s），输出脉冲序列和对数坐标图。ΔEt 必须排除瞬时 IR 跌落。需确认有效扩散几何、活性物质质量和电位取值方法，结果是模型近似，不代替原始 GITT 分段或误差分析 |
+| spectral_metrics | Raman/FTIR 指定 x、y、axes、互不重叠的 bands.name/range，以及 baseline 为 endpoints、zero 或 column。各窗口至少五个样点，输出面积、峰高、最大位置、强度质心、半高宽及用户指定 ratios。基线和峰区由用户定义。峰过度重叠、基线端点不合适或半高宽越出窗口会使结果不可靠或为空，重叠峰请用 peaks 显式拟合 |
 | eis_fit | 显式给正且单调的频率 Hz、实部及虚部 Ω，imaginary 为 Im 或 -Im。circuit 从 `Rs+(Rct\|\|C)`、`Rs+(Rct\|\|CPE)` 选择，initial 给全部初值。按 [元件定义](https://impedancepy.readthedocs.io/en/latest/circuit-elements.html) 使用 Ω、F 或 Q 与指数 α。实虚部等权复数最小二乘，输出 Nyquist、残差、条件数与触界信息。需另验线性、稳定性及模型可辨识性 |
 | free_energy | 数值步骤递增，显式 half_width 控制台阶宽度。每条路径取自输入列。斜线仅连接步骤，不能解读为势垒或过渡态 |
 | dos、pdos、bands | 读取已计算的能量、态密度或连续路径坐标与能带列。只有明确指定 fermi 才扣除参考能。断开的 k 路径须分开处理。图型不执行电子结构计算 |
 | parity | 已有实际值和预测值，输出一致性线、预测减实际的残差、MAE 和 RMSE。记录测试集来源，不据此推断泛化能力 |
 | pca | 显式选择特征、是否按样本标准差缩放，中心化后用 SVD 求前两轴。记录均值、尺度、主轴系数和方差占比，拒绝秩不足的输入 |
+
+GITT 与 Raman/FTIR 的配置结构示例：
+
+```json
+{"jobs":[
+ {"id":"gitt","mode":"gitt_diffusion","source":"gitt-pulses.csv",
+  "duration_s":"duration_s","delta_steady_v":"delta_Es_V",
+  "delta_transient_v":"delta_Et_no_IR_V","active_mass_g":0.01,
+  "molar_mass_g_mol":100.0,"molar_volume_cm3_mol":20.0,"area_cm2":1.5,
+  "axes":["Pulse number","D (cm² s⁻¹)"]},
+ {"id":"raman","mode":"spectral_metrics","source":"raman.csv",
+  "x":"shift","y":"intensity","baseline":"endpoints",
+  "bands":[{"name":"band_A","range":[250,310]},
+           {"name":"band_B","range":[480,540]}],
+  "ratios":[{"numerator":"band_A","denominator":"band_B"}],
+  "axes":["Raman shift (cm⁻¹)","Intensity (a.u.)"]}
+]}
+```
 
 ### 实测文件与参考结果
 
