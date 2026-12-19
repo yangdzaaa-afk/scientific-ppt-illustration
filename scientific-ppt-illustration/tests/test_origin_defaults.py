@@ -81,6 +81,7 @@ def test_analysis_preserves_style_and_relocates_references(tmp_path):
         ],
         "learn_from": "paper.pdf",
         "learn_pages": [2],
+        "embed_fonts": True,
         "purpose": "si",
         "profile": {"font": "Arial"},
         "request": {"axis_pt": 2},
@@ -101,6 +102,7 @@ def test_analysis_preserves_style_and_relocates_references(tmp_path):
         assert Path(request[key]) == (tmp_path / config[key]).resolve()
     assert Path(request["font_devices"][0]) == (tmp_path / "device.json").resolve()
     panel = request["figures"][0]["panels"][0]
+    assert request["embed_fonts"] is True
     assert panel["symbol_pt"] == 6 and panel["minor_ticks"] is False
     assert "unknown_analysis_setting" not in request
     assert (output / request["figures"][0]["panels"][0]["source"]).is_file()
