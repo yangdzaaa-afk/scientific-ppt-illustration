@@ -1,0 +1,20 @@
+{
+  "mode": "profile",
+  "source": "cell.png",
+  "label": "a   Phase image",
+  "profile_label": "b   Intensity profiles",
+  "unit": "µm",
+  "step": 0.107,
+  "bar": 20,
+  "roi": [316, 242, 220, 264],
+  "seed": [428, 374],
+  "threshold": "otsu",
+  "centered": true,
+  "paths": [
+    {"name": "Horizontal", "start": [335, 374], "end": [521, 374], "color": "#007F87"},
+    {"name": "Vertical", "start": [428, 281], "end": [428, 467], "color": "#BB3861"}
+  ],
+  "signal_axis": "Gray value (8-bit)",
+  "xlim": [-10, 10, 5],
+  "ylim": [0, 250, 50]
+}
