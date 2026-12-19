@@ -10,7 +10,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from origin_analysis import derive
 from origin_native import table
-from origin_operando import operando
+from origin_operando import operando, operando_sources
+from origin_package import digest
 
 
 def spec(**options):
@@ -34,6 +35,98 @@ def data():
         "b": [1, 2, 4, 5, 1],
         "c": [1, 4, 3, 1, 1],
     }
+
+
+def independent(tmp_path):
+    (tmp_path / "a.csv").write_text("0,4\n4,2\n0,0\n")
+    (tmp_path / "b.csv").write_text("0,-1\n0,0\n1,1\n5,2\n3,2\n1,2\n2,3\n0,4\n")
+    return spec(
+        sources=["a.csv", "b.csv"],
+        series=["late", "early"],
+        conditions=[1, 0],
+        header=False,
+        x=1,
+        y=0,
+    )
+
+
+def test_independent_measured_grid(tmp_path):
+    job = independent(tmp_path)
+    original, info, sha = operando_sources(job, tmp_path)
+    assert sha == {
+        k: digest((tmp_path / p).read_bytes())
+        for k, p in zip(job["series"], job["sources"])
+    }
+    assert [a["distinct_x"] for a in info["sources"]] == [3, 6]
+    assert [g[0] for g in original] == ["", "_area", "_position"]
+    assert original[0][3]["reverse_x"]
+    assert original[0][2][0] == (4, 0, -1, 0)
+    assert original[0][2][-1] == (None, None, 4, 0)
+    a, b = info["bands"]["Peak"]
+    assert a["signed_area"] == 8
+    assert b["signed_area"] == pytest.approx(6)
+    assert b["sampling_interval"] == [1.5, 2.5]
+    job.update(map_grid=[0, 4, 9], map_duplicates="mean")
+    mapped, result, h = operando_sources(job, tmp_path)
+    assert original[0][2] == mapped[0][2] and sha == h
+    assert info["bands"] == result["bands"]
+    assert mapped[1][3]["xymap"] == [0, 4, 0, 1]
+    np.testing.assert_allclose(mapped[1][2][0], [0, 0.5, 1, 2, 3, 2.5, 2, 1, 0])
+    np.testing.assert_allclose(mapped[1][2][1], [0, 1, 2, 3, 4, 3, 2, 1, 0])
+    json.dumps(result, allow_nan=False)
+    for suffix, headers, array, panel in mapped:
+        path = tmp_path / f"out{suffix}.csv"
+        with path.open("w", newline="") as f:
+            writer = csv.writer(f)
+            if headers:
+                writer.writerow(headers)
+            writer.writerows(array)
+        _, values = table(path, panel)
+        assert len(values) == len(array)
+
+
+def test_independent_named_columns(tmp_path):
+    job = independent(tmp_path)
+    for name in job["sources"]:
+        path = tmp_path / name
+        path.write_text("signal,shift\n" + path.read_text())
+    job.update(header=True, x="shift", y="signal", baseline="endpoints", sigma=0.2)
+    _, result, _ = operando_sources(job, tmp_path)
+    assert result["bands"]["Peak"][0]["area_se"] == pytest.approx(np.sqrt(6) * 0.2)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"map_grid": [0, 4, 9]},
+        {"map_grid": [-1, 4, 9], "map_duplicates": "mean"},
+        {"map_grid": [0, 5, 9], "map_duplicates": "mean"},
+        {"map_grid": [0, 4, True]},
+        {"map_grid": [1, 4, 1]},
+        {"x": 0, "y": 0},
+        {"header": "false"},
+        {"sources": ["a.csv"]},
+        {"bands": [{"name": "too short", "range": [0, 2]}]},
+    ],
+)
+def test_independent_reject(tmp_path, options):
+    job = independent(tmp_path)
+    with pytest.raises(ValueError):
+        operando_sources({**job, **options}, tmp_path)
+
+
+def test_changed_csv_is_rejected(tmp_path, monkeypatch):
+    job = independent(tmp_path)
+    original = Path.read_bytes
+    seen = []
+
+    def changed(path):
+        seen.append(path)
+        return original(path) + (b"\n" if seen.count(path) > 1 else b"")
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+    with pytest.raises(ValueError, match="Source changed"):
+        operando_sources(job, tmp_path)
 
 
 def test_map_order_and_roundtrip(tmp_path):
