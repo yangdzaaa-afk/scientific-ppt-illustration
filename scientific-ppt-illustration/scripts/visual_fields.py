@@ -2,6 +2,7 @@
 """Read completed calculations and write Origin requests or VTK views."""
 
 import csv
+from itertools import zip_longest
 import json
 import re
 from pathlib import Path
@@ -49,12 +50,31 @@ def volume(path, job):
     }[fmt]
     obj = reader.from_file(path)
     channel = job.get("channel", "total")
-    values = numeric(obj.data[channel])
+    keys = set(obj.data)
+    if fmt != "chgcar" and keys in ({"spin_up", "spin_down"}, {"total", "diff"}):
+        if channel not in ("spin_up", "spin_down"):
+            raise ValueError(
+                "Specify spin_up or spin_down for two-channel LOCPOT/ELFCAR"
+            )
+        source_key = (
+            channel
+            if channel in keys
+            else {"spin_up": "total", "spin_down": "diff"}[channel]
+        )
+    elif channel not in keys or ("diff_x" in keys and channel == "diff"):
+        raise ValueError(
+            "Choose a stored scalar channel. Use diff_x, diff_y or diff_z for noncollinear data"
+        )
+    else:
+        source_key = channel
+    values = numeric(obj.data[source_key])
     # VASP stores the density multiplied by the cell volume.
     if fmt == "chgcar":
         values = values / obj.structure.volume
         if channel != "total":
             quantity = "Spin density (e Å⁻³)"
+    if channel != "total":
+        quantity += f" [{channel}]"
     return (
         values,
         obj.structure.lattice.matrix / np.array(values.shape)[:, None],
@@ -112,7 +132,7 @@ def contour(root, key, values, bounds, axes, j):
 def grid_panel(base, root, j, info):
     data, steps, start, name = read_field(base, j)
     a = j["axis"]
-    if a not in (0, 1, 2):
+    if type(a) is not int or a not in (0, 1, 2):
         raise ValueError("Use lattice direction 0, 1 or 2")
     key = j["id"]
     info.update(
@@ -122,10 +142,16 @@ def grid_panel(base, root, j, info):
         grid=list(data.shape),
     )
     u, v = [i for i in range(3) if i != a]
+    normal = np.cross(steps[u], steps[v])
+    normal /= np.linalg.norm(normal)
+    if normal @ steps[a] < 0:
+        normal = -normal
+    distance = float(normal @ steps[a])
+    info.update(normal=normal.tolist(), plane_spacing_A=distance)
+    if j["format"].lower() == "chgcar":
+        # One periodic voxel per sample. The last plane is not a repeated edge.
+        info["integral_e"] = float(data.sum() * abs(np.linalg.det(steps)))
     if j["mode"] == "average":
-        # For a triclinic cell the spacing is the normal projection.
-        normal = np.cross(steps[u], steps[v])
-        distance = abs(np.dot(normal, steps[a])) / np.linalg.norm(normal)
         x = np.arange(data.shape[a]) * distance
         avg = data.mean(axis=(u, v))
         curves = {name: avg}
@@ -134,12 +160,14 @@ def grid_panel(base, root, j, info):
                 j["format"].lower() != "locpot"
                 or j.get("subtract")
                 or j.get("channel", "total") != "total"
+                or not {"vacuum_A", "fermi_eV"} <= j.keys()
             ):
                 raise ValueError(
                     "Work function requires total LOCPOT and aligned Fermi energy"
                 )
-            lo, hi = j["vacuum_A"]
-            region = avg[(x >= lo) & (x <= hi)]
+            lo, hi = numeric(j["vacuum_A"])
+            tol = distance * 1e-9
+            region = avg[(x >= lo - tol) & (x <= hi + tol)]
             if len(region) < 2:
                 raise ValueError("Choose a sampled vacuum interval")
             ef = float(j["fermi_eV"])
@@ -152,13 +180,37 @@ def grid_panel(base, root, j, info):
             curves.update(Vacuum=np.full_like(avg, level), Fermi=np.full_like(avg, ef))
         return line(root, key, x, curves, j.get("axes", ["Normal distance (Å)", name]))
     idx = j["index"]
-    if idx < 0 or idx >= data.shape[a]:
+    if type(idx) is not int or idx < 0 or idx >= data.shape[a]:
         raise ValueError("Slice outside volume")
+    origin = start + steps[a] * idx
+    info.update(plane_origin_A=origin.tolist(), plane_axes=[u, v])
     spans = [np.linalg.norm(steps[k]) * (data.shape[k] - 1) for k in (u, v)]
     if abs(steps[u] @ steps[v]) > 1e-8 * np.linalg.norm(steps[u]) * np.linalg.norm(
         steps[v]
     ):
-        raise ValueError("Skew plane needs a world-space VTK slice")
+        import pyvista as pv
+
+        # Keep each original (u,v) sample at its true Cartesian position.
+        section = np.take(data, idx, axis=a)
+        if min(section.shape) < 2:
+            raise ValueError("Slice requires two varying axes")
+        grid = pv.StructuredGrid()
+        grid.points = (
+            np.indices(section.shape).reshape(2, -1, order="F").T @ steps[[u, v]]
+            + origin
+        )
+        grid.dimensions = (*section.shape, 1)
+        grid.point_data[name] = section.ravel(order="F")
+        center = grid.points.mean(axis=0)
+        up = np.cross(normal, steps[u])
+        if up @ steps[v] < 0:
+            normal, up = -normal, -up
+        job = {
+            "view": [(center + normal).tolist(), center.tolist(), up.tolist()],
+            "outline": False,
+            **j,
+        }
+        return render_view(grid, grid, name, root, job, key, info)
     return contour(
         root,
         key,
@@ -189,26 +241,130 @@ def descriptors(base, root, j):
     return contour(root, j["id"], val, [xx[0], xx[-1], yy[0], yy[-1]], j["axes"], j)
 
 
-def neb(base, root, j, info):
-    cols = csv_columns(base / j["source"])
-    x, e = cols[j["coordinate"]], cols[j["energy_eV"]]
+def sampled_barriers(x, e):
+    """Resolve measured extrema, retaining the entire interval of a flat summit."""
     if len(e) < 3 or np.any(np.diff(x) <= 0):
         raise ValueError("Specify ordered initial, intermediate and final images")
-    info.update(
+    edges = np.r_[0, np.flatnonzero(np.diff(e)) + 1, len(e)]
+    peaks = []
+    for k in range(1, len(edges) - 2):
+        a, b = int(edges[k]), int(edges[k + 1] - 1)
+        if e[a] <= e[a - 1] or e[b] <= e[b + 1]:
+            continue
+        left, right = a - 1, b + 1
+        while left > 0 and e[left - 1] <= e[left]:
+            left -= 1
+        while right < len(e) - 1 and e[right + 1] <= e[right]:
+            right += 1
+        peaks.append(
+            dict(
+                indices=[a, b],
+                coordinate=[float(x[a]), float(x[b])],
+                relative_eV=float(e[a]),
+                left_index=left,
+                right_index=right,
+                forward_eV=float(e[a] - e[left]),
+                reverse_eV=float(e[b] - e[right]),
+            )
+        )
+    return dict(
+        sampled_peaks=peaks,
+        reaction_eV=float(e[-1] - e[0]),
+        initial_eV=float(e[0]),
+        final_eV=float(e[-1]),
         sampled_forward_eV=float(e.max() - e[0]),
         sampled_reverse_eV=float(e.max() - e[-1]),
         highest_index=int(e.argmax()),
+        highest_indices=np.flatnonzero(e == e.max()).tolist(),
     )
-    panels = [
-        line(
-            root,
-            j["id"],
-            x,
-            {"NEB": e - e[0]},
-            [j["coordinate"], "Relative energy (eV)"],
-            "line_symbol",
-        )
-    ]
+
+
+def neb(base, root, j, info):
+    multi = "paths" in j
+    specs = j.get("paths", [{}])
+    if (
+        not isinstance(specs, list)
+        or not specs
+        or not all(isinstance(s, dict) for s in specs)
+    ):
+        raise ValueError("Specify NEB paths as separate objects")
+    if multi and ("structures" in j or "reference_eV" not in j):
+        raise ValueError("Use a shared reference_eV and provide structures per path")
+    if "reference_eV" in j and (
+        type(j["reference_eV"]) not in (int, float)
+        or not np.isfinite(j["reference_eV"])
+    ):
+        raise ValueError("Specify a finite common reference_eV")
+    key = j["id"]
+    columns = []
+    headers = []
+    curves = []
+    views = []
+    paths = {}
+    for n, spec in enumerate(specs, 1):
+        if set(spec) - {
+            "name",
+            "source",
+            "coordinate",
+            "energy_eV",
+            "structures",
+            "show",
+            "format",
+        }:
+            raise ValueError("Use common NEB settings at the job level")
+        path = j | spec
+        name = path.get("name", "NEB" if not multi else "")
+        if not isinstance(name, str) or not name.strip() or name in paths:
+            raise ValueError("Choose unique NEB path names")
+        if path.get("format", "csv") == "vtst":
+            # neb.dat columns are image, cumulative distance, energy, force, ...
+            raw = numeric(np.loadtxt(base / path["source"], ndmin=2, usecols=(0, 1, 2)))
+            if np.any(np.diff(raw[:, 0]) != 1):
+                raise ValueError("Expected consecutive VTST image numbers")
+            x, energy = raw[:, 1], raw[:, 2]
+            xlabel = "Distance (Å)"
+        elif path.get("format", "csv") == "csv":
+            cols = csv_columns(base / path["source"])
+            x, energy = cols[path["coordinate"]], cols[path["energy_eV"]]
+            xlabel = path["coordinate"]
+        else:
+            raise ValueError("NEB accepts CSV or VTST neb.dat")
+        if n == 1:
+            reference = float(j.get("reference_eV", energy[0]))
+            axes = j.get("axes", [xlabel, "Relative energy (eV)"])
+        elif "axes" not in j and xlabel != axes[0]:
+            raise ValueError(
+                "Specify matching coordinate units with axes for different X labels"
+            )
+        e = energy - reference
+        paths[name] = sampled_barriers(x, e)
+        columns.extend([x, e])
+        headers.extend([f"Coordinate{n}" if multi else "Coordinate", name])
+        curves.append(dict(x=2 * n - 2, y=2 * n - 1, kind="line_symbol", name=name))
+        if "structures" in path:
+            views.extend(
+                neb_views(
+                    base, root, path, x, e, name, key + (f"_p{n}" if multi else "")
+                )
+            )
+    info["reference_eV"] = reference
+    if multi:
+        info["paths"] = paths
+    else:
+        info.update(paths[name])
+    source = key + ".csv"
+    with (root / source).open("x", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(headers)
+        writer.writerows(zip_longest(*columns, fillvalue=""))
+    panel = dict(id=key, source=source, axes=axes, curves=curves)
+    if multi:
+        panel["legend"] = j.get("legend", "auto")
+    return [panel, *views]
+
+
+def neb_views(base, root, j, x, e, name, key):
+    panels = []
     if "structures" in j:
         import pyvista as pv
         from ase.io import read
@@ -244,12 +400,12 @@ def neb(base, root, j, info):
                         specular=0.2,
                     )
                 pl.add_text(
-                    f"Image {i}    {e[i] - e[0]:+.3f} eV",
+                    f"{name}    Image {i}    {e[i]:+.3f} eV",
                     font_size=13,
                     color="#293448",
                     position="upper_left",
                 )
-                panels.append(snapshot(pl, root, j["id"] + f"_image{i}", j, bounds))
+                panels.append(snapshot(pl, root, key + f"_image{i}", j, bounds))
             finally:
                 pl.close()
     return panels
@@ -340,9 +496,7 @@ def vtk_source(base, j):
     return mesh, name
 
 
-def vtk_view(base, root, j, key, info):
-    import pyvista as pv
-
+def scalar_source(base, j):
     mesh, field = vtk_source(base, j)
     values = numeric(mesh.point_data[field])
     mode = j["mode"]
@@ -352,6 +506,20 @@ def vtk_view(base, root, j, key, info):
         mesh[scalar] = np.linalg.norm(values, axis=1)
     elif values.ndim != 1:
         raise ValueError("Choose a scalar or 3-component vector")
+    if "color_by" in j and (
+        mode != "surface"
+        or j["color_by"] not in mesh.point_data
+        or numeric(mesh.point_data[j["color_by"]]).ndim != 1
+    ):
+        raise ValueError("color_by needs a point scalar for surface mode")
+    return mesh, field, values, scalar
+
+
+def vtk_view(base, root, j, key, info):
+    import pyvista as pv
+
+    mesh, field, values, scalar = scalar_source(base, j)
+    mode = j["mode"]
     if mode == "profile":
         start, end = numeric(j["line"])
         if np.linalg.norm(end - start) == 0:
@@ -366,6 +534,8 @@ def vtk_view(base, root, j, key, info):
         info["integral"] = float(np.trapezoid(y, x))
         return line(root, key, x, {j["axes"][1]: y}, j["axes"])
     if mode == "section":
+        if not np.linalg.norm(numeric(j["normal"])):
+            raise ValueError("Specify a nonzero plane normal")
         obj = mesh.slice(normal=j["normal"], origin=j["origin"])
     elif mode == "surface":
         for level in j["isovalues"]:
@@ -380,9 +550,13 @@ def vtk_view(base, root, j, key, info):
         step = j.get("stride", 1)
         if step < 1 or values.ndim != 2 or j["factor"] <= 0:
             raise ValueError("Arrows need a vector field and positive scale")
-        pts = pv.PolyData(mesh.points[::step])
-        pts[field] = values[::step]
-        pts[scalar] = mesh[scalar][::step]
+        indices = np.arange(0, len(values), step)
+        indices = indices[mesh[scalar][indices] > 0]
+        if not len(indices):
+            raise ValueError("No nonzero sampled vectors")
+        pts = pv.PolyData(mesh.points[indices])
+        pts[field] = values[indices]
+        pts[scalar] = mesh[scalar][indices]
         obj = pts.glyph(orient=field, scale=scalar, factor=j["factor"])
     elif mode == "streamlines":
         if values.ndim != 2:
@@ -401,12 +575,43 @@ def vtk_view(base, root, j, key, info):
         raise ValueError("Unknown field view")
     if not obj.n_points:
         raise ValueError("No geometry in selected domain")
+    if values.ndim == 2 and mode in ("section", "streamlines"):
+        # Interpolate vector components before taking the norm, including reversals.
+        obj[scalar] = np.linalg.norm(obj.point_data[field], axis=1)
+    return render_view(mesh, obj, scalar, root, j, key, info)
+
+
+def scalar_limits(low, high):
+    if high == low:
+        pad = abs(high) * 0.01 or 1.0
+        return [low - pad, high + pad]
+    return [low, high]
+
+
+def render_view(mesh, obj, scalar, root, j, key, info):
     quantity = j.get("quantity", scalar)
-    bounds = j.get("bounds", obj.bounds if mode == "sites" else mesh.bounds)
-    clim = j.get("clim", mesh.get_data_range(scalar))
-    if clim[0] >= clim[1]:
-        raise ValueError("Set clim for a constant field")
-    info.update(quantity=quantity, clim=list(clim), points=obj.n_points)
+    bounds = numeric(
+        j.get("bounds", obj.bounds if j["mode"] == "sites" else mesh.bounds)
+    )
+    raw = numeric(obj.point_data[scalar])
+    lo, hi = mesh.get_data_range(scalar, preference="point")
+    clim = numeric(j.get("clim", scalar_limits(min(lo, raw.min()), max(hi, raw.max()))))
+    if (
+        clim.shape != (2,)
+        or clim[0] >= clim[1]
+        or bounds.shape != (6,)
+        or np.any(bounds[1::2] < bounds[::2])
+        or not np.any(bounds[1::2] > bounds[::2])
+    ):
+        raise ValueError("Expected increasing color limits and valid spatial bounds")
+    info.update(
+        quantity=quantity,
+        clim=clim.tolist(),
+        bounds=bounds.tolist(),
+        points=obj.n_points,
+        display_range=[float(raw.min()), float(raw.max())],
+        clipped_points=int(np.count_nonzero((raw < clim[0]) | (raw > clim[1]))),
+    )
     if j.get("mesh", True):
         obj.extract_surface(algorithm="dataset_surface").save(root / (key + ".vtp"))
     pl = plotter(j)
@@ -417,7 +622,8 @@ def vtk_view(base, root, j, key, info):
             clim=clim,
             cmap=j.get("cmap", "viridis"),
             scalar_bar_args=dict(
-                title=quantity,
+                # VTK's bundled fonts omit the superscript minus glyph.
+                title=quantity.replace("e Å⁻³", "e/Å³").replace("Δ ", "Delta "),
                 color="black",
                 position_x=0.20,
                 position_y=0.035,
@@ -427,17 +633,73 @@ def vtk_view(base, root, j, key, info):
                 label_font_size=max(12, min(26, int(pl.window_size[0] * 0.020))),
                 n_labels=5,
             ),
-            lighting=mode != "section",
+            lighting=j["mode"] not in ("section", "slice"),
         )
         if j.get("outline", True):
             pl.add_mesh(mesh.outline(), color="#65717C", opacity=0.38)
-        return snapshot(pl, root, key, j, bounds)
+        if "frame_label" in j:
+            pl.add_text(
+                str(j["frame_label"]),
+                font_size=12,
+                color="#293448",
+                position="upper_left",
+            )
+        return snapshot(pl, root, key, j, bounds.tolist())
     finally:
         pl.close()
 
 
+def shared_limits(base, j):
+    """Streaming prepass over metadata/ranges, without retaining an entire series."""
+    if (
+        not isinstance(j["frames"], list)
+        or not j["frames"]
+        or not all(isinstance(f, str) and f for f in j["frames"])
+    ):
+        raise ValueError("Specify a sequence of filenames")
+    if "frame_labels" in j and len(j["frame_labels"]) != len(j["frames"]):
+        raise ValueError("Specify one label per frame")
+    if "duration_ms" in j and (
+        type(j["duration_ms"]) is not int or not 10 <= j["duration_ms"] <= 655350
+    ):
+        raise ValueError("Specify a supported GIF duration in ms")
+    if "bounds" in j and "clim" in j:
+        return j
+    ranges = []
+    boxes = []
+    for source in j["frames"]:
+        mesh, field, values, scalar = scalar_source(base, dict(j, source=source))
+        target = j.get("color_by", scalar)
+        lo, hi = mesh.get_data_range(target, preference="point")
+        if values.ndim == 2 and j["mode"] in ("section", "streamlines"):
+            lo = 0.0
+        ranges.append((lo, hi))
+        box = np.array(mesh.bounds)
+        if j["mode"] == "sites":
+            box += np.tile([-1.0, 1.0], 3) * j["radius"]
+        boxes.append(box)
+        del mesh, values
+    combined = np.column_stack(
+        [np.min(boxes, axis=0)[::2], np.max(boxes, axis=0)[1::2]]
+    ).ravel()
+    return {
+        "bounds": combined.tolist(),
+        "clim": scalar_limits(min(r[0] for r in ranges), max(r[1] for r in ranges)),
+        **j,
+    }
+
+
 def process(base, root, j, info):
     mode = j["mode"]
+    if "frames" in j and mode not in (
+        "sites",
+        "arrows",
+        "section",
+        "streamlines",
+        "boundary",
+        "surface",
+    ):
+        raise ValueError("frames needs a rendered field view")
     if mode in ("average", "slice"):
         return [grid_panel(base, root, j, info)]
     if mode == "descriptor":
@@ -462,8 +724,7 @@ def process(base, root, j, info):
         ]
     if "frames" not in j:
         return [vtk_view(base, root, j, j["id"], info)]
-    if mode == "profile" or not all(k in j for k in ("bounds", "clim")):
-        raise ValueError("Specify fixed bounds and clim for a sequence of field views")
+    j = shared_limits(base, j)
     from PIL import Image
 
     panels = []
@@ -472,7 +733,10 @@ def process(base, root, j, info):
         for i, source in enumerate(j["frames"]):
             key = j["id"] + f"_{i:04d}"
             info[key] = {}
-            panel = vtk_view(base, root, dict(j, source=source), key, info[key])
+            frame_job = dict(j, source=source)
+            if "frame_labels" in j:
+                frame_job["frame_label"] = j["frame_labels"][i]
+            panel = vtk_view(base, root, frame_job, key, info[key])
             panels.append(panel)
             if "duration_ms" in j:
                 with Image.open(root / panel["image"]) as im:

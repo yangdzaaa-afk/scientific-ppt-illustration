@@ -13,10 +13,26 @@
 ]}
 ```
 
-- average 沿晶格方向 0、1、2 对另外两轴取面平均。横坐标为相对首个采样面法向距离，单位 Å。slice 用从零开始的采样序号。斜切面请用 section。CHGCAR 除以晶胞体积，channel 默认为 total，自旋差取 diff。subtract 使用同格式、同通道和相同物理网格，按主场减去所有参考场。需确认组分位置、参考电势和单位匹配。Cube 用 format=cube，quantity 明确物理量与单位，长度单位沿用 cube_data 选项。
+- average 沿晶格方向 0、1、2 对另外两轴取面平均。横坐标为相对首个采样面的法向距离，单位 Å。slice 用从零开始的采样序号。正交面导出 Origin 矩阵，斜晶面按原始笛卡尔位置生成 VTP 和正视 PNG，保留实际夹角。任意空间切面请用 section。
+- CHGCAR 除以晶胞体积。average 和 slice 在字段 integral_e 记录全晶胞网格积分。channel 默认为 total，共线自旋差取 diff，非共线选择 diff_x、diff_y 或 diff_z。双自旋 LOCPOT 和 ELFCAR 明确选 spin_up 或 spin_down，功函数仅用于单一总势。subtract 使用同格式、同通道和相同物理网格，按主场减去所有参考场。需确认组分位置、参考电势和单位匹配。Cube 用 format=cube，quantity 明确物理量与单位，长度单位沿用 cube_data 选项。
 - 功函数由指定真空窗均值减去同参考费米能，fields.json 记录窗内极差，先确认平台平坦。ACF.dat 默认绘制电子数，指定逐原子 valence 数组才计算净电荷 ZVAL 减电子数。
 - neb 能量相对首点，仅报告采样点势垒。structures 可省，给出时须逐点同序，构型采用相同视角和尺度。默认显示首、最高、末态，可用 show 指定索引。descriptor 要求完整等距网格，不插值。二维矩阵的量名和单位须在图注中注明。
 - free_energy、bands、dos、pdos 沿用 [专业分析](origin-research.md) 配置。多电位或多路径用已计算好的各列作为 paths，不推定电子数或参考电位。
+
+## 多路径 NEB
+
+```json
+{"jobs":[{"id":"competition","mode":"neb","reference_eV":-108.5,
+  "axes":["Distance (Å)","Relative energy (eV)"],
+  "paths":[
+    {"name":"Bridge","source":"bridge.csv","coordinate":"Distance","energy_eV":"Energy"},
+    {"name":"Hollow","source":"hollow.csv","coordinate":"Distance","energy_eV":"Energy"}
+  ]}]}
+```
+
+每条曲线使用自己的原始横坐标和采样点数，可分别给出 structures 和 show。多路径必须给出同一参考能 reference_eV。先核对原子组成、能量基准与距离单位。VTST 格式用 format=vtst 读取 neb.dat 前三列的连续图像编号、距离和能量。常见 neb.dat 已各自减去起点能量，只有确认零点相同时才可直接用 reference_eV=0 比较。
+
+fields.json 的 sampled_forward_eV、sampled_reverse_eV 分别以最高采样点减首、末态。sampled_peaks 逐个记录内部峰及其相邻局部谷底或端点的正反势垒，等高峰顶保留整个区间。单调曲线没有内部峰。图中仅连接采样点，不拟合过渡态，需另行核对收敛性。
 
 ## VTK 视图
 
@@ -39,4 +55,4 @@
 | sites | radius 设点位球半径 |
 | profile | line 为两端点坐标，segments 默认 200，axes 为距离和标量或有向切向分量标题。按采样距离梯形积分，结果单位为纵轴单位乘长度单位 |
 
-section 和 surface 也可读上述体数据。默认平行投影，view 可选 xy、xz、yz、iso，size 为像素宽高，cmap 为色表。多时刻按 frames 顺序供图，固定世界 bounds 和色限 clim。加 duration_ms 才输出 GIF 预览，长序列优先逐帧 PNG。图稿需标明时刻、方向和单位。
+section 和 surface 也可读上述体数据。默认平行投影，view 可选 xy、xz、yz、iso，size 为像素宽高，cmap 为色表。矢量切片和流线先插值各分量再取模，箭头保留量值比例，零矢量不绘制。多时刻按 frames 顺序供图，frame_labels 可逐帧标明时刻。未给世界 bounds 或色限 clim 时预读序列统一范围，均给定时直接渲染。clipped_points 记录几何顶点中超出色限的数量。加 duration_ms 才输出 GIF 预览，长序列优先逐帧 PNG。图稿需标明时刻、方向和单位。
