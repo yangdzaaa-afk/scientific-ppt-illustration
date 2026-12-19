@@ -20,7 +20,33 @@
 }
 ```
 
-## 只画原谱或热图
+## 多份独立 CSV
+
+每条谱一个文件时用 sources，按序对应 series 和 conditions。下例的条件只是文件序号。header 默认为 true，首行是列名，x、y 可按唯一列名或从 0 开始的整数索引选列。无表头时必须写 `"header":false` 并使用整数索引。各文件采用相同选列规则，可指定 encoding 和 delimiter。
+
+```json
+{
+  "jobs": [{
+    "id": "Spectra",
+    "mode": "operando",
+    "sources": ["first.csv", "second.csv"],
+    "series": ["First", "Second"],
+    "header": false, "x": 0, "y": 1,
+    "conditions": [1, 2],
+    "axes": ["Wavenumber (cm⁻¹)", "Signal (a.u.)"],
+    "condition_axis": "File index",
+    "baseline": "endpoints",
+    "bands": [{"name": "Window", "range": [1300, 1400]}],
+    "map_grid": [1200, 1600, 201]
+  }]
+}
+```
+
+- 独立文件允许点数不同、X 递增或递减、有相邻重复值。原谱保留各自的 XY 和点序，报告逐文件记录 SHA-256、行数、不同 X 数量和首末坐标。默认不对齐，删除 map_grid 即只输出原谱和指定的窗口分析。
+- 窗口必须在每条谱内并至少含三个不同的实测 X。独立谱支持 zero、endpoints 基线和可选标量 sigma。积分按原序或原序反向逐段求和，重复 X 的零宽段贡献为零。窗口边界若有重复点，取靠近窗口内部的那个值。采样区间用前后最近的不同坐标计算。若重复来自导出精度不足，优先重新导出足够精度的数据。
+- map_grid 为起点、终点和含两端的点数，仅对热图使用线性插值。坐标必须递增且完全在各谱共同覆盖范围内，条件须严格单调等距，禁止外推。重复 X 默认拒绝插值。明确给 `"map_duplicates":"mean"` 才会在热图计算中先对相同 X 的强度取算术平均。原谱、峰位和积分始终使用各自实测数据。
+
+## 共用横轴时只画原谱或热图
 
 去掉 bands 和 baseline 即可保留未经处理的多条原谱和可用的热图。原谱保留采集顺序，X 严格递增或递减。显示方向可用 reverse_x 设置。X 与条件均单调等距才输出原生矩阵，按升序坐标同步翻转对应数据，不重采样。条件不等距、重复、折返或 X 不等距时只保留实测数据和指定的定量结果，analysis.json 记录跳过热图的原因。允许重复条件，但至少提供两种不同条件。可用 heatmap 为 false 关闭热图。
 

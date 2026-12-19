@@ -1,8 +1,14 @@
 # SPDX-License-Identifier: MIT
 """Measured spectra, true-condition trajectories and calibrated maps. No implicit fits."""
 
+import csv
+from io import StringIO
+from pathlib import Path
+
 import numpy as np
+from origin_algorithms import resolve_strict_col_index
 from origin_distributions import Panel, matrix
+from origin_package import digest
 
 
 def monotone(values):
@@ -21,7 +27,7 @@ def window(x, lo, hi):
         raise ValueError("Band must lie within the measured coordinate range")
     left = np.searchsorted(x, lo, side="right") - 1
     right = np.searchsorted(x, hi, side="left")
-    if right - left < 2 or np.count_nonzero((lo <= x) & (x <= hi)) < 3:
+    if right - left < 2 or len(np.unique(x[(lo <= x) & (x <= hi)])) < 3:
         raise ValueError("At least three measured positions required per band")
     xx = x[left : right + 1]
     t = xx.copy()
@@ -65,12 +71,16 @@ def band_metrics(x, t, y, baseline, polarity, sigma):
     result.update(status=status, position=None)
     if status == "resolved":
         i = ties[0]
+        # A rounded instrument export may repeat the peak coordinate. Nearest
+        # distinct samples bound resolution, never a zero-width interval.
+        before = np.searchsorted(x, x[i], side="left") - 1
+        after = np.searchsorted(x, x[i], side="right")
         result.update(
             position=float(t[i]),
             signed_height=float(raw[i]),
             sampling_interval=[
-                float((x[i - 1] + x[i]) / 2),
-                float((x[i] + x[i + 1]) / 2),
+                float((x[before] + x[i]) / 2),
+                float((x[i] + x[after]) / 2),
             ],
         )
     elif status == "tied_extrema":
@@ -78,7 +88,7 @@ def band_metrics(x, t, y, baseline, polarity, sigma):
     return result
 
 
-def operando(job, col):
+def _conditions(job):
     names = job["series"]
     axes = job["axes"]
     condition = job["condition_axis"]
@@ -92,7 +102,7 @@ def operando(job, col):
         not isinstance(names, list)
         or len(names) < 2
         or len(set(names)) != len(names)
-        or job["x"] in names
+        or not all(isinstance(s, str) and s.strip() for s in names)
     ):
         raise ValueError("Supply distinct spectrum columns")
     q = np.asarray(job["conditions"], float)
@@ -105,6 +115,14 @@ def operando(job, col):
         raise ValueError(
             "One finite condition per spectrum, with at least two distinct values"
         )
+    return q
+
+
+def operando(job, col):
+    q = _conditions(job)
+    names, axes, condition = job["series"], job["axes"], job["condition_axis"]
+    if job["x"] in names:
+        raise ValueError("Supply distinct spectrum columns")
     x = np.asarray(col(job["x"]), float)
     y = np.array([col(name) for name in names], float)
     if (
@@ -146,14 +164,6 @@ def operando(job, col):
     if "bands" not in job:
         return graphs, result
 
-    bands = job["bands"]
-    labels = [b["name"] for b in bands]
-    if (
-        not labels
-        or len(set(labels)) != len(labels)
-        or not all(isinstance(v, str) and v.strip() for v in labels)
-    ):
-        raise ValueError("Supply distinct nonempty band names")
     baseline = job.get("baseline")
     if baseline not in ("zero", "endpoints", "column"):
         raise ValueError("Declare baseline zero, endpoints or column")
@@ -175,8 +185,21 @@ def operando(job, col):
         if not np.isfinite(y).all():
             raise ValueError("Nonfinite supplied baseline")
 
-    ix = np.argsort(x)
-    sx = x[ix]
+    rows = [(x, v, None if sigma is None else sigma[j]) for j, v in enumerate(y)]
+    _bands(job, q, rows, result, graphs)
+    return graphs, result
+
+
+def _bands(job, q, rows, result, graphs):
+    axes, condition, baseline = job["axes"], job["condition_axis"], job["baseline"]
+    bands = job["bands"]
+    labels = [b["name"] for b in bands]
+    if (
+        not labels
+        or len(set(labels)) != len(labels)
+        or not all(isinstance(v, str) and v.strip() for v in labels)
+    ):
+        raise ValueError("Supply distinct nonempty band names")
     area_axis = job.get("area_axis", f"{axes[1]} × {axes[0]}")
     areas = Panel([condition, area_axis])
     positions = Panel([condition, job.get("position_axis", axes[0])])
@@ -184,7 +207,7 @@ def operando(job, col):
     result["baseline"] = baseline
     result["uncertainty_model"] = (
         "Independent intensity errors. X and any external baseline fixed. Endpoint reuse included."
-        if sigma is not None
+        if rows[0][2] is not None
         else "No intensity uncertainty supplied"
     )
     result["position_resolution"] = (
@@ -195,18 +218,20 @@ def operando(job, col):
         polarity = band.get("polarity", "positive")
         if polarity not in ("positive", "negative"):
             raise ValueError("Band polarity must be positive or negative")
-        sl, xx, t = window(sx, *band["range"])
-        values = [
-            band_metrics(
-                xx,
-                t,
-                v[ix[sl]],
-                baseline,
-                polarity,
-                None if sigma is None else sigma[j, ix[sl]],
+        values = []
+        for x, y, sigma in rows:
+            order = slice(None, None, -1 if x[0] > x[-1] else 1)
+            sl, xx, t = window(x[order], *band["range"])
+            values.append(
+                band_metrics(
+                    xx,
+                    t,
+                    y[order][sl],
+                    baseline,
+                    polarity,
+                    None if sigma is None else sigma[order][sl],
+                )
             )
-            for j, v in enumerate(y)
-        ]
         result["bands"][k] = values
         areas.trace(k, q, [v["signed_area"] for v in values], "scatter", i)
         resolved = [
@@ -222,4 +247,144 @@ def operando(job, col):
                 "auto" if len(panel.options["curves"]) > 1 else "hide"
             )
             graphs.append(panel.finish(suffix))
-    return graphs, result
+
+
+def _source_xy(path, job):
+    content = path.read_bytes()
+    header = job.get("header", True)
+    if type(header) != bool or "header_row" in job:
+        raise ValueError("Use header true or false for independent CSV files")
+    reader = csv.reader(
+        StringIO(content.decode(job.get("encoding", "utf-8-sig")), newline=""),
+        delimiter=job.get("delimiter", ","),
+        strict=True,
+    )
+    rows = list(reader)
+    if len(rows) < 2 + int(header):
+        raise ValueError("Each CSV needs at least two measured pairs")
+    labels = rows.pop(0) if header else [""] * len(rows[0])
+    try:
+        ix, iy = (resolve_strict_col_index(labels, job[key]) for key in ("x", "y"))
+        if ix == iy:
+            raise ValueError("Select distinct X and Y columns")
+        x, y = np.asarray([(row[ix], row[iy]) for row in rows], float).T
+    except (TypeError, IndexError, KeyError, ValueError) as exc:
+        raise ValueError("Select distinct numeric X and Y columns in each CSV") from exc
+    if (
+        not np.isfinite(x).all()
+        or not np.isfinite(y).all()
+        or x[0] == x[-1]
+        or (np.any(np.diff(x) < 0) and np.any(np.diff(x) > 0))
+    ):
+        raise ValueError("Use finite spectra with monotone, nonconstant X")
+    return x, y, digest(content)
+
+
+def _interpolated_map(job, rows, q):
+    grid = job["map_grid"]
+    if (
+        not isinstance(grid, list)
+        or len(grid) != 3
+        or type(grid[2]) != int
+        or grid[2] < 2
+        or any(type(v) not in (int, float) or not np.isfinite(v) for v in grid[:2])
+    ):
+        raise ValueError("map_grid requires [start, stop, integer count >= 2]")
+    lo, hi, n = grid
+    if not all(x.min() <= lo < hi <= x.max() for x, _, _ in rows):
+        raise ValueError("map_grid must stay within the measured overlap")
+    if not uniform(q):
+        raise ValueError("map_grid requires monotone equally spaced conditions")
+    target = np.linspace(lo, hi, n)
+    z = []
+    for i in np.argsort(q):
+        x, y, _ = rows[i]
+        if x[0] > x[-1]:
+            x, y = x[::-1], y[::-1]
+        if not monotone(x):
+            if job.get("map_duplicates") != "mean":
+                raise ValueError(
+                    "Repeated X in heatmap requires explicit map_duplicates mean"
+                )
+            x, starts, counts = np.unique(x, return_index=True, return_counts=True)
+            y = np.add.reduceat(y, starts) / counts
+        z.append(np.interp(target, x, y, left=np.nan, right=np.nan))
+    return matrix(
+        [job["axes"][0], job["condition_axis"]],
+        z,
+        target,
+        np.sort(q),
+        "_map",
+        heatmap=True,
+    )
+
+
+def operando_sources(job, base):
+    """Keep each input on its native grid. Interpolate only the requested matrix."""
+    q = _conditions(job)
+    names = job["series"]
+    sources = job["sources"]
+    if (
+        "source" in job
+        or not isinstance(sources, list)
+        or len(sources) != len(names)
+        or not all(isinstance(p, str) and p.strip() for p in sources)
+    ):
+        raise ValueError("Provide exactly one CSV path per series")
+    if "map_grid" in job and not job.get("heatmap", True):
+        raise ValueError("map_grid conflicts with heatmap false")
+    if "map_duplicates" in job and (
+        "map_grid" not in job or job["map_duplicates"] != "mean"
+    ):
+        raise ValueError("map_duplicates mean applies only to a requested map_grid")
+    if "bands" in job and (
+        job.get("baseline") not in ("zero", "endpoints") or "sigma_columns" in job
+    ):
+        raise ValueError(
+            "Independent files support zero or endpoints baseline and optional scalar sigma"
+        )
+    sigma = job.get("sigma")
+    if "sigma" in job and (
+        type(sigma) not in (int, float) or not np.isfinite(sigma) or sigma < 0
+    ):
+        raise ValueError("Use a finite nonnegative scalar sigma")
+    raw = Panel(job["axes"])
+    rows, sha, metadata = [], {}, []
+    paths = [Path(base) / p for p in sources]
+    for name, path in zip(names, paths):
+        x, y, sha[name] = _source_xy(path, job)
+        rows.append((x, y, None if sigma is None else np.full_like(y, sigma)))
+        raw.trace(name, x, y)
+        metadata.append(
+            {
+                "series": name,
+                "rows": len(x),
+                "distinct_x": len(np.unique(x)),
+                "first_x": float(x[0]),
+                "last_x": float(x[-1]),
+                "sha256": sha[name],
+            }
+        )
+    raw.options.update(
+        legend="auto",
+        reverse_x=job.get("reverse_x", bool(rows[0][0][0] > rows[0][0][-1])),
+    )
+    graphs = [raw.finish()]
+    info = {
+        "series": names,
+        "conditions": q.tolist(),
+        "sources": metadata,
+        "map": "omitted_independent_grids" if job.get("heatmap", True) else "disabled",
+    }
+    if "map_grid" in job:
+        graphs.append(_interpolated_map(job, rows, q))
+        info.update(
+            map="linear_interpolation_no_extrapolation",
+            map_grid=job["map_grid"],
+            map_duplicates=job.get("map_duplicates", "reject"),
+        )
+    if "bands" in job:
+        _bands(job, q, rows, info, graphs)
+    if any(digest(p.read_bytes()) != sha[name] for p, name in zip(paths, names)):
+        raise ValueError("Source changed")
+    return graphs, info, sha
