@@ -98,24 +98,22 @@ def prepare(output, raw=None):
         (folder / "screen.json").rename(root / "screen.json")
         request = json.loads((root / "request.json").read_text(encoding="utf-8"))
         labels = [
+            "CHGNet · counts",
+            "M3GNet · counts",
+            "Formation energy error",
             "Stable hits recovered",
             "Precision at budget",
-            "Formation energy error",
-            "Selection precision",
-            "Stable fraction found",
-            "F1 by WBM batch",
+            "F_{1} by WBM batch",
         ]
         panels = request["figures"][0]["panels"]
         for i, (p, label) in enumerate(zip(panels, labels, strict=True)):
             p["label"] = chr(97 + i) + "    " + label
-            p["colors"] = (["#C5CED4"] if i < 2 else []) + ["#136B75", "#C1592A"]
-            if i >= 2:
-                p["drawing"]["ylim"] = [
-                    [0, 120, 30],
-                    [0, 80, 20],
-                    [0, 100, 20],
-                    [0, 80, 20],
-                ][i - 2]
+            if i < 2:
+                p["drawing"] = {"xlim": [-100, 500, 100], "ylim": [-100, 500, 100]}
+                continue
+            p["colors"] = (["#C5CED4"] if i in (3, 4) else []) + ["#136B75", "#C1592A"]
+            if i in (2, 5):
+                p["drawing"]["ylim"] = [0, 120, 30] if i == 2 else [0, 80, 20]
         (root / "request.json").write_text(
             json.dumps(request, indent=2, ensure_ascii=False), encoding="utf-8"
         )
