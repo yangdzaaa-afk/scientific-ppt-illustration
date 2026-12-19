@@ -53,7 +53,9 @@ def test_vasp(tmp_path):
     )
     assert report["potential"]["results"]["work_function_eV"] == pytest.approx(4.5)
     np.testing.assert_allclose(
-        np.loadtxt(tmp_path / "new/rho.csv", delimiter=",", skiprows=1, encoding="utf-8"),
+        np.loadtxt(
+            tmp_path / "new/rho.csv", delimiter=",", skiprows=1, encoding="utf-8"
+        ),
         [[0, 0], [2, 0.5], [4, 1]],
     )
     np.testing.assert_allclose(np.loadtxt(tmp_path / "new/xy.csv", delimiter=","), 0.5)
@@ -188,3 +190,99 @@ def test_views(tmp_path):
     assert (tmp_path / "new/cut.gif").stat().st_size > 1000
     assert pv.read(tmp_path / "new/iso.vtp").n_points > 1
     assert (tmp_path / "new/sites.png").stat().st_size > 1000
+
+
+def test_paths_with_intermediates_and_separate_coordinates(tmp_path):
+    (tmp_path / "a.csv").write_text("x,e\n0,-8\n1,-6\n1.1,-6\n2,-9\n3,-4\n4,-8\n")
+    (tmp_path / "neb.dat").write_text("0 0 -9 2\n1 0.5 -7 0\n2 1 -6 -1\n")
+    job = dict(
+        id="paths",
+        mode="neb",
+        axes=["Distance (Å)", "Energy (eV)"],
+        paths=[
+            dict(name="A", source="a.csv", coordinate="x", energy_eV="e"),
+            dict(name="B", format="vtst", source="neb.dat"),
+        ],
+    )
+    with pytest.raises(ValueError, match="reference_eV"):
+        execute(tmp_path, job)
+    result = execute(tmp_path, dict(job, reference_eV=-9))["paths"]["results"]["paths"]
+    a, b = result["A"], result["B"]
+    assert a["initial_eV"] == 1 and b["initial_eV"] == 0
+    assert a["sampled_forward_eV"] == 4
+    assert b["sampled_peaks"] == []
+    assert a["sampled_peaks"][0]["indices"] == [1, 2]
+    assert a["sampled_peaks"][1]["forward_eV"] == 5
+    panel = json.loads((tmp_path / "new/request.json").read_text(encoding="utf-8"))[
+        "figures"
+    ][0]["panels"][0]
+    headers, values = table(tmp_path / "new/paths.csv", panel)
+    assert [s["rows"] for s in panel["column_map"]] == [6, 3]
+    np.testing.assert_allclose(values[:3, 2:], [[0, 0], [0.5, 2], [1, 3]])
+
+
+def test_oblique_slice_and_spin(tmp_path):
+    from pymatgen.io.vasp.outputs import Chgcar, Locpot
+    from pymatgen.core import Structure
+    import pyvista as pv
+
+    s = Structure([[3, 0, 0], [1, 2, 0], [1, 0, 4]], ["H"], [[0, 0, 0]])
+    a = np.arange(12, dtype=float).reshape(3, 2, 2)
+    Chgcar(s, {"total": a * 24}).write_file(tmp_path / "CHGCAR")
+    Locpot(s, {"spin_up": a, "spin_down": a + 1}).write_file(tmp_path / "LOCPOT")
+    j = dict(source="LOCPOT", mode="average", axis=2, format="locpot", id="p")
+    with pytest.raises(ValueError, match="spin_up"):
+        execute(tmp_path, j)
+    results = execute(
+        tmp_path,
+        dict(j, channel="spin_down"),
+        dict(
+            id="slice",
+            format="chgcar",
+            source="CHGCAR",
+            axis=2,
+            index=1,
+            mode="slice",
+            size=[640, 480],
+        ),
+    )
+    np.testing.assert_allclose(
+        np.loadtxt(tmp_path / "new/p.csv", skiprows=1, delimiter=",")[:, 1], [6, 7]
+    )
+    info = results["slice"]["results"]
+    assert info["integral_e"] == pytest.approx(132)
+    obj = pv.read(tmp_path / "new/slice.vtp")
+    assert obj.n_points == 6
+    for p, z in zip(obj.points, obj[info["quantity"]]):
+        i, k, _ = np.rint(
+            (p - [0.5, 0, 2]) @ np.linalg.inv(s.lattice.matrix) * [3, 2, 2]
+        ).astype(int)
+        assert z == pytest.approx(a[i, k, 1])
+
+
+def test_vector_reversal_and_shared_limits(tmp_path):
+    import pyvista as pv
+
+    for step in [1, 2]:
+        grid = pv.ImageData(dimensions=(2, 2, 2), spacing=(step, 1, 1))
+        grid["v"] = np.column_stack(
+            [step * (grid.points[:, 2] * 2 - 1), np.zeros((8, 2))]
+        )
+        grid.save(tmp_path / f"{step}.vti")
+    info = execute(
+        tmp_path,
+        dict(
+            id="slice",
+            field="v",
+            mode="section",
+            normal=[0, 0, 1],
+            origin=[0, 0, 0.5],
+            frames=["1.vti", "2.vti"],
+            frame_labels=["1 s", "2 s"],
+            size=[640, 480],
+        ),
+    )["slice"]["results"]
+    for frame in info.values():
+        assert frame["clim"] == [0, 2]
+        assert frame["bounds"] == [0, 2, 0, 1, 0, 1]
+        assert frame["display_range"] == [0, 0]
