@@ -318,3 +318,74 @@ def test_color_scale_respects_raw_range_and_distinct_labels():
         set_levels(plot, item["levels"], 3, verify=True)
     with pytest.raises(ValueError, match="increasing"):
         set_levels(plot, [1, 1, 3], 1)
+
+
+def test_descriptive_titles_reserve_row_instead_of_negative_corner_offset():
+    from origin_figures import apply_template, content_page
+
+    cfg = {
+        "purpose": "paper",
+        "figures": [
+            {
+                "panels": [
+                    {
+                        "id": "a",
+                        "source": "one.csv",
+                        "label": "a  Calibrated intensity",
+                    },
+                    {"id": "b", "source": "two.csv", "label": "b  Response"},
+                ]
+            }
+        ],
+    }
+    sheet = apply_template(cfg, {})[0]["figures"][0]
+    opts = sheet["layout_defaults"]
+    assert "label_offset" not in opts
+    for p in sheet["panels"]:
+        p.update(frame=[10, 10, 90, 90], size=[100, 100], ink=[0, 0, 100, 100])
+    page = content_page(sheet["panels"], opts)
+    assert plan(sheet["panels"], opts | {"page": page})["layer_height"] > 0
+    cfg["request"] = {"label_offset": [4, -3]}
+    explicit = apply_template(cfg, {})[0]
+    assert explicit["request"]["label_offset"] == [4, -3]
+
+
+def test_preview_publishes_only_complete_output(tmp_path, monkeypatch):
+    import figure_panels as panels
+
+    pptx, _ = artwork(tmp_path)
+    out = tmp_path / "previews"
+    monkeypatch.setattr(sys, "platform", "win32")
+    before = pptx.read_bytes()
+
+    def export(source, folder, width, save):
+        assert source == pptx.resolve() and save and width == 800
+        (folder / "page-1.png").write_bytes(b"one")
+        if not getattr(export, "complete", False):
+            raise RuntimeError("PowerPoint export interrupted")
+        return {"page_count": 1}
+
+    monkeypatch.setattr(panels, "_windows_export", export)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        panels.preview(pptx, out, width=800, roundtrip=True)
+    assert not out.exists()
+    export.complete = True
+    assert panels.preview(pptx, out, width=800, roundtrip=True)["page_count"] == 1
+    with pytest.raises(ValueError):
+        panels.preview(pptx, out, width=800, roundtrip=True)
+    assert pptx.read_bytes() == before
+
+
+def test_preview_mac_converts_target_pixels_to_document_dpi(tmp_path, monkeypatch):
+    import figure_panels as panels
+    import render_powerpoint
+
+    pptx, _ = artwork(tmp_path)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    params = {}
+    monkeypatch.setattr(
+        render_powerpoint, "render", lambda src, out, **kw: params.update(kw)
+    )
+    panels.preview(pptx, tmp_path / "preview", width=2400)
+    expected = round(2400 / (slide_size(pptx, 1)[0] / 914400))
+    assert params == {"dpi": expected, "roundtrip": False}

@@ -106,6 +106,10 @@ def apply_template(config, preset):
         elif raw:
             sheet["size_to_content"] = True
             layout = base.copy()
+            # A single panel letter can sit outside the axis corner. A long
+            # caption needs a full row, otherwise centering clips the first word.
+            if any(len(str(p.get("label") or "").strip()) > 1 for p in panels):
+                layout.pop("label_offset", None)
             units = sum(p.get("span", 1) for p in panels)
             suggested = min(spec["preferred_columns"], units)
             if len(panels) == units == 4 and suggested == 3:
@@ -163,7 +167,7 @@ def content_page(panels, opts):
     fw = opts.get("frame_width") or opts["frame_height"] * opts["aspect"]
     fh = opts.get("frame_height") or fw / opts["aspect"]
     label = opts["label_pt"] / PT if opts.get("labels", True) else 0
-    dx, dy = opts["label_offset"]
+    dx, dy = opts.get("label_offset", (0, 0))
     left = right = top = bottom = 0
     for p in panels:
         l, t, r, b = p["frame"]
@@ -173,9 +177,11 @@ def content_page(panels, opts):
         right = max(right, (sw - r) * scale)
         top = max(top, t * scale)
         bottom = max(bottom, (sh - b) * scale)
-    if label:
+    if label and "label_offset" in opts:
         left = max(left, label * 0.45 - dx)
         top = max(top, label * 0.7 - dy)
+    elif label:
+        top += label * 1.45
     clear = opts["clearance"]
     gaps = opts.get("column_gaps", [opts.get("gap", clear)] * (cols - 1))
     width = fw * cols + left + right + sum(max(g, left + right + clear) for g in gaps)
@@ -471,6 +477,9 @@ def publish(op, folder, sheets):
                     if (
                         tf.TextRange.BoundWidth > w * PT
                         or tf.TextRange.BoundHeight > font * 1.45
+                        or tf.TextRange.BoundLeft < -0.1
+                        or tf.TextRange.BoundLeft + tf.TextRange.BoundWidth
+                        > doc.PageSetup.SlideWidth + 0.1
                     ):
                         raise ValueError(f"{key}: label overflows reserved area")
         doc.SaveAs(str(path), 24)
@@ -1305,6 +1314,7 @@ def main():
         ("review", "config output"),
         ("restyle", "config report folder"),
         ("inspect", "pptx"),
+        ("preview", "pptx folder"),
         ("patch", "pptx config output"),
         ("molecule", "pptx output"),
         ("replace", "base donor pairs output"),
@@ -1335,6 +1345,16 @@ def main():
             )
             granularity.add_argument(
                 "--full", action="store_true", help="Full Origin bindings and metadata"
+            )
+        if name == "preview":
+            p.add_argument(
+                "--width-px",
+                type=int,
+                default=2400,
+                help="Target width. On macOS use the nearest integer DPI.",
+            )
+            p.add_argument(
+                "--roundtrip", action="store_true", help="Also save a PowerPoint copy."
             )
         if name == "inspect":
             p.add_argument(
@@ -1378,6 +1398,19 @@ def main():
             if not recipe.is_file():
                 parser.error("The selected operation produced no graph request")
             build(recipe, a.build, a.purpose)
+    elif a.action == "preview":
+        from figure_panels import preview
+
+        details = preview(a.pptx, a.folder, width=a.width_px, roundtrip=a.roundtrip)
+        print(
+            json.dumps(
+                {
+                    "pages": details["page_count"],
+                    "powerpoint": details["powerpoint_version"],
+                    "saved_copy": details["powerpoint_saved_roundtrip"],
+                }
+            )
+        )
     elif a.action == "patch":
         from edit_native import patch_pptx
 
