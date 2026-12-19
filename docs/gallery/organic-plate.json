@@ -1,0 +1,32 @@
+{
+  "style": "nature",
+  "print_mm": [
+    183,
+    244
+  ],
+  "pages": [
+    {
+      "kind": "plate",
+      "title": "Enantioselective nitrone cycloadditions",
+      "core": "auto",
+      "emphasis": "changes",
+      "settings": {
+        "accent": "005C73"
+      },
+      "groups": [
+        {
+          "heading": "a    Series 3    ·    3a–3n",
+          "series": "3"
+        },
+        {
+          "heading": "b    Series 5    ·    5a–5t",
+          "series": "5"
+        }
+      ],
+      "note": "Isolated yield and ee under condition A.   ^{a} 6-nOct-4a   ^{b} DCM   ^{c} DCE.   Data from Tian et al. (2024), Fig. 3.    10.1038/s41467-024-50509-4"
+    }
+  ],
+  "settings": {
+    "bond_pt": 10.6
+  }
+}

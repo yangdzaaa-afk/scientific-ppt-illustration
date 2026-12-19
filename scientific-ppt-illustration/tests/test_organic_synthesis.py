@@ -191,7 +191,8 @@ def test_rebuild_public_deck(tmp_path, key):
         assert (
             sum(len(slide._element.xpath(".//a:cubicBezTo")) for slide in slides) >= 10
         )
-        assert result["molecules"] == 14
+        assert result["molecules"] == 15
+        assert objects["1/Step 2 / chloride"]["smiles"] == "[Cl-]"
     else:
         from rdkit.Chem.rdMolDescriptors import CalcMolFormula
 

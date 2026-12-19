@@ -7,7 +7,7 @@ from hashlib import sha256
 from io import BytesIO
 from math import isfinite
 
-from chemdraw_preview import DativeClearanceError, vector_preview
+from chemdraw_preview import ChargeClearanceError, DativeClearanceError, vector_preview
 from chemdraw_storage import CLASS_ID, CONTROL_STREAMS, PROG_ID, drawing_storage
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.oxml.ns import qn
@@ -62,6 +62,9 @@ class Drawing:
     line: float
     atoms: tuple
     core: tuple
+    radicals: tuple = ()
+    charges: tuple = ()
+    glyphs: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -104,15 +107,24 @@ class SchemeScale:
             or not set(self.accent) <= set("0123456789ABCDEFabcdef")
             or not self.line_pt < self.label_pt < self.bond_pt
         ):
-            raise ValueError('expected positive line < label < bond dimensions')
+            raise ValueError("expected positive line < label < bond dimensions")
 
 
 ACS_DOCUMENT_1996 = SchemeScale(14.4, 10, 0.6)
 SCIENTIFIC_DEFAULT_SCALE = ACS_DOCUMENT_1996
 STYLES = {
-    'journal': ACS_DOCUMENT_1996,
-    'mechanism': SchemeScale(23, 12, 1, 3.2, 3.7, 1.9, accent="A53C25"),
-    'illustration': SchemeScale(32, 16, 1.55, 4.6, 4.5, 2.4, accent="006F83"),
+    "journal": ACS_DOCUMENT_1996,
+    # Nature Portfolio chemical structures guide, measured cm converted to pt.
+    "nature": SchemeScale(
+        10.8,
+        6,
+        0.021 * 72 / 2.54,
+        0.055 * 72 / 2.54,
+        0.06 * 72 / 2.54,
+        0.042 * 72 / 2.54,
+    ),
+    "mechanism": SchemeScale(23, 12, 1, 3.2, 3.7, 1.9, accent="A53C25"),
+    "illustration": SchemeScale(32, 16, 1.55, 4.6, 4.5, 2.4, accent="006F83"),
 }
 
 
@@ -125,41 +137,86 @@ def prepare_chemdraw(
     abbreviations=(),
     highlight=(),
     rotation=0,
+    hydrogens=(),
+    circled=(),
 ):
     """Atom indices refer to input SMILES order, before canonicalization."""
+    import json
+
     from chemical_layout import abbreviated, candidates, document
     from delivery_check import new_cdx
-    import json
 
     chem = _chem()
     if (
         not isinstance(smiles, str)
-        or not 1 <= len(smiles) <= 2048
+        or not 1 <= len(smiles) <= 8192
         or not smiles.isascii()
-        or any(ch.isspace() or ch in '.|\0' for ch in smiles)
+        or any(ch.isspace() or ch in "|\0" for ch in smiles)
     ):
-        raise ValueError('provide one SMILES without salts, annotations or names')
+        raise ValueError("provide explicit SMILES without annotations or names")
     mol = chem.MolFromSmiles(smiles)
     if (
         mol is None
-        or not 2 <= mol.GetNumAtoms() <= 128
+        or not 1 <= mol.GetNumAtoms() <= 384
+        or (
+            not mol.GetNumBonds()
+            and not (
+                mol.GetNumAtoms() == 1
+                and scheme
+                and (
+                    abs(mol.GetAtomWithIdx(0).GetFormalCharge()) == 1
+                    or hydrogens
+                    or (
+                        mol.GetAtomWithIdx(0).GetSymbol() in ("N", "O", "S", "P", "Se")
+                        and mol.GetAtomWithIdx(0).GetTotalNumHs()
+                        and not mol.GetAtomWithIdx(0).GetNumRadicalElectrons()
+                    )
+                )
+            )
+        )
         or any(a.GetAtomMapNum() or not a.GetAtomicNum() for a in mol.GetAtoms())
     ):
-        raise ValueError('expected 2–128 atoms without maps or wildcards')
-    if sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms()) > 1:
         raise ValueError(
-            'at most one explicitly located unpaired electron is supported'
+            "expected 2–384 bonded atoms or a single scheme ion / hydrogen-bearing donor, without maps or wildcards"
         )
+    if any(a.GetNumRadicalElectrons() > 1 for a in mol.GetAtoms()):
+        raise ValueError("at most one unpaired electron per atom is supported")
     identity = chem.MolToSmiles(mol, isomericSmiles=True)
     order = list(range(mol.GetNumAtoms()))
-    if scheme:
+    if scheme and not hydrogens:
         order = json.loads(mol.GetProp("_smilesAtomOutputOrder"))
         mol = chem.MolFromSmiles(identity)
     if any(type(i) != int or i not in order for i in highlight):
         raise ValueError("Invalid highlight atom index")
+    if any(type(i) is not int or i not in order for i in (*circled, *hydrogens)):
+        raise ValueError("Invalid charge or hydrogen index")
+    rings = {i for i, n in enumerate(order) if n in circled}
+    if any(mol.GetAtomWithIdx(i).GetFormalCharge() != -1 for i in rings):
+        raise ValueError("A circled minus requires formal charge -1")
+    if hydrogens:
+        if len(set(hydrogens)) != len(hydrogens) or any(
+            not mol.GetAtomWithIdx(i).GetTotalNumHs() for i in hydrogens
+        ):
+            raise ValueError("Specify each hydrogen-bearing atom once")
+        size = mol.GetNumAtoms() + sum(
+            mol.GetAtomWithIdx(i).GetTotalNumHs() for i in hydrogens
+        )
+        if size > 384:
+            raise ValueError("Expanded hydrogen count exceeds 384 atoms")
+        order = list(range(size))
     style = scheme or ACS_DOCUMENT_1996
     selected = {i for i, n in enumerate(order) if n in highlight}
-    trials = candidates(mol, layout, core)
+    if mol.GetNumAtoms() == 1:
+        from rdkit.Chem import rdDepictor
+
+        if core or (rotation and not hydrogens) or abbreviations:
+            raise ValueError(
+                "One-site ions use the scheme label scale, without core, rotation or abbreviations"
+            )
+        rdDepictor.Compute2DCoords(mol)
+        trials = [(0, mol, ())]
+    else:
+        trials = candidates(mol, layout, core)
     if (
         not core
         and not rotation
@@ -174,6 +231,18 @@ def prepare_chemdraw(
                 trials.append((0, rotated, match))
     error = None
     for _, candidate, match in trials:
+        if hydrogens:
+            candidate = chem.AddHs(
+                candidate, addCoords=True, onlyOnAtoms=sorted(hydrogens)
+            )
+            conf = candidate.GetConformer()
+            conf.Set3D(False)
+            for i in range(mol.GetNumAtoms(), size):
+                parent = candidate.GetAtomWithIdx(i).GetNeighbors()[0].GetIdx()
+                a = conf.GetAtomPosition(parent)
+                direction = conf.GetAtomPosition(i) - a
+                direction.Normalize()
+                conf.SetAtomPosition(i, a + direction * 1.5)
         if rotation:
             from chemical_layout import rotate
 
@@ -188,19 +257,20 @@ def prepare_chemdraw(
         indices = list(range(len(order)))
         if abbreviations:
             candidate, indices = abbreviated(
-                candidate, abbreviations, selected | set(match)
+                candidate, abbreviations, selected | set(match) | rings | set(hydrogens)
             )
         metrics = {}
         try:
             preview = vector_preview(
                 candidate,
                 metrics=metrics,
+                circled=[i for i, j in enumerate(indices) if j in rings],
                 style=style,
                 highlight={i for i, j in enumerate(indices) if j in selected},
                 line_ratio=style.line_pt / style.bond_pt if scheme else None,
                 label_ratio=style.label_pt / style.bond_pt if scheme else None,
             )
-        except DativeClearanceError as exc:
+        except (ChargeClearanceError, DativeClearanceError) as exc:
             error = exc
             continue
         if (
@@ -216,9 +286,22 @@ def prepare_chemdraw(
             identity,
             drawing_storage(cdx),
             *preview,
-            **metrics,
             atoms=tuple(atoms),
             core=tuple(order[i] for i in match),
+            glyphs=tuple(metrics.pop("glyphs", ())),
+            charges=tuple(
+                sorted(
+                    (order[indices[i]], x, y, r)
+                    for i, x, y, r in metrics.pop("charge_centers", ())
+                )
+            ),
+            radicals=tuple(
+                sorted(
+                    (order[indices[i]], x, y)
+                    for i, x, y in metrics.pop("radical_centers", ())
+                )
+            ),
+            **metrics,
         )
     if error is not None:
         raise error
@@ -227,7 +310,16 @@ def prepare_chemdraw(
 
 @lru_cache(maxsize=256)
 def _shared_drawing(
-    smiles, scheme, layout, core, abbreviations, highlight, rotation, author
+    smiles,
+    scheme,
+    layout,
+    core,
+    abbreviations,
+    highlight,
+    rotation,
+    hydrogens,
+    circled,
+    author,
 ):
     return prepare_chemdraw(
         smiles,
@@ -237,6 +329,8 @@ def _shared_drawing(
         abbreviations=abbreviations,
         highlight=highlight,
         rotation=rotation,
+        hydrogens=hydrogens,
+        circled=circled,
     )
 
 
@@ -249,6 +343,8 @@ def shared(
     abbreviations=(),
     highlight=(),
     rotation=0,
+    hydrogens=(),
+    circled=(),
 ):
     from office_output import username
 
@@ -260,11 +356,13 @@ def shared(
         tuple(abbreviations),
         tuple(highlight),
         rotation,
+        tuple(hydrogens),
+        tuple(circled),
         username(),
     )
 
 
-SCALE_NS = '{urn:chemistry:display-scale:v1}'
+SCALE_NS = "{urn:chemistry:display-scale:v1}"
 
 
 def add_chemdraw(
@@ -279,6 +377,8 @@ def add_chemdraw(
     abbreviations=(),
     highlight=(),
     rotation=0,
+    hydrogens=(),
+    circled=(),
 ):
     """Add a self-contained drawing to a python-pptx slide, centered in x,y,w,h (pt)."""
     if not isinstance(name, str) or not name.strip() or any(ord(c) < 32 for c in name):
@@ -293,14 +393,16 @@ def add_chemdraw(
         raise ValueError('invalid point box')
     if scheme is not None and not isinstance(scheme, SchemeScale):
         raise ValueError('expected SchemeScale')
-    options = dict(
-        scheme=scheme,
-        layout=layout,
-        core=core,
-        abbreviations=abbreviations,
-        highlight=highlight,
-        rotation=rotation,
-    )
+    options = {
+        'scheme': scheme,
+        'layout': layout,
+        'core': core,
+        'abbreviations': abbreviations,
+        'highlight': highlight,
+        'rotation': rotation,
+        'hydrogens': hydrogens,
+        'circled': circled,
+    }
     drawing = (
         shared(smiles, **options) if scheme else prepare_chemdraw(smiles, **options)
     )
@@ -309,6 +411,8 @@ def add_chemdraw(
         if scheme
         else min(w / drawing.width, h / drawing.height)
     )
+    if scheme is None and drawing.bond * scale < 1:
+        raise ValueError('Bond shorter than 1 pt. Enlarge the molecule box')
     if drawing.width * scale > w + 1e-6 or drawing.height * scale > h + 1e-6:
         raise ValueError(
             f'{name} needs at least {drawing.width * scale:.2f} × {drawing.height * scale:.2f} pt at shared scale'

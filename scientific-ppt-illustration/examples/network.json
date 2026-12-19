@@ -1,0 +1,26 @@
+{
+  "size": [900, 500],
+  "style": "journal",
+  "pages": [
+    {
+      "kind": "network",
+      "title": "Coupled quinone and iron redox couples",
+      "note": "Formal half-reactions at fixed pH. Coupling denotes electron balance, not an elementary step or a measured rate.",
+      "cycles": [["hq", "q"], ["ox", "red"]],
+      "cycle_labels": ["Quinone", "Iron"],
+      "nodes": [
+        {"id":"q", "smiles":"O=C1C=CC(=O)C=C1", "label":"Q"},
+        {"id":"hq", "smiles":"Oc1ccc(O)cc1", "label":"H₂Q"},
+        {"id":"ox", "text":"[Fe(CN)₆]³⁻"},
+        {"id":"red", "text":"[Fe(CN)₆]⁴⁻"}
+      ],
+      "edges": [
+        {"source":"q","target":"hq","label":"+ 2 H⁺ + 2 e⁻"},
+        {"source":"hq","target":"q","label":"− 2 H⁺ − 2 e⁻"},
+        {"source":"ox","target":"red","label":"+ e⁻"},
+        {"source":"red","target":"ox","label":"− e⁻"},
+        {"source":"hq","target":"ox","label":"2 × 1 e⁻","relation":"SET","highlight":true}
+      ]
+    }
+  ]
+}

@@ -6,14 +6,14 @@
       "id": "organic-synthesis-layout",
       "name": "有机合成公共骨架、反应路线、机理与投影",
       "category": "science",
-      "tags": ["ChemDraw", "RDKit", "CoordGen", "scope", "mechanism", "Newman", "天然产物", "底物拓展"],
+      "tags": ["ChemDraw", "RDKit", "CoordGen", "scope", "mechanism", "Newman", "relink", "plate", "network", "孤对", "圈负号", "糖链", "天然产物", "底物拓展"],
       "entry": "scripts/organic_synthesis.py:build",
-      "parameters": {"pages": "scope | route | cycle | panels | mechanism | projections", "style": "journal | mechanism | illustration", "core": "SMILES | auto | orient:SMILES"},
+      "parameters": {"pages": "scope | plate | route | cycle | network | panels | mechanism | projections | biomolecules", "style": "journal | nature | mechanism | illustration", "core": "SMILES | auto | orient:SMILES", "electron_style": "compact | detailed", "print_mm": "[width,height]"},
       "editability": "Individual ChemDraw structures plus PowerPoint annotations, paths and projection groups",
       "validation": "powerpoint-case-passed",
-      "evidence": {"path":"assets/validation/organic-chemistry.json","cases":["organic-pressure","organic-mechanism"]},
+      "evidence": {"path":"assets/validation/organic-depth.json","cases":["organic-electrons","organic-plate","organic-complex","organic-route","organic-bio","organic-mechanism","organic-pressure"]},
       "example": "examples/organic.json",
-      "limitations": "Declared reactions and stereochemistry only. No conformer prediction. Explicit abbreviations affect the preview only."
+      "limitations": "Declared reactions and stereochemistry only. No conformer prediction. Abbreviations and circled charge glyphs affect the preview only. Translations require an explicit relink."
     },
     {
       "id": "public-gallery-20261219",

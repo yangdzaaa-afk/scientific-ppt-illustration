@@ -61,7 +61,7 @@ def make_line_path(start, end):
     return f'M {start[0]},{start[1]} L {end[0]},{end[1]}'
 
 
-def _radical_ink(mark, anchor, bond, width, height):
+def _radical_ink(mark, anchor, bond, width, height, pad=0):
     """Keep the RDKit direction and draw one legible unpaired-electron mark.
 
     The default SVG radius is about 0.02 bonds, narrower than a printed
@@ -86,13 +86,14 @@ def _radical_ink(mark, anchor, bond, width, height):
     radius = 0.071 * bond
     shift = max(0, 0.185 * bond - distance)
     cx, cy = cx + dx * shift / distance, cy + dy * shift / distance
-    if min(cx, cy, width - cx, height - cy) < radius:
+    if min(cx, cy, width - cx, height - cy) + pad < radius:
         raise ValueError("Insufficient space for radical")
     points = [
         (cx + radius * cos(i * pi / 16), cy + radius * sin(i * pi / 16))
         for i in range(32)
     ]
     mark.set("d", "M " + " L ".join(f"{x:.3f},{y:.3f}" for x, y in points) + " Z")
+    return cx, cy
 
 
 def _hatches(root, style, bond):
@@ -144,8 +145,129 @@ def _hatches(root, style, bond):
             yield node
 
 
+class ChargeClearanceError(ValueError):
+    """Retry a different layout when the circled charge would cover ink."""
+
+
+def _circle_charges(root, mol, svg, requested, bond):
+    """Replace only the minus glyph. Never neutralize the graph or mask the atom."""
+    from fontTools.pens.boundsPen import BoundsPen
+    from fontTools.svgLib.path import parse_path
+    from math import radians, cos, sin
+
+    def bounds(node):
+        pen = BoundsPen(None)
+        parse_path(node.get("d"), pen)
+        return pen.bounds
+
+    def distance(x, y, box):
+        a, b, c, d = box
+        return hypot(max(a - x, 0, x - c), max(b - y, 0, y - d))
+
+    def circle(x, y, r):
+        return f"M{x - r} {y} A{r} {r} 0 1 1 {x + r} {y} A{r} {r} 0 1 1 {x - r} {y} Z "
+
+    objects = {node: bounds(node) for node in root if node.get("d")}
+    placed = []
+    size = svg.FontSize()
+    radius = size * 0.245
+    stroke = size * 0.048
+    for i in requested:
+        # A minus is a single, short, horizontal rectangular glyph. Check its
+        # actual outline because isotope digits, H and element labels coexist.
+        marks = []
+        for node, (x, y, u, v) in objects.items():
+            if (
+                node.get("class") == f"atom-{i}"
+                and (u - x) > 2 * (v - y)
+                and (u - x) < 0.48 * size
+                and (v - y) < 0.14 * size
+            ):
+                marks.append(node)
+        if len(marks) != 1 or mol.GetAtomWithIdx(i).GetFormalCharge() != -1:
+            raise ValueError("Cannot isolate one negative charge glyph in this font")
+        mark = marks[0]
+        ox, oy = svg.GetDrawCoords(i)
+        candidates = []
+        for angle in (
+            42,
+            138,
+            -42,
+            -138,
+            67,
+            113,
+            -67,
+            -113,
+            90,
+            -90,
+            20,
+            160,
+            -20,
+            -160,
+            0,
+            180,
+        ):
+            for factor in (0.73, 0.82, 0.92):
+                x = ox + factor * size * cos(radians(angle))
+                y = oy - factor * size * sin(radians(angle))
+                gap = min(
+                    distance(x, y, box)
+                    for node, box in objects.items()
+                    if node is not mark
+                )
+                # Diagonal bonds have large bounding rectangles, so measure
+                # their shafts instead of reserving an entire empty quadrant.
+                if gap < radius + 0.03 * size:
+                    gap = min(
+                        (
+                            distance(x, y, box)
+                            for node, box in objects.items()
+                            if node is not mark
+                            and node.get("class", "").startswith("atom-")
+                        ),
+                        default=bond,
+                    )
+                    for b in mol.GetBonds():
+                        a, c = svg.GetDrawCoords(b.GetBeginAtomIdx())
+                        d, e = svg.GetDrawCoords(b.GetEndAtomIdx())
+                        dx, dy = d - a, e - c
+                        t = min(
+                            1,
+                            max(0, ((x - a) * dx + (y - c) * dy) / (dx * dx + dy * dy)),
+                        )
+                        gap = min(
+                            gap, hypot(x - a - t * dx, y - c - t * dy) - bond * 0.065
+                        )
+                if gap >= radius + 0.025 * size:
+                    score = factor + abs(angle - 48) * 0.003 - min(gap / size, 0.36)
+                    candidates.append((score, x, y))
+        if not candidates:
+            raise ChargeClearanceError(
+                "No unobstructed sector for the circled charge. Rotate the structure"
+            )
+        _, x, y = min(candidates)
+        # One filled shape, alternate winding. No font-specific circled glyph.
+        r = radius
+        mark.set(
+            "d",
+            circle(x, y, r)
+            + circle(x, y, r - stroke)
+            + f"M{x - 0.59 * r} {y - stroke * 0.55} h{r * 1.18} v{stroke * 1.1} h{-r * 1.18} Z",
+        )
+        objects[mark] = (x - r, y - r, x + r, y + r)
+        placed.append((i, x, y, r))
+    return placed
+
+
 def vector_preview(
-    mol, *, metrics=None, line_ratio=None, label_ratio=None, style=None, highlight=()
+    mol,
+    *,
+    metrics=None,
+    line_ratio=None,
+    label_ratio=None,
+    style=None,
+    highlight=(),
+    circled=(),
 ):
     """Return EMF bytes, width and height in drawing units. Never rasterize."""
     from fontTools.pens.basePen import BasePen
@@ -156,7 +278,11 @@ def vector_preview(
     opts = svg.drawOptions()
     opts.useBWAtomPalette()
     opts.clearBackground = False
-    opts.scalingFactor = 40
+    # Bound very long structures before converting their scalable paths to EMF.
+    import numpy as np
+
+    xs = mol.GetConformer().GetPositions()[:, :2]
+    opts.scalingFactor = min(40.0, 13000 / max(1.0, *np.ptp(xs, axis=0)))
     opts.padding = 0.057
     opts.maxFontSize = -1
     if style:
@@ -179,12 +305,16 @@ def vector_preview(
     from statistics import median
 
     # RDKit rounds its canvas before fitting, so the scale varies by molecule.
-    bond = median(
-        (
-            svg.GetDrawCoords(b.GetBeginAtomIdx())
-            - svg.GetDrawCoords(b.GetEndAtomIdx())
-        ).Length()
-        for b in mol.GetBonds()
+    bond = (
+        median(
+            (
+                svg.GetDrawCoords(b.GetBeginAtomIdx())
+                - svg.GetDrawCoords(b.GetEndAtomIdx())
+            ).Length()
+            for b in mol.GetBonds()
+        )
+        if mol.GetNumBonds()
+        else svg.FontSize() / label_ratio
     )
     if metrics is not None:
         metrics.update(
@@ -195,8 +325,30 @@ def vector_preview(
         )
     svg.FinishDrawing()
     root = ET.fromstring(svg.GetDrawingText())
-    _, _, w, h = map(int, root.attrib['viewBox'].split())
+    _, _, w, h = map(int, root.attrib["viewBox"].split())
     _dative_heads(root, mol, bond)
+    # RDKit may allocate only 3 px of height for an all-carbon radical.
+    # Pad the vector frame and translate all electron and atom anchors with it.
+    pad = (
+        round(0.27 * bond)
+        if any(a.GetNumRadicalElectrons() for a in mol.GetAtoms())
+        else 0
+    )
+    if circled:
+        charges = _circle_charges(root, prepared, svg, circled, bond)
+        pad = max(
+            pad,
+            round(
+                2
+                + max(max(r - x, r - y, x + r - w, y + r - h) for _, x, y, r in charges)
+            ),
+        )
+        if metrics is not None:
+            metrics["charge_centers"] = [
+                (i, x + pad, y + pad, r) for i, x, y, r in charges
+            ]
+    if pad and metrics is not None:
+        metrics["positions"] = [(x + pad, y + pad) for x, y in metrics["positions"]]
     for atom in mol.GetAtoms():
         if atom.GetNumRadicalElectrons():
             # RDKit draws the unpaired electron as an atom-specific filled path
@@ -204,32 +356,62 @@ def vector_preview(
             marks = [
                 p
                 for p in root
-                if p.get('class') == f'atom-{atom.GetIdx()}'
-                and 'fill:#000000' in p.get('style', '')
-                and 'stroke:#000000' in p.get('style', '')
+                if p.get("class") == f"atom-{atom.GetIdx()}"
+                and "fill:#000000" in p.get("style", "")
+                and "stroke:#000000" in p.get("style", "")
             ]
             if len(marks) != 1:
-                raise ValueError('No unique radical mark in this RDKit vector preview')
-            _radical_ink(marks[0], svg.GetDrawCoords(atom.GetIdx()), bond, w, h)
+                raise ValueError("No unique radical mark in this RDKit vector preview")
+            cx, cy = _radical_ink(
+                marks[0], svg.GetDrawCoords(atom.GetIdx()), bond, w, h, pad
+            )
+            if metrics is not None:
+                metrics.setdefault("radical_centers", []).append(
+                    (atom.GetIdx(), cx + pad, cy + pad)
+                )
+    # Reserve actual ink of attached hydrogens, isotopes and charges. The
+    # element centre alone does not describe labels such as HO or NH2.
+    if metrics is not None:
+        from fontTools.pens.boundsPen import BoundsPen
+
+        for node in root:
+            cls = node.get("class", "")
+            if not cls.startswith("atom-"):
+                continue
+            idx = int(cls.split("-")[1])
+            pen = BoundsPen(None)
+            parse_path(node.get("d"), pen)
+            x, y, u, v = pen.bounds
+            a, b = (x + u) / 2, (y + v) / 2
+            ox, oy = svg.GetDrawCoords(idx)
+            if hypot(a - ox, b - oy) > 0.19 * svg.FontSize():
+                metrics.setdefault("glyphs", []).append(
+                    (a + pad, b + pad, max(u - x, v - y) * 0.51)
+                )
+    w += 2 * pad
+    h += 2 * pad
     if not 0 < max(w, h) <= 20000 or min(w, h) <= 0:
-        raise ValueError('invalid molecule preview size')
-    bounds = pack('<4i', 0, 0, w * _U - 1, h * _U - 1)
-    frame = pack('<4i', 0, 0, round(w * 2540 / 96), round(h * 2540 / 96))
+        raise ValueError("invalid molecule preview size")
+    bounds = pack("<4i", 0, 0, w * _U - 1, h * _U - 1)
+    frame = pack("<4i", 0, 0, round(w * 2540 / 96), round(h * 2540 / 96))
     records = []
 
     def emit(kind, *values):
-        records.append(_record(kind, pack(f'<{len(values)}I', *values)))
+        records.append(_record(kind, pack(f"<{len(values)}I", *values)))
+
+    def point(p):
+        return _point((p[0] + pad, p[1] + pad))
 
     class Pen(BasePen):
         def _moveTo(self, p):
-            records.append(_record(27, _point(p)))
+            records.append(_record(27, point(p)))
 
         def _lineTo(self, p):
-            records.append(_record(54, _point(p)))
+            records.append(_record(54, point(p)))
 
         def _curveToOne(self, a, b, c):
             records.append(
-                _record(5, bounds + pack('<I', 3) + _point(a) + _point(b) + _point(c))
+                _record(5, bounds + pack("<I", 3) + point(a) + point(b) + point(c))
             )
 
         def _closePath(self):
@@ -265,7 +447,7 @@ def vector_preview(
     if highlight:
         rgb = int.from_bytes(bytes.fromhex(scheme.accent), "little")
         emit(39, 1, 0, rgb, 0)  # EMR_CREATEBRUSHINDIRECT
-    _bridge_gaps(root, mol, bond)
+    _bridge_gaps(root, prepared, bond, svg.GetDrawCoords)
     for node in _hatches(root, scheme, bond):
         if highlight:
             atoms = [int(i) for i in re.findall(r"atom-(\d+)", node.get("class", ""))]
@@ -388,12 +570,21 @@ def _dative_heads(root, mol, unit):
         )
 
 
-def _bridge_gaps(root, mol, bond):
+def _bridge_gaps(root, mol, bond, coords=None):
     """Break the rear stroke at a crossing of non-incident bonds in the EMF only."""
     import numpy as np
     from chemical_layout import _cross
 
     paths = []
+    # Wedges are polygons or arrays of short strokes. Use their centre lines
+    # only as foreground obstacles and leave the stereochemical glyph intact.
+    if coords is not None:
+        for edge in mol.GetBonds():
+            if edge.GetBondDir().name not in ("BEGINWEDGE", "BEGINDASH"):
+                continue
+            j, k = edge.GetBeginAtomIdx(), edge.GetEndAtomIdx()
+            a, b = [np.array(tuple(coords(idx))) for idx in (j, k)]
+            paths.append((edge.GetIdx(), {j, k}, a, b - a, None))
     for node in root:
         m = re.match(r"bond-(\d+) atom-(\d+) atom-(\d+)", node.get("class", ""))
         if not m or "fill:none" not in node.get("style", ""):
@@ -411,6 +602,8 @@ def _bridge_gaps(root, mol, bond):
     origin = np.array([r[2] for r in paths])
     vec = np.array([r[3] for r in paths])
     for i, ends, a, v, node in paths:
+        if node is None:
+            continue
         diff = origin - a
         den = _cross(v, vec)
         den[abs(den) < 1e-6] = np.nan
@@ -422,9 +615,14 @@ def _bridge_gaps(root, mol, bond):
         for index in np.where(
             (t > half + 0.08) & (t < 0.92 - half) & (u > 0.1) & (u < 0.9)
         )[0]:
-            j, other, _, _, _ = paths[index]
-            if i < j and not ends.intersection(other):
-                gaps.append((t[index] - half, t[index] + half))
+            j, other, _, _, foreground = paths[index]
+            if ends.intersection(other):
+                continue
+            if foreground is None or i < j:
+                radius = half if foreground is not None else min(
+                    1.6 * half, t[index] - 0.1, 0.9 - t[index]
+                )
+                gaps.append((t[index] - radius, t[index] + radius))
         if gaps:
             lines = []
             prev = 0.0

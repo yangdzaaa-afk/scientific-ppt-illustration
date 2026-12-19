@@ -5,11 +5,12 @@ All geometry uses Canvas logical pixels. Only the ChemDraw boundary uses points.
 Chemical identities, step directions and experimental annotations are supplied.
 """
 
+import json
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from functools import lru_cache
-from math import cos, pi, sin, tan
+from math import cos, isfinite, pi, sin, tan
 from unicodedata import east_asian_width
 
 from chemdraw_ole import add_chemdraw, shared
@@ -116,10 +117,13 @@ class _Node:
     label: _Text
     w: float
     h: float
+    padding: float
+    text: _Text
+    item: dict
 
     @property
     def width(self):
-        return max(self.w, self.label.width)
+        return max(self.w + 2 * self.padding, self.label.width)
 
     @property
     def below(self):
@@ -140,7 +144,11 @@ def _prepare(page, scheme):
         from chemical_layout import common_core
 
         default_core = common_core(
-            [item["smiles"] for item in page["nodes"] if "core" not in item]
+            [
+                item["smiles"]
+                for item in page["nodes"]
+                if "core" not in item and item.get("smiles")
+            ]
         )
     for item in page["nodes"]:
         key = _value(item, "id")
@@ -152,6 +160,8 @@ def _prepare(page, scheme):
         if core is not None:
             kwargs["core"] = core
         kwargs.update(
+            hydrogens=tuple(item.get("hydrogens", ())),
+            circled=tuple(item.get("circled", ())),
             rotation=item.get("rotation", page.get("rotation", 0)),
             abbreviations=tuple(
                 item.get("abbreviations", page.get("abbreviations", []))
@@ -159,11 +169,24 @@ def _prepare(page, scheme):
             highlight=tuple(item.get("highlight", [])),
             layout=item.get("layout", page.get("layout", "auto")),
         )
-        drawing = shared(smiles, **kwargs)
-        scale = scheme.bond_pt / drawing.bond / PT
-        label = _text(_value(item, "label"), max(110, drawing.width * scale), 10, True)
+        content = _value(item, "text")
+        if bool(content) == bool(smiles):
+            raise ValueError(f"{key}: supply exactly one of text or smiles")
+        padding = item.get("padding", 0)
+        if type(padding) not in (int, float) or not isfinite(padding) or padding < 0:
+            raise ValueError("Use finite non-negative padding in logical px")
+        text = _text(content, 150, max(11, scheme.label_pt))
+        if smiles:
+            drawing = shared(smiles, **kwargs)
+            scale = scheme.bond_pt / drawing.bond / PT
+            width, height = drawing.width * scale, drawing.height * scale
+        else:
+            if item.get("sites") or item.get("arrows"):
+                raise ValueError("Local atom annotations require smiles")
+            width, height = text.width, text.height
+        label = _text(_value(item, "label"), max(110, width), 10, True)
         nodes[key] = _Node(
-            smiles, kwargs, label, drawing.width * scale, drawing.height * scale
+            smiles, kwargs, label, width, height + 2 * padding, padding, text, item
         )
     return nodes
 
@@ -176,13 +199,22 @@ def _topology(page, nodes):
         a, b = e["source"], e["target"]
         if a not in nodes or b not in nodes or a == b:
             raise ValueError("Each step must join two distinct declared nodes")
-        if e.get("relation", "reaction") not in ("reaction", "retro"):
-            raise ValueError("Use reaction or retro")
+        if e.get("relation", "reaction") not in (
+            "reaction",
+            "retro",
+            "resonance",
+            "equilibrium",
+            "SET",
+            "set",
+        ):
+            raise ValueError("Use reaction, retro, resonance, equilibrium or SET")
         degree[b] += 1
         outgoing[a].append(i)
     if not edges or any(not degree[k] and not outgoing[k] for k in nodes):
         raise ValueError("Provide a connected step for each node")
 
+    if page["kind"] == "network":
+        return list(range(len(edges))), {}, {}
     if page["kind"] == "cycle":
         if any(degree[k] != 1 or len(outgoing[k]) != 1 for k in nodes):
             raise ValueError(
@@ -260,7 +292,10 @@ def _annotation(e, limit):
     def join(*keys):
         return "\n".join(filter(None, (_value(e, k) for k in keys)))
 
-    top = _text(join("label", "conditions"), limit, 9.5)
+    label = join("label", "conditions")
+    if e.get("relation", "").upper() == "SET" and not _value(e, "label"):
+        label = ("SET\n" + label).strip()
+    top = _text(label, limit, 9.5)
     bottom = _text(
         join("yield_text", "selectivity_text", "footnote"), limit, 9, False, MUTED
     )
@@ -538,9 +573,134 @@ def _circular(nodes, edges, ids, area, center, aspect, shift):
     return plan
 
 
+def _fold(nodes, edges, order, area):
+    """Fold a single chain like a boustrophedon. Never duplicate a node on one page."""
+    left, top, w, h = area
+    chain = [edges[order[0]]["source"], *(edges[i]["target"] for i in order)]
+    if len(set(chain)) != len(nodes) or len(chain) != len(nodes):
+        return
+    if any(edges[i]["source"] != chain[j] for j, i in enumerate(order)):
+        return
+
+    def row(a, b, limit):
+        # Same inset at both page turns keeps vertical arrows straight.
+        items = [nodes[k] for k in chain[a : b + 1]]
+        above = max(item.h / 2 for item in items)
+        below = max(item.below for item in items)
+        spans = []
+        groups = []
+        for i in order[a:b]:
+            up, down = _annotation(edges[i], limit)
+            groups.append((up, down))
+            spans.append(max(up.width, down.width, 42) + 25)
+            above = max(above, up.height + 7)
+            below = max(below, down.height + 7)
+        dx = w - 2 * inset
+        distances = [
+            items[j].width / 2 + span + items[j + 1].width / 2
+            for j, span in enumerate(spans)
+        ]
+        spare = dx - sum(distances)
+        if spare < 0:
+            return
+        xs = [left + inset]
+        for distance in distances:
+            xs.append(xs[-1] + distance + spare / len(distances))
+        return above, below, xs, groups, (spare / dx) ** 2
+
+    def drop(i):
+        # Keep conditions and outcome beside the vertical reaction arrow.
+        up, down = _annotation(edges[i], w * 0.45)
+        if max(up.width, down.width) > w - inset * 2 - 20:
+            return None
+        return max(40, up.height + down.height + 12), up, down
+
+    if len(order) < 3:
+        return
+    inset = max(v.width for v in nodes.values()) / 2
+    if w < 2 * inset + 65:
+        return
+
+    # A few units saved vertically should not force a nearly empty row.
+    # Keep the height / unused-width Pareto frontier for each prefix. Rows
+    # ending at a given cut have the same continuation cost and turn bounds.
+    paths = {0: [(0, 0, [])]}
+    for a in range(len(order)):
+        if a not in paths:
+            continue
+        turn = drop(order[a - 1]) if a else None
+        if a and not turn:
+            continue
+        for b in range(a + 1, len(chain)):
+            fits = [r for limit in (170, 120, 85, 240) if (r := row(a, b, limit))]
+            if not fits:
+                break
+            layout = min(fits, key=lambda r: (r[0] + r[1], r[4]))
+            for prev, cost, rows in paths[a]:
+                height = prev + layout[0] + layout[1] + (turn[0] if turn else 0)
+                if height > h:
+                    continue
+                score = cost + layout[4] + 1
+                frontier = paths.setdefault(b + 1, [])
+                if any(v <= height and c <= score for v, c, _ in frontier):
+                    continue
+                frontier[:] = [p for p in frontier if p[0] < height or p[1] < score]
+                frontier.append((height, score, [*rows, (a, b, layout[:4], turn)]))
+    if len(paths) < 2:
+        return
+    height, _, rows = min(paths[max(paths)], key=lambda p: (p[1], p[0]))
+    plan = _Plan()
+    extra = min(35, (h - height) / max(1, len(rows) - 1))
+    y = top + (h - height - extra * (len(rows) - 1)) / 2
+    for idx, (a, b, (above, below, xs, groups), turn) in enumerate(rows):
+        if idx % 2:
+            xs = [2 * left + w - x for x in xs]
+        if turn:
+            space, up, down = turn
+            space += extra
+            i = order[a - 1]
+            x = xs[0]
+            prev = nodes[chain[a - 1]]
+            nxt = nodes[chain[a]]
+            start = plan.nodes[chain[a - 1]][1] + prev.below + 7
+            stop = y + space + above - nxt.h / 2 - 7
+            plan.arrows[i] = [("M", x, start), ("L", x, stop)]
+            tx = x + (-1 if idx % 2 else 1) * (12 + max(up.width, down.width) / 2)
+            ty = y + (space - up.height - down.height) / 2
+            plan.labels.extend(
+                [
+                    (f"Step {i + 1}", up, tx, ty),
+                    (f"Outcome {i + 1}", down, tx, ty + up.height),
+                ]
+            )
+            y += space
+        cy = y + above
+        for k, x in zip(chain[a : b + 1], xs, strict=True):
+            plan.nodes[k] = (x, cy)
+        for j, i in enumerate(order[a:b]):
+            up, down = groups[j]
+            sign = -1 if idx % 2 else 1
+            start = xs[j] + sign * (nodes[chain[a + j]].width / 2 + 8)
+            stop = xs[j + 1] - sign * (nodes[chain[a + j + 1]].width / 2 + 8)
+            plan.arrows[i] = [("M", start, cy), ("L", stop, cy)]
+            cx = (start + stop) / 2
+            plan.labels.extend(
+                [
+                    (f"Step {i + 1}", up, cx, cy - 6 - up.height),
+                    (f"Outcome {i + 1}", down, cx, cy + 6),
+                ]
+            )
+        y += above + below
+    return plan
+
+
 def _plans(page, nodes, area):
     order, stages, branches = _topology(page, nodes)
     edges = page["edges"]
+    if page["kind"] == "network":
+        from organic_network import network
+
+        return [network(page, nodes, area)]
     if page["kind"] == "cycle":
         center = _text(_value(page, "center"), area[2] * 0.32, 12, True)
         for aspect in (0.28, 0.24, 0.31, 0.20):
@@ -580,6 +740,16 @@ def _plans(page, nodes, area):
             if not plan:
                 break
             best = plan
+        if (
+            page["kind"] == "route"
+            and page.get("wrap", True)
+            and best
+            and len(best.arrows) < len(order)
+        ):
+            remaining = {edges[i][side] for i in order for side in ("source", "target")}
+            folded = _fold({k: nodes[k] for k in remaining}, edges, order, area)
+            if folded and len(folded.arrows) > len(best.arrows):
+                best = folded
         if best is None:
             raise ValueError(
                 f"Step {order[0] + 1} does not fit at this bond scale. Enlarge the canvas or shorten annotations."
@@ -593,9 +763,37 @@ def _plans(page, nodes, area):
     return plans
 
 
-def _arrow(canvas, number, commands, retro):
+def _arrow(canvas, number, commands, edge, scheme):
+    relation = edge.get("relation", "reaction")
+    color = scheme.accent if edge.get("highlight") else INK
+    shape = _shaft(canvas, number, commands, relation, color)
+    attrs = {
+        key: edge[key]
+        for key in (
+            "source",
+            "target",
+            "label",
+            "conditions",
+            "yield_text",
+            "selectivity_text",
+            "footnote",
+            "highlight",
+        )
+        if key in edge
+    }
+    attrs["relation"] = relation
+    shape._element.xpath("./p:nvSpPr/p:cNvPr")[0].set(
+        "descr", json.dumps(attrs, ensure_ascii=False)
+    )
+
+
+def _shaft(canvas, number, commands, relation, color):
     name = f"Step {number} / arrow"
-    if retro:
+    if relation == "equilibrium":
+        from organic_network import harpoons
+
+        return canvas.path(name, harpoons(commands), None, color, 1.15)
+    if relation == "retro":
         # A single editable outlined double shaft and open chevron.
         # The final tangent follows the last control point even on a cycle.
         from math import hypot
@@ -622,13 +820,17 @@ def _arrow(canvas, number, commands, retro):
                 ("L", x - 8 * ux - 5.5 * uy, y - 8 * uy + 5.5 * ux),
             ]
         )
-        return canvas.path(name, paths, None, INK, 1.15)
-    shape = canvas.path(name, commands, None, INK, 1.35)
+        return canvas.path(name, paths, None, color, 1.15)
+    shape = canvas.path(name, commands, None, color, 1.35)
+    if relation == "resonance":
+        shape._element.spPr.ln.append(el("headEnd", type="triangle", w="med", len="lg"))
+    if relation in ("SET", "set"):
+        shape._element.spPr.ln.append(el("prstDash", val="dash"))
     shape._element.spPr.ln.append(el("tailEnd", type="triangle", w="med", len="lg"))
     return shape
 
 
-def render_routes(canvas, page, scheme, *, band=None):
+def render_routes(canvas, page, scheme, *, band=None, node_overlay=None):
     """Render into the current blank slide and append continuations as necessary.
 
     Route edges run source to target, with increasing stage and top-down branch.
@@ -636,8 +838,8 @@ def render_routes(canvas, page, scheme, *, band=None):
     A cycle follows the links from the first declared node.
     Returned edge indices are zero-based.
     """
-    if page["kind"] not in ("route", "cycle"):
-        raise ValueError("Use route or cycle")
+    if page["kind"] not in ("route", "cycle", "network"):
+        raise ValueError("Use route, cycle or network")
     prs = canvas.presentation
     w, h = prs.slide_width / U, prs.slide_height / U
     offset, h = band or (0, h)
@@ -668,20 +870,37 @@ def render_routes(canvas, page, scheme, *, band=None):
             count = _text(f"{j + 1} / {len(plans)}", 62, 9, False, MUTED)
             _put(canvas, "Page", count, w - margin - count.width / 2, 18)
         for i, commands in plan.arrows.items():
-            _arrow(canvas, i + 1, commands, page["edges"][i].get("relation") == "retro")
+            _arrow(canvas, i + 1, commands, page["edges"][i], scheme)
         for args in plan.labels:
             _put(canvas, *args)
         for key, (x, y) in plan.nodes.items():
             node = nodes[key]
-            box = (x - node.w / 2, y - node.h / 2, node.w, node.h)
-            name = f"Compound {key}"
-            add_chemdraw(
-                canvas.slide,
-                name,
-                node.smiles,
-                tuple(v * PT for v in box),
-                **node.kwargs,
+            box = (
+                x - node.w / 2,
+                y - node.h / 2 + node.padding,
+                node.w,
+                node.h - 2 * node.padding,
             )
+            name = f"Compound {key}"
+            if node.smiles:
+                add_chemdraw(
+                    canvas.slide,
+                    name,
+                    node.smiles,
+                    tuple(v * PT for v in box),
+                    **node.kwargs,
+                )
+                if node_overlay:
+                    node_overlay(
+                        canvas,
+                        node.item,
+                        shared(node.smiles, **node.kwargs),
+                        box,
+                        scheme,
+                        name,
+                    )
+            else:
+                _put(canvas, name, node.text, x, box[1])
             _put(canvas, f"Label {key}", node.label, x, y + node.h / 2 + 5)
         result.append(
             {

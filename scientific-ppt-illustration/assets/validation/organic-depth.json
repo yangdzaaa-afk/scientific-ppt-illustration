@@ -1,0 +1,144 @@
+{
+  "capability": "C069",
+  "date": "2026-12-20",
+  "host": {
+    "os": "Windows",
+    "PowerPoint": "16.0",
+    "ChemDraw": "Professional 26.0.0.6141",
+    "rdkit": "2026.03.4"
+  },
+  "cases": {
+    "organic-electrons": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-electrons/figure.pptx",
+      "sha256": "8a6737cc558e5fac128eff83b8e2ff6314ee277ef87fd26524b302d4637a96c2",
+      "slides": 8,
+      "embedded_drawings": 49
+    },
+    "organic-plate": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-plate/figure.pptx",
+      "sha256": "c0f0963c6cf7b66f01ac1636712e5b173cda98b1f6a0a5e4fa72629840d496ff",
+      "slides": 1,
+      "embedded_drawings": 34
+    },
+    "organic-complex": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-complex/figure.pptx",
+      "sha256": "aeb59b657dedf16c62bdad98a8a1ff25891e3c71b0d5553329f51e7cc2e2c00d",
+      "slides": 2,
+      "embedded_drawings": 12
+    },
+    "organic-route": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-route/figure.pptx",
+      "sha256": "4e2004e8733ecd24bab9d2fce0ae5b16d69583a47d8cacc3517713ef83643199",
+      "slides": 1,
+      "embedded_drawings": 8
+    },
+    "organic-bio": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-bio/figure.pptx",
+      "sha256": "e00a91a80f8f1ef4bc971d36a6138c2d82356066fff672216d7b8dfbace5671d",
+      "slides": 4,
+      "embedded_drawings": 0
+    },
+    "organic-mechanism": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-mechanism/figure.pptx",
+      "sha256": "ec0bd8f5187e34bb5a418bc2f43425ef96a03a4f7043157d3bde101791a047fa",
+      "slides": 7,
+      "embedded_drawings": 15
+    },
+    "organic-pressure": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-pressure/figure.pptx",
+      "sha256": "91d2dce1d8c342575b686da2b25651b83679d2ee0439e5d4ca90f513bee0fd25",
+      "slides": 5,
+      "embedded_drawings": 53
+    }
+  },
+  "preview_width_px": 2400,
+  "verification": {
+    "powerpoint": "Reopened the PowerPoint saved copies. All 171 embedded structure identities, CDX and vector preview digests matched. For the native-only example, checked slide and top-level shape counts and inspected all four renders.",
+    "chemdraw": "Saved each distinct CDX payload in ChemDraw 26. 142 unique across the 171 placements. Zero chemical warnings or graph differences on CDX readback. The editor may redraw charge styles and expand display-only abbreviations.",
+    "ole_edit": "On a disposable copy of organic-plate, activated 3c and changed Cl to F. Saved and reactivated. Only this object's structure and preview changed. Its isomeric SMILES matched 3b.",
+    "relink": "Moved methoxide on slide 1 by -21 pt horizontally and -10 pt vertically in PowerPoint. Of 14 overlays, one changed and one curve moved. Reapplying updated none. Re-exported after saving and checked all 49 drawings.",
+    "independent_pubchem_cids": [
+      5994,
+      493570,
+      2537,
+      171548,
+      3000706
+    ],
+    "repeat_pubchem_cid": 12560,
+    "outside_check": "All six PubChem InChIKeys matched after PPTX generation. Inspected both pages. Crowded erythromycin substituents merit manual review. Separately drew hydroxide addition to acetone and proton transfer. No inference of reaction feasibility.",
+    "limits": "No new Mac test, real-time callbacks, automatic stereochemical assignment, or exhaustive coverage of every conformation and mechanism.",
+    "layout_stress": "24 synthetic links on a single page, checked in PowerPoint. Row counts before and after balancing: 7/2/8/8 and 7/6/6/6. Seven-step literature route retains its 4/4 split.",
+    "extra_donors": "Water, ammonia and methanethiolate with a common electrophile. Inspected one additional slide in PowerPoint. Checked eight distinct CDX payloads after ChemDraw resave. No warning or identity changes."
+  },
+  "performance": {
+    "baseline": "a7678ae",
+    "method": "Elapsed seconds, median of three fresh local CLI processes per unchanged input on Windows. The 14-object mechanism is the baseline recipe. No host start or model call included. Other tests may have been running.",
+    "baseline_vs_current_seconds": {
+      "esters": [
+        0.435,
+        0.448
+      ],
+      "organic-pressure": [
+        5.398,
+        5.16
+      ],
+      "organic-mechanism-baseline-input": [
+        0.546,
+        0.59
+      ]
+    },
+    "baseline_vs_current_pptx_bytes": {
+      "esters": [
+        45245,
+        45312
+      ],
+      "organic-pressure": [
+        268501,
+        268877
+      ],
+      "organic-mechanism-baseline-input": [
+        75041,
+        77902
+      ]
+    },
+    "new_electron_example_seconds": {
+      "build": 0.789,
+      "relink_after_drag": 0.398
+    },
+    "cli_calls_per_operation": 1,
+    "interactive_prompts_per_cli_call": 0,
+    "text_token_counts": {
+      "encoding": "o200k_base",
+      "skill_baseline": 1757,
+      "skill_current": 1740,
+      "organic_reference_baseline": 2139,
+      "organic_reference_current": 2543,
+      "optional_electron_reference": 1821,
+      "input_recipe": 3413,
+      "build_summary": 13,
+      "relink_summary": 19,
+      "scope": "Local text encoding, not API billing or total session usage."
+    }
+  }
+}

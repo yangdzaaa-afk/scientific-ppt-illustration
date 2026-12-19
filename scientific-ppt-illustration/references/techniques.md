@@ -66,7 +66,9 @@
 | 以解析轮廓与有界渐变表达侧视变径管体/弯曲薄带，或斜视直轴锥台管体 | [smooth-surfaces.md](smooth-surfaces.md)，各入口有独立的几何合同、相机限制及验收证据 |
 | 改善斜视不透明锥台的颜色跳变、原生量化暗缝和分区暗楔 | [shared-color-fields.md](shared-color-fields.md)，显式 shared-grid-cover；不扩展透明对象或像素插值校准 |
 | 化学式上下标、电荷、分子坐标、键级或球棍模型 | [chemistry.md](chemistry.md) |
-| 有机合成、底物拓展、反应机理、配位与构象 | [organic-synthesis.md](organic-synthesis.md) 的 `organic` 页型、三种风格、公共骨架对齐和 `molecule --keep-core` |
+| 有机合成、底物拓展、反应机理、配位与构象 | [organic-synthesis.md](organic-synthesis.md) 的 `organic` 页型、四种风格、按栏宽排版和 `molecule --keep-core` |
+| 圈负号、孤对、氢转移、鱼钩、移动后更新 | [电子供体与箭头](organic-electrons.md)及 `relink` |
+| 拥挤桥环、耦合双环、长路线、糖链、肽与金属几何 | [骨架](chemical-layout.md) · [网络](organic-networks.md) · [糖肽与配位](organic-biomolecules.md) |
 | ChemDraw 嵌入、单文件 OLE 或 Windows 编辑二维结构 | [chemdraw-ole.md](chemdraw-ole.md) 的混合输出。Windows 正常编辑视图实测一个对象的 COM 激活与回写，其他环境按宿主核对 |
 | 读取显式三维结构坐标/键表并生成共享相机的原生球棍图 | [ball-stick-scene.md](ball-stick-scene.md)，严格 3D V2000 或单帧 XYZ 加显式键；需要真实圆柱键杆时读 [cylindrical-bonds.md](cylindrical-bonds.md)，按全宽局部深度及显式分离条件求遮挡，不推断键/构象 |
 | 导入 POSCAR/CONTCAR 位置或受限 P1 CIF，组合晶胞/Miller 面及有限结构选择 | [periodic-structures.md](periodic-structures.md)，保留晶格、原始分数/笛卡尔坐标、占位率、PBC、标量不确定度和来源；CIF 可在既有 Pymatgen 环境读入后传递冻结记录，不自动展开一般对称性 |

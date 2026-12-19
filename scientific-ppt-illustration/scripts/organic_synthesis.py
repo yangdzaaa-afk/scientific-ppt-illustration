@@ -39,6 +39,8 @@ def _options(item, page, scheme, core):
     return dict(
         scheme=scheme,
         core=core,
+        hydrogens=item.get("hydrogens", ()),
+        circled=item.get("circled", ()),
         rotation=item.get("rotation", page.get("rotation", 0)),
         layout=item.get("layout", page.get("layout", "auto")),
         abbreviations=item.get("abbreviations", page.get("abbreviations", ())),
@@ -145,7 +147,13 @@ def build(config, output):
     output = Path(output)
     if output.suffix.lower() != ".pptx" or not config["pages"]:
         raise ValueError("Specify pages and a new .pptx file")
-    canvas = Canvas(*config.get("size", [800, 450]), portable=True)
+    if "print_mm" in config:
+        from organic_print import page_size
+
+        size = page_size(config)
+    else:
+        size = config.get("size", [800, 450])
+    canvas = Canvas(*size, portable=True)
     for index, page in enumerate(config["pages"]):
         if index:
             _next(canvas)
@@ -156,10 +164,19 @@ def build(config, output):
             STYLES[name], **{**config.get("settings", {}), **page.get("settings", {})}
         )
         kind = page["kind"]
-        if kind == "scope":
+        if kind in ("cycle", "route", "network", "mechanism", "panels"):
+            from organic_electrons import resolve_page
+            from organic_links import node_overlay
+
+            page = resolve_page(page, config.get("electron_style", "compact"))
+        if kind == "plate":
+            from organic_print import render_plate
+
+            render_plate(canvas, page, scheme)
+        elif kind == "scope":
             render_scope(canvas, page, scheme)
-        elif kind in ("route", "cycle"):
-            render_routes(canvas, page, scheme)
+        elif kind in ("route", "cycle", "network"):
+            render_routes(canvas, page, scheme, node_overlay=node_overlay)
         elif kind == "panels":
             panels = page["panels"]
             if not panels:
@@ -169,9 +186,19 @@ def build(config, output):
                 first = len(canvas.slide.shapes)
                 local = STYLES[panel["style"]] if "style" in panel else scheme
                 scale = replace(local, **panel.get("settings", {}))
-                render_routes(canvas, panel, scale, band=(i * height, height))
+                render_routes(
+                    canvas,
+                    panel,
+                    scale,
+                    band=(i * height, height),
+                    node_overlay=node_overlay,
+                )
                 for shape in list(canvas.slide.shapes)[first:]:
                     shape.name = f"Panel {i + 1} / " + shape.name
+        elif kind == "biomolecules":
+            from organic_biomolecules import render_biomolecules
+
+            render_biomolecules(canvas, page, scheme)
         elif kind == "projections":
             from organic_projections import render_projections
 

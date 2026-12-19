@@ -1303,6 +1303,7 @@ def main():
         ("analyze", "config folder"),
         *((name, "config folder") for name in ("scenes", "micro", "fields")),
         ("organic", "config output"),
+        ("relink", "pptx output"),
         ("layout", "config output"),
         ("edit", "project config output"),
         ("undo", "edited original output"),
@@ -1365,6 +1366,8 @@ def main():
             p.add_argument("--limit", type=int, default=12)
         if name == "patch":
             p.add_argument("--expected-sha256")
+        if name == "relink":
+            p.add_argument("--slide", type=int, help="One-based slide number")
         if name == "molecule":
             p.add_argument(
                 "--key",
@@ -1404,6 +1407,10 @@ def main():
             if not recipe.is_file():
                 parser.error("The selected operation produced no graph request")
             build(recipe, a.build, a.purpose)
+    elif a.action == "relink":
+        from organic_links import relink
+
+        print(json.dumps(relink(a.pptx, a.output, a.slide)))
     elif a.action == "organic":
         from organic_synthesis import build as build_organic
 

@@ -17,6 +17,7 @@ python scripts/origin_figures.py organic examples/organic.json ../work/esters.pp
 | style | bond_pt | label_pt | line_pt | bold_pt | hash_pt | margin_pt | 适用 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | journal | 14.4 | 10 | 0.6 | 2 | 2.5 | 1.6 | 正文、SI、路线 |
+| nature | 10.8 | 6 | 0.595 | 1.559 | 1.701 | 1.191 | 按最终栏宽绘图 |
 | mechanism | 23 | 12 | 1 | 3.2 | 3.7 | 1.9 | 电子流与反应位点 |
 | illustration | 32 | 16 | 1.55 | 4.6 | 4.5 | TOC、投影与讲解 |
 
@@ -24,12 +25,15 @@ python scripts/origin_figures.py organic examples/organic.json ../work/esters.pp
 
 ## 按任务选择页型
 
-每页给出 `kind`，通常还给出 `title` 和底部 `note`。分子的 `id` 在组内唯一，`smiles` 使用保留立体信息的单连通 SMILES，`label` 用于图注。用 `H_{2}O`、`Fe^{3+}` 写原生基线文字。`yield_text`、`selectivity_text` 和 `footnote` 都是用户提供的字符串。
+每页给出 `kind`，通常还给出 `title` 和底部 `note`。分子的 `id` 在组内唯一，`smiles` 使用保留立体信息的 SMILES，`label` 用于图注。用 `H_{2}O`、`Fe^{3+}` 写原生基线文字。`yield_text`、`selectivity_text` 和 `footnote` 都是用户提供的字符串。
 
+- **plate** 在根级用 `print_mm: [183,244]` 或 `[89,115]` 指定纸面宽高，与 `size` 二选一。采用 [Nature 化学结构指南](https://www.nature.com/documents/nr-chemical-structures-guide.pdf)时用 `style: "nature"`。同一页给出 `entries` 和分类字段 `group_by`，或用多个 `groups`，每组带 `heading`、`entries` 和可选 `core`。自动骨架在各组内分别计算。按列测骨架两侧宽度，按行测上、下空间，续页重复分组名。用 `metrics: ["yield_text","ee","dr","footnote"]` 指定对齐顺序，数据为含单位的字符串，可写未反应或未测。用 `caption_pt` 控制图注大小，`emphasis` 可填 `core`、`changes` 或 `none`。差异色表示指定骨架之外的原子，不能据此判定反应位点。
 - **scope** 用 `entries` 声明一个系列，`columns` 指定最多几列。按公共骨架中心及四边实际包络测量，必要时减列、分页。系列分组可拆成多个命名页。需要标示同源部分时用 `highlight_core: true`。
 - **route** 用 `nodes` 和 `edges`。边给出 `source`、`target`，可加 `conditions`、`label` 及产率、选择性、脚注。`relation: "retro"` 画逆合成双杆箭头，源和目标按图示方向填写。分支可用整数 `stage` 和 `branch` 指定列与上下顺序。汇聚及发散按有向无环图组织。可拆分的长路线会重复交界中间体，过宽的不可拆分支需增加画幅。
+- **network** 见[共享节点、跨环边与回流](organic-networks.md)。单链 route 可折行，参考[咖啡因七步实例](literature-route.md)。
+- **biomolecules** 见[糖、肽、配位几何](organic-biomolecules.md)。投影和符号用原生 PPT 图形。
 - **cycle** 延用节点与边，单环每节点一入一出。从第一个节点出发，`center` 放中心标题。**panels** 的 `panels` 是多条 route 或 cycle，按等高分区放在同一页，子图不能再分页。
-- **mechanism** 用 `steps`，每步给出 `reactants`、`products`、`label`，可加 `conditions`、`arrows`。用 `text` 直接标注游离离子。箭头 `from` 和 `to` 分别用 `["id",i]` 指原子或 `["id",i,j]` 指已有键。`electrons` 为 2 或 1，单电子用鱼钩。`side` 可选 1 或 -1 控制弯曲侧。控制点按原子、键、相邻弧线和可用空间择优，仍需目检密集箭头。不要对机理步缩写。更改分子取向或结构后需检查独立箭头的落点。
+- **mechanism** 用 `steps`，每步给出 `reactants`、`products`、`label`，可加 `conditions`、`arrows`。游离氯离子用 `smiles: "[Cl-]"`。文字标签没有原子锚点。供体、显式氢和移动后重排见[电子流](organic-electrons.md)。箭头 `from` 和 `to` 分别用 `["id",i]` 指原子或 `["id",i,j]` 指已有键。`electrons` 为 2 或 1，单电子用鱼钩。`side` 可选 1 或 -1 控制弯曲侧。控制点按原子、键、相邻弧线和可用空间择优，仍需目检密集箭头。不要对机理步缩写。更改分子取向或结构后需检查独立箭头的落点。
 - **projections** 用 `entries` 给出一至三幅示意，画幅限默认 800 × 450。支持 `chair`、`boat` 的 `substitutions`，`newman` 的 `front`、`back` 三个标签及 `dihedral`，`interaction` 的 `hydrogen_bond`、`partial_bond`、`contact`。生成可解组的 PPT 路径和文字，不生成 CDX 或三维能量结果。
 
 以下是一页独立的单电子示例。原子和键按**输入 SMILES 的 RDKit 原子顺序从 0 开始**，仅引用同一步的分子，不能沿用换序前的索引。
@@ -56,7 +60,7 @@ python scripts/origin_figures.py organic examples/organic.json ../work/esters.pp
 
 `layout` 默认 `auto`。比较 RDKit 环模板、扭转采样及 CoordGen 候选，按交叉、键长分布、支链折叠、直线隐藏碳和标签净空择优。拥挤多环可以二维软约束微调。最终 CDX 必须能回读出相同的规范异构 SMILES。指定 `rdkit` 或 `coordgen` 可单用一种后端。`rotation` 单位为度。`highlight` 是按输入顺序给出的原子下标列表，两个端点均标记的键也着色。
 
-`core` 可指定连通骨架 SMILES。`scope` 与路线还支持 `"auto"`，用至少两个分子寻找完整环的公共子结构，限时 3 秒，至少 3 个原子。跨成环反应可用 `"orient:骨架SMILES"` 只做旋转匹配，不镜像。指定的骨架必须存在，对称位点或成键变化需核对匹配。`abbreviations` 可选 Me、Et、Ph、Boc、Ac、OMe、tBu。仅压缩预览副本，涉及被保护核心、标记、同位素、电荷、自由基或立体信息时保留展开形式。编辑器刷新可能恢复全结构。
+`core` 可指定连通骨架 SMILES。`scope` 与路线还支持 `"auto"`，用至少两个分子寻找完整环的公共子结构，限时 3 秒，至少 3 个原子。跨成环反应可用 `"orient:骨架SMILES"` 只做旋转匹配，不镜像。指定的骨架必须存在，对称位点或成键变化需核对匹配。`abbreviations` 可选 Me、Et、Ph、Boc、Ac、OMe、tBu 等，完整名单和限制见[复杂结构](chemical-layout.md)。仅压缩预览副本，涉及被保护核心、标记、同位素、电荷、自由基或立体信息时保留展开形式。编辑器刷新可能恢复全结构。
 
 ```sh
 python scripts/origin_figures.py molecule ../work/esters.pptx ../work/edited.pptx --key "1/Compound B" --match "COC(=O)c1ccc(Cl)cc1" --smiles "COC(=O)c1ccc(Br)cc1" --keep-core

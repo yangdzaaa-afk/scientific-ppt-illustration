@@ -2,10 +2,12 @@
 """Project declared electron movements onto the actual molecule previews."""
 
 import numpy as np
-from rdkit import Chem
+from organic_sites import Sites
+from organic_links import record, attach
+from organic_routes import _arrow
 
 from chemdraw_ole import shared, add_chemdraw
-from organic_routes import PT, _text, _put, INK
+from organic_routes import PT, _text, _put
 from organic_synthesis import _header, _next, _options
 from pptx_primitives import el
 
@@ -24,10 +26,12 @@ def _curve(start, end, obstacles, bounds, bond, other, side):
     margins = np.array([rad for _, rad in obstacles])
     x, y, w, h = bounds
     best, choice = np.inf, None
+    if side is not None and side not in (1, -1):
+        raise ValueError("Choose arrow side 1 or -1")
     for sign in [side] if side in (-1, 1) else [1, -1]:
-        for depth in (0.49, 0.74, 1, 1.35, 1.8, 2.4):
+        for depth in (0.49, 0.74, 1, 1.35, 1.8, 2.4, 3.1):
             offset = sign * normal * bond * depth
-            for shift in (0, -0.28, 0.28):
+            for shift in (0, -0.28, 0.28, -0.55, 0.55):
                 p, q = (
                     a + delta * (0.2 + shift) + offset,
                     b + delta * (shift - 0.2) + offset,
@@ -50,7 +54,7 @@ def _curve(start, end, obstacles, bounds, bond, other, side):
                 cost = (
                     abs(depth - (0.75 if distance < bond else 1.15))
                     + abs(shift)
-                    + 20 * np.maximum(0, -gap / bond).sum()
+                    + 26 * np.maximum(0, 0.04 - gap / bond).sum()
                 )
                 for path in other:
                     sep = np.linalg.norm(pts[:, None] - path, axis=-1)
@@ -64,34 +68,50 @@ def _curve(start, end, obstacles, bounds, bond, other, side):
     return choice
 
 
-def _movement(canvas, arrow, index, anchors, obstacles, box, bond, paths, color):
-    def locate(ref):
-        key, *indices = ref
-        mol, coords = anchors[key]
-        if len(indices) not in (1, 2) or any(
-            type(i) != int or not 0 <= i < len(coords) for i in indices
-        ):
-            raise ValueError(
-                "Use [id,atom] or [id,atom,neighbor] with zero-based input indices"
+def paint_step(canvas, recipe):
+    sites = Sites(
+        canvas,
+        **{
+            k: recipe[k]
+            for k in (
+                "records",
+                "bounds",
+                "obstacles",
+                "bond",
+                "label",
+                "color",
+                "prefix",
             )
-        i = indices[0]
-        if len(indices) == 2:
-            j = indices[1]
-            if i == j or mol.GetBondBetweenAtoms(i, j) is None:
-                raise ValueError("Electron source or destination is not a bond")
-            return (coords[i] + coords[j]) / 2, 0.1 * bond
-        a = mol.GetAtomWithIdx(i)
-        rad = 0.13 if a.GetAtomicNum() == 6 and not a.GetFormalCharge() else 0.31
-        return coords[i], rad * bond
+        },
+    )
+    paths = []
+    for i, contact in enumerate(recipe["contacts"]):
+        sites.contact(contact, i + 1)
+    if recipe["transition_state"]:
+        ids = recipe["transition_state"]
+        chosen = recipe["records"]
+        if ids is not True:
+            if not isinstance(ids, list) or not ids:
+                raise ValueError("Supply the IDs of transition state molecules")
+            chosen = [r for r in chosen if r["id"] in ids]
+            if len(chosen) != len(ids):
+                raise ValueError("Unknown or duplicate transition state molecule")
+        sites.bracket(chosen)
+    for i, arrow in enumerate(recipe["arrows"]):
+        _movement(canvas, arrow, f"{sites.prefix}.{i + 1}", sites, paths)
 
+
+def _movement(canvas, arrow, index, sites, paths):
     n = arrow.get("electrons", 2)
-    if n not in (1, 2):
+    if type(n) is not int or n not in (1, 2):
         raise ValueError("Specify one or two electrons")
+    bond = sites.bond
+    color = arrow.get("color", sites.color)
     u, p, q, v, pts = _curve(
-        locate(arrow["from"]),
-        locate(arrow["to"]),
-        obstacles,
-        box,
+        sites.locate(arrow["from"], True, n),
+        sites.locate(arrow["to"], False, n),
+        sites.obstacles,
+        sites.bounds,
         bond,
         paths,
         arrow.get("side"),
@@ -99,9 +119,20 @@ def _movement(canvas, arrow, index, anchors, obstacles, box, bond, paths, color)
     paths.append(pts)
     commands = [("M", *u), ("C", *p, *q, *v)]
     if n == 1:
+        if arrow.get("wing", 1) not in (-1, 1):
+            raise ValueError("Choose fishhook wing 1 or -1")
         tangent = (v - q) / np.linalg.norm(v - q)
         wing = np.array([-tangent[1], tangent[0]])
-        commands.append(("L", *(v - 0.16 * bond * tangent + 0.08 * bond * wing)))
+        commands.append(
+            (
+                "L",
+                *(
+                    v
+                    - 0.22 * bond * tangent
+                    + 0.115 * bond * wing * arrow.get("wing", 1)
+                ),
+            )
+        )
     shape = canvas.path(
         f"Electron flow {index}", commands, None, color, max(0.85, bond * 0.036)
     )
@@ -113,9 +144,13 @@ def _movement(canvas, arrow, index, anchors, obstacles, box, bond, paths, color)
 
 def _row(step, page, scheme):
     sides = []
+    seen = set()
     for group in ("reactants", "products"):
         side = []
         for item in step[group]:
+            if item["id"] in seen:
+                raise ValueError("Use unique molecule IDs within a step")
+            seen.add(item["id"])
             if "smiles" in item:
                 opts = _options(item, page, scheme, item.get("core", page.get("core")))
                 if opts["abbreviations"]:
@@ -131,10 +166,22 @@ def _row(step, page, scheme):
         if not side:
             raise ValueError("Provide both sides of the reaction")
         sides.append(side)
+    gap = step.get("gap", 46)
+    if (
+        type(gap) not in (int, float)
+        or not np.isfinite(gap)
+        or gap < (0 if step.get("complex") else 24)
+    ):
+        raise ValueError("Allow sufficient space for the plus sign or set complex")
     caption = _text(step["label"], 132, 10, True, scheme.accent)
     note = _text(step.get("conditions", ""), 132, 9)
     span = max(caption.width, note.width, 82) + 30
-    widths = [sum(e[1] for e in side) + 46 * (len(side) - 1) for side in sides]
+    if step.get("transition_state"):
+        span += 64
+    widths = [
+        sum(e[1] for e in side) + step.get("gap", 46) * (len(side) - 1)
+        for side in sides
+    ]
     ht = max(
         max(e[2] for side in sides for e in side),
         2 * max(caption.height, note.height) + 12,
@@ -170,14 +217,22 @@ def render_mechanism(canvas, page, scheme):
             pitch = h / min(count, len(rows) - j)
         top = y + (j % count) * pitch
         cy = top + pitch / 2
-        arrow = canvas.path(
-            f"Step {j + 1}",
-            [("M", ox + 8, cy), ("L", ox + span - 8, cy)],
-            None,
-            INK,
-            1.4,
+        if step.get("relation", "reaction") not in (
+            "reaction",
+            "equilibrium",
+            "resonance",
+            "retro",
+            "SET",
+        ):
+            raise ValueError("Specify a known reaction relation")
+        inset = 38 if step.get("transition_state") else 8
+        _arrow(
+            canvas,
+            j + 1,
+            [("M", ox + inset, cy), ("L", ox + span - inset, cy)],
+            step,
+            scheme,
         )
-        arrow._element.spPr.ln.append(el("tailEnd", type="triangle", w="med", len="lg"))
         _put(
             canvas,
             f"Step {j + 1} label",
@@ -186,58 +241,36 @@ def render_mechanism(canvas, page, scheme):
             cy - caption.height - 5,
         )
         _put(canvas, f"Step {j + 1} conditions", note, ox + span / 2, cy + 5)
-        anchors, obstacles, paths = {}, [], []
+        records, obstacles = [], []
+        gap = step.get("gap", 46)
         for side, xx in zip(sides, (ox - widths[0], ox + span)):
             for k, (item, width, height, d, opts) in enumerate(side):
-                if k:
+                if k and not step.get("complex"):
                     _put(
                         canvas,
                         f"Plus {j + 1} / {item['id']}",
                         _text("+", 30, 13),
-                        xx + 23,
+                        xx + gap / 2,
                         cy - 11,
                     )
-                    obstacles.append((np.array([xx + 23, cy]), 10))
-                    xx += 46
+                    obstacles.append(([xx + gap / 2, cy], 10))
+                if k:
+                    xx += gap
                 key = item["id"]
-                if key in anchors:
-                    raise ValueError("Use unique molecule IDs within a step")
                 name = f"Step {j + 1} / {key}"
                 if opts:
                     origin = np.array([xx, cy - height / 2])
-                    add_chemdraw(
+                    shape = add_chemdraw(
                         canvas.slide,
                         name,
                         item["smiles"],
                         tuple(float(t * PT) for t in (*origin, width, height)),
                         **opts,
                     )
-                    mol = Chem.MolFromSmiles(item["smiles"])
-                    coords = origin + np.array(d.atoms) * bond / d.bond
-                    anchors[key] = (mol, coords)
-                    for a, p in zip(mol.GetAtoms(), coords):
-                        obstacles.append(
-                            (p, bond * (0.14 if a.GetAtomicNum() == 6 else 0.34))
-                        )
-                    for b in mol.GetBonds():
-                        u, v = coords[b.GetBeginAtomIdx()], coords[b.GetEndAtomIdx()]
-                        obstacles.extend(
-                            (p, bond * 0.105) for p in np.linspace(u, v, 8)[1:-1]
-                        )
+                    records.append(record(shape, item, d))
                 else:
                     _put(canvas, name, d, xx + width / 2, cy - height / 2)
-                    obstacles.append((np.array([xx + width / 2, cy]), width / 2))
+                    obstacles.append(([xx + width / 2, cy], width / 2))
                 xx += width
-        obstacles.append((np.array([ox + span / 2, cy]), span / 2 - 5))
-        for i, arrow in enumerate(step.get("arrows", [])):
-            _movement(
-                canvas,
-                arrow,
-                f"{j + 1}.{i + 1}",
-                anchors,
-                obstacles,
-                (x, top, w, pitch),
-                bond,
-                paths,
-                scheme.accent,
-            )
+        obstacles.append(([ox + span / 2, cy], span / 2 - 5))
+        attach(canvas, records, step, (x, top, w, pitch), obstacles, scheme, str(j + 1))

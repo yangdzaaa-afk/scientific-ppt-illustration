@@ -8,7 +8,7 @@
         "line_pt": 1.1
       },
       "kind": "mechanism",
-      "title": "Nucleophilic acyl substitution",
+      "title": "Electron flow in nucleophilic acyl substitution",
       "steps": [
         {
           "reactants": [
@@ -22,7 +22,7 @@
             {
               "id": "acyl",
               "smiles": "O=C(Cl)c1ccccc1",
-              "rotation": 180
+              "rotation": 150
             }
           ],
           "products": [
@@ -38,27 +38,34 @@
           "label": "Addition",
           "arrows": [
             {
-              "from": [
-                "methoxide",
-                1
-              ],
-              "to": [
-                "acyl",
-                1
-              ]
+              "from": {
+                "mol": "methoxide",
+                "donor": 1
+              },
+              "to": {
+                "mol": "acyl",
+                "acceptor": 1
+              },
+              "side": -1
             },
             {
-              "from": [
-                "acyl",
-                0,
-                1
-              ],
+              "from": {
+                "mol": "acyl",
+                "pi": [
+                  0,
+                  1
+                ],
+                "side": -1
+              },
               "to": [
                 "acyl",
                 0
-              ]
+              ],
+              "side": 1
             }
-          ]
+          ],
+          "complex": true,
+          "gap": 55
         },
         {
           "reactants": [
@@ -82,16 +89,16 @@
             },
             {
               "id": "chloride",
-              "text": "Cl^{−}"
+              "smiles": "[Cl-]"
             }
           ],
           "label": "Elimination",
           "arrows": [
             {
-              "from": [
-                "adduct",
-                3
-              ],
+              "from": {
+                "mol": "adduct",
+                "donor": 3
+              },
               "to": [
                 "adduct",
                 2,
@@ -99,11 +106,13 @@
               ]
             },
             {
-              "from": [
-                "adduct",
-                2,
-                4
-              ],
+              "from": {
+                "mol": "adduct",
+                "sigma": [
+                  2,
+                  4
+                ]
+              },
               "to": [
                 "adduct",
                 4
@@ -112,7 +121,7 @@
           ]
         }
       ],
-      "note": "Methoxide and benzoyl chloride form methyl benzoate. Each curved arrow represents an electron pair."
+      "note": "The circled negative charge marks the donor. Each curved arrow represents an electron pair."
     },
     {
       "kind": "cycle",

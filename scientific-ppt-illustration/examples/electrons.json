@@ -1,0 +1,295 @@
+{
+  "style": "mechanism",
+  "pages": [
+    {
+      "settings": {"bond_pt":26,"label_pt":13,"line_pt":1.1},
+      "kind": "mechanism",
+      "title": "Nucleophilic attack by anionic and neutral oxygen",
+      "steps": [
+        {
+          "reactants": [
+            {"id":"methoxide","smiles":"C[O-]","highlight":[1]},
+            {"id":"acyl","smiles":"O=C(Cl)c1ccccc1","rotation":150}
+          ],
+          "products": [{"id":"adduct","smiles":"COC([O-])(Cl)c1ccccc1","highlight":[1,2]}],
+          "label": "Methoxide",
+          "arrows": [
+            {"from":{"mol":"methoxide","donor":1},"to":{"mol":"acyl","acceptor":1},"side":-1},
+            {"from":{"mol":"acyl","pi":[0,1],"side":-1},"to":["acyl",0],"side":1}
+          ],
+          "complex": true,
+          "gap": 55
+        },
+        {
+          "reactants": [
+            {"id":"methanol","smiles":"CO","highlight":[1]},
+            {"id":"acyl","smiles":"O=C(Cl)c1ccccc1","rotation":150}
+          ],
+          "products": [{"id":"adduct","smiles":"C[OH+]C([O-])(Cl)c1ccccc1","highlight":[1,2]}],
+          "label": "Methanol",
+          "arrows": [
+            {"from":{"mol":"methanol","donor":1},"to":{"mol":"acyl","acceptor":1},"side":-1},
+            {"from":{"mol":"acyl","pi":[0,1],"side":-1},"to":["acyl",0],"side":1}
+          ],
+          "complex": true,
+          "gap": 55
+        }
+      ],
+      "note": "Methoxide donates from the site marked by a circled minus. Methanol shows the participating lone pair."
+    },
+    {
+      "settings": {"bond_pt":26,"label_pt":13,"line_pt":1.1},
+      "kind": "mechanism",
+      "title": "Electron flow in nucleophilic acyl substitution",
+      "steps": [
+        {
+          "reactants": [
+            {"id":"methoxide","smiles":"C[O-]","highlight":[1]},
+            {"id":"acyl","smiles":"O=C(Cl)c1ccccc1","rotation":150}
+          ],
+          "products": [{"id":"adduct","smiles":"COC([O-])(Cl)c1ccccc1","highlight":[1,2]}],
+          "label": "Addition",
+          "arrows": [
+            {"from":{"mol":"methoxide","donor":1},"to":{"mol":"acyl","acceptor":1},"side":-1},
+            {"from":{"mol":"acyl","pi":[0,1],"side":-1},"to":["acyl",0],"side":1}
+          ],
+          "complex": true,
+          "gap": 55
+        },
+        {
+          "reactants": [{"id":"adduct","smiles":"COC([O-])(Cl)c1ccccc1","highlight":[2,3]}],
+          "products": [
+            {"id":"ester","smiles":"COC(=O)c1ccccc1","highlight":[1,2]},
+            {"id":"chloride","smiles":"[Cl-]"}
+          ],
+          "label": "Elimination",
+          "arrows": [
+            {"from":{"mol":"adduct","donor":3},"to":["adduct",2,3]},
+            {"from":{"mol":"adduct","sigma":[2,4]},"to":["adduct",4]}
+          ]
+        }
+      ],
+      "note": "The circled negative charge marks the donor. Each curved arrow represents an electron pair."
+    },
+    {
+      "kind": "mechanism",
+      "title": "Anionic nucleophiles in substitution",
+      "steps": [
+        {
+          "reactants": [{"id":"nuc","smiles":"[F-]"},{"id":"rx","smiles":"CCBr","rotation":35}],
+          "label": "Fluoride",
+          "products": [{"id":"substituted","smiles":"CCF"},{"id":"br","smiles":"[Br-]"}],
+          "arrows": [
+            {"from":{"mol":"nuc","donor":0},"to":{"mol":"rx","acceptor":1},"side":-1},
+            {"from":["rx",1,2],"to":["rx",2],"side":-1}
+          ],
+          "gap": 62,
+          "complex": true
+        },
+        {
+          "reactants": [{"id":"nuc","smiles":"[Cl-]"},{"id":"rx","smiles":"CCBr","rotation":35}],
+          "label": "Chloride",
+          "products": [{"id":"substituted","smiles":"CCCl"},{"id":"br","smiles":"[Br-]"}],
+          "arrows": [
+            {"from":{"mol":"nuc","donor":0},"to":{"mol":"rx","acceptor":1},"side":-1},
+            {"from":["rx",1,2],"to":["rx",2],"side":-1}
+          ],
+          "gap": 62,
+          "complex": true
+        },
+        {
+          "reactants": [{"id":"nuc","smiles":"C[N-]C"},{"id":"rx","smiles":"CCBr","rotation":35}],
+          "label": "Dimethylamide",
+          "products": [{"id":"substituted","smiles":"CCN(C)C"},{"id":"br","smiles":"[Br-]"}],
+          "arrows": [
+            {"from":{"mol":"nuc","donor":1},"to":{"mol":"rx","acceptor":1},"side":-1},
+            {"from":["rx",1,2],"to":["rx",2],"side":-1}
+          ],
+          "gap": 62,
+          "complex": true
+        }
+      ],
+      "note": "Formal substitution steps. No relative rates, solvent effects or selectivities are implied."
+    },
+    {
+      "kind": "mechanism",
+      "style": "mechanism",
+      "title": "Homolysis and radical recombination",
+      "note": "Each fishhook carries one electron. The dot on each oxygen is part of the molecular drawing.",
+      "steps": [
+        {
+          "reactants": [{"id":"peroxide","smiles":"CC(C)(C)OOC(C)(C)C"}],
+          "products": [{"id":"left","smiles":"CC(C)(C)[O]"},{"id":"right","smiles":"CC(C)(C)[O]"}],
+          "label": "Homolysis",
+          "conditions": "Δ",
+          "arrows": [
+            {"from":["peroxide",4,5],"to":["peroxide",4],"electrons":1},
+            {"from":["peroxide",4,5],"to":["peroxide",5],"electrons":1}
+          ]
+        },
+        {
+          "label": "Recombination",
+          "reactants": [
+            {"id":"A","smiles":"CC(C)(C)[O]","rotation":-60},
+            {"id":"B","smiles":"CC(C)(C)[O]","rotation":120}
+          ],
+          "products": [{"id":"peroxide","smiles":"CC(C)(C)OOC(C)(C)C"}],
+          "complex": true,
+          "gap": 96,
+          "arrows": [
+            {
+              "from": {"mol":"A","electron":4},
+              "to": {"forming":[["A",4],["B",4]]},
+              "electrons": 1,
+              "side": -1,
+              "wing": 1
+            },
+            {
+              "from": {"mol":"B","electron":4},
+              "to": {"forming":[["A",4],["B",4]]},
+              "electrons": 1,
+              "side": 1,
+              "wing": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "mechanism",
+      "title": "Displacement and donor–acceptor interactions",
+      "style": "mechanism",
+      "steps": [
+        {
+          "reactants": [{"id":"nuc","smiles":"C[O-]"},{"id":"rx","smiles":"CCBr","rotation":35}],
+          "label": "S_{N}2",
+          "products": [{"id":"ether","smiles":"COCC"},{"id":"br","smiles":"[Br-]"}],
+          "arrows": [
+            {"from":{"mol":"nuc","donor":1},"to":{"mol":"rx","acceptor":1},"side":-1},
+            {"from":["rx",1,2],"to":["rx",2],"side":-1}
+          ],
+          "gap": 62,
+          "complex": true
+        },
+        {
+          "label": "Lewis adduct",
+          "relation": "equilibrium",
+          "reactants": [
+            {
+              "id": "am",
+              "smiles": "CN(C)C",
+              "sites": [{"id":"p","atom":1,"kind":"pair","angle":0}],
+              "rotation": -30
+            },
+            {
+              "id": "bo",
+              "smiles": "FB(F)F",
+              "sites": [{"id":"empty","atom":1,"kind":"vacant","angle":180}],
+              "rotation": 30
+            }
+          ],
+          "products": [{"id":"complex","smiles":"C[N+](C)(C)[B-](F)(F)F","rotation":0}],
+          "arrows": [{"from":{"mol":"am","site":"p"},"to":{"mol":"bo","site":"empty"},"side":-1}],
+          "gap": 73,
+          "complex": true,
+          "conditions": "association"
+        }
+      ],
+      "note": "The open lobe marks the empty acceptor orbital on boron. Its shape is schematic."
+    },
+    {
+      "kind": "mechanism",
+      "title": "Proton transfer and a hydrogen-bonded encounter",
+      "steps": [
+        {
+          "reactants": [
+            {"id":"base","smiles":"CN(C)C","rotation":-30},
+            {"id":"acid","smiles":"CC(=O)O","hydrogens":[3],"rotation":150}
+          ],
+          "products": [{"id":"acidB","smiles":"C[NH+](C)C"},{"id":"acetate","smiles":"CC(=O)[O-]"}],
+          "label": "Acid–base pair",
+          "gap": 54,
+          "complex": true,
+          "arrows": [],
+          "contacts": [{"kind":"hydrogen","from":["base",1],"to":["acid",4]}],
+          "relation": "equilibrium"
+        },
+        {
+          "reactants": [
+            {"id":"base","smiles":"CN(C)C","rotation":-30},
+            {"id":"acid","smiles":"CC(=O)O","hydrogens":[3],"rotation":150}
+          ],
+          "products": [{"id":"acidB","smiles":"C[NH+](C)C"},{"id":"acetate","smiles":"CC(=O)[O-]"}],
+          "label": "Proton transfer",
+          "gap": 54,
+          "complex": true,
+          "arrows": [
+            {"from":{"mol":"base","donor":1},"to":["acid",4]},
+            {"from":{"mol":"acid","sigma":[3,4]},"to":["acid",3]}
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "cycle",
+      "style": "journal",
+      "settings": {"bond_pt":18,"label_pt":10.4,"line_pt":0.75,"bold_pt":2.4,"hash_pt":3},
+      "title": "Acetyl transfer catalysed by DMAP",
+      "center": "Acyl transfer",
+      "nodes": [
+        {"id":"I","smiles":"CN(C)c1ccncc1","label":"DMAP"},
+        {"id":"II","smiles":"CC(=O)[n+]1ccc(N(C)C)cc1","label":"Acylpyridinium"},
+        {
+          "id": "III",
+          "smiles": "C[OH+]C(C)([O-])[n+]1ccc(N(C)C)cc1",
+          "label": "Addition",
+          "sites": [],
+          "arrows": [],
+          "padding": 26
+        },
+        {
+          "id": "IV",
+          "smiles": "COC(C)([O-])[n+]1ccc(N(C)C)cc1",
+          "label": "Deprotonation",
+          "sites": [],
+          "padding": 28,
+          "arrows": [{"from":{"mol":"IV","donor":4},"to":["IV",2,4]},{"from":["IV",2,5],"to":["IV",5]}]
+        }
+      ],
+      "edges": [
+        {"source":"I","target":"II","conditions":"+ Ac_{2}O\n− AcO^{−}"},
+        {"source":"II","target":"III","conditions":"+ MeOH"},
+        {"source":"III","target":"IV","conditions":"+ AcO^{−}\n− AcOH"},
+        {"source":"IV","target":"I","conditions":"− MeOAc"}
+      ],
+      "note": "Stepwise model. The two curved arrows at the tetrahedral intermediate show ester release."
+    },
+    {
+      "kind": "network",
+      "title": "Decarboxylative arylation by photoredox and nickel catalysis",
+      "cycles": [["ir2","ir3","exc"],["ni1","ni0","ni2","ni3"]],
+      "cycle_labels": ["Photoredox","Nickel"],
+      "nodes": [
+        {"id":"ir2","text":"Ir^{II}"},
+        {"id":"ir3","text":"Ir^{III}"},
+        {"id":"exc","text":"*Ir^{III}"},
+        {"id":"ni1","text":"LNi^{I}X"},
+        {"id":"ni0","text":"LNi^{0}"},
+        {"id":"ni2","text":"LNi^{II}(Ar)X"},
+        {"id":"ni3","text":"LNi^{III}(Ar)(R)X"}
+      ],
+      "edges": [
+        {"source":"ir2","target":"ir3","label":"Oxidation"},
+        {"source":"ir3","target":"exc","label":"hν"},
+        {"source":"exc","target":"ir2","label":"RCO_{2}^{−} → R• + CO_{2}"},
+        {"source":"ni1","target":"ni0","label":"− X^{−}"},
+        {"source":"ni0","target":"ni2","label":"+ ArX"},
+        {"source":"ni2","target":"ni3","label":"+ R•"},
+        {"source":"ni3","target":"ni1","label":"− ArR"},
+        {"source":"ir2","target":"ni1","label":"SET","relation":"SET","highlight":true}
+      ],
+      "note": "Proposed pathway from Zuo et al. (2014), Fig. 2.   R• = α-amino radical.   L = bipyridine ligand.   Alternative Ni pathways omitted."
+    }
+  ],
+  "size": [850,493]
+}
