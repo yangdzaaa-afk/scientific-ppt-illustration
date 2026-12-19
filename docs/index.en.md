@@ -58,5 +58,5 @@ The homepage and gallery guides are bilingual. The technical references below in
 The [capability records](../scientific-ppt-illustration/references/capabilities.md) distinguish implemented, partial, workflow, experimental and planned items. Use the [technique index](../scientific-ppt-illustration/references/techniques.md) and [scene specification](../scientific-ppt-illustration/references/scene-compiler.md) to find reusable components. Some older shell examples accept `GEOMETRY_PYTHON` or `OFFICE_PYTHON` to select an interpreter. Both default to `python`.
 
 - [Runtime](../scientific-ppt-illustration/references/runtime.md) · [Windows OLE checks](../scientific-ppt-illustration/references/windows-ole-checks.md) · [ChemDraw editing limits](../scientific-ppt-illustration/references/chemdraw-ole.md)
-- [History and validation](history.md) · [Release notes](../PUBLIC_RELEASE_REVIEW.md) · [Checksums](../SHA256SUMS) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
+- [History and validation](history.md) · [Release notes](../PUBLIC_RELEASE_REVIEW.md) · [Checksums](../SHA256SUMS) · [Third-party notices](../THIRD_PARTY_NOTICES.md) · [Benchmarks](benchmarks/README.md)
 - [Mark](brand/mark.svg) · [Banner](brand/banner.svg) · [Social preview](brand/social-preview.png) · [Social preview source](brand/social-preview.svg)

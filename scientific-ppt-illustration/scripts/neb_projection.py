@@ -291,7 +291,7 @@ def prepare(base, root, j, info):
     for suffix, y, title in [
         ("energy", rel, "Relative energy (eV)"),
         ("distance", d, f"Mean distance to {k} nearest ions (Å)"),
-        ("moment", spin[:, s], "Projected moment (μB)"),
+        ("moment", spin[:, s], "Projected moment (μ_{B})"),
     ]:
         panel = line(
             root,

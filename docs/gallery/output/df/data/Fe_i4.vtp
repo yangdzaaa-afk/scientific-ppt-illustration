@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<VTKFile type="PolyData" version="0.1" byte_order="LittleEndian" header_type="UInt32" compressor="vtkZLibDataCompressor">
+  <PolyData>
+    <Piece NumberOfPoints="19" NumberOfVerts="19" NumberOfLines="0" NumberOfStrips="0" NumberOfPolys="0">
+      <PointData Scalars="initial_site_1based">
+        <DataArray type="Int64" Name="initial_site_1based" format="binary" RangeMin="1" RangeMax="30">
+          AQAAAACAAACYAAAAMwAAAA==eF4txbENgCAAADCERXERA0YJ+v+ZDrRL1zANH75dvTh6c/bny6e7H78ubk7e/QNioAFB
+        </DataArray>
+        <DataArray type="Float64" Name="projected_moment_muB" format="binary" RangeMin="2.499" RangeMax="2.63">
+          AQAAAACAAACYAAAAcgAAAA==eF7jYdJuF7vJ4uCU8PSC0m0Whxl5Qs0HTrE48EDFry8usOW6zuKwyHXb579XWBzWyESlWN9ncVj18ZJvkgCLw+mFIAlmuHz5vvlS+ncR9MMqkXXuD1kceqeDDEboh9GNU527c54j1HOBLWR1AADRez6d
+        </DataArray>
+        <DataArray type="UInt8" Name="tracked_site" format="binary" RangeMin="0" RangeMax="1">
+          AQAAAACAAAATAAAACwAAAA==eF5jZMAAAAAmAAI=
+        </DataArray>
+      </PointData>
+      <CellData>
+      </CellData>
+      <Points>
+        <DataArray type="Float64" Name="Points" NumberOfComponents="3" format="binary" RangeMin="5.758936893216403" RangeMax="9.900251302793734">
+          AQAAAACAAADIAQAA0wEAAA==eF4ByAE3/o9wWvCiDx1AKBN+qZ83pT9gLuI7MeulPzCjWG5p9RVAWrvtQnMd/T8ASwLU1LKlP2XjwRa7FSJAgBH8byU7pj+zQSYZOQv9P0Ze1sQCFyJAOzYC8br+/D+MMNP2r6ykP/CK4H8r+RVAF4XrUbgepT/jx5i7lhD9P9dP/1nzEx1AgCl5dY4BqT/B4nDmV7MMQKLPRxlxER1A65Cb4Qa8DECWhCo1e6ClP02CN6RRER1AMj1hiQcU/T8wjLtBtBb9v/TeGAKAEx1AuAiM9Q0M/b+9GMqJdhX9P0EOSphp2xVAMBSwHYwY/b9ksdzSakiMP/j8MEJ49BVAc1DCTNu/DEDzdoTTghf9Py6PNSODFCJAVca/z7iwDEBVpMLYQhD9P02bcRqiIiJA+C6lLhkH/b+oxwc9m1WPP0ZGByRhFyJAbXNjesIS/T8N4C2QoLgMQNun4zED9RVA4q/JGvUQ/T/t2AjE67oMQIT0FDlEJCJAAFXejnBakD8MDYtR1xr9vyR/MPDc2xVA/FXPSe8bjz94+Z0mMx79v6lNnNzvEB1ApVNXPsuzDEBehZSfVLsMQEuuYvGbEh1AbFM8LqoF/b8YnMHfLyb9vxVBzWA=
+          <InformationKey name="L2_NORM_RANGE" location="vtkDataArray" length="2">
+            <Value index="0">
+              5.7589368932
+            </Value>
+            <Value index="1">
+              9.9002513028
+            </Value>
+          </InformationKey>
+        </DataArray>
+      </Points>
+      <Verts>
+        <DataArray type="Int64" Name="connectivity" format="binary" RangeMin="0" RangeMax="18">
+          AQAAAACAAACYAAAALwAAAA==eF4txUECgBAAADBSIQr9/7Ed2i4L4Re9OXn34dPZxdWXm7tvPx6eXn79ASQ4AKw=
+        </DataArray>
+        <DataArray type="Int64" Name="offsets" format="binary" RangeMin="1" RangeMax="19">
+          AQAAAACAAACYAAAALwAAAA==eF4txUECQCAAALAUkULx/786tF22hCk6efXm7N2Hi09XN1++/bh7+PXnHyooAL8=
+        </DataArray>
+      </Verts>
+      <Lines>
+        <DataArray type="Int64" Name="connectivity" format="binary" RangeMin="1e+299" RangeMax="-1e+299">
+          AAAAAACAAAAAAAAA
+        </DataArray>
+        <DataArray type="Int64" Name="offsets" format="binary" RangeMin="1e+299" RangeMax="-1e+299">
+          AAAAAACAAAAAAAAA
+        </DataArray>
+      </Lines>
+      <Strips>
+        <DataArray type="Int64" Name="connectivity" format="binary" RangeMin="1e+299" RangeMax="-1e+299">
+          AAAAAACAAAAAAAAA
+        </DataArray>
+        <DataArray type="Int64" Name="offsets" format="binary" RangeMin="1e+299" RangeMax="-1e+299">
+          AAAAAACAAAAAAAAA
+        </DataArray>
+      </Strips>
+      <Polys>
+        <DataArray type="Int64" Name="connectivity" format="binary" RangeMin="1e+299" RangeMax="-1e+299">
+          AAAAAACAAAAAAAAA
+        </DataArray>
+        <DataArray type="Int64" Name="offsets" format="binary" RangeMin="1e+299" RangeMax="-1e+299">
+          AAAAAACAAAAAAAAA
+        </DataArray>
+      </Polys>
+    </Piece>
+  </PolyData>
+</VTKFile>

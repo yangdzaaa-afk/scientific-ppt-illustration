@@ -3,6 +3,18 @@
   "updated": "2026-12-05",
   "techniques": [
     {
+      "id": "public-gallery-20261219",
+      "name": "公开科研组图复现与原生工程交付",
+      "category": "workflow",
+      "tags": ["gallery", "publication", "Origin", "PowerPoint", "public-data"],
+      "entry": "../docs/gallery/rebuild.py",
+      "parameters": {"output": "独立的新目录", "preview": "PowerPoint native export at 2400 px width", "roundtrip": "optional saved copy"},
+      "editability": "Origin panels remain OPJU/OLE, scene components remain native PPTX shapes, molecular drawings remain top-level ChemDraw OLE where supported",
+      "validation": "windows-powerpoint-native-export-and-origin-roundtrip",
+      "example": "../docs/gallery/output/electro/figure.pptx",
+      "limitations": "The gallery is a set of bounded public cases. It does not qualify every supported chart, structure, platform or external host."
+    },
+    {
       "id": "literature-source-linked-composition-methods",
       "name": "文献图例中的同源多尺度、对照与过程状态组织",
       "category": "composition",

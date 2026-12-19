@@ -41,19 +41,20 @@ def prepare(output, raw=None):
     request = json.loads(file.read_text(encoding="utf-8"))
     request.update(
         request=dict(
-            page=[240, 135],
+            page=[180, 101.25],
             columns=3,
             aspect=1.4,
-            margin=4,
-            clearance=1.6,
+            margin=3,
+            clearance=1.2,
             labels=True,
-            label_pt=11.5,
+            label_pt=8.5,
             font="Arial",
             tick_pt=24,
             title_pt=28,
-            axis_pt=2.6,
+            axis_pt=2.7,
             line_pt=4,
         ),
+        purpose="paper",
         paginate=False,
     )
     panels = request["figures"][0]["panels"]
@@ -77,7 +78,7 @@ def prepare(output, raw=None):
             p["axes"][1] = [
                 "Relative energy (eV)",
                 "Mean Fe–Fe distance (Å)",
-                "Local moment (μB)",
+                "Local moment (μ_{B})",
             ][i - 3]
     file.write_text(json.dumps(request, ensure_ascii=False, indent=2), encoding="utf-8")
 

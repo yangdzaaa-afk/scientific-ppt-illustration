@@ -1,0 +1,66 @@
+{
+  "scope": "same machine, same public files, subprocess wall time, no interactive steps",
+  "baseline": "0043056",
+  "inputs": {
+    "pptx": "figure.pptx",
+    "projects": [
+      "panel_gas.opju",
+      "panel_background.opju"
+    ]
+  },
+  "measurements": {
+    "inspect_default": {
+      "median_seconds": 0.0986,
+      "runs": [
+        0.1049,
+        0.0985,
+        0.0986
+      ]
+    },
+    "inspect_summary": {
+      "median_seconds": 0.1152,
+      "runs": [
+        0.1174,
+        0.1083,
+        0.1152
+      ]
+    },
+    "inventory_summary": {
+      "median_seconds": 3.389,
+      "runs": [
+        3.389,
+        3.4939,
+        3.3289
+      ]
+    }
+  },
+  "tokens": {
+    "skill": {
+      "current": {
+        "encoding": "o200k_base",
+        "tokens": 1725
+      },
+      "baseline": {
+        "encoding": "o200k_base",
+        "tokens": 1725
+      },
+      "change_percent": 0.0
+    },
+    "origin_cli": {
+      "current": {
+        "encoding": "o200k_base",
+        "tokens": 12789
+      },
+      "baseline": {
+        "encoding": "o200k_base",
+        "tokens": 9666
+      },
+      "change_percent": 32.31
+    }
+  },
+  "limitations": [
+    "Token counts use o200k_base source text, not a model invoice.",
+    "Origin inventory is omitted when no --project is supplied.",
+    "A median from one workstation does not describe every Office or Origin installation."
+  ]
+}

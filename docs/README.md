@@ -56,5 +56,5 @@ PowerPoint 原生形状可由 Python 直接生成。Origin 和 Office 的 Window
 [能力登记](../scientific-ppt-illustration/references/capabilities.md)区分实现、部分支持、工作流程、实验项和规划项。[技法索引](../scientific-ppt-illustration/references/techniques.md)和[场景协议](../scientific-ppt-illustration/references/scene-compiler.md)适合查找可复用的接口。部分历史示例的 shell 命令允许用 `GEOMETRY_PYTHON` 或 `OFFICE_PYTHON` 选择解释器，默认使用 `python`。
 
 - [运行环境](../scientific-ppt-illustration/references/runtime.md) · [Windows 原生对象](../scientific-ppt-illustration/references/windows-ole-checks.md) · [ChemDraw 编辑边界](../scientific-ppt-illustration/references/chemdraw-ole.md)
-- [开发与验证记录](history.md) · [发布说明](../PUBLIC_RELEASE_REVIEW.md) · [文件校验值](../SHA256SUMS) · [第三方声明](../THIRD_PARTY_NOTICES.md)
+- [开发与验证记录](history.md) · [发布说明](../PUBLIC_RELEASE_REVIEW.md) · [文件校验值](../SHA256SUMS) · [第三方声明](../THIRD_PARTY_NOTICES.md) · [Benchmarks](benchmarks/README.md)
 - [标识](brand/mark.svg) · [横幅](brand/banner.svg) · [分享图](brand/social-preview.png) · [分享图源文件](brand/social-preview.svg)
