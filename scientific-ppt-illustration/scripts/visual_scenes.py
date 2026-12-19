@@ -2,17 +2,19 @@
 """Native grouped concept illustrations, independent of any solver."""
 
 import json
-from math import cos, pi, sin, sqrt
+from math import atan2, cos, hypot, pi, sin, sqrt, tan
 from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
 
 from apparatus_detail import quartz_furnace, titanium_mesh
+from drawingml import finite_numbers
 from material_architectures import core_shell_section_paths, honeycomb_centers
 from pptx_primitives import (
     MATERIALS,
     Canvas,
     U,
+    el,
     gradient,
     project,
     radial_gradient,
@@ -72,6 +74,51 @@ def portion(o, key, default, lo, hi):
     if not lo <= v <= hi:
         raise ValueError(f"{key} must be {lo}..{hi}")
     return v
+
+
+def rounded_path(points, radius):
+    """One open centerline. Trim each bend at most halfway to either neighbour."""
+    finite_numbers((radius,), "bend radius")
+    if radius < 0:
+        raise ValueError("bend radius must be nonnegative")
+    pts = []
+    for p in points:
+        if len(p) != 2:
+            raise ValueError("expected a pair of coordinates")
+        finite_numbers(p, "route")
+        if not pts or tuple(p) != pts[-1]:
+            pts.append(tuple(p))
+    if len(pts) < 2:
+        raise ValueError("route needs at least two distinct points")
+    path = [("M", *pts[0])]
+    for a, (x, y), b in zip(pts, pts[1:], pts[2:]):
+        dx, dy = x - a[0], y - a[1]
+        ex, ey = b[0] - x, b[1] - y
+        turn = atan2(abs(dx * ey - dy * ex), dx * ex + dy * ey)
+        if not radius or turn < 1e-8:
+            path.append(("L", x, y))
+            continue
+        if pi - turn < 1e-8:
+            raise ValueError("A U-turn needs two separated corners")
+        u, v = hypot(dx, dy), hypot(ex, ey)
+        trim = min(radius * tan(turn / 2), u / 2, v / 2)
+        # Cubic circular-arc approximation, with tangent control handles.
+        handle = 4 / 3 * trim * tan(turn / 4) / tan(turn / 2)
+        p = x - trim * dx / u, y - trim * dy / u
+        q = x + trim * ex / v, y + trim * ey / v
+        if hypot(p[0] - path[-1][-2], p[1] - path[-1][-1]) > 1e-8:
+            path.append(("L", *p))
+        path.append(
+            (
+                "C",
+                p[0] + handle * dx / u,
+                p[1] + handle * dy / u,
+                q[0] - handle * ex / v,
+                q[1] - handle * ey / v,
+                *q,
+            )
+        )
+    return [*path, ("L", *pts[-1])]
 
 
 def particle(c, k, o, body, accent):
@@ -166,6 +213,22 @@ def filament(c, k, o, body, accent):
             c.path(f"Fiber {i}", cmd, None, body, r * 0.75)
             c.path(f"Highlight {i}", cmd, None, shade(body, 0.44), r * 0.22)
         else:
+            material = o.get("material")
+            side = (
+                MATERIALS[material]
+                if material
+                else gradient(
+                    [
+                        (0, shade(body, -0.30), 100),
+                        (26, shade(body, 0.48), 100),
+                        (58, body, 100),
+                        (100, shade(body, -0.42), 100),
+                    ]
+                )
+            )
+            # Match the cut face and inner reflections to the stock material.
+            tone = side["stops"][len(side["stops"]) // 2][1]
+            face = satin(shade(tone, 0.24), 42)
             c.cylinder(
                 f"Shaft {i}",
                 x,
@@ -173,8 +236,8 @@ def filament(c, k, o, body, accent):
                 2 * r,
                 h,
                 0.8 * r,
-                MATERIALS[o["material"]] if "material" in o else satin(body, 0),
-                shade(body, 0.44),
+                side,
+                face if k == "rod" else None,
             )
             if k == "tube":
                 b = r * portion(o, "bore", 0.73, 0.1, 0.95)
@@ -184,7 +247,20 @@ def filament(c, k, o, body, accent):
                     -0.4 * b,
                     2 * b,
                     0.8 * b,
-                    satin(shade(body, -0.5), -85),
+                    gradient(
+                        [
+                            (0, shade(tone, -0.76), 100),
+                            (72, shade(tone, -0.35), 100),
+                            (100, shade(tone, -0.15), 100),
+                        ],
+                        65,
+                    ),
+                )
+                c.path(
+                    f"Rim {i}",
+                    ellipse_path(x + r, 0, r, 0.4 * r)
+                    + ellipse_path(x + r, 0, b, 0.4 * b, clockwise=False),
+                    face,
                 )
 
 
@@ -201,12 +277,17 @@ def network(c, k, o, body, accent):
     seen = set()
     if n * m * layers > 220:
         raise ValueError("Reduce rows, columns or layers for native editing")
-    for layer in range(layers):
+    # The underside view reverses which sheets occlude the others.
+    above = sin(o.get("elevation", 36) * pi / 180) >= 0
+    order = range(layers) if above else reversed(range(layers))
+    for rank, layer in enumerate(order):
         color = (
             body
             if k != "heterojunction" or layer < layers / 2
             else o.get("second", "709BB5")
         )
+        if layers > 1:
+            color = shade(color.lstrip("#"), 0.32 * (1 - rank / (layers - 1)))
         hexagonal = k in ("honeycomb", "heterojunction", "cof")
         mesh = set()
         if hexagonal:
@@ -400,7 +481,7 @@ def plates(c, k, o, body, accent):
         parts = [("Flow field A", "648694", 22), *parts, ("Flow field B", "648694", 22)]
     gap = portion(o, "gap", 64, 0, 200)
     x = 0
-    # Sheets advance to the right. Faces recede left, exposing the near edge.
+    # Sheets advance rightward. The two flow paths face the membrane.
     for idx, (name, rgb, t) in enumerate(parts):
         start = len(c.slide.shapes)
         if name == "Membrane":
@@ -443,9 +524,16 @@ def plates(c, k, o, body, accent):
                 u, v = (16, 74) if i % 2 == 0 else (74, 16)
                 pts.extend([(u, 27 + 21 * i), (v, 27 + 21 * i)])
             pts.append((0, 174))
-            cmd = skew([("M", *pts[0])] + [("L", *p) for p in pts[1:]])
-            for tone, w in [(DARK, 9), ("90CFCE", 4)]:
-                c.path(name + " / channel", cmd, None, tone, w)
+            path = rounded_path(pts, 9)
+            if name == "Flow field A":
+                for tone, w in [(DARK, 9), ("90CFCE", 4)]:
+                    c.path(name + " / channel", skew(path), None, tone, w)
+            else:
+                # Through-wall projection of the inward-facing, hidden groove.
+                hidden = c.path(
+                    name + " / rear channel", skew(path, x - t), None, "C5E7E7", 3
+                )
+                hidden._element.spPr.ln.append(el("prstDash", val="dash"))
         if name.startswith("Diffusion"):
             mesh = []
             for j in range(5, 204, 9):
@@ -468,7 +556,7 @@ def cell(c, k, o, body, accent):
         c.rect("Bridge", 157, 116, 116, 55, MATERIALS["glass"], DARK)
         c.rect("Electrolyte", 158, 118, 114, 51, (body, 42))
         c.rect("Separator", 211, 110, 8, 66, satin(accent))
-        transparent_vessel(
+        left = transparent_vessel(
             c,
             "Working chamber",
             0,
@@ -479,7 +567,7 @@ def cell(c, k, o, body, accent):
             electrodes=[working, ref],
             liquid=body,
         )
-        transparent_vessel(
+        right = transparent_vessel(
             c,
             "Counter chamber",
             265,
@@ -490,6 +578,11 @@ def cell(c, k, o, body, accent):
             electrodes=[counter],
             liquid=o.get("second", "87AEC6"),
         )
+        return {
+            "working": left.point("Working"),
+            "reference": left.point("Reference"),
+            "counter": right.point("Counter"),
+        }
     elif k in ("rde", "rrde"):
         c.cylinder(
             "Drive shaft", 72, -105, 50, 112, 12, MATERIALS["steel"], LIGHT, DARK
@@ -507,7 +600,7 @@ def cell(c, k, o, body, accent):
             )
         c.ellipse("Disk", 54, 168, 86, 24, MATERIALS["carbon"], DARK)
     else:
-        transparent_vessel(
+        bath = transparent_vessel(
             c,
             "Bath",
             0,
@@ -565,11 +658,14 @@ def cell(c, k, o, body, accent):
                 3,
                 arrow=True,
             )
+        return {
+            key.lower(): bath.point(key) for key in ("Working", "Reference", "Counter")
+        }
 
 
 def industry(c, k, o, body, accent):
     if k == "furnace":
-        quartz_furnace(c, "Heated section", 0, 0, 510, 168)
+        return quartz_furnace(c, "Heated section", 0, 0, 510, 168).anchors
     elif k == "mesh":
         titanium_mesh(
             c,
@@ -582,7 +678,8 @@ def industry(c, k, o, body, accent):
             gauge=o.get("gauge", 3.2),
         )
     elif k == "microfluidic":
-        c.rect("Substrate", 0, 0, 430, 200, ("D1DBDF", 62), "90ABA9", True)
+        c.rect("Substrate edge", 0, 5, 430, 200, satin("A1B9BF"), "90ABA9", True)
+        c.rect("Substrate", 0, 0, 430, 200, satin("E2EFF2"), "90ABA9", True)
         route = [(112, 100), (146, 100), (146, 42)]
         for i in range(6):
             route.extend(
@@ -592,16 +689,29 @@ def industry(c, k, o, body, accent):
                 ]
             )
         route.extend([(392, 42), (392, 100), (418, 100)])
-        paths = [
-            ([(12, 44), (58, 44), (112, 100)], body),
-            ([(12, 156), (58, 156), (112, 100)], accent),
-            (route, DARK),
-        ]
-        for width in (16, 10):
-            for pts, rgb in paths:
-                polyline(c, "Channel", pts, "FFFFFF" if width == 16 else rgb, width)
-        for pos, rgb in zip([(12, 44), (12, 156), (418, 100)], [body, accent, DARK]):
-            dot(c, "Port", *pos, 11, rgb)
+        paths = {
+            "inlet_a": ([(12, 44), (58, 44), (112, 100)], body),
+            "inlet_b": ([(12, 156), (58, 156), (112, 100)], accent),
+            "outlet": (route, DARK),
+        }
+        for width, label in [(16, "Wall"), (10, "Channel")]:
+            for name, (pts, rgb) in paths.items():
+                line = c.path(
+                    f"{label} / {name}",
+                    rounded_path(pts, 17),
+                    None,
+                    "FFFFFF" if width == 16 else rgb,
+                    width,
+                )
+                line._element.spPr.ln.set("cap", "rnd")
+        ports = {}
+        for name, (pts, rgb) in paths.items():
+            x, y = ports[name] = pts[-1 if name == "outlet" else 0]
+            c.ellipse(
+                f"Seat / {name}", x - 11, y - 11, 22, 22, satin("B8CCCF"), "91ACB1"
+            )
+            c.ellipse(f"Bore / {name}", x - 7, y - 7, 14, 14, satin(rgb, 235))
+        return ports
     elif k == "valve":
         for x in (0, 144):
             c.path(
@@ -609,12 +719,15 @@ def industry(c, k, o, body, accent):
             )
         c.rect("Stem", 68, -54, 8, 54, MATERIALS["steel"])
         c.rect("Handle", 31, -65, 82, 12, satin(accent), rounded=True)
+        return {"inlet": (0, 0), "outlet": (144, 0)}
     elif k == "pump":
         c.path(
             "Support", polygon([(9, 71), (91, 71), (116, 111), (-16, 111)]), satin(DARK)
         )
+        c.rect("Couplings", -16, 43, 132, 14, dict(MATERIALS["steel"], angle=90), DARK)
         c.ellipse("Housing", 0, 0, 100, 100, satin(body), DARK)
         c.path("Direction", polygon([(26, 20), (82, 50), (26, 80)]), "F4F8F9")
+        return {"inlet": (-16, 50), "outlet": (116, 50)}
     elif k == "autoclave":
         c.cylinder(
             "Pressure vessel", 0, 0, 208, 252, 49, MATERIALS["steel"], LIGHT, DARK
@@ -643,52 +756,52 @@ def industry(c, k, o, body, accent):
             )
     else:
         level = portion(o, "level", 0.46, 0.18, 0.75)
-        c.rect("Feed line", -52, 129, 65, 14, MATERIALS["steel"], DARK)
-        c.rect("Head outlet", 80, -52, 20, 63, MATERIALS["steel"], DARK)
+        ports = {"inlet": (-52, 136), "drain": (90, 303)}
+        c.rect("Feed line", -52, 129, 56, 14, dict(MATERIALS["steel"], angle=90), DARK)
         c.rect("Bottom outlet", 80, 240, 20, 63, MATERIALS["steel"], DARK)
-        c.cylinder(
-            "Chamber", 0, 0, 180, 241, 38, MATERIALS["glass"], MATERIALS["steel"], DARK
-        )
-        c.cylinder(
-            "Liquid",
-            4,
-            241 * (1 - level),
-            172,
-            241 * level - 3,
-            35,
-            satin(body),
-            shade(body, 0.36),
-        )
+        c.cylinder("Chamber", 0, 0, 180, 241, 38, "EDF4F6", MATERIALS["steel"], DARK)
+        surface = 241 * (1 - level)
         if k == "separator":
+            ports["gas"] = (90, -52)
+            c.cylinder(
+                "Head outlet", 80, -52, 20, 52, 5, MATERIALS["steel"], DARK, DARK
+            )
+            c.rect("Demister", 6, 27, 168, 10, MATERIALS["carbon"])
             for i in range(6):
                 dot(
                     c,
                     "Droplet",
                     27 + 24 * i,
-                    (1 - level) * (88 + 57 * (i % 2)),
-                    5,
+                    37 + (surface - 37) * (0.25 + 0.25 * (i % 2)),
+                    min(5, (surface - 37) * 0.14),
                     body,
                 )
-            c.rect("Demister", 6, 32, 168, 15, MATERIALS["carbon"])
         else:
-            c.rect("Shaft", 85, -83, 10, 280, MATERIALS["steel"])
+            c.rect("Shaft", 85, -83, 10, 302, MATERIALS["steel"])
+            c.cylinder("Seal", 74, -12, 32, 12, 7, MATERIALS["carbon"], LIGHT, DARK)
             c.rect("Motor", 53, -111, 74, 58, satin(DARK), rounded=True)
-            for y in (134, 195):
-                c.path(
-                    "Impeller",
-                    polygon(
-                        [
-                            (27, y - 10),
-                            (90, y - 4),
-                            (152, y + 9),
-                            (152, y + 18),
-                            (90, y + 5),
-                            (27, y),
-                        ]
-                    ),
-                    satin(accent),
-                )
+            # Fixed blade below even the lowest permitted liquid level.
+            c.path(
+                "Impeller",
+                polygon(
+                    [(27, 206), (90, 212), (152, 220), (152, 230), (90, 222), (27, 216)]
+                ),
+                satin(accent),
+            )
+            c.cylinder("Hub", 80, 211, 20, 12, 5, MATERIALS["steel"], LIGHT)
+        # Tint only the immersed section of the shaft and impeller.
+        c.cylinder(
+            "Liquid",
+            4,
+            surface,
+            172,
+            241 * level - 3,
+            36,
+            gradient([(0, body, 68), (38, body, 40), (100, shade(body, -0.22), 74)]),
+            (shade(body, 0.18), 55),
+        )
         c.cylinder("Front glass", 0, 0, 180, 241, 38, MATERIALS["glass"], None, DARK)
+        return ports
 
 
 BUILDERS = {
@@ -738,13 +851,22 @@ def make_scene(c, spec, width, height):
                 raise ValueError("More vertical room needed for caption")
             label(name + " caption", o["label"], x, y + h, w, size * 2.3, size)
         start = len(c.slide.shapes)
-        TYPES[k](
-            c, k, o, o.get("color", TEAL).lstrip("#"), o.get("accent", GOLD).lstrip("#")
+        ports = (
+            TYPES[k](
+                c,
+                k,
+                o,
+                o.get("color", TEAL).lstrip("#"),
+                o.get("accent", GOLD).lstrip("#"),
+            )
+            or {}
         )
         shapes = list(c.slide.shapes)[start:]
         if not shapes:
             raise ValueError("Component is empty")
         group = c.group(name, shapes)
+        source_x, source_y = group.left, group.top
+        source_w, source_h = group.width, group.height
         scale = min(w * U / group.width, h * U / group.height) * portion(
             o, "scale", 1, 0.05, 1
         )
@@ -761,23 +883,44 @@ def make_scene(c, spec, width, height):
             "bottom": (cx, cy + b / 2),
             "center": (cx, cy),
         }
+        for key, (px, py) in ports.items():
+            refs[name][key] = (
+                (group.left + (px * U - source_x) * group.width / source_w) / U,
+                (group.top + (py * U - source_y) * group.height / source_h) / U,
+            )
 
     def resolve(p):
         if isinstance(p, str):
-            name, anchor = p.rsplit(".", 1)
-            return refs[name][anchor]
+            try:
+                name, anchor = p.rsplit(".", 1)
+                return refs[name][anchor]
+            except (ValueError, KeyError) as exc:
+                raise ValueError(f"Unknown scene anchor: {p}") from exc
         return tuple(p)
 
-    for i, l in enumerate(spec.get("links", [])):
-        points = [resolve(p) for p in l["points"]]
-        polyline(
-            c,
+    for i, link in enumerate(spec.get("links", [])):
+        points = [resolve(p) for p in link["points"]]
+        route = link.get("route", "direct")
+        if route != "direct":
+            if route not in ("hvh", "vhv", "hv", "vh") or len(points) != 2:
+                raise ValueError("hv, vh, hvh or vhv routing requires two endpoints")
+            (x0, y0), (x1, y1) = points
+            xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+            points[1:1] = {
+                "hv": [(x1, y0)],
+                "vh": [(x0, y1)],
+                "hvh": [(xm, y0), (xm, y1)],
+                "vhv": [(x0, ym), (x1, ym)],
+            }[route]
+        line = c.path(
             f"Link {i + 1}",
-            points,
-            l.get("color", DARK),
-            l.get("width", 3),
-            arrow=l.get("arrow", True),
+            rounded_path(points, link.get("radius", 0 if route == "direct" else 14)),
+            None,
+            link.get("color", DARK),
+            link.get("width", 3),
         )
+        if link.get("arrow", True):
+            line._element.spPr.ln.append(el("tailEnd", type="triangle"))
     for i, d in enumerate(spec.get("dimensions", [])):
         a, b = resolve(d["from"]), resolve(d["to"])
         x0, y0 = a
