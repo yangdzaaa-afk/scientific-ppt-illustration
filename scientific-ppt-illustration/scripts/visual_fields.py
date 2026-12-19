@@ -280,9 +280,10 @@ def plotter(j):
 def snapshot(pl, root, key, j, bounds):
     from delivery_check import generated_png
 
-    pl.camera_position = j.get("view", "iso")
+    pl.camera_position = j.get("view", [1.7, -2.4, 1.35])
     pl.enable_parallel_projection()
     pl.reset_camera(bounds=bounds)
+    pl.camera.zoom(0.78)
     file = root / (key + ".png")
     pl.screenshot(str(file))
     generated_png(file)
@@ -401,7 +402,7 @@ def vtk_view(base, root, j, key, info):
     if not obj.n_points:
         raise ValueError("No geometry in selected domain")
     quantity = j.get("quantity", scalar)
-    bounds = j.get("bounds", mesh.bounds)
+    bounds = j.get("bounds", obj.bounds if mode == "sites" else mesh.bounds)
     clim = j.get("clim", mesh.get_data_range(scalar))
     if clim[0] >= clim[1]:
         raise ValueError("Set clim for a constant field")
@@ -418,8 +419,12 @@ def vtk_view(base, root, j, key, info):
             scalar_bar_args=dict(
                 title=quantity,
                 color="black",
-                title_font_size=24,
-                label_font_size=20,
+                position_x=0.20,
+                position_y=0.035,
+                width=0.60,
+                height=0.11,
+                title_font_size=max(14, min(32, int(pl.window_size[0] * 0.025))),
+                label_font_size=max(12, min(26, int(pl.window_size[0] * 0.020))),
                 n_labels=5,
             ),
             lighting=mode != "section",
