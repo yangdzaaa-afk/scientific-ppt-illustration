@@ -56,6 +56,40 @@ def make_line_path(start, end):
     return f'M {start[0]},{start[1]} L {end[0]},{end[1]}'
 
 
+def _radical_ink(mark, anchor, bond, width, height):
+    """Keep the RDKit direction and draw one legible unpaired-electron mark.
+
+    The default SVG radius is about 0.02 bonds, narrower than a printed
+    single bond in many schemes. Resize this specific path, never a label.
+    """
+    from math import cos, pi, sin
+
+    path = mark.attrib["d"]
+    if re.search(r"[^MLZ0-9., +-]", path):
+        raise ValueError("Unexpected radical geometry")
+    pairs = [
+        (float(x), float(y)) for x, y in re.findall(r"([-0-9.]+),([-0-9.]+)", path)
+    ]
+    if len(pairs) < 8:
+        raise ValueError("Expected a filled radical circle")
+    xs, ys = zip(*pairs)
+    cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    dx, dy = cx - anchor.x, cy - anchor.y
+    distance = hypot(dx, dy)
+    if not distance:
+        raise ValueError("Ambiguous direction for radical")
+    radius = 0.071 * bond
+    shift = max(0, 0.185 * bond - distance)
+    cx, cy = cx + dx * shift / distance, cy + dy * shift / distance
+    if min(cx, cy, width - cx, height - cy) < radius:
+        raise ValueError("Insufficient space for radical")
+    points = [
+        (cx + radius * cos(i * pi / 16), cy + radius * sin(i * pi / 16))
+        for i in range(32)
+    ]
+    mark.set("d", "M " + " L ".join(f"{x:.3f},{y:.3f}" for x, y in points) + " Z")
+
+
 def vector_preview(mol, *, metrics=None, line_ratio=None, label_ratio=None):
     """Return EMF bytes, width and height in drawing units. Never rasterize."""
     from fontTools.pens.basePen import BasePen
@@ -80,6 +114,16 @@ def vector_preview(mol, *, metrics=None, line_ratio=None, label_ratio=None):
     svg.FinishDrawing()
     root = ET.fromstring(svg.GetDrawingText())
     _, _, w, h = map(int, root.attrib['viewBox'].split())
+    for atom in mol.GetAtoms():
+        if atom.GetNumRadicalElectrons():
+            # RDKit draws the unpaired electron as an atom-specific filled path
+            # with an outline, separate from ordinary atom label glyphs.
+            marks = [p for p in root if p.get('class') == f'atom-{atom.GetIdx()}'
+                     and 'fill:#000000' in p.get('style', '')
+                     and 'stroke:#000000' in p.get('style', '')]
+            if len(marks) != 1:
+                raise ValueError('No unique radical mark in this RDKit vector preview')
+            _radical_ink(marks[0], svg.GetDrawCoords(atom.GetIdx()), bond, w, h)
     if not 0 < max(w, h) <= 20000 or min(w, h) <= 0:
         raise ValueError('invalid molecule preview size')
     bounds = pack('<4i', 0, 0, w*_U-1, h*_U-1)

@@ -1,0 +1,23 @@
+{
+  "canvas": [
+    840,
+    620
+  ],
+  "slides": [
+    {
+      "diagram": "rde_section",
+      "source": "Buriánek et al. DOI 10.5281/zenodo.17131804. Schematic section, not drawn to scale.",
+      "reference": "RHE",
+      "counter": "Pt wire",
+      "working": "Pt RDE",
+      "disk": "3 mm Pt disk",
+      "electrolyte": "0.1 M HClO_{4}",
+      "conditions": "O_{2} or N_{2} saturation   ·   10 mV s^{−1}"
+    },
+    {
+      "diagram": "orr_routes",
+      "source": "Formal acid half-reactions only. No product measurements or mechanistic assignment.",
+      "scope": "Formal routes · Products not quantified"
+    }
+  ]
+}
