@@ -930,6 +930,11 @@ def site_views(c, spec, width, height):
 def make_scene(c, spec, width, height):
     from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 
+    if "diagram" in spec:
+        from native_diagrams import draw_diagram
+
+        return draw_diagram(c, spec, width, height)
+
     refs = (
         site_views(c, spec["site_views"], width, height) if "site_views" in spec else {}
     )

@@ -36,6 +36,29 @@
 
 sites 和 vacancies 为 [层, i, j] 列表，层从底部 0 开始。方格 i、j 为从零起的列和行，蜂窝网按横向半晶格宽度、纵向半边长编号，可在选择窗格查看 Node 层.i.j。位点颜色用于突出指定节点。蜂窝网络仅描述拓扑，未推断真实化学结构或物相。
 
+## 电解池分解和横向异质界面
+
+以下两幅为本项目原创几何示意。完整 JSON 位于源码仓库的 `docs/gallery`，在仓库根目录运行以下命令。每项输出一页 1200 × 675 的可编辑原生图。使用全新输出目录。
+
+```sh
+python scientific-ppt-illustration/scripts/origin_figures.py scenes docs/gallery/flow-cell.json work/cell
+python scientific-ppt-illustration/scripts/origin_figures.py scenes docs/gallery/interface.json work/interface
+```
+
+两种 diagram 均独占一页，不能同时给 components、links、annotations、dimensions 或 site_views。source 记录构造来源，尺寸、配色、纹理和间距仅用于展示。改字后检查文本宽度与引线，PPT 内手动编辑不会联动重算。
+
+### 电解池的独立流路
+
+`electrolyzer` 将流场板、多孔传输层、催化层、离子传导膜及另一侧对应层依次展开。两层催化剂与膜归在同一个可展开的组内，便于单独修改膜或涂层。多孔层同时承担流体和电子传输，催化层标出电极反应发生位置。未指定膜种类、离子迁移方向、反应物或电流方向。
+
+两块板的通道朝膜。左侧为正视沟槽，右侧剖去外壁以显露内侧通道。两路各自由顶部侧接头进入，穿过该侧连续的蛇形通道，从底部同一边的接头流出。白色箭头指向每一直段的下游，颜色只区分两侧流路。passes 可取 4、6、8、10，奇数会改变出口边。颜色和进出口文字由 anode、cathode 设置。图中省略密封圈、压紧件和外部回路，不能作为装配尺寸、孔隙率或流场仿真结果。
+
+### 同一界面上的替位与空位
+
+`lateral_interface` 使用两种颜色区分同一蜂窝面内的两个材料区域。原始索引 `[i,j,k]` 从 0 开始，分别为列、重复单元行和行内的两个节点。未起伏时，面内坐标为 `(i√3/2, 3j + 1.5(i mod 2) + k)`。seam 是右侧区域首列。以晶格步长为单位，ripple 控制显示起伏，azimuth、elevation 以度计。连接只表达理想网格的邻接关系，不赋予元素、键级或真实晶相。
+
+substitution 和 vacancy 必须是跨界面相邻的两个节点。前者更换颜色和显示半径，后者删除节点及全部邻边，用空心虚线圆标记其理想位置。以两点中点为中心，detail.radius 在起伏前的面内选取节点。局部图复用同一坐标、投影和截取后的邻接关系。椭圆是平面选区的投影提示，起伏后的边缘节点可能与椭圆相交。两条虚线仅指示放大关系。源模型为原创假设，未用显微图、私人数据或论文图像，不能据此认定真实缺陷结构或形成机理。
+
 ## 同源位点放大与机理对照
 
 在技能目录运行 `python scripts/origin_figures.py scenes assets/site-mechanism-example.json new_folder`。这份[一页示例](../assets/site-mechanism-example.json)用同一对 A、B 位点比较 X 在表面转移与向体相脱附的两种假设。构图借鉴[双位点论文的图 4a](https://doi.org/10.1038/s41565-025-01866-8)中淡化载体和突出路径的方法。坐标、位点和路径都是原创示意，X 只用文字表示，未赋予真实物种或键表。

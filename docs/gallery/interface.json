@@ -1,0 +1,18 @@
+{
+  "canvas": [1200, 675],
+  "slides": [
+    {
+      "diagram": "lateral_interface",
+      "source": "Original idealized two-domain honeycomb. Index pairs describe defects in schematic lattice units. No atom identities, measured structure or chemical bond assignments.",
+      "lattice": {"columns":17, "rows":4, "seam":11, "azimuth":12, "elevation":45, "ripple":0.20},
+      "domains": [
+        {"label":"Domain A", "color":"365B83"},
+        {"label":"Domain B", "color":"188579"}
+      ],
+      "substitution": {"index":[10,1,1],"label":"Substitutional site","color":"D37719"},
+      "vacancy": {"index":[11,1,0],"label":"Vacancy"},
+      "detail": {"label":"Local defect pair","radius":2.68},
+      "note": "Schematic lattice, not to scale"
+    }
+  ]
+}
