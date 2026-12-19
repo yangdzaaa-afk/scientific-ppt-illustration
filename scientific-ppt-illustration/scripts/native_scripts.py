@@ -160,6 +160,11 @@ def check_document(source, output=None, *, review=None, choices=None):
         if choices and choices.keys() - candidates.keys():
             raise ValueError('unknown or stale review decision')
         if output is not None:
+            from office_output import write
+
+            if not updates:
+                write(Path(source).read_bytes(), output, edited=False)
+                return findings
             buffer = BytesIO()
             with ZipFile(buffer, 'w') as dest:
                 dest.comment = src.comment
@@ -172,8 +177,7 @@ def check_document(source, output=None, *, review=None, choices=None):
                 for name in check.namelist():
                     if name not in updates and check.read(name) != src.read(name):
                         raise ValueError(f'unexpected change in {name}')
-            from office_output import write
-            write(buffer.getvalue(), output)
+            write(buffer.getvalue(), output, source=source)
     return findings
 
 

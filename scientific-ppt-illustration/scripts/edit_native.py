@@ -345,7 +345,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         with ZipFile(candidate) as saved:
             extra = metadata(saved)
         if extra:
-            write(candidate.read_bytes(), candidate, overwrite=True)
+            write(candidate.read_bytes(), candidate, overwrite=True, source=source)
             changed.update(extra)
         check = audit(candidate)
         if check["errors"]:

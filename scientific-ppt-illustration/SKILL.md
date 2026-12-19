@@ -26,6 +26,6 @@ description: 创建、重绘、分析或局部修改可编辑的 PowerPoint 科�
 
 ## 核查
 
-跨设备交付用[字体嵌入与逐页复验](references/device-fonts.md)，新建画布启用 portable=True。新建文字优先用各设备共有字体，保留明确指定的字体和已有图，不因换设备修改 Origin 源字号。只对实际渲染过的设备报告显示效果。
+编辑已有 Office 文件时按[作者信息保留](references/office-provenance.md)传入原文件，保留原作者和创建日期，只更新最后修改者。跨设备交付用[字体嵌入与逐页复验](references/device-fonts.md)，新建画布启用 portable=True。新建文字优先用各设备共有字体，保留明确指定的字体和已有图，不因换设备修改 Origin 源字号。只对实际渲染过的设备报告显示效果。
 
 科学文字用目标软件原生上下标，PPT 用 baseline、Word 用 vertAlign，保持标称字号，同框分 run，数学公式用原生 OMML。[文字检查](references/native-scripts.md) 用 --review 查 Unicode、小字号、偏移和拆框，按语义修复并重开核查。新建或修改 PPT 后按[交付检查](references/quality-gates.md)审计结构，用 Microsoft PowerPoint 原生脚本导出检查外观、验证相关编辑动作，不用 computer use 或其他软件代验。交付所需文件和简要结果，区分实测、视觉近似与未验证部分。

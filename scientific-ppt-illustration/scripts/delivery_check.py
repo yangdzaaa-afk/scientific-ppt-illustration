@@ -9,7 +9,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from lxml import etree as ET
-from office_output import VENDOR, metadata, username
+from office_output import VENDOR, boilerplate, metadata, username
 from origin_package import digest
 
 SIGNATURE = re.compile(
@@ -26,6 +26,12 @@ def generated_png(path):
     buf = path.read_bytes()
     if not buf.startswith(b"\x89PNG\r\n\x1a\n"):
         raise ValueError("Invalid PNG")
+    from PIL import Image
+
+    with Image.open(path) as source:
+        owners = [source.info.get("Author"), source.getexif().get(315)]
+        if any(str(name or "").strip() for name in owners):
+            return
     offset = 8
     data = bytearray(buf[:offset])
     while offset < len(buf):
@@ -85,7 +91,8 @@ def flagged(text):
     return bool(VENDOR.search(text) or SIGNATURE.search(text))
 
 
-def author_svg(root):
+def author_svg(root, *, new=False):
+    retained = False
     for child in list(root.iter()):
         if isinstance(child, ET._Comment):
             if flagged(child.text or ""):
@@ -102,7 +109,14 @@ def author_svg(root):
                     "author",
                     "generator",
                 }:
+                    if ET.QName(node).localname.lower() in {"author", "creator"}:
+                        value = "".join(node.itertext()).strip()
+                        if len(node) or (value and (not new or not boilerplate(value))):
+                            retained = True
+                            continue
                     node.getparent().remove(node)
+    if retained:
+        return
     node = ET.SubElement(root, "{http://www.w3.org/2000/svg}metadata")
     ET.SubElement(node, DC + "creator").text = username()
 
@@ -162,7 +176,7 @@ def audit(path, *, publication=False):
         with ZipFile(path) as z:
             if z.testzip():
                 raise ValueError("Corrupt Office part")
-            issues.extend(metadata(z))
+            issues.extend(metadata(z, edited=False))
             for n in z.namelist():
                 if (n.startswith("docProps/") or "/theme/" in n) and n.endswith(".xml"):
                     root = ET.fromstring(
@@ -171,6 +185,11 @@ def audit(path, *, publication=False):
                     for el in root.iter():
                         if not isinstance(el.tag, str):
                             continue
+                        if (
+                            n == "docProps/core.xml"
+                            and ET.QName(el).localname == "creator"
+                        ):
+                            owners.append(el.text)
                         if ET.QName(el).localname in (
                             "creator",
                             "lastModifiedBy",
@@ -237,7 +256,12 @@ def audit(path, *, publication=False):
             " ".join(x.itertext()) for x in root.xpath("//*[local-name()='metadata']")
         )
         fields.extend(c.text or "" for c in root.xpath("//comment()"))
-        owners = [x.text for x in root.iter(DC + "creator")]
+        owners = [
+            "".join(x.itertext())
+            for x in root.xpath(
+                "//*[local-name()='metadata']//*[local-name()='creator' or local-name()='author']"
+            )
+        ]
     elif suffix == ".emf":
         text = description(data)
         fields.append(text)
@@ -282,8 +306,12 @@ def audit(path, *, publication=False):
         raise ValueError("Unsupported delivery type: " + suffix)
     if any(flagged(v) for v in fields):
         issues.append("review generator fields")
-    if publication and owners and username() not in owners:
-        issues.append("missing local creator")
+    if (
+        publication
+        and (owners or suffix in {".svg", ".emf"})
+        and not any(str(owner or "").strip() for owner in owners)
+    ):
+        issues.append("missing creator")
     return {"name": path.name, "sha256": digest(data), "scope": scope, "review": issues}
 
 

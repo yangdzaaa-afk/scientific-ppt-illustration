@@ -158,7 +158,7 @@ def update(source, key, cdx, output, expected, bond_pt=None):
         result = transplant(source, key, donor, expected, bond_pt)
         if digest(source.read_bytes()) != original:
             raise ValueError("Source changed during edit")
-        write(result, output)
+        write(result, output, source=source)
 
 
 if __name__ == "__main__":

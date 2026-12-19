@@ -152,7 +152,7 @@ def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
                 )
                 if len(box) != 4 or min(box[2:]) <= 0:
                     raise ValueError("Missing SVG viewBox")
-                author_svg(root)
+                author_svg(root, new=True)
                 root.set("width", f"{width_mm}mm")
                 root.set("height", f"{width_mm * box[3] / box[2]}mm")
                 path.write_bytes(
