@@ -268,7 +268,7 @@
     "examples/data/r12-cod1000041-card.html": "a91f30780a2c475a80888cb8d562ea866471f9df4f2946f0ca09e6c618a9ee4b",
     "examples/data/r12-cod1000041-explicit-p1.cif": "9fde58f36643d4f007cc88f9a7e3b758b2c43e41c2d07ac6bf0d957fd49c8269",
     "examples/data/r12-cod1000041-original.cif": "911f3d4dd6681af3e650ab3ca24644cef99f6e985cce77dc1d00bc7431272797",
-    "examples/data/r12-cod1000041-source.json": "ac7d3ac820a4b985ad40a6acd2b08b7a2482bfdf3bae359da16e33124a2f6669"
+    "examples/data/r12-cod1000041-source.json": "669bf323689cd2b100a05b16c728672060418dc2c9864f1b31079cb463ef04b4"
   },
   "generation_readonly_dependencies": {},
   "source_binding_scope": "Original benchmark build snapshot retained. Current release hashes are separately recorded; this is not a regeneration claim.",
@@ -283,7 +283,7 @@
     "examples/data/r12-cod1000041-card.html": "a91f30780a2c475a80888cb8d562ea866471f9df4f2946f0ca09e6c618a9ee4b",
     "examples/data/r12-cod1000041-explicit-p1.cif": "9fde58f36643d4f007cc88f9a7e3b758b2c43e41c2d07ac6bf0d957fd49c8269",
     "examples/data/r12-cod1000041-original.cif": "911f3d4dd6681af3e650ab3ca24644cef99f6e985cce77dc1d00bc7431272797",
-    "examples/data/r12-cod1000041-source.json": "ac7d3ac820a4b985ad40a6acd2b08b7a2482bfdf3bae359da16e33124a2f6669"
+    "examples/data/r12-cod1000041-source.json": "669bf323689cd2b100a05b16c728672060418dc2c9864f1b31079cb463ef04b4"
   },
   "documentation_only_snapshot_differences": [
     {

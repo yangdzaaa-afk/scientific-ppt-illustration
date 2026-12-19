@@ -775,7 +775,7 @@
     ]
   },
   "third_party_crosscheck": {
-    "command": "/Users/yangz/Python/bin/python-main with pymatgen.io.cif.CifParser(...).parse_structures(primitive=False)",
+    "command": "python with pymatgen.io.cif.CifParser(...).parse_structures(primitive=False)",
     "status": "passed",
     "original_sites": 8,
     "derived_sites": 8,

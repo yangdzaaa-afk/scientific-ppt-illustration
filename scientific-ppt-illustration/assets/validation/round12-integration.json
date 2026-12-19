@@ -74,7 +74,7 @@
       {
         "name": "geometry-catalog",
         "command": [
-          "/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python",
+          "python",
           "-B",
           "-m",
           "unittest",
@@ -97,7 +97,7 @@
       {
         "name": "geometry-integrated",
         "command": [
-          "/Users/yangz/Python/tools/ppt-scidraw-geometry/bin/python",
+          "python",
           "-B",
           "-m",
           "unittest",
@@ -120,7 +120,7 @@
       {
         "name": "office-catalog",
         "command": [
-          "/Users/yangz/Python/venvs/office/bin/python",
+          "python",
           "-B",
           "-m",
           "unittest",
@@ -143,7 +143,7 @@
       {
         "name": "office-integrated",
         "command": [
-          "/Users/yangz/Python/venvs/office/bin/python",
+          "python",
           "-B",
           "-m",
           "unittest",
@@ -166,7 +166,7 @@
       {
         "name": "scientific-periodic",
         "command": [
-          "/Users/yangz/Python/bin/python-main",
+          "python",
           "-B",
           "-m",
           "unittest",
@@ -189,7 +189,7 @@
       {
         "name": "catalog-validate",
         "command": [
-          "/Users/yangz/Python/venvs/office/bin/python",
+          "python",
           "-B",
           "scripts/query_capabilities.py",
           "--validate"
@@ -200,9 +200,9 @@
       {
         "name": "skill-validate",
         "command": [
-          "/Users/yangz/Python/bin/python-main",
+          "python",
           "-B",
-          "/Users/yangz/.codex/skills/.system/skill-creator/scripts/quick_validate.py",
+          "skill-creator/scripts/quick_validate.py",
           "."
         ],
         "exit": 0,
