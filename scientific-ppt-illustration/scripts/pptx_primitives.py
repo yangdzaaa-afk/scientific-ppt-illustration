@@ -3,14 +3,18 @@
 """通用 PPTX 原生几何基础。坐标为逻辑像素（90 px/in），alpha 为不透明度 0–100。"""
 from math import sin, cos, radians
 from datetime import datetime, timezone
-import getpass
+from office_output import username
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Pt
 from pptx.dml.color import RGBColor
 from drawingml import finite_numbers
-from native3d import native3d, native_scene, group_transform
+from native3d import (
+    native3d as native3d,
+    native_scene as native_scene,
+    group_transform as group_transform,
+)
 from chemistry import add_formula_runs
 from native_scripts import normalize_runs, has_scripts, count_scripts
 
@@ -88,7 +92,7 @@ class Canvas:
         if width<=0 or height<=0: raise ValueError('画布尺寸必须为正')
         self.presentation=Presentation(); self.presentation.slide_width=round(width*U); self.presentation.slide_height=round(height*U)
         properties=self.presentation.core_properties
-        properties.author=getpass.getuser(); properties.last_modified_by=properties.author
+        properties.author=username(); properties.last_modified_by=properties.author
         properties.comments=''; properties.created=datetime.now(timezone.utc)
         properties.modified=properties.created
         self.slide=self.presentation.slides.add_slide(self.presentation.slide_layouts[6])
@@ -137,8 +141,8 @@ class Canvas:
         if min(w,h,size)<=0: raise ValueError('文本框尺寸及字号必须为正')
         sh=self.slide.shapes.add_textbox(*[round(v*U) for v in (x,y,w,h)]); sh.name=name
         sh.text_frame.clear(); p=sh.text_frame.paragraphs[0]; r=p.add_run(); r.text=text; r.font.name=font_name or 'Arial';r.font.size=Pt(size);r.font.color.rgb=RGBColor.from_string(hex_color.lstrip('#'))
-        if has_scripts(text):
-            normalize_runs(sh._element)
+        if has_scripts(text) or "_{" in text or "^{" in text:
+            normalize_runs(sh._element, braced=True)
         return self._finish_text(sh,font_name)
     def formula_text(self,name,formula,x,y,w,h,size=14,hex_color='333333',font_name=None,bold=False,auto_subscripts=True):
         finite_numbers((x,y,w,h,size), '化学式坐标、尺寸及字号')

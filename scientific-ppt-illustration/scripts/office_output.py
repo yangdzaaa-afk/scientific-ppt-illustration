@@ -34,6 +34,12 @@ VENDOR = re.compile(
 
 
 def username():
+    """Explicit byline for publishable copies, never a replacement for an original author."""
+    label = os.environ.get("SPI_AUTHOR", "").strip()
+    if label:
+        if len(label) > 128 or any(ord(c) < 32 for c in label):
+            raise ValueError("SPI_AUTHOR must be a single short byline")
+        return label
     if os.name == "nt":
         import ctypes
 

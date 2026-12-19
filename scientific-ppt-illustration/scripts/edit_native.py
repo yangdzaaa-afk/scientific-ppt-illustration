@@ -209,10 +209,72 @@ def _number(value, label):
     return value
 
 
+def _replace_runs(shape, operation):
+    """Edit one run in a rich label or rewrite a uniformly styled formula."""
+    from native_scripts import normalize_runs, scientific_segments
+
+    body = shape.find("p:txBody", N)
+    paragraphs = body.findall("a:p", N) if body is not None else []
+    runs = paragraphs[0].findall("a:r", N) if len(paragraphs) == 1 else []
+    if not runs or any(_local(n) not in {"r", "pPr", "endParaRPr"} for n in paragraphs[0]):
+        raise ValueError("Expected one paragraph of ordinary editable text")
+    if "formula" in operation:
+        if "text" in operation or "run" in operation:
+            raise ValueError("Choose either formula or a single text run")
+        formula = operation["formula"]
+        if not isinstance(formula, str) or not formula.strip() or any(c in formula for c in "\n\r\t"):
+            raise ValueError("formula must be a nonempty line")
+        # Disallow changing a selectively styled/hyperlinked paragraph by accident.
+        templates = []
+        for run in runs:
+            copy = deepcopy(run)
+            props = copy.find("a:rPr", N)
+            if props is not None:
+                props.attrib.pop("baseline", None)
+                if props.find("a:hlinkClick",N) is not None:
+                    raise ValueError("Choose one text run to preserve links")
+            copy.find("a:t",N).text = ""
+            templates.append(copy)
+        if len({E.tostring(t,method="c14n") for t in templates}) != 1:
+            raise ValueError("Mixed formatting. Select a run instead")
+        replacements = []
+        for value, level in scientific_segments(formula):
+            copy = deepcopy(templates[0])
+            copy.find("a:t",N).text = value
+            if level:
+                props = copy.find("a:rPr",N)
+                if props is None:
+                    props = E.Element("{"+N["a"]+"}rPr")
+                    copy.insert(0, props)
+                props.set("baseline",str(level))
+            replacements.append(copy)
+        para = paragraphs[0]
+        idx = para.index(runs[0])
+        para[idx:idx+len(runs)] = replacements
+        return
+    value = operation.get("text")
+    if not isinstance(value, str) or any(c in value for c in "\n\r\t"):
+        raise ValueError("text must be one plain line")
+    index = operation.get("run", 1 if len(runs)==1 else None)
+    if type(index) is not int or not 1<=index<=len(runs):
+        raise ValueError("Rich text requires a one-based run number")
+    target = runs[index-1]
+    text = target.find("a:t",N)
+    if text is None:
+        raise ValueError("Text run has no text node")
+    text.text = value
+    # Leave neighbours, including existing script formatting, untouched.
+    wrapper = E.Element("wrapper")
+    wrapper.append(deepcopy(target))
+    normalize_runs(wrapper)
+    idx = paragraphs[0].index(target)
+    paragraphs[0][idx:idx+1] = list(wrapper)
+
+
 def _edit(shape, row, operation):
-    fields = set(operation) - {"slide", "shape_id", "name", "semantic_id"}
-    if not fields or fields - {"fill_rgb", "opacity", "move_mm", "text"}:
-        raise ValueError("Expected fill_rgb, opacity, move_mm or text fields")
+    fields = set(operation) - {"slide", "shape_id", "name", "semantic_id", "within"}
+    if not fields or fields - {"fill_rgb", "opacity", "move_mm", "text", "formula", "run"}:
+        raise ValueError("Expected fill_rgb, opacity, move_mm, text or formula fields")
     if "fill_rgb" in fields or "opacity" in fields:
         if _local(shape) != "sp":
             raise ValueError("Fill updates support native p:sp shapes only")
@@ -258,22 +320,8 @@ def _edit(shape, row, operation):
             raise ValueError("Shape has no explicit position")
         offset.set("x", str(int(offset.get("x")) + round(dx * EMU_PER_MM)))
         offset.set("y", str(int(offset.get("y")) + round(dy * EMU_PER_MM)))
-    if "text" in fields:
-        text = operation["text"]
-        if not isinstance(text, str) or any(c in text for c in "\n\r\t"):
-            raise ValueError("text must be one plain line")
-        body = shape.find("p:txBody", N)
-        paragraphs = body.findall("a:p", N) if body is not None else []
-        runs = paragraphs[0].findall("a:r", N) if len(paragraphs) == 1 else []
-        if (len(paragraphs) != 1 or len(runs) != 1 or
-                paragraphs[0].find("a:fld", N) is not None or paragraphs[0].find("a:br", N) is not None):
-            raise ValueError("Text replacement requires one paragraph and one run; rich text is preserved by refusal")
-        target = runs[0].find("a:t", N)
-        if target is None:
-            raise ValueError("Text run has no text node")
-        target.text = text
-        from native_scripts import normalize_runs
-        normalize_runs(body)
+    if fields & {"text","run","formula"}:
+        _replace_runs(shape,operation)
 
 
 def patch_pptx(source, destination, operations, expected_sha256=None):
@@ -322,8 +370,12 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
                for key in ("name", "semantic_id") if key in selectors):
             raise ValueError("name and semantic_id selectors must be nonempty strings")
         part, root = by_index[slide]
+        group = operation.get("within")
+        if "within" in operation and (not isinstance(group,str) or not group):
+            raise ValueError("within must name an enclosing group")
         matches = [(row, shape) for row, shape in _shapes(root)
-                   if all((row["metadata"].get("id") if key == "semantic_id" else row[key]) == value
+                   if (not group or any(parent["name"]==group for parent in row["parent_path"]))
+                   and all((row["metadata"].get("id") if key == "semantic_id" else row[key]) == value
                           for key, value in selectors.items())]
         if len(matches) != 1:
             raise ValueError(f"Selectors must match one shape on slide {slide}; found {len(matches)}")
@@ -331,7 +383,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         _edit(shape, row, operation)
         changed.add(part)
         changes.append({"slide": slide, "shape_id": row["shape_id"], "name": row["name"],
-                        "fields": sorted(set(operation) - {"slide", "shape_id", "name", "semantic_id"})})
+                        "fields": sorted(set(operation) - {"slide", "shape_id", "name", "semantic_id", "within"})})
     replacements = {part: E.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
                     for _, part, root in slides if part in changed}
     destination.parent.mkdir(parents=True, exist_ok=True)

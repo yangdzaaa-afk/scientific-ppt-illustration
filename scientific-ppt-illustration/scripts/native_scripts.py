@@ -49,6 +49,20 @@ def segments(text):
         yield ''.join(chars), previous
 
 
+def scientific_segments(text):
+    """Parse explicit braced indices, keeping ordinary identifiers (e.g. E_F) intact."""
+    import re
+
+    start = 0
+    for m in re.finditer(r"([_^])\{([^{}]+)\}", text):
+        yield from segments(text[start:m.start()])
+        if has_scripts(m[2]):
+            raise ValueError("Use normal characters inside script markers")
+        yield m[2], -25000 if m[1] == "_" else 30000
+        start = m.end()
+    yield from segments(text[start:])
+
+
 def _align(props, ns, level):
     if ns == A:
         props.set('baseline', str(level))
@@ -81,12 +95,13 @@ def apply_measured_run(run, metric, scale=1):
     return props
 
 
-def normalize_runs(root):
+def normalize_runs(root, *, braced=False):
     """Split w:r or a:r in place. Keep non-text children once, in document order."""
     changed = 0
     for run in list(root.iter(A+'r', W+'r')):
         ns = A if run.tag == A+'r' else W
-        if not any(has_scripts(t.text) for t in run.findall(ns+'t')):
+        if not any(has_scripts(t.text) or (braced and t.text and
+                     ('_{' in t.text or '^{' in t.text)) for t in run.findall(ns+'t')):
             continue
         if any(p.tag in (M+'oMath', M+'oMathPara') for p in run.iterancestors()):
             continue
@@ -99,7 +114,8 @@ def normalize_runs(root):
             if child is props:
                 continue
             is_text = child.tag == ns+'t' and child.text
-            pieces = segments(child.text) if is_text else [(None, None)]
+            split = scientific_segments if braced else segments
+            pieces = split(child.text) if is_text else [(None, None)]
             for value, level in pieces:
                 new = ET.Element(run.tag, attrib=run.attrib)
                 if props is not None:

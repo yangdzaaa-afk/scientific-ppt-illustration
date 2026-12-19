@@ -3,7 +3,7 @@
 
 import argparse
 from collections import Counter
-from copy import copy
+from copy import copy, deepcopy
 from io import BytesIO
 from pathlib import Path
 from struct import unpack_from
@@ -43,7 +43,7 @@ def frame_info(path, key):
     )
 
 
-def transplant(source, key, donor, spec, bond_pt=None):
+def transplant(source, key, donor, spec, bond_pt=None, *, generated=False):
     before = inspect_presentation(source, edited=True)
     if key not in before:
         raise ValueError("Unknown drawing")
@@ -81,7 +81,18 @@ def transplant(source, key, donor, spec, bond_pt=None):
         if min(w, h) <= 0:
             raise ValueError("Invalid preview")
         scale = min(frame.cx / w, frame.cy / h)
-        if bond_pt is not None:
+        if generated:
+            metrics = fresh[0].getparent()
+            while metrics.tag != qn("p:graphicFrame"):
+                metrics = metrics.getparent()
+            native = metrics.find(".//" + SCALE_NS + "drawing")
+            if native is None:
+                raise ValueError("Missing display measurements")
+            # Reuse the measured vector dimensions. Keep the old centre and
+            # shared scale when possible, fitting a larger replacement uniformly.
+            w, h = float(native.get("width")), float(native.get("height"))
+            scale = min(frame.cx / w, frame.cy / h, metrics.cx / w, metrics.cy / h)
+        elif bond_pt is not None:
             import olefile
 
             with olefile.OleFileIO(BytesIO(data)) as storage:
@@ -105,6 +116,14 @@ def transplant(source, key, donor, spec, bond_pt=None):
         for node in frame.findall(".//" + SCALE_NS + "drawing"):
             ext = node.getparent()
             ext.getparent().remove(ext)
+        if generated:
+            identity = frame.find("./" + qn("p:nvGraphicFramePr") + "/" + qn("p:cNvPr"))
+            ext = identity.find(qn("a:extLst"))
+            if ext is None:
+                from lxml.etree import SubElement
+
+                ext = SubElement(identity, qn("a:extLst"))
+            ext.append(deepcopy(native.getparent()))
         changes = {
             ole: data,
             emf: image,
@@ -127,6 +146,46 @@ def transplant(source, key, donor, spec, bond_pt=None):
     ):
         raise ValueError("Unexpected secondary drawing change")
     return result
+
+
+def substitute(source, key, smiles, output, *, match=None):
+    """Replace one identified structure and its private vector preview without activation."""
+    from chemdraw_ole import SchemeScale, add_chemdraw
+
+    source, output = Path(source), Path(output)
+    if (
+        source.suffix.lower() != ".pptx"
+        or output.suffix.lower() != ".pptx"
+        or output.exists()
+    ):
+        raise ValueError("Supply an existing PPTX and a new PPTX path")
+    signature = digest(source.read_bytes())
+    original = inspect_presentation(source, edited=True, metrics=True)
+    if key not in original:
+        raise ValueError("Unknown ChemDraw object")
+    if match:
+        verify_expected(original, {key: {"smiles": match}})
+    display = original[key]["display"]
+    fields = ("bond_pt", "label_pt", "line_pt")
+    if not all(k in display for k in fields) or display["distortion"] > 0.02:
+        raise ValueError("Use a measured undistorted molecule or provide an edited CDX")
+    scheme = SchemeScale(*(display[k] for k in fields))
+    doc = Presentation()
+    slide = doc.slides.add_slide(doc.slide_layouts[6])
+    add_chemdraw(slide, "Revised", smiles, (0, 0, 720, 540), scheme=scheme)
+    with TemporaryDirectory() as tmp:
+        donor = Path(tmp) / "donor.pptx"
+        doc.save(donor)
+        result = transplant(source, key, donor, {"smiles": smiles}, generated=True)
+    if digest(source.read_bytes()) != signature:
+        raise RuntimeError("Source changed during edit")
+    row = inspect_presentation(BytesIO(result), edited=True, metrics=True)[key]
+    write(result, output, source=source)
+    return {
+        "object": key,
+        "display": row["display"],
+        "fit_scale": round(row["display"]["bond_pt"] / scheme.bond_pt, 5),
+    }
 
 
 def update(source, key, cdx, output, expected, bond_pt=None):
