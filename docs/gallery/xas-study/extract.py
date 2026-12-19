@@ -24,7 +24,16 @@ def tables(data):
         mu = read("fig_01_XANES/b_CuCHA_0.5-15_red-ox.txt")
         red = read(FOLDER + "a_RED_NO-NH3_200C_FT-EXAFS.txt")
         ox = read(FOLDER + "c_OX_O2_200C_FT-EXAFS.txt")
-        wt = read(FOLDER + "d_OX_O2_200C_CuCHA_0.5-15_WT_zoom.txt", 3)
+        wt = read(FOLDER + "d_OX_O2_200C_CuCHA_0.5-15_WT_zoom.txt", 0)
+    if wt[:3] != [
+        ["#matrix_dimensions (ColumnsxRows)=100x51"],
+        ["#Map_Columns_to_x [k (Ang^-1)] from 0 Ang^-1 to 12 Ang^-1"],
+        ["#Map_Rows_to_y [R (Ang)] from 1.9949 Ang to 4.0151 Ang"],
+    ]:
+        raise ValueError("Check WT coordinates against request.json")
+    wt = wt[3:]
+    if len(wt) != 51 or any(len(row) != 100 for row in wt):
+        raise ValueError("WT matrix shape differs from the published grid")
     if [r[0] for r in red] != [r[0] for r in ox]:
         raise ValueError("Inconsistent R coordinates")
     return {
