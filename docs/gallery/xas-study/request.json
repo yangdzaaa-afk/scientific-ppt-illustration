@@ -6,73 +6,190 @@
           "id": "xanes",
           "label": "a    Cu K-edge XANES",
           "source": "xanes.csv",
-          "axes": ["Photon energy (eV)", "Normalized μ(E)"],
-          "curves": [
-            {"x":"E","y":"Reduced","kind":"line"},
-            {"x":"E","y":"Ox. scan 1","kind":"line"},
-            {"x":"E","y":"Ox. scan 10","kind":"line"}
+          "axes": [
+            "Photon energy (eV)",
+            "Normalized μ(E)"
           ],
-          "colors": ["#214F81","#C85A20","#087967"],
-          "drawing": {"xlim":[8950,9050,25],"ylim":[0,1.5,0.3]},
-          "legend":"auto",
+          "curves": [
+            {
+              "x": "E",
+              "y": "Reduced",
+              "kind": "line"
+            },
+            {
+              "x": "E",
+              "y": "Ox. scan 1",
+              "kind": "line"
+            },
+            {
+              "x": "E",
+              "y": "Ox. scan 10",
+              "kind": "line"
+            }
+          ],
+          "colors": [
+            "#214F81",
+            "#C85A20",
+            "#087967"
+          ],
+          "drawing": {
+            "xlim": [
+              8950,
+              9050,
+              25
+            ],
+            "ylim": [
+              0,
+              1.5,
+              0.3
+            ]
+          },
+          "legend": "auto",
           "legend_pt": 22,
-          "legend_policy":{"corner":"top-left"}
+          "legend_policy": {
+            "corner": "top-left"
+          }
         },
         {
           "id": "edge",
           "label": "b    Near-edge detail",
           "source": "xanes.csv",
-          "axes": ["Photon energy (eV)", "Normalized μ(E)"],
+          "axes": [
+            "Photon energy (eV)",
+            "Normalized μ(E)"
+          ],
           "curves": [
-            {"x":"E","y":"Reduced","kind":"line_symbol"},
-            {"x":"E","y":"Ox. scan 1","kind":"line_symbol"},
-            {"x":"E","y":"Ox. scan 10","kind":"line_symbol"}
+            {
+              "x": "E",
+              "y": "Reduced",
+              "kind": "line_symbol"
+            },
+            {
+              "x": "E",
+              "y": "Ox. scan 1",
+              "kind": "line_symbol"
+            },
+            {
+              "x": "E",
+              "y": "Ox. scan 10",
+              "kind": "line_symbol"
+            }
           ],
-          "colors": ["#214F81","#C85A20","#087967"],
-          "drawing":{"xlim":[8978,8988,2],"ylim":[0,1.5,0.3]},
+          "colors": [
+            "#214F81",
+            "#C85A20",
+            "#087967"
+          ],
+          "drawing": {
+            "xlim": [
+              8978,
+              8988,
+              2
+            ],
+            "ylim": [
+              0,
+              1.5,
+              0.3
+            ]
+          },
           "symbol_pt": 7,
-          "legend":"hide"
+          "legend": "hide"
         },
         {
-          "id":"exafs",
-          "label":"c    Fourier-transformed EXAFS",
-          "source":"ft.csv",
-          "axes":["R (Å)","|χ(R)| (Å\\+(-3))"],
-          "curves":[
-            {"x":"R","y":"Reduced","kind":"line"},
-            {"x":"R","y":"Oxidized","kind":"line"}
+          "id": "exafs",
+          "label": "c    Fourier-transformed EXAFS",
+          "source": "ft.csv",
+          "axes": [
+            "R (Å)",
+            "|χ(R)| (Å\\+(-3))"
           ],
-          "colors":["#214F81","#087967"],
-          "drawing":{"xlim":[0,5,1],"ylim":[0,1.2,0.3]},
-          "legend":"auto",
-          "legend_pt":22,
-          "legend_policy":{"corner":"top-right"}
+          "curves": [
+            {
+              "x": "R",
+              "y": "Reduced",
+              "kind": "line"
+            },
+            {
+              "x": "R",
+              "y": "Oxidized",
+              "kind": "line"
+            }
+          ],
+          "colors": [
+            "#214F81",
+            "#087967"
+          ],
+          "drawing": {
+            "xlim": [
+              0,
+              5,
+              1
+            ],
+            "ylim": [
+              0,
+              1.2,
+              0.3
+            ]
+          },
+          "legend": "auto",
+          "legend_pt": 22,
+          "legend_policy": {
+            "corner": "top-right"
+          }
         },
         {
-          "id":"wavelet",
-          "label":"d    Oxidized Cu-CHA, wavelet map",
-          "source":"wt.csv",
-          "kind":"contour",
-          "heatmap":true,
-          "palette":"Viridis.PAL",
-          "xymap":[0,12,1.9949,4.0151],
-          "axes":["k (Å\\+(-1))","R (Å)"]
+          "id": "wavelet",
+          "label": "d    Oxidized Cu-CHA, WT coefficients",
+          "source": "wt.csv",
+          "kind": "contour",
+          "heatmap": true,
+          "palette": "Viridis.PAL",
+          "levels": [
+            0,
+            0.08,
+            0.16,
+            0.24,
+            0.32,
+            0.4
+          ],
+          "level_minors": 15,
+          "color_scale": {
+            "flip": true,
+            "decimals": 2,
+            "endcaps": "match",
+            "width_percent": 118,
+            "gap_percent": 45
+          },
+          "xymap": [
+            0,
+            12,
+            1.9949,
+            4.0151
+          ],
+          "axes": [
+            "k (Å\\+(-1))",
+            "R (Å)"
+          ]
         }
       ]
     }
   ],
   "request": {
-    "page":[240,135],
-    "columns":2,
-    "aspect":1.66,
-    "margin":3.5,
-    "clearance":1.4,
-    "labels":true,
-    "label_pt":11,
-    "tick_pt":24,
-    "title_pt":28,
-    "axis_pt":2.5,
-    "line_pt":3.8,
-    "font":"Arial"
-  }
+    "page": [
+      180,
+      101.25
+    ],
+    "columns": 2,
+    "aspect": 1.66,
+    "margin": 2.62,
+    "clearance": 1.05,
+    "labels": true,
+    "label_pt": 8.5,
+    "tick_pt": 24,
+    "title_pt": 28,
+    "axis_pt": 2.7,
+    "line_pt": 3.8,
+    "font": "Arial"
+  },
+  "purpose": "paper"
 }

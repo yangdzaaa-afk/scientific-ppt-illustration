@@ -1,5 +1,6 @@
 {
   "mode": "profile",
+  "layout": {"page":[180,101.25],"label_pt":8.5,"tick_pt":17,"title_pt":20,"axis_pt":2.2,"line_pt":3.5},
   "source": "cell.png",
   "label": "a   Phase image",
   "profile_label": "b   Intensity profiles",

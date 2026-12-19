@@ -346,9 +346,13 @@ def _windows_export(path, folder, width, roundtrip=False):
         version = app.Version
         deck = app.Presentations.Open(str(staged), True, False, False)
         try:
+            # PowerPoint rounds the two axes independently if ScaleHeight
+            # is omitted, even for nominally identical 16:9 documents.
+            page = deck.PageSetup
+            height = max(1, round(width * page.SlideHeight / page.SlideWidth))
             for i in range(1, deck.Slides.Count + 1):
                 out = folder / f"page-{i}.png"
-                deck.Slides(i).Export(str(out), "PNG", width)
+                deck.Slides(i).Export(str(out), "PNG", width, height)
                 generated_png(out)
                 pages.append(out.name)
             if roundtrip:
@@ -367,6 +371,7 @@ def _windows_export(path, folder, width, roundtrip=False):
         "page_count": len(pages),
         "pages": pages,
         "width_px": width,
+        "height_px": height,
         "powerpoint_saved_roundtrip": roundtrip,
     }
 

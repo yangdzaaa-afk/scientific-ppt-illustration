@@ -1,0 +1,107 @@
+{
+  "input": {
+    "mode": "profile",
+    "layout": {
+      "page": [
+        180,
+        101.25
+      ],
+      "label_pt": 8.5,
+      "tick_pt": 17,
+      "title_pt": 20,
+      "axis_pt": 2.2,
+      "line_pt": 3.5
+    },
+    "source": "cell.png",
+    "label": "a   Phase image",
+    "profile_label": "b   Intensity profiles",
+    "unit": "µm",
+    "step": 0.107,
+    "bar": 20,
+    "roi": [
+      316,
+      242,
+      220,
+      264
+    ],
+    "seed": [
+      428,
+      374
+    ],
+    "threshold": "otsu",
+    "centered": true,
+    "paths": [
+      {
+        "name": "Horizontal",
+        "start": [
+          335,
+          374
+        ],
+        "end": [
+          521,
+          374
+        ],
+        "color": "#007F87"
+      },
+      {
+        "name": "Vertical",
+        "start": [
+          428,
+          281
+        ],
+        "end": [
+          428,
+          467
+        ],
+        "color": "#BB3861"
+      }
+    ],
+    "signal_axis": "Gray value (8-bit)",
+    "xlim": [
+      -10,
+      10,
+      5
+    ],
+    "ylim": [
+      0,
+      250,
+      50
+    ]
+  },
+  "sources": {
+    "cell.png": "8d23a7fb81f7cc877cd09f330357fc7f595651306e84e17252f6e0a1b3f61515"
+  },
+  "images": {
+    "cell.png": {
+      "width": 550,
+      "height": 660,
+      "mode": "L",
+      "bits_per_sample": []
+    }
+  },
+  "length_unit": "µm",
+  "profiles": {
+    "Horizontal": {
+      "samples": 187,
+      "sampling": "pixel_centers",
+      "length": 19.902,
+      "color": "#007F87"
+    },
+    "Vertical": {
+      "samples": 187,
+      "sampling": "pixel_centers",
+      "length": 19.902,
+      "color": "#BB3861"
+    }
+  },
+  "region": {
+    "threshold": 110.0,
+    "pixel_count": 12070,
+    "area": 138.18943,
+    "equivalent_diameter": 13.264548501189614,
+    "centroid_xy_px": [
+      428.10513670256836,
+      374.25840927920467
+    ]
+  }
+}

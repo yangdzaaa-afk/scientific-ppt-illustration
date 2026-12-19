@@ -1,42 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="name">
-  <title id="name">Scientific PPT Illustration</title>
-  <rect width="1280" height="640" fill="#0B2437"/>
-  <g transform="translate(72 53) scale(1.23)">
-    <g stroke-linecap="round" stroke-linejoin="round">
-    <path d="M19 48 60 26 101 48 60 70Z" fill="#62DDCA"/>
-    <path d="M19 72 60 94 101 72" fill="none" stroke="#F2F9FA" stroke-width="9"/>
-    <path d="M19 48 45 53 60 42 79 48 101 28" fill="none" stroke="#0B2437" stroke-width="5"/>
-    <circle cx="101" cy="28" r="9" fill="#FFB169" stroke="#0B2437" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+<title id="title">Scientific PPT Illustration</title>
+<desc id="desc">Editable scientific figures from Origin, PowerPoint and ChemDraw.</desc>
+<rect width="1280" height="640" fill="#0B2437"/>
+<g transform="translate(44 45)">
+  <rect width="112" height="112" rx="24" fill="#0B2437" stroke="#62DDCA" stroke-width="3"/>
+  <path d="M17 50 56 29 95 50 56 71Z" fill="#62DDCA"/>
+  <path d="M17 75 56 96 95 75" fill="none" stroke="#F2F9FA" stroke-width="8"/>
+  <path d="M17 50 42 55 56 44 74 50 95 31" fill="none" stroke="#0B2437" stroke-width="4"/>
+  <circle cx="95" cy="31" r="9" fill="#FFB169" stroke="#0B2437" stroke-width="2"/>
+</g>
+<g font-family="Arial, Helvetica, sans-serif">
+  <text x="186" y="100" font-size="52" font-weight="700" fill="#F5FBFA">Scientific PPT</text>
+  <text x="190" y="164" font-size="52" font-weight="700" fill="#80E1D2">Illustration</text>
+  <text x="190" y="222" font-size="24" fill="#B7D2D8">Editable scientific figures</text>
+  <text x="190" y="262" font-size="24" fill="#B7D2D8">Origin · PowerPoint · ChemDraw</text>
+</g>
+<g transform="translate(500 168)">
+  <rect width="760" height="428" fill="#FFFFFF"/>
+  <path d="M30 30H730V398H30Z" fill="none" stroke="#D5E2E5" stroke-width="2"/>
+  <g stroke="#41687A" stroke-width="2" fill="none">
+    <path d="M60 126H278V348H60Z M304 126H506V348H304Z M532 126H700V348H532Z"/>
+    <path d="M60 80H278 M304 80H506 M532 80H700"/>
   </g>
+  <g fill="#126E78" stroke="#126E78">
+    <path d="M72 310 C120 260 126 184 190 178 S245 260 270 205"/>
+    <path d="M320 308 C370 270 390 182 470 214 S490 280 498 196"/>
+    <path d="M548 308 C590 250 620 218 690 190"/>
   </g>
-  <g font-family="Arial, Helvetica, sans-serif">
-    <text font-weight="700" fill="#F5FBFA" x="85" y="302" font-size="89" letter-spacing="-3">Scientific PPT</text>
-    <text fill="#80E1D2" x="85" y="396" font-size="89" letter-spacing="-3">Illustration</text>
-    <text fill="#D1E6EB" x="89" y="526" font-size="35" letter-spacing="-.5">Editable figures for research</text>
+  <g fill="#B95024" stroke="#B95024">
+    <path d="M72 320 C120 290 158 188 208 220 S250 260 270 190"/>
+    <path d="M320 325 C370 290 400 226 470 230 S490 270 498 180"/>
+    <path d="M548 320 C610 280 648 250 690 208"/>
   </g>
-  <g transform="translate(706 192) scale(1.12)">
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke="#41687A" stroke-width="1.6">
-      <path d="m0 146 226 79 226-79-226-79Z M0 146v-43m452 43v-43M226 225v-43" />
-      <path d="m56.5 165.75 226-79m-169.5 98.75 226-79m-169.5 98.75 226-79m0 39.5-226-79m169.5 98.75-226-79m169.5 98.75-226-79"/>
-    </g>
-    <path d="m0 103 226 79 226-79-226-79Z" fill="#10384A" stroke="#87DAD4" stroke-width="2.3"/>
-    <g fill="#10384A" stroke="#62C6BB" stroke-width="2.15">
-      <path d="M28.25 112.88C107.25 85.26 127.25 78.27 159.25 62.88S200.25 52.75 254.25 33.88"/>
-      <path d="M56.5 122.75C135.5 95.13 155.5 88.14 187.5 59.32S228.5 62.63 282.5 43.75"/>
-      <path d="M84.75 132.63C163.75 105.01 183.75 98.02 215.75 48.19S256.75 72.5 310.75 53.63"/>
-      <path d="M113 142.5C192 114.88 212 107.89 244 34.55S285 82.38 339 63.5" stroke="#F5FBFA" stroke-width="4.3"/>
-      <path d="M141.25 152.38C220.25 124.76 240.25 117.77 272.25 56.18S313.25 92.25 367.25 73.38"/>
-      <path d="M169.5 162.25C248.5 134.63 268.5 127.64 300.5 87.06S341.5 102.13 395.5 83.25"/>
-      <path d="M197.75 172.13C276.75 144.51 296.75 137.52 328.75 116.25S369.75 112 423.75 93.13"/>
-    </g>
-    <path d="M264 21V137" stroke="#FFB169" stroke-dasharray="4 7" stroke-width="2"/>
-    <g fill="#FFB169" stroke="#0B2437" stroke-width="3">
-      <circle cx="264" cy="11" r="8"/><circle cx="264" cy="137" r="6"/>
-    </g>
-    <g fill="#80DDD2">
-      <circle cy="103" r="5"/><circle cx="226" cy="182" r="5"/><circle cx="452" cy="103" r="5"/>
-    </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#0B2437">
+    <text x="42" y="58">a</text><text x="286" y="58">b</text><text x="514" y="58">c</text>
+    <text x="42" y="112">Origin data</text><text x="286" y="112">Mechanism</text><text x="514" y="112">Analysis</text>
   </g>
-  </g>
+</g>
 </svg>
