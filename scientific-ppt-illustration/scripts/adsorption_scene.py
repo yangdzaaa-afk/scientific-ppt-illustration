@@ -32,8 +32,18 @@ def tint(color, target, fraction):
     )
 
 
-def sphere(color, fade=0):
+def sphere(color, fade=0, *, matte=False):
     base = tint(color, 255, fade)
+    if matte:
+        return radial_gradient(
+            [
+                (0, tint(base, 255, 0.23), 100),
+                (42, base, 100),
+                (92, tint(base, 0, 0.20), 100),
+                (100, tint(base, 0, 0.16), 100),
+            ],
+            focus=(0.36, 0.30),
+        )
     return radial_gradient(
         [
             (0, tint(base, 255, 0.91), 100),
@@ -100,7 +110,17 @@ def visible_segments(a, b, discs, halfwidth):
 
 
 def draw_adsorption(
-    c, name, atoms, connections, *, origin, scale, source, azimuth=12, elevation=27
+    c,
+    name,
+    atoms,
+    connections,
+    *,
+    origin,
+    scale,
+    source,
+    azimuth=12,
+    elevation=27,
+    matte=False,
 ):
     """Connections are (atom id, atom id, 'contact' or 'bond'). Units are shared."""
     atoms = tuple(atoms)
@@ -141,7 +161,12 @@ def draw_adsorption(
         x, y, z, r = placed[atom.key]
         fade = (front - z) / depth * 0.40 if atom.role == "support" else 0
         obj = c.ellipse(
-            f"{name} / {atom.key}", x - r, y - r, r * 2, r * 2, sphere(atom.color, fade)
+            f"{name} / {atom.key}",
+            x - r,
+            y - r,
+            r * 2,
+            r * 2,
+            sphere(atom.color, fade, matte=matte),
         )
         if atom.role != "support":
             set_semantic_metadata(
