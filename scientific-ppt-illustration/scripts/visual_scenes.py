@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from apparatus_detail import quartz_furnace, titanium_mesh
 from drawingml import finite_numbers
+from edit_native import set_semantic_metadata
 from material_architectures import core_shell_section_paths, honeycomb_centers
 from pptx_primitives import (
     MATERIALS,
@@ -817,19 +818,134 @@ BUILDERS = {
 TYPES = {kind: fn for fn, kinds in BUILDERS.items() for kind in kinds.split()}
 
 
+def site_views(c, spec, width, height):
+    """Redraw the same explicitly selected IDs in each detail, at one scale."""
+    from adsorption_scene import Atom, draw_adsorption
+
+    if not spec.get("source") or not spec.get("atoms") or "connections" not in spec:
+        raise ValueError("Declare the site source, atoms and explicit connections")
+    atoms = [Atom(*row) for row in spec["atoms"]]
+    selection = set(spec["selection"])
+    if (
+        not selection
+        or len(selection) != len(spec["selection"])
+        or not selection <= {a.key for a in atoms}
+        or not spec["details"]
+    ):
+        raise ValueError("Select distinct known atoms and at least one detail")
+    if any(
+        not isinstance(a.key, str)
+        or any(x in a.key for x in ".:")
+        or a.key.startswith("roi_")
+        for a in atoms
+    ):
+        raise ValueError("Use simple atom IDs without dots, colons or roi_ prefix")
+    camera = {key: spec[key] for key in ("azimuth", "elevation")}
+    projected = {a.key: (*project(a.xyz, **camera)[:2], a.radius) for a in atoms}
+
+    def bounds(discs):
+        discs = list(discs)
+        return (
+            min(x - r for x, y, r in discs),
+            min(y - r for x, y, r in discs),
+            max(x + r for x, y, r in discs),
+            max(y + r for x, y, r in discs),
+        )
+
+    refs = {}
+    zoom = None
+    for i, view in enumerate([spec["overview"], *spec["details"]]):
+        name = view["id"]
+        if not name or name in refs or set(view) != {"id", "box"}:
+            raise ValueError("Each site view needs only a unique id and a box")
+        x, y, w, h = view["box"]
+        if min(w, h) <= 0 or min(x, y) < 0 or x + w > width or y + h > height:
+            raise ValueError("Site view outside canvas")
+        keys = selection if i else projected.keys()
+        a, b, d, e = bounds(projected[key] for key in keys)
+        scale = min(w / (d - a), h / (e - b))
+        if not i:
+            base = scale
+        elif scale <= base or (zoom is not None and abs(scale - zoom) > 1e-7):
+            raise ValueError("Use one shared detail scale larger than the overview")
+        else:
+            zoom = scale
+        origin = x + (w - (a + d) * scale) / 2, y + (h - (b + e) * scale) / 2
+        result = draw_adsorption(
+            c,
+            name,
+            [atom for atom in atoms if atom.key in keys],
+            [edge for edge in spec["connections"] if not i or set(edge[:2]) <= keys],
+            origin=origin,
+            scale=scale,
+            source=spec["source"],
+            **camera,
+            matte=True,
+        )
+        ports = refs[name] = {}
+        for key, (u, v, _, r) in result.positions.items():
+            ports[key] = (u, v)
+            for side, dx, dy in [
+                ("top", 0, -1),
+                ("bottom", 0, 1),
+                ("left", -1, 0),
+                ("right", 1, 0),
+            ]:
+                ports[key + ":" + side] = (u + dx * r, v + dy * r)
+        l, t, r, b = bounds(
+            (u, v, r)
+            for key, (u, v, _, r) in result.positions.items()
+            if key in selection
+        )
+        ports.update(
+            roi_ne=(r + 7, t - 7),
+            roi_se=(r + 7, b + 7),
+            roi_left=(l - 7, (t + b) / 2),
+            roi_right=(r + 7, (t + b) / 2),
+        )
+        if not i:
+            if min(l, t, width - r, height - b) < 8:
+                raise ValueError("Reserve 8 px for the selection frame")
+            frame = c.rect(
+                name + " / selection",
+                l - 7,
+                t - 7,
+                r - l + 14,
+                b - t + 14,
+                None,
+                "667C87",
+            )
+            frame._element.spPr.ln.set("w", str(2 * U))
+            set_semantic_metadata(
+                frame,
+                {
+                    "role": "selection",
+                    "source": spec["source"],
+                    "atoms": sorted(selection),
+                },
+            )
+    return refs
+
+
 def make_scene(c, spec, width, height):
     from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 
-    refs = {}
-    entries = spec["components"]
-    if not entries:
+    refs = (
+        site_views(c, spec["site_views"], width, height) if "site_views" in spec else {}
+    )
+    entries = spec.get("components", [])
+    if not entries and not refs:
         raise ValueError("components required")
 
-    def label(name, text, x, y, w, h, size):
-        shape = c.text(name, text, x, y, w, h, size, DARK)
+    def label(name, text, x, y, w, h, size, color=DARK, bold=False):
+        shape = c.text(name, text, x, y, w, h, size, color)
         shape.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
         for p in shape.text_frame.paragraphs:
             p.alignment = PP_ALIGN.CENTER
+            if bold:
+                for run in p.runs:
+                    run.font.bold = True
+        return shape
 
     for idx, o in enumerate(entries):
         k = o["kind"]
@@ -899,6 +1015,51 @@ def make_scene(c, spec, width, height):
         return tuple(p)
 
     for i, link in enumerate(spec.get("links", [])):
+        role = link.get("role", "link")
+        styles = {
+            "link": (DARK, 3, None, "triangle"),
+            "magnify": ("7F939F", 1.8, "dash", None),
+            "flow": ("156A86", 5, None, "triangle"),
+            "mechanism": ("A84226", 3.5, None, "stealth"),
+        }
+        if role not in styles:
+            raise ValueError("Unknown link role")
+        color, weight, dash, tip = styles[role]
+        if role == "magnify":
+            model = spec.get("site_views")
+            if (
+                not model
+                or len(link["points"]) < 2
+                or link["points"][0]
+                not in [
+                    model["overview"]["id"] + "." + key
+                    for key in ("roi_ne", "roi_se", "roi_right", "roi_left")
+                ]
+                or link["points"][-1]
+                not in [
+                    view["id"] + "." + key
+                    for view in model["details"]
+                    for key in ("roi_left", "roi_right")
+                ]
+            ):
+                raise ValueError(
+                    "Magnification must connect the selected region to its detail"
+                )
+        if role == "mechanism":
+            evidence = link.get("evidence")
+            reference = link.get("reference")
+            if evidence not in ("proposed", "calculation", "experiment") or (
+                evidence != "proposed"
+                and not (isinstance(reference, str) and reference.strip())
+            ):
+                raise ValueError(
+                    "Declare mechanism evidence and cite experiments or calculations"
+                )
+            dash = {"proposed": "sysDot", "calculation": "dash", "experiment": None}[
+                evidence
+            ]
+        if role != "link" and link.get("arrow", bool(tip)) != bool(tip):
+            raise ValueError("Arrow conflicts with link role")
         points = [resolve(p) for p in link["points"]]
         route = link.get("route", "direct")
         if route != "direct":
@@ -912,15 +1073,41 @@ def make_scene(c, spec, width, height):
                 "hvh": [(xm, y0), (xm, y1)],
                 "vhv": [(x0, ym), (x1, ym)],
             }[route]
-        line = c.path(
-            f"Link {i + 1}",
-            rounded_path(points, link.get("radius", 0 if route == "direct" else 14)),
-            None,
-            link.get("color", DARK),
-            link.get("width", 3),
+        commands = rounded_path(
+            points, link.get("radius", 0 if route == "direct" else 14)
         )
-        if link.get("arrow", True):
-            line._element.spPr.ln.append(el("tailEnd", type="triangle"))
+        if "lift" in link:
+            if len(points) != 2 or "radius" in link:
+                raise ValueError("lift requires two endpoints without corners")
+            (x0, y0), (x1, y1) = points
+            if x0 == x1:
+                raise ValueError("lift requires horizontally separated endpoints")
+            dy = link["lift"] * 4 / 3
+            commands = [("M", x0, y0), ("C", x0, y0 - dy, x1, y1 - dy, x1, y1)]
+        line = c.path(
+            f"{role.capitalize()} {i + 1}",
+            commands,
+            None,
+            link.get("color", color),
+            link.get("width", weight),
+        )
+        if dash:
+            line._element.spPr.ln.append(el("prstDash", val=dash))
+        if role != "link":
+            set_semantic_metadata(
+                line,
+                {
+                    "role": role,
+                    "points": link["points"],
+                    **{
+                        k: link[k]
+                        for k in ("evidence", "reference", "meaning")
+                        if k in link
+                    },
+                },
+            )
+        if link.get("arrow", True) and tip:
+            line._element.spPr.ln.append(el("tailEnd", type=tip))
     for i, d in enumerate(spec.get("dimensions", [])):
         a, b = resolve(d["from"]), resolve(d["to"])
         x0, y0 = a
@@ -943,8 +1130,26 @@ def make_scene(c, spec, width, height):
             polyline(c, f"Dimension {i} witness", [endpoint, tip], DARK, 1)
             polyline(c, f"Dimension {i} arrow", [mid, tip], DARK, 1.5, arrow=True)
         label(f"Dimension {i}", d["text"], *box, d.get("size", 14))
-    for i, l in enumerate(spec.get("annotations", [])):
-        label(f"Label {i + 1}", l["text"], *l["box"], l.get("size", 18))
+    for i, note in enumerate(spec.get("annotations", [])):
+        if "anchor" in note:
+            x, y = resolve(note["anchor"])
+            dx, dy = note.get("offset", (0, 0))
+            w, h = note["extent"]
+            box = (x + dx - w / 2, y + dy - h / 2, w, h)
+            if box[0] < 0 or box[1] < 0 or box[0] + w > width or box[1] + h > height:
+                raise ValueError("Anchored label outside canvas")
+        else:
+            box = note["box"]
+        shape = label(
+            f"Label {i + 1}",
+            note["text"],
+            *box,
+            note.get("size", 18),
+            note.get("color", DARK),
+            note.get("bold", False),
+        )
+        if "anchor" in note:
+            set_semantic_metadata(shape, {"role": "label", "anchor": note["anchor"]})
 
 
 def run(config: Path, folder: Path):

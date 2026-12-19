@@ -93,6 +93,86 @@ def test_dimensions_and_example():
     assert len(c.slide._element.xpath(".//a:tailEnd")) == 2
 
 
+def mechanism_spec():
+    src = Path(__file__).resolve().parents[1] / "assets" / "site-mechanism-example.json"
+    return json.loads(src.read_text(encoding="utf-8"))["slides"][0]
+
+
+def test_site_comparison(tmp_path):
+    spec = mechanism_spec()
+
+    def render():
+        c = Canvas()
+        make_scene(c, spec, 1200, 675)
+        return {s.name: s for s in c.slide.shapes}
+
+    items = render()
+    model = spec["site_views"]
+    assert len(items["host"].shapes) == len(model["atoms"])
+    for name in ["hop", "exit"]:
+        assert {s.name.split(" / ")[1] for s in items[name].shapes} == set(
+            model["selection"]
+        )
+
+    def atom(view, key="A"):
+        return next(s for s in items[view].shapes if s.name == view + " / " + key)
+
+    def top(view, key="A"):
+        obj = atom(view, key)
+        return ((obj.left + obj.width / 2) / U, obj.top / U)
+
+    assert atom("hop").width == atom("exit").width > atom("host").width
+    for key in model["selection"]:
+        assert top("hop", key)[0] == top("exit", key)[0]
+        assert top("hop", key)[1] + 306 == pytest.approx(top("exit", key)[1])
+    for name, head, dash in [
+        ("Magnify 1", None, "dash"),
+        ("Flow 3", "triangle", None),
+        ("Mechanism 4", "stealth", "sysDot"),
+    ]:
+        line = items[name]._element
+        for tag, field, expected in [
+            ("tailEnd", "type", head),
+            ("prstDash", "val", dash),
+        ]:
+            nodes = line.xpath(f".//a:{tag}")
+            assert [n.get(field) for n in nodes] == ([expected] if expected else [])
+    assert "proposed" in items["Mechanism 4"]._element.xml
+    before = {v: top(v) for v in ["host", "hop", "exit"]}
+    next(row for row in model["atoms"] if row[0] == "A")[1][0] += 0.4
+    items = render()
+    for v in before:
+        assert top(v)[0] > before[v][0]
+    assert path_point(items["Flow 3"], -1) == pytest.approx(top("host"), abs=0.002)
+    assert path_point(items["Mechanism 4"], 0) == pytest.approx(top("hop"), abs=0.002)
+    assert path_point(items["Mechanism 4"], -1) == pytest.approx(
+        top("hop", "B"), abs=0.002
+    )
+    assert path_point(items["Mechanism 5"], 0) == pytest.approx(top("exit"), abs=0.002)
+    text = items["Label 9"]
+    assert (text.left + text.width / 2) / U == pytest.approx(top("hop")[0], abs=0.002)
+
+
+@pytest.mark.parametrize(
+    "issue", ["selection", "scale", "evidence", "association", "arrow"]
+)
+def test_site_guards(issue):
+    spec = mechanism_spec()
+    model = spec["site_views"]
+    if issue == "selection":
+        model["selection"].append("missing")
+    elif issue == "scale":
+        model["details"][-1]["box"][-1] = 150
+    elif issue == "evidence":
+        spec["links"][-1]["evidence"] = "experiment"
+    elif issue == "association":
+        spec["links"][0]["points"][0] = "host.A"
+    else:
+        spec["links"][0]["arrow"] = True
+    with pytest.raises(ValueError):
+        make_scene(Canvas(), spec, 1200, 675)
+
+
 def test_smooth_short_elbow():
     # Neighbouring arcs meet halfway, with no backtracking or zero-length line.
     cmd = rounded_path([(0, 0), (12, 0), (12, 8), (40, 8)], 25)

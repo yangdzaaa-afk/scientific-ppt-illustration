@@ -36,6 +36,27 @@
 
 sites 和 vacancies 为 [层, i, j] 列表，层从底部 0 开始。方格 i、j 为从零起的列和行，蜂窝网按横向半晶格宽度、纵向半边长编号，可在选择窗格查看 Node 层.i.j。位点颜色用于突出指定节点。蜂窝网络仅描述拓扑，未推断真实化学结构或物相。
 
+## 同源位点放大与机理对照
+
+在技能目录运行 `python scripts/origin_figures.py scenes assets/site-mechanism-example.json new_folder`。这份[一页示例](../assets/site-mechanism-example.json)用同一对 A、B 位点比较 X 在表面转移与向体相脱附的两种假设。构图借鉴[双位点论文的图 4a](https://doi.org/10.1038/s41565-025-01866-8)中淡化载体和突出路径的方法。坐标、位点和路径都是原创示意，X 只用文字表示，未赋予真实物种或键表。
+
+每页的 site_views 可以单独使用，也可与 components 共同布局。按以下顺序准备输入。
+
+1. 用 source 写明结构来源和单位，azimuth、elevation 给出所有视图共享的角度。atoms 的每行依次为 `[id,[x,y,z],半径,六位RGB,角色]`，角色可用 support、site 或 adsorbate。Y 轴向上，半径和坐标统一单位。每个 id 唯一且不含点、冒号或 roi_ 前缀。
+2. 显式填写 connections，每行形如 `["A","X","contact"]` 或 `["X","Y","bond"]`。没有声明连接时填空数组，距离不生成连接。细节只保留两端都在 selection 列表中的连接。投影、遮挡和接触线处理见[多中心吸附](adsorption-scene.md)。
+3. overview 和 details 数组中的每个对象只设 id 和 box。总览外框内至少留出 8 像素给选框。细节按所选 ID 重画，保持相机和相同比例，使用相同宽高的 box 即可。总览上的矩形包围所选对象，投影落入框内的其他原子不会自动加入细节。放大倍数只表示显示比例。
+4. annotations 中用 `{"text":"A","anchor":"hop.A","extent":[54,46],"offset":[0,0],"size":19,"color":"FFFFFF","bold":true}` 将文字中心绑定至位点。以逻辑像素设置宽高和偏移。hop.A 表示中心，hop.A:top、:bottom、:left、:right 指向投影圆边缘。输入变化后重新生成会更新端点和标注，编辑 PPT 时仍需自行调整。
+
+links 中的 role 指定关系，meaning 可记录具体含义。箭头与放大线的角色、端点和来源信息保存在原生对象的扩展属性中。
+
+| role | 表达与约束 |
+| --- | --- |
+| magnify | 灰色虚线无箭头，从总览选框的 roi_ne、roi_se、roi_left 或 roi_right 连至细节的 roi_left 或 roi_right |
+| flow | 蓝色实线三角箭头，表示作者指定的输送方向，线宽不编码流量 |
+| mechanism | 红褐色箭头。evidence 必填，proposed 用点线，calculation 用虚线，experiment 用实线。后两者还需 reference，并在图中给出可见索引。两个横向分开的端点可用 lift 指定弧线中点相对弦的上抬量 |
+
+请核查选定位点是否被遮住，标签与路径是否交叉。程序不推断反应机理、证据真伪或投影后的可见性。
+
 ## 管路和电极接线
 
 从技能目录运行 `python scripts/origin_figures.py scenes assets/visual-scenes-example.json new_folder`。第一页的两个泵分别接入芯片上下两个入口，合流后进入搅拌釜。第二页可检查铜管内壁、环形端面和展开流场板。示例仅说明几何关系，流向和管口用途按实物核对。
