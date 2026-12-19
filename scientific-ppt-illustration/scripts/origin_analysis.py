@@ -615,6 +615,7 @@ def analyze(config, folder):
             for k in (
                 "purpose",
                 "learn_pages",
+                "embed_fonts",
                 "layout_defaults",
                 "project",
                 "profile",

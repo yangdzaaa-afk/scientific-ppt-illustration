@@ -439,13 +439,18 @@ def publish(op, folder, sheets):
         doc.Close()
         if state[0] != original:
             restore(clip, state[0])
+    from office_output import write
     from origin_package import isolate_previews, repair_preview_ids
+    from tempfile import TemporaryDirectory
 
+    # Only this freshly assembled deck is new. Revisions preserve their original author.
+    with TemporaryDirectory(dir=folder) as tmp:
+        initial = Path(tmp) / path.name
+        write(path.read_bytes(), initial, new=True)
+        initial.replace(path)
     repair_preview_ids(path)
     isolate_previews(path)
     # Keep the authoritative OLE/preview pair exactly as stored in the source deck.
-    from tempfile import TemporaryDirectory
-
     bound = {}
     for i, sheet in enumerate(sheets, 1):
         for p in sheet["panels"]:
