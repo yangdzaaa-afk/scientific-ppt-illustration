@@ -286,3 +286,53 @@ def test_vector_reversal_and_shared_limits(tmp_path):
         assert frame["clim"] == [0, 2]
         assert frame["bounds"] == [0, 2, 0, 1, 0, 1]
         assert frame["display_range"] == [0, 0]
+
+
+def test_profile_large_offset_integer_field_and_direction(tmp_path):
+    import pyvista as pv
+
+    offset = 1e8
+    grid = pv.ImageData(dimensions=(2, 2, 2), origin=(offset, 0.0, 0.0))
+    grid["potential"] = (grid.points[:, 0] - offset).astype(np.int32)
+    grid["flow"] = np.tile([2, 3, 0], (grid.n_points, 1))
+    grid.save(tmp_path / "field.vti")
+    points = [[offset, 0.25, 0.5], [offset + 1, 0.25, 0.5]]
+    job = dict(
+        mode="profile",
+        source="field.vti",
+        line=points,
+        segments=4,
+        axes=["Length (m)", "Velocity (m/s)"],
+        field="flow",
+    )
+    report = execute(
+        tmp_path,
+        dict(job, id="fwd"),
+        dict(job, id="rev", line=points[::-1]),
+        dict(job, id="scalar", field="potential", axes=["Length (m)", "Potential (V)"]),
+    )
+    assert report["fwd"]["results"]["integral"] == pytest.approx(2)
+    assert report["rev"]["results"]["integral"] == pytest.approx(-2)
+    assert report["scalar"]["results"]["integral"] == pytest.approx(0.5)
+    xy = np.loadtxt(tmp_path / "new/scalar.csv", delimiter=",", skiprows=1)
+    np.testing.assert_allclose(xy, np.column_stack([np.linspace(0, 1, 5)] * 2))
+
+
+def test_profile_missing_domain(tmp_path):
+    import pyvista as pv
+
+    mesh = pv.ImageData(dimensions=(2, 2, 2))
+    mesh["phi"] = mesh.points[:, 0]
+    mesh.save(tmp_path / "field.vti")
+    with pytest.raises(ValueError, match="leaves domain"):
+        execute(
+            tmp_path,
+            dict(
+                id="bad",
+                mode="profile",
+                source="field.vti",
+                line=[[0, 0, 0], [2, 0, 0]],
+                field="phi",
+                axes=["x", "phi"],
+            ),
+        )

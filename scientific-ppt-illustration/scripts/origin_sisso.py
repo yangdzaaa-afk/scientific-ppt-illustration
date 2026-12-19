@@ -156,22 +156,33 @@ def descriptor_space(job, col, features, actual, models, info):
     ):
         raise ValueError("Use at most eight increasing finite cut points")
     bins = np.searchsorted(cuts, values, side="right")
+    # Round-trip precision prevents a narrow interval being printed as [a,a).
+    bounds = [
+        np.format_float_positional(c, trim="-")
+        if c == 0 or 1e-4 <= abs(c) < 1e6
+        else np.format_float_scientific(c, trim="-")
+        for c in cuts
+    ]
     groups = []
     for i in np.unique(bins):
         mask = bins == i
         label = job.get("color_label", color)
         if len(cuts):
             if i == 0:
-                label = f"{label} < {cuts[0]:g}"
+                label = f"{label} < {bounds[0]}"
             elif i == len(cuts):
-                label = f"{label} ≥ {cuts[-1]:g}"
+                label = f"{label} ≥ {bounds[-1]}"
             else:
-                label = f"{cuts[i - 1]:g} ≤ {label} < {cuts[i]:g}"
+                label = f"{bounds[i - 1]} ≤ {label} < {bounds[i]}"
         panel.trace(label, x[mask], y[mask], "scatter")
-        groups.append(dict(label=label, rows=(np.flatnonzero(mask) + 1).tolist()))
-    if len(groups) > 1:
+        groups.append(
+            dict(
+                label=label, bin_index=int(i), rows=(np.flatnonzero(mask) + 1).tolist()
+            )
+        )
+    if len(cuts):
         panel.options["legend"] = "auto"
-        # Preserve the order of the numerical classes in the color scale.
+        # Bin identity stays stable when a cohort lacks one or more classes.
         if "space_colors" not in job:
             from colorsys import hls_to_rgb
 
@@ -181,7 +192,7 @@ def descriptor_space(job, col, features, actual, models, info):
                     round(255 * v)
                     for v in hls_to_rgb(0.52 + 0.10 * t, 0.67 - 0.40 * t, 0.58)
                 )
-                for t in np.linspace(0, 1, len(groups))
+                for t in np.unique(bins) / len(cuts)
             ]
     info["descriptor_groups"] = groups
     return panel.finish("_space")

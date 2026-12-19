@@ -521,17 +521,37 @@ def vtk_view(base, root, j, key, info):
     mesh, field, values, scalar = scalar_source(base, j)
     mode = j["mode"]
     if mode == "profile":
-        start, end = numeric(j["line"])
-        if np.linalg.norm(end - start) == 0:
+        points = numeric(j["line"])
+        if points.shape != (2, 3):
+            raise ValueError("Specify two Cartesian XYZ endpoints")
+        start, end = points
+        length = np.linalg.norm(end - start)
+        if length == 0:
             raise ValueError("A profile needs distinct endpoints")
-        sample = mesh.sample_over_line(start, end, resolution=j.get("segments", 200))
+        segments = j.get("segments", 200)
+        if type(segments) is not int or segments < 1:
+            raise ValueError("Use a positive integer number of segments")
+        # vtkLineSource uses single precision and may collapse short transects
+        # at large world-coordinate offsets. Integer arrays also quantize probes.
+        probes = np.linspace(start, end, segments + 1, dtype=np.float64)
+        if np.any(np.all(probes[1:] == probes[:-1], axis=1)):
+            raise ValueError(
+                "Profile spacing is below the precision of the world coordinates"
+            )
+        mesh.point_data[field] = values
+        sample = pv.PolyData(probes).sample(mesh)
         if not np.all(sample["vtkValidPointMask"]):
             raise ValueError("Profile leaves domain")
-        x = np.linalg.norm(sample.points - start, axis=1)
-        y = sample[field]
+        x = np.linspace(0, length, segments + 1)
+        y = numeric(sample.point_data[field])
         if values.ndim == 2:
-            y = y @ ((end - start) / np.linalg.norm(end - start))
-        info["integral"] = float(np.trapezoid(y, x))
+            y = y @ ((end - start) / length)
+        info.update(
+            integral=float(np.trapezoid(y, x)),
+            length=float(length),
+            segments=segments,
+            component="tangential" if values.ndim == 2 else "scalar",
+        )
         return line(root, key, x, {j["axes"][1]: y}, j["axes"])
     if mode == "section":
         if not np.linalg.norm(numeric(j["normal"])):

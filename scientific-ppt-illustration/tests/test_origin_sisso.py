@@ -86,3 +86,16 @@ def test_constant_target_does_not_infer_r2(tmp_path):
 def test_reject_bad_fields(tmp_path, text):
     with pytest.raises(ValueError):
         process(tmp_path, text, actual="x", predictions={"A": "y"})
+
+
+def test_descriptor_bounds_and_palette_keep_bin_identity(tmp_path):
+    job = dict(actual="a", descriptors=["x", "y"], cuts=[1.0000001, 1.0000002])
+    full = "a x y\n1 0 0\n1.0000001 3 2\n1.0000002 5 4\n"
+    subset = "a x y\n1.0000001 3 2\n1.0000002 5 4\n"
+    graphs, info = process(tmp_path, full, **job)
+    assert info["descriptor_groups"][1]["label"] == "1.0000001 ≤ actual < 1.0000002"
+    other = tmp_path / "subset"
+    other.mkdir()
+    part, result = process(other, subset, **job)
+    assert [g["bin_index"] for g in result["descriptor_groups"]] == [1, 2]
+    assert graphs[0][3]["colors"][1:] == part[0][3]["colors"]
