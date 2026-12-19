@@ -20,7 +20,7 @@ C017 已提供 [Origin 原生图页与论文组图](origin-figures.md)的 Window
 
 对应的[弯管证据](../assets/validation/round11-curved.json)、[空腔证据](../assets/validation/round11-hollow.json)及[阴影证据](../assets/validation/round11-shadows.json)各包含六个实际 PowerPoint 页面、保存独立重开与两个原生编辑探针。`visual_inspection=pass` 指列出的受限科学几何/外观检查通过，细小亮缝和阶梯 penumbra 仍是明确限制；不作为精致度评分或全域误差证明。
 
-C018/C019 另包含[显式三维结构输入与球棍](ball-stick-scene.md)：严格 3D V2000 或单帧 XYZ 加显式键表及单位，保留源字节/sidecar 哈希、科学身份和变换记录；sidecar 可选的 `source_sha256` 提供时须匹配。球棍为正交不透明球面与有限宽三维平面 ribbon，不是圆柱键；二维结构另见 [C069 实验性 ChemDraw OLE](chemdraw-ole.md)，周期输入见 [CIF 与 POSCAR](periodic-structures.md)。源哈希只标识输入字节，不证明实验归属；理想数据库水分子与作者概念结构分别声明。
+C018/C019 另包含[显式三维结构输入与球棍](ball-stick-scene.md)：严格 3D V2000 或单帧 XYZ 加显式键表及单位，保留源字节/sidecar 哈希、科学身份和变换记录；sidecar 可选的 `source_sha256` 提供时须匹配。球棍为正交不透明球面与有限宽三维平面 ribbon，不是圆柱键；二维结构另见 [C069 ChemDraw OLE](chemdraw-ole.md)，周期输入见 [CIF 与 POSCAR](periodic-structures.md)。源哈希只标识输入字节，不证明实验归属；理想数据库水分子与作者概念结构分别声明。
 
 [球棍实机证据](../assets/validation/round11-ball-stick.json)包含六页及三个原生编辑探针；旧 A 固定渐变/阴影与新 B 世界光向不是同等照明模型。[R11 完整组合证据](../assets/validation/round11-integrated-figure.json)另有四页有影/无影图及三个编辑探针，真实图面仍保留内壁面片/细白缝和弯曲主体细亮缝。组合通过不升级每个模块的通用几何或无缝显示范围。
 
@@ -38,7 +38,7 @@ R12 在原 110 个编号内增加 `subcapabilities`：每个有独立 ID、限�
 
 ## 2026-12-05 同源二维视图与显式过程图增量
 
-C035/C043 仅在原 110 个父编号内由 workflow 改为 partial；C069 现提供 [ChemDraw OLE 实验性输出](chemdraw-ole.md)。当前实现状态为 **2 implemented、66 partial、27 workflow、14 planned、1 experimental**。下文各轮次的数量是历史快照，不作为当前计数。新范围分别见 [同源二维区域视图](source-region-views.md)、[显式科学过程图](scientific-process-graph.md)及[组合合同](source-process-composition.md)。逐例实机状态在 `assets/validation/literature-source-process.json` 的 `region-views`、`process-graph`、`composition` 中分别记录；接口存在、待验证引用和实际通过证据分开。只查 `--verified` 不能把旧阅读/参数图证据借给这些入口。
+C035/C043 仅在原 110 个父编号内由 workflow 改为 partial；C069 按部分实现登记，[有机合成图](organic-synthesis.md)与 [ChemDraw 编辑](chemdraw-ole.md)均列明支持范围。当前状态为 **2 implemented、68 partial、27 workflow、13 planned**。下文各轮次的数量是历史快照，不作为当前计数。新范围分别见 [同源二维区域视图](source-region-views.md)、[显式科学过程图](scientific-process-graph.md)及[组合合同](source-process-composition.md)。逐例实机状态在 `assets/validation/literature-source-process.json` 的 `region-views`、`process-graph`、`composition` 中分别记录；接口存在、待验证引用和实际通过证据分开。只查 `--verified` 不能把旧阅读/参数图证据借给这些入口。
 
 ## 可编辑粒度
 

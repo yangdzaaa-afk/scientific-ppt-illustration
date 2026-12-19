@@ -1,0 +1,67 @@
+# 有机结构、底物拓展与合成路线
+
+从 Skill 根目录运行。输入为已知结构和明确的反应关系，程序不推断异构体、机理、收率或构象。
+
+```sh
+python -m pip install -r requirements-chemdraw.txt
+python -c "from rdkit import Chem; assert Chem.HasChemDrawCDXSupport()"
+python scripts/origin_figures.py organic examples/organic.json ../work/esters.pptx
+```
+
+[两页配置](../examples/organic.json)演示同系列对齐和分支反应。输出路径要用新文件名。仅生成 PPTX 无需启动 Office。Windows 桌面 PowerPoint 可用 `python scripts/origin_figures.py preview ../work/esters.pptx ../work/esters-preview --width-px 2400` 导出预览。编辑分子要有兼容的 ChemDraw。
+
+## 风格与比例
+
+顶层 `pages` 为列表，`size` 默认 `[800,450]`，每个画布单位为 0.8 pt。根级 `style` 和 `settings` 可在单页覆盖。单页的 `settings` 优先于根级同名字段。以下为源文件 pt，另有 `spacing` 为相对键长、`angle` 为度、`font` 为字体名、`accent` 为六位 RGB。默认 0.18、120、Arial。将整页从 180 mm 缩至 90 mm 时，10 pt 文字在纸面只剩 5 pt。优先调整画幅、分栏与分页。
+
+| style | bond_pt | label_pt | line_pt | bold_pt | hash_pt | margin_pt | 适用 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| journal | 14.4 | 10 | 0.6 | 2 | 2.5 | 1.6 | 正文、SI、路线 |
+| mechanism | 23 | 12 | 1 | 3.2 | 3.7 | 1.9 | 电子流与反应位点 |
+| illustration | 32 | 16 | 1.55 | 4.6 | 4.5 | TOC、投影与讲解 |
+
+`journal` 参考 ChemDraw ACS Document 1996。各刊要求以投稿指南为准。`angle` 写入 ChemDraw 文档，对已画出的环不强制拉成链角。CDX 使用定点 pt，双键间距字段 180 在 ChemDraw 26 另存后不变，但 COM 的 `BondSpacing` 读数为 18.5，精确交付时请在目标宿主核对。预览字体缺失时尝试 Liberation Sans 或 DejaVu Sans，字形和边距可能与编辑器不同。
+
+## 按任务选择页型
+
+每页给出 `kind`，通常还给出 `title` 和底部 `note`。分子的 `id` 在组内唯一，`smiles` 使用保留立体信息的单连通 SMILES，`label` 用于图注。用 `H_{2}O`、`Fe^{3+}` 写原生基线文字。`yield_text`、`selectivity_text` 和 `footnote` 都是用户提供的字符串。
+
+- **scope** 用 `entries` 声明一个系列，`columns` 指定最多几列。按公共骨架中心及四边实际包络测量，必要时减列、分页。系列分组可拆成多个命名页。需要标示同源部分时用 `highlight_core: true`。
+- **route** 用 `nodes` 和 `edges`。边给出 `source`、`target`，可加 `conditions`、`label` 及产率、选择性、脚注。`relation: "retro"` 画逆合成双杆箭头，源和目标按图示方向填写。分支可用整数 `stage` 和 `branch` 指定列与上下顺序。汇聚及发散按有向无环图组织。可拆分的长路线会重复交界中间体，过宽的不可拆分支需增加画幅。
+- **cycle** 延用节点与边，单环每节点一入一出。从第一个节点出发，`center` 放中心标题。**panels** 的 `panels` 是多条 route 或 cycle，按等高分区放在同一页，子图不能再分页。
+- **mechanism** 用 `steps`，每步给出 `reactants`、`products`、`label`，可加 `conditions`、`arrows`。用 `text` 直接标注游离离子。箭头 `from` 和 `to` 分别用 `["id",i]` 指原子或 `["id",i,j]` 指已有键。`electrons` 为 2 或 1，单电子用鱼钩。`side` 可选 1 或 -1 控制弯曲侧。控制点按原子、键、相邻弧线和可用空间择优，仍需目检密集箭头。不要对机理步缩写。更改分子取向或结构后需检查独立箭头的落点。
+- **projections** 用 `entries` 给出一至三幅示意，画幅限默认 800 × 450。支持 `chair`、`boat` 的 `substitutions`，`newman` 的 `front`、`back` 三个标签及 `dihedral`，`interaction` 的 `hydrogen_bond`、`partial_bond`、`contact`。生成可解组的 PPT 路径和文字，不生成 CDX 或三维能量结果。
+
+以下是一页独立的单电子示例。原子和键按**输入 SMILES 的 RDKit 原子顺序从 0 开始**，仅引用同一步的分子，不能沿用换序前的索引。
+
+```json
+{
+  "style": "mechanism",
+  "pages": [{
+    "kind": "mechanism", "title": "Peroxide homolysis",
+    "steps": [{
+      "label": "Homolysis",
+      "reactants": [{"id":"p","smiles":"COOC"}],
+      "products": [{"id":"a","smiles":"C[O]"},{"id":"b","smiles":"C[O]"}],
+      "arrows": [
+        {"from":["p",1,2],"to":["p",1],"electrons":1},
+        {"from":["p",1,2],"to":["p",2],"electrons":1}
+      ]
+    }]
+  }]
+}
+```
+
+## 骨架、取向与局部改动
+
+`layout` 默认 `auto`。比较 RDKit 环模板、扭转采样及 CoordGen 候选，按交叉、键长分布、支链折叠、直线隐藏碳和标签净空择优。拥挤多环可以二维软约束微调。最终 CDX 必须能回读出相同的规范异构 SMILES。指定 `rdkit` 或 `coordgen` 可单用一种后端。`rotation` 单位为度。`highlight` 是按输入顺序给出的原子下标列表，两个端点均标记的键也着色。
+
+`core` 可指定连通骨架 SMILES。`scope` 与路线还支持 `"auto"`，用至少两个分子寻找完整环的公共子结构，限时 3 秒，至少 3 个原子。跨成环反应可用 `"orient:骨架SMILES"` 只做旋转匹配，不镜像。指定的骨架必须存在，对称位点或成键变化需核对匹配。`abbreviations` 可选 Me、Et、Ph、Boc、Ac、OMe、tBu。仅压缩预览副本，涉及被保护核心、标记、同位素、电荷、自由基或立体信息时保留展开形式。编辑器刷新可能恢复全结构。
+
+```sh
+python scripts/origin_figures.py molecule ../work/esters.pptx ../work/edited.pptx --key "1/Compound B" --match "COC(=O)c1ccc(Cl)cc1" --smiles "COC(=O)c1ccc(Br)cc1" --keep-core
+```
+
+`--keep-core` 从旧 CDX 读取共享骨架。新生成对象有锚点和足够净空时优先保留位置，空间受限时原框居中并报告 `fit_scale`。替换仅涉及指定结构及其预览，独立图注和实验数据不会自动改写。只处理有独立部件的顶层对象。复杂桥环、配位几何、未指定的手性和机理推断需要独立化学依据。
+
+[CDX 与 OLE 范围](chemdraw-ole.md) · [单对象核查](chem-scheme.md) · [Windows 实测](../assets/validation/organic-chemistry.json) · [RDKit 描绘](https://www.rdkit.org/docs/source/rdkit.Chem.rdDepictor.html) · [CoordGen](https://www.rdkit.org/docs/source/rdkit.Chem.rdCoordGen.html) · [官能团缩写](https://www.rdkit.org/docs/source/rdkit.Chem.rdAbbreviations.html) · [ACS 投稿指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=joceah)

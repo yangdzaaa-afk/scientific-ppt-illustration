@@ -45,6 +45,7 @@ PowerPoint 原生形状可由 Python 直接生成。Origin 和 Office 的 Window
 | --- | --- |
 | 画曲线、误差棒和多变量图 | [列与系列](../scientific-ppt-illustration/references/origin-curves.md) · [统计与多变量](../scientific-ppt-illustration/references/general-scientific-visualization.md) · [双轴与组合图](../scientific-ppt-illustration/references/origin-combo.md) |
 | 做定量分析 | [电化学与谱学](../scientific-ppt-illustration/references/origin-research.md) · [原位光谱](../scientific-ppt-illustration/references/operando.md) · [DRT、分峰与 SHAP](../scientific-ppt-illustration/references/origin-advanced.md) · [SISSO](../scientific-ppt-illustration/references/sisso.md) |
+| 绘制有机合成路线与底物拓展 | [风格、构象与编辑](../scientific-ppt-illustration/references/organic-synthesis.md) · [三篇论文选段](gallery/organic-pressure-study/README.md) · [电子转移](gallery/organic-mechanism-study/README.md) |
 | 画材料、机理和装置 | [场景参数](../scientific-ppt-illustration/references/visual-scenes.md) · [位点与吸附](../scientific-ppt-illustration/references/adsorption-scene.md) · [装置细节](../scientific-ppt-illustration/references/apparatus-detail.md) · [构图与材质](../scientific-ppt-illustration/references/scientific-design.md) |
 | 画结构和计算结果 | [晶体](../scientific-ppt-illustration/references/periodic-solids.md) · [分子](../scientific-ppt-illustration/references/chem-scheme.md) · [体数据与场](../scientific-ppt-illustration/references/visual-fields.md) |
 | 处理显微图和标尺 | [原图、局部放大、FFT 和 Mapping](../scientific-ppt-illustration/references/visual-micro.md) · [共聚焦实例](gallery/README.md#显微图像) |

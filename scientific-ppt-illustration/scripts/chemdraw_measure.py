@@ -11,7 +11,7 @@ from chemdraw_ole import SCALE_NS
 from chemdraw_storage import CDX_HEADER
 
 
-def records(data):
+def records(data, *, offsets=False):
     """Read the bounded property subset used for CDX labels and bond geometry."""
     if not data.startswith(CDX_HEADER) or data[22:24] != b"\x00\x80":
         raise ValueError("invalid CDX document")
@@ -30,7 +30,7 @@ def records(data):
                 raise ValueError("invalid CDX object")
             stack.append((tag, int.from_bytes(data[pos : pos + 4], "little")))
             pos += 4
-            yield stack, tag, b""
+            yield (stack, tag, b"", pos) if offsets else (stack, tag, b"")
         else:
             if not stack or pos + 2 > len(data):
                 raise ValueError("invalid CDX property")
@@ -41,7 +41,8 @@ def records(data):
                 pos += 4
             if pos + n > len(data):
                 raise ValueError("truncated CDX property")
-            yield stack, tag, data[pos : pos + n]
+            item = stack, tag, data[pos : pos + n]
+            yield (*item, pos) if offsets else item
             pos += n
     raise ValueError("unterminated CDX document")
 

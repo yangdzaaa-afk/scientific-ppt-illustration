@@ -1,7 +1,20 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-20",
   "techniques": [
+    {
+      "id": "organic-synthesis-layout",
+      "name": "有机合成公共骨架、反应路线、机理与投影",
+      "category": "science",
+      "tags": ["ChemDraw", "RDKit", "CoordGen", "scope", "mechanism", "Newman", "天然产物", "底物拓展"],
+      "entry": "scripts/organic_synthesis.py:build",
+      "parameters": {"pages": "scope | route | cycle | panels | mechanism | projections", "style": "journal | mechanism | illustration", "core": "SMILES | auto | orient:SMILES"},
+      "editability": "Individual ChemDraw structures plus PowerPoint annotations, paths and projection groups",
+      "validation": "powerpoint-case-passed",
+      "evidence": {"path":"assets/validation/organic-chemistry.json","cases":["organic-pressure","organic-mechanism"]},
+      "example": "examples/organic.json",
+      "limitations": "Declared reactions and stereochemistry only. No conformer prediction. Explicit abbreviations affect the preview only."
+    },
     {
       "id": "public-gallery-20261219",
       "name": "公开科研组图复现与原生工程交付",

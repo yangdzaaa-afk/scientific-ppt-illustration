@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "scope": "110项需求映射；数量不是已实现或已验证功能数。状态分开记录实现、实机显示和编辑。",
   "recently_validated": {
-    "date": "2026-12-19",
+    "date": "2026-12-20",
     "public_gallery": [
       "docs/gallery/output/electro/figure.pptx",
       "docs/gallery/output/xas/figure.pptx",
@@ -12,15 +12,18 @@
       "docs/gallery/output/ml/figure.pptx",
       "docs/gallery/output/flow-cell/figure.pptx",
       "docs/gallery/output/interface/figure.pptx",
-      "docs/gallery/output/furfural/figure.pptx"
+      "docs/gallery/output/furfural/figure.pptx",
+      "docs/gallery/output/organic-pressure/figure.pptx",
+      "docs/gallery/output/organic-mechanism/figure.pptx"
     ],
     "new_workflows": [
+      "scripts/organic_synthesis.py: build and molecule --keep-core",
       "scripts/origin_distributions.py: joint_counts",
       "scripts/reaction_plate.py: reaction_network and ketyl_branch",
       "scripts/electrode_diagrams.py: rde_section and orr_routes",
       "scripts/figure_panels.py: isolated native preview with PowerPoint roundtrip"
     ],
-    "scope": "Public examples use attributed open data or explicit schematic scope. ChemDraw GUI write-back, macOS native Origin and full multi-physics solver integration remain unqualified."
+    "scope": "Public examples use attributed open data or explicit schematic scope. ChemDraw OLE editing is bounded to the Windows probe in C069. Other host combinations, macOS native Origin and full multi-physics solver integration remain unqualified."
   },
   "provenance": {
     "source_type": "用户提供的另一位agent建议文本",
@@ -2613,25 +2616,55 @@
       "source_number": 69,
       "name": "二维化学结构",
       "category": "science",
-      "description": "从单分子 SMILES 生成二维结构，按明确要求嵌入独立 ChemDraw OLE 对象和 EMF 矢量预览。",
-      "trigger": "科研图需要单文件 CDX、ChemDraw OLE 或 Windows 双击编辑候选时查看。",
+      "description": "有机结构和立体化学、公共骨架对齐、底物拓展、合成路线、催化循环与电子转移。每个分子独立嵌入 ChemDraw CDX 和矢量预览，投影图用 PPT 原生组。",
+      "trigger": "检查 SMILES、反应步骤、ChemDraw OLE、天然产物、构象或已有结构的局部修改。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "experimental",
-      "implementation": ["scripts/chemdraw_ole.py", "scripts/chemdraw_storage.py", "scripts/chemdraw_preview.py", "scripts/check_chemdraw.py", "references/chemdraw-ole.md"],
-      "parameters": ["add_chemdraw(slide, name, smiles, box_pt)"],
-      "dependencies": ["requirements-chemdraw.txt", "RDKit HasChemDrawCDXSupport()"],
-      "examples": ["examples/build_chemdraw_ole.py"],
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/chemdraw_ole.py",
+        "scripts/chemdraw_storage.py",
+        "scripts/chemdraw_preview.py",
+        "scripts/check_chemdraw.py",
+        "references/chemdraw-ole.md",
+        "scripts/chemical_layout.py",
+        "scripts/organic_synthesis.py",
+        "scripts/organic_routes.py",
+        "scripts/organic_arrows.py",
+        "scripts/organic_projections.py",
+        "scripts/chemdraw_update.py",
+        "references/organic-synthesis.md"
+      ],
+      "parameters": [
+        "add_chemdraw(slide, name, smiles, box_pt)",
+        "organic config.json output.pptx",
+        "molecule source.pptx output.pptx --key KEY --smiles SMILES --keep-core"
+      ],
+      "dependencies": [
+        "requirements-chemdraw.txt",
+        "RDKit HasChemDrawCDXSupport()"
+      ],
+      "examples": [
+        "examples/build_chemdraw_ole.py",
+        "examples/organic.json"
+      ],
       "compatibility": {
         "powerpoint_macos": "16.115.3 rendered, saved and reopened six embedded drawings",
-        "powerpoint_windows": "not-tested",
+        "powerpoint_windows": "PowerPoint 16.0 and ChemDraw Professional 26.0.0.6141. Two decks, 67 objects, one activated edit and reactivation.",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "OLE frame, Windows ChemDraw activation and writeback unverified",
-      "limitations": "混合输出，EMF 预览与 CDX 结构同源。无原生逐键编辑。Windows 双击、修改与更新待实机验收。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "CDX through ChemDraw, annotations and projection groups in PowerPoint",
+      "limitations": "单连通分子。构象示意须声明，复杂桥环需复核，GUI 回写只在列出的环境与单个对象验证。",
+      "validation": "powerpoint-case-passed",
+      "fallback": "无 ChemDraw 宿主时可保留嵌入结构并另存副本，使用 molecule 更新指定对象。",
+      "evidence": {
+        "path": "assets/validation/organic-chemistry.json",
+        "cases": [
+          "organic-pressure",
+          "organic-mechanism"
+        ]
+      }
     },
     {
       "id": "C070",

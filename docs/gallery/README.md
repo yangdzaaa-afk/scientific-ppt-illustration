@@ -2,7 +2,7 @@
 
 # 作品、来源与复现
 
-本页列出本轮由当前仓库实际生成的公开案例。预览统一为 2400 × 1350 px，PPTX 保留可编辑对象，Origin 面板提供独立 OPJU。公开数据、许可证和科学边界写在各研究目录中。
+本页列出本轮由当前仓库实际生成的公开案例。PowerPoint 预览宽 2400 px，高度随画幅变化，PPTX 保留可编辑对象，Origin 面板提供独立 OPJU。公开数据、许可证和科学边界写在各研究目录中。
 
 | 作品 | 预览 | 可编辑文件 |
 | --- | --- | --- |
@@ -14,6 +14,8 @@
 | MEA 双流道爆炸图 | [PNG](output/flow-cell/figure.png) | [PPTX](output/flow-cell/figure.pptx) |
 | 晶格界面与缺陷放大 | [PNG](output/interface/figure.png) | [PPTX](output/interface/figure.pptx) |
 | 糠醛 ketyl 分支与竞争路径 | [第一页](output/furfural/page-1.png) · [第二页](output/furfural/page-2.png) | [PPTX](output/furfural/figure.pptx) |
+| [天然产物与三篇论文选段](organic-pressure-study/README.md) | [多环](output/organic-pressure/page-1.png) · [底物](output/organic-pressure/page-3.png) · [路线](output/organic-pressure/page-4.png) · [Arbornamine](output/organic-pressure/page-5.png) | [PPTX](output/organic-pressure/figure.pptx) · [JSON](organic-pressure.json) |
+| [反应机理、配位与投影](organic-mechanism-study/README.md) | [电子转移](output/organic-mechanism/page-1.png) · [循环](output/organic-mechanism/page-2.png) · [配位](output/organic-mechanism/page-4.png) · [Newman](output/organic-mechanism/page-6.png) | [PPTX](output/organic-mechanism/figure.pptx) · [JSON](organic-mechanism.json) |
 
 ## 复现
 
@@ -33,6 +35,13 @@ python docs/gallery/rebuild.py ../work/public-gallery --only df --fields-python 
 
 ```sh
 python docs/gallery/rebuild.py ../work/public-gallery --only flow-cell interface furfural --preview
+```
+
+有机图稿由结构输入重新排版。Windows 桌面 PowerPoint 可另存并导出预览，只生成 PPTX 时去掉 `--roundtrip`。
+
+```sh
+python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt
+python docs/gallery/rebuild.py ../work/public-gallery --only organic-pressure organic-mechanism --roundtrip
 ```
 
 ## 数据与科学边界

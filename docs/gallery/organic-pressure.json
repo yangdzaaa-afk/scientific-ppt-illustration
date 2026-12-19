@@ -1,0 +1,722 @@
+{
+  "size": [
+    1220,
+    820
+  ],
+  "pages": [
+    {
+      "kind": "scope",
+      "title": "Stereochemistry of polycyclic natural products",
+      "columns": 2,
+      "entries": [
+        {
+          "id": "36314",
+          "label": "Paclitaxel",
+          "smiles": "CC1=C2[C@H](C(=O)[C@@]3([C@H](C[C@@H]4[C@]([C@H]3[C@@H]([C@@](C2(C)C)(C[C@@H]1OC(=O)[C@@H]([C@H](C5=CC=CC=C5)NC(=O)C6=CC=CC=C6)O)O)OC(=O)C7=CC=CC=C7)(CO4)OC(=O)C)O)C)OC(=O)C",
+          "inchi_key": "RCINICONZNJXQF-MZXODVADSA-N",
+          "formula": "C47H51NO14",
+          "footnote": "PubChem 36314"
+        },
+        {
+          "id": "13342",
+          "label": "Vinblastine",
+          "smiles": "CC[C@@]1(C[C@H]2C[C@@](C3=C(CCN(C2)C1)C4=CC=CC=C4N3)(C5=C(C=C6C(=C5)[C@]78CCN9[C@H]7[C@@](C=CC9)([C@H]([C@@]([C@@H]8N6C)(C(=O)OC)O)OC(=O)C)CC)OC)C(=O)OC)O",
+          "inchi_key": "JXLYSJRDGCGARV-CFWMRBGOSA-N",
+          "formula": "C46H58N4O9",
+          "footnote": "PubChem 13342"
+        },
+        {
+          "id": "71308253",
+          "label": "Palau’amine",
+          "smiles": "C1[C@@H]2[C@H]([C@@H]([C@@]3([C@H]2[C@@]45N1C(=O)C6=CC=CN6[C@@H]4N=C(N5)N)[C@@H](N=C(N3)N)O)Cl)CN",
+          "inchi_key": "VYOQBYCIIJYKJA-VORKOXQSSA-N",
+          "formula": "C17H22ClN9O2",
+          "footnote": "PubChem 71308253"
+        },
+        {
+          "id": "75729",
+          "label": "Tutin",
+          "smiles": "CC(=C)[C@@H]1[C@@H]2[C@H]([C@]3([C@@]4(CO4)[C@H]5[C@@H]([C@]3([C@H]1C(=O)O2)O)O5)C)O",
+          "inchi_key": "CCAZWUJBLXKBAY-ULZPOIKGSA-N",
+          "formula": "C15H18O6",
+          "footnote": "PubChem 75729"
+        }
+      ],
+      "note": "Isomeric structures from PubChem. Solid and hashed wedges denote stereochemistry.",
+      "settings": {
+        "bond_pt": 21,
+        "label_pt": 11.6,
+        "line_pt": 0.94,
+        "bold_pt": 3,
+        "hash_pt": 3.1
+      }
+    },
+    {
+      "kind": "scope",
+      "title": "Substrate scope    /    3a–3n",
+      "core": "auto",
+      "columns": 5,
+      "entries": [
+        {
+          "id": "3a",
+          "smiles": "CCO[C@@H]1ON2CCc3c4ccccc4[nH]c3[C@@H]2C1",
+          "yield_text": "85%",
+          "selectivity_text": "98% ee",
+          "formula": "C15H18N2O2",
+          "inchi_key": "YWSIMXXNOFDFNH-UONOGXRCSA-N",
+          "si_pages": [
+            9
+          ]
+        },
+        {
+          "id": "3b",
+          "smiles": "CCO[C@@H]1ON2CCc3c4cc(F)ccc4[nH]c3[C@@H]2C1",
+          "yield_text": "54%",
+          "selectivity_text": "90% ee",
+          "formula": "C15H17FN2O2",
+          "inchi_key": "GQFUQKNGSFJHMO-UONOGXRCSA-N",
+          "si_pages": [
+            9,
+            10
+          ]
+        },
+        {
+          "id": "3c",
+          "smiles": "CCO[C@@H]1ON2CCc3c4cc(Cl)ccc4[nH]c3[C@@H]2C1",
+          "yield_text": "83%",
+          "selectivity_text": "98% ee",
+          "formula": "C15H17ClN2O2",
+          "inchi_key": "VKANLWBJOBLGQG-UONOGXRCSA-N",
+          "si_pages": [
+            10
+          ],
+          "label": "3c^{a}"
+        },
+        {
+          "id": "3d",
+          "smiles": "CCO[C@@H]1ON2CCc3c4cc(C)ccc4[nH]c3[C@@H]2C1",
+          "yield_text": "84%",
+          "selectivity_text": "90% ee",
+          "formula": "C16H20N2O2",
+          "inchi_key": "YAQAESWHMXMNGZ-LSDHHAIUSA-N",
+          "si_pages": [
+            10
+          ]
+        },
+        {
+          "id": "3e",
+          "smiles": "CCO[C@@H]1ON2CCc3c4cc(OC)ccc4[nH]c3[C@@H]2C1",
+          "yield_text": "80%",
+          "selectivity_text": "94% ee",
+          "formula": "C16H20N2O3",
+          "inchi_key": "CDAOWMXZOQDHFV-LSDHHAIUSA-N",
+          "si_pages": [
+            10,
+            11
+          ]
+        },
+        {
+          "id": "3f",
+          "smiles": "CCO[C@@H]1ON2CCc3c4ccc(Cl)cc4[nH]c3[C@@H]2C1",
+          "yield_text": "82%",
+          "selectivity_text": "87% ee",
+          "formula": "C15H17ClN2O2",
+          "inchi_key": "UZVOAMVMUYOIEF-UONOGXRCSA-N",
+          "si_pages": [
+            11
+          ]
+        },
+        {
+          "id": "3g",
+          "smiles": "CCO[C@@H]1ON2CCc3c4ccc(Br)cc4[nH]c3[C@@H]2C1",
+          "yield_text": "87%",
+          "selectivity_text": "90% ee",
+          "formula": "C15H17BrN2O2",
+          "inchi_key": "QRLDPBMJUDYNEU-UONOGXRCSA-N",
+          "si_pages": [
+            11
+          ]
+        },
+        {
+          "id": "3h",
+          "smiles": "CCO[C@@H]1ON2CCc3c4ccc(C(=O)OC)cc4[nH]c3[C@@H]2C1",
+          "yield_text": "70%",
+          "selectivity_text": "93% ee",
+          "formula": "C17H20N2O4",
+          "inchi_key": "KSWLRGMZVLOHLD-LSDHHAIUSA-N",
+          "si_pages": [
+            11,
+            12
+          ]
+        },
+        {
+          "id": "3i",
+          "smiles": "CCO[C@@H]1ON2CCc3c4ccc(C)cc4[nH]c3[C@@H]2C1",
+          "yield_text": "81%",
+          "selectivity_text": "93% ee",
+          "formula": "C16H20N2O2",
+          "inchi_key": "AESGGPUBTVZPHV-LSDHHAIUSA-N",
+          "si_pages": [
+            12
+          ]
+        },
+        {
+          "id": "3j",
+          "smiles": "CCO[C@@H]1ON2CCc3c4cc(Cl)c(Cl)cc4[nH]c3[C@@H]2C1",
+          "yield_text": "55%",
+          "selectivity_text": "81% ee",
+          "formula": "C15H16Cl2N2O2",
+          "inchi_key": "CXQGJUDMSMDNAM-UONOGXRCSA-N",
+          "si_pages": [
+            12
+          ]
+        },
+        {
+          "id": "3k",
+          "smiles": "CCO[C@@H]1ON2CCc3c4c(F)cccc4[nH]c3[C@@H]2C1",
+          "yield_text": "51%",
+          "selectivity_text": "80% ee",
+          "formula": "C15H17FN2O2",
+          "inchi_key": "YFKGZVVRZCYOCD-QWHCGFSZSA-N",
+          "si_pages": [
+            12,
+            13
+          ]
+        },
+        {
+          "id": "3l",
+          "smiles": "CCO[C@@H]1ON2CCc3c4cccc(F)c4[nH]c3[C@@H]2C1",
+          "yield_text": "58%",
+          "selectivity_text": "80% ee",
+          "formula": "C15H17FN2O2",
+          "inchi_key": "SRSJGRYSKQODPS-QWHCGFSZSA-N",
+          "si_pages": [
+            13
+          ]
+        },
+        {
+          "id": "3m",
+          "smiles": "CCO[C@@H]1ON2CCc3c4cccc(C)c4[nH]c3[C@@H]2C1",
+          "yield_text": "55%",
+          "selectivity_text": "92% ee",
+          "formula": "C16H20N2O2",
+          "inchi_key": "UZIFNKCMWJEQPR-UONOGXRCSA-N",
+          "si_pages": [
+            13
+          ],
+          "label": "3m^{b}"
+        },
+        {
+          "id": "3n",
+          "smiles": "C1CO[C@@H]2ON3CCc4c5ccccc5[nH]c4[C@@H]3[C@@H]21",
+          "yield_text": "78%",
+          "selectivity_text": "90% ee",
+          "formula": "C15H16N2O2",
+          "inchi_key": "QXHCRFFWOXULTO-TUKIKUTGSA-N",
+          "si_pages": [
+            13,
+            14
+          ],
+          "label": "3n^{c}"
+        }
+      ],
+      "note": "Tian et al.   ·   10.1038/s41467-024-50509-4   ·   Fig. 3, condition A. Isolated yield and ee.   ^{a} 6-nOct-4a   ^{b} DCM   ^{c} DCE",
+      "highlight_core": true,
+      "settings": {
+        "accent": "273F6C",
+        "line_pt": 0.78
+      }
+    },
+    {
+      "kind": "scope",
+      "title": "Substrate scope    /    5a–5t",
+      "core": "auto",
+      "columns": 5,
+      "entries": [
+        {
+          "id": "5a",
+          "smiles": "CO[C@@H]1ON2CCc3c4ccccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "93%",
+          "selectivity_text": "92% ee",
+          "formula": "C16H18N2O3",
+          "inchi_key": "ACEZUXZGXNLRRZ-VNQPRFMTSA-N",
+          "si_pages": [
+            14
+          ]
+        },
+        {
+          "id": "5b",
+          "smiles": "CO[C@@H]1ON2CCc3c4c(F)cccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "90%",
+          "selectivity_text": "94% ee",
+          "formula": "C16H17FN2O3",
+          "inchi_key": "XHKQBCXZKJMGHO-UHOFOFEASA-N",
+          "si_pages": [
+            14,
+            15
+          ]
+        },
+        {
+          "id": "5c",
+          "smiles": "CO[C@@H]1ON2CCc3c4c(Cl)cccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "74%",
+          "selectivity_text": "96% ee",
+          "formula": "C16H17ClN2O3",
+          "inchi_key": "KGHHHPANFVSXNN-UHOFOFEASA-N",
+          "si_pages": [
+            15
+          ]
+        },
+        {
+          "id": "5d",
+          "smiles": "CO[C@@H]1ON2CCc3c4c(Br)cccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "79%",
+          "selectivity_text": "96% ee",
+          "formula": "C16H17BrN2O3",
+          "inchi_key": "WARZJWBZVJXLPU-UHOFOFEASA-N",
+          "si_pages": [
+            15
+          ]
+        },
+        {
+          "id": "5e",
+          "smiles": "CO[C@@H]1ON2CCc3c4c(OC)cccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "85%",
+          "selectivity_text": "94% ee",
+          "formula": "C17H20N2O4",
+          "inchi_key": "CRCRHZPRIDKUTF-XOKHGSTOSA-N",
+          "si_pages": [
+            15,
+            16
+          ]
+        },
+        {
+          "id": "5f",
+          "smiles": "CO[C@@H]1ON2CCc3c4cc(F)ccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "76%",
+          "selectivity_text": "97% ee",
+          "formula": "C16H17FN2O3",
+          "inchi_key": "YDOYWWSYPOBMRY-VNQPRFMTSA-N",
+          "si_pages": [
+            16
+          ]
+        },
+        {
+          "id": "5g",
+          "smiles": "CO[C@@H]1ON2CCc3c4cc(Cl)ccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "89%",
+          "selectivity_text": "90% ee",
+          "formula": "C16H17ClN2O3",
+          "inchi_key": "DEPXPJCOEXQRMS-VNQPRFMTSA-N",
+          "si_pages": [
+            16
+          ]
+        },
+        {
+          "id": "5h",
+          "smiles": "CO[C@@H]1ON2CCc3c4cc(Br)ccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "90%",
+          "selectivity_text": "90% ee",
+          "formula": "C16H17BrN2O3",
+          "inchi_key": "STTBWQDMSWYXDG-VNQPRFMTSA-N",
+          "si_pages": [
+            17
+          ]
+        },
+        {
+          "id": "5i",
+          "smiles": "CO[C@@H]1ON2CCc3c4cc(C)ccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "93%",
+          "selectivity_text": "87% ee",
+          "formula": "C17H20N2O3",
+          "inchi_key": "LJAQJETZQDRWKX-HYVNUMGLSA-N",
+          "si_pages": [
+            17
+          ]
+        },
+        {
+          "id": "5j",
+          "smiles": "CO[C@@H]1ON2CCc3c4cc(OC)ccc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "90%",
+          "selectivity_text": "90% ee",
+          "formula": "C17H20N2O4",
+          "inchi_key": "GEQKCPWEBHACCV-HYVNUMGLSA-N",
+          "si_pages": [
+            17,
+            18
+          ]
+        },
+        {
+          "id": "5k",
+          "smiles": "CO[C@@H]1ON2CCc3c4ccc(Cl)cc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "84%",
+          "selectivity_text": "90% ee",
+          "formula": "C16H17ClN2O3",
+          "inchi_key": "NBKJHJYAMSDQEQ-VNQPRFMTSA-N",
+          "si_pages": [
+            18
+          ]
+        },
+        {
+          "id": "5l",
+          "smiles": "CO[C@@H]1ON2CCc3c4ccc(Br)cc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "90%",
+          "selectivity_text": "96% ee",
+          "formula": "C16H17BrN2O3",
+          "inchi_key": "JUKONEDXNHEJQL-VNQPRFMTSA-N",
+          "si_pages": [
+            18
+          ]
+        },
+        {
+          "id": "5m",
+          "smiles": "CO[C@@H]1ON2CCc3c4ccc(C(=O)OC)cc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "90%",
+          "selectivity_text": "94% ee",
+          "formula": "C18H20N2O5",
+          "inchi_key": "LGBIZCACIJNPDC-UWWQBHOKSA-N",
+          "si_pages": [
+            18,
+            19
+          ]
+        },
+        {
+          "id": "5n",
+          "smiles": "CO[C@@H]1ON2CCc3c4ccc(C)cc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "85%",
+          "selectivity_text": "91% ee",
+          "formula": "C17H20N2O3",
+          "inchi_key": "KYVGCLGXSHMGGN-HYVNUMGLSA-N",
+          "si_pages": [
+            19
+          ]
+        },
+        {
+          "id": "5o",
+          "smiles": "CO[C@@H]1ON2CCc3c4ccc(OC)cc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "89%",
+          "selectivity_text": "93% ee",
+          "formula": "C17H20N2O4",
+          "inchi_key": "GQECKKWXLOKKBR-HYVNUMGLSA-N",
+          "si_pages": [
+            19
+          ]
+        },
+        {
+          "id": "5p",
+          "smiles": "CO[C@@H]1ON2CCc3c4cccc(F)c4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "85%",
+          "selectivity_text": "96% ee",
+          "formula": "C16H17FN2O3",
+          "inchi_key": "RCCJOTPCUCZBGQ-UHOFOFEASA-N",
+          "si_pages": [
+            19,
+            20
+          ]
+        },
+        {
+          "id": "5q",
+          "smiles": "CO[C@@H]1ON2CCc3c4cccc(Br)c4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "55%",
+          "selectivity_text": "94% ee",
+          "formula": "C16H17BrN2O3",
+          "inchi_key": "WQVKOFUSHORFRR-UHOFOFEASA-N",
+          "si_pages": [
+            20
+          ]
+        },
+        {
+          "id": "5r",
+          "smiles": "CO[C@@H]1ON2CCc3c4cccc(C)c4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "82%",
+          "selectivity_text": "94% ee",
+          "formula": "C17H20N2O3",
+          "inchi_key": "ZKOXYDVDUYNCHP-XOKHGSTOSA-N",
+          "si_pages": [
+            20
+          ]
+        },
+        {
+          "id": "5s",
+          "smiles": "CO[C@@H]1ON2CCc3c4cccc(OC)c4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "82%",
+          "selectivity_text": "86% ee",
+          "formula": "C17H20N2O4",
+          "inchi_key": "GPROCTGOYGQPLY-XOKHGSTOSA-N",
+          "si_pages": [
+            20,
+            21
+          ]
+        },
+        {
+          "id": "5t",
+          "smiles": "CO[C@@H]1ON2CCc3c4cc(Cl)c(Cl)cc4[nH]c3[C@@H]2[C@H]1C(C)=O",
+          "yield_text": "78%",
+          "selectivity_text": "96% ee",
+          "formula": "C16H16Cl2N2O3",
+          "inchi_key": "SMCOZGCFAXXBNY-VNQPRFMTSA-N",
+          "si_pages": [
+            21
+          ]
+        }
+      ],
+      "note": "Tian et al.   ·   10.1038/s41467-024-50509-4   ·   Fig. 3, condition A. Isolated yield and enantiomeric excess as reported.",
+      "highlight_core": true,
+      "settings": {
+        "accent": "273F6C",
+        "line_pt": 0.78
+      }
+    },
+    {
+      "kind": "panels",
+      "panels": [
+        {
+          "kind": "route",
+          "title": "a   Late-stage synthesis of (+)-tutin",
+          "nodes": [
+            {
+              "id": "19",
+              "smiles": "C[C@@]12[C@H](OC(=O)c3ccccc3)[C@@H]3OC[C@H]4[C@@H]3[C@@](C)(CBr)O[C@]41[C@H]1O[C@H]1[C@]21CO1",
+              "label": "19",
+              "formula": "C22H23BrO6",
+              "inchi_key": "RBIGWACHQWDSER-FHKARIQPSA-N"
+            },
+            {
+              "id": "20",
+              "smiles": "C[C@@]12[C@H](OC(=O)c3ccccc3)[C@@H]3OC(=O)[C@H]4[C@@H]3[C@@](C)(CBr)O[C@]41[C@H]1O[C@H]1[C@]21CO1",
+              "label": "20",
+              "formula": "C22H21BrO7",
+              "inchi_key": "DPLLDFSAKBKJHD-POOLBUBHSA-N"
+            },
+            {
+              "id": "(+)-Tutin  (1)",
+              "smiles": "C=C(C)[C@@H]1[C@H]2OC(=O)[C@@H]1[C@]1(O)[C@H]3O[C@H]3[C@]3(CO3)[C@]1(C)[C@@H]2O",
+              "label": "(+)-Tutin  (1)",
+              "formula": "C15H18O6",
+              "inchi_key": "CCAZWUJBLXKBAY-ULZPOIKGSA-N"
+            }
+          ],
+          "edges": [
+            {
+              "source": "19",
+              "target": "20",
+              "conditions": "CrO_{3}, TBAIO_{4}",
+              "yield_text": "92–98%"
+            },
+            {
+              "source": "20",
+              "target": "(+)-Tutin  (1)",
+              "conditions": "1. Zn, AcOH\n2. SmI_{2}, H_{2}O",
+              "yield_text": "100%  (entry 2)"
+            }
+          ],
+          "note": "Nature   ·   10.1038/s41586-024-08538-y   ·   Supporting Information, pp. 64 and 66. Final yield refers to the 10.0 mg experiment.",
+          "style": "mechanism",
+          "core": "auto"
+        },
+        {
+          "kind": "route",
+          "title": "b   Intermediates en route to cephanolide A",
+          "nodes": [
+            {
+              "id": "10a",
+              "smiles": "COc1cc2c3c(c1C)C[C@@H]1[C@@H]4C[C@@H](C)[C@@](CC2)([C@H](OC)O4)[C@H]31",
+              "label": "10a",
+              "formula": "C20H26O3",
+              "inchi_key": "NYSABJQWQSWNPF-BCAFDZLKSA-N"
+            },
+            {
+              "id": "24",
+              "smiles": "COc1cc2c3c(c1C)C[C@H]1[C@@H]3[C@@](C=O)(CC2)[C@H](C)C[C@@H]1O",
+              "label": "24",
+              "formula": "C19H24O3",
+              "inchi_key": "BZTOYWPAZWPDRA-RNPISMCUSA-N"
+            },
+            {
+              "id": "S1",
+              "smiles": "COc1cc2c3c(c1C)C[C@@H]1C(=O)C[C@@H](C)[C@](C=O)(CC2)[C@H]31",
+              "label": "S1",
+              "formula": "C19H22O3",
+              "inchi_key": "LZTLSYRFAFYPSB-XIQYCUKXSA-N"
+            },
+            {
+              "id": "25",
+              "smiles": "COc1cc2c3c(c1C)C[C@@H]1C(=O)C[C@@H](C)[C@](C(=O)O)(CC2)[C@H]31",
+              "label": "25",
+              "formula": "C19H22O4",
+              "inchi_key": "ZMVDEFBGTUHGLO-IDCSKVDWSA-N"
+            }
+          ],
+          "edges": [
+            {
+              "source": "10a",
+              "target": "24",
+              "conditions": "Acetal hydrolysis",
+              "yield_text": "91%"
+            },
+            {
+              "source": "24",
+              "target": "S1",
+              "conditions": "Swern oxidation",
+              "yield_text": "89%"
+            },
+            {
+              "source": "S1",
+              "target": "25",
+              "conditions": "Pinnick oxidation",
+              "yield_text": "90%"
+            }
+          ],
+          "note": "Li et al.   ·   10.1038/s41467-025-59816-w   ·   Fig. 5a, Supplementary pp. S-12 to S-14. Intermediate 25 precedes further steps.",
+          "core": "auto",
+          "settings": {
+            "bond_pt": 17.5,
+            "label_pt": 10.4,
+            "line_pt": 0.78,
+            "hash_pt": 2.8,
+            "bold_pt": 2.4
+          }
+        }
+      ]
+    },
+    {
+      "kind": "panels",
+      "panels": [
+        {
+          "kind": "route",
+          "title": "a   Synthesis of (−)-arbornamine",
+          "nodes": [
+            {
+              "id": "7b",
+              "smiles": "CCOC(=O)[C@]12C[C@H](OCC)ON1CCc1c2[nH]c2ccccc12",
+              "label": "7b",
+              "formula": "C18H22N2O4",
+              "inchi_key": "RDVLACDJNKMANA-CRAIPNDOSA-N"
+            },
+            {
+              "id": "80",
+              "smiles": "CCO[C@H]1C[C@]2(CO[Si](c3ccccc3)(c3ccccc3)C(C)(C)C)c3[nH]c4ccccc4c3CCN2O1",
+              "label": "80",
+              "formula": "C32H38N2O3Si",
+              "inchi_key": "IEMATOSGCFBQPF-PPTMTGTBSA-N"
+            },
+            {
+              "id": "81",
+              "smiles": "C/C=C(\\I)CN1CCc2c([nH]c3ccccc23)[C@]1(CCO)CO[Si](c1ccccc1)(c1ccccc1)C(C)(C)C",
+              "label": "81",
+              "formula": "C34H41IN2O2Si",
+              "inchi_key": "KTDUWYUHEPJYLZ-TYXHFBAKSA-N"
+            },
+            {
+              "id": "82",
+              "smiles": "C/C=C(\\I)CN1CCc2c3n(c4ccccc24)C(=O)CC[C@]31CO[Si](c1ccccc1)(c1ccccc1)C(C)(C)C",
+              "label": "82",
+              "formula": "C35H39IN2O2Si",
+              "inchi_key": "IAXUHCKTEJVNMX-CZSPKPEBSA-N"
+            }
+          ],
+          "edges": [
+            {
+              "source": "7b",
+              "target": "80",
+              "conditions": "(a), (b)",
+              "yield_text": "90%  (2 steps)"
+            },
+            {
+              "source": "80",
+              "target": "81",
+              "conditions": "(c), (d)",
+              "yield_text": "62%  (2 steps)"
+            },
+            {
+              "source": "81",
+              "target": "82",
+              "conditions": "(e)–(h)",
+              "yield_text": "51%  (4 steps)"
+            }
+          ],
+          "note": "Steps (a)–(h)   ·   Reagent keys follow Fig. 7c.",
+          "abbreviations": [
+            "Ph",
+            "tBu"
+          ],
+          "core": "orient:c1ccc2c(c1)cc[nH]2",
+          "settings": {
+            "bond_pt": 16,
+            "label_pt": 9.6,
+            "line_pt": 0.75,
+            "bold_pt": 2.2,
+            "hash_pt": 2.7
+          }
+        },
+        {
+          "kind": "route",
+          "title": "b   Ring closure and deprotection",
+          "nodes": [
+            {
+              "id": "82",
+              "smiles": "C/C=C(\\I)CN1CCc2c3n(c4ccccc24)C(=O)CC[C@]31CO[Si](c1ccccc1)(c1ccccc1)C(C)(C)C",
+              "label": "82",
+              "formula": "C35H39IN2O2Si",
+              "inchi_key": "IAXUHCKTEJVNMX-CZSPKPEBSA-N"
+            },
+            {
+              "id": "83",
+              "smiles": "C/C=C(\\I)CN1CCc2c3n(c4ccccc24)C(=O)C=C[C@]31CO[Si](c1ccccc1)(c1ccccc1)C(C)(C)C",
+              "label": "83",
+              "formula": "C35H37IN2O2Si",
+              "inchi_key": "AMJWRLQWTLYOHB-CZSPKPEBSA-N"
+            },
+            {
+              "id": "84",
+              "smiles": "C/C=C1/CN2CCc3c4n(c5ccccc35)C(=O)C[C@@H]1[C@]42CO[Si](c1ccccc1)(c1ccccc1)C(C)(C)C",
+              "label": "84",
+              "formula": "C35H38N2O2Si",
+              "inchi_key": "WOYKVFCGESQIMD-DMKFXTAOSA-N"
+            },
+            {
+              "id": "(−)-Arbornamine  (85)",
+              "smiles": "C/C=C1/CN2CCc3c4n(c5ccccc35)[C@H](O)C[C@@H]1[C@]42CO",
+              "label": "(−)-Arbornamine  (85)",
+              "formula": "C19H22N2O2",
+              "inchi_key": "UIAJIJCYTUTBOC-JYWOMAQOSA-N"
+            }
+          ],
+          "edges": [
+            {
+              "source": "82",
+              "target": "83",
+              "conditions": "(i)",
+              "yield_text": "67%"
+            },
+            {
+              "source": "83",
+              "target": "84",
+              "conditions": "(j)",
+              "yield_text": "91%"
+            },
+            {
+              "source": "84",
+              "target": "(−)-Arbornamine  (85)",
+              "conditions": "(k)",
+              "yield_text": "90%"
+            }
+          ],
+          "note": "Tian et al.   ·   10.1038/s41467-024-50509-4   ·   Reagent keys follow Fig. 7c. Configuration of 85 follows PubChem CID 132557640.",
+          "abbreviations": [
+            "Ph",
+            "tBu"
+          ],
+          "core": "orient:c1ccc2c(c1)cc[nH]2",
+          "settings": {
+            "bond_pt": 16,
+            "label_pt": 9.6,
+            "line_pt": 0.75,
+            "bold_pt": 2.2,
+            "hash_pt": 2.7
+          }
+        }
+      ]
+    }
+  ]
+}

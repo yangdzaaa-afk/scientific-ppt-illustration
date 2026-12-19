@@ -2,6 +2,8 @@
 
 新建同篇论文的结构时先用已确认样图或用户的尺寸定义一份 `SchemeScale`，在不同页、不同文件中复用。以下为示例，单位为 PPT 上的 pt。脚本按实际绘制的原子中心距离统一中位键长、原子标注字号和普通键线宽。相同结构的等价 SMILES 复用统一朝向。框过小时扩大分子区域或重新排版，禁止只缩小一张分子图。
 
+[有机合成配置](organic-synthesis.md)默认使用 `journal`，从 ACS Document 1996 的 14.4 pt 标准键长、10 pt 原子标签和 0.6 pt 普通线宽起步。`layout="auto"` 比较 RDKit 与 CoordGen 等候选，输出时核对 CDX 立体化学。`scope` 对齐公共核心，`route` 保持步骤间比例。无显式 `scheme` 的低层 `add_chemdraw` 仍按目标框适配。
+
 ```python
 from chemdraw_ole import SchemeScale, add_chemdraw
 scale = SchemeScale(bond_pt=20, label_pt=9, line_pt=0.9)

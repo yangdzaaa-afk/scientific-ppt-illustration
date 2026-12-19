@@ -3,3 +3,7 @@
 rdkit==2026.3.4
 olefile==0.47
 fonttools>=4.63,<5
+scipy>=1.11,<2
+Pillow>=10
+# Optional PowerPoint desktop preview and native import on Windows.
+pywin32>=306; sys_platform == "win32"

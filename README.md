@@ -53,13 +53,35 @@ Scientific PPT Illustration 是一个面向化学、材料、能源、计算和�
 </tr>
 </table>
 
+## 用 ChemDraw 画有机合成图
+
+同系列分子按公共骨架对齐，反应路线按中间体与步骤排版。分子保存在可编辑的 ChemDraw 对象中，箭头、条件、产率和脚注可直接在 PowerPoint 里修改。
+
+| 复杂天然产物 | 底物拓展与立体选择性 |
+| :---: | :---: |
+| [![紫杉醇、长春碱等四个多环结构](docs/gallery/output/organic-pressure/page-1.png)](docs/gallery/output/organic-pressure/page-1.png) | [![5a 至 5t 的公共骨架、产率与 ee](docs/gallery/output/organic-pressure/page-3.png)](docs/gallery/output/organic-pressure/page-3.png) |
+| **亲核酰基取代的电子转移** | **DMAP 催化循环** |
+| [![加成和消除的双电子箭头](docs/gallery/output/organic-mechanism/page-1.png)](docs/gallery/output/organic-mechanism/page-1.png) | [![酰基转移的四步示意](docs/gallery/output/organic-mechanism/page-2.png)](docs/gallery/output/organic-mechanism/page-2.png) |
+
+- [天然产物、34 个底物拓展产物与三条合成路线选段 · PPTX](docs/gallery/output/organic-pressure/figure.pptx) · [路线预览](docs/gallery/output/organic-pressure/page-4.png) · [JSON](docs/gallery/organic-pressure.json) · [文献与 SI](docs/gallery/organic-pressure-study/README.md)
+- [机理、配位与构象投影 · PPTX](docs/gallery/output/organic-mechanism/figure.pptx) · [JSON](docs/gallery/organic-mechanism.json) · [逐页说明](docs/gallery/organic-mechanism-study/README.md)
+
+在仓库根目录运行以下命令，生成包含底物系列和分支路线的两页样稿。
+
+```sh
+python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt
+python scientific-ppt-illustration/scripts/origin_figures.py organic scientific-ppt-illustration/examples/organic.json work/esters.pptx
+```
+
+在 Windows PowerPoint 16 与 ChemDraw 26 上，两个样稿的 67 个 CDX 另存后结构一致。对其中一个分子做了 OLE 激活、换原子和重开验证。 [三种风格与局部修改](scientific-ppt-illustration/references/organic-synthesis.md) · [实测范围](scientific-ppt-illustration/assets/validation/organic-chemistry.json)
+
 ## 能力范围
 
 | 状态 | 已有能力 |
 | --- | --- |
-| **已实现** | XY、误差棒、双轴、统计分布、三元图、聚类热图、原位谱学、Origin 工程组图、局部编辑、显微定量、ChemDraw 结构、参数化装置和材料场景、VTK/PyVista 结果读取、PCA/UMAP/SHAP/筛选诊断 |
+| **已实现** | XY、误差棒、双轴、统计分布、三元图、聚类热图、原位谱学、Origin 工程组图、局部编辑、显微定量、ChemDraw 结构与 OLE 生成、参数化装置和材料场景、VTK/PyVista 结果读取、PCA/UMAP/SHAP/筛选诊断 |
 | **实验性** | 共同分箱的多变量计数热图、单一自由基的 CDX 预览、糠醛 ketyl 分支、形式 ORR 路径、Windows PowerPoint 隔离预览和回存副本 |
-| **暂未支持** | 自动接管 VASP、COMSOL、LAMMPS 或集群计算，ChemDraw GUI 的跨平台回写，任意未知格式的通用三维编辑，未经实机验证的平台组合 |
+| **暂未支持** | 自动接管 VASP、COMSOL、LAMMPS 或集群计算，ChemDraw GUI 回写的跨平台通用保证，任意未知格式的通用三维编辑，未经实机验证的平台组合 |
 
 能力登记与边界见 [`assets/capabilities.json`](scientific-ppt-illustration/assets/capabilities.json) 和[技术索引](scientific-ppt-illustration/assets/techniques.json)。
 

@@ -43,7 +43,9 @@ def frame_info(path, key):
     )
 
 
-def transplant(source, key, donor, spec, bond_pt=None, *, generated=False):
+def transplant(
+    source, key, donor, spec, bond_pt=None, *, generated=False, placement=None
+):
     before = inspect_presentation(source, edited=True)
     if key not in before:
         raise ValueError("Unknown drawing")
@@ -105,6 +107,8 @@ def transplant(source, key, donor, spec, bond_pt=None, *, generated=False):
             frame.x + round((frame.cx - cx) / 2),
             frame.y + round((frame.cy - cy) / 2),
         )
+        if generated and placement:
+            x, y, cx, cy = placement
         frame.x, frame.y, frame.cx, frame.cy = x, y, cx, cy
         for obj in objects:
             obj.set("progId", fresh[0].get("progId"))
@@ -148,7 +152,78 @@ def transplant(source, key, donor, spec, bond_pt=None, *, generated=False):
     return result
 
 
-def substitute(source, key, smiles, output, *, match=None):
+def _retain(slide, frame, data, mol, core, scheme, smiles):
+    """Keep the common atoms stationary if the new extent has room."""
+    from dataclasses import replace
+    import numpy as np
+    from rdkit import Chem
+    from chemdraw_ole import shared
+    from chemdraw_measure import records
+
+    meta = frame.find(".//" + SCALE_NS + "drawing")
+    props, marked = {}, set()
+    atom = -1
+    for stack, t, v in records(data):
+        if len(stack) == 1:
+            props[t] = v
+        if t == 0x8004:
+            atom += 1
+        if t == 0x301 and stack[-1][0] == 0x8004 and v == b"\x04\x00":
+            marked.add(atom)
+    if 0x300 in props and len(props[0x300]) == 20:
+        scheme = replace(scheme, accent=props[0x300][-6::2].hex().upper())
+    if 0x805 in props and int.from_bytes(props[0x805], "little") >= 65536:
+        ratio = scheme.bond_pt / (int.from_bytes(props[0x805], "little") / 65536)
+        scaled = {
+            name: int.from_bytes(props[tag], "little") / 65536 * ratio
+            for name, tag in (
+                ("bold_pt", 0x806),
+                ("hash_pt", 0x809),
+                ("margin_pt", 0x808),
+            )
+            if tag in props
+        }
+        if 0x804 in props:
+            scaled["spacing"] = int.from_bytes(props[0x804], "little") / 1000
+        if 0x803 in props:
+            scaled["angle"] = int.from_bytes(props[0x803], "little") / 65536
+        if 0x100 in props and len(props[0x100]) > 10:
+            scaled["font"] = props[0x100][10:].decode("ascii")
+        scheme = replace(scheme, **scaled)
+    d = shared(smiles, scheme=scheme, core=core)
+    match = mol.GetSubstructMatch(Chem.MolFromSmarts(core[0]))
+    highlight = [new for prev, new in zip(match, d.core) if prev in marked]
+    if meta.get("centerX") is None or meta.get("centerY") is None:
+        return scheme, highlight, None
+    centroid = np.array([frame.x, frame.y]) + np.array([frame.cx, frame.cy]) * [
+        float(meta.get("centerX")) / float(meta.get("width")),
+        float(meta.get("centerY")) / float(meta.get("height")),
+    ]
+    pts = np.array([d.atoms[i] for i in d.core])
+    unit = scheme.bond_pt * 12700
+    target = (
+        centroid
+        + (np.mean(core[1], axis=0) * [1, -1] - pts.mean(axis=0) / d.bond) * unit
+    )
+    x, y = map(round, target)
+    w, h = round(d.width / d.bond * unit), round(d.height / d.bond * unit)
+    prs = slide.part.package.presentation_part.presentation
+    clear = x >= 0 and y >= 0 and x + w <= prs.slide_width and y + h <= prs.slide_height
+    for shape in slide.shapes:
+        if shape._element == frame:
+            continue
+        if (
+            x < shape.left + shape.width
+            and x + w > shape.left
+            and y < shape.top + shape.height
+            and y + h > shape.top
+        ):
+            clear = False
+            break
+    return scheme, highlight, (x, y, w, h) if clear else None
+
+
+def substitute(source, key, smiles, output, *, match=None, keep_core=False):
     """Replace one identified structure and its private vector preview without activation."""
     from chemdraw_ole import SchemeScale, add_chemdraw
 
@@ -172,11 +247,40 @@ def substitute(source, key, smiles, output, *, match=None):
     scheme = SchemeScale(*(display[k] for k in fields))
     doc = Presentation()
     slide = doc.slides.add_slide(doc.slide_layouts[6])
-    add_chemdraw(slide, "Revised", smiles, (0, 0, 720, 540), scheme=scheme)
+    core = None
+    placement = None
+    highlight = []
+    if keep_core:
+        from chemical_layout import common_core
+        from rdkit import Chem
+        import olefile
+
+        old_slide, old_frame, _, part, _ = frame_info(source, key)
+        with ZipFile(source) as z, olefile.OleFileIO(BytesIO(z.read(part))) as storage:
+            original_cdx = storage.openstream("CONTENTS").read()
+            molecules = Chem.MolsFromCDXML(original_cdx)
+        if len(molecules) != 1 or not molecules[0].GetNumConformers():
+            raise ValueError("A single molecule with existing coordinates is required")
+        core = common_core([smiles], previous=molecules[0])
+        if display["source"] == "drawing":
+            scheme, highlight, placement = _retain(
+                old_slide, old_frame, original_cdx, molecules[0], core, scheme, smiles
+            )
+    add_chemdraw(
+        slide,
+        "Revised",
+        smiles,
+        (0, 0, 4032, 4032),
+        scheme=scheme,
+        core=core,
+        highlight=highlight,
+    )
     with TemporaryDirectory() as tmp:
         donor = Path(tmp) / "donor.pptx"
         doc.save(donor)
-        result = transplant(source, key, donor, {"smiles": smiles}, generated=True)
+        result = transplant(
+            source, key, donor, {"smiles": smiles}, generated=True, placement=placement
+        )
     if digest(source.read_bytes()) != signature:
         raise RuntimeError("Source changed during edit")
     row = inspect_presentation(BytesIO(result), edited=True, metrics=True)[key]

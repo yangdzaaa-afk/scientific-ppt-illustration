@@ -10,7 +10,8 @@ import sys
 GALLERY = Path(__file__).resolve().parent
 CLI = GALLERY.parents[1] / "scientific-ppt-illustration/scripts/origin_figures.py"
 SCENES = ("flow-cell", "interface", "furfural")
-STUDIES = (*SCENES, "electro", "xas", "micro", "df", "ml")
+ORGANIC = ("organic-mechanism", "organic-pressure")
+STUDIES = (*SCENES, "electro", "xas", "micro", "df", "ml", *ORGANIC)
 
 
 def run(script, *args, python=sys.executable):
@@ -26,7 +27,10 @@ def rebuild(name, args):
         raise FileExistsError(out)
     study = GALLERY / f"{name}-study"
     prepared = args.output / f"prepared-{name}"
-    if name in SCENES:
+    if name in ORGANIC:
+        deck = out / "figure.pptx"
+        run(CLI, "organic", GALLERY / f"{name}.json", deck)
+    elif name in SCENES:
         run(CLI, "scenes", GALLERY / f"{name}.json", out)
         deck = out / "scenes.pptx"
     else:

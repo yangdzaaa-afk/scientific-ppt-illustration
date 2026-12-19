@@ -1,0 +1,364 @@
+{
+  "style": "mechanism",
+  "pages": [
+    {
+      "settings": {
+        "bond_pt": 26,
+        "label_pt": 13,
+        "line_pt": 1.1
+      },
+      "kind": "mechanism",
+      "title": "Nucleophilic acyl substitution",
+      "steps": [
+        {
+          "reactants": [
+            {
+              "id": "methoxide",
+              "smiles": "C[O-]",
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "id": "acyl",
+              "smiles": "O=C(Cl)c1ccccc1",
+              "rotation": 180
+            }
+          ],
+          "products": [
+            {
+              "id": "adduct",
+              "smiles": "COC([O-])(Cl)c1ccccc1",
+              "highlight": [
+                1,
+                2
+              ]
+            }
+          ],
+          "label": "Addition",
+          "arrows": [
+            {
+              "from": [
+                "methoxide",
+                1
+              ],
+              "to": [
+                "acyl",
+                1
+              ]
+            },
+            {
+              "from": [
+                "acyl",
+                0,
+                1
+              ],
+              "to": [
+                "acyl",
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "reactants": [
+            {
+              "id": "adduct",
+              "smiles": "COC([O-])(Cl)c1ccccc1",
+              "highlight": [
+                2,
+                3
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "ester",
+              "smiles": "COC(=O)c1ccccc1",
+              "highlight": [
+                1,
+                2
+              ]
+            },
+            {
+              "id": "chloride",
+              "text": "Cl^{−}"
+            }
+          ],
+          "label": "Elimination",
+          "arrows": [
+            {
+              "from": [
+                "adduct",
+                3
+              ],
+              "to": [
+                "adduct",
+                2,
+                3
+              ]
+            },
+            {
+              "from": [
+                "adduct",
+                2,
+                4
+              ],
+              "to": [
+                "adduct",
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "note": "Methoxide and benzoyl chloride form methyl benzoate. Each curved arrow represents an electron pair."
+    },
+    {
+      "kind": "cycle",
+      "style": "journal",
+      "settings": {
+        "bond_pt": 18,
+        "label_pt": 10.4,
+        "line_pt": 0.75,
+        "bold_pt": 2.4,
+        "hash_pt": 3
+      },
+      "title": "Acetyl transfer catalysed by DMAP",
+      "center": "Acyl transfer",
+      "nodes": [
+        {
+          "id": "I",
+          "smiles": "CN(C)c1ccncc1",
+          "label": "DMAP"
+        },
+        {
+          "id": "II",
+          "smiles": "CC(=O)[n+]1ccc(N(C)C)cc1",
+          "label": "Acylpyridinium"
+        },
+        {
+          "id": "III",
+          "smiles": "C[OH+]C(C)([O-])[n+]1ccc(N(C)C)cc1",
+          "label": "Addition"
+        },
+        {
+          "id": "IV",
+          "smiles": "COC(C)([O-])[n+]1ccc(N(C)C)cc1",
+          "label": "Deprotonation"
+        }
+      ],
+      "edges": [
+        {
+          "source": "I",
+          "target": "II",
+          "conditions": "+ Ac_{2}O\n− AcO^{−}"
+        },
+        {
+          "source": "II",
+          "target": "III",
+          "conditions": "+ MeOH"
+        },
+        {
+          "source": "III",
+          "target": "IV",
+          "conditions": "+ AcO^{−}\n− AcOH"
+        },
+        {
+          "source": "IV",
+          "target": "I",
+          "conditions": "− MeOAc"
+        }
+      ],
+      "note": "Illustrative stepwise mechanism. Temporary stereocentres are unspecified."
+    },
+    {
+      "kind": "mechanism",
+      "title": "Peroxide homolysis",
+      "steps": [
+        {
+          "reactants": [
+            {
+              "id": "peroxide",
+              "smiles": "CC(C)(C)OOC(C)(C)C"
+            }
+          ],
+          "products": [
+            {
+              "id": "left",
+              "smiles": "CC(C)(C)[O]"
+            },
+            {
+              "id": "right",
+              "smiles": "CC(C)(C)[O]"
+            }
+          ],
+          "label": "Homolysis",
+          "conditions": "Δ",
+          "arrows": [
+            {
+              "from": [
+                "peroxide",
+                4,
+                5
+              ],
+              "to": [
+                "peroxide",
+                4
+              ],
+              "electrons": 1
+            },
+            {
+              "from": [
+                "peroxide",
+                4,
+                5
+              ],
+              "to": [
+                "peroxide",
+                5
+              ],
+              "electrons": 1
+            }
+          ]
+        }
+      ],
+      "note": "Each half-headed arrow represents one electron from the peroxide bond.",
+      "style": "illustration"
+    },
+    {
+      "kind": "scope",
+      "settings": {
+        "bond_pt": 38,
+        "label_pt": 13,
+        "line_pt": 1.2
+      },
+      "title": "Coordination and ligand connectivity",
+      "entries": [
+        {
+          "id": "cu",
+          "smiles": "N->[Cu+2]<-N",
+          "rotation": 90,
+          "label": "Diamminecopper(II)"
+        },
+        {
+          "id": "pt",
+          "smiles": "[Cl-]->[Pt+2](<-N)(<-N)<-[Cl-]",
+          "label": "Diamminedichloridoplatinum(II)"
+        }
+      ],
+      "columns": 2,
+      "note": "Formal donor-to-metal bonds only. No spatial arrangement or cis/trans identity is assigned."
+    },
+    {
+      "kind": "projections",
+      "title": "Six-membered rings",
+      "note": "C1 is the right tip. The near edge runs from C2 to C3.",
+      "entries": [
+        {
+          "kind": "chair",
+          "caption": "Chair   /   axial up",
+          "substitutions": [
+            {
+              "vertex": 1,
+              "position": "axial",
+              "face": "up",
+              "label": "CH_{3}"
+            }
+          ]
+        },
+        {
+          "kind": "chair",
+          "caption": "Chair   /   equatorial down",
+          "substitutions": [
+            {
+              "vertex": 1,
+              "position": "equatorial",
+              "face": "down",
+              "label": "CH_{3}"
+            }
+          ]
+        },
+        {
+          "kind": "boat",
+          "caption": "Boat   /   flagpole pair",
+          "substitutions": [
+            {
+              "vertex": 1,
+              "position": "flagpole",
+              "label": "H"
+            },
+            {
+              "vertex": 4,
+              "position": "flagpole",
+              "label": "H"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "projections",
+      "title": "Newman projections",
+      "note": "View from front to back. Angles refer to the two methyl groups.",
+      "entries": [
+        {
+          "kind": "newman",
+          "caption": "Gauche",
+          "front": [
+            "CH_{3}",
+            "H",
+            "H"
+          ],
+          "back": [
+            "CH_{3}",
+            "H",
+            "H"
+          ],
+          "dihedral": 60
+        },
+        {
+          "kind": "newman",
+          "caption": "Anti",
+          "front": [
+            "CH_{3}",
+            "H",
+            "H"
+          ],
+          "back": [
+            "CH_{3}",
+            "H",
+            "H"
+          ],
+          "dihedral": 180
+        }
+      ]
+    },
+    {
+      "kind": "projections",
+      "title": "Interaction diagrams",
+      "note": "Schematic contacts only. Lengths do not represent measured distances.",
+      "entries": [
+        {
+          "kind": "interaction",
+          "interaction": "hydrogen_bond",
+          "labels": [
+            "CH_{3}O",
+            "H",
+            "NH_{3}"
+          ],
+          "caption": "Hydrogen bond"
+        },
+        {
+          "kind": "interaction",
+          "interaction": "partial_bond",
+          "labels": [
+            "C^{δ+}",
+            "Cl^{δ−}"
+          ],
+          "caption": "Partial bond"
+        }
+      ]
+    }
+  ]
+}
