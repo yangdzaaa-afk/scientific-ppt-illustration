@@ -161,11 +161,11 @@ unchanged thin-shadow brightness or eliminate the need to inspect the edge.
 ## Reproduction and remaining main-session checks
 
 ```sh
-python -B \
+"${GEOMETRY_PYTHON:-python}" -B \
   -m unittest discover -s tests -p test_shadow_feather.py -v
-python -B \
+"${OFFICE_PYTHON:-python}" -B \
   -m unittest discover -s tests -p test_shadow_feather.py -v
-python -B \
+"${GEOMETRY_PYTHON:-python}" -B \
   examples/build_shadow_feather_benchmark.py --out-dir <new-directory>
 # Raw radius-comparison probes deliberately bypass the core admission test:
 # --probes-only; original source and overrides are preserved in their manifest.

@@ -213,11 +213,11 @@ PowerPoint does not update the projection, coverage or source geometry.
 ## Reproducible verification and actual PowerPoint checks
 
 ```bash
-python -B \
+"${GEOMETRY_PYTHON:-python}" -B \
   -m unittest discover -s tests -p test_planar_shadows.py -v
-python -B \
+"${OFFICE_PYTHON:-python}" -B \
   -m unittest discover -s tests -p test_planar_shadows.py -v
-python -B \
+"${GEOMETRY_PYTHON:-python}" -B \
   examples/build_planar_shadow_benchmark.py --out-dir <new-directory>
 ```
 

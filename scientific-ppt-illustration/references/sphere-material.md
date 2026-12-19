@@ -78,11 +78,11 @@ compiled = SceneCompiler(registry=registry).compile(scene)
 ## 严格 A/B 与完整科研图
 
 ```bash
-python -B \
+"${GEOMETRY_PYTHON:-python}" -B \
   examples/build_sphere_material_benchmark.py \
   --out-dir /absolute/new/sphere-benchmark --require-research
 
-python -B \
+"${OFFICE_PYTHON:-python}" -B \
   examples/build_sphere_material_benchmark.py \
   --out-dir /absolute/another/new/sphere-benchmark
 ```
