@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "scope": "110项需求映射；数量不是已实现或已验证功能数。状态分开记录实现、实机显示和编辑。",
   "provenance": {
     "source_type": "用户提供的另一位agent建议文本",

@@ -12,7 +12,11 @@
 
 命令形式为 python scripts/origin_figures.py analyze jobs.json prepared，再执行 python scripts/origin_figures.py build prepared/request.json figure。scenes、micro、fields 也接受配置文件和新输出目录两个参数。输出目录需尚不存在。已有文件编辑和撤销继续使用[工程修订](origin-changes.md)。
 
+首轮成熟化的优先级、验收标准和真实数据证据见[成熟化验收](maturity-acceptance.md)。
+
 按功能选依赖，统计和谱学使用 requirements-origin-research.txt，模型评价使用 requirements-screening.txt，其中 umap-learn 用于降维，pymatgen-core 用于周期表，体数据与三维场使用 requirements-fields.txt，PDF 样式使用 requirements-pdf-style.txt。先复用本机兼容环境，基础数据绘图无需安装全部扩展。analyze 会保留顶层 learn_from、learn_pages、purpose 及 project、profile、journal、request 等样式配置，并重定位外部样式路径，生成的请求可直接交给 build。
+
+PDF 样式学习会把最终出版字号保存在 publication_pt，再按实际 Origin 图层和组图图框换算源字号。显式 project/profile/journal/request 设置优先。
 
 ## 新图默认样式
 
@@ -105,7 +109,7 @@ DOS/PDOS、能带、多路径和多电位自由能继续沿用[专业分析](ori
 | confusion | actual、predicted，显示原始计数，analysis.json 保留类别与索引 |
 | correlation | features、method 为 pearson 或 spearman，不接受常数列 |
 | mutual_information | features、bins，离散直方估计的互信息，单位 nats，未做偏差校正 |
-| cluster | features，两向 average linkage 和重排矩阵，输出 linkage 数组。目前未将树状图拼接进热图 |
+| cluster | features，两向 linkage 和重排矩阵，输出 linkage、叶序、单元数值及可编辑 Origin 行列树状图图层，保留样本标签 |
 | pareto | x、y、goals 如 ["min","max"]，可加 constraints 映射列名到区间，返回前沿和可行样本行号 |
 | umap | features、n_neighbors、standardize 显式指定，可给 min_dist、metric、seed 和数值 group。按原行顺序保存二维坐标，按组绘图 |
 | tsne | features、perplexity，可加 seed，报告 KL divergence |

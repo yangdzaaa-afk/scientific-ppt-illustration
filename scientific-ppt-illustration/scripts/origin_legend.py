@@ -122,6 +122,35 @@ def arrange(op, graph, item, folder):
         op.lt_exec(f"layer.unit={old};legend.show=1;doc -uw;")
     rules = item.get("legend_policy")
     pos = best_position(mask, round(lw * sx), round(lh * sy), rules=rules)
+    # Wrap only newly generated, unmodified sample rows. Keep native legend
+    # tokens so Origin still tracks colour, symbols and worksheet renames.
+    if (pos is None or pos[2]) and not item.get("template") and "curves" in item:
+        legend = layer.label("Legend")
+        original = legend.text
+        lines = original.splitlines()
+        if len(lines) == len(item["curves"]) and len(lines) >= 4 and all(
+            r"\l(" in s.lower() for s in lines
+        ):
+            winner = (pos, original, 1)
+            for count in range(2, min(4, len(lines)) + 1):
+                text = "\n".join(
+                    "    ".join(lines[i : i + count])
+                    for i in range(0, len(lines), count)
+                )
+                legend.text = text
+                op.lt_exec("doc -uw;")
+                trial = best_position(
+                    mask,
+                    round(n("legend.width") * sx),
+                    round(n("legend.height") * sy),
+                    rules=rules,
+                )
+                if trial and (winner[0] is None or trial[2] < winner[0][2]):
+                    winner = (trial, text, count)
+                    if not trial[2]:
+                        break
+            pos, legend.text, item["legend_columns"] = winner
+            op.lt_exec("doc -uw;")
     if pos is None or (rules is not None and pos[2]):
         item["legend_check"] = {
             "status": "no clear position, original retained for review"
