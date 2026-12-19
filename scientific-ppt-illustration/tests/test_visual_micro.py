@@ -390,3 +390,57 @@ def test_min_area_keeps_exact_boundary(tmp_path):
     assert report["retained_area"] == 9 / 16
     assert report["median_diameter"] == pytest.approx(2 * np.sqrt(9 / 16 / np.pi))
     assert np.count_nonzero(np.load(out / "labels.npy")) == 9
+
+
+def test_replicated_grayscale_rgb_tiff_retains_source_and_uses_only_roi(tmp_path):
+    image = np.tile(np.arange(100, dtype=np.uint8), (84, 1))
+    rgb = np.repeat(image[:, :, None], 3, axis=2)
+    rgb[-5:, :] = [255, 0, 0]
+    source = tmp_path / "microscope.tif"
+    Image.fromarray(rgb).save(source)
+    before = source.read_bytes()
+    roi = [14, 7, 32, 16]
+    out, info = sample(tmp_path, mode="fft", source=source.name, roi=roi)
+    meta = info["images"][source.name]
+    assert meta["scalar_roi"] == roi
+    assert meta["bits_per_sample"] == [8, 8, 8]
+    assert info["frequency_unit"] == "cycles/px"
+    np.testing.assert_allclose(
+        np.load(out / "spectrum.npy"), fft_image(image[7:23, 14:46], 1)[0]
+    )
+    slide = Presentation(out / "microscopy.pptx").slides[0]
+    assert (
+        slide.shapes[0].shapes[1].image.blob
+        == slide.shapes[1].shapes[1].image.blob
+        == before
+    )
+    assert source.read_bytes() == before
+    assert slide.shapes[1].shapes[1].width / slide.shapes[1].shapes[
+        1
+    ].height == pytest.approx(2)
+
+
+@pytest.mark.parametrize("pixel", [[100, 100, 101], [100, 100, 100, 0]])
+def test_fft_color_and_transparency_rejected(tmp_path, pixel):
+    a = np.full((10, 12, len(pixel)), 100, dtype=np.uint8)
+    if len(pixel) == 4:
+        a[:, :, 3] = 255
+    a[5, 4] = pixel
+    Image.fromarray(a).save(tmp_path / "frame.tif")
+    with pytest.raises(ValueError, match="identical opaque"):
+        sample(tmp_path, mode="fft", source="frame.tif", roi=[2, 1, 7, 6])
+
+
+def test_fft_16bit_tiff_no_loss(tmp_path):
+    a = (np.arange(4096, dtype=np.uint16) * 11).reshape(64, 64)
+    path = tmp_path / "high.tif"
+    Image.fromarray(a).save(path)
+    out, info = sample(tmp_path, mode="fft", source=path.name, roi=[8, 8, 32, 32])
+    assert info["images"][path.name]["bits_per_sample"] == [16]
+    np.testing.assert_allclose(
+        np.load(out / "spectrum.npy"), fft_image(a[8:40, 8:40], 1)[0]
+    )
+    assert (
+        Presentation(out / "microscopy.pptx").slides[0].shapes[0].shapes[1].image.blob
+        == path.read_bytes()
+    )
