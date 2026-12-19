@@ -247,6 +247,12 @@ def redraw(op, items, settings):
                 continue
             if "image" in item:
                 continue
+            if item.get("kind") == "ternary":
+                from origin_specialty import fit_frame
+
+                fit_frame(item, ratio)
+                changed = True
+                continue
             if "embedded_panel" in item:
                 raise ValueError(
                     f"{key}: preserve the source aspect or edit a separate OPJU"

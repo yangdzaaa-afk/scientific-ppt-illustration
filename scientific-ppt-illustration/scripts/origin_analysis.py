@@ -589,7 +589,8 @@ def analyze(config, folder):
                     writer.writerows(values)
                 palette = job.get(f"{suffix[1:]}_colors" if suffix else "colors")
                 if palette is not None:
-                    if "curves" not in panel or len(palette) != len(panel["curves"]):
+                    count = len(headers) if panel.get("kind") in ("box", "violin", "raincloud") else len(panel.get("curves", []))
+                    if not count or len(palette) != count:
                         raise ValueError("One color per curve required")
                     panel["colors"] = palette
                 elif len(panel.get("curves", [])) > 1 and job["mode"] in (

@@ -66,7 +66,8 @@ def table(path, item):
         raise ValueError("Empty data")
     headers = [] if matrix else rows.pop(0)
     data = np.asarray(rows, dtype=np.float64)
-    if data.ndim != 2 or min(data.shape) < 2 or not np.isfinite(data).all():
+    columns = 1 if item.get("kind") in ("box", "violin", "raincloud") else 2
+    if data.ndim != 2 or len(data) < 2 or data.shape[1] < columns or not np.isfinite(data).all():
         raise ValueError(
             "Expected finite rectangular data with at least 2 rows and columns"
         )
@@ -127,13 +128,23 @@ def create(op, path, item, opts, preset, *, parsed=None):
         item.setdefault("kind", "line_symbol")
     kind = item.get("kind", "line")
     op.new()
-    if kind == "contour":
+    dedicated = kind in ("box", "violin", "raincloud", "ternary")
+    if dedicated:
+        from origin_specialty import samples
+
+        sheet, graph = samples(op, headers, data, item)
+        layer = graph[0]
+        bindings = []
+    elif kind == "contour":
         sheet = op.new_sheet("m")
         sheet.from_np(data)
         sheet.xymap = item["xymap"]
-        graph = op.new_graph(template=item.get("template", "contour"))
+        cells = item.get("heatmap", False)
+        graph = op.new_graph(template=item.get("template", "HeatMap" if cells else "contour"))
         layer = graph[0]
-        plot = layer.add_mplot(sheet, 0, type="contour")
+        plot = layer.add_mplot(sheet, 0, type=105 if cells else "contour")
+        if not plot:
+            raise ValueError("Origin rejected matrix plot")
         layer.rescale()
         layer.activate()
         op.lt_exec("spectrum1.title=0;")
@@ -148,7 +159,11 @@ def create(op, path, item, opts, preset, *, parsed=None):
             plot.zlevels = dict(minors=0, levels=edges)
         if "palette" in item:
             plot.colormap = item["palette"]
-        if item.get("fill_only"):
+        elif cells:
+            plot.colormap = "Viridis.PAL"
+        if cells:
+            layer.lt_exec("layer.x.label.rotate=0;")
+        if item.get("fill_only") and not cells:
             layer.activate()
             op.lt_exec(
                 "layer.cmap.showLines(3);layer.cmap.showLabels(3);layer.cmap.updateScale();"
@@ -264,9 +279,13 @@ def create(op, path, item, opts, preset, *, parsed=None):
     graph.activate()
     layer.activate()
     titles = item.get("axes", headers if len(headers) == 2 else None)
+    if kind == "ternary":
+        titles = headers[:2]
     if not titles or len(titles) != 2:
         raise ValueError("Specify both axis titles, including known units")
     for name, value in zip(("XB", "YL"), titles):
+        if kind == "ternary":
+            break
         axis = layer.label(name)
         if axis is None:
             raise ValueError("Missing axis title in template")
@@ -297,6 +316,8 @@ def create(op, path, item, opts, preset, *, parsed=None):
 
         defaults["colors"] = series_colors([headers[m["y"]] for m in bindings])
     appearance = defaults | opts
+    if dedicated:
+        appearance.pop("line_pt", None)
     if kind == "contour":
         # A contour's data scale uses a palette, never line-series colors.
         appearance.pop("colors", None)
@@ -315,6 +336,10 @@ def create(op, path, item, opts, preset, *, parsed=None):
         from origin_layers import fresh_axes
 
         fresh_axes(graph, item, appearance)
+    if dedicated:
+        from origin_specialty import finish_samples
+
+        finish_samples(op, layer, item, headers, appearance)
     # Keep source points separate from the final on-slide estimate.
     item["source_points"] = {
         k: appearance[k]
@@ -630,11 +655,14 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
         parsed = table(source, item)
         graph = create(op, source, item, opts, preset, parsed=parsed)
         # Apply a known single-panel aspect before the first save to avoid a second open/save cycle.
-        if native_only or (item.get("span", 1) == 1 and not item.get("template")):
+        if (native_only or (item.get("span", 1) == 1 and not item.get("template"))) and not item.get("template"):
             ratio = opts.get("aspect")
             if "frame_width" in opts and "frame_height" in opts:
                 ratio = opts["frame_width"] / opts["frame_height"]
-            if ratio:
+            if item.get("kind") == "ternary":
+                # Origin's triangle occupies sqrt(3)/2 of the layer height.
+                reframe(op, graph, 1.0)
+            elif ratio:
                 reframe(op, graph, ratio)
         if (
             item.get(
@@ -674,6 +702,14 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
     g = reopen(op, project, name)
     if raw:
         verify_axes(g, item)
+        if item.get("kind") in ("box","raincloud","violin","ternary"):
+            from openpyxl.utils import get_column_letter
+
+            n = 1 if item["kind"] == "ternary" else parsed[1].shape[1]
+            if [plot.name for plot in g[0].plot_list()] != [
+                "PanelData_" + get_column_letter(i+1) for i in range(n)
+            ]:
+                raise ValueError("Specialty plot lost its source-column bindings")
         if item.get("source_points"):
             verify_points(op, g, item)
         if "events" in item:
