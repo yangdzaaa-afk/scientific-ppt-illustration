@@ -1,0 +1,6 @@
+# Optional visualization of completed scientific calculations.
+-r requirements-origin-research.txt
+ase>=3.23,<4
+pymatgen==2026.5.4
+pymatgen-core==2026.10.16
+pyvista>=0.48,<0.49

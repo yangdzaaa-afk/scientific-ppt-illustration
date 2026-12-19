@@ -1,0 +1,6 @@
+# Optional numerical model diagnostics. No model training or compute service.
+-r requirements-origin-research.txt
+scikit-learn>=1.5,<2
+# UMAP and periodic-table layouts, imported only by these modes.
+umap-learn>=0.5.7,<0.6
+pymatgen-core>=2026.5

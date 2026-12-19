@@ -34,10 +34,21 @@ def apply_template(config, preset):
 
     cfg = deepcopy(config)
     spec = read(Path(__file__).resolve().parents[1] / "assets" / "origin-layout.json")
-    preset = {k: v for k, v in preset.items() if k != "colors"}
+    preset = (
+        dict(preset)
+        if "preset" in cfg
+        else {k: v for k, v in preset.items() if k != "colors"}
+    )
     style = dict(preset.get("style", {}))
     metrics = spec["origin"].copy()
-    for key, field in (("tick_pt", "tickLabelPt"), ("title_pt", "axisTitlePt")):
+    for key, field in (
+        ("tick_pt", "tickLabelPt"),
+        ("title_pt", "axisTitlePt"),
+        ("axis_pt", "axisThicknessPt"),
+        ("line_pt", "lineWidthPt"),
+        ("font", "fontFace"),
+        ("colorbar_pt", "colorbarPt"),
+    ):
         if "preset" in cfg and field in style:
             metrics[key] = style[field]
         style[field] = metrics[key]
@@ -88,6 +99,9 @@ def apply_template(config, preset):
             layout = base.copy()
             units = sum(p.get("span", 1) for p in panels)
             suggested = min(spec["preferred_columns"], units)
+            if len(panels) == units == 4 and suggested == 3:
+                suggested = 2
+            inherited = cfg.get("layout_defaults", {}) | sheet.get("layout_defaults", {})
             if explicit.get("width") and "columns" not in explicit:
                 # Narrow publications can take fewer columns without shrinking text.
                 suggested = min(
@@ -101,7 +115,7 @@ def apply_template(config, preset):
                     ),
                 )
             layout["columns"] = max(suggested, max(p.get("span", 1) for p in panels))
-            cols = explicit.get("columns", layout["columns"])
+            cols = explicit.get("columns", inherited.get("columns", layout["columns"]))
             if "gap" not in explicit and type(cols) is int and cols > 1:
                 layout["column_gaps"] = [spec["column_gap"]] * (cols - 1)
             if "row_gap" in explicit:
@@ -118,7 +132,7 @@ def apply_template(config, preset):
         layout["labels"] = len(panels) > 1
         sheet["layout_defaults"] = {
             k: v for k, v in layout.items() if k not in explicit
-        }
+        } | cfg.get("layout_defaults", {}) | sheet.get("layout_defaults", {})
     # A style preset can provide type metrics without assigning the same colors to every plot.
     return cfg, preset
 
@@ -242,6 +256,10 @@ def redraw(op, items, settings):
             path = item["_project"]
             g = reopen(op, path, item["graph"])
             reframe(op, g, ratio)
+            if item.get("drawing", {}).get("equal_units"):
+                from origin_layers import equalize
+
+                equalize(op, g[0], item["drawing"])
             if "legend_check" in item:
                 from origin_legend import arrange
 
@@ -249,7 +267,7 @@ def redraw(op, items, settings):
             if not op.save(str(path)):
                 raise ValueError("Origin reframe save failed")
             g = reopen(op, path, item["graph"])
-            item.update(measure(op, g, item["_png"], item.get("layer", 0)))
+            item.update(measure(op, g, item["_png"], item.get("layer", 0), item.get("drawing")))
             if item.get("source_points"):
                 verify_points(op, g, item)
             if "numbers_sha256" in item["check"]:
@@ -695,7 +713,9 @@ def build(config, folder, purpose=None):
                     g, item["check"] = prepare(
                         op, item, src, project, appearance, defaults
                     )
-                metrics = measure(op, g, item["_png"], item.get("layer", 0))
+                metrics = measure(
+                    op, g, item["_png"], item.get("layer", 0), item.get("drawing")
+                )
                 if "embedded_panel" in item:
                     measured[token] = item["_png"], metrics
                 item.update(metrics)
@@ -939,6 +959,7 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     for name, args in [
         ("analyze", "config folder"),
+        *((name, "config folder") for name in ("scenes", "micro", "fields")),
         ("layout", "config output"),
         ("edit", "project config output"),
         ("undo", "edited original output"),
@@ -979,7 +1000,11 @@ def main():
         for field in args.split():
             p.add_argument(field, type=Path)
     a = parser.parse_args()
-    if a.action == "review":
+    if a.action in ("scenes", "micro", "fields"):
+        from importlib import import_module
+
+        import_module("visual_" + a.action).run(a.config, a.folder)
+    elif a.action == "review":
         from origin_decks import review
 
         review(a.config, a.output)

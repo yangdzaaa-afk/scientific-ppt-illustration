@@ -108,7 +108,9 @@ def curve_table(path, item):
                         raise ValueError(
                             f"Invalid {roles[j]} at row {k + h + 1} of {name or path.name}"
                         ) from exc
-            if np.isfinite(a[:, 1]).sum() < 2:
+            if np.isfinite(a[:, 1]).sum() < (
+                1 if spec.get("kind") == "scatter" and "drawing" in item else 2
+            ):
                 raise ValueError("Too few complete pairs")
             start = len(columns)
             for j, i in enumerate(ix):

@@ -462,7 +462,23 @@ def derive(job, names, data):
             graph("", job["axes"], energy - ef, curves)
         result = {"energy_subtracted": ef}
     else:
-        raise ValueError("Unknown analysis")
+        from origin_measurements import MODES, measure
+
+        if mode in MODES:
+            return graphs, measure(job, col, graph, graphs)
+        from origin_screening import MODES as MODELS
+        from origin_screening import evaluate
+
+        if mode in MODELS:
+            return graphs, evaluate(job, col, graph, graphs)
+        from origin_electronic import MODES as ELECTRONIC
+        from origin_electronic import electronic
+
+        if mode in ELECTRONIC:
+            return electronic(job, col)
+        from origin_distributions import distributions
+
+        return distributions(job, col)
     return graphs, result
 
 
@@ -585,12 +601,43 @@ def analyze(config, folder):
                         f"{key}/{curve.get('name', curve['y'])}"
                         for curve in panel["curves"]
                     ]
+                for key_style in (
+                    "tick_direction", "minor_ticks", "max_ticks", "symbol_pt",
+                    "tick_length_pt", "text_bold", "legend_pt",
+                ):
+                    if key_style in job:
+                        panel[key_style] = job[key_style]
                 panels.append(dict(id=stem, source=filename, **panel))
         if not panels:
             raise ValueError("Empty analysis")
-        request = {"figures": [{"panels": panels}]}
+        request = {
+            k: cfg[k]
+            for k in (
+                "purpose",
+                "learn_pages",
+                "layout_defaults",
+                "project",
+                "profile",
+                "journal",
+                "request",
+                "palette",
+                "series_colors",
+                "paginate",
+                "max_panels",
+            )
+            if k in cfg
+        }
+        # The prepared request lives in another directory. Keep external references valid.
+        for key in ("learn_from", "preset", "style_source"):
+            if key in cfg:
+                request[key] = str((config.parent / cfg[key]).resolve())
+        if "font_devices" in cfg:
+            request["font_devices"] = [
+                str((config.parent / p).resolve()) for p in cfg["font_devices"]
+            ]
+        request["figures"] = [{"panels": panels}]
         if any("series" in p for p in panels):
-            request["palette"] = {"mode": "auto"}
+            request.setdefault("palette", {"mode": "auto"})
         for filename, obj in (
             ("analysis", report),
             ("request", request),

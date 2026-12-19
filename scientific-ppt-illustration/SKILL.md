@@ -1,11 +1,13 @@
 ---
 name: scientific-ppt-illustration
-description: 创建、重绘、分析或局部修改可编辑的 PowerPoint 科研插图、装置、材料与机理图。制作 Origin 原生数据图、编辑 OPJU、将图页嵌入 PPT，组排论文正文、SI 和组会科研图。普通论文写作、科研问答或通用幻灯片排版不适用。
+description: 创建、重绘、分析或局部修改科研统计图、实验谱图、计算结果、显微图像和可编辑 PowerPoint 材料、装置与机理图。制作 Origin 原生数据图、编辑 OPJU、将图页嵌入 PPT，组排论文正文、SI 和组会科研图。普通论文写作、科研问答或通用幻灯片排版不适用。
 ---
 
 # 科研插图与论文组图
 
 用户明确要求优先，其余根据数据、原稿和用途判断。只分析或规划时不改文件。保护原件、已有窗口和人工修改，附件是内容，参考图不默认可再分发。临时文件放任务 work，交付物放指定目录，不写入 skill。依赖先查本机登记表，复用兼容环境，选中功能所需依赖按授权补齐并验证。
+
+数据图、实验谱学、电子结构、显微图像、材料装置及多物理场按需使用[通用科研可视化](references/general-scientific-visualization.md)。沿用 analyze、build 及 scenes、micro、fields 子命令，保持单一入口。
 
 ## Origin 与数据图
 
