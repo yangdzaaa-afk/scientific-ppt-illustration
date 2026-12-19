@@ -13,7 +13,6 @@ from statistics import median
 
 from delivery_check import author_emf, author_svg, require
 from lxml import etree as ET
-from origin_native import select_graph
 from origin_projects import number, stage, worksheet_rows, workspace
 from PIL import Image
 
@@ -71,6 +70,8 @@ def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
     with workspace(folder) as (op, d):
         if not op.open(str(stage(source, d))):
             raise ValueError("Cannot open project")
+        from origin_native import select_graph
+
         g = None if layout else select_graph(op, graph)
         out = d / "exports"
         out.mkdir()
@@ -234,6 +235,7 @@ def ppt_type(panels):
 def targets(config, sheet, item):
     if (
         "image" in item
+        or "native" in item
         or "embedded_panel" in item
         or item.get("template")
         or Path(item.get("source", "")).suffix.lower() in (".opju", ".opj", ".pptx")
@@ -275,6 +277,17 @@ def source_points(goals, source_height_mm, frame_height_mm, layer_factor):
     return {k: round(v * scale, 3) for k, v in goals.items()}
 
 
+def stored_points(values):
+    """Representable Origin font sizes (half points) and pen weights (tenths)."""
+    result = {}
+    for k, v in values.items():
+        steps = 10 if k in ("axis_pt", "line_pt") else 2
+        result[k] = math.floor(v * steps + 0.5) / steps
+        if result[k] <= 0:
+            raise ValueError(f"{k} below Origin resolution at this scale")
+    return result
+
+
 def apply(op, graph, item, height, *, adjust=False):
     """Make a physical measurement after reframing. Inset axes share source points."""
     from origin_native import style_graph
@@ -293,7 +306,7 @@ def apply(op, graph, item, height, *, adjust=False):
         op.lt_exec(f"layer.unit={old};")
     if adjust:
         mm = item["layer_mm"][1]
-    style = source_points(goals, mm, height, factor)
+    style = stored_points(source_points(goals, mm, height, factor))
     style_graph(op, graph, style)
     item.setdefault("source_points", {}).update(style)
     if "_drawing_style" in item:
@@ -303,6 +316,11 @@ def apply(op, graph, item, height, *, adjust=False):
 
         finish_samples(op, layer, item, [], style)
     for layer in graph:
+        layer.activate()
+        if "axis_pt" in style:
+            from origin_layers import tick_weights
+
+            tick_weights(layer, item, style | item.get("tick_weights", {}))
         legend = layer.label("Legend")
         if legend and "tick_pt" in style and "legend_pt" not in item:
             legend.set_float("fsize", style["tick_pt"])
@@ -315,9 +333,11 @@ def needs_change(item, height):
     values = source_points(
         item["print_targets"], item["layer_mm"][1], height, item["layer_factor"]
     )
+    existing = item.get("source_points", {})
+    if stored_points(values) == {k: existing.get(k) for k in values}:
+        return False
     return any(
-        abs(item["source_points"].get(k, 0) - v) > max(0.03, v * 0.004)
-        for k, v in values.items()
+        abs(existing.get(k, 0) - v) > max(0.03, v * 0.004) for k, v in values.items()
     )
 
 

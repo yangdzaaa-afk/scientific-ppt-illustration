@@ -2,6 +2,7 @@
 """Extract reusable metrics separately from project-specific axis and color evidence."""
 
 import json
+import math
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,7 +10,16 @@ from tempfile import TemporaryDirectory
 from origin_layout import resolve
 from origin_package import digest
 
-METRICS = {"font", "tick_pt", "title_pt", "axis_pt", "line_pt", "aspect"}
+METRICS = {
+    "font",
+    "tick_pt",
+    "title_pt",
+    "axis_pt",
+    "line_pt",
+    "aspect",
+    "major_tick_pt",
+    "minor_tick_pt",
+}
 
 
 def load_profile(record):
@@ -40,12 +50,18 @@ def summarize(op, graph, index, include_colors):
             "font_id": n(f"layer.{a}.label.font"),
             "tick_pt": n(f"layer.{a}.label.pt"),
             "axis_pt": n(f"layer.{a}.thickness"),
+            "major_tick_pt": n(f"layer.{a}.tickthickness"),
+            "minor_tick_pt": n(f"layer.{a}.mtickthickness"),
             "ticks": n(f"layer.{a}.ticks"),
             "scale": layer.axis(a).scale,
             "limits": list(getattr(layer, a + "lim")),
         }
         for a in ("x", "y")
     ]
+    for row in axes:
+        for k in ("major_tick_pt", "minor_tick_pt"):
+            if not math.isfinite(row[k]):
+                row[k] = None
     titles = [
         {"font_id": o.get_int("font"), "title_pt": o.get_float("fsize")}
         for k in ("XB", "YL")
@@ -65,11 +81,13 @@ def summarize(op, graph, index, include_colors):
     for key, values in (
         ("tick_pt", axes),
         ("axis_pt", axes),
+        ("major_tick_pt", axes),
+        ("minor_tick_pt", axes),
         ("title_pt", titles),
         ("line_pt", plots),
     ):
         unique = {v[key] for v in values}
-        if len(unique) == 1 and min(unique) > 0:
+        if None not in unique and len(unique) == 1 and min(unique) > 0:
             profile[key] = unique.pop()
     fonts = {o["font_id"] for o in axes + titles}
     for name in (
@@ -112,6 +130,20 @@ def summarize(op, graph, index, include_colors):
             "margins_percent_ltrb": [l, t, 100 - l - w, 100 - t - h],
         },
     }
+
+
+def learn_project(op, project, name=None, index=0):
+    """Read a copy within the current build session. Do not inherit project data."""
+    from origin_native import reopen
+
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / project.name
+        shutil.copyfile(project, path)
+        result = summarize(op, reopen(op, path, name), index, False)
+        op.new()
+        if digest(path.read_bytes()) != digest(project.read_bytes()):
+            raise ValueError("Source project changed during style extraction")
+    return load_profile(result)
 
 
 def extract(project, output, name, index, include_colors):

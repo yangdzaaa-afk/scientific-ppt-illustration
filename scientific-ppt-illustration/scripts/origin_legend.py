@@ -82,13 +82,21 @@ def best_position(mask, width, height, *, rules=None):
     return left, top, hits
 
 
-def arrange(op, graph, item, folder):
+def arrange(op, graph, item, project):
+    """Place the native legend on the final axes without saving expGraph history."""
+    from origin_native import reopen
+
     graph.activate()
     layer = graph[0]
     layer.activate()
     n = op.lt_float
     if not layer.label("Legend") or n("legend.show") != 1:
-        return
+        return graph
+    name = graph.name
+    # expGraph stores the export path in project history even for a disposable
+    # duplicate graph. Measure on the working copy, then resume from disk.
+    if not op.save(str(project)):
+        raise ValueError("Cannot save graph before legend measurement")
     old = int(n("layer.unit"))
     try:
         op.lt_exec("layer.unit=1;doc -uw;")
@@ -97,7 +105,7 @@ def arrange(op, graph, item, folder):
         lw, lh = n("legend.width"), n("legend.height")
         if min(w, h, pw, ph, lw, lh) <= 0:
             raise ValueError("Invalid legend geometry")
-        with TemporaryDirectory(dir=folder) as d:
+        with TemporaryDirectory(dir=project.parent) as d:
             probe = Path(d) / "mask.png"
             op.lt_exec("legend.show=0;doc -uw;")
             graph.save_fig(str(probe), width=1000)
@@ -120,6 +128,8 @@ def arrange(op, graph, item, folder):
                 )
     finally:
         op.lt_exec(f"layer.unit={old};legend.show=1;doc -uw;")
+    graph = reopen(op, project, name)
+    layer = graph[0]
     rules = item.get("legend_policy")
     pos = best_position(mask, round(lw * sx), round(lh * sy), rules=rules)
     # Wrap only newly generated, unmodified sample rows. Keep native legend
@@ -155,10 +165,13 @@ def arrange(op, graph, item, folder):
         item["legend_check"] = {
             "status": "no clear position, original retained for review"
         }
-        return
+        return graph
     a, b, hits = pos
     px, py = round((left + a) / sx), round((top + b) / sy)
+    # The first move detaches Origin's auto-positioned corner anchor.
     op.lt_exec(f"legend.left={px};legend.top={py};doc -uw;")
+    if abs(n("legend.left") - px) > 3 or abs(n("legend.top") - py) > 3:
+        op.lt_exec(f"legend.left={px};legend.top={py};doc -uw;")
     if abs(n("legend.left") - px) > 3 or abs(n("legend.top") - py) > 3:
         raise ValueError("Origin refused legend position")
     item["legend_check"] = {
@@ -167,3 +180,4 @@ def arrange(op, graph, item, folder):
         "left": px,
         "top": py,
     }
+    return graph

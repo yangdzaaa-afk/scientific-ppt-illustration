@@ -194,8 +194,12 @@ def contour(plots, spec, verify):
     p = index(plots, i)
     if p.name != spec["dataset"] or group_members(plots, i) != spec.get("group", []):
         raise ValueError("Contour binding or group changed")
-    edges = [number(v, -1e30, 1e30) for v in spec["levels"]]
-    minors = spec.get("minors", 0)
+    set_levels(p, spec["levels"], spec.get("minors", 0), verify=verify)
+
+
+def set_levels(p, levels, minors, *, verify=False):
+    """Use the same native major/minor scale for new graphs and revisions."""
+    edges = [number(v, -1e30, 1e30) for v in levels]
     if (
         type(minors) is not int
         or not 0 <= minors <= 99

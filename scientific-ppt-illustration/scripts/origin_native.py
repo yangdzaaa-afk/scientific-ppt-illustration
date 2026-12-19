@@ -7,25 +7,15 @@ import re
 import shutil
 
 import numpy as np
-from native_scripts import script_char
+from native_scripts import scientific_segments
 from origin_package import digest
 from PIL import Image
 
 
 def origin_text(value):
     value = value.replace("_(ECSA)", r"\-(ECSA)")
-    text = ""
-    previous = None
-    for c in value:
-        part, level = script_char(c) or (c, None)
-        if level != previous:
-            if previous:
-                text += ")"
-            if level:
-                text += r"\+(" if level > 0 else r"\-("
-        previous = level
-        text += part
-    return text + (")" if previous else "")
+    return "".join((r"\+(" if level>0 else r"\-(")+part+")" if level else part
+                   for part, level in scientific_segments(value))
 
 
 def table(path, item):
@@ -122,6 +112,44 @@ def style_graph(op, graph, settings):
                 plot.set_float("line.width", settings["line_pt"])
 
 
+def color_scale(layer, item, matrix):
+    """Change the native palette and color bar, leaving measured cells unchanged."""
+    opts = item["color_scale"]
+    allowed = {"flip", "decimals", "endcaps", "width_percent", "gap_percent"}
+    if not isinstance(opts, dict) or opts.keys() - allowed:
+        raise ValueError("Unknown color_scale setting")
+    commands = []
+    if "flip" in opts:
+        if type(opts["flip"]) is not bool:
+            raise ValueError("Expected boolean flip")
+        commands += [f"layer.cmap.flippal={int(opts['flip'])}", "layer.cmap.updateScale()"]
+    if "decimals" in opts:
+        n = opts["decimals"]
+        if type(n) is not int or not 0 <= n <= 12:
+            raise ValueError("Specify 0 to 12 decimal places")
+        labels = [format(v, f".{n}f") for v in item.get("levels", [])]
+        if len(set(labels)) != len(labels):
+            raise ValueError("Increase decimals to distinguish adjacent scale labels")
+        commands.extend(["spectrum1.labels.autodisp=0", "spectrum1.labels.numdisp=1",
+                         f"spectrum1.labels.decplaces={n}"])
+    for key, prop in (("width_percent", "barthick"), ("gap_percent", "lgap")):
+        if key in opts:
+            from origin_projects import number
+
+            value = number(opts[key], 1 if key == "width_percent" else 0, 1000)
+            commands.append(f"spectrum1.{prop}={value}")
+    if opts.get("endcaps", "preserve") not in ("preserve", "match"):
+        raise ValueError("Choose preserve or match for color scale endcaps")
+    if opts.get("endcaps") == "match":
+        edges = item.get("levels")
+        if not edges or np.nanmin(matrix) < edges[0] or np.nanmax(matrix) > edges[-1]:
+            raise ValueError("Match endcaps only when explicit levels span the data")
+        count = (len(edges)-1)*(1+item.get("level_minors",0))
+        commands.extend(["layer.cmap.colorBelow=layer.cmap.color1",
+                         f"layer.cmap.colorAbove=layer.cmap.color{count}"])
+    layer.lt_exec(";".join(commands+["doc -uw;"]))
+
+
 def create(op, path, item, opts, preset, *, parsed=None):
     headers, data = table(path, item) if parsed is None else parsed
     if "curves" in item and any(m["gaps"] for m in item["column_map"]):
@@ -149,18 +177,17 @@ def create(op, path, item, opts, preset, *, parsed=None):
         layer.activate()
         op.lt_exec("spectrum1.title=0;")
         if "levels" in item:
-            edges = item["levels"]
-            if (
-                len(edges) < 2
-                or not all(math.isfinite(x) for x in edges)
-                or min(np.diff(edges)) <= 0
-            ):
-                raise ValueError("Provide increasing contour edges")
-            plot.zlevels = dict(minors=0, levels=edges)
+            from origin_changes import set_levels
+
+            set_levels(plot, item["levels"], item.get("level_minors", 0))
+        elif "level_minors" in item:
+            raise ValueError("level_minors requires explicit levels")
         if "palette" in item:
             plot.colormap = item["palette"]
         elif cells:
             plot.colormap = "Viridis.PAL"
+        if "color_scale" in item:
+            color_scale(layer, item, data)
         if cells:
             layer.lt_exec("layer.x.label.rotate=0;")
             if item.get("reverse_x"):
@@ -319,6 +346,12 @@ def create(op, path, item, opts, preset, *, parsed=None):
 
         defaults["colors"] = series_colors([headers[m["y"]] for m in bindings])
     appearance = defaults | opts
+    # Record and verify what Origin can actually store after an OPJU round trip.
+    from origin_publication import METRICS, stored_points
+
+    appearance.update(stored_points({k: v for k, v in appearance.items() if k in METRICS}))
+    if not item.get("template"):
+        item["tick_weights"] = {k:appearance[k] for k in ("major_tick_pt","minor_tick_pt") if k in appearance}
     if dedicated:
         appearance.pop("line_pt", None)
     if kind == "contour":
@@ -346,8 +379,8 @@ def create(op, path, item, opts, preset, *, parsed=None):
     # Keep source points separate from the final on-slide estimate.
     item["source_points"] = {
         k: appearance[k]
-        for k in ("tick_pt", "title_pt", "colorbar_pt", "axis_pt")
-        if k in appearance
+        for k in ("tick_pt", "title_pt", "colorbar_pt", "axis_pt", "line_pt")
+        if k in appearance and (k != "colorbar_pt" or kind == "contour")
     }
     if kind == "stacked_combo":
         from origin_combo import style
@@ -427,6 +460,11 @@ def verify_table(op, src, item, data=None, *, return_values=False):
     sheet = op.find_sheet("m" if matrix else "w", "[PanelData]1")
     if sheet is None:
         raise ValueError("Missing PanelData source sheet")
+    if "category_column" in item:
+        labels = sheet.to_list(item["category_column"])
+        expected_labels = [origin_text(k) for k in item["drawing"]["categories"]]
+        if [str(k) for k in labels[:len(expected_labels)]] != expected_labels:
+            raise ValueError("Changed category labels")
     if matrix:
         saved = sheet.to_np2d()
         if not np.allclose(sheet.xymap, item["xymap"], rtol=1e-12, atol=1e-12):
@@ -508,6 +546,11 @@ def measure(op, graph, image, index=0, composite=None):
         layer_mm=layer_mm,
         tick_pt=min(n("layer.x.label.pt"), n("layer.y.label.pt")),
         layer_factor=n("layer.factor"),
+        tick_weights_pt={
+            axis: [round(v,3) if math.isfinite(v) else None for v in
+                   (n(f"layer.{axis}.tickthickness"),n(f"layer.{axis}.mtickthickness"))]
+            for axis in ("x","y")
+        },
         native_style=dict(
             tick=[
                 (
@@ -624,6 +667,9 @@ def verify_axes(graph, item):
             != {"linear": 1, "log10": 2}[item[axis + "_scale"]]
         ):
             raise ValueError(f"Origin {axis} scale mismatch")
+    if "category_column" in item:
+        if layer.get_int("x.label.type") != 2 or not layer.get_str("x.label.dataset"):
+            raise ValueError("Missing Origin category binding")
     if "reverse_x" in item:
         layer.activate()
         if bool(layer.get_int("x.reverse")) != item["reverse_x"]:
@@ -658,7 +704,7 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
         parsed = table(source, item)
         graph = create(op, source, item, opts, preset, parsed=parsed)
         # Apply a known single-panel aspect before the first save to avoid a second open/save cycle.
-        if (native_only or (item.get("span", 1) == 1 and not item.get("template"))) and not item.get("template"):
+        if (native_only or item.get("span", 1) == 1) and not item.get("template"):
             ratio = opts.get("aspect")
             if "frame_width" in opts and "frame_height" in opts:
                 ratio = opts["frame_width"] / opts["frame_height"]
@@ -667,30 +713,17 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
                 reframe(op, graph, 1.0)
             elif ratio:
                 reframe(op, graph, ratio)
-        if (
-            item.get(
-                "legend",
-                "auto"
-                if (
-                    "technique" in item
-                    or "curves" in item
-                    or item.get("kind") == "stacked_combo"
-                    or "legend_policy" in item
-                )
-                and not item.get("template")
-                else "preserve",
-            )
-            == "auto"
-            and item.get("kind") != "contour"
-        ):
-            from origin_legend import arrange
-
-            arrange(op, graph, item, project.parent)
     else:
         copy = project.with_suffix(source.suffix)
         shutil.copyfile(source, copy)
         graph = reopen(op, copy, item.get("graph"))
         style_graph(op, graph, opts)
+    if item.get("print_targets") and (native_only or "frame_height" in opts and "box_mm" not in item):
+        from origin_publication import apply
+
+        if native_only and "frame_height" not in opts:
+            raise ValueError("Set frame_height for publication_pt with single OPJU output")
+        apply(op, graph, item, opts["frame_height"])
     if raw and item.get("cells"):
         from origin_cells import decorate_cells
 
@@ -703,12 +736,25 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
             op, graph, item, parsed[1], appearance,
             explicit_colors=bool(item.get("colors") or opts.get("colors") or preset.get("colors")),
         )
+    if raw and item.get("kind") != "contour":
+        use_auto = (
+            any(k in item for k in ("technique", "curves", "legend_policy"))
+            or item.get("kind") == "stacked_combo"
+        ) and not item.get("template")
+        if item.get("legend", "auto" if use_auto else "preserve") == "auto":
+            from origin_legend import arrange
+
+            graph = arrange(op, graph, item, project)
     name = graph.name
     if not op.save(str(project)):
         raise ValueError("Origin save failed")
     g = reopen(op, project, name)
     if raw:
         verify_axes(g, item)
+        if item.get("kind") == "contour" and "levels" in item:
+            from origin_changes import set_levels
+
+            set_levels(g[0].plot_list()[0], item["levels"], item.get("level_minors", 0), verify=True)
         if item.get("kind") in ("box","raincloud","violin","ternary"):
             from openpyxl.utils import get_column_letter
 
