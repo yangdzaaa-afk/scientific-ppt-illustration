@@ -77,3 +77,66 @@ def test_group_comparison(tmp_path):
     ]:
         with pytest.raises(ValueError):
             derive(job | changes, ["a", "p", "q", "g"], data)
+
+
+def test_paired_bin_edges_orientation_and_outside_counts():
+    # Include the rightmost edges and exercise asymmetric axis lengths.
+    a = np.array([[0, 0, 2], [1, 1, 0], [3, 2, 1], [-1, 1, 1], [2, 3, 2]], float)
+    before = a.copy()
+    job = dict(
+        mode="joint_counts",
+        axes=["x", "y"],
+        x="x",
+        series=["i", "j"],
+        bins=[3, 2],
+        range=[[0, 3], [0, 2]],
+    )
+    graphs, result = derive(job, ["x", "i", "j"], a)
+    assert np.array_equal(a, before)
+    assert result["series"]["i"]["outside"] == 2
+    assert result["series"]["j"]["included"] == 4
+    assert graphs[0][3]["xymap"] == [0.5, 2.5, 0.5, 1.5]
+    assert graphs[0][3]["levels"] == graphs[1][3]["levels"]
+    assert graphs[0][2].tolist() == [[1, 0, 0], [0, 1, 1]]
+    assert graphs[1][2].tolist() == [[0, 1, 0], [1, 0, 2]]
+    with pytest.raises(ValueError, match="No paired samples"):
+        derive(job | {"range": [[9, 11], [0, 2]]}, ["x", "i", "j"], a)
+    with pytest.raises(ValueError, match="bins"):
+        derive(job | {"bins": True}, ["x", "i", "j"], a)
+
+
+def test_summary_jobs_reuse_only_the_same_table(tmp_path, monkeypatch):
+    import origin_analysis as m
+
+    source = tmp_path / "runs.csv"
+    source.write_text("X,I,J\n0,1,3\n1,3,2\n3,4,1\n")
+    before = source.read_bytes()
+    job = dict(
+        mode="joint_counts", axes=["x", "y"], source="runs.csv", x="X", y="J", bins=2
+    )
+    cfg = tmp_path / "layout.json"
+    cfg.write_text(
+        json.dumps(
+            {
+                "jobs": [
+                    job | {"id": "a"},
+                    job | {"id": "b", "y": "I"},
+                    job | {"id": "c", "encoding": "utf8"},
+                ]
+            }
+        )
+    )
+    seen = []
+    read = m.read_source
+
+    def record(*args):
+        seen.append(args[1]["id"])
+        return read(*args)
+
+    monkeypatch.setattr(m, "read_source", record)
+    analyze(cfg, tmp_path / "out")
+    assert seen == ["a", "c"]
+    assert source.read_bytes() == before
+    assert (tmp_path / "out/a.csv").read_bytes() == (
+        tmp_path / "out/c.csv"
+    ).read_bytes()

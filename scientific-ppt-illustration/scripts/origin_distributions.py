@@ -91,8 +91,100 @@ def validate_compositions(values, total):
         )
 
 
+def joint_counts(job, col):
+    """Binned observations on identical Cartesian axes, without density smoothing."""
+    axes, bins = job["axes"], job["bins"]
+    fields = job.get("series", [job.get("y")])
+    if (
+        ("series" in job and "y" in job)
+        or not isinstance(fields, list)
+        or not fields
+        or not all(isinstance(k, str) and k for k in fields)
+        or len(set(fields)) != len(fields)
+    ):
+        raise ValueError("Supply one y column or a list of distinct series")
+    if (
+        not isinstance(axes, list)
+        or len(axes) != 2
+        or not all(isinstance(k, str) and k.strip() for k in axes)
+    ):
+        raise ValueError("Supply x and y titles with units")
+    if isinstance(bins, int):
+        bins = [bins, bins]
+    if (
+        not isinstance(bins, list)
+        or len(bins) != 2
+        or any(type(n) is not int or not 2 <= n <= 2048 for n in bins)
+    ):
+        raise ValueError("Use an integer or [nx, ny] with 2 to 2048 bins per axis")
+    x = np.asarray(col(job["x"]), float)
+    series = [np.asarray(col(k), float) for k in fields]
+    if (
+        not len(x)
+        or x.ndim != 1
+        or any(v.shape != x.shape or not np.isfinite(v).all() for v in (x, *series))
+    ):
+        raise ValueError("Expected aligned finite paired samples")
+    limits = job.get(
+        "range",
+        [
+            [x.min(), x.max()],
+            [min(y.min() for y in series), max(y.max() for y in series)],
+        ],
+    )
+    bounds = np.asarray(limits, dtype=float)
+    if (
+        bounds.shape != (2, 2)
+        or not np.isfinite(bounds).all()
+        or np.any(bounds[:, 1] <= bounds[:, 0])
+    ):
+        raise ValueError("Supply increasing finite bin ranges on both axes")
+    report = {
+        "bins": bins,
+        "range": bounds.tolist(),
+        "observations": len(x),
+        "series": {},
+    }
+    graphs = []
+    for i, (name, y) in enumerate(zip(fields, series, strict=True)):
+        # histogram2d indexes X first. An Origin matrix indexes rows by Y.
+        counts, xe, ye = np.histogram2d(x, y, bins=bins, range=bounds)
+        total = int(counts.sum())
+        if not total:
+            raise ValueError(f"No paired samples in the displayed range for {name}")
+        suffix = "" if len(fields) == 1 else f"_{i + 1}"
+        graph = matrix(
+            axes,
+            counts.T,
+            (xe[1:] + xe[:-1]) / 2,
+            (ye[1:] + ye[:-1]) / 2,
+            suffix,
+            heatmap=True,
+            palette=job.get("palette", "Viridis.PAL"),
+        )
+        graph[3]["label"] = name
+        graph[3]["drawing"] = dict(zip(("xlim", "ylim"), bounds.tolist(), strict=True))
+        graphs.append(graph)
+        report["series"][name] = {
+            "suffix": suffix,
+            "included": total,
+            "outside": len(x) - total,
+            "peak_count": int(counts.max()),
+        }
+    if "levels" not in job:
+        # One common scale, including empty cells, across the whole comparison.
+        peak = max(s["peak_count"] for s in report["series"].values())
+        step = max(1, int(np.ceil(peak / 5)))
+        for *_, options in graphs:
+            options["levels"] = list(range(0, peak + step, step))
+            options["level_minors"] = min(step - 1, 15)
+    return graphs, report
+
+
 def distributions(job, col):
     mode = job["mode"]
+    if mode == "joint_counts":
+        return joint_counts(job, col)
     axes = job.get("axes") if mode == "ternary" else job["axes"]
     p = Panel(axes)
     d = p.options["drawing"]

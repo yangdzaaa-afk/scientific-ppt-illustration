@@ -562,6 +562,22 @@ def read_source(path, job):
     )
 
 
+def _table_key(job):
+    """Only reuse ordinary input tables with exactly the same column order."""
+    if (
+        job.get("mode") == "sisso"
+        or "sources" in job
+        or Path(job.get("source", "")).suffix.lower()
+        not in (".xlsx", ".csv", ".tsv", ".txt")
+    ):
+        return None
+    mapping = job.get("columns", {})
+    if not isinstance(mapping, dict):
+        raise ValueError("Use a mapping of column names to XLSX column numbers")
+    options = ("source", "delimiter", "encoding", "sheet", "header_row", "rows")
+    return [job.get(k) for k in options], list(mapping.items()), "columns" in job
+
+
 def analyze(config, folder):
     if folder.exists():
         raise FileExistsError(folder)
@@ -571,7 +587,8 @@ def analyze(config, folder):
     panels = []
     with TemporaryDirectory(dir=folder.parent) as tmp:
         root = Path(tmp)
-        for job in cfg["jobs"]:
+        last_table = None
+        for index, job in enumerate(cfg["jobs"]):
             key = job["id"]
             if (
                 not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,60}", key)
@@ -582,11 +599,25 @@ def analyze(config, folder):
                 from origin_operando import operando_sources
 
                 graphs, info, sha = operando_sources(job, config.parent)
-                path = None
+                path = last_table = None
             else:
                 path = config.parent / job["source"]
                 sha = digest(path.read_bytes())
-                names, data = read_source(path, job)
+                table_key = _table_key(job)
+                if last_table and last_table[:2] == (table_key, sha):
+                    _, _, names, data = last_table
+                else:
+                    names, data = read_source(path, job)
+                # Keep one unmodified table only while neighboring jobs need it.
+                # A single job and the last consumer take no extra copy.
+                last_table = None
+                if (
+                    table_key
+                    and index + 1 < len(cfg["jobs"])
+                    and table_key == _table_key(cfg["jobs"][index + 1])
+                ):
+                    last_table = (table_key, sha, names, data)
+                    names, data = list(names), data.copy()
                 graphs, info = derive(job, names, data)
             if "reference_matrix" in job:
                 if job["mode"] != "wt_exafs":
