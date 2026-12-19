@@ -1,0 +1,6 @@
+-r requirements.txt
+numpy>=1.26,<3
+Pillow>=10
+scipy>=1.11,<2
+# Loaded only for marker-controlled particle splitting.
+scikit-image>=0.26,<0.27

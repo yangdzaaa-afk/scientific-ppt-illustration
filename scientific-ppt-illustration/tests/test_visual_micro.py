@@ -219,3 +219,174 @@ def test_roughness(tmp_path):
     _, a = table(out / "Sq.csv", panel)
     assert a.shape == (3, 4)
     assert np.allclose(a, [0.5, 2.5, 4.5, 6.5])
+
+
+def touching_example(tmp_path):
+    y, x = np.ogrid[:60, :90]
+    pair = ((x - 26) ** 2 + (y - 30) ** 2 <= 15**2) | (
+        (x - 51) ** 2 + (y - 30) ** 2 <= 15**2
+    )
+    mask = pair.copy()
+    mask[:6, :6] = True
+    Image.fromarray(mask.astype("uint8") * 255).save(tmp_path / "pair.png")
+    np.save(tmp_path / "mask.npy", mask)
+    return pair, mask
+
+
+def test_touching_split_and_replay(tmp_path):
+    from skimage.measure import perimeter_crofton
+
+    pair, mask = touching_example(tmp_path)
+    cfg = {
+        "mode": "particles",
+        "source": "pair.png",
+        "mask": "mask.npy",
+        "step": 0.25,
+        "unit": "nm",
+        "bins": 4,
+    }
+    out, info = sample(tmp_path, **cfg, watershed={"prominence": 0.5})
+    assert info["components"] == 2 and info["basins"] == 3 and info["count"] == 2
+    assert info["length_unit"] == "nm"
+    assert info["foreground_area"] == mask.sum() / 16
+    assert info["retained_area"] == pair.sum() / 16
+    assert info["edges"][0] > 0
+    partition = np.load(out / "partition.npy")
+    kept = np.load(out / "labels.npy")
+    assert np.array_equal(kept > 0, pair)
+    assert np.array_equal(partition > 0, mask)
+    assert np.array_equal(mask, np.load(tmp_path / "mask.npy"))
+    rows = np.loadtxt(out / "particles.csv", delimiter=",", skiprows=1)
+    for row in rows:
+        pixels = kept == row[0]
+        assert pixels.sum() == 682
+        assert row[3] == pytest.approx(682 / 16)
+        assert row[4] == pytest.approx(2 * np.sqrt(row[3] / np.pi))
+        assert row[6] == pytest.approx(4 * np.pi * 682 / perimeter_crofton(pixels) ** 2)
+    with Image.open(out / "segmentation.png") as im:
+        assert im.getpixel((26, 30)) == (255, 231, 30)
+        assert im.getpixel((0, 0)) == (255, 100, 50)
+        assert im.getpixel((38, 30)) == (0, 220, 210)
+    assert len(Presentation(out / "microscopy.pptx").slides[0].shapes) == 3
+    job = tmp_path / "job.json"
+    job.write_text(json.dumps(dict(cfg, watershed={"markers": "out/markers.json"})))
+    run(job, tmp_path / "rerun")
+    assert (tmp_path / "rerun" / "particles.csv").read_bytes() == (
+        out / "particles.csv"
+    ).read_bytes()
+    assert np.array_equal(np.load(tmp_path / "rerun" / "labels.npy"), kept)
+
+
+def test_merge_and_split_manual(tmp_path):
+    pair, _ = touching_example(tmp_path)
+    out, info = sample(tmp_path, mode="particles", source="pair.png", threshold=120)
+    assert info["count"] == 1
+    assert not (out / "markers.json").exists()
+    job = tmp_path / "job.json"
+    cfg = info["input"]
+    cfg["watershed"] = {"markers": [[26, 30], [51, 30], [2, 2]]}
+    job.write_text(json.dumps(cfg))
+    run(job, tmp_path / "rerun")
+    labels = np.load(tmp_path / "rerun" / "labels.npy")
+    assert labels.max() == 2
+    assert np.array_equal(labels > 0, pair)
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        {"markers": [[26, 30]]},
+        {"markers": [[1, 1], [26, 30], [26, 30]]},
+        {"markers": [[1, 1], [26, 30], [70, 20]]},
+        {"markers": [[1, 1], [26.4, 30]]},
+        {"prominence": 0},
+        {"prominence": 1, "markers": [[1, 1], [26, 30]]},
+        True,
+    ],
+)
+def test_bad_seed_spec(tmp_path, spec):
+    touching_example(tmp_path)
+    with pytest.raises(ValueError):
+        sample(
+            tmp_path,
+            mode="particles",
+            source="pair.png",
+            mask="mask.npy",
+            watershed=spec,
+        )
+    assert not (tmp_path / "out").exists()
+
+
+def test_reject_mixed_units(tmp_path):
+    touching_example(tmp_path)
+    out, _ = sample(
+        tmp_path,
+        mode="particles",
+        source="pair.png",
+        mask="mask.npy",
+        step=0.25,
+        unit="nm",
+    )
+    job = tmp_path / "job.json"
+    job.write_text(
+        json.dumps(
+            {
+                "mode": "repeats",
+                "diameter_unit": "mm",
+                "replicates": [{"name": "R", "source": "out/particles.csv"}],
+            }
+        )
+    )
+    with pytest.raises(ValueError, match="unit"):
+        run(job, tmp_path / "bad")
+    assert (out / "particles.csv").exists()
+
+
+def test_real_coin_photo(tmp_path):
+    from scipy import ndimage as ndi
+    from skimage import data
+    from skimage.filters import threshold_local
+    from skimage.morphology import disk
+
+    # Fixed foreground for this photograph; no such processing in the CLI.
+    image = data.coins()
+    Image.fromarray(image).save(tmp_path / "coins.png")
+    threshold = threshold_local(image, 101, method="mean", offset=-10)
+    mask = ndi.binary_fill_holes(
+        ndi.binary_closing(image > threshold, structure=disk(2))
+    )
+    mask = ndi.binary_opening(mask, structure=disk(3))
+    np.save(tmp_path / "coins-mask.npy", mask)
+    out, report = sample(
+        tmp_path,
+        mode="particles",
+        source="coins.png",
+        mask="coins-mask.npy",
+        min_pixels=500,
+        watershed={"prominence": 5},
+    )
+    rows = np.loadtxt(out / "particles.csv", delimiter=",", skiprows=1)
+    assert report["count"] == 24 and report["length_unit"] == "px"
+    assert rows[:, 3].sum() == mask.sum()
+    assert rows[:, 4].mean() == pytest.approx(45.01, abs=0.2)
+
+
+def test_min_area_keeps_exact_boundary(tmp_path):
+    a = np.zeros((12, 12), np.uint8)
+    a[1:4, 1:4] = 1
+    a[5:7, 5:8] = 1
+    Image.fromarray(a).save(tmp_path / "particles.png")
+    out, report = sample(
+        tmp_path,
+        source="particles.png",
+        mode="particles",
+        step=0.25,
+        unit="nm",
+        threshold=0,
+        min_area=9 / 16,
+        watershed={"prominence": 2.5},
+    )
+    assert report["count"] == 1 and report["basins"] == 2
+    assert report["retained_area"] == 9 / 16
+    assert report["median_diameter"] == pytest.approx(2 * np.sqrt(9 / 16 / np.pi))
+    assert np.count_nonzero(np.load(out / "labels.npy")) == 9
