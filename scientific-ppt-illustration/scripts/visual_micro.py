@@ -341,7 +341,7 @@ def make(cfg, base, root):
                 info["sources"][name] = file_digest(fp, "sha256").hexdigest()
         return path
 
-    def read(name, ndim=2):
+    def read(name, ndim=2, *, roi=None):
         path = input_path(name)
         if path.suffix.lower() == ".npy":
             a = np.load(path, mmap_mode="r", allow_pickle=False)
@@ -351,11 +351,44 @@ def make(cfg, base, root):
             with Image.open(path) as im:
                 if getattr(im, "n_frames", 1) != 1 or im.getexif().get(274, 1) != 1:
                     raise ValueError("Supply one unrotated frame")
+                bits = im.tag_v2.get(258, ()) if im.format == "TIFF" else ()
+                details = info.setdefault("images", {}).setdefault(
+                    name,
+                    {
+                        "width": im.width,
+                        "height": im.height,
+                        "mode": im.mode,
+                        "bits_per_sample": list(bits),
+                    },
+                )
                 if ndim is None:
                     return path, (im.height, im.width)
                 if im.mode == "P":
                     raise ValueError("Palette indices are not quantitative data")
-                a = np.asarray(im)
+                if roi is not None:
+                    x, y, w, h = roi
+                    a = np.asarray(im.crop((x, y, x + w, y + h)))
+                else:
+                    a = np.asarray(im)
+                if bits and max(bits) > a.dtype.itemsize * 8:
+                    raise ValueError(
+                        "TIFF decoder reduced sample depth. Supply original scalar data as NPY"
+                    )
+                if ndim == 2 and im.mode in ("RGB", "RGBA"):
+                    # Several microscope exporters store the same gray sample
+                    # in three channels. Do not average color or apply luminance.
+                    if (
+                        not np.array_equal(a[:, :, 0], a[:, :, 1])
+                        or not np.array_equal(a[:, :, 0], a[:, :, 2])
+                        or (im.mode == "RGBA" and not np.all(a[:, :, 3] == 255))
+                    ):
+                        raise ValueError(
+                            "Quantitation requires grayscale or identical opaque RGB channels in the selected region"
+                        )
+                    a = a[:, :, 0]
+                    details["scalar_read"] = "identical_rgb"
+                    if roi is not None:
+                        details["scalar_roi"] = roi
         if (
             ndim is None
             or a.ndim != ndim
@@ -453,13 +486,12 @@ def make(cfg, base, root):
                 raise ValueError("Supply diffraction ring radii or spot locations")
             info["spacing_unit"] = cfg["length_unit"]
         elif mode == "fft":
-            a = read(source)
-            if "roi" in cfg:
-                a = a[y : y + h, x : x + w]
+            a = read(source, roi=cfg.get("roi"))
             h, w = a.shape
             spectrum, inverse = fft_image(a, step, cfg.get("annulus"))
             np.save(root / "spectrum.npy", spectrum)
             info["frequency_step_xy"] = [1 / (w * step), 1 / (h * step)]
+            info["frequency_unit"] = f"cycles/{unit}"
             rings = []
             fft_name = "FFT   log(1 + |F|)"
             if inverse is not None:
