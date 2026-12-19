@@ -1,0 +1,7 @@
+{
+  "mode": "image",
+  "source": "channels/overlay.png",
+  "label": "Confocal overlay",
+  "step": 1.24, "unit": "µm",
+  "roi": [174, 460, 243, 243]
+}

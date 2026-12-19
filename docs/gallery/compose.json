@@ -1,0 +1,50 @@
+{
+  "figures": [
+    {
+      "panels": [
+        {
+          "id": "section",
+          "image": "section.png",
+          "label": "a    Li density slice"
+        },
+        {
+          "id": "density",
+          "source": "density.csv",
+          "axes": [
+            "Distance (Å)",
+            "Density (e Å⁻³)"
+          ],
+          "curves": [
+            {
+              "x": "Coordinate",
+              "y": "Electron density (e Å⁻³)",
+              "kind": "line"
+            }
+          ],
+          "label": "b    Planar average",
+          "colors": [
+            "#197B83"
+          ],
+          "legend": "hide"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "page": [
+      160,
+      90
+    ],
+    "aspect": 0.93,
+    "margin": 3,
+    "clearance": 1.5,
+    "columns": 2,
+    "labels": true,
+    "label_pt": 11.5,
+    "tick_pt": 26,
+    "title_pt": 28,
+    "axis_pt": 3,
+    "line_pt": 4.5,
+    "font": "Arial"
+  }
+}

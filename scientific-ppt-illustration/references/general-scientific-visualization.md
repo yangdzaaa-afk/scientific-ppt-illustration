@@ -45,12 +45,12 @@ CSV/TSV 或选定 XLSX 表/列，数值需有限。每个 job 给唯一 id、sou
 
 ## 高级统计和多变量图
 
-这些统计图由 Origin 原生 XY 曲线、符号和独立图层构造，几何及派生坐标可编辑。它们不等同于 Origin 专用统计对象，修改重复实验后应按同一配置重新计算统计量。
+箱线、小提琴、雨云和三元图默认使用 [Origin 专用模板](../scripts/origin_specialty.py) Box、ViolinBox、HalfViolin 和 Ternary。工作表保留样本列。使用自定义模板时以模板的统计设置为准。需要预计算几何时可明确指定 `backend: "xy"`，更改样本后应重新生成派生坐标。
 
 | mode | 必要参数与定义 |
 | --- | --- |
-| box | series 为重复实验列，各列取 Q1、中位数、Q3，须线为 1.5 IQR 内最远观测，离群值另画 |
-| violin、raincloud | 同 box，KDE 默认 Scott 带宽，可用 bandwidth 指定。每组须有变异，雨云点偏移是确定的显示偏移 |
+| box | series 指定样本列。原生图按 Origin 模板绘制，XY 模式用 Q1、中位数、Q3 和 1.5 IQR 内最远观测，单独显示离群值 |
+| violin、raincloud | 每个样本列须有变异。显式指定 bandwidth 会切换到 XY 模式，与 backend=native 互斥。仅 XY 模式默认用 Scott 带宽和确定性散点偏移 |
 | asymmetric | x、y、lower、upper 为估计及区间端点，保留不对称上下界 |
 | interval | 同上，X 严格单调，阴影只展示给定区间，不自行估计置信度 |
 | bubble、fat_band | x、y、size，面积与非负 size 成正比，最大直径 diameter_pt 默认 32 |
@@ -62,9 +62,11 @@ CSV/TSV 或选定 XLSX 表/列，数值需有限。每个 job 给唯一 id、sou
 | polar | degrees、radius 为角度和非负半径，转换为原生 XY 坐标 |
 | sankey | from、to 为数字节点 ID，weight 为正流量，nodes 可用字符串 ID 映射显示名称。目前支持两阶段流向 |
 
-普通图用连续坐标，断轴须明确标出，三元、雷达和极坐标由派生 XY 构图，按实际图框比例扩展坐标范围，保持横纵单位等长，出版时按预览核对标注及几何比例。长类别名称、密集能级及大量平行坐标曲线需要按内容调整版式。
+普通图用连续坐标，断轴须明确标出，雷达、极坐标和明确选择 XY 模式的三元图由派生坐标构图，按实际图框比例扩展坐标范围，保持横纵单位等长，出版时按预览核对标注及几何比例。长类别名称、密集能级及大量平行坐标曲线需要按内容调整版式。
 
 ## 实验与谱学
+
+[原位光谱](operando.md)的 `operando` 模式支持共用横轴的多列数据和逐文件读入的光谱，可按指定峰区计算面积与峰位随采集条件的变化。
 
 | mode | 参数与运算边界 |
 | --- | --- |
@@ -122,7 +124,7 @@ DOS/PDOS、能带、多路径和多电位自由能继续沿用[专业分析](ori
 | shap_interaction | x、contribution、partner、threshold，按给定交互特征阈值分组 |
 | periodic_table | atomic_number 为不重复原子序数，value 非负，符号面积编码数值 |
 
-不加载未知 pickle 模型，不把相关性当因果，不在绘图阶段计算 SHAP 或假造不确定度。专用 SISSO 解析尚未接入，已有坐标/描述符表可用 embedding、benchmark、pareto 和 interval 展示。
+不加载未知 pickle 模型，不把相关性当因果，不在绘图阶段计算 SHAP 或假造不确定度。[SISSO](sisso.md) 的 `sisso` 模式按列映射读取已有结果，展示描述符空间、预测对照、残差和模型误差。只需展示已有坐标时可用 embedding。
 
 ## 输出与限制
 

@@ -1,0 +1,62 @@
+{
+  "figures": [
+    {
+      "panels": [
+        {
+          "id": "wine",
+          "source": "wine.csv",
+          "axes": [
+            "UMAP 1",
+            "UMAP 2"
+          ],
+          "legend": "preserve",
+          "curves": [
+            {
+              "x": "x0",
+              "y": "y0",
+              "name": "Cultivar 1",
+              "kind": "scatter",
+              "missing": "reject"
+            },
+            {
+              "x": "x1",
+              "y": "y1",
+              "name": "Cultivar 2",
+              "kind": "scatter",
+              "missing": "reject"
+            },
+            {
+              "x": "x2",
+              "y": "y2",
+              "name": "Cultivar 3",
+              "kind": "scatter",
+              "missing": "reject"
+            }
+          ],
+          "drawing": {
+            "groups": [
+              0,
+              1,
+              2
+            ]
+          },
+          "colors": [
+            "#197B83",
+            "#C46A31",
+            "#37568B"
+          ],
+          "symbol_pt": 12,
+          "legend_pt": 24
+        }
+      ]
+    }
+  ],
+  "request": {
+    "frame_width": 68.314,
+    "frame_height": 36,
+    "tick_pt": 27,
+    "title_pt": 30,
+    "axis_pt": 3,
+    "line_pt": 4.5
+  }
+}

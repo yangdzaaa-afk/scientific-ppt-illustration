@@ -2,6 +2,14 @@
 
 This repository contains original code, documentation, and example PowerPoint files created for `scientific-ppt-illustration`. The MIT License in `LICENSE` applies only to those package-authored materials.
 
+## Homepage figures
+
+The [gallery credits](docs/gallery/index.en.md) and [Chinese guide](docs/gallery/README.md)
+identify the sources and modifications for each public example. Iris and Wine
+data are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The confocal image and COD structure are public domain data under CC0. The
+Li density example carries the [pymatgen-core MIT notice](docs/gallery/pymatgen-LICENSE.txt).
+
 ## Origin data and axis helpers
 
 Selected routines in `scripts/origin_algorithms.py`, `scripts/origin_layout_page.c` and `scripts/origin_analysis.py` are adapted from Origin-Sci-pipeline-Skills, Copyright (c) 2026 Jakiec. See the [upstream MIT license and source revision](scientific-ppt-illustration/references/origin-algorithms-license.md).

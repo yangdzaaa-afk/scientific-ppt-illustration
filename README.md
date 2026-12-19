@@ -1,106 +1,139 @@
-# scientific-ppt-illustration
+<p align="center">
+  <b>中文</b> · <a href="README.en.md"><b>English</b></a> |
+  <a href="#快速开始">快速开始</a> · <a href="#功能范围">功能</a> · <a href="docs/README.md">文档</a>
+</p>
 
-[Origin and manuscript figure assembly](scientific-ppt-illustration/references/origin-figures.md)
-adds an optional Windows workflow for main and supporting figures. Inspect native
-projects, build XY and matrix graphs, align measured plotting frames, embed the
-actual Origin graphs with EMF previews, compare revisions and recover numeric
-data from supported generated panels. Explicit user choices take priority over
-journal and personal profiles. No journal dimensions are built into the layout
-solver. See the [synthetic example](scientific-ppt-illustration/examples/origin_figures_demo.py)
-and [optional dependencies](scientific-ppt-illustration/requirements-origin.txt).
-Native activation and interactive edit persistence are separate checks.
+<h1 align="center"><img src="docs/brand/banner.svg" width="100%" alt="Scientific PPT Illustration"></h1>
 
-For a two-column XY table with unit-bearing headers, run
-`python scripts/origin_figures.py build data.csv output` from the skill directory.
-The default canvas fits the graph. Add `--purpose presentation` for a widescreen
-16:9 meeting slide with a larger plot. An explicit canvas takes precedence.
+**把实验数据、计算结果和示意图排成可编辑的论文图稿。** Scientific PPT Illustration 提供 Python 命令行和 Codex Skill。曲线和坐标轴可在 Origin 中修改，装置和机理图可在 PowerPoint 中拆分调整，显微照片与标尺分开保留。
 
-The [literature-figure methods](scientific-ppt-illustration/references/literature-figure-methods.md)
-distinguish observed figure techniques, explicit scientific inputs, existing composition
-tools and remaining gaps across six known reference papers. An original
-[same-source UV composition study](scientific-ppt-illustration/examples/build_literature_composition_study.py)
-reuses one authored region in a surface view and a separately scaled parameter chart;
-it does not infer scientific structure or add a general unfolding engine.
+## 作品
 
-R13 adds [explicit non-P1 periodic solids](scientific-ppt-illustration/references/periodic-solids.md),
-[continuous spatial variable-radius sweeps](scientific-ppt-illustration/references/spatial-sweep-surfaces.md)
-and an [opt-in Scene IR adapter](scientific-ppt-illustration/references/scene-spatial-sweep.md).
-Both equipped runtimes completed the same 1127-test collection: 1119 normal passes
-and eight intentional absence cases separately passed under controlled isolation.
-The [R13 qualification record](scientific-ppt-illustration/assets/validation/round13-integration.json)
-binds the tested code, actual PowerPoint editing and three published native examples.
-The same-question R13 transfer scored 94/100 for an assembly and 40/100 with no
-PPTX emitted for ZnO: an unsupported original CIF displacement field was refused.
-This retained failure limits the importer qualification; local tests are not GitHub Actions.
+点击图片查看高清预览，点击下方的 **OPJU** 或 **PPTX** 下载源文件。[查看数据来源与复现方法](docs/gallery/README.md)
 
-Round eleven adds [continuous planar curved sweeps](scientific-ppt-illustration/references/curved-sweep.md),
-[real hollow inner walls and floors](scientific-ppt-illustration/references/hollow-revolution.md), and
-[same-source planar receiver shadows](scientific-ppt-illustration/references/planar-shadows.md).
-It also adds [explicit XYZ/3D MOL structure input and finite-width ball-stick visibility](scientific-ppt-illustration/references/ball-stick-scene.md),
-with preserved scientific coordinates, units, bonds and source hashes.
-The [R11 gallery](scientific-ppt-illustration/assets/gallery/round11/manifest.json) pairs editable
-files with actual PowerPoint previews, parameters and costs, including visible seam, faceting
-and discrete-penumbra limitations. An [independently selected external-reference reconstruction](scientific-ppt-illustration/references/heldout-scientific-reconstruction.md)
-used the frozen R10 runtime and passed its predeclared single-case rubric; this does not imply
-statistical generalization or calibrated physical rendering.
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/gallery/raincloud.png"><img src="docs/gallery/raincloud.png" width="100%" alt="三个物种各 50 个样本的雨云图，每组单侧分布旁列出观测点"></a><br>
+      <strong>Origin · 鸢尾花花瓣长度</strong><br>
+      <a href="docs/gallery/raincloud.opju?raw=true">OPJU</a> · <a href="docs/gallery/raincloud.json">JSON</a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/gallery/mechanism.png"><img src="docs/gallery/mechanism.png" width="100%" alt="从同一对位点放大，比较表面迁移与脱附两种假设"></a><br>
+      <strong>催化机理 · 双位点假设</strong><br>
+      <a href="docs/gallery/mechanism.pptx?raw=true">PPTX</a> · <a href="scientific-ppt-illustration/assets/site-mechanism-example.json">JSON</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/gallery/apparatus.png"><img src="docs/gallery/apparatus.png" width="100%" alt="两台泵分别接入蛇形流道，合流后进入搅拌釜"></a><br>
+      <strong>实验装置 · 双路进料与搅拌釜</strong><br>
+      <a href="docs/gallery/apparatus.pptx?raw=true">PPTX</a> · <a href="scientific-ppt-illustration/assets/visual-scenes-example.json">JSON</a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/gallery/materials.png"><img src="docs/gallery/materials.png" width="100%" alt="蓝绿两层蜂窝网络与露出橙色核心的多层颗粒示意"></a><br>
+      <strong>材料 · 层状界面与核壳颗粒</strong><br>
+      <a href="docs/gallery/materials.pptx?raw=true">PPTX</a> · <a href="docs/gallery/materials.json">JSON</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/gallery/nacl.png"><img src="docs/gallery/nacl.png" width="100%" alt="从同一 CIF 展开氯化钠晶胞与 2 × 2 × 2 超胞"></a><br>
+      <strong>晶体 · NaCl 晶胞与超胞</strong><br>
+      <a href="docs/gallery/nacl.pptx?raw=true">PPTX</a> · <a href="scientific-ppt-illustration/examples/data/r12-cod1000041-original.cif">CIF</a> · <a href="docs/gallery/nacl.py">Python</a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/gallery/density.png"><img src="docs/gallery/density.png" width="100%" alt="锂晶胞的电子密度斜切片和沿晶面法向的平均密度曲线"></a><br>
+      <strong>DFT · 锂的电子密度</strong><br>
+      <a href="docs/gallery/density.pptx?raw=true">PPTX</a> · <a href="docs/gallery/density.opju?raw=true">OPJU</a> · <a href="docs/gallery/density.vtp?raw=true">VTP</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/gallery/microscopy.png"><img src="docs/gallery/microscopy.png" width="100%" alt="铃兰茎两个荧光通道的叠图与选区放大，分别标出 200 和 50 微米标尺"></a><br>
+      <strong>显微 · 铃兰茎共聚焦成像</strong><br>
+      <a href="docs/gallery/microscopy.pptx?raw=true">PPTX</a> · <a href="docs/gallery/microscopy.json">JSON</a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/gallery/umap.png"><img src="docs/gallery/umap.png" width="100%" alt="用 13 项化学测量值对 178 个样本降维，按三个葡萄品种着色"></a><br>
+      <strong>机器学习 · 葡萄酒样本降维</strong><br>
+      <a href="docs/gallery/umap.opju?raw=true">OPJU</a> · <a href="docs/gallery/umap.json">JSON</a>
+    </td>
+  </tr>
+</table>
 
-Round nine connects [common-region material/texture layers](scientific-ppt-illustration/references/visual-region.md),
-[label/route/C1-arrow planning](scientific-ppt-illustration/references/curve-arrow-scene.md) and
-[shared native color fields](scientific-ppt-illustration/references/shared-color-fields.md).
-The [public gallery](scientific-ppt-illustration/references/figure-gallery.md) adds 29 native decks,
-29 actual PowerPoint previews and source parameters, including strict A/B pairs and two full
-[cross-module scientific figures](scientific-ppt-illustration/references/integrated-scientific-figures.md).
-Sixty-one pages were exported/saved/independently reopened in PowerPoint 16.115.2; eighteen
-representative root/leaf edit probes also passed. These are bounded conceptual figures.
-Subsequent R10/R11 work and the remaining geometry, rendering and calibration limits
-are tracked in [visual development](scientific-ppt-illustration/references/visual-development.md).
+[更多 PowerPoint 作品](scientific-ppt-illustration/references/figure-gallery.md) · [示例源码](scientific-ppt-illustration/examples/)
 
-`scientific-ppt-illustration/` is a Codex skill for building editable scientific illustrations as native Microsoft PowerPoint objects. It includes a bounded executable JSON scene compiler and explicit generator adapters, reusable DrawingML geometry, planar Boolean/offset tools, spatial sweeps, semantic arrays, source-preserving scalar plots and signed Cube isosurfaces, shared multi-mesh face ordering, qualified native connectors, native 3D formatting, assembly anchors, and original examples.
+## 快速开始
 
-The original examples use package-authored geometry and do not load or embed third-party reference decks. The R11 held-out gallery separately includes an attributed CC BY 4.0 adaptation of a published scientific figure, with its source, modification notice and frozen evaluation evidence. No third-party reference PPTX, deck export, font or source artwork is bundled.
+### 先生成一份可编辑的装置图
 
-## Contents
+建议使用 Python 3.13。基础示例只需 `python-pptx`、`lxml` 及其依赖，生成文件无需启动 Office 或 Origin。
 
-- `scientific-ppt-illustration/SKILL.md`: skill entry point.
-- `scientific-ppt-illustration/scripts/`: native geometry, 3D, assembly, audit, and PowerPoint export helpers.
-- `scientific-ppt-illustration/assets/capabilities.json` and `assets/techniques.json`: searchable requirement/evidence inventory and a smaller reusable technique library; counts are not claims that every requested capability is complete.
-- `scientific-ppt-illustration/examples/`: source builders, parameters, original PPTX examples, and local previews.
-- `scientific-ppt-illustration/references/`: method notes and quality gates.
-- [Scientific figure gallery](scientific-ppt-illustration/references/figure-gallery.md): paired editable PPTX, actual PowerPoint previews, generation parameters and representative editing evidence.
-- `examples/`: packaged original examples and PowerPoint round-trip evidence.
+```sh
+git clone --depth 1 https://github.com/yangdzaaa-afk/scientific-ppt-illustration.git
+cd scientific-ppt-illustration/scientific-ppt-illustration
+python -m pip install -r requirements.txt
+python scripts/origin_figures.py scenes assets/visual-scenes-example.json ../work/device
+```
 
-## Local use
+打开 `../work/device/scenes.pptx`，在第一页选中泵，或在第二页选中流场板。要改变结构，可修改[场景配置](scientific-ppt-illustration/assets/visual-scenes-example.json)的副本，再指定一个新目录生成。
 
-Install the `scientific-ppt-illustration/` subdirectory as the skill. Related illustration tasks may select it automatically; `$scientific-ppt-illustration` also invokes it explicitly. Ordinary scientific questions, manuscript writing, and general presentation layout are outside its trigger scope.
+### 复现首页雨云图
 
-The skill uses progressive disclosure: its name and short description support discovery, `SKILL.md` contains shared constraints and task routing, and only the references needed for the current operation are read. Running examples, detailed parameters, validation history, tests, and helper implementations are not loaded as routine instructions. Runtime commands are in `scientific-ppt-illustration/references/runtime.md`; the optional example index is in `scientific-ppt-illustration/references/examples.md`.
+在已安装并注册 OriginPro 的 Windows 上，继续在同一目录运行以下命令。
 
-The initial Scene IR compiles parameterized JSON with nested translation/uniform scale, inherited styles, native paths/text/groups and bounded native 3D options. Root objects can bind declared bounds anchors to other objects (including nested targets), resolve a dependency graph, and emit native attached 2D connectors. The [region adapter](scientific-ppt-illustration/references/scene-regions.md) adds polygon Boolean operations, true apertures, offsets and stroke outlines through the same protocol, including shared path budgets and quantized topology checks. Parameterized flow and region examples verify downstream changes; three other compositions use the same compiler without device-specific Python generators. See [the scene protocol](scientific-ppt-illustration/references/scene-compiler.md).
+```sh
+python -m pip install -r requirements-origin-research.txt
+python scripts/origin_figures.py analyze ../docs/gallery/raincloud.json ../work/iris
+python scripts/origin_figures.py build ../work/iris/request.json ../work/iris.opju
+```
 
-SVG [path-data compilation](scientific-ppt-illustration/references/svg-paths.md) supports every standard path command, relative/smooth variants and elliptical arcs. The [document importer](scientific-ppt-illustration/references/svg-documents.md) adds a strict XML geometry subset: viewBox, nested groups, basic shapes, transform lists, inherited paint and explicit native strokes. [Local component references](scientific-ppt-illustration/references/svg-local-references.md) expand bounded defs/use instances into independently editable native groups, with source and instance identity. The [local clipPath adapter](scientific-ppt-illustration/references/svg-clipping.md) converts supported solid fills and [finite solid strokes](scientific-ppt-illustration/references/svg-stroke-clipping.md) into editable clipped contours with holes and islands. Listed concepts passed PowerPoint render, visual inspection, representative disposable-copy leaf movement/recolor and save/reopen; clipped gradients, arbitrary crossing contours, CSS, symbol viewports and live clipping remain unsupported. Run `scripts/compile_svg.py --svg source.svg --output new.pptx`; unsupported semantics fail explicitly.
+`../work/iris.opju` 保留三个物种的原始观测列。换成自己的两列 XY 表时，首行写变量名和单位，直接运行 `python scripts/origin_figures.py build data.csv ../work/xy.opju`。拟合、积分和降维等分析按需启用。
 
-The [mesh scene adapter](scientific-ppt-illustration/references/scene-mesh.md) compiles explicit indexed planar faces through the same Scene IR with a shared camera, styles, anchors and output budgets. Optional [mesh processing](scientific-ppt-illustration/references/mesh-processing.md) adds topology diagnostics, explicit cleanup, feature-constrained endpoint simplification and convex coplanar merging with source mappings. A separate [opaque visibility pipeline](scientific-ppt-illustration/references/mesh-visibility.md) cuts overlapping orthographic opaque convex faces by local depth and emits visible boundaries/hidden-line intervals. Six listed conceptual cases passed PowerPoint display and representative disposable-copy scene/leaf movement/recolor with save/reopen. Existing centroid sorting remains unchanged; perspective, transparency, coplanar ownership ambiguity, finite-width stroke occlusion and all-object proof remain outside the qualified scope.
+### 在 Codex 中使用
 
-[Curve geometry](scientific-ppt-illustration/references/path-geometry.md) provides analytic extrema estimates and adaptive Bézier flattening with per-edge error bounds and source parameter ranges. The [path region pipeline](scientific-ppt-illustration/references/path-regions.md) adds nonzero/evenodd fills, stroke outlines, polygonal clipping and native quantization checks. These work on sampled geometry with explicit budgets; they do not certify ideal-curve topology.
+把包含 [SKILL.md](scientific-ppt-illustration/SKILL.md) 的内层 `scientific-ppt-illustration` 目录安装到 `~/.codex/skills/`，重启 Codex。无需注册 MCP。可以这样提出请求。
 
-[Label layout and routing](scientific-ppt-illustration/references/label-layout-routing.md) adds hash-recorded FreeType/RAQM estimates, contour- and hole-aware label candidates, and bounded port/clearance visibility-graph paths. Six conceptual layouts and four PowerPoint font probes rendered and saved/reopened on macOS; selected native label and network-route moves also persisted. Font estimates are not PowerPoint glyph metrics, placements are static snapshots, and one relaxed network variant deliberately reports an unplaced label.
+> $scientific-ppt-illustration 用附件中的两条 Raman 谱制作正文图，保留原始采样点和顺序。交付 Origin 工程，再把同一图页嵌入一张 16∶9 的组会幻灯片。
 
-[Scene diff](scientific-ppt-illustration/references/scene-diff.md) compares supported scene dependencies, including the explicit processed-mesh protocol, and detects native manual changes. [Guarded updates](scientific-ppt-illustration/references/scene-update.md) can apply finite root-level 2D position, existing RGB and plain-text changes to a new copy while preserving other manual edits. [Accepted scene baselines](scientific-ppt-illustration/references/scene-baseline.md) and [save/version inspection](scientific-ppt-illustration/references/scene-versions.md) add explicit review tokens, local-override tracking, finite source writeback, retained history and runtime/dependency migration reports. Two PowerPoint variants completed three accepted revisions each, preserving a user-moved cell, manual annotation and source print preferences while applying a later title update. Any remaining local or package-context override blocks full regeneration. Arbitrary formula/dependency inversion, broad merge and group/path/mesh reconstruction remain unsupported.
+## 功能范围
 
-Historical third-round source logs record 583 tests in each environment: geometry passed 582 with 1 optional-dependency skip; Office passed 497 with 86 skips for optional geometry or fixture conditions. Geometry, baseline, and label-layout PowerPoint evidence is recorded in [the round-three geometry record](scientific-ppt-illustration/assets/validation/round3-geometry-macos-20261203.json), [the accepted-baseline record](scientific-ppt-illustration/assets/validation/round3-baseline-macos-20261203.json), and [the text-layout record](scientific-ppt-illustration/assets/validation/round3-label-layout-macos-20261203.json). Current implementation and validation counts come from `scripts/query_capabilities.py --validate`; requirements marked partial retain the limits in their records.
+| 方向 | 已实现的功能与适用范围 |
+| --- | --- |
+| [Origin 数据图](scientific-ppt-illustration/references/general-scientific-visualization.md) | 箱线、小提琴、雨云和三元图使用专用模板。支持双轴、区间、局部放大，以及带行列树状图的聚类热图。部分组合图使用多图层或派生坐标。 |
+| [电化学与动力学](scientific-ppt-illustration/references/origin-research.md) | Cdl、RRDE、Arrhenius、DRT 和 GITT 扩散估算。定量分析需给出相应的单位、模型和分析区间。 |
+| [表征与原位光谱](scientific-ppt-illustration/references/operando.md) | Raman 和 FTIR 峰区、XANES 边移、NMR 内标积分。EXAFS 与 Rietveld 可展示已有拟合结果。 |
+| [DFT 与晶体](scientific-ppt-illustration/references/visual-fields.md) | 从计算结果绘制电荷密度、ELF、功函数、能带、DOS 和 NEB 路径。从明确的[晶体结构](scientific-ppt-illustration/references/periodic-solids.md)生成晶胞与超胞。 |
+| [材料与机理](scientific-ppt-illustration/references/visual-scenes.md) | 核壳颗粒、异质层、位点放大、吸附与迁移路径。箭头按输入区分假设与证据。 |
+| [实验装置](scientific-ppt-illustration/references/apparatus-detail.md) | 电解池、微流控、炉体、泵阀、管路与装配分解图。尺寸为示意，移动组件后需复核连线。 |
+| [显微图像](scientific-ppt-illustration/references/visual-micro.md) | 保留原图像素，单独编辑裁剪和标尺。支持 FFT、EDS/EELS 叠图、AFM 和颗粒分割。物理长度依赖标定。 |
+| [机器学习](scientific-ppt-illustration/references/sisso.md) | UMAP、PCA、ROC、Pareto 前沿及预测诊断。SHAP 贡献图和 SISSO 描述符图读取已有结果。 |
+| [多物理场](scientific-ppt-illustration/references/visual-fields.md) | VTK 切面、等值面、矢量、流线与时间序列。PPT 保留渲染图，网格用 VTP 继续处理。 |
+| [图稿编辑与交付](scientific-ppt-illustration/references/origin-figures.md) | [SVG 转原生形状](scientific-ppt-illustration/references/svg-documents.md)、组合图排版、[工程局部修订](scientific-ppt-illustration/references/origin-changes.md)、[场景更新](scientific-ppt-illustration/references/scene-update.md)与[字体嵌入](scientific-ppt-illustration/references/device-fonts.md)。仅处理文档列出的对象、属性及许可允许的字体。 |
 
-Round eight adds [finite-width concept grain boundaries](scientific-ppt-illustration/references/grain-texture.md), [explicit lattices and Miller sections](scientific-ppt-illustration/references/crystal-geometry.md), and [six analytic surface coordinate charts](scientific-ppt-illustration/references/surface-coordinates.md). The [gallery](scientific-ppt-illustration/references/figure-gallery.md) contains 13 native decks / 15 pages paired with actual PowerPoint previews and parameters. These bounded APIs preserve explicit scientific inputs; they do not infer a real microstructure, crystal phase, biological structure or occlusion visibility.
+### 实验性功能
 
-[SVG paint](scientific-ppt-illustration/references/svg-gradients.md) adds bounded colors and native gradient parameter mapping. Gradient import requires explicit approximation mode: actual PowerPoint color interpolation differs from SVG sRGB, so strict import refuses gradients. The native output remains editable, with unsupported geometry/paint semantics rejected.
+[ChemDraw OLE](scientific-ppt-illustration/references/chemdraw-ole.md) 可将二维结构嵌入 PowerPoint。[结构与比例检查](scientific-ppt-illustration/references/chem-scheme.md)可以跨图进行。在目标机器上激活编辑器、修改并保存回写的能力取决于本机软件及注册状态。
 
-Read `scientific-ppt-illustration/SKILL.md` first. Choose an already verified Python environment with `python-pptx` and `lxml`; planar Boolean operations additionally require the optional Shapely environment listed in `requirements-geometry.txt`. Do not install into a shared environment merely to run an example. PowerPoint rendering and editing checks require desktop Microsoft PowerPoint on a supported platform for that workflow. The included audit is structural and does not replace PowerPoint visual inspection.
+### 暂不支持
 
-## License and third-party notices
+运行 DFT 或多物理场求解器、代训模型、从照片推断晶相或反应机理，以及把任意图像无损还原为原生工程。
 
-The original code, documentation, and example source authored for this package are released under the MIT License in [`LICENSE`](LICENSE). The license does not grant rights to any third-party reference files, brands, logos, fonts, or other material that may have been inspected during development. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for dependency notices and the scope of the method references.
+## 从实验到投稿
 
-The skill directory also contains these license and notice files so they travel with a standalone copy. Python and AppleScript source files carry `SPDX-License-Identifier: MIT` headers. Microsoft PowerPoint and external tools are obtained separately; they are not included in this repository.
+1. 数据表直接 `build`。需要定量分析时用 `analyze`，已完成的计算用 `fields`。派生数据与原始输入分开存放。
+2. 用 [`learn_from`](scientific-ppt-illustration/references/origin-research.md) 参考 PDF 或 PPTX，或用 `extract-style` 读取 OPJU。区分源字号与最终印刷字号，显式设定优先。
+3. 正文、SI 和组会可复用同一图页。用 [`build`](scientific-ppt-illustration/references/origin-figures.md) 生成含 Origin 对象的 PPTX。修改已有图稿时另存副本，保留[原作者与创建日期](scientific-ppt-illustration/references/office-provenance.md)。独立 OPJU 与嵌入版本需分别更新。
 
-## Release verification
+## 环境与平台
 
-[`PUBLIC_RELEASE_REVIEW.md`](PUBLIC_RELEASE_REVIEW.md) records the cleanup scope and verification results. Paths in the retained JSON evidence that formerly named a local input or generator now identify files relative to this package root. Page names in rendering manifests remain relative to their preview directory. Generation-time source hashes are historical evidence; `SHA256SUMS` identifies the actual files in this public release.
+| 任务 | 环境 |
+| --- | --- |
+| 生成 PPTX、处理图像和数值 | 可直接使用 Python。按需安装[显微](scientific-ppt-illustration/requirements-micro.txt)、[模型](scientific-ppt-illustration/requirements-screening.txt)、[三维场](scientific-ppt-illustration/requirements-fields.txt)或 [PDF](scientific-ppt-illustration/requirements-pdf-style.txt) 依赖 |
+| 原生 OPJU 与混合组图 | Windows 桌面版 OriginPro 与 [Origin 依赖](scientific-ppt-illustration/requirements-origin.txt)。OLE 组图另需桌面版 PowerPoint，会短暂使用剪贴板 |
+| macOS 与 Linux | macOS 有部分 PowerPoint 实机记录。Linux 可运行兼容的 Python 模块。两者均不提供 Windows COM 自动化 |
+
+[文档导航](docs/README.md) · [安装与依赖](docs/README.md#安装) · [功能登记](scientific-ppt-illustration/references/capabilities.md) · [开发与验证记录](docs/history.md) · [反馈问题](https://github.com/yangdzaaa-afk/scientific-ppt-illustration/issues)
+
+原创代码与文档采用 [MIT 许可证](LICENSE)。[第三方声明](THIRD_PARTY_NOTICES.md)和[示例数据许可](docs/gallery/README.md)分别适用。OriginPro、PowerPoint 和 ChemDraw 需自行获取。
