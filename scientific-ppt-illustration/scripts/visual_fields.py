@@ -706,6 +706,10 @@ def process(base, root, j, info):
         return [descriptors(base, root, j)]
     if mode == "neb":
         return neb(base, root, j, info)
+    if mode == "neb_projection":
+        from neb_projection import prepare
+
+        return prepare(base, root, j, info)
     if mode in ("free_energy", "bands", "dos", "pdos"):
         from origin_analysis import derive
 

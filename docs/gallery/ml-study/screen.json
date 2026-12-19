@@ -1,0 +1,39 @@
+{
+  "paginate": false,
+  "request": {
+    "page": [240,135],
+    "columns": 3,
+    "aspect": 1.38,
+    "margin": 4,
+    "clearance": 1.6,
+    "label_pt": 11.5,
+    "labels": true,
+    "tick_pt": 24,
+    "title_pt": 28,
+    "font": "Arial",
+    "line_pt": 3.6,
+    "axis_pt": 2.6
+  },
+  "jobs": [{
+    "id": "Fe",
+    "mode": "screening_audit",
+    "source": "aligned.csv",
+    "actual": "DFT",
+    "predictions": {"CHGNet":"CHGNet","M3GNet":"M3GNet"},
+    "goal": "min",
+    "cutoff": 0,
+    "group": "WBM",
+    "group_kind": "line_symbol",
+    "budgets_pct": [0.5,1,2,3,4,5,6,8,10,12,15,20,25,30,40,50,60,70,80,90,100],
+    "recovery_axes": ["Candidates screened (%)","Recall (%)"],
+    "yield_axes": ["Candidates screened (%)","Precision (%)"],
+    "mae_axes": ["WBM batch","MAE (meV/atom)"],
+    "precision_axes": ["WBM batch","Precision (%)"],
+    "recall_axes": ["WBM batch","Recall (%)"],
+    "f1_axes": ["WBM batch","F1 (%)"],
+    "symbol_pt": 12,
+    "legend_pt": 21,
+    "minor_ticks": true,
+    "max_ticks": 6
+  }]
+}
