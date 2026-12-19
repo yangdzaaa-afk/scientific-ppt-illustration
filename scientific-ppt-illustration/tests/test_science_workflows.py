@@ -83,6 +83,7 @@ def test_word_offset(tmp_path):
         ("LSV", "rhe", "geometricArea", "RHE"),
         ("cv", "rawReference", "ecsa", "raw ref"),
         ("i–t", "hours", "ecsa", "(h)"),
+        ("GITT", "seconds", "voltage", "Time (s)"),
         ("EIS", "ohm", "ohm", "Ω"),
         ("insitu", "ftir", "absorbance", "Wavenumber"),
         ("XPS", None, None, "eV"),
@@ -99,6 +100,8 @@ def test_techniques(kind, x, y, expected):
     }
     chart(p, {})
     assert expected in p["axes"][0]
+    if kind == "GITT":
+        assert p["axes"][1] == "Potential (V)"
     if y == "ecsa":
         assert r"\-(ECSA)" in origin_text(p["axes"][1])
     if kind == "XPS":

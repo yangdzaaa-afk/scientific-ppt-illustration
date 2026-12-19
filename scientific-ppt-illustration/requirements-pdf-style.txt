@@ -1,0 +1,2 @@
+# Optional dependency for extracting layout and typography cues from paper PDFs.
+pymupdf>=1.24,<2
