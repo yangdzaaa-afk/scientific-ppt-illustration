@@ -1,0 +1,216 @@
+{
+  "figures": [
+    {
+      "panels": [
+        {
+          "id": "gas",
+          "label": "a   Gas control, 5 °C",
+          "source": "lsv.csv",
+          "axes": [
+            "Potential (V vs. RHE)",
+            "Current (mA)"
+          ],
+          "curves": [
+            {
+              "x": "E0023_V",
+              "y": "I0023_mA",
+              "name": "N₂ · 0023",
+              "kind": "line"
+            },
+            {
+              "x": "E0027_V",
+              "y": "I0027_mA",
+              "name": "O₂ · 0027",
+              "kind": "line"
+            }
+          ],
+          "colors": [
+            "#575E6F",
+            "#AA385B"
+          ],
+          "legend": "auto",
+          "legend_policy": {
+            "corner": "bottom-right"
+          },
+          "drawing": {
+            "xlim": [
+              0,
+              1.7,
+              0.4
+            ],
+            "ylim": [
+              -0.5,
+              0.1,
+              0.1
+            ]
+          }
+        },
+        {
+          "id": "background",
+          "label": "b   N₂, run 0023",
+          "source": "background.csv",
+          "axes": [
+            "Potential (V vs. RHE)",
+            "Current (µA)"
+          ],
+          "curves": [
+            {
+              "x": "E0023_V",
+              "y": "I0023_uA",
+              "name": "Run 0023",
+              "kind": "line"
+            }
+          ],
+          "colors": [
+            "#575E6F"
+          ],
+          "legend": "hide",
+          "drawing": {
+            "xlim": [
+              0,
+              1.6,
+              0.4
+            ],
+            "ylim": [
+              -0.5,
+              3.5,
+              1
+            ]
+          }
+        },
+        {
+          "id": "oxygen5",
+          "label": "c   O₂, 5 °C",
+          "source": "lsv.csv",
+          "axes": [
+            "Potential (V vs. RHE)",
+            "Current (mA)"
+          ],
+          "curves": [
+            {
+              "x": "E0026_V",
+              "y": "I0026_mA",
+              "name": "Run 0026",
+              "kind": "line"
+            },
+            {
+              "x": "E0027_V",
+              "y": "I0027_mA",
+              "name": "Run 0027",
+              "kind": "line"
+            },
+            {
+              "x": "E0028_V",
+              "y": "I0028_mA",
+              "name": "Run 0028",
+              "kind": "line"
+            },
+            {
+              "x": "E0029_V",
+              "y": "I0029_mA",
+              "name": "Run 0029",
+              "kind": "line"
+            }
+          ],
+          "colors": [
+            "#305DA2",
+            "#AA385B",
+            "#13807F",
+            "#C5790F"
+          ],
+          "legend": "auto",
+          "legend_policy": {
+            "corner": "bottom-right"
+          },
+          "drawing": {
+            "xlim": [
+              0,
+              1.7,
+              0.4
+            ],
+            "ylim": [
+              -0.5,
+              0.1,
+              0.1
+            ]
+          }
+        },
+        {
+          "id": "oxygen25",
+          "label": "d   O₂, 25 °C",
+          "source": "lsv.csv",
+          "axes": [
+            "Potential (V vs. RHE)",
+            "Current (mA)"
+          ],
+          "curves": [
+            {
+              "x": "E0058_V",
+              "y": "I0058_mA",
+              "name": "Run 0058",
+              "kind": "line"
+            },
+            {
+              "x": "E0059_V",
+              "y": "I0059_mA",
+              "name": "Run 0059",
+              "kind": "line"
+            },
+            {
+              "x": "E0060_V",
+              "y": "I0060_mA",
+              "name": "Run 0060",
+              "kind": "line"
+            },
+            {
+              "x": "E0061_V",
+              "y": "I0061_mA",
+              "name": "Run 0061",
+              "kind": "line"
+            }
+          ],
+          "colors": [
+            "#6B50A1",
+            "#BB4930",
+            "#32824B",
+            "#327AAB"
+          ],
+          "legend": "auto",
+          "legend_policy": {
+            "corner": "bottom-right"
+          },
+          "drawing": {
+            "xlim": [
+              0,
+              1.7,
+              0.4
+            ],
+            "ylim": [
+              -0.5,
+              0.1,
+              0.1
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "request": {
+    "page": [
+      240,
+      165
+    ],
+    "columns": 2,
+    "labels": true,
+    "label_pt": 11,
+    "margin": 6,
+    "clearance": 2.5,
+    "aspect": 1.35,
+    "font": "Arial",
+    "tick_pt": 24,
+    "title_pt": 28,
+    "line_pt": 3,
+    "axis_pt": 3
+  },
+  "purpose": "presentation"
+}
