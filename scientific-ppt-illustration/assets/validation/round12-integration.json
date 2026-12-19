@@ -202,7 +202,7 @@
         "command": [
           "python",
           "-B",
-          "~/.codex/skills/.system/skill-creator/scripts/quick_validate.py",
+          "skill-creator/scripts/quick_validate.py",
           "."
         ],
         "exit": 0,
