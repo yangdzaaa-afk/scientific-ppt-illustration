@@ -324,8 +324,8 @@ def make(cfg, base, root):
         mode != "particles" or cfg["fit"] != "lognormal" or "bins" not in cfg
     ):
         raise ValueError("Use fit=lognormal with particle bins")
-    if "roi" in cfg and mode not in ("image", "fft"):
-        raise ValueError("Use roi with image or fft only")
+    if "roi" in cfg and mode not in ("image", "fft", "profile"):
+        raise ValueError("Use roi with image, fft or profile only")
     if "lattice" in cfg and mode not in ("image", "fft"):
         raise ValueError("Use lattice with image or fft only")
     cal = {"step": step, "unit": unit} if "step" in cfg else {}
@@ -423,7 +423,7 @@ def make(cfg, base, root):
             writer.writerows(values)
         graphs.append({"id": stem, "kind": kind, "axes": axes, "source": path.name})
 
-    if mode in ("image", "saed", "fft", "particles"):
+    if mode in ("image", "saed", "fft", "particles", "profile"):
         source = cfg["source"]
         path, shape = read(source, None)
         original = dict(
@@ -451,6 +451,12 @@ def make(cfg, base, root):
                     **{k: v for k, v in cal.items() if k != "bar"},
                 )
             )
+        if mode == "profile":
+            from micro_profiles import study
+
+            if "roi" not in cfg:
+                raise ValueError("Select a profile ROI [x, y, width, height]")
+            study(cfg, path, shape, root, read, info, step, unit, roi)
         if "lattice" in cfg:
             p, q, n = cfg["lattice"]
             original["segment"] = [point(p, shape), point(q, shape)]
@@ -789,7 +795,7 @@ def make(cfg, base, root):
             )
     else:
         raise ValueError("Unknown microscopy mode")
-    if mode != "repeats":
+    if mode not in ("repeats", "profile"):
         if not panels:
             raise ValueError("No panels")
         draw(panels, root / "microscopy.pptx")
