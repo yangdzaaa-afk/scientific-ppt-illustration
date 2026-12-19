@@ -396,7 +396,7 @@ def restyle(config, report, folder):
                 if path.exists():
                     path.rename(release / path.name)
                 else:
-                    write(source.read_bytes(), release / path.name)
+                    write(source.read_bytes(), release / path.name, edited=False)
         unchanged(decks, manifest)
         dump(out / "verified.json", {"manifest": manifest, "checked": checked})
         out.rename(folder)

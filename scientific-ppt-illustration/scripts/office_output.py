@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
-"""Set local document properties during serialization. Never resave slide content."""
+"""Preserve original authorship on revision. Set local properties for new work."""
 
 import argparse
 import getpass
 import os
 import re
-from copy import copy
+from copy import copy, deepcopy
 from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -98,7 +98,48 @@ def clear_runs(paragraph):
     return changed
 
 
-def properties(name, data, app, user):
+CREATOR = DC + "creator"
+CREATED = "{http://purl.org/dc/terms/}created"
+EDITOR = CORE + "lastModifiedBy"
+
+
+def core_properties(z):
+    if "docProps/core.xml" not in z.namelist():
+        return ET.Element(CORE + "coreProperties")
+    return xml(z.read("docProps/core.xml"))
+
+
+def attachment(name):
+    return "/embeddings/" in name and name.lower().endswith((".xlsx", ".docx", ".pptx"))
+
+
+def source_properties(path):
+    """Keep each attachment's own history, keyed by its package path."""
+    with ZipFile(path) as z:
+        children = {
+            n: source_properties(BytesIO(z.read(n)))
+            for n in z.namelist()
+            if attachment(n)
+        }
+        return core_properties(z), children
+
+
+def preserve_origin(root, source, *, embedded=False):
+    """A native Save As or library round trip may already have changed these fields."""
+    changed = False
+    for tag in (CREATOR, CREATED, EDITOR) if embedded else (CREATOR, CREATED):
+        old, current = source.findall(tag), root.findall(tag)
+        if [(n.text, n.attrib) for n in old] == [(n.text, n.attrib) for n in current]:
+            continue
+        for n in current:
+            root.remove(n)
+        for n in old:
+            root.append(deepcopy(n))
+        changed = True
+    return changed
+
+
+def properties(name, data, app, user, *, new=False, original=None, edited=True):
     core = name == "docProps/core.xml"
     ext = name == "docProps/app.xml"
     theme = "/theme/" in name and name.endswith(".xml")
@@ -111,6 +152,13 @@ def properties(name, data, app, user):
     )
     if not (core or ext or theme or custom or note):
         return data
+    if not edited and core and original is not None:
+        root = xml(data)
+        return (
+            serialize(root) if preserve_origin(root, original, embedded=True) else data
+        )
+    if not edited and (core or note):
+        return data
     root = xml(data)
     dirty = False
     if note:
@@ -119,7 +167,11 @@ def properties(name, data, app, user):
         return serialize(root) if dirty else data
     fields = {}
     if core:
-        fields = {DC + "creator": user, CORE + "lastModifiedBy": user}
+        if original is not None:
+            dirty |= preserve_origin(root, original)
+        fields[EDITOR] = user
+        if new:
+            fields[CREATOR] = user
     elif ext:
         fields = {EXT + "Application": "Microsoft Office " + app}
     for tag, value in fields.items():
@@ -141,7 +193,7 @@ def properties(name, data, app, user):
                     node.set("name", default)
                     dirty = True
             continue
-        if node.tag in fields:
+        if node.tag in fields or node.tag in (CREATOR, CREATED, EDITOR):
             continue
         if node.text and notes(node.text) != node.text:
             node.text = notes(node.text)
@@ -152,7 +204,7 @@ def properties(name, data, app, user):
     return serialize(root) if dirty else data
 
 
-def metadata(z):
+def metadata(z, *, new=False, original=None, edited=True):
     names = set(z.namelist())
     if len(names) != len(z.namelist()):
         raise ValueError("Duplicate package entries")
@@ -160,6 +212,7 @@ def metadata(z):
     if not app:
         return {}
     user = username()
+    origin, children = original if original is not None else (None, {})
     changes = {}
     for n in names:
         if not (
@@ -174,25 +227,31 @@ def metadata(z):
             )
             or "/theme/" in n
             or "/comments/" in n
-            or ("/embeddings/" in n and n.lower().endswith((".xlsx", ".docx", ".pptx")))
+            or attachment(n)
         ):
             continue
         data = z.read(n)
         if "/embeddings/" in n:
-            out = package(data)
+            out = package(data, original=children.get(n), edited=False)
         else:
-            out = properties(n, data, app, user)
+            out = properties(
+                n, data, app, user, new=new, original=origin, edited=edited
+            )
         if out != data:
             changes[n] = out
     # Support producers that omit core or extended properties.
     missing = {"docProps/core.xml", "docProps/app.xml"} - names
+    if not edited and origin is None:
+        missing.discard("docProps/core.xml")
     if missing and {"_rels/.rels", "[Content_Types].xml"} <= names:
         rels = xml(z.read("_rels/.rels"))
         types = xml(z.read("[Content_Types].xml"))
         for n in sorted(missing):
             core = n.endswith("core.xml")
             root = ET.Element(CORE + "coreProperties" if core else EXT + "Properties")
-            changes[n] = properties(n, serialize(root), app, user)
+            changes[n] = properties(
+                n, serialize(root), app, user, new=new, original=origin, edited=edited
+            )
             rel = "http://schemas.openxmlformats.org/" + (
                 "package/2006/relationships/metadata/core-properties"
                 if core
@@ -223,14 +282,23 @@ def metadata(z):
                 )
         changes["_rels/.rels"] = serialize(rels)
         changes["[Content_Types].xml"] = serialize(types)
+    if (
+        origin is not None
+        and "docProps/core.xml" in missing
+        and "docProps/core.xml" not in changes
+        and preserve_origin(core_properties(z), origin, embedded=not edited)
+    ):
+        raise ValueError("Cannot restore missing original author or creation date")
     if changes and any(n.lower().startswith("_xmlsignatures/") for n in names):
         raise ValueError("Signed document requires an unsigned working copy")
     return changes
 
 
-def package(data):
+def package(data, *, new=False, original=None, edited=True):
+    if new and original is not None:
+        raise ValueError("Choose new document or revision")
     with ZipFile(BytesIO(data)) as z:
-        changes = metadata(z)
+        changes = metadata(z, new=new, original=original, edited=edited)
         if not changes:
             return data
         buffer = BytesIO()
@@ -246,12 +314,27 @@ def package(data):
         return buffer.getvalue()
 
 
-def write(data, target, overwrite=False):
+def write(data, target, overwrite=False, *, new=False, source=None, edited=True):
     target = Path(target)
-    data = package(data)
+    if (
+        edited
+        and source is None
+        and overwrite
+        and target.is_file()
+        and target.stat().st_size
+    ):
+        source = target
+    original = source_properties(source) if edited and source is not None else None
+    data = (
+        data if not edited else package(data, new=new, original=original, edited=edited)
+    )
     with ZipFile(BytesIO(data)) as result:
-        if metadata(result):
+        if edited and metadata(result, new=new, original=original):
             raise ValueError("Office output property verification failed")
+        if original is not None and preserve_origin(
+            core_properties(result), original[0]
+        ):
+            raise ValueError("Original author or creation date changed")
     if not overwrite:
         with target.open("xb") as stream:
             stream.write(data)
@@ -267,17 +350,32 @@ def write(data, target, overwrite=False):
             tmp.unlink(missing_ok=True)
 
 
-def save(document, target, overwrite=False):
-    user = username()
-    if hasattr(document, "core_properties"):
-        document.core_properties.author = user
-        document.core_properties.last_modified_by = user
-    elif hasattr(document, "properties"):
-        document.properties.creator = user
-        document.properties.lastModifiedBy = user
+def save(document, target, overwrite=False, *, source=None, new=None):
+    """Use source for a reserialized revision, particularly when a library drops fields."""
+    if new is None:
+        # Never infer a new document from a name alone.
+        props = getattr(document, "core_properties", None)
+        if props is not None:
+            factory = (props.author, props.last_modified_by, props.comments) in {
+                ("", "Steve Canny", "generated using python-pptx"),
+                ("python-docx", "", "generated by python-docx"),
+            }
+        else:
+            props = getattr(document, "properties", None)
+            factory = (
+                getattr(props, "creator", None) == "openpyxl"
+                and not props.lastModifiedBy
+            )
+        new = (
+            source is None
+            and factory
+            and not (
+                overwrite and Path(target).is_file() and Path(target).stat().st_size
+            )
+        )
     stream = BytesIO()
     document.save(stream)
-    write(stream.getvalue(), target, overwrite)
+    write(stream.getvalue(), target, overwrite, new=new, source=source)
 
 
 if __name__ == "__main__":
@@ -290,4 +388,4 @@ if __name__ == "__main__":
         or args.source.suffix.lower() != args.output.suffix.lower()
     ):
         parser.error("Use matching Office document extensions")
-    write(args.source.read_bytes(), args.output)
+    write(args.source.read_bytes(), args.output, source=args.source)

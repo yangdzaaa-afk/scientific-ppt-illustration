@@ -163,7 +163,7 @@ def test_vector_properties(tmp_path):
     )
     svg.write_bytes(serialize(root))
     assert audit(svg)["review"]
-    author_svg(root)
+    author_svg(root, new=True)
     svg.write_bytes(serialize(root))
     assert not require(svg, publication=True)["review"]
     assert b"Scientific data" in svg.read_bytes()

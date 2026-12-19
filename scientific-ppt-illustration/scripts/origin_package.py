@@ -228,7 +228,7 @@ def isolate_previews(path):
             or any(rows[k] != (v | {"emf": rows[k]["emf"]}) for k, v in after.items())
         ):
             raise ValueError("Preview isolation failed")
-        write(temp.read_bytes(), path, overwrite=True)
+        write(temp.read_bytes(), path, overwrite=True, source=path)
 
 
 def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
@@ -277,7 +277,7 @@ def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
                 raise ValueError(f"{k}: failed round trip")
         from office_output import write
 
-        write(out.getvalue(), output)
+        write(out.getvalue(), output, source=base)
     return result
 
 
@@ -318,6 +318,6 @@ def repair_preview_ids(path):
             raise ValueError("Preview repair changed Origin content")
         from office_output import write
 
-        write(dest.read_bytes(), path, overwrite=True)
+        write(dest.read_bytes(), path, overwrite=True, source=path)
     finally:
         dest.unlink(missing_ok=True)

@@ -224,7 +224,7 @@ def embed(source, target, extra=()):
                     ("ppt/embeddings/", "ppt/media/", "ppt/slides/")
                 ) and z.read(n) != check.read(n):
                     raise ValueError("Unexpected slide change")
-    write(buf.getvalue(), target)
+    write(buf.getvalue(), target, source=source)
     return [f"{n} {s}" for n, s in sorted(embedded)]
 
 
