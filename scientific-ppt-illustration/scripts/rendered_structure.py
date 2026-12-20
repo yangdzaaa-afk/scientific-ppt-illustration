@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import math
+from bond_layout import automatic_view, bond_offsets, bond_order_counts, screen_perpendicular
 
 
 @dataclass(frozen=True)
@@ -27,8 +28,8 @@ class RenderOptions:
     sphere_theta_resolution: int = 48
     sphere_phi_resolution: int = 48
     cylinder_resolution: int = 32
-    ambient: float = 0.34
-    diffuse: float = 0.90
+    ambient: float = 0.31
+    diffuse: float = 0.72
     specular: float | None = None
     specular_power: float | None = None
     roughness: float | None = None
@@ -66,10 +67,10 @@ class RenderOptions:
 
 
 _STYLE = {
-    "vesta": {"radius_scale": .28, "bond_radius": .052, "metallic": .06, "roughness": .30, "specular": .52, "specular_power": 42},
+    "vesta": {"radius_scale": .28, "bond_radius": .052, "metallic": .02, "roughness": .34, "specular": .42, "specular_power": 34},
     "jmol": {"radius_scale": .27, "bond_radius": .046, "metallic": .08, "roughness": .27, "specular": .5, "specular_power": 36},
     "cpk": {"radius_scale": .28, "bond_radius": .045, "metallic": .04, "roughness": .32, "specular": .42, "specular_power": 30},
-    "chem3d": {"radius_scale": .26, "bond_radius": .055, "metallic": .06, "roughness": .30, "specular": .55, "specular_power": 46},
+    "chem3d": {"radius_scale": .26, "bond_radius": .055, "metallic": .02, "roughness": .34, "specular": .45, "specular_power": 36},
     "soft_light": {"radius_scale": .27, "bond_radius": .048, "metallic": .08, "roughness": .38, "specular": .38, "specular_power": 24},
 }
 
@@ -82,18 +83,18 @@ def _pyvista():
     return pv
 
 
-def _color(style, symbol):
+def atom_color(style, symbol):
     if style == "vesta":
         from vesta_palette import element_preset
         # The bundled VESTA table is retained as the source preset. Organic
         # carbon and hydrogen receive a readability lift for rendered figures
         # so a VESTA organic molecule does not become a near-black silhouette.
         if symbol == "C":
-            return "858585"
+            return "94A3B2"
         if symbol == "H":
-            return "F2F4F5"
+            return "FAFBFC"
         if symbol == "O":
-            return "E53935"
+            return "F04444"
         return element_preset(symbol).hex
     if style == "chem3d":
         from molecules import element_style
@@ -118,7 +119,13 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
     if type(structure) is not StructureData:
         raise ValueError("a validated StructureData record is required")
     structure.validate()
+    counts = bond_order_counts(structure)
+    if bond_radius is not None and (not math.isfinite(bond_radius) or bond_radius <= 0):
+        raise ValueError("bond_radius must be finite and positive")
     pv = _pyvista()
+    # The off-screen renderer has no HDR environment map by default.
+    # Use diffuse lighting unless PBR controls are explicitly supplied.
+    pbr = options.metallic is not None or options.roughness is not None
     style = _STYLE[options.style]
     metallic = style["metallic"] if options.metallic is None else options.metallic
     roughness = style["roughness"] if options.roughness is None else options.roughness
@@ -129,10 +136,12 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
     output.parent.mkdir(parents=True, exist_ok=True)
     plotter = pv.Plotter(off_screen=True, window_size=(options.width, options.height), border=False)
     try:
-        plotter.set_background("#" + options.background, top="#" + options.background)
+        plotter.set_background("#" + options.background)
         renderer = plotter.renderer
         renderer.SetUseDepthPeeling(1)
         atoms = {atom.index: atom for atom in structure.atoms}
+        rods = 0
+        warnings = []
         radii = {}
         for atom in structure.atoms:
             preset_radius = atom_radii.get(atom.element)
@@ -143,23 +152,51 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
                 except ValueError:
                     preset_radius = .75
             radius = float(preset_radius) * style["radius_scale"]
-            if options.model == "licorice":
+            if options.model == "ball-stick" and atom.element not in atom_radii:
+                radius *= 1.35
+            elif options.model == "licorice":
                 radius *= .42
             elif options.model == "spacefill":
                 radius = float(preset_radius) * .68
+            if not math.isfinite(radius) or radius <= 0:
+                raise ValueError("atom radius must be finite and positive")
             radii[atom.index] = radius
             mesh = pv.Sphere(radius=radius, center=atom.position,
                              theta_resolution=options.sphere_theta_resolution,
                              phi_resolution=options.sphere_phi_resolution)
-            plotter.add_mesh(mesh, color="#" + _color(options.style, atom.element),
-                smooth_shading=True, pbr=True, metallic=metallic,
+            plotter.add_mesh(mesh, color="#" + atom_color(options.style, atom.element),
+                smooth_shading=True, pbr=pbr, metallic=metallic,
                 roughness=roughness, ambient=options.ambient,
                 diffuse=options.diffuse, specular=specular,
                 specular_power=specular_power, lighting=True,
                 name=f"atom-{atom.index}")
 
+        from ball_stick_scene import BallStickCamera
+        angles = (automatic_view(structure) if options.auto_orient else
+                  (options.camera_azimuth, options.camera_elevation))
+        right, up, viewer = BallStickCamera(*angles).basis
+        if options.auto_orient:
+            camera_up = up
+        else:
+            right = screen_perpendicular(viewer, camera_up)
+            up = screen_perpendicular(right, viewer)
+        # Fit the actual projected sphere extents, including portrait canvases.
+        def interval(axis):
+            coords = [(sum(x*y for x, y in zip(atom.position, axis)), radii[atom.index])
+                      for atom in structure.atoms]
+            return min(c-r for c, r in coords), max(c+r for c, r in coords)
+        axes = (right, up, viewer)
+        bounds = [interval(axis) for axis in axes]
+        center = tuple(sum((lo+hi)*axis[i]/2 for (lo, hi), axis in zip(bounds, axes))
+                       for i in range(3))
+        spans = [hi-lo for lo, hi in bounds]
+        diagonal = math.hypot(*spans)
+        scale = max(spans[0] * options.height / options.width, spans[1]) * .65 / options.zoom
+        pixels = options.height / (2 * scale)
+
         if options.model != "spacefill":
-            base_bond_radius = bond_radius or style["bond_radius"]
+            spacing = 1.6
+            default_radius = style["bond_radius"] * (.54 if options.model == "licorice" else 1.)
             for bond in structure.bonds:
                 first, second = atoms[bond.a], atoms[bond.b]
                 a = tuple(first.position); b = tuple(second.position)
@@ -167,62 +204,40 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
                 length = math.sqrt(sum(x*x for x in direction))
                 if length <= 1e-12:
                     raise ValueError(f"bond {bond.index} has coincident coordinates")
-                unit = tuple(x / length for x in direction)
-                start = tuple(a[i] + unit[i] * min(radii[bond.a] * .76, length * .2) for i in range(3))
-                end = tuple(b[i] - unit[i] * min(radii[bond.b] * .76, length * .2) for i in range(3))
-                axis = tuple(end[i] - start[i] for i in range(3))
-                axis_len = math.sqrt(sum(x*x for x in axis))
-                if axis_len <= 1e-12:
-                    continue
-                axis = tuple(x / axis_len for x in axis)
-                ref = (0., 1., 0.) if abs(axis[1]) < .88 else (1., 0., 0.)
-                side = (axis[1]*ref[2]-axis[2]*ref[1], axis[2]*ref[0]-axis[0]*ref[2], axis[0]*ref[1]-axis[1]*ref[0])
-                side_len = math.sqrt(sum(x*x for x in side)); side = tuple(x / side_len for x in side)
-                order = bond.order
-                if options.model == "licorice":
-                    order = 1
-                spacing = base_bond_radius * 2.7
-                offsets = (0.,) if order == 1 else tuple((i-(order-1)/2)*spacing for i in range(order))
+                axis = tuple(x / length for x in direction)
+                side = screen_perpendicular(axis, viewer)
+                endpoint = min(radii[bond.a], radii[bond.b])
+                # Slim default rods as a set. Never drop a strand to fit.
+                fit = endpoint * .87 / (1 + (bond.order - 1) * spacing)
+                radius = min(default_radius, fit) if bond_radius is None else bond_radius
+                offsets, _ = bond_offsets(structure, bond, radius, spacing, side,
+                                          endpoint_radius=endpoint)
+                if bond.order > 1:
+                    projected = math.hypot(*(sum(x*y for x, y in zip(direction, v))
+                                             for v in (right, up)))
+                    if projected <= radii[bond.a] + radii[bond.b]:
+                        raise ValueError(f"bond {bond.index} multiple bond obscured by endpoints; change view or atom radii")
+                    if 2 * radius * (spacing - 1) * pixels < 1.5:
+                        warnings.append(f"bond {bond.index} gap below 1.5 pixels; increase resolution")
                 for strand, offset in enumerate(offsets):
-                    shift = tuple(v * offset for v in side)
-                    p1 = tuple(start[i] + shift[i] for i in range(3)); p2 = tuple(end[i] + shift[i] for i in range(3))
-                    rod = pv.Cylinder(center=tuple((p1[i]+p2[i])/2 for i in range(3)), direction=axis,
-                        radius=base_bond_radius, height=axis_len,
+                    # End discs lie at the sphere centres along the axis.
+                    # Trimming by a fixed fraction exposed the offset caps.
+                    midpoint = tuple((a[i]+b[i])/2 + side[i]*offset for i in range(3))
+                    rod = pv.Cylinder(center=midpoint, direction=axis,
+                        radius=radius, height=length,
                         resolution=options.cylinder_resolution, capping=True)
                     plotter.add_mesh(rod, color="#" + style_color(options.style), smooth_shading=True,
-                        pbr=True, metallic=min(.5, metallic), roughness=roughness,
+                        pbr=pbr, metallic=min(.5, metallic), roughness=roughness,
                         ambient=options.ambient, diffuse=options.diffuse, specular=specular,
                         specular_power=specular_power, name=f"bond-{bond.index}-{strand}")
 
-        points = [atom.position for atom in structure.atoms]
-        bounds = tuple(v for pair in zip((min(p[i] for p in points) for i in range(3)),
-                                         (max(p[i] for p in points) for i in range(3))) for v in pair)
-        center = tuple((bounds[i*2]+bounds[i*2+1]) / 2 for i in range(3))
-        diagonal = math.sqrt(sum((bounds[i*2+1]-bounds[i*2])**2 for i in range(3)))
-        radius_extent = max(radii.values()) if radii else .5
-        distance = max(diagonal * 1.85, radius_extent * 5.0, 1.0) / options.zoom
-        az = math.radians(options.camera_azimuth); el = math.radians(options.camera_elevation)
-        direction = (math.cos(el)*math.sin(az), math.sin(el), math.cos(el)*math.cos(az))
-        if options.auto_orient and len(points) >= 3:
-            import numpy as np
-            centered = np.asarray(points, dtype=float) - np.asarray(center, dtype=float)
-            _, singular, axes = np.linalg.svd(centered, full_matrices=True)
-            major = axes[0]
-            middle = axes[1]
-            normal = axes[2]
-            # Face the dominant molecular plane while retaining a small,
-            # repeatable oblique component so spheres and rods read in depth.
-            viewer = normal * .965 + middle * .262
-            viewer = viewer / np.linalg.norm(viewer)
-            up = major - float(np.dot(major, viewer)) * viewer
-            up = up / np.linalg.norm(up)
-            position = tuple(center[i] + float(viewer[i]) * distance for i in range(3))
-            camera_up = tuple(float(v) for v in up)
-        else:
-            position = tuple(center[i] + direction[i] * distance for i in range(3))
+                    rods += 1
+
+        distance = max(diagonal * 1.85, 1.0)
+        position = tuple(center[i] + float(viewer[i]) * distance for i in range(3))
         plotter.camera_position = [position, center, camera_up]
         plotter.camera.parallel_projection = True
-        plotter.camera.parallel_scale = max(diagonal * .63, radius_extent * 2.4, .5) / options.zoom
+        plotter.camera.parallel_scale = scale
         plotter.enable_lightkit()
         if options.ssao:
             try:
@@ -245,11 +260,15 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
     return {"path": str(output), "width": options.width, "height": options.height,
             "transparent": options.transparent, "style": options.style, "model": options.model,
             "backend": "PyVista/VTK", "atoms": len(structure.atoms), "bonds": len(structure.bonds),
-            "source_sha256": structure.source_sha256, "limits": ["render is a raster preview", "no experimental geometry inferred"]}
+            "source_sha256": structure.source_sha256, "bond_order_counts": counts,
+            "rendered_bond_primitives": rods, "warnings": warnings,
+            "camera_angles": angles, "shading": "pbr" if pbr else "phong",
+            "bond_layout": "none" if options.model == "spacefill" else "explicit-order",
+            "limits": ["render is a raster preview", "no experimental geometry inferred"]}
 
 
 def style_color(name):
-    return {"vesta": "969A9D", "jmol": "858D93", "cpk": "858585", "chem3d": "858A8E", "soft_light": "93999E"}[name]
+    return {"vesta": "A6B2BD", "jmol": "BFC7CC", "cpk": "BFC2C5", "chem3d": "ABB6BF", "soft_light": "D0D5D9"}[name]
 
 
 def add_rendered_structure(canvas, image_path, *, x, y, width, height, name="Rendered 3D structure"):

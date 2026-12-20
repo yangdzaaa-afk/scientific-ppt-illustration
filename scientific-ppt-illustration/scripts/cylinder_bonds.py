@@ -14,6 +14,7 @@ import re
 from ball_stick_scene import AtomDisplay, BallStickCamera
 from native_color_field import ColorRamp, compile_field, native_frame
 from sphere_material import SphereFrame, SphereMaterial, prepare_sphere, emit_sphere
+from bond_layout import bond_offsets
 
 
 def canonical(value):
@@ -400,8 +401,9 @@ def prepare_cylinder_bonds(structure,camera,displays,*,options=CylinderBondOptio
         a,b=by_atom[bond.a],by_atom[bond.b];delta=_sub(b.projected,a.projected);length=hypot(*delta[:2])
         if length<.25:raise ValueError('bond projection collapses')
         n=(-delta[1]/length,delta[0]/length);world_n=tuple(n[0]*camera.basis[0][j]+n[1]*camera.basis[1][j] for j in range(3))
-        for strand in range(bond.order):
-            offset=(strand-(bond.order-1)/2)*2*options.radius*options.multiple_spacing
+        offsets, _ = bond_offsets(structure, bond, options.radius, options.multiple_spacing, world_n,
+                                  endpoint_radius=min(a.radius_world,b.radius_world))
+        for strand, offset in enumerate(offsets):
             if abs(offset)+options.radius>=min(a.radius_world,b.radius_world)-1e-8:raise ValueError('entire endpoint cylinder disc must lie strictly inside both display spheres')
             shift=_mul(world_n,offset);solid=CylinderSolid(_add(a.world,shift),_add(b.world,shift),options.radius)
             surface=_surface(solid,camera,options,work,(a.radius_world,b.radius_world),offset)
@@ -501,6 +503,7 @@ def emit_cylinder_bonds(canvas,name,plan):
     if type(plan) is not CylinderBondPlan or prepare_cylinder_bonds(plan.structure,plan.camera,plan.displays,options=plan.options,budget=plan.budget)!=plan:
         raise ValueError('cylinder plan differs from deterministic source replay')
     if any(s.name==name for s in canvas.slide.shapes):raise ValueError('cylinder root name exists')
+    plan_sha256=plan.sha256
     state=_snapshot(canvas.slide._element)
     try:
         shapes=[]
@@ -509,7 +512,7 @@ def emit_cylinder_bonds(canvas,name,plan):
             if plan.camera.screen_y_sign==-1:
                 shape._element.find('p:grpSpPr',shape._element.nsmap).find('a:xfrm',shape._element.nsmap).set('flipV','1')
             set_semantic_metadata(shape,{'kind':'cylinder_bond_atom','identity':atom.identity,'world':atom.world,'projected':atom.projected,
-                'display_radius_world':atom.radius_world,'source_sha256':plan.structure.source_sha256,'plan_sha256':plan.sha256})
+                'display_radius_world':atom.radius_world,'source_sha256':plan.structure.source_sha256,'plan_sha256':plan_sha256})
             shapes.append(shape)
         for cylinder in plan.cylinders:
             if not cylinder.commands:continue
@@ -517,10 +520,10 @@ def emit_cylinder_bonds(canvas,name,plan):
                 {'stops':cylinder.fill.drawing_stops(),'angle':cylinder.fill.angle})
             set_semantic_metadata(shape,{'kind':'cylinder_bond_side','bond_identity':cylinder.bond_identity,'strand':cylinder.strand,'endpoints':cylinder.endpoints,
                 'solid':asdict(cylinder.surface.solid),'offset_world':cylinder.offset_world,'model':'finite circular cylinder; analytic surface depth',
-                'source_sha256':plan.structure.source_sha256,'plan_sha256':plan.sha256})
+                'source_sha256':plan.structure.source_sha256,'plan_sha256':plan_sha256})
             shapes.append(shape)
         group=canvas.group(name,shapes)
-        set_semantic_metadata(group,{'kind':'cylinder_bond_scene','source_sha256':plan.structure.source_sha256,'plan_sha256':plan.sha256,
+        set_semantic_metadata(group,{'kind':'cylinder_bond_scene','source_sha256':plan.structure.source_sha256,'plan_sha256':plan_sha256,
             'camera':asdict(plan.camera),'basis_right_down_view':plan.camera.basis,'world_light':plan.options.light,'cost':plan.cost})
         parent=group._element.getparent();index=parent.index(group._element);parent.remove(group._element);unchanged=_same(state);parent.insert(index,group._element)
         if not unchanged:raise ValueError('prior Canvas content or node identity mutated')
