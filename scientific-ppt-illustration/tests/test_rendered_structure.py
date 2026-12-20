@@ -44,12 +44,37 @@ class RenderedStructureTests(unittest.TestCase):
             self.assertEqual(result["model"], "spacefill")
             self.assertEqual(result["bonds"], 2)
             self.assertEqual(result["rendered_bond_primitives"], 0)
+            radii = result["atom_display_radii"]
+            self.assertAlmostEqual(radii["1"], 1.52)  # ASE van der Waals O radius
+            self.assertAlmostEqual(radii["2"], 1.20)  # ASE van der Waals H radius
+            self.assertGreater(radii["1"] + radii["2"], 0.96)  # overlap across the explicit O–H distance
             self.assertTrue(output.is_file())
             self.assertIn(Image.open(output).mode, ("RGB", "RGBA"))
+
+    def test_spacefill_refuses_missing_van_der_waals_radii(self):
+        from structure_styles import atom_display_radius
+        with self.assertRaisesRegex(ValueError, "van der Waals"):
+            atom_display_radius("Fe", "vesta", model="spacefill")
+
+    def test_rendered_and_native_share_palette_and_ballstick_radius(self):
+        from structure_styles import atom_color, atom_display_radius, atom_displays
+        for style in ("vesta", "jmol", "cpk", "chem3d", "soft_light"):
+            displays = atom_displays(self.structure, style)
+            carbon = next(atom for atom in self.structure.atoms if atom.element == "O")
+            display = next(row for row in displays if row.identity == carbon.index)
+            self.assertEqual(display.color, atom_color("O", style))
+            self.assertAlmostEqual(display.radius * 1.35,
+                                   atom_display_radius("O", style, model="ball-stick"))
 
     def test_options_reject_unknown_model(self):
         with self.assertRaises(ValueError):
             RenderOptions(model="ribbon")
+
+    def test_all_registered_molecular_styles_are_available_to_rendered_backend(self):
+        from structure_styles import available_styles
+        for name in ("vesta", "jmol", "cpk", "chem3d", "licorice", "spacefill", "soft_light"):
+            self.assertIn(name, available_styles())
+            self.assertEqual(RenderOptions(style=name).style, name)
 
     def ring(self, rotation=0, alternating=True):
         angles = [rotation + k * pi/3 for k in range(6)]

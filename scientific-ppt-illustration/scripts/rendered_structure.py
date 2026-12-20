@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import math
 from bond_layout import automatic_view, bond_offsets, bond_order_counts, screen_perpendicular
+from structure_styles import atom_color, atom_display_radius, style as molecular_style
 
 
 @dataclass(frozen=True)
@@ -40,7 +41,7 @@ class RenderOptions:
     def __post_init__(self):
         if type(self.width) is not int or type(self.height) is not int or min(self.width, self.height) < 128:
             raise ValueError("render dimensions must be integers >=128")
-        if self.style not in ("vesta", "jmol", "cpk", "chem3d", "soft_light"):
+        if self.style not in ("vesta", "jmol", "cpk", "chem3d", "licorice", "spacefill", "soft_light"):
             raise ValueError("unsupported rendered structure style")
         if self.model not in ("ball-stick", "licorice", "spacefill"):
             raise ValueError("model must be ball-stick, licorice, or spacefill")
@@ -67,11 +68,13 @@ class RenderOptions:
 
 
 _STYLE = {
-    "vesta": {"radius_scale": .28, "bond_radius": .052, "metallic": .02, "roughness": .34, "specular": .42, "specular_power": 34},
-    "jmol": {"radius_scale": .27, "bond_radius": .046, "metallic": .08, "roughness": .27, "specular": .5, "specular_power": 36},
-    "cpk": {"radius_scale": .28, "bond_radius": .045, "metallic": .04, "roughness": .32, "specular": .42, "specular_power": 30},
-    "chem3d": {"radius_scale": .26, "bond_radius": .055, "metallic": .02, "roughness": .34, "specular": .45, "specular_power": 36},
-    "soft_light": {"radius_scale": .27, "bond_radius": .048, "metallic": .08, "roughness": .38, "specular": .38, "specular_power": 24},
+    "vesta": {"bond_radius": .052, "metallic": .02, "roughness": .34, "specular": .42, "specular_power": 34},
+    "jmol": {"bond_radius": .046, "metallic": .08, "roughness": .27, "specular": .5, "specular_power": 36},
+    "cpk": {"bond_radius": .045, "metallic": .04, "roughness": .32, "specular": .42, "specular_power": 30},
+    "chem3d": {"bond_radius": .055, "metallic": .02, "roughness": .34, "specular": .45, "specular_power": 36},
+    "licorice": {"bond_radius": .030, "metallic": .04, "roughness": .40, "specular": .30, "specular_power": 24},
+    "spacefill": {"bond_radius": .012, "metallic": .02, "roughness": .42, "specular": .34, "specular_power": 24},
+    "soft_light": {"bond_radius": .048, "metallic": .08, "roughness": .38, "specular": .38, "specular_power": 24},
 }
 
 
@@ -81,31 +84,6 @@ def _pyvista():
     except ImportError as exc:
         raise RuntimeError("Rendered 3D output requires the optional dependency. Install with `python -m pip install -r requirements-3d.txt`.") from exc
     return pv
-
-
-def atom_color(style, symbol):
-    if style == "vesta":
-        from vesta_palette import element_preset
-        # The bundled VESTA table is retained as the source preset. Organic
-        # carbon and hydrogen receive a readability lift for rendered figures
-        # so a VESTA organic molecule does not become a near-black silhouette.
-        if symbol == "C":
-            return "94A3B2"
-        if symbol == "H":
-            return "FAFBFC"
-        if symbol == "O":
-            return "F04444"
-        return element_preset(symbol).hex
-    if style == "chem3d":
-        from molecules import element_style
-        colors = element_style("default")
-        if symbol in colors:
-            return colors[symbol][0]
-    if style in ("jmol", "cpk", "soft_light"):
-        from structure_styles import _palette
-        return _palette(symbol, "jmol" if style in ("jmol", "soft_light") else "cpk")
-    from vesta_palette import element_preset
-    return element_preset(symbol).hex
 
 
 def render_structure_png(structure, output, *, options=RenderOptions(), atom_radii=None,
@@ -146,25 +124,17 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
         for atom in structure.atoms:
             preset_radius = atom_radii.get(atom.element)
             if preset_radius is None:
-                try:
-                    from vesta_palette import element_preset
-                    preset_radius = element_preset(atom.element).radius_1
-                except ValueError:
-                    preset_radius = .75
-            radius = float(preset_radius) * style["radius_scale"]
-            if options.model == "ball-stick" and atom.element not in atom_radii:
-                radius *= 1.35
-            elif options.model == "licorice":
-                radius *= .42
-            elif options.model == "spacefill":
-                radius = float(preset_radius) * .68
+                radius = atom_display_radius(atom.element, options.style, model=options.model)
+            else:
+                # Custom values are exact display radii in coordinate units.
+                radius = float(preset_radius)
             if not math.isfinite(radius) or radius <= 0:
                 raise ValueError("atom radius must be finite and positive")
             radii[atom.index] = radius
             mesh = pv.Sphere(radius=radius, center=atom.position,
                              theta_resolution=options.sphere_theta_resolution,
                              phi_resolution=options.sphere_phi_resolution)
-            plotter.add_mesh(mesh, color="#" + atom_color(options.style, atom.element),
+            plotter.add_mesh(mesh, color="#" + atom_color(atom.element, options.style),
                 smooth_shading=True, pbr=pbr, metallic=metallic,
                 roughness=roughness, ambient=options.ambient,
                 diffuse=options.diffuse, specular=specular,
@@ -262,13 +232,14 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
             "backend": "PyVista/VTK", "atoms": len(structure.atoms), "bonds": len(structure.bonds),
             "source_sha256": structure.source_sha256, "bond_order_counts": counts,
             "rendered_bond_primitives": rods, "warnings": warnings,
+            "atom_display_radii": {str(index): radius for index, radius in sorted(radii.items())},
             "camera_angles": angles, "shading": "pbr" if pbr else "phong",
             "bond_layout": "none" if options.model == "spacefill" else "explicit-order",
             "limits": ["render is a raster preview", "no experimental geometry inferred"]}
 
 
 def style_color(name):
-    return {"vesta": "A6B2BD", "jmol": "BFC7CC", "cpk": "BFC2C5", "chem3d": "ABB6BF", "soft_light": "D0D5D9"}[name]
+    return molecular_style(name).bond_color
 
 
 def add_rendered_structure(canvas, image_path, *, x, y, width, height, name="Rendered 3D structure"):

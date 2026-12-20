@@ -12,8 +12,10 @@ python scripts/render_structure.py molecule.json --out molecule.png --style vest
 
 有机单分子请显式指定 --chemistry organic，配位和周期片段分别可选 coordination 和 periodic。省略时只校验结构记录。Native 命令只支持球棍。两种后端按键的投影长度筛选视角，优先避免多重键正对镜头。渲染图的多重键投影短于或等于两球半径之和时拒绝输出，间隙不足 1.5 像素时在 warnings 中提示。复杂遮挡仍需目视检查。
 
-球棍和细棍多重键严格使用输入记录中的 `order`。双键和三键分别生成两根和三根圆柱，环内双键会把一根杆沿环质心方向布置，并保证杆心距超过直径以保持可见的平行杆。这个环内布局只改变显示几何，不改变原子坐标、键级或芳香性判断。非环多重键使用对称平行杆。Native `cylinder_bonds` 与 PyVista 后端共用同一套规则，因此同一结构的双键表达不会因输出后端而改变语义。
+球棍和细棍多重键严格使用输入记录中的 `order`。双键和三键分别生成两根和三根圆柱，环内双键会向环质心方向偏移，并保持可见的平行杆间距。这个环内布局只改变显示几何，不改变原子坐标、键级或芳香性判断。非环多重键使用对称平行杆。Native `cylinder_bonds` 与 PyVista 后端共用同一套规则，因此同一结构的双键表达不会因输出后端而改变语义。
 
-PNG 是高质量栅格输出。Hybrid PPTX 将完整三维渲染作为一个可移动、缩放和裁切的图片对象，外围标签与其他图形仍是 PowerPoint 原生对象。分子内部原子和化学键不能在 PPT 内分别编辑。Native 后端仍由 `ball_stick_scene`、`cylinder_bonds` 等现有模块负责。
+`spacefill` 使用结构风格表中的完整范德华半径，允许相邻原子球重叠。缺少范德华半径的元素会明确报错，避免回退到共价半径后产生含义错误的空间填充图。球棍和细棍继续使用共价或 VESTA 显示半径。Scene IR 的 `rendered_structure` 类型可以把这类高质量分子图和原生文字、箭头组合在同一张 PPT 中，图片内部的原子和化学键仍按图片编辑边界处理。
+
+PNG 是高质量栅格输出。Hybrid PPTX 将完整三维渲染作为一个可移动、缩放和裁切的图片对象，外围标签与其他图形仍是 PowerPoint 原生对象。分子内部原子和化学键不能在 PPT 内分别编辑。Scene IR 编译时可以继续携带源结构记录，但当前 PPT 图片对象不会把原子拆成独立编辑对象。Native 后端仍由 `ball_stick_scene`、`cylinder_bonds` 等现有模块负责。
 
 后端支持 `vesta`、`jmol`、`cpk`、`chem3d` 和 `soft_light` 样式。可选依赖安装方法为 `python -m pip install -r requirements-3d.txt`。Windows 无显示器时使用 VTK wheel 的 EGL/OSMesa 能力；是否可离屏运行取决于该机 VTK 构建和图形驱动。渲染失败会返回实际 VTK 异常，不会静默改用假三维图。

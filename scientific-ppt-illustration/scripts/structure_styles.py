@@ -32,13 +32,13 @@ class StructureStyle:
 
 
 _STYLES = {
-    "vesta": StructureStyle("vesta", "ball_stick", "vesta", "vesta_radius_1", .28, .060, "7F7F7F", "matte-polymer", (-.65, -.55, 1.), "VESTA elemental palette with compact matte spheres"),
-    "jmol": StructureStyle("jmol", "ball_stick", "jmol", "covalent", .28, .060, "6C737A", "matte-polymer", (-.65, -.55, 1.), "ASE Jmol colors and covalent radii"),
-    "cpk": StructureStyle("cpk", "ball_stick", "cpk", "covalent", .28, .060, "6C737A", "matte-polymer", (-.65, -.55, 1.), "ASE CPK colors and covalent radii"),
-    "chem3d": StructureStyle("chem3d", "ball_stick", "chem3d", "covalent", .26, .055, "626C74", "metal", (-.58, -.52, 1.), "neutral Chem3D-like ball-and-stick presentation"),
+    "vesta": StructureStyle("vesta", "ball_stick", "vesta", "vesta_radius_1", .28, .060, "A6B2BD", "matte-polymer", (-.65, -.55, 1.), "VESTA elemental palette with compact matte spheres"),
+    "jmol": StructureStyle("jmol", "ball_stick", "jmol", "covalent", .28, .060, "BFC7CC", "matte-polymer", (-.65, -.55, 1.), "ASE Jmol colors and covalent radii"),
+    "cpk": StructureStyle("cpk", "ball_stick", "cpk", "covalent", .28, .060, "BFC2C5", "matte-polymer", (-.65, -.55, 1.), "ASE CPK colors and covalent radii"),
+    "chem3d": StructureStyle("chem3d", "ball_stick", "chem3d", "covalent", .26, .055, "C5CBD0", "metal", (-.58, -.52, 1.), "neutral Chem3D-like ball-and-stick presentation"),
     "licorice": StructureStyle("licorice", "ball_stick", "jmol", "covalent", .095, .030, "5F6870", "matte-polymer", (-.65, -.55, 1.), "VMD Licorice-like thin atom and bond display"),
     "spacefill": StructureStyle("spacefill", "ball_stick", "cpk", "vdw", .28, .012, "8A8A8A", "matte-polymer", (-.58, -.50, 1.), "VMD/CPK-style space-filling display"),
-    "soft_light": StructureStyle("soft_light", "ball_stick", "jmol", "covalent", .28, .060, "737B84", "matte-polymer", (-.30, -.22, 1.), "soft-light scientific rendering with restrained specular response"),
+    "soft_light": StructureStyle("soft_light", "ball_stick", "jmol", "covalent", .28, .060, "D0D5D9", "matte-polymer", (-.30, -.22, 1.), "soft-light scientific rendering with restrained specular response"),
     "coordination_polyhedra": StructureStyle("coordination_polyhedra", "polyhedra", "vesta", "vesta_radius_1", .28, .060, "7F7F7F", "ceramic", (-.45, -.35, 1.), "explicit coordination polyhedra; requires declared vertices or ligand geometry"),
 }
 
@@ -91,12 +91,43 @@ def _radius(symbol, radius_source, *, path=None):
         return element_preset(symbol, path=path).radius_1
     row = _ase_elements().get(symbol)
     if row is None:
+        if radius_source == "vdw":
+            raise ValueError(f"no bundled van der Waals radius for {symbol}")
         from vesta_palette import element_preset
         return element_preset(symbol, path=path).radius_1
     value = row["vdw_radius"] if radius_source == "vdw" else row["covalent_radius"]
     if value is None:
+        if radius_source == "vdw":
+            raise ValueError(f"no bundled van der Waals radius for {symbol}")
         value = row["covalent_radius"]
     return float(value)
+
+
+def atom_color(symbol, style_name="vesta", *, path=None):
+    """Resolve one shared molecular palette color for both render backends."""
+    spec = style(style_name)
+    if spec.palette == "vesta":
+        # The source table is retained, with an explicit light organic scheme
+        # so carbon and hydrogen do not disappear against white backgrounds.
+        return {"C": "94A3B2", "H": "FAFBFC", "O": "F04444"}.get(
+            symbol, _palette(symbol, spec.palette, path=path))
+    return _palette(symbol, spec.palette, path=path)
+
+
+def atom_display_radius(symbol, style_name="vesta", *, model="ball-stick", path=None):
+    """Resolve a backend-independent molecular radius in coordinate units.
+
+    Space filling uses the bundled ASE van der Waals radius directly. A
+    missing value is an error rather than a silent covalent-radius substitute.
+    Custom renderer radii are applied separately by that backend.
+    """
+    spec = style(style_name)
+    if model == "spacefill":
+        return _radius(symbol, "vdw", path=path)
+    if model not in ("ball-stick", "licorice"):
+        raise ValueError("model must be ball-stick, licorice, or spacefill")
+    scale = spec.radius_scale * (1.35 if model == "ball-stick" else .42)
+    return _radius(symbol, spec.radius_source, path=path) * scale
 
 
 def atom_displays(structure, style_name="vesta", *, radius_scale=None, path=None):
@@ -108,7 +139,7 @@ def atom_displays(structure, style_name="vesta", *, radius_scale=None, path=None
         raise ValueError("radius_scale must be positive")
     return tuple(
         AtomDisplay(atom.index, _radius(atom.element, spec.radius_source, path=path) * scale,
-                    _palette(atom.element, spec.palette, path=path), spec.material)
+                    atom_color(atom.element, style_name, path=path), spec.material)
         for atom in structure.atoms
     )
 

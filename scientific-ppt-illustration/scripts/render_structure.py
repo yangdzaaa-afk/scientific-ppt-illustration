@@ -10,9 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from pptx_primitives import Canvas
-from rendered_structure import RenderOptions, add_rendered_structure, atom_color, render_structure_png, style_color
+from rendered_structure import RenderOptions, add_rendered_structure, render_structure_png, style_color
 from bond_layout import automatic_view, bond_order_counts
 from structure_data import StructureData
+from structure_styles import atom_color
 from ball_stick_scene import BallStickCamera
 
 
@@ -20,7 +21,7 @@ def native_plan(structure, style="vesta", *, x=60, y=94, width=1080, height=540)
     """Fit editable native cylinders in a panel using the raster camera convention."""
     from cylinder_bonds import CylinderBondOptions, prepare_cylinder_bonds
     from structure_styles import atom_displays
-    displays = tuple(replace(d, color=atom_color(style, atom.element),
+    displays = tuple(replace(d, color=atom_color(atom.element, style),
                              radius=d.radius * 1.35)
                      for atom, d in zip(structure.atoms, atom_displays(structure, style)))
     angles = automatic_view(structure)
@@ -43,7 +44,7 @@ def main(argv=None):
     parser.add_argument("structure", type=Path, help="StructureData JSON record")
     parser.add_argument("--out", type=Path, help="output PNG")
     parser.add_argument("--mode", default="rendered", choices=("native", "rendered", "hybrid"))
-    parser.add_argument("--style", default="vesta", choices=("vesta", "jmol", "cpk", "chem3d", "soft_light"))
+    parser.add_argument("--style", default="vesta", choices=("vesta", "jmol", "cpk", "chem3d", "licorice", "spacefill", "soft_light"))
     parser.add_argument("--model", default="ball-stick", choices=("ball-stick", "licorice", "spacefill"))
     parser.add_argument("--chemistry", choices=("organic", "coordination", "periodic"),
                         help="Apply the existing chemistry gate before either backend")
