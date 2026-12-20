@@ -71,6 +71,10 @@ Scientific PPT Illustration 是一个面向化学、材料、能源、计算和�
 
 [夺氢与取代](docs/gallery/output/organic-events/page-1.png) · [SET 与 PCET](docs/gallery/output/organic-events/page-2.png) · [顺铂与 TEMPO](docs/gallery/output/organic-events/page-3.png) · [光镍催化](docs/gallery/output/organic-events/page-4.png) · [输入](scientific-ppt-illustration/examples/organic-events.json) · [可编辑 PPTX](docs/gallery/output/organic-events/figure.pptx)
 
+**真实天然产物长路线**　公开 Chemistry by Design 数据生成的 45 步连续 Rapamycin 路线片段，包含 46 个 ChemDraw 结构节点。条件、产率和步骤编号保持为 PowerPoint 原生可编辑文字，`CH2Cl2`、`BF3·OEt2`、`H2O` 等化学式使用原生上下标。
+
+[五页路线预览](docs/gallery/output/organic-rapamycin/page-1.png) · [可编辑 PPTX](docs/gallery/output/organic-rapamycin/figure.pptx) · [配置](scientific-ppt-illustration/examples/organic-rapamycin.json) · [来源与复现](docs/gallery/chemistry.md#真实天然产物长路线--public-natural-product-route)
+
 ```sh
 python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt
 python scientific-ppt-illustration/scripts/origin_figures.py organic scientific-ppt-illustration/examples/electrons.json work/electrons.pptx
@@ -148,3 +152,5 @@ Fe31 DFT 案例需要按[作品页](docs/gallery/df-study/README.md)选择含 Py
 ## 许可
 
 源代码以 MIT 许可发布。公开作品页的第三方数据和软件许可按各自来源文件说明，示意图标注为 schematic 或 not to scale。
+
+- [Rapamycin 45-step public synthesis route](docs/gallery/chemistry.md#真实天然产物长路线--public-natural-product-route)

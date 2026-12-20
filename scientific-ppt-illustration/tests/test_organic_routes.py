@@ -108,6 +108,23 @@ def test_diamond_and_retro():
     check_objects(canvas, rendered, page)
 
 
+def test_route_conditions_use_native_formula_baselines():
+    page = example(2, [(0, 1)])
+    page["edges"][0]["conditions"] = "CH2Cl2; BF3·OEt2; H2O; 80 °C"
+    canvas = Canvas(800, 450)
+    routes.render_routes(canvas, page, SCALE)
+    condition = next(shape for shape in canvas.slide.shapes if shape.name == "Step 1.2")
+    baselines = condition._element.xpath(".//a:rPr[@baseline='-25000']")
+    assert len(baselines) == 5
+    # The temperature is a measurement, so its 80 remains on the normal
+    # baseline while formula digits receive native subscript formatting.
+    assert any(
+        run.text == "O; 80"
+        and run._r.get_or_add_rPr().get("baseline") is None
+        for run in condition.text_frame.paragraphs[0].runs
+    )
+
+
 def test_shorter_branch_aligns_to_join():
     page = example(4, [(0, 1), (1, 3), (2, 3)])
     canvas = Canvas(800, 450)

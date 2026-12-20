@@ -80,6 +80,20 @@
       "slides": 4,
       "embedded_drawings": 34,
       "scope": "Nine rows. HAT, SET, PCET and dative exchange compared with explicit products. Two polar rows check paired arrows. The TEMPO and Ir/Ni equations check totals only."
+    },
+    "organic-rapamycin": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-rapamycin/figure.pptx",
+      "sha256": "772d4daad3c24fc16ab76c8a404fdd95ea942de1054113b05aacf9d62bd0741",
+      "slides": 5,
+      "embedded_drawings": 50,
+      "route_steps": 45,
+      "route_nodes": 46,
+      "source_record": "Chemistry by Design, Danishefsky, JACS 1993, DOI 10.1021/ja00073a083",
+      "license": "CC BY 4.0",
+      "scope": "First continuous 45-step segment selected from the public 114-record route. Structures, conditions, yields and step numbers are transcribed. No missing branches or chemistry are inferred."
     }
   },
   "preview_width_px": 2400,
@@ -100,7 +114,8 @@
     "limits": "No new Mac test, real-time callbacks, automatic stereochemical assignment, or exhaustive coverage of every conformation and mechanism.",
     "layout_stress": "24 synthetic links on a single page, checked in PowerPoint. Row counts before and after balancing: 7/2/8/8 and 7/6/6/6. Seven-step literature route retains its 4/4 split.",
     "extra_donors": "Water, ammonia and methanethiolate with a common electrophile. Inspected one additional slide in PowerPoint. Checked eight distinct CDX payloads after ChemDraw resave. No warning or identity changes.",
-    "event_compiler": "Windows PowerPoint 16 opened, exported and saved a copy. All 34 input identities, CDX and preview digests matched after reopening. ChemDraw resaved 31 distinct CDX files with zero warnings and matching identities. Charge styling belongs to the EMF preview. Hydrogen atoms are part of the drawing. Electron and proton paths are native PowerPoint shapes. Moving the phenol 6 pt in PowerPoint and running relink updated 1 of 6 overlays (4 shapes). Second pass changed none. No interactive embedded chemical edit or Mac test for this deck."
+    "event_compiler": "Windows PowerPoint 16 opened, exported and saved a copy. All 34 input identities, CDX and preview digests matched after reopening. ChemDraw resaved 31 distinct CDX files with zero warnings and matching identities. Charge styling belongs to the EMF preview. Hydrogen atoms are part of the drawing. Electron and proton paths are native PowerPoint shapes. Moving the phenol 6 pt in PowerPoint and running relink updated 1 of 6 overlays (4 shapes). Second pass changed none. No interactive embedded chemical edit or Mac test for this deck.",
+    "rapamycin_route": "PowerPoint 16 reopened and saved a copy. Five pages and 50 ChemDraw OLE placements matched the 46-node, 45-edge recipe. Page previews were inspected. Condition strings render editable native text with baseline subscripts for CH2Cl2, BF3·OEt2, H2O and related formulas. This route case was not used for cross-platform qualification."
   },
   "performance": {
     "baseline": "a7678ae",

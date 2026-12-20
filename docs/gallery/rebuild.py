@@ -21,6 +21,7 @@ ORGANIC = {
     "organic-complex": EXAMPLES / "complex-structures.json",
     "organic-bio": EXAMPLES / "biomolecules.json",
     "organic-route": EXAMPLES / "literature-route.json",
+    "organic-rapamycin": EXAMPLES / "organic-rapamycin.json",
 }
 STUDIES = (*SCENES, "electro", "xas", "micro", "df", "ml", *ORGANIC)
 

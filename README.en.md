@@ -71,6 +71,10 @@ Select a figure to download the editable PPTX. Open individual molecules in Chem
 
 [Abstraction and substitution](docs/gallery/output/organic-events/page-1.png) · [SET vs PCET](docs/gallery/output/organic-events/page-2.png) · [Cisplatin and TEMPO](docs/gallery/output/organic-events/page-3.png) · [Ir/Ni coupling](docs/gallery/output/organic-events/page-4.png) · [Recipe](scientific-ppt-illustration/examples/organic-events.json) · [Editable PPTX](docs/gallery/output/organic-events/figure.pptx)
 
+**Public natural-product route**  A 45-step continuous Rapamycin segment generated from attributed Chemistry by Design data, with 46 ChemDraw structure nodes. Conditions, yields and step numbers remain editable PowerPoint text, while formulas such as `CH2Cl2`, `BF3·OEt2` and `H2O` use native baseline subscripts.
+
+[Five-page route preview](docs/gallery/output/organic-rapamycin/page-1.png) · [Editable PPTX](docs/gallery/output/organic-rapamycin/figure.pptx) · [Recipe](scientific-ppt-illustration/examples/organic-rapamycin.json) · [Source and reproduction](docs/gallery/chemistry.md#真实天然产物长路线--public-natural-product-route)
+
 ```sh
 python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt
 python scientific-ppt-illustration/scripts/origin_figures.py organic scientific-ppt-illustration/examples/electrons.json work/electrons.pptx
@@ -148,3 +152,5 @@ Install dependencies by task through the dependency table in docs/index.en.md. T
 ## License
 
 The source code is MIT licensed. Third-party data and software in the public gallery retain the licenses stated in their source documents. Schematic figures are marked as schematic or not to scale.
+
+- [Rapamycin 45-step public synthesis route](docs/gallery/chemistry.md#真实天然产物长路线--public-natural-product-route)

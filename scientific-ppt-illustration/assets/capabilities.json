@@ -2641,6 +2641,8 @@
         "scripts/organic_links.py",
         "scripts/organic_print.py",
         "scripts/organic_biomolecules.py",
+        "scripts/organic_elementary.py",
+        "scripts/cbyd_route.py",
         "references/organic-electrons.md",
         "references/organic-networks.md",
         "references/chemical-layout.md",
@@ -2652,7 +2654,9 @@
         "molecule source.pptx output.pptx --key KEY --smiles SMILES --keep-core",
         "relink source.pptx new.pptx [--slide 1]",
         "electron_style, print_mm, hydrogens, sites, contacts, transition_state",
-        "events, balance, particle, near, square_planar"
+        "events, balance, particle, near, square_planar",
+        "cbyd_route.py: source JSON, --start, --steps, public provenance",
+        "route condition text uses editable native chemical baselines"
       ],
       "dependencies": [
         "requirements-chemdraw.txt",
@@ -2666,7 +2670,8 @@
         "examples/complex-structures.json",
         "examples/literature-route.json",
         "examples/biomolecules.json",
-        "examples/organic-events.json"
+        "examples/organic-events.json",
+        "examples/organic-rapamycin.json"
       ],
       "compatibility": {
         "powerpoint_macos": "16.115.3 rendered, saved and reopened six embedded drawings",
@@ -2697,7 +2702,8 @@
             "organic-bio",
             "organic-mechanism",
             "organic-pressure",
-            "organic-events"
+            "organic-events",
+            "organic-rapamycin"
           ]
         }
       ]

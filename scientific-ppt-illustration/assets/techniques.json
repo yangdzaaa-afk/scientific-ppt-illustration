@@ -6,14 +6,15 @@
       "id": "organic-synthesis-layout",
       "name": "有机合成公共骨架、反应路线、机理与投影",
       "category": "science",
-      "tags": ["ChemDraw", "RDKit", "CoordGen", "scope", "mechanism", "Newman", "relink", "plate", "network", "孤对", "圈负号", "糖链", "天然产物", "底物拓展"],
+      "tags": ["ChemDraw", "RDKit", "CoordGen", "scope", "mechanism", "Newman", "relink", "plate", "network", "孤对", "圈负号", "糖链", "天然产物", "底物拓展", "oxidative_addition", "reductive_elimination", "migratory_insertion", "beta_H_elimination", "photoexcitation", "energy_transfer", "cbyd_route", "native_formula_text"],
       "entry": "scripts/organic_synthesis.py:build",
-      "parameters": {"pages": "scope | plate | route | cycle | network | panels | mechanism | projections | biomolecules", "style": "journal | nature | mechanism | illustration", "core": "SMILES | auto | orient:SMILES", "electron_style": "compact | detailed", "print_mm": "[width,height]", "events": "HAT | PCET | SET | ligand_exchange", "annotation_events": "oxidative_addition | reductive_elimination | migratory_insertion | beta_h_elimination | photoexcitation | energy_transfer", "balance": "boolean | polar", "near": "pair of atom indices", "square_planar": "four ligand indices", "particle": "electron"},
+      "parameters": {"pages": "scope | plate | route | cycle | network | panels | mechanism | projections | biomolecules", "style": "journal | nature | mechanism | illustration", "core": "SMILES | auto | orient:SMILES", "electron_style": "compact | detailed", "print_mm": "[width,height]", "events": "HAT | PCET | SET | ligand_exchange", "annotation_events": "oxidative_addition | reductive_elimination | migratory_insertion | beta_h_elimination | photoexcitation | energy_transfer", "balance": "boolean | polar", "near": "pair of atom indices", "square_planar": "four ligand indices", "particle": "electron", "cbyd_route": "source JSON, start, steps, title", "condition_text": "editable native formula runs with auto-subscripted chemical digits"},
       "editability": "Individual ChemDraw structures plus PowerPoint annotations, paths and projection groups",
       "validation": "powerpoint-case-passed",
-      "evidence": {"path":"assets/validation/organic-depth.json","cases":["organic-electrons","organic-plate","organic-complex","organic-route","organic-bio","organic-mechanism","organic-pressure","organic-events"]},
+      "evidence": {"path":"assets/validation/organic-depth.json","cases":["organic-electrons","organic-plate","organic-complex","organic-route","organic-bio","organic-mechanism","organic-pressure","organic-events","organic-rapamycin"]},
       "example": "examples/organic-events.json",
-      "limitations": "Declared reactions and stereochemistry only. No conformer prediction. Abbreviations and circled charge glyphs affect the preview only. Translations require an explicit relink."
+      "additional_examples": ["examples/organic-rapamycin.json", "scripts/cbyd_route.py"],
+      "limitations": "Declared reactions and stereochemistry only. No conformer prediction or reaction prediction. The Rapamycin case is a public 45-step continuous segment selected from a 114-record source route. Conditions are transcribed and are not interpreted as mechanistic evidence. Abbreviations and circled charge glyphs affect the preview only. Translations require an explicit relink."
     },
     {
       "id": "public-gallery-20261219",

@@ -76,7 +76,7 @@ class Step:
     def __init__(self, step):
         ids = set()
         before, self.graph, self.records = _read(step.get("reactants"), ids)
-        after, self.products, _ = _read(step.get("products"), ids)
+        after, self.products, self.product_records = _read(step.get("products"), ids)
         before.subtract(after)
         diffs = []
         for key, n in before.items():
