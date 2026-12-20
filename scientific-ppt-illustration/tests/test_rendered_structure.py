@@ -33,6 +33,7 @@ class RenderedStructureTests(unittest.TestCase):
             self.assertEqual(result["backend"], "PyVista/VTK")
             self.assertEqual(result["bond_order_counts"], {"1": 2})
             self.assertEqual(result["rendered_bond_primitives"], 2)
+            self.assertEqual(result["atom_render_actors"], 2)
             self.assertIn(Image.open(output).mode, ("RGB", "RGBA"))
 
     def test_spacefill_allows_overlapping_display_spheres_and_omits_bonds(self):

@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import math
+from collections import defaultdict
 from bond_layout import automatic_view, bond_offsets, bond_order_counts, screen_perpendicular
 from structure_styles import atom_color, atom_display_radius, bond_display_radius, style as molecular_style
 
@@ -121,6 +122,7 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
         rods = 0
         warnings = []
         radii = {}
+        atom_rows = []
         for atom in structure.atoms:
             preset_radius = atom_radii.get(atom.element)
             if preset_radius is None:
@@ -131,15 +133,23 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
             if not math.isfinite(radius) or radius <= 0:
                 raise ValueError("atom radius must be finite and positive")
             radii[atom.index] = radius
-            mesh = pv.Sphere(radius=radius, center=atom.position,
-                             theta_resolution=options.sphere_theta_resolution,
-                             phi_resolution=options.sphere_phi_resolution)
-            plotter.add_mesh(mesh, color="#" + atom_color(atom.element, options.style),
-                smooth_shading=True, pbr=pbr, metallic=metallic,
-                roughness=roughness, ambient=options.ambient,
+            atom_rows.append((atom, radius, "#" + atom_color(atom.element, options.style)))
+        # A glyph batch keeps one scientific atom record per source atom while
+        # avoiding one VTK actor and one sphere mesh allocation per atom.
+        atom_groups = defaultdict(list)
+        for atom, radius, color in atom_rows:
+            atom_groups[(radius, color)].append(atom.position)
+        for group_index, ((radius, color), points) in enumerate(atom_groups.items()):
+            cloud = pv.PolyData(points)
+            sphere = pv.Sphere(radius=radius,
+                               theta_resolution=options.sphere_theta_resolution,
+                               phi_resolution=options.sphere_phi_resolution)
+            mesh = cloud.glyph(geom=sphere, orient=False, scale=False)
+            plotter.add_mesh(mesh, color=color, smooth_shading=True, pbr=pbr,
+                metallic=metallic, roughness=roughness, ambient=options.ambient,
                 diffuse=options.diffuse, specular=specular,
                 specular_power=specular_power, lighting=True,
-                name=f"atom-{atom.index}")
+                name=f"atoms-{group_index}")
 
         from ball_stick_scene import BallStickCamera
         angles = (automatic_view(structure) if options.auto_orient else
@@ -233,6 +243,7 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
             "source_sha256": structure.source_sha256, "bond_order_counts": counts,
             "rendered_bond_primitives": rods, "warnings": warnings,
             "atom_display_radii": {str(index): radius for index, radius in sorted(radii.items())},
+            "atom_render_actors": len(atom_groups),
             "camera_angles": angles, "shading": "pbr" if pbr else "phong",
             "bond_layout": "none" if options.model == "spacefill" else "explicit-order",
             "limits": ["render is a raster preview", "no experimental geometry inferred"]}
