@@ -479,6 +479,11 @@ class SceneCompiler:
     def compile(self,scene):
         scene,parameters,page,nodes,digest,layout,connections=self._prepare(scene)
         canvas=Canvas(*page);objects={}
+        def cleanup(node):
+            payload = getattr(node.geometry, 'payload', None)
+            if hasattr(payload, 'cleanup'):
+                payload.cleanup()
+            for child in node.children: cleanup(child)
         def count_shapes():return len(canvas.slide._element.xpath('.//p:sp | .//p:grpSp | .//p:pic | .//p:cxnSp'))
         def emit(node):
             if node.kind=='group':shape=canvas.group(node.identity,[emit(child) for child in node.children])
@@ -515,15 +520,18 @@ class SceneCompiler:
                                         'source_sha256':digest,'metadata':node.metadata})
             objects[node.identity]=shape
             return shape
-        for node in nodes:emit(node)
-        for connection in connections:
-            shape=connect_shapes(canvas,connection['id'],objects[connection['source']],objects[connection['target']],
-                source_site=connection['source_site'],target_site=connection['target_site'],kind=connection['kind'],
-                color=connection['color'],width=connection['width_pt'],tail=connection['tail'])
-            if count_shapes()>self.max_shapes:raise ValueError('actual emitted shape budget exceeded')
-            set_semantic_metadata(shape,{'scene_id':connection['id'],'scene_type':'connector',
-                'source_sha256':digest,'metadata':connection['metadata']})
-            objects[connection['id']]=shape
+        try:
+            for node in nodes:emit(node)
+            for connection in connections:
+                shape=connect_shapes(canvas,connection['id'],objects[connection['source']],objects[connection['target']],
+                    source_site=connection['source_site'],target_site=connection['target_site'],kind=connection['kind'],
+                    color=connection['color'],width=connection['width_pt'],tail=connection['tail'])
+                if count_shapes()>self.max_shapes:raise ValueError('actual emitted shape budget exceeded')
+                set_semantic_metadata(shape,{'scene_id':connection['id'],'scene_type':'connector',
+                    'source_sha256':digest,'metadata':connection['metadata']})
+                objects[connection['id']]=shape
+        finally:
+            for node in nodes: cleanup(node)
         return CompiledScene(canvas,MappingProxyType(objects),MappingProxyType(dict(parameters.values)),
                              digest,scene,layout,connections)
 

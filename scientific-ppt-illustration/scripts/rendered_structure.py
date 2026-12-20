@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import math
 from bond_layout import automatic_view, bond_offsets, bond_order_counts, screen_perpendicular
-from structure_styles import atom_color, atom_display_radius, style as molecular_style
+from structure_styles import atom_color, atom_display_radius, bond_display_radius, style as molecular_style
 
 
 @dataclass(frozen=True)
@@ -68,13 +68,13 @@ class RenderOptions:
 
 
 _STYLE = {
-    "vesta": {"bond_radius": .052, "metallic": .02, "roughness": .34, "specular": .42, "specular_power": 34},
-    "jmol": {"bond_radius": .046, "metallic": .08, "roughness": .27, "specular": .5, "specular_power": 36},
-    "cpk": {"bond_radius": .045, "metallic": .04, "roughness": .32, "specular": .42, "specular_power": 30},
-    "chem3d": {"bond_radius": .055, "metallic": .02, "roughness": .34, "specular": .45, "specular_power": 36},
-    "licorice": {"bond_radius": .030, "metallic": .04, "roughness": .40, "specular": .30, "specular_power": 24},
-    "spacefill": {"bond_radius": .012, "metallic": .02, "roughness": .42, "specular": .34, "specular_power": 24},
-    "soft_light": {"bond_radius": .048, "metallic": .08, "roughness": .38, "specular": .38, "specular_power": 24},
+    "vesta": {"metallic": .02, "roughness": .34, "specular": .42, "specular_power": 34},
+    "jmol": {"metallic": .08, "roughness": .27, "specular": .5, "specular_power": 36},
+    "cpk": {"metallic": .04, "roughness": .32, "specular": .42, "specular_power": 30},
+    "chem3d": {"metallic": .02, "roughness": .34, "specular": .45, "specular_power": 36},
+    "licorice": {"metallic": .04, "roughness": .40, "specular": .30, "specular_power": 24},
+    "spacefill": {"metallic": .02, "roughness": .42, "specular": .34, "specular_power": 24},
+    "soft_light": {"metallic": .08, "roughness": .38, "specular": .38, "specular_power": 24},
 }
 
 
@@ -166,7 +166,7 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
 
         if options.model != "spacefill":
             spacing = 1.6
-            default_radius = style["bond_radius"] * (.54 if options.model == "licorice" else 1.)
+            default_radius = bond_display_radius(options.style, model=options.model)
             for bond in structure.bonds:
                 first, second = atoms[bond.a], atoms[bond.b]
                 a = tuple(first.position); b = tuple(second.position)

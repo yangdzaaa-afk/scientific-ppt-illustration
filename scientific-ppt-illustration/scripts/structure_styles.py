@@ -130,6 +130,16 @@ def atom_display_radius(symbol, style_name="vesta", *, model="ball-stick", path=
     return _radius(symbol, spec.radius_source, path=path) * scale
 
 
+def bond_display_radius(style_name="vesta", *, model="ball-stick"):
+    """Return the shared world-unit radius for rendered chemical bonds."""
+    spec = style(style_name)
+    if model == "spacefill":
+        raise ValueError("spacefill does not draw chemical bonds")
+    if model not in ("ball-stick", "licorice"):
+        raise ValueError("model must be ball-stick, licorice, or spacefill")
+    return spec.bond_width * (.54 if model == "licorice" else 1.0)
+
+
 def atom_displays(structure, style_name="vesta", *, radius_scale=None, path=None):
     """Build explicit ``AtomDisplay`` records for a named style."""
     from ball_stick_scene import AtomDisplay

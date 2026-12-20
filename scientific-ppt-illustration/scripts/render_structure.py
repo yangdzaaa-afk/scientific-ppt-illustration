@@ -20,7 +20,7 @@ from ball_stick_scene import BallStickCamera
 def native_plan(structure, style="vesta", *, x=60, y=94, width=1080, height=540):
     """Fit editable native cylinders in a panel using the raster camera convention."""
     from cylinder_bonds import CylinderBondOptions, prepare_cylinder_bonds
-    from structure_styles import atom_displays
+    from structure_styles import atom_displays, bond_display_radius
     displays = tuple(replace(d, color=atom_color(atom.element, style),
                              radius=d.radius * 1.35)
                      for atom, d in zip(structure.atoms, atom_displays(structure, style)))
@@ -32,7 +32,7 @@ def native_plan(structure, style="vesta", *, x=60, y=94, width=1080, height=540)
     origin = tuple(c - scale * (lo+hi)/2 for c, (lo, hi) in zip((x+width/2, y+height/2), bounds))
     camera = replace(unit, scale=scale, origin=origin)
     plan = prepare_cylinder_bonds(structure, camera, displays,
-        options=CylinderBondOptions(radius=.044, multiple_spacing=1.6, color=style_color(style),
+        options=CylinderBondOptions(radius=bond_display_radius(style), multiple_spacing=1.6, color=style_color(style),
                                     light=tuple(z-.55*x-.65*y for x,y,z in zip(*camera.basis))))
     if any(not rod.commands for rod in plan.cylinders):
         raise ValueError("native view fully hides a bond strand; change camera")

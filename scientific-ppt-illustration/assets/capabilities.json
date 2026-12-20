@@ -779,6 +779,9 @@
         "scripts/render_structure.py",
         "tests/test_rendered_structure.py",
         "tests/test_scene_rendered_structure.py",
+        "tests/fixtures/benzaldehyde-structure.json",
+        "scripts/rendered_fields.py",
+        "tests/test_rendered_fields.py",
         "references/rendered-3d.md",
         "requirements-3d.txt"
       ],
