@@ -203,7 +203,8 @@ def render_cube_png(
     import pyvista as pv
     from pathlib import Path
 
-    surfaces = cube_surfaces(cube, levels, difference=difference, colors=colors,
+    level_values = _levels(levels)
+    surfaces = cube_surfaces(cube, level_values, difference=difference, colors=colors,
                              opacity=opacity, scalars=scalars, scalar_name=scalar_name,
                              **contour_kwargs)
     output = Path(output)
@@ -212,6 +213,9 @@ def render_cube_png(
     try:
         plotter.set_background("#" + background)
         for mesh, kwargs in surfaces:
+            if isinstance(kwargs.get("color"), str) and len(kwargs["color"]) == 4 and kwargs["color"].startswith("#"):
+                short = kwargs["color"][1:]
+                kwargs = {**kwargs, "color": "#" + "".join(channel * 2 for channel in short)}
             plotter.add_mesh(mesh, smooth_shading=True, lighting=True,
                              specular=.28, ambient=.28, diffuse=.78, **kwargs)
         plotter.view_isometric()
@@ -225,7 +229,7 @@ def render_cube_png(
     return {
         "path": str(output), "width": width, "height": height,
         "transparent": transparent, "backend": "PyVista/VTK",
-        "levels": [float(level) for level in _levels(levels)],
+        "levels": level_values,
         "surfaces": len(surfaces), "source_sha256": cube.source_sha256,
         "limits": ["render is a raster preview", "no scalar interpretation"],
     }

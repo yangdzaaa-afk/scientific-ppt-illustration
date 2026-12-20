@@ -95,7 +95,7 @@ def test_render_cube_png_produces_real_image_and_rejects_thin_grids(tmp_path):
     from PIL import Image
     from rendered_fields import render_cube_png
     path = tmp_path / "field.png"
-    result = render_cube_png(radial(), path, [-2, 2], colors=["#FF0000", "#0000FF"],
+    result = render_cube_png(radial(), path, (level for level in [-2, 2]), colors=["#f00", "#00f"],
                              width=320, height=240)
     assert result["surfaces"] == 2
     assert Image.open(path).size == (320, 240)
