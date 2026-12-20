@@ -1,5 +1,35 @@
 # Three-dimensional structure presets
 
+## Named style registry
+
+The style implementation is in `scripts/structure_styles.py` and can be used
+without opening the installed applications:
+
+```python
+from structure_styles import available_styles, atom_displays, prepare_ball_stick
+
+available_styles()
+displays = atom_displays(structure, "jmol")
+plan = prepare_ball_stick(structure, camera, "licorice", chemistry="organic")
+```
+
+The registered styles are:
+
+| Name | Source or convention | Geometry controls |
+| --- | --- | --- |
+| `vesta` | Local VESTA `elements.ini` derivative | Compact matte spheres and gray rods |
+| `jmol` | ASE `jmol_colors` and covalent radii | Compact ball-and-stick |
+| `cpk` | ASE `cpk_colors` and covalent radii | CPK palette with covalent display radii |
+| `chem3d` | Existing neutral molecular style, exposed as a named preset | Metallic sphere material and restrained rods |
+| `licorice` | VMD representation convention | Thin rods and small atoms |
+| `spacefill` | VMD/CPK convention with ASE van der Waals radii | Large opaque atoms and narrow connector rods |
+| `soft_light` | Project rendering preset | Jmol palette with softer light direction |
+| `coordination_polyhedra` | Existing explicit polyhedron scene geometry | Requires declared vertices or ligand geometry |
+
+`coordination_polyhedra` is a geometry family and cannot be inferred from an
+atom list. The renderer refuses to create it from a ball-and-stick call when
+vertices or ligand geometry are missing.
+
 `assets/vesta-elements.json` contains the complete 96-element VESTA-compatible
 palette, plus VESTA's deuterium (`D`) and unknown-element (`XX`) records. The
 table stores the source RGB values as sRGB hex colors and preserves the three

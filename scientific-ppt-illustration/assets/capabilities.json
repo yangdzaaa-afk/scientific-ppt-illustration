@@ -754,7 +754,7 @@
       "source_number": 19,
       "name": "科研参数化对象",
       "category": "science",
-      "description": "处理科研参数化对象相关的科研插图任务。球棍结构支持 VESTA 元素预设，并在指定化学模式下先执行结构化学校验。",
+      "description": "处理科研参数化对象相关的科研插图任务。球棍结构支持统一结构风格注册表，并在指定化学模式下先执行结构化学校验。",
       "trigger": "任务需要科研参数化对象时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -764,6 +764,8 @@
         "scripts/structure_data.py",
         "scripts/structure_chemistry.py",
         "scripts/vesta_palette.py",
+        "scripts/structure_styles.py",
+        "assets/structure-style-elements.json",
         "scripts/ball_stick_scene.py",
         "scripts/scene_ball_stick.py",
         "references/ball-stick-scene.md",
@@ -776,6 +778,7 @@
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API",
         "VESTA preset: complete bundled element table with explicit color and radius values",
+        "Named styles: vesta, jmol, cpk, chem3d, licorice, spacefill, soft_light, coordination_polyhedra",
         "Chemistry validation: explicit atom/bond topology, formula, charge, component and main-group valence checks before rendering"
       ],
       "dependencies": [
