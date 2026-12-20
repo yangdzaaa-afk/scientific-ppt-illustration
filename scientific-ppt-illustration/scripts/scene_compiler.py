@@ -224,6 +224,8 @@ def default_registry():
     # topology and can apply the named VESTA/CPK/Jmol style presets.
     from scene_ball_stick import register_ball_stick_scene
     register_ball_stick_scene(registry,PreparedGeometry)
+    from scene_rendered_structure import register_rendered_structure_scene
+    register_rendered_structure_scene(registry,PreparedGeometry)
     return registry
 
 
@@ -494,8 +496,11 @@ class SceneCompiler:
                         tuple(canvas.presentation.slides._sldIdLst)!=slide_ids or
                         any(etree.tostring(element)!=prior_xml[element] for element in prior)):
                     raise ValueError('adapter must preserve existing objects and emit one organized object')
-                if (shape._element.tag.rsplit('}',1)[-1] not in ('sp','grpSp','cxnSp') or
-                        shape._element.xpath('.//p:pic | .//a:blip | .//a:blipFill | .//p:graphicFrame | .//p:oleObj')):
+                allowed_tags = ('sp','grpSp','cxnSp','pic') if node.kind == 'rendered_structure' else ('sp','grpSp','cxnSp')
+                forbidden_media = shape._element.xpath('.//a:blip | .//a:blipFill | .//p:graphicFrame | .//p:oleObj')
+                if (shape._element.tag.rsplit('}',1)[-1] not in allowed_tags or
+                    (node.kind != 'rendered_structure' and forbidden_media) or
+                    (node.kind != 'rendered_structure' and shape._element.xpath('.//p:pic'))):
                     raise ValueError('scene adapters must emit native shapes, paths, text or groups')
                 if node.native:native3d(shape,**node.native)
                 if any(node.style[key] is not None for key in ('line_cap','line_join','miter_limit')):

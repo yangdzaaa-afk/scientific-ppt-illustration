@@ -772,11 +772,13 @@
         "references/structure-presets.md",
         "scripts/cylinder_bonds.py",
         "scripts/bond_layout.py",
+        "scripts/scene_rendered_structure.py",
         "scripts/scene_cylinder_bonds.py",
         "references/cylindrical-bonds.md",
         "scripts/rendered_structure.py",
         "scripts/render_structure.py",
         "tests/test_rendered_structure.py",
+        "tests/test_scene_rendered_structure.py",
         "references/rendered-3d.md",
         "requirements-3d.txt"
       ],

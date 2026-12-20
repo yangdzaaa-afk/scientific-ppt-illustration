@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from ball_stick_scene import BallStickCamera
 from structure_data import parse_xyz
-from structure_styles import atom_displays, available_styles, prepare_ball_stick, style
+from structure_styles import atom_display_radius, atom_displays, available_styles, prepare_ball_stick, style
 
 
 def water():
@@ -42,4 +42,10 @@ def test_named_ball_stick_styles_prepare_without_geometry_mutation(name):
 def test_polyhedra_style_requires_explicit_polyhedron_geometry():
     with pytest.raises(ValueError, match="explicit polyhedron scene"):
         prepare_ball_stick(water(), BallStickCamera(), "coordination_polyhedra")
+
+
+def test_spacefill_uses_full_van_der_waals_radii():
+    assert atom_display_radius("C", "vesta", model="spacefill") == pytest.approx(1.70)
+    assert atom_display_radius("O", "vesta", model="spacefill") == pytest.approx(1.52)
+    assert atom_display_radius("H", "vesta", model="spacefill") == pytest.approx(1.20)
 
