@@ -1,89 +1,165 @@
 {
   "style": "mechanism",
-  "electron_style": "compact",
-  "size": [1000, 620],
+  "size": [810, 510],
   "pages": [
     {
       "kind": "mechanism",
-      "title": "Explicit HAT and PCET event compilation",
-      "note": "All event anchors are supplied by the caller. The charged donor uses a circled minus; neutral donors would show only the participating lone pair.",
+      "title": "Hydrogen abstraction and polar reactions",
+      "note": "Each fishhook follows one electron. A filled arrowhead follows an electron pair.",
       "steps": [
         {
+          "label": "H abstraction",
           "reactants": [
-            {"id": "rad", "smiles": "C[CH2]", "highlight": [1]},
-            {"id": "donor", "smiles": "CC", "hydrogens": [1], "rotation": 180}
+            {"id":"alkoxyl","smiles":"CC(C)(C)[O]","rotation":-60},
+            {"id":"acid","smiles":"Br","hydrogens":[0],"rotation":180}
           ],
-          "products": [{"id": "hat_product", "smiles": "CCC"}],
-          "label": "Hydrogen atom transfer",
+          "products": [
+            {"id":"alcohol","smiles":"CC(C)(C)O","rotation":-60},
+            {"id":"bromine","smiles":"[Br]"}
+          ],
           "events": [{
-            "type": "HAT",
-            "radical": {"mol": "rad", "atom": 1},
-            "sigma": {"mol": "donor", "bond": [0, 1]},
-                "hydrogen": {"mol": "donor", "hydrogen": 1, "hydrogen_index": 0},
-            "target": {"mol": "rad", "atom": 1},
-            "label": "HAT"
+            "type":"HAT", "radical":{"mol":"alkoxyl","atom":4},
+            "hydrogen":{"mol":"acid","hydrogen":0},
+            "sigma":{"mol":"acid","sigma":[0,1]}
           }],
-          "complex": true,
-          "gap": 68
+          "complex":true,"product_plus":true,"gap":38
         },
         {
-          "reactants": [
-            {"id": "anion", "smiles": "C[O-]", "highlight": [1]},
-            {"id": "acid", "smiles": "CC(=O)O", "hydrogens": [3], "rotation": 150}
+          "label":"Proton transfer",
+          "conditions":"Acid–base",
+          "balance":"polar",
+          "reactants":[
+            {"id":"base","smiles":"C[O-]"},
+            {"id":"acid","smiles":"CC(=O)O","hydrogens":[3],"rotation":150}
           ],
-          "products": [{"id": "salt", "smiles": "COC(=O)C"}],
-          "label": "Proton-coupled electron transfer",
-          "events": [{
-            "type": "PCET",
-            "electron": {
-              "from": {"mol": "anion", "atom": 1},
-              "to": {"mol": "acid", "atom": 1},
-              "electrons": 1,
-              "side": -1
-            },
-            "proton": {
-              "from": {"mol": "acid", "hydrogen": 3},
-              "to": {"mol": "anion", "atom": 1},
-              "side": 1
-            },
-            "label": "PCET"
-          }],
-          "complex": true,
-          "gap": 68
+          "products":[
+            {"id":"alcohol","smiles":"CO"},
+            {"id":"acetate","smiles":"CC(=O)[O-]"}
+          ],
+          "arrows":[
+            {"from":{"mol":"base","atom":1},"to":{"mol":"acid","hydrogen":3}},
+            {"from":{"mol":"acid","sigma":[3,4]},"to":{"mol":"acid","atom":3}}
+          ]
+        },
+        {
+          "label":"Substitution",
+          "conditions":"S_{N}2",
+          "balance":"polar",
+          "reactants":[
+            {"id":"fluoride","smiles":"[F-]"},
+            {"id":"alkyl","smiles":"CCBr","rotation":35}
+          ],
+          "products":[
+            {"id":"fluoroethane","smiles":"CCF"},
+            {"id":"bromide","smiles":"[Br-]"}
+          ],
+          "arrows":[
+            {"from":{"mol":"fluoride","atom":0},"to":{"mol":"alkyl","atom":1},"electrons":2},
+            {"from":{"mol":"alkyl","sigma":[1,2]},"to":{"mol":"alkyl","atom":2},"electrons":2}
+          ]
         }
       ]
     },
     {
-      "kind": "mechanism",
-      "title": "Explicit SET and elementary catalyst events",
-      "note": "The event compiler does not infer catalyst states or products.",
-      "steps": [
+      "kind":"mechanism",
+      "title":"One electron, two protonation states",
+      "settings":{"bond_pt":16,"label_pt":9,"line_pt":0.75},
+      "note":"Red fishhooks show net electron transfer. The dashed blue arrow tracks the proton. Structures are simplified models.",
+      "steps":[
         {
-          "reactants": [{"id": "fluoride", "smiles": "[F-]"}, {"id": "alkyl", "smiles": "CCBr", "rotation": 35}],
-          "products": [{"id": "ether", "smiles": "CCF"}, {"id": "bromide", "smiles": "[Br-]"}],
-          "label": "Single-electron substitution annotation",
-          "events": [{
-            "type": "SET",
-            "from": {"mol": "fluoride", "atom": 0},
-            "to": {"mol": "alkyl", "atom": 1},
-            "electrons": 1,
-            "label": "SET"
-          }],
-          "arrows": [{"from": {"mol": "alkyl", "sigma": [1, 2]}, "to": {"mol": "alkyl", "atom": 2}}],
-          "complex": true,
-          "gap": 62
+          "label":"Phenolate oxidation",
+          "reactants":[
+            {"id":"phenolate","smiles":"[O-]c1ccccc1-c1ccccn1","near":[0,12]},
+            {"id":"oxidant","smiles":"[N+](c1ccccc1)(c1ccccc1)c1ccccc1"}
+          ],
+          "products":[
+            {"id":"phenoxyl","smiles":"[O]c1ccccc1-c1ccccn1","near":[0,12]},
+            {"id":"amine","smiles":"N(c1ccccc1)(c1ccccc1)c1ccccc1"}
+          ],
+          "events":[{"type":"SET","from":{"mol":"phenolate","atom":0},"to":{"mol":"oxidant","atom":0}}],
+          "gap":32
         },
         {
-          "reactants": [{"id": "metal", "smiles": "[Fe+2]Cl", "label": "L–M"}, {"id": "ligand", "smiles": "N", "label": "L′"}],
-          "products": [{"id": "complex", "smiles": "N[Fe+2]Cl", "label": "L–M–L′"}],
-          "label": "Ligand exchange",
-          "events": [{
-            "type": "ligand_exchange",
-            "arrows": [{"from": {"mol": "ligand", "atom": 0}, "to": {"mol": "metal", "atom": 0}, "electrons": 2}],
-            "label": "ligand exchange"
+          "label":"Phenol oxidation",
+          "reactants":[
+            {"id":"phenol","smiles":"Oc1ccccc1-c1ccccn1","near":[0,12],"hydrogens":[0]},
+            {"id":"oxidant","smiles":"[N+](c1ccccc1)(c1ccccc1)c1ccccc1"}
+          ],
+          "products":[
+            {"id":"ion","smiles":"[O]c1ccccc1-c1cccc[nH+]1","near":[0,12]},
+            {"id":"amine","smiles":"N(c1ccccc1)(c1ccccc1)c1ccccc1"}
+          ],
+          "events":[{
+            "type":"PCET",
+            "electron":{"from":{"mol":"phenol","donor":0},"to":{"mol":"oxidant","atom":0}},
+            "proton":{"from":{"mol":"phenol","hydrogen":0},"to":{"mol":"phenol","atom":12}}
           }],
-          "complex": true,
-          "gap": 62
+          "gap":32
+        }
+      ]
+    },
+    {
+      "kind":"mechanism",
+      "title":"Ligand substitution and electrode oxidation",
+      "settings":{"bond_pt":27,"label_pt":10,"line_pt":0.85},
+      "note":"First aquation of cisplatin (net substitution). The lower row is the anodic half-reaction of the TEMPO mediator.",
+      "steps":[
+        {
+          "label":"Aquation",
+          "reactants":[
+            {"id":"water","smiles":"O"},
+            {"id":"complex","smiles":"[Cl-]->[Pt+2](<-N)(<-[Cl-])<-N","square_planar":[0,2,4,3]}
+          ],
+          "products":[
+            {"id":"aqua","smiles":"O->[Pt+2](<-N)(<-[Cl-])<-N","square_planar":[0,2,4,3]},
+            {"id":"chloride","smiles":"[Cl-]"}
+          ],
+          "events":[{
+            "type":"ligand_exchange","label":"Pt(II)",
+            "incoming":{"mol":"water","atom":0},
+            "metal":{"mol":"complex","metal":1},
+            "leaving":{"mol":"complex","atom":0}
+          }]
+        },
+        {
+          "label":"TEMPO oxidation",
+          "conditions":"Anode",
+          "balance":true,
+          "reactants":[{"id":"radical","smiles":"CC1(C)CCCC(C)(C)N1[O]"}],
+          "products":[{"id":"oxoammonium","smiles":"CC1(C)CCCC(C)(C)[N+]1=O","rotation":180},{"id":"e","particle":"electron"}]
+        }
+      ]
+    },
+    {
+      "kind":"mechanism",
+      "title":"Ir/Ni photoredox arylation of N-Boc proline",
+      "settings":{"bond_pt":16,"label_pt":9,"line_pt":0.7},
+      "note":"Zuo et al., Science (2014). Carboxylate form shown. The upper row starts after oxidation. Stereochemistry unspecified.",
+      "steps":[
+        {
+          "label":"Decarboxylation",
+          "balance":true,
+          "reactants":[{"id":"carboxyl","smiles":"CC(C)(C)OC(=O)N1CCCC1C(=O)[O]"}],
+          "products":[
+            {"id":"radical","smiles":"CC(C)(C)OC(=O)N1CCC[CH]1"},
+            {"id":"co2","smiles":"O=C=O"}
+          ],
+          "gap":28
+        },
+        {
+          "label":"Net coupling",
+          "conditions":"Ir, Ni, white light",
+          "balance":true,
+          "reactants":[
+            {"id":"prolinate","smiles":"CC(C)(C)OC(=O)N1CCCC1C(=O)[O-]"},
+            {"id":"aryl","smiles":"Cc1ccc(I)cc1"}
+          ],
+          "products":[
+            {"id":"pyrrolidine","smiles":"CC(C)(C)OC(=O)N1CCCC1c1ccc(C)cc1","rotation":180},
+            {"id":"co2","smiles":"O=C=O"},
+            {"id":"iodide","smiles":"[I-]"}
+          ],
+          "gap":28
         }
       ]
     }

@@ -2635,6 +2635,7 @@
         "references/organic-synthesis.md",
         "scripts/organic_network.py",
         "scripts/organic_events.py",
+        "scripts/organic_balance.py",
         "scripts/organic_electrons.py",
         "scripts/organic_sites.py",
         "scripts/organic_links.py",
@@ -2650,7 +2651,8 @@
         "organic config.json output.pptx",
         "molecule source.pptx output.pptx --key KEY --smiles SMILES --keep-core",
         "relink source.pptx new.pptx [--slide 1]",
-        "electron_style, print_mm, hydrogens, sites, contacts, transition_state"
+        "electron_style, print_mm, hydrogens, sites, contacts, transition_state",
+        "events, balance, particle, near, square_planar"
       ],
       "dependencies": [
         "requirements-chemdraw.txt",
@@ -2668,7 +2670,7 @@
       ],
       "compatibility": {
         "powerpoint_macos": "16.115.3 rendered, saved and reopened six embedded drawings",
-        "powerpoint_windows": "PowerPoint 16.0 and ChemDraw Professional 26.0.0.6141. Seven decks, 171 embedded placements, one 3c OLE rewrite and one local translation probe.",
+        "powerpoint_windows": "PowerPoint 16.0 and ChemDraw Professional 26.0.0.6141. Seven decks, 171 embedded placements, one 3c OLE rewrite and one local translation probe. A further four-page event deck has 34 placements and a PCET translation probe.",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"

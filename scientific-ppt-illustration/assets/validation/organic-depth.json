@@ -76,10 +76,10 @@
       "visual_inspection": "pass",
       "save_reopen": "pass",
       "source": "docs/gallery/output/organic-events/figure.pptx",
-      "sha256": "c09f0a54230a555f4f7fc08a71b5f7dd9c50197838b07f10f3336a23f790ff62",
-      "slides": 2,
-      "embedded_drawings": 13,
-      "scope": "Synthetic public recipe validating explicit HAT, PCET, SET and ligand-exchange event compilation. No reaction feasibility or catalyst-state inference."
+      "sha256": "48e0276fabc60d4c48a8c2611bd2841437faa3b3291a85dc41b3a62fcee3cb75",
+      "slides": 4,
+      "embedded_drawings": 34,
+      "scope": "Nine rows. HAT, SET, PCET and dative exchange compared with explicit products. Two polar rows check paired arrows. The TEMPO and Ir/Ni equations check totals only."
     }
   },
   "preview_width_px": 2400,
@@ -100,7 +100,7 @@
     "limits": "No new Mac test, real-time callbacks, automatic stereochemical assignment, or exhaustive coverage of every conformation and mechanism.",
     "layout_stress": "24 synthetic links on a single page, checked in PowerPoint. Row counts before and after balancing: 7/2/8/8 and 7/6/6/6. Seven-step literature route retains its 4/4 split.",
     "extra_donors": "Water, ammonia and methanethiolate with a common electrophile. Inspected one additional slide in PowerPoint. Checked eight distinct CDX payloads after ChemDraw resave. No warning or identity changes.",
-    "event_compiler": "Windows PowerPoint 16.0 opened, saved and exported the two-page synthetic event recipe. Electron arrows, circled formal charges and explicit hydrogen anchors remained native PowerPoint shapes. Cross-platform verification was intentionally not run."
+    "event_compiler": "Windows PowerPoint 16 opened, exported and saved a copy. All 34 input identities, CDX and preview digests matched after reopening. ChemDraw resaved 31 distinct CDX files with zero warnings and matching identities. Charge styling belongs to the EMF preview. Hydrogen atoms are part of the drawing. Electron and proton paths are native PowerPoint shapes. Moving the phenol 6 pt in PowerPoint and running relink updated 1 of 6 overlays (4 shapes). Second pass changed none. No interactive embedded chemical edit or Mac test for this deck."
   },
   "performance": {
     "baseline": "a7678ae",
@@ -151,5 +151,41 @@
       "relink_summary": 19,
       "scope": "Local text encoding, not API billing or total session usage."
     }
+  },
+  "event_performance": {
+    "baseline": "4146e20",
+    "method": "Median of 3 fresh local Python CLI runs per input on Windows. No Office or model calls. Geometry uses test_long_route_fold. Compilation time is the median per deck of five batches of 25 calls after warmup. Text counts are local o200k_base tokens, not billing. The old recipe had 2 slides and the replacement has 4.",
+    "cli_seconds_and_compilation_ms": {
+      "electrons": {
+        "before": 0.773,
+        "after": 0.775
+      },
+      "geometry": {
+        "before": 0.498,
+        "after": 0.496
+      },
+      "organic-events": {
+        "after": 0.745
+      },
+      "compile_ms": 3.712
+    },
+    "text_tokens_before_after": {
+      "SKILL.md": [
+        1789,
+        1792
+      ],
+      "references/organic-electrons.md": [
+        2330,
+        2941
+      ],
+      "examples/organic-events.json": [
+        991,
+        1828
+      ]
+    },
+    "pptx_bytes_before_after": [
+      56314,
+      114512
+    ]
   }
 }

@@ -67,7 +67,9 @@ Select a figure to download the editable PPTX. Open individual molecules in Chem
 
 [Full resolution](docs/gallery/output/organic-plate/page-1.png) · [PPTX](docs/gallery/output/organic-plate/figure.pptx) · [Data and SI](docs/gallery/organic-pressure-study/README.md) · [Sugars, peptides and metal geometries](docs/gallery/output/organic-bio/figure.pptx) · [All examples and sources](docs/gallery/chemistry.md)
 
-**Declarative mechanism events**: HAT, PCET, SET, ligand exchange and related events expand into native PowerPoint electron arrows from explicit chemical anchors. Singly negative O, N, S, C, F, Cl, Br and I use a circled minus in compact mode, while neutral donors show only the participating lone pair. [Event recipe](scientific-ppt-illustration/examples/organic-events.json) · [Preview](docs/gallery/output/organic-events/page-1.png) · [PPTX](docs/gallery/output/organic-events/figure.pptx)
+**Mechanism drawing** checks elemental balance, charge and local product changes for HAT, SET, PCET and ligand exchange. Fishhooks trace individual electrons. Dashed blue arrows track protons.
+
+[Abstraction and substitution](docs/gallery/output/organic-events/page-1.png) · [SET vs PCET](docs/gallery/output/organic-events/page-2.png) · [Cisplatin and TEMPO](docs/gallery/output/organic-events/page-3.png) · [Ir/Ni coupling](docs/gallery/output/organic-events/page-4.png) · [Recipe](scientific-ppt-illustration/examples/organic-events.json) · [Editable PPTX](docs/gallery/output/organic-events/figure.pptx)
 
 ```sh
 python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt

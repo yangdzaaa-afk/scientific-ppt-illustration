@@ -2,6 +2,7 @@
 """2-D graph layout and ChemDraw document settings. No reaction prediction."""
 
 from functools import lru_cache
+from itertools import pairwise
 from math import cos, pi, sin
 from statistics import median
 from struct import pack, pack_into, unpack
@@ -11,7 +12,7 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor, rdFMCS
 
 
-def document(raw, style, selected=()):
+def document(raw, style, selected=(), *, carbon_labels=()):
     """Style only fresh RDKit CDX, preserving every graph and stereobond record."""
     from chemdraw_measure import records
 
@@ -37,9 +38,14 @@ def document(raw, style, selected=()):
         settings[0x300] = pack("<10H", 3, 65535, 65535, 65535, 0, 0, 0, *rgb)
     offsets = {}
     atoms = []
+    last_id = 0
+    atom_ends = {}
     points, links, remove = {}, {}, []
     for stack, tag, value, offset in records(raw, offsets=True):
         kind, idx = stack[-1]
+        last_id = max(last_id, idx)
+        if kind == 0x8004:
+            atom_ends[idx] = offset + len(value)
         if tag in (0x8004, 0x8005):
             offsets[kind, idx] = offset
             if tag == 0x8004:
@@ -56,9 +62,11 @@ def document(raw, style, selected=()):
             links.setdefault(idx, []).append(int.from_bytes(value, "little"))
     # CDX coordinates are (y,x) in signed 16.16 points. The writer's nominal
     # BondLength is not the measured length and varies between RDKit builds.
-    unit = median(
-        np.linalg.norm(points[a][1] - points[b][1]) for a, b in links.values()
-    ) if links else 1.0  # one atom: position only, no distance to normalize
+    unit = (
+        median(np.linalg.norm(points[a][1] - points[b][1]) for a, b in links.values())
+        if links
+        else 1.0
+    )  # one atom: position only, no distance to normalize
     corner = np.min([p for _, p in points.values()], axis=0)
     for offset, p in points.values():
         xy = (p - corner) * (style.bond_pt / unit) + max(24, 2 * style.label_pt)
@@ -66,6 +74,13 @@ def document(raw, style, selected=()):
             raise ValueError("Molecule exceeds CDX page coordinates")
         pack_into("<ii", data, offset, *(round(c * 65536) for c in xy))
     changes = [(start, end, b"") for start, end in remove]
+    # Keep the central C visible when ChemDraw opens a cumulene. RDKit
+    # displays this label in the preview but omits the CDX text child.
+    for n, i in enumerate(carbon_labels, 1):
+        end = atom_ends[atoms[i]]
+        label = pack("<2H", 1, 0) + settings[0x80A] + b"C"
+        child = pack("<HIHH", 0x8006, last_id + n, 0x700, len(label)) + label + b"\0\0"
+        changes.append((end, end, child))
     if selected:
         # CDX reserves 0 and 1 for foreground and background. Colour 4
         # follows the table's white and black entries.
@@ -352,6 +367,72 @@ def _reference(core):
     m.AddConformer(Chem.Conformer(len(positions)))
     _place(m, positions)
     return m
+
+
+def proximity(trials, pair):
+    """Prefer a short through-space contact across one freely rotatable bond."""
+    i, j = pair
+    ranked = []
+    for _, mol, match in trials[:4]:
+        path = Chem.GetShortestPath(mol, i, j)
+        if len(path) < 4:
+            raise ValueError("near needs non-adjacent sites across a rotatable bond")
+        xy = _normalized(mol)
+
+        def score(points, mol=mol):
+            return _crowding(mol, points) + 4 * np.linalg.norm(points[i] - points[j])
+
+        ranked.append((score(xy), mol, match))
+        for a, b in list(pairwise(path))[1:-1]:
+            bond = mol.GetBondBetweenAtoms(a, b)
+            if (
+                bond.IsInRing()
+                or bond.GetBondType() != Chem.BondType.SINGLE
+                or bond.GetStereo()
+            ):
+                continue
+            cut = Chem.RWMol(mol)
+            cut.RemoveBond(a, b)
+            moving = next(list(f) for f in Chem.GetMolFrags(cut) if j in f)
+            if any(mol.GetAtomWithIdx(k).GetChiralTag() for k in moving):
+                continue
+            axis = xy[b] - xy[a]
+            axis /= np.linalg.norm(axis)
+            points = xy.copy()
+            points[moving] = (xy[moving] - xy[a]) @ (
+                2 * np.outer(axis, axis) - np.eye(2)
+            ) + xy[a]
+            alt = Chem.Mol(mol)
+            _place(alt, points)
+            ranked.append((score(points), alt, match))
+    return sorted(ranked, key=lambda t: t[0])
+
+
+def planar_star(mol, sequence):
+    """A drawing order for a four-coordinate metal with four one-atom donors."""
+    from chemdraw_identity import is_metal
+
+    if mol.GetNumAtoms() != 5 or mol.GetNumBonds() != 4:
+        raise ValueError("square_planar supports four one-atom ligands")
+    (center,) = set(range(5)) - set(sequence)
+    atom = mol.GetAtomWithIdx(center)
+    if (
+        not is_metal(atom.GetAtomicNum())
+        or atom.GetChiralTag()
+        or any(
+            b.GetBondType() != Chem.BondType.DATIVE or b.GetEndAtomIdx() != center
+            for b in mol.GetBonds()
+        )
+    ):
+        raise ValueError(
+            "Use four ligand -> metal bonds without encoded metal stereochemistry"
+        )
+    result = Chem.Mol(mol)
+    result.AddConformer(Chem.Conformer(5), assignId=True)
+    points = np.zeros((5, 2))
+    points[list(sequence)] = np.array([[-1, 1], [1, 1], [1, -1], [-1, -1]]) / np.sqrt(2)
+    _place(result, points)
+    return [(0, result, ())]
 
 
 def candidates(mol, layout, core):

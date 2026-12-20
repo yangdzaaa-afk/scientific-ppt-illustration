@@ -139,6 +139,8 @@ def prepare_chemdraw(
     rotation=0,
     hydrogens=(),
     circled=(),
+    near=(),
+    square_planar=(),
 ):
     """Atom indices refer to input SMILES order, before canonicalization."""
     import json
@@ -166,6 +168,8 @@ def prepare_chemdraw(
                 and (
                     abs(mol.GetAtomWithIdx(0).GetFormalCharge()) == 1
                     or hydrogens
+                    or (mol.GetAtomWithIdx(0).GetNumRadicalElectrons() == 1
+                        and mol.GetAtomWithIdx(0).GetSymbol() in ("C", "N", "O", "F", "Cl", "Br", "I", "S"))
                     or (
                         mol.GetAtomWithIdx(0).GetSymbol() in ("N", "O", "S", "P", "Se")
                         and mol.GetAtomWithIdx(0).GetTotalNumHs()
@@ -177,7 +181,7 @@ def prepare_chemdraw(
         or any(a.GetAtomMapNum() or not a.GetAtomicNum() for a in mol.GetAtoms())
     ):
         raise ValueError(
-            "expected 2–384 bonded atoms or a single scheme ion / hydrogen-bearing donor, without maps or wildcards"
+            "expected 2–384 bonded atoms or a single scheme ion / radical / hydrogen-bearing donor, without maps or wildcards"
         )
     if any(a.GetNumRadicalElectrons() > 1 for a in mol.GetAtoms()):
         raise ValueError("at most one unpaired electron per atom is supported")
@@ -206,7 +210,19 @@ def prepare_chemdraw(
         order = list(range(size))
     style = scheme or ACS_DOCUMENT_1996
     selected = {i for i, n in enumerate(order) if n in highlight}
-    if mol.GetNumAtoms() == 1:
+    if near or square_planar:
+        if core or (near and square_planar):
+            raise ValueError("Choose one of near, square_planar or core")
+        sites = near or square_planar
+        if (len(sites) != (2 if near else 4)
+                or any(type(k) is not int or not 0 <= k < mol.GetNumAtoms() for k in sites)
+                or len(set(sites)) != len(sites)):
+            raise ValueError("Invalid or repeated layout site indices")
+        mapped = tuple(order.index(i) for i in sites)
+    if square_planar:
+        from chemical_layout import planar_star
+        trials = planar_star(mol, mapped)
+    elif mol.GetNumAtoms() == 1:
         from rdkit.Chem import rdDepictor
 
         if core or (rotation and not hydrogens) or abbreviations:
@@ -217,6 +233,9 @@ def prepare_chemdraw(
         trials = [(0, mol, ())]
     else:
         trials = candidates(mol, layout, core)
+        if near:
+            from chemical_layout import proximity
+            trials = proximity(trials, mapped)
     if (
         not core
         and not rotation
@@ -249,7 +268,13 @@ def prepare_chemdraw(
             rotate(candidate, rotation)
         try:
             raw = chem.MolToCDXMLBlock(candidate, chem.CDXMLFormat.CDX)
-            cdx = new_cdx(document(raw, style, selected))
+            carbon_labels = [
+                a.GetIdx() for a in candidate.GetAtoms()
+                if a.GetAtomicNum() == 6 and a.GetDegree() == 2
+                and not (a.GetIsotope() or a.GetFormalCharge())
+                and all(b.GetBondType() == chem.BondType.DOUBLE for b in a.GetBonds())
+            ]
+            cdx = new_cdx(document(raw, style, selected, carbon_labels=carbon_labels))
             if cdx_identity(cdx) != identity:
                 continue
         except (RuntimeError, ValueError):
@@ -319,6 +344,8 @@ def _shared_drawing(
     rotation,
     hydrogens,
     circled,
+    near,
+    square_planar,
     author,
 ):
     return prepare_chemdraw(
@@ -331,6 +358,8 @@ def _shared_drawing(
         rotation=rotation,
         hydrogens=hydrogens,
         circled=circled,
+        near=near,
+        square_planar=square_planar,
     )
 
 
@@ -345,6 +374,8 @@ def shared(
     rotation=0,
     hydrogens=(),
     circled=(),
+    near=(),
+    square_planar=(),
 ):
     from office_output import username
 
@@ -358,6 +389,8 @@ def shared(
         rotation,
         tuple(hydrogens),
         tuple(circled),
+        tuple(near),
+        tuple(square_planar),
         username(),
     )
 
@@ -379,6 +412,8 @@ def add_chemdraw(
     rotation=0,
     hydrogens=(),
     circled=(),
+    near=(),
+    square_planar=(),
 ):
     """Add a self-contained drawing to a python-pptx slide, centered in x,y,w,h (pt)."""
     if not isinstance(name, str) or not name.strip() or any(ord(c) < 32 for c in name):
@@ -402,6 +437,8 @@ def add_chemdraw(
         'rotation': rotation,
         'hydrogens': hydrogens,
         'circled': circled,
+        'near': near,
+        'square_planar': square_planar,
     }
     drawing = (
         shared(smiles, **options) if scheme else prepare_chemdraw(smiles, **options)
