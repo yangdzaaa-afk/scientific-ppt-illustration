@@ -17,7 +17,7 @@ class RenderOptions:
     width: int = 1800
     height: int = 1400
     background: str = "FFFFFF"
-    transparent: bool = True
+    transparent: bool = False
     style: str = "vesta"
     model: str = "ball-stick"
     camera_azimuth: float = 30.0
@@ -27,8 +27,8 @@ class RenderOptions:
     sphere_theta_resolution: int = 48
     sphere_phi_resolution: int = 48
     cylinder_resolution: int = 32
-    ambient: float = 0.22
-    diffuse: float = 0.78
+    ambient: float = 0.34
+    diffuse: float = 0.90
     specular: float | None = None
     specular_power: float | None = None
     roughness: float | None = None
@@ -66,10 +66,10 @@ class RenderOptions:
 
 
 _STYLE = {
-    "vesta": {"radius_scale": .28, "bond_radius": .052, "metallic": .22, "roughness": .20, "specular": .62, "specular_power": 48},
+    "vesta": {"radius_scale": .28, "bond_radius": .052, "metallic": .06, "roughness": .30, "specular": .52, "specular_power": 42},
     "jmol": {"radius_scale": .27, "bond_radius": .046, "metallic": .08, "roughness": .27, "specular": .5, "specular_power": 36},
     "cpk": {"radius_scale": .28, "bond_radius": .045, "metallic": .04, "roughness": .32, "specular": .42, "specular_power": 30},
-    "chem3d": {"radius_scale": .26, "bond_radius": .055, "metallic": .34, "roughness": .16, "specular": .72, "specular_power": 56},
+    "chem3d": {"radius_scale": .26, "bond_radius": .055, "metallic": .06, "roughness": .30, "specular": .55, "specular_power": 46},
     "soft_light": {"radius_scale": .27, "bond_radius": .048, "metallic": .08, "roughness": .38, "specular": .38, "specular_power": 24},
 }
 
@@ -85,6 +85,15 @@ def _pyvista():
 def _color(style, symbol):
     if style == "vesta":
         from vesta_palette import element_preset
+        # The bundled VESTA table is retained as the source preset. Organic
+        # carbon and hydrogen receive a readability lift for rendered figures
+        # so a VESTA organic molecule does not become a near-black silhouette.
+        if symbol == "C":
+            return "858585"
+        if symbol == "H":
+            return "F2F4F5"
+        if symbol == "O":
+            return "E53935"
         return element_preset(symbol).hex
     if style == "chem3d":
         from molecules import element_style
@@ -240,7 +249,7 @@ def render_structure_png(structure, output, *, options=RenderOptions(), atom_rad
 
 
 def style_color(name):
-    return {"vesta": "777777", "jmol": "626C74", "cpk": "666666", "chem3d": "59636B", "soft_light": "737B84"}[name]
+    return {"vesta": "969A9D", "jmol": "858D93", "cpk": "858585", "chem3d": "858A8E", "soft_light": "93999E"}[name]
 
 
 def add_rendered_structure(canvas, image_path, *, x, y, width, height, name="Rendered 3D structure"):

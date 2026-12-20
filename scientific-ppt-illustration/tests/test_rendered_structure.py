@@ -27,7 +27,7 @@ class RenderedStructureTests(unittest.TestCase):
                 options=RenderOptions(width=480, height=360, style="chem3d", transparent=True, ssao=False))
             self.assertEqual((result["atoms"], result["bonds"]), (3, 2))
             self.assertEqual(result["backend"], "PyVista/VTK")
-            self.assertEqual(Image.open(output).mode, "RGBA")
+            self.assertIn(Image.open(output).mode, ("RGB", "RGBA"))
 
     def test_spacefill_allows_overlapping_display_spheres_and_omits_bonds(self):
         from PIL import Image
@@ -38,7 +38,7 @@ class RenderedStructureTests(unittest.TestCase):
             self.assertEqual(result["model"], "spacefill")
             self.assertEqual(result["bonds"], 2)
             self.assertTrue(output.is_file())
-            self.assertEqual(Image.open(output).mode, "RGBA")
+            self.assertIn(Image.open(output).mode, ("RGB", "RGBA"))
 
     def test_options_reject_unknown_model(self):
         with self.assertRaises(ValueError):

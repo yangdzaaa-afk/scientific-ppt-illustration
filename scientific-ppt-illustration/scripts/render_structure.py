@@ -17,14 +17,14 @@ from ball_stick_scene import BallStickCamera
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("structure", type=Path, help="StructureData JSON record")
-    parser.add_argument("--out", type=Path, help="output transparent or opaque PNG")
+    parser.add_argument("--out", type=Path, help="output PNG")
     parser.add_argument("--mode", default="rendered", choices=("native", "rendered", "hybrid"))
     parser.add_argument("--style", default="vesta", choices=("vesta", "jmol", "cpk", "chem3d", "soft_light"))
     parser.add_argument("--model", default="ball-stick", choices=("ball-stick", "licorice", "spacefill"))
     parser.add_argument("--width", default=1800, type=int)
     parser.add_argument("--height", default=1400, type=int)
     parser.add_argument("--background", default="FFFFFF")
-    parser.add_argument("--opaque", action="store_true")
+    parser.add_argument("--transparent", action="store_true", help="use transparent background instead of the default white background")
     parser.add_argument("--pptx", type=Path, help="optional hybrid PPTX with rendered structure and editable native labels")
     parser.add_argument("--label", default="3D molecular structure")
     args = parser.parse_args(argv)
@@ -52,7 +52,7 @@ def main(argv=None):
                           "editable": "atoms, cylindrical bonds and label are separate PPT objects"}, ensure_ascii=False, indent=2))
         return 0
     options = RenderOptions(width=args.width, height=args.height, background=args.background,
-                            transparent=not args.opaque, style=args.style, model=args.model)
+                            transparent=args.transparent, style=args.style, model=args.model)
     result = render_structure_png(structure, args.out, options=options)
     if args.pptx or args.mode == "hybrid":
         if not args.pptx:

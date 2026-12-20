@@ -146,7 +146,7 @@ python scripts/render_structure.py ../work/benzaldehyde-structure.json \
   --pptx ../work/benzaldehyde-hybrid.pptx --label 'Benzaldehyde · C7H6O'
 ```
 
-`rendered` produces a high-quality PNG. `hybrid` embeds the 3D structure as one image object while labels and surrounding objects remain natively editable. Use the `native` backend when individual atoms and bonds must remain separately editable. See the [3D rendering guide](scientific-ppt-illustration/references/rendered-3d.md) for the actual boundaries.
+`rendered` produces a high-quality white-background PNG. `hybrid` embeds the 3D structure as one image object while labels and surrounding objects remain natively editable. Add `--transparent` explicitly when a transparent background is needed. Use the `native` backend when individual atoms and bonds must remain separately editable. See the [3D rendering guide](scientific-ppt-illustration/references/rendered-3d.md) for the actual boundaries.
 
 ### Build Origin projects and publication figures
 

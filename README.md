@@ -144,7 +144,7 @@ python scripts/render_structure.py ../work/benzaldehyde-structure.json \
   --pptx ../work/benzaldehyde-hybrid.pptx --label 'Benzaldehyde · C7H6O'
 ```
 
-`rendered` 输出是高质量 PNG，`hybrid` 输出把三维结构作为一个图片对象嵌入 PPT，同时保留标签和外围对象的原生编辑能力。需要逐个修改原子和化学键时使用 `native` 后端。完整边界见[三维渲染说明](scientific-ppt-illustration/references/rendered-3d.md)。
+`rendered` 输出是高质量白底 PNG，`hybrid` 输出把三维结构作为一个图片对象嵌入 PPT，同时保留标签和外围对象的原生编辑能力。需要透明底时显式加入 `--transparent`。需要逐个修改原子和化学键时使用 `native` 后端。完整边界见[三维渲染说明](scientific-ppt-illustration/references/rendered-3d.md)。
 
 ### 生成 Origin 工程或论文组图
 
