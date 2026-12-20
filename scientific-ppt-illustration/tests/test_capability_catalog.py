@@ -85,7 +85,7 @@ class CatalogTests(unittest.TestCase):
         for row in records:
             if row['implementation_status']=='planned':
                 self.assertNotEqual(row['validation'],'powerpoint-case-passed')
-        for row in json.loads((ROOT/'assets/techniques.json').read_text())['techniques']:
+        for row in json.loads((ROOT/'assets/techniques.json').read_text(encoding='utf-8'))['techniques']:
             self.assertTrue((ROOT/row['entry'].split(':',1)[0]).is_file())
             self.assertTrue((ROOT/row['example']).is_file())
 
