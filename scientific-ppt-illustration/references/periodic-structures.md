@@ -180,6 +180,11 @@ plan = prepare_periodic_scene(structure, {'Na':'8D6ABE','Cl':'42A86A'},
 group = emit_periodic_scene(canvas, 'Imported crystal', plan)
 ```
 
+To use the bundled complete VESTA elemental preset for every element present
+in the explicit structure, pass `colors="vesta"`. The adapter resolves this to
+an explicit element-to-hex mapping before preparing the crystal and stores that
+mapping in the frozen scene record.
+
 This is a point-glyph/X-ray diagram. Miller equation is `h·f=offset`; planes and
 slices use the unchanged original scientific lattice, not a normalized cartoon
 cell. Each native glyph carries the complete source site (occupancy/SU/flags,

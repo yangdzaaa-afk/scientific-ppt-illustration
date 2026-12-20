@@ -160,6 +160,7 @@ class BallStickPlan:
     bounds: tuple
     cost: tuple  # shapes, commands, stops, pair work
     evidence: str
+    chemistry: str = 'none'
 
     @property
     def sha256(self): return sha256(canonical(asdict(self)).encode()).hexdigest()
@@ -261,17 +262,23 @@ def _native(geometry, budget):
     return native.commands, native.quantized_polygons
 
 
-def prepare_ball_stick(structure, camera, displays, *, options=BallStickOptions(), budget=BallStickBudget()):
+def prepare_ball_stick(structure, camera, displays, *, options=BallStickOptions(), budget=BallStickBudget(), chemistry='none'):
     """Deterministic immutable plan; no Canvas mutation, no source inference."""
     from structure_data import StructureData
     from shapely.geometry import Polygon
     if type(structure) is not StructureData: raise ValueError('exact StructureData required')
+    if chemistry not in ('none', 'organic', 'coordination', 'periodic'):
+        raise ValueError("chemistry must be 'none', 'organic', 'coordination', or 'periodic'")
     if type(camera) is not BallStickCamera or type(options) is not BallStickOptions or type(budget) is not BallStickBudget:
         raise ValueError('exact camera/options/budget required')
     camera,options,budget = BallStickCamera(**asdict(camera)),BallStickOptions(**asdict(options)),BallStickBudget(**asdict(budget))
     if not isinstance(displays,(tuple,list)) or len(displays)!=len(structure.atoms): raise ValueError('one explicit display per atom required')
     if len(structure.atoms)>budget.max_atoms or len(structure.bonds)>budget.max_bonds: raise ValueError('atom/bond budget exceeded')
     structure.validate(max_atoms=max(1,budget.max_atoms),max_bonds=budget.max_bonds)
+    chemistry_report = None
+    if chemistry != 'none':
+        from structure_chemistry import assert_valid_structure
+        chemistry_report = assert_valid_structure(structure, mode=chemistry)
     if any(type(d) is not AtomDisplay for d in displays): raise ValueError('exact AtomDisplay required')
     displays=tuple(AtomDisplay(**asdict(d)) for d in displays)
     by_display={d.identity:d for d in displays}
@@ -358,8 +365,9 @@ def prepare_ball_stick(structure, camera, displays, *, options=BallStickOptions(
         'sphere_ribbon':'front_sphere = cz + sqrt(R²-X²-Y²); hidden iff front_sphere > affine_depth',
         'chord_tolerance_px':options.chord_tolerance_px,'native_simplification_tolerance_px':.002,'native_quantization_allowance_px':.002,
         'boundary_scope':'individual disc/ellipse chord bound, not global topology/Hausdorff certification',
-        'world_basis':camera.basis,'source_sha256':structure.source_sha256})
-    return BallStickPlan(structure,camera,displays,options,budget,tuple(updated),tuple(ribbons),bounds,(shapes,commands,stops,pairs),evidence)
+        'world_basis':camera.basis,'source_sha256':structure.source_sha256,
+        'chemistry_validation': None if chemistry_report is None else chemistry_report.record()})
+    return BallStickPlan(structure,camera,displays,options,budget,tuple(updated),tuple(ribbons),bounds,(shapes,commands,stops,pairs),evidence,chemistry)
 
 
 def _snapshot(node):
@@ -386,7 +394,7 @@ def emit_ball_stick(canvas,name,plan):
     from pptx_primitives import Canvas
     from edit_native import set_semantic_metadata
     if not isinstance(canvas,Canvas) or type(name) is not str or not name.strip() or len(name)>70: raise ValueError('bounded name and Canvas required')
-    if type(plan) is not BallStickPlan or prepare_ball_stick(plan.structure,plan.camera,plan.displays,options=plan.options,budget=plan.budget)!=plan:
+    if type(plan) is not BallStickPlan or prepare_ball_stick(plan.structure,plan.camera,plan.displays,options=plan.options,budget=plan.budget,chemistry=plan.chemistry)!=plan:
         raise ValueError('ball-stick frozen plan differs from source reprepare')
     if any(s.name==name for s in canvas.slide.shapes):raise ValueError('ball-stick group name exists')
     tree=canvas.slide.shapes._spTree;slide=canvas.slide._element

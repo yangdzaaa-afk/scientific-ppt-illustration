@@ -29,6 +29,7 @@ Scientific PPT Illustration 是一个面向化学、材料、能源、计算和�
 - 分子结构保留 ChemDraw OLE 或独立的 CDX 资源，支持局部替换。
 - 显微照片保留原始像素，测量、标尺、轮廓和放大区域独立组织。
 - DFT、谱学和多物理场结果只读取已经完成的结果，不接管外部计算。
+- 三维分子和晶体可使用完整 VESTA 元素预设。单分子球棍图可启用结构化学校验，在创建 PPT 对象前检查显式键表、价态、形式电荷、连通性和 RDKit 回读。
 
 ## 代表性作品
 
@@ -86,7 +87,7 @@ python scientific-ppt-illustration/scripts/origin_figures.py organic scientific-
 
 | 状态 | 已有能力 |
 | --- | --- |
-| **已实现** | XY、误差棒、双轴、统计分布、三元图、聚类热图、原位谱学、Origin 工程组图、局部编辑、显微定量、ChemDraw 结构与 OLE 生成、参数化装置和材料场景、VTK/PyVista 结果读取、PCA/UMAP/SHAP/筛选诊断 |
+| **已实现** | XY、误差棒、双轴、统计分布、三元图、聚类热图、原位谱学、Origin 工程组图、局部编辑、显微定量、ChemDraw 结构与 OLE 生成、参数化装置和材料场景、完整 VESTA 元素配色预设、三维结构化学校验、VTK/PyVista 结果读取、PCA/UMAP/SHAP/筛选诊断 |
 | **实验性** | 共同分箱的多变量计数热图、单一自由基的 CDX 预览、糠醛 ketyl 分支、形式 ORR 路径、Windows PowerPoint 隔离预览和回存副本 |
 | **暂未支持** | 自动接管 VASP、COMSOL、LAMMPS 或集群计算，ChemDraw GUI 回写的跨平台通用保证，任意未知格式的通用三维编辑，未经实机验证的平台组合 |
 

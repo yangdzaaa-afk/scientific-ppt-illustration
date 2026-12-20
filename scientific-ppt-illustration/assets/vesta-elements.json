@@ -1,0 +1,1271 @@
+{
+  "schema": "scientific-ppt-illustration-vesta-elements-v1",
+  "preset": "vesta",
+  "source": "Derived from a local VESTA 3 elements.ini palette. The VESTA executable and original distributed file are not included.",
+  "source_version": "VESTA 3.5-compatible elements.ini",
+  "rgb_scale": "0..1 in source, 8-bit sRGB hex included for native drawing",
+  "radius_note": "radius_1, radius_2 and radius_3 preserve source columns without assigning new physical meaning",
+  "elements": [
+    {
+      "atomic_number": 1,
+      "symbol": "H",
+      "radius_1": 0.46,
+      "radius_2": 1.2,
+      "radius_3": 0.2,
+      "rgb": [
+        1.0,
+        0.8,
+        0.8
+      ],
+      "hex": "FFCCCC"
+    },
+    {
+      "atomic_number": 1,
+      "symbol": "D",
+      "radius_1": 0.46,
+      "radius_2": 1.2,
+      "radius_3": 0.2,
+      "rgb": [
+        0.8,
+        0.8,
+        1.0
+      ],
+      "hex": "CCCCFF"
+    },
+    {
+      "atomic_number": 2,
+      "symbol": "He",
+      "radius_1": 1.22,
+      "radius_2": 1.4,
+      "radius_3": 1.22,
+      "rgb": [
+        0.98907,
+        0.91312,
+        0.81091
+      ],
+      "hex": "FCE9CF"
+    },
+    {
+      "atomic_number": 3,
+      "symbol": "Li",
+      "radius_1": 1.57,
+      "radius_2": 1.4,
+      "radius_3": 0.59,
+      "rgb": [
+        0.52731,
+        0.87953,
+        0.4567
+      ],
+      "hex": "86E074"
+    },
+    {
+      "atomic_number": 4,
+      "symbol": "Be",
+      "radius_1": 1.12,
+      "radius_2": 1.4,
+      "radius_3": 0.27,
+      "rgb": [
+        0.37147,
+        0.8459,
+        0.48292
+      ],
+      "hex": "5FD87B"
+    },
+    {
+      "atomic_number": 5,
+      "symbol": "B",
+      "radius_1": 0.81,
+      "radius_2": 1.4,
+      "radius_3": 0.11,
+      "rgb": [
+        0.1249,
+        0.63612,
+        0.05948
+      ],
+      "hex": "20A20F"
+    },
+    {
+      "atomic_number": 6,
+      "symbol": "C",
+      "radius_1": 0.77,
+      "radius_2": 1.7,
+      "radius_3": 0.15,
+      "rgb": [
+        0.5043,
+        0.28659,
+        0.16236
+      ],
+      "hex": "814929"
+    },
+    {
+      "atomic_number": 7,
+      "symbol": "N",
+      "radius_1": 0.74,
+      "radius_2": 1.55,
+      "radius_3": 1.46,
+      "rgb": [
+        0.69139,
+        0.72934,
+        0.9028
+      ],
+      "hex": "B0BAE6"
+    },
+    {
+      "atomic_number": 8,
+      "symbol": "O",
+      "radius_1": 0.74,
+      "radius_2": 1.52,
+      "radius_3": 1.4,
+      "rgb": [
+        0.99997,
+        0.01328,
+        0.0
+      ],
+      "hex": "FF0300"
+    },
+    {
+      "atomic_number": 9,
+      "symbol": "F",
+      "radius_1": 0.72,
+      "radius_2": 1.47,
+      "radius_3": 1.33,
+      "rgb": [
+        0.69139,
+        0.72934,
+        0.9028
+      ],
+      "hex": "B0BAE6"
+    },
+    {
+      "atomic_number": 10,
+      "symbol": "Ne",
+      "radius_1": 1.6,
+      "radius_2": 1.54,
+      "radius_3": 1.6,
+      "rgb": [
+        0.99954,
+        0.21788,
+        0.71035
+      ],
+      "hex": "FF38B5"
+    },
+    {
+      "atomic_number": 11,
+      "symbol": "Na",
+      "radius_1": 1.91,
+      "radius_2": 1.54,
+      "radius_3": 1.02,
+      "rgb": [
+        0.97955,
+        0.86618,
+        0.23787
+      ],
+      "hex": "FADD3D"
+    },
+    {
+      "atomic_number": 12,
+      "symbol": "Mg",
+      "radius_1": 1.6,
+      "radius_2": 1.54,
+      "radius_3": 0.72,
+      "rgb": [
+        0.98773,
+        0.48452,
+        0.0847
+      ],
+      "hex": "FC7C16"
+    },
+    {
+      "atomic_number": 13,
+      "symbol": "Al",
+      "radius_1": 1.43,
+      "radius_2": 1.54,
+      "radius_3": 0.39,
+      "rgb": [
+        0.50718,
+        0.70056,
+        0.84062
+      ],
+      "hex": "81B3D6"
+    },
+    {
+      "atomic_number": 14,
+      "symbol": "Si",
+      "radius_1": 1.18,
+      "radius_2": 2.1,
+      "radius_3": 0.26,
+      "rgb": [
+        0.10596,
+        0.23226,
+        0.98096
+      ],
+      "hex": "1B3BFA"
+    },
+    {
+      "atomic_number": 15,
+      "symbol": "P",
+      "radius_1": 1.1,
+      "radius_2": 1.8,
+      "radius_3": 0.17,
+      "rgb": [
+        0.75557,
+        0.61256,
+        0.76425
+      ],
+      "hex": "C19CC3"
+    },
+    {
+      "atomic_number": 16,
+      "symbol": "S",
+      "radius_1": 1.04,
+      "radius_2": 1.8,
+      "radius_3": 1.84,
+      "rgb": [
+        1.0,
+        0.98071,
+        0.0
+      ],
+      "hex": "FFFA00"
+    },
+    {
+      "atomic_number": 17,
+      "symbol": "Cl",
+      "radius_1": 0.99,
+      "radius_2": 1.75,
+      "radius_3": 1.81,
+      "rgb": [
+        0.19583,
+        0.98828,
+        0.01167
+      ],
+      "hex": "32FC03"
+    },
+    {
+      "atomic_number": 18,
+      "symbol": "Ar",
+      "radius_1": 1.92,
+      "radius_2": 1.88,
+      "radius_3": 1.92,
+      "rgb": [
+        0.81349,
+        0.99731,
+        0.77075
+      ],
+      "hex": "CFFEC5"
+    },
+    {
+      "atomic_number": 19,
+      "symbol": "K",
+      "radius_1": 2.35,
+      "radius_2": 1.88,
+      "radius_3": 1.51,
+      "rgb": [
+        0.63255,
+        0.13281,
+        0.96858
+      ],
+      "hex": "A122F7"
+    },
+    {
+      "atomic_number": 20,
+      "symbol": "Ca",
+      "radius_1": 1.97,
+      "radius_2": 1.88,
+      "radius_3": 1.12,
+      "rgb": [
+        0.35642,
+        0.58863,
+        0.74498
+      ],
+      "hex": "5B96BE"
+    },
+    {
+      "atomic_number": 21,
+      "symbol": "Sc",
+      "radius_1": 1.64,
+      "radius_2": 1.88,
+      "radius_3": 0.745,
+      "rgb": [
+        0.71209,
+        0.3893,
+        0.67279
+      ],
+      "hex": "B663AC"
+    },
+    {
+      "atomic_number": 22,
+      "symbol": "Ti",
+      "radius_1": 1.47,
+      "radius_2": 1.88,
+      "radius_3": 0.605,
+      "rgb": [
+        0.47237,
+        0.79393,
+        1.0
+      ],
+      "hex": "78CAFF"
+    },
+    {
+      "atomic_number": 23,
+      "symbol": "V",
+      "radius_1": 1.35,
+      "radius_2": 1.88,
+      "radius_3": 0.58,
+      "rgb": [
+        0.9,
+        0.1,
+        0.0
+      ],
+      "hex": "E61A00"
+    },
+    {
+      "atomic_number": 24,
+      "symbol": "Cr",
+      "radius_1": 1.29,
+      "radius_2": 1.88,
+      "radius_3": 0.615,
+      "rgb": [
+        0.0,
+        0.0,
+        0.62
+      ],
+      "hex": "00009E"
+    },
+    {
+      "atomic_number": 25,
+      "symbol": "Mn",
+      "radius_1": 1.37,
+      "radius_2": 1.88,
+      "radius_3": 0.83,
+      "rgb": [
+        0.66148,
+        0.03412,
+        0.62036
+      ],
+      "hex": "A9099E"
+    },
+    {
+      "atomic_number": 26,
+      "symbol": "Fe",
+      "radius_1": 1.26,
+      "radius_2": 1.88,
+      "radius_3": 0.78,
+      "rgb": [
+        0.71051,
+        0.44662,
+        0.00136
+      ],
+      "hex": "B57200"
+    },
+    {
+      "atomic_number": 27,
+      "symbol": "Co",
+      "radius_1": 1.25,
+      "radius_2": 1.88,
+      "radius_3": 0.745,
+      "rgb": [
+        0.0,
+        0.0,
+        0.68666
+      ],
+      "hex": "0000AF"
+    },
+    {
+      "atomic_number": 28,
+      "symbol": "Ni",
+      "radius_1": 1.25,
+      "radius_2": 1.88,
+      "radius_3": 0.69,
+      "rgb": [
+        0.72032,
+        0.73631,
+        0.74339
+      ],
+      "hex": "B8BCBE"
+    },
+    {
+      "atomic_number": 29,
+      "symbol": "Cu",
+      "radius_1": 1.28,
+      "radius_2": 1.88,
+      "radius_3": 0.73,
+      "rgb": [
+        0.1339,
+        0.28022,
+        0.86606
+      ],
+      "hex": "2247DD"
+    },
+    {
+      "atomic_number": 30,
+      "symbol": "Zn",
+      "radius_1": 1.37,
+      "radius_2": 1.88,
+      "radius_3": 0.74,
+      "rgb": [
+        0.56123,
+        0.56445,
+        0.50799
+      ],
+      "hex": "8F9082"
+    },
+    {
+      "atomic_number": 31,
+      "symbol": "Ga",
+      "radius_1": 1.53,
+      "radius_2": 1.88,
+      "radius_3": 0.62,
+      "rgb": [
+        0.62292,
+        0.89293,
+        0.45486
+      ],
+      "hex": "9FE474"
+    },
+    {
+      "atomic_number": 32,
+      "symbol": "Ge",
+      "radius_1": 1.22,
+      "radius_2": 1.88,
+      "radius_3": 0.53,
+      "rgb": [
+        0.49557,
+        0.43499,
+        0.65193
+      ],
+      "hex": "7E6FA6"
+    },
+    {
+      "atomic_number": 33,
+      "symbol": "As",
+      "radius_1": 1.21,
+      "radius_2": 1.85,
+      "radius_3": 0.335,
+      "rgb": [
+        0.45814,
+        0.81694,
+        0.34249
+      ],
+      "hex": "75D057"
+    },
+    {
+      "atomic_number": 34,
+      "symbol": "Se",
+      "radius_1": 1.04,
+      "radius_2": 1.9,
+      "radius_3": 1.98,
+      "rgb": [
+        0.6042,
+        0.93874,
+        0.06122
+      ],
+      "hex": "9AEF10"
+    },
+    {
+      "atomic_number": 35,
+      "symbol": "Br",
+      "radius_1": 1.14,
+      "radius_2": 1.85,
+      "radius_3": 1.96,
+      "rgb": [
+        0.49645,
+        0.19333,
+        0.01076
+      ],
+      "hex": "7F3103"
+    },
+    {
+      "atomic_number": 36,
+      "symbol": "Kr",
+      "radius_1": 1.98,
+      "radius_2": 2.02,
+      "radius_3": 1.98,
+      "rgb": [
+        0.98102,
+        0.75805,
+        0.95413
+      ],
+      "hex": "FAC1F3"
+    },
+    {
+      "atomic_number": 37,
+      "symbol": "Rb",
+      "radius_1": 2.5,
+      "radius_2": 2.02,
+      "radius_3": 1.61,
+      "rgb": [
+        1.0,
+        0.0,
+        0.6
+      ],
+      "hex": "FF0099"
+    },
+    {
+      "atomic_number": 38,
+      "symbol": "Sr",
+      "radius_1": 2.15,
+      "radius_2": 2.02,
+      "radius_3": 1.26,
+      "rgb": [
+        0.0,
+        1.0,
+        0.15259
+      ],
+      "hex": "00FF27"
+    },
+    {
+      "atomic_number": 39,
+      "symbol": "Y",
+      "radius_1": 1.82,
+      "radius_2": 2.02,
+      "radius_3": 1.019,
+      "rgb": [
+        0.40259,
+        0.59739,
+        0.55813
+      ],
+      "hex": "67988E"
+    },
+    {
+      "atomic_number": 40,
+      "symbol": "Zr",
+      "radius_1": 1.6,
+      "radius_2": 2.02,
+      "radius_3": 0.72,
+      "rgb": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "hex": "00FF00"
+    },
+    {
+      "atomic_number": 41,
+      "symbol": "Nb",
+      "radius_1": 1.47,
+      "radius_2": 2.02,
+      "radius_3": 0.64,
+      "rgb": [
+        0.29992,
+        0.70007,
+        0.46459
+      ],
+      "hex": "4CB376"
+    },
+    {
+      "atomic_number": 42,
+      "symbol": "Mo",
+      "radius_1": 1.4,
+      "radius_2": 2.02,
+      "radius_3": 0.59,
+      "rgb": [
+        0.70584,
+        0.52602,
+        0.68925
+      ],
+      "hex": "B486B0"
+    },
+    {
+      "atomic_number": 43,
+      "symbol": "Tc",
+      "radius_1": 1.35,
+      "radius_2": 2.02,
+      "radius_3": 0.56,
+      "rgb": [
+        0.80574,
+        0.68699,
+        0.79478
+      ],
+      "hex": "CDAFCB"
+    },
+    {
+      "atomic_number": 44,
+      "symbol": "Ru",
+      "radius_1": 1.34,
+      "radius_2": 2.02,
+      "radius_3": 0.62,
+      "rgb": [
+        0.81184,
+        0.72113,
+        0.68089
+      ],
+      "hex": "CFB8AE"
+    },
+    {
+      "atomic_number": 45,
+      "symbol": "Rh",
+      "radius_1": 1.34,
+      "radius_2": 2.02,
+      "radius_3": 0.665,
+      "rgb": [
+        0.80748,
+        0.82205,
+        0.67068
+      ],
+      "hex": "CED2AB"
+    },
+    {
+      "atomic_number": 46,
+      "symbol": "Pd",
+      "radius_1": 1.37,
+      "radius_2": 2.02,
+      "radius_3": 0.86,
+      "rgb": [
+        0.75978,
+        0.76818,
+        0.72454
+      ],
+      "hex": "C2C4B9"
+    },
+    {
+      "atomic_number": 47,
+      "symbol": "Ag",
+      "radius_1": 1.44,
+      "radius_2": 2.02,
+      "radius_3": 1.15,
+      "rgb": [
+        0.72032,
+        0.73631,
+        0.74339
+      ],
+      "hex": "B8BCBE"
+    },
+    {
+      "atomic_number": 48,
+      "symbol": "Cd",
+      "radius_1": 1.52,
+      "radius_2": 2.02,
+      "radius_3": 0.95,
+      "rgb": [
+        0.95145,
+        0.12102,
+        0.86354
+      ],
+      "hex": "F31FDC"
+    },
+    {
+      "atomic_number": 49,
+      "symbol": "In",
+      "radius_1": 1.67,
+      "radius_2": 2.02,
+      "radius_3": 0.8,
+      "rgb": [
+        0.84378,
+        0.50401,
+        0.73483
+      ],
+      "hex": "D781BB"
+    },
+    {
+      "atomic_number": 50,
+      "symbol": "Sn",
+      "radius_1": 1.58,
+      "radius_2": 2.02,
+      "radius_3": 0.69,
+      "rgb": [
+        0.60764,
+        0.56052,
+        0.72926
+      ],
+      "hex": "9B8FBA"
+    },
+    {
+      "atomic_number": 51,
+      "symbol": "Sb",
+      "radius_1": 1.41,
+      "radius_2": 2.0,
+      "radius_3": 0.76,
+      "rgb": [
+        0.84627,
+        0.51498,
+        0.31315
+      ],
+      "hex": "D88350"
+    },
+    {
+      "atomic_number": 52,
+      "symbol": "Te",
+      "radius_1": 1.37,
+      "radius_2": 2.06,
+      "radius_3": 2.21,
+      "rgb": [
+        0.67958,
+        0.63586,
+        0.32038
+      ],
+      "hex": "ADA252"
+    },
+    {
+      "atomic_number": 53,
+      "symbol": "I",
+      "radius_1": 1.33,
+      "radius_2": 1.98,
+      "radius_3": 2.2,
+      "rgb": [
+        0.55914,
+        0.122,
+        0.54453
+      ],
+      "hex": "8F1F8B"
+    },
+    {
+      "atomic_number": 54,
+      "symbol": "Xe",
+      "radius_1": 2.18,
+      "radius_2": 2.16,
+      "radius_3": 0.48,
+      "rgb": [
+        0.60662,
+        0.63218,
+        0.97305
+      ],
+      "hex": "9BA1F8"
+    },
+    {
+      "atomic_number": 55,
+      "symbol": "Cs",
+      "radius_1": 2.72,
+      "radius_2": 2.16,
+      "radius_3": 1.74,
+      "rgb": [
+        0.05872,
+        0.99922,
+        0.72578
+      ],
+      "hex": "0FFFB9"
+    },
+    {
+      "atomic_number": 56,
+      "symbol": "Ba",
+      "radius_1": 2.24,
+      "radius_2": 2.16,
+      "radius_3": 1.42,
+      "rgb": [
+        0.11835,
+        0.93959,
+        0.17565
+      ],
+      "hex": "1EF02D"
+    },
+    {
+      "atomic_number": 57,
+      "symbol": "La",
+      "radius_1": 1.88,
+      "radius_2": 2.16,
+      "radius_3": 1.16,
+      "rgb": [
+        0.3534,
+        0.77057,
+        0.28737
+      ],
+      "hex": "5AC449"
+    },
+    {
+      "atomic_number": 58,
+      "symbol": "Ce",
+      "radius_1": 1.82,
+      "radius_2": 2.16,
+      "radius_3": 0.97,
+      "rgb": [
+        0.82055,
+        0.99071,
+        0.02374
+      ],
+      "hex": "D1FD06"
+    },
+    {
+      "atomic_number": 59,
+      "symbol": "Pr",
+      "radius_1": 1.82,
+      "radius_2": 2.16,
+      "radius_3": 1.126,
+      "rgb": [
+        0.9913,
+        0.88559,
+        0.02315
+      ],
+      "hex": "FDE206"
+    },
+    {
+      "atomic_number": 60,
+      "symbol": "Nd",
+      "radius_1": 1.82,
+      "radius_2": 2.16,
+      "radius_3": 1.109,
+      "rgb": [
+        0.98701,
+        0.5556,
+        0.02744
+      ],
+      "hex": "FC8E07"
+    },
+    {
+      "atomic_number": 61,
+      "symbol": "Pm",
+      "radius_1": 1.81,
+      "radius_2": 2.16,
+      "radius_3": 1.093,
+      "rgb": [
+        0.0,
+        0.0,
+        0.96
+      ],
+      "hex": "0000F5"
+    },
+    {
+      "atomic_number": 62,
+      "symbol": "Sm",
+      "radius_1": 1.81,
+      "radius_2": 2.16,
+      "radius_3": 1.27,
+      "rgb": [
+        0.99042,
+        0.02403,
+        0.49195
+      ],
+      "hex": "FD067D"
+    },
+    {
+      "atomic_number": 63,
+      "symbol": "Eu",
+      "radius_1": 2.06,
+      "radius_2": 2.16,
+      "radius_3": 1.066,
+      "rgb": [
+        0.98367,
+        0.03078,
+        0.83615
+      ],
+      "hex": "FB08D5"
+    },
+    {
+      "atomic_number": 64,
+      "symbol": "Gd",
+      "radius_1": 1.79,
+      "radius_2": 2.16,
+      "radius_3": 1.053,
+      "rgb": [
+        0.75325,
+        0.01445,
+        1.0
+      ],
+      "hex": "C004FF"
+    },
+    {
+      "atomic_number": 65,
+      "symbol": "Tb",
+      "radius_1": 1.77,
+      "radius_2": 2.16,
+      "radius_3": 1.04,
+      "rgb": [
+        0.44315,
+        0.01663,
+        0.99782
+      ],
+      "hex": "7104FE"
+    },
+    {
+      "atomic_number": 66,
+      "symbol": "Dy",
+      "radius_1": 1.77,
+      "radius_2": 2.16,
+      "radius_3": 1.027,
+      "rgb": [
+        0.1939,
+        0.02374,
+        0.99071
+      ],
+      "hex": "3106FD"
+    },
+    {
+      "atomic_number": 67,
+      "symbol": "Ho",
+      "radius_1": 1.76,
+      "radius_2": 2.16,
+      "radius_3": 1.015,
+      "rgb": [
+        0.02837,
+        0.25876,
+        0.98608
+      ],
+      "hex": "0742FB"
+    },
+    {
+      "atomic_number": 68,
+      "symbol": "Er",
+      "radius_1": 1.75,
+      "radius_2": 2.16,
+      "radius_3": 1.004,
+      "rgb": [
+        0.28688,
+        0.45071,
+        0.23043
+      ],
+      "hex": "49733B"
+    },
+    {
+      "atomic_number": 69,
+      "symbol": "Tm",
+      "radius_1": 1.0,
+      "radius_2": 2.16,
+      "radius_3": 0.994,
+      "rgb": [
+        0.0,
+        0.0,
+        0.88
+      ],
+      "hex": "0000E0"
+    },
+    {
+      "atomic_number": 70,
+      "symbol": "Yb",
+      "radius_1": 1.94,
+      "radius_2": 2.16,
+      "radius_3": 0.985,
+      "rgb": [
+        0.15323,
+        0.99165,
+        0.95836
+      ],
+      "hex": "27FDF4"
+    },
+    {
+      "atomic_number": 71,
+      "symbol": "Lu",
+      "radius_1": 1.72,
+      "radius_2": 2.16,
+      "radius_3": 0.977,
+      "rgb": [
+        0.15097,
+        0.99391,
+        0.71032
+      ],
+      "hex": "26FDB5"
+    },
+    {
+      "atomic_number": 72,
+      "symbol": "Hf",
+      "radius_1": 1.59,
+      "radius_2": 2.16,
+      "radius_3": 0.71,
+      "rgb": [
+        0.70704,
+        0.70552,
+        0.3509
+      ],
+      "hex": "B4B459"
+    },
+    {
+      "atomic_number": 73,
+      "symbol": "Ta",
+      "radius_1": 1.47,
+      "radius_2": 2.16,
+      "radius_3": 0.64,
+      "rgb": [
+        0.71952,
+        0.60694,
+        0.33841
+      ],
+      "hex": "B79B56"
+    },
+    {
+      "atomic_number": 74,
+      "symbol": "W",
+      "radius_1": 1.41,
+      "radius_2": 2.16,
+      "radius_3": 0.6,
+      "rgb": [
+        0.55616,
+        0.54257,
+        0.50178
+      ],
+      "hex": "8E8A80"
+    },
+    {
+      "atomic_number": 75,
+      "symbol": "Re",
+      "radius_1": 1.37,
+      "radius_2": 2.16,
+      "radius_3": 0.53,
+      "rgb": [
+        0.70294,
+        0.69401,
+        0.55789
+      ],
+      "hex": "B3B18E"
+    },
+    {
+      "atomic_number": 76,
+      "symbol": "Os",
+      "radius_1": 1.35,
+      "radius_2": 2.16,
+      "radius_3": 0.63,
+      "rgb": [
+        0.78703,
+        0.69512,
+        0.47379
+      ],
+      "hex": "C9B179"
+    },
+    {
+      "atomic_number": 77,
+      "symbol": "Ir",
+      "radius_1": 1.36,
+      "radius_2": 2.16,
+      "radius_3": 0.625,
+      "rgb": [
+        0.78975,
+        0.81033,
+        0.45049
+      ],
+      "hex": "C9CF73"
+    },
+    {
+      "atomic_number": 78,
+      "symbol": "Pt",
+      "radius_1": 1.39,
+      "radius_2": 2.16,
+      "radius_3": 0.625,
+      "rgb": [
+        0.79997,
+        0.77511,
+        0.75068
+      ],
+      "hex": "CCC6BF"
+    },
+    {
+      "atomic_number": 79,
+      "symbol": "Au",
+      "radius_1": 1.44,
+      "radius_2": 2.16,
+      "radius_3": 1.37,
+      "rgb": [
+        0.99628,
+        0.70149,
+        0.22106
+      ],
+      "hex": "FEB338"
+    },
+    {
+      "atomic_number": 80,
+      "symbol": "Hg",
+      "radius_1": 1.55,
+      "radius_2": 2.16,
+      "radius_3": 1.02,
+      "rgb": [
+        0.8294,
+        0.72125,
+        0.79823
+      ],
+      "hex": "D3B8CC"
+    },
+    {
+      "atomic_number": 81,
+      "symbol": "Tl",
+      "radius_1": 1.71,
+      "radius_2": 2.16,
+      "radius_3": 0.885,
+      "rgb": [
+        0.58798,
+        0.53854,
+        0.42649
+      ],
+      "hex": "96896D"
+    },
+    {
+      "atomic_number": 82,
+      "symbol": "Pb",
+      "radius_1": 1.75,
+      "radius_2": 2.16,
+      "radius_3": 1.19,
+      "rgb": [
+        0.32386,
+        0.32592,
+        0.35729
+      ],
+      "hex": "53535B"
+    },
+    {
+      "atomic_number": 83,
+      "symbol": "Bi",
+      "radius_1": 1.82,
+      "radius_2": 2.16,
+      "radius_3": 1.03,
+      "rgb": [
+        0.82428,
+        0.18732,
+        0.97211
+      ],
+      "hex": "D230F8"
+    },
+    {
+      "atomic_number": 84,
+      "symbol": "Po",
+      "radius_1": 1.77,
+      "radius_2": 2.16,
+      "radius_3": 0.94,
+      "rgb": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "hex": "0000FF"
+    },
+    {
+      "atomic_number": 85,
+      "symbol": "At",
+      "radius_1": 0.62,
+      "radius_2": 2.16,
+      "radius_3": 0.62,
+      "rgb": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "hex": "0000FF"
+    },
+    {
+      "atomic_number": 86,
+      "symbol": "Rn",
+      "radius_1": 0.8,
+      "radius_2": 2.16,
+      "radius_3": 0.8,
+      "rgb": [
+        1.0,
+        1.0,
+        0.0
+      ],
+      "hex": "FFFF00"
+    },
+    {
+      "atomic_number": 87,
+      "symbol": "Fr",
+      "radius_1": 1.0,
+      "radius_2": 2.16,
+      "radius_3": 1.8,
+      "rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hex": "000000"
+    },
+    {
+      "atomic_number": 88,
+      "symbol": "Ra",
+      "radius_1": 2.35,
+      "radius_2": 2.16,
+      "radius_3": 1.48,
+      "rgb": [
+        0.42959,
+        0.66659,
+        0.34786
+      ],
+      "hex": "6EAA59"
+    },
+    {
+      "atomic_number": 89,
+      "symbol": "Ac",
+      "radius_1": 2.03,
+      "radius_2": 2.16,
+      "radius_3": 1.12,
+      "rgb": [
+        0.39344,
+        0.62101,
+        0.45034
+      ],
+      "hex": "649E73"
+    },
+    {
+      "atomic_number": 90,
+      "symbol": "Th",
+      "radius_1": 1.8,
+      "radius_2": 2.16,
+      "radius_3": 1.05,
+      "rgb": [
+        0.14893,
+        0.99596,
+        0.47106
+      ],
+      "hex": "26FE78"
+    },
+    {
+      "atomic_number": 91,
+      "symbol": "Pa",
+      "radius_1": 1.63,
+      "radius_2": 2.16,
+      "radius_3": 0.78,
+      "rgb": [
+        0.16101,
+        0.98387,
+        0.20855
+      ],
+      "hex": "29FB35"
+    },
+    {
+      "atomic_number": 92,
+      "symbol": "U",
+      "radius_1": 1.56,
+      "radius_2": 2.16,
+      "radius_3": 0.73,
+      "rgb": [
+        0.47774,
+        0.63362,
+        0.66714
+      ],
+      "hex": "7AA2AA"
+    },
+    {
+      "atomic_number": 93,
+      "symbol": "Np",
+      "radius_1": 1.56,
+      "radius_2": 2.16,
+      "radius_3": 0.75,
+      "rgb": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "hex": "4C4C4C"
+    },
+    {
+      "atomic_number": 94,
+      "symbol": "Pu",
+      "radius_1": 1.64,
+      "radius_2": 2.16,
+      "radius_3": 0.86,
+      "rgb": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "hex": "4C4C4C"
+    },
+    {
+      "atomic_number": 95,
+      "symbol": "Am",
+      "radius_1": 1.73,
+      "radius_2": 2.16,
+      "radius_3": 0.975,
+      "rgb": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "hex": "4C4C4C"
+    },
+    {
+      "atomic_number": 96,
+      "symbol": "XX",
+      "radius_1": 0.8,
+      "radius_2": 1.0,
+      "radius_3": 0.8,
+      "rgb": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "hex": "4C4C4C"
+    }
+  ]
+}
