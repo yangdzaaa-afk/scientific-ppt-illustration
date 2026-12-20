@@ -273,7 +273,6 @@
         {
           "source": "I1",
           "target": "I2",
-          "conditions": "conditions supplied in source record",
           "footnote": "CbyD step 2"
         },
         {
@@ -285,56 +284,56 @@
         {
           "source": "I3",
           "target": "I4",
-          "conditions": "MsCl; pyridine; 0°C to RT; 12 hrs; 99%",
+          "conditions": "MsCl; pyridine; 0°C to RT; 12 hrs",
           "footnote": "CbyD step 4",
           "yield_text": "99%"
         },
         {
           "source": "I4",
           "target": "I5",
-          "conditions": "NIS; MeOH; MeCN; 12 hrs; 88%",
+          "conditions": "NIS; MeOH; MeCN; 12 hrs",
           "footnote": "CbyD step 5",
           "yield_text": "88%"
         },
         {
           "source": "I5",
           "target": "I6",
-          "conditions": "Bu3SnH; AIBN; 71%",
+          "conditions": "Bu3SnH; AIBN",
           "footnote": "CbyD step 6",
           "yield_text": "71%"
         },
         {
           "source": "I6",
           "target": "I7",
-          "conditions": "BF3·OEt2; 0°C to RT; 24 hrs; 74%",
+          "conditions": "BF3·OEt2; 0°C to RT; 24 hrs",
           "footnote": "CbyD step 7",
           "yield_text": "74%"
         },
         {
           "source": "I7",
           "target": "I8",
-          "conditions": "Pb(OAc)4; benzene; 15 min; 72%",
+          "conditions": "Pb(OAc)4; benzene; 15 min",
           "footnote": "CbyD step 8",
           "yield_text": "72%"
         },
         {
           "source": "I8",
           "target": "I9",
-          "conditions": "CH2Cl2; 0°C; 62%; Wittig Olefination",
+          "conditions": "CH2Cl2; 0°C; Wittig Olefination",
           "footnote": "CbyD step 9",
           "yield_text": "62%"
         },
         {
           "source": "I9",
           "target": "I10",
-          "conditions": "MeLi(LiBr); CuCN; BF3-OEt2; THF; -78°C; 75%",
+          "conditions": "MeLi(LiBr); CuCN; BF3-OEt2; THF; -78°C",
           "footnote": "CbyD step 10",
           "yield_text": "75%"
         },
         {
           "source": "I10",
           "target": "I11",
-          "conditions": "(Ph3P)3RhCl; H2; benzene; 83%",
+          "conditions": "(Ph3P)3RhCl; H2; benzene",
           "footnote": "CbyD step 11",
           "yield_text": "83%"
         },
@@ -359,7 +358,7 @@
         {
           "source": "I14",
           "target": "I15",
-          "conditions": "BCl3; CH2Cl2; -78°C; 75% (3 steps)",
+          "conditions": "BCl3; CH2Cl2; -78°C",
           "footnote": "CbyD step 15",
           "yield_text": "75% (3 steps)"
         },
@@ -378,7 +377,7 @@
         {
           "source": "I17",
           "target": "I18",
-          "conditions": "CH2Cl2; 71% (3 steps)",
+          "conditions": "CH2Cl2",
           "footnote": "CbyD step 18",
           "yield_text": "71% (3 steps)"
         },
@@ -397,7 +396,7 @@
         {
           "source": "I20",
           "target": "I21",
-          "conditions": "TBSOTf; 2,6-lutidine; 0°C; 86% (4 steps)",
+          "conditions": "TBSOTf; 2,6-lutidine; 0°C",
           "footnote": "CbyD step 21",
           "yield_text": "86% (4 steps)"
         },
@@ -410,7 +409,7 @@
         {
           "source": "I22",
           "target": "I23",
-          "conditions": "TESCl; Et3N; CH2Cl2; 86% (2 steps)",
+          "conditions": "TESCl; Et3N; CH2Cl2",
           "footnote": "CbyD step 23",
           "yield_text": "86% (2 steps)"
         },
@@ -429,7 +428,7 @@
         {
           "source": "I25",
           "target": "I26",
-          "conditions": "DBU; THF; 89% (3 steps)",
+          "conditions": "DBU; THF",
           "footnote": "CbyD step 26",
           "yield_text": "89% (3 steps)"
         },
@@ -448,7 +447,7 @@
         {
           "source": "I28",
           "target": "I29",
-          "conditions": "CH2Cl2; 67% (3 steps); Dess-Martin Oxidation",
+          "conditions": "CH2Cl2; Dess-Martin Oxidation",
           "footnote": "CbyD step 29",
           "yield_text": "67% (3 steps)"
         },
@@ -461,7 +460,7 @@
         {
           "source": "I30",
           "target": "I31",
-          "conditions": "pyridine; CH2Cl2; 77% (2 steps); Dess-Martin Oxidation",
+          "conditions": "pyridine; CH2Cl2; Dess-Martin Oxidation",
           "footnote": "CbyD step 31",
           "yield_text": "77% (2 steps)"
         },
@@ -474,14 +473,14 @@
         {
           "source": "I32",
           "target": "I33",
-          "conditions": "pyridine; CH2Cl2; 86% (2 steps); Dess-Martin Oxidation",
+          "conditions": "pyridine; CH2Cl2; Dess-Martin Oxidation",
           "footnote": "CbyD step 33",
           "yield_text": "86% (2 steps)"
         },
         {
           "source": "I33",
           "target": "I34",
-          "conditions": "LDA. THF; -78°C; 57%",
+          "conditions": "LDA. THF; -78°C",
           "footnote": "CbyD step 34",
           "yield_text": "57%"
         },
@@ -494,69 +493,68 @@
         {
           "source": "I35",
           "target": "I36",
-          "conditions": "HF-pyridine; THF; 38% (2 steps)",
+          "conditions": "HF-pyridine; THF",
           "footnote": "CbyD step 36",
           "yield_text": "38% (2 steps)"
         },
         {
           "source": "I36",
           "target": "I37",
-          "conditions": "conditions supplied in source record",
           "footnote": "CbyD step 37"
         },
         {
           "source": "I37",
           "target": "I38",
-          "conditions": "K2CO3; cat. n-Bu4N+ I-; DMF; 66%",
+          "conditions": "K2CO3; cat. n-Bu4N+ I-; DMF",
           "footnote": "CbyD step 38",
           "yield_text": "66%"
         },
         {
           "source": "I38",
           "target": "I39",
-          "conditions": "TMS-imidazole; cat. DMAP; DMF; 94%",
+          "conditions": "TMS-imidazole; cat. DMAP; DMF",
           "footnote": "CbyD step 39",
           "yield_text": "94%"
         },
         {
           "source": "I39",
           "target": "I40",
-          "conditions": "Pd(PPh3)4; cat. PPh3; CH2Cl2; 70%",
+          "conditions": "Pd(PPh3)4; cat. PPh3; CH2Cl2",
           "footnote": "CbyD step 40",
           "yield_text": "70%"
         },
         {
           "source": "I40",
           "target": "I41",
-          "conditions": "DCC; cat. DMAP; CH2Cl2; -20°C; 85%; Steglich Esterification",
+          "conditions": "DCC; cat. DMAP; CH2Cl2; -20°C; Steglich Esterification",
           "footnote": "CbyD step 41",
           "yield_text": "85%"
         },
         {
           "source": "I41",
           "target": "I42",
-          "conditions": "TBAF; AcOH; THF; 50°C; 50%",
+          "conditions": "TBAF; AcOH; THF; 50°C",
           "footnote": "CbyD step 42",
           "yield_text": "50%"
         },
         {
           "source": "I42",
           "target": "I43",
-          "conditions": "pyridine; CH2Cl2; 89%; Dess-Martin Oxidation",
+          "conditions": "pyridine; CH2Cl2; Dess-Martin Oxidation",
           "footnote": "CbyD step 43",
           "yield_text": "89%"
         },
         {
           "source": "I43",
           "target": "I44",
-          "conditions": "TiCl3(iOPr); Et3N; CH2Cl2; -78°C; 11%",
+          "conditions": "TiCl3(iOPr); Et3N; CH2Cl2; -78°C",
           "footnote": "CbyD step 44",
           "yield_text": "11%"
         },
         {
           "source": "I44",
           "target": "I45",
-          "conditions": "HF-pyridine; THF; 85%",
+          "conditions": "HF-pyridine; THF",
           "footnote": "CbyD step 45",
           "yield_text": "85%"
         }

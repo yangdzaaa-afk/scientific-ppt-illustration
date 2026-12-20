@@ -67,7 +67,7 @@ Select a figure to download the editable PPTX. Open individual molecules in Chem
 
 [Full resolution](docs/gallery/output/organic-plate/page-1.png) · [PPTX](docs/gallery/output/organic-plate/figure.pptx) · [Data and SI](docs/gallery/organic-pressure-study/README.md) · [Sugars, peptides and metal geometries](docs/gallery/output/organic-bio/figure.pptx) · [All examples and sources](docs/gallery/chemistry.md)
 
-**Mechanism drawing** checks elemental balance, charge and local product changes for HAT, SET, PCET and ligand exchange. Fishhooks trace individual electrons. Dashed blue arrows track protons.
+**Mechanism drawing** checks elemental balance, charge, bond order, local sites and products for HAT, SET, PCET, ligand exchange and four metal elementary events. SN1/SN2, E1/E2, aromatic substitution, radical cascades and pericyclic steps accept explicit researcher-declared arrows. Fishhooks trace individual electrons. Dashed blue arrows track protons.
 
 [Abstraction and substitution](docs/gallery/output/organic-events/page-1.png) · [SET vs PCET](docs/gallery/output/organic-events/page-2.png) · [Cisplatin and TEMPO](docs/gallery/output/organic-events/page-3.png) · [Ir/Ni coupling](docs/gallery/output/organic-events/page-4.png) · [Recipe](scientific-ppt-illustration/examples/organic-events.json) · [Editable PPTX](docs/gallery/output/organic-events/figure.pptx)
 
