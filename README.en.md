@@ -29,7 +29,7 @@ The workflow keeps scientific source and editing boundaries visible:
 - Molecular drawings remain ChemDraw OLE or independent CDX resources where supported.
 - Microscopy keeps the original pixels while measurements, scales, outlines and insets remain separate.
 - DFT, spectroscopy and multiphysics modules consume completed results. They do not run external solvers.
-- 3D molecules and crystals can use the complete VESTA elemental preset. Organic ball-and-stick scenes can enable a chemistry gate that checks explicit bonds, valence, formal charge, connectivity and RDKit readback before creating PowerPoint objects.
+- 3D molecules and crystals use one named style registry with `vesta`, `jmol`, `cpk`, `chem3d`, `licorice`, `spacefill`, `soft_light`, and explicit-vertex `coordination_polyhedra`. Organic ball-and-stick scenes can enable a chemistry gate that checks explicit bonds, valence, formal charge, connectivity and RDKit readback before creating PowerPoint objects.
 
 ## Representative work
 
@@ -87,7 +87,7 @@ The arrow starts at a circled minus for a singly negative donor or at the partic
 
 | Status | Scope |
 | --- | --- |
-| **Implemented** | XY and error plots, dual axes, distributions, ternary and clustered heat maps, operando spectra, Origin composition, local edits, microscopy quantification, ChemDraw structures and OLE generation, parameterized apparatus and materials, complete VESTA elemental palette, 3D structure chemistry checks, VTK/PyVista result readers, PCA/UMAP/SHAP and screening diagnostics |
+| **Implemented** | XY and error plots, dual axes, distributions, ternary and clustered heat maps, operando spectra, Origin composition, local edits, microscopy quantification, ChemDraw structures and OLE generation, parameterized apparatus and materials, VESTA/Jmol/CPK/Chem3D/Licorice/Spacefill/Soft-light structure styles, 3D structure chemistry checks, VTK/PyVista result readers, PCA/UMAP/SHAP and screening diagnostics |
 | **Experimental** | Shared-bin multivariate count maps, one-radical CDX preview, furfural ketyl branch, formal ORR routes, isolated Windows PowerPoint preview and saved roundtrip |
 | **Not supported** | Running VASP, COMSOL, LAMMPS or cluster jobs, a universal cross-platform guarantee for ChemDraw GUI write-back, arbitrary unknown 3D editing and unverified host combinations |
 

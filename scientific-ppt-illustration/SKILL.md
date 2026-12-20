@@ -28,7 +28,7 @@ description: 创建、重绘、分析或局部修改科研统计图、实验谱�
 - 分子式与结构分查。[有机图稿 organic](references/organic-synthesis.md) · [供体与箭头重排](references/organic-electrons.md) · [ChemDraw 回写](references/chem-scheme.md) · [装置与电极](references/apparatus-detail.md)。
 - [机理事件](references/organic-electrons.md#声明式机理事件)检查 HAT、PCET、SET、配体交换以及氧化加成、还原消除、迁移插入、β-H 消除、光激发和能量转移的必要化学锚点。完整步骤不能用 `arrows` 绕过规则，局部示意仍可直接使用 `arrows`。
 - 表面吸附、桥位和多位点迁移看[三维模型与投影](references/adsorption-scene.md)。材料与催化机理先看[位点与孔壁示例](examples/paired_sites_demo.py)，真实晶格看[周期结构](references/periodic-solids.md)，装置看[器皿](references/glassware.md)，重绘看[还原](references/reference-reproduction.md)，修改看[局部编辑](references/local-editing.md)。
-- 三维分子和晶体需要统一元素配色时使用[VESTA 结构预设](references/structure-presets.md)。有机球棍图可启用 `chemistry="organic"`，在创建 PPT 对象前检查显式键表、元素价态、形式电荷、连通性和 RDKit 回读。校验失败时停止输出，不用外观正常替代化学正确。
+- 三维分子和晶体需要统一元素配色时使用[结构风格注册表](references/structure-presets.md)。已登记 `vesta`、`jmol`、`cpk`、`chem3d`、`licorice`、`spacefill`、`soft_light` 和 `coordination_polyhedra`。这些名称对应实际参数，不是宣传标签。VESTA 和 ASE 派生表保留来源，VMD 风格只复用其公开表示方式。有机球棍图可启用 `chemistry="organic"`，在创建 PPT 对象前检查显式键表、元素价态、形式电荷、连通性和 RDKit 回读。校验失败时停止输出，不用外观正常替代化学正确。
 - 其他构造按关键词搜索[技法索引](references/techniques.md)。只读相关条目，脚本直接运行，排错时再读对应函数。不要预载全部资料或把整表数值、完整对象树放进对话。
 
 ## 核查

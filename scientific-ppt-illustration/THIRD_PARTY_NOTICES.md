@@ -22,6 +22,15 @@ visualization of crystal, volumetric and morphology data*, J. Appl. Crystallogr.
 44, 1272–1276 (2011). This project uses the table as a visual preset and does
 not claim to reproduce VESTA's renderer or physical radius semantics.
 
+`assets/structure-style-elements.json` contains a derived subset of ASE 3.30.0
+`ase.data.colors`, `ase.data.covalent_radii`, and `ase.data.vdw_radii` used by
+the `jmol`, `cpk`, `licorice`, and `spacefill` presets. ASE is licensed under
+LGPL-2.1-or-later. The repository does not bundle the ASE package or its source
+distribution. `licorice`, `CPK`, and `VDW` are representation names and display
+conventions observed in the installed VMD documentation and scripts, not copied
+VMD binaries or VMD source code. The `chem3d` and `soft_light` presets are
+project-authored parameter combinations.
+
 R13 periodic examples retain original Crystallography Open Database entry
 1011159 (quartz), Machatschki, F. (1936), *Kristallstruktur von Tiefquarz*,
 Fortschritte der Mineralogie 20, 45–47,

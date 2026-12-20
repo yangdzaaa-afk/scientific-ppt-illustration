@@ -1,0 +1,730 @@
+{
+  "schema": "scientific-ppt-illustration-structure-styles-v1",
+  "source": {
+    "colors": "ASE 3.30.0 ase.data.colors",
+    "radii": "ASE 3.30.0 ase.data.covalent_radii and ase.data.vdw_radii"
+  },
+  "elements": {
+    "H": {
+      "atomic_number": 1,
+      "jmol": "FFFFFF",
+      "cpk": "FFFFFF",
+      "covalent_radius": 0.31,
+      "vdw_radius": 1.2
+    },
+    "He": {
+      "atomic_number": 2,
+      "jmol": "D9FFFF",
+      "cpk": "FFC0CB",
+      "covalent_radius": 0.28,
+      "vdw_radius": 1.4
+    },
+    "Li": {
+      "atomic_number": 3,
+      "jmol": "CC80FF",
+      "cpk": "B22222",
+      "covalent_radius": 1.28,
+      "vdw_radius": 1.82
+    },
+    "Be": {
+      "atomic_number": 4,
+      "jmol": "C2FF00",
+      "cpk": "FF1493",
+      "covalent_radius": 0.96,
+      "vdw_radius": 1.53
+    },
+    "B": {
+      "atomic_number": 5,
+      "jmol": "FFB5B5",
+      "cpk": "00FF00",
+      "covalent_radius": 0.84,
+      "vdw_radius": 1.92
+    },
+    "C": {
+      "atomic_number": 6,
+      "jmol": "909090",
+      "cpk": "C8C8C8",
+      "covalent_radius": 0.76,
+      "vdw_radius": 1.7
+    },
+    "N": {
+      "atomic_number": 7,
+      "jmol": "3050F8",
+      "cpk": "8F8FFF",
+      "covalent_radius": 0.71,
+      "vdw_radius": 1.55
+    },
+    "O": {
+      "atomic_number": 8,
+      "jmol": "FF0D0D",
+      "cpk": "F00000",
+      "covalent_radius": 0.66,
+      "vdw_radius": 1.52
+    },
+    "F": {
+      "atomic_number": 9,
+      "jmol": "90E050",
+      "cpk": "DAA520",
+      "covalent_radius": 0.57,
+      "vdw_radius": 1.47
+    },
+    "Ne": {
+      "atomic_number": 10,
+      "jmol": "B3E3F5",
+      "cpk": "FF1493",
+      "covalent_radius": 0.58,
+      "vdw_radius": 1.54
+    },
+    "Na": {
+      "atomic_number": 11,
+      "jmol": "AB5CF2",
+      "cpk": "0000FF",
+      "covalent_radius": 1.66,
+      "vdw_radius": 2.27
+    },
+    "Mg": {
+      "atomic_number": 12,
+      "jmol": "8AFF00",
+      "cpk": "228B22",
+      "covalent_radius": 1.41,
+      "vdw_radius": 1.73
+    },
+    "Al": {
+      "atomic_number": 13,
+      "jmol": "BFA6A6",
+      "cpk": "808090",
+      "covalent_radius": 1.21,
+      "vdw_radius": 1.84
+    },
+    "Si": {
+      "atomic_number": 14,
+      "jmol": "F0C8A0",
+      "cpk": "DAA520",
+      "covalent_radius": 1.11,
+      "vdw_radius": 2.1
+    },
+    "P": {
+      "atomic_number": 15,
+      "jmol": "FF8000",
+      "cpk": "FFA500",
+      "covalent_radius": 1.07,
+      "vdw_radius": 1.8
+    },
+    "S": {
+      "atomic_number": 16,
+      "jmol": "FFFF30",
+      "cpk": "FFC832",
+      "covalent_radius": 1.05,
+      "vdw_radius": 1.8
+    },
+    "Cl": {
+      "atomic_number": 17,
+      "jmol": "1FF01F",
+      "cpk": "00FF00",
+      "covalent_radius": 1.02,
+      "vdw_radius": 1.75
+    },
+    "Ar": {
+      "atomic_number": 18,
+      "jmol": "80D1E3",
+      "cpk": "FF1493",
+      "covalent_radius": 1.06,
+      "vdw_radius": 1.88
+    },
+    "K": {
+      "atomic_number": 19,
+      "jmol": "8F40D4",
+      "cpk": "FF1493",
+      "covalent_radius": 2.03,
+      "vdw_radius": 2.75
+    },
+    "Ca": {
+      "atomic_number": 20,
+      "jmol": "3DFF00",
+      "cpk": "808090",
+      "covalent_radius": 1.76,
+      "vdw_radius": 2.31
+    },
+    "Sc": {
+      "atomic_number": 21,
+      "jmol": "E6E6E6",
+      "cpk": "FF1493",
+      "covalent_radius": 1.7,
+      "vdw_radius": null
+    },
+    "Ti": {
+      "atomic_number": 22,
+      "jmol": "BFC2C7",
+      "cpk": "808090",
+      "covalent_radius": 1.6,
+      "vdw_radius": null
+    },
+    "V": {
+      "atomic_number": 23,
+      "jmol": "A6A6AB",
+      "cpk": "FF1493",
+      "covalent_radius": 1.53,
+      "vdw_radius": null
+    },
+    "Cr": {
+      "atomic_number": 24,
+      "jmol": "8A99C7",
+      "cpk": "808090",
+      "covalent_radius": 1.39,
+      "vdw_radius": null
+    },
+    "Mn": {
+      "atomic_number": 25,
+      "jmol": "9C7AC7",
+      "cpk": "808090",
+      "covalent_radius": 1.39,
+      "vdw_radius": null
+    },
+    "Fe": {
+      "atomic_number": 26,
+      "jmol": "E06633",
+      "cpk": "FFA500",
+      "covalent_radius": 1.32,
+      "vdw_radius": null
+    },
+    "Co": {
+      "atomic_number": 27,
+      "jmol": "F090A0",
+      "cpk": "FF1493",
+      "covalent_radius": 1.26,
+      "vdw_radius": null
+    },
+    "Ni": {
+      "atomic_number": 28,
+      "jmol": "50D050",
+      "cpk": "A52A2A",
+      "covalent_radius": 1.24,
+      "vdw_radius": 1.63
+    },
+    "Cu": {
+      "atomic_number": 29,
+      "jmol": "C88033",
+      "cpk": "A52A2A",
+      "covalent_radius": 1.32,
+      "vdw_radius": 1.4
+    },
+    "Zn": {
+      "atomic_number": 30,
+      "jmol": "7D80B0",
+      "cpk": "A52A2A",
+      "covalent_radius": 1.22,
+      "vdw_radius": 1.39
+    },
+    "Ga": {
+      "atomic_number": 31,
+      "jmol": "C28F8F",
+      "cpk": "FF1493",
+      "covalent_radius": 1.22,
+      "vdw_radius": 1.87
+    },
+    "Ge": {
+      "atomic_number": 32,
+      "jmol": "668F8F",
+      "cpk": "FF1493",
+      "covalent_radius": 1.2,
+      "vdw_radius": 2.11
+    },
+    "As": {
+      "atomic_number": 33,
+      "jmol": "BD80E3",
+      "cpk": "FF1493",
+      "covalent_radius": 1.19,
+      "vdw_radius": 1.85
+    },
+    "Se": {
+      "atomic_number": 34,
+      "jmol": "FFA100",
+      "cpk": "FF1493",
+      "covalent_radius": 1.2,
+      "vdw_radius": 1.9
+    },
+    "Br": {
+      "atomic_number": 35,
+      "jmol": "A62929",
+      "cpk": "A52A2A",
+      "covalent_radius": 1.2,
+      "vdw_radius": 1.85
+    },
+    "Kr": {
+      "atomic_number": 36,
+      "jmol": "5CB8D1",
+      "cpk": "FF1493",
+      "covalent_radius": 1.16,
+      "vdw_radius": 2.02
+    },
+    "Rb": {
+      "atomic_number": 37,
+      "jmol": "702EB0",
+      "cpk": "FF1493",
+      "covalent_radius": 2.2,
+      "vdw_radius": 3.03
+    },
+    "Sr": {
+      "atomic_number": 38,
+      "jmol": "00FF00",
+      "cpk": "FF1493",
+      "covalent_radius": 1.95,
+      "vdw_radius": 2.49
+    },
+    "Y": {
+      "atomic_number": 39,
+      "jmol": "94FFFF",
+      "cpk": "FF1493",
+      "covalent_radius": 1.9,
+      "vdw_radius": null
+    },
+    "Zr": {
+      "atomic_number": 40,
+      "jmol": "94E0E0",
+      "cpk": "FF1493",
+      "covalent_radius": 1.75,
+      "vdw_radius": null
+    },
+    "Nb": {
+      "atomic_number": 41,
+      "jmol": "73C2C9",
+      "cpk": "FF1493",
+      "covalent_radius": 1.64,
+      "vdw_radius": null
+    },
+    "Mo": {
+      "atomic_number": 42,
+      "jmol": "54B5B5",
+      "cpk": "FF1493",
+      "covalent_radius": 1.54,
+      "vdw_radius": null
+    },
+    "Tc": {
+      "atomic_number": 43,
+      "jmol": "3B9E9E",
+      "cpk": "FF1493",
+      "covalent_radius": 1.47,
+      "vdw_radius": null
+    },
+    "Ru": {
+      "atomic_number": 44,
+      "jmol": "248F8F",
+      "cpk": "FF1493",
+      "covalent_radius": 1.46,
+      "vdw_radius": null
+    },
+    "Rh": {
+      "atomic_number": 45,
+      "jmol": "0A7D8C",
+      "cpk": "FF1493",
+      "covalent_radius": 1.42,
+      "vdw_radius": null
+    },
+    "Pd": {
+      "atomic_number": 46,
+      "jmol": "006985",
+      "cpk": "FF1493",
+      "covalent_radius": 1.39,
+      "vdw_radius": 1.63
+    },
+    "Ag": {
+      "atomic_number": 47,
+      "jmol": "C0C0C0",
+      "cpk": "808090",
+      "covalent_radius": 1.45,
+      "vdw_radius": 1.72
+    },
+    "Cd": {
+      "atomic_number": 48,
+      "jmol": "FFD98F",
+      "cpk": "FF1493",
+      "covalent_radius": 1.44,
+      "vdw_radius": 1.58
+    },
+    "In": {
+      "atomic_number": 49,
+      "jmol": "A67573",
+      "cpk": "FF1493",
+      "covalent_radius": 1.42,
+      "vdw_radius": 1.93
+    },
+    "Sn": {
+      "atomic_number": 50,
+      "jmol": "668080",
+      "cpk": "FF1493",
+      "covalent_radius": 1.39,
+      "vdw_radius": 2.17
+    },
+    "Sb": {
+      "atomic_number": 51,
+      "jmol": "9E63B5",
+      "cpk": "FF1493",
+      "covalent_radius": 1.39,
+      "vdw_radius": 2.06
+    },
+    "Te": {
+      "atomic_number": 52,
+      "jmol": "D47A00",
+      "cpk": "FF1493",
+      "covalent_radius": 1.38,
+      "vdw_radius": 2.06
+    },
+    "I": {
+      "atomic_number": 53,
+      "jmol": "940094",
+      "cpk": "A020F0",
+      "covalent_radius": 1.39,
+      "vdw_radius": 1.98
+    },
+    "Xe": {
+      "atomic_number": 54,
+      "jmol": "429EB0",
+      "cpk": "FF1493",
+      "covalent_radius": 1.4,
+      "vdw_radius": 2.16
+    },
+    "Cs": {
+      "atomic_number": 55,
+      "jmol": "57178F",
+      "cpk": "FF1493",
+      "covalent_radius": 2.44,
+      "vdw_radius": 3.43
+    },
+    "Ba": {
+      "atomic_number": 56,
+      "jmol": "00C900",
+      "cpk": "FFA500",
+      "covalent_radius": 2.15,
+      "vdw_radius": 2.68
+    },
+    "La": {
+      "atomic_number": 57,
+      "jmol": "70D4FF",
+      "cpk": "FF1493",
+      "covalent_radius": 2.07,
+      "vdw_radius": null
+    },
+    "Ce": {
+      "atomic_number": 58,
+      "jmol": "FFFFC7",
+      "cpk": "FF1493",
+      "covalent_radius": 2.04,
+      "vdw_radius": null
+    },
+    "Pr": {
+      "atomic_number": 59,
+      "jmol": "D9FFC7",
+      "cpk": "FF1493",
+      "covalent_radius": 2.03,
+      "vdw_radius": null
+    },
+    "Nd": {
+      "atomic_number": 60,
+      "jmol": "C7FFC7",
+      "cpk": "FF1493",
+      "covalent_radius": 2.01,
+      "vdw_radius": null
+    },
+    "Pm": {
+      "atomic_number": 61,
+      "jmol": "A3FFC7",
+      "cpk": "FF1493",
+      "covalent_radius": 1.99,
+      "vdw_radius": null
+    },
+    "Sm": {
+      "atomic_number": 62,
+      "jmol": "8FFFC7",
+      "cpk": "FF1493",
+      "covalent_radius": 1.98,
+      "vdw_radius": null
+    },
+    "Eu": {
+      "atomic_number": 63,
+      "jmol": "61FFC7",
+      "cpk": "FF1493",
+      "covalent_radius": 1.98,
+      "vdw_radius": null
+    },
+    "Gd": {
+      "atomic_number": 64,
+      "jmol": "45FFC7",
+      "cpk": "FF1493",
+      "covalent_radius": 1.96,
+      "vdw_radius": null
+    },
+    "Tb": {
+      "atomic_number": 65,
+      "jmol": "30FFC7",
+      "cpk": "FF1493",
+      "covalent_radius": 1.94,
+      "vdw_radius": null
+    },
+    "Dy": {
+      "atomic_number": 66,
+      "jmol": "1FFFC7",
+      "cpk": "FF1493",
+      "covalent_radius": 1.92,
+      "vdw_radius": null
+    },
+    "Ho": {
+      "atomic_number": 67,
+      "jmol": "00FF9C",
+      "cpk": "FF1493",
+      "covalent_radius": 1.92,
+      "vdw_radius": null
+    },
+    "Er": {
+      "atomic_number": 68,
+      "jmol": "00E675",
+      "cpk": "FF1493",
+      "covalent_radius": 1.89,
+      "vdw_radius": null
+    },
+    "Tm": {
+      "atomic_number": 69,
+      "jmol": "00D452",
+      "cpk": "FF1493",
+      "covalent_radius": 1.9,
+      "vdw_radius": null
+    },
+    "Yb": {
+      "atomic_number": 70,
+      "jmol": "00BF38",
+      "cpk": "FF1493",
+      "covalent_radius": 1.87,
+      "vdw_radius": null
+    },
+    "Lu": {
+      "atomic_number": 71,
+      "jmol": "00AB24",
+      "cpk": "FF1493",
+      "covalent_radius": 1.87,
+      "vdw_radius": null
+    },
+    "Hf": {
+      "atomic_number": 72,
+      "jmol": "4DC2FF",
+      "cpk": "FF1493",
+      "covalent_radius": 1.75,
+      "vdw_radius": null
+    },
+    "Ta": {
+      "atomic_number": 73,
+      "jmol": "4DA6FF",
+      "cpk": "FF1493",
+      "covalent_radius": 1.7,
+      "vdw_radius": null
+    },
+    "W": {
+      "atomic_number": 74,
+      "jmol": "2194D6",
+      "cpk": "FF1493",
+      "covalent_radius": 1.62,
+      "vdw_radius": null
+    },
+    "Re": {
+      "atomic_number": 75,
+      "jmol": "267DAB",
+      "cpk": "FF1493",
+      "covalent_radius": 1.51,
+      "vdw_radius": null
+    },
+    "Os": {
+      "atomic_number": 76,
+      "jmol": "266696",
+      "cpk": "FF1493",
+      "covalent_radius": 1.44,
+      "vdw_radius": null
+    },
+    "Ir": {
+      "atomic_number": 77,
+      "jmol": "175487",
+      "cpk": "FF1493",
+      "covalent_radius": 1.41,
+      "vdw_radius": null
+    },
+    "Pt": {
+      "atomic_number": 78,
+      "jmol": "D0D0E0",
+      "cpk": "FF1493",
+      "covalent_radius": 1.36,
+      "vdw_radius": 1.75
+    },
+    "Au": {
+      "atomic_number": 79,
+      "jmol": "FFD123",
+      "cpk": "DAA520",
+      "covalent_radius": 1.36,
+      "vdw_radius": 1.66
+    },
+    "Hg": {
+      "atomic_number": 80,
+      "jmol": "B8B8D0",
+      "cpk": "FF1493",
+      "covalent_radius": 1.32,
+      "vdw_radius": 1.55
+    },
+    "Tl": {
+      "atomic_number": 81,
+      "jmol": "A6544D",
+      "cpk": "FF1493",
+      "covalent_radius": 1.45,
+      "vdw_radius": 1.96
+    },
+    "Pb": {
+      "atomic_number": 82,
+      "jmol": "575961",
+      "cpk": "FF1493",
+      "covalent_radius": 1.46,
+      "vdw_radius": 2.02
+    },
+    "Bi": {
+      "atomic_number": 83,
+      "jmol": "9E4FB5",
+      "cpk": "FF1493",
+      "covalent_radius": 1.48,
+      "vdw_radius": 2.07
+    },
+    "Po": {
+      "atomic_number": 84,
+      "jmol": "AB5C00",
+      "cpk": "FF1493",
+      "covalent_radius": 1.4,
+      "vdw_radius": 1.97
+    },
+    "At": {
+      "atomic_number": 85,
+      "jmol": "754F45",
+      "cpk": "FF1493",
+      "covalent_radius": 1.5,
+      "vdw_radius": 2.02
+    },
+    "Rn": {
+      "atomic_number": 86,
+      "jmol": "428296",
+      "cpk": "FFFFFF",
+      "covalent_radius": 1.5,
+      "vdw_radius": 2.2
+    },
+    "Fr": {
+      "atomic_number": 87,
+      "jmol": "420066",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.6,
+      "vdw_radius": 3.48
+    },
+    "Ra": {
+      "atomic_number": 88,
+      "jmol": "007D00",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.21,
+      "vdw_radius": 2.83
+    },
+    "Ac": {
+      "atomic_number": 89,
+      "jmol": "70ABFA",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.15,
+      "vdw_radius": null
+    },
+    "Th": {
+      "atomic_number": 90,
+      "jmol": "00BAFF",
+      "cpk": "FF1493",
+      "covalent_radius": 2.06,
+      "vdw_radius": null
+    },
+    "Pa": {
+      "atomic_number": 91,
+      "jmol": "00A1FF",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.0,
+      "vdw_radius": null
+    },
+    "U": {
+      "atomic_number": 92,
+      "jmol": "008FFF",
+      "cpk": "FF1493",
+      "covalent_radius": 1.96,
+      "vdw_radius": 1.86
+    },
+    "Np": {
+      "atomic_number": 93,
+      "jmol": "0080FF",
+      "cpk": "FFFFFF",
+      "covalent_radius": 1.9,
+      "vdw_radius": null
+    },
+    "Pu": {
+      "atomic_number": 94,
+      "jmol": "006BFF",
+      "cpk": "FFFFFF",
+      "covalent_radius": 1.87,
+      "vdw_radius": null
+    },
+    "Am": {
+      "atomic_number": 95,
+      "jmol": "545CF2",
+      "cpk": "FFFFFF",
+      "covalent_radius": 1.8,
+      "vdw_radius": null
+    },
+    "Cm": {
+      "atomic_number": 96,
+      "jmol": "785CE3",
+      "cpk": "FFFFFF",
+      "covalent_radius": 1.69,
+      "vdw_radius": null
+    },
+    "Bk": {
+      "atomic_number": 97,
+      "jmol": "8A4FE3",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.0,
+      "vdw_radius": null
+    },
+    "Cf": {
+      "atomic_number": 98,
+      "jmol": "A136D4",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.0,
+      "vdw_radius": null
+    },
+    "Es": {
+      "atomic_number": 99,
+      "jmol": "B31FD4",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.0,
+      "vdw_radius": null
+    },
+    "Fm": {
+      "atomic_number": 100,
+      "jmol": "B31FBA",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.0,
+      "vdw_radius": null
+    },
+    "Md": {
+      "atomic_number": 101,
+      "jmol": "B30DA6",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.0,
+      "vdw_radius": null
+    },
+    "No": {
+      "atomic_number": 102,
+      "jmol": "BD0D87",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.0,
+      "vdw_radius": null
+    },
+    "Lr": {
+      "atomic_number": 103,
+      "jmol": "C70066",
+      "cpk": "FFFFFF",
+      "covalent_radius": 2.0,
+      "vdw_radius": null
+    }
+  }
+}
