@@ -29,7 +29,7 @@ Scientific PPT Illustration 是一个面向化学、材料、能源、计算和�
 - 分子结构保留 ChemDraw OLE 或独立的 CDX 资源，支持局部替换。
 - 显微照片保留原始像素，测量、标尺、轮廓和放大区域独立组织。
 - DFT、谱学和多物理场结果只读取已经完成的结果，不接管外部计算。
-- 三维分子和晶体可使用统一结构风格注册表，包含 `vesta`、`jmol`、`cpk`、`chem3d`、`licorice`、`spacefill`、`soft_light` 和显式顶点的 `coordination_polyhedra`。单分子球棍图可启用结构化学校验，在创建 PPT 对象前检查显式键表、价态、形式电荷、连通性和 RDKit 回读。
+- 三维分子和晶体可使用统一结构风格注册表，包含 `vesta`、`jmol`、`cpk`、`chem3d`、`licorice`、`spacefill`、`soft_light` 和显式顶点的 `coordination_polyhedra`。单分子球棍图可启用结构化学校验，在创建 PPT 对象前检查显式键表、价态、形式电荷、连通性和 RDKit 回读。安装可选 `requirements-3d.txt` 后，还可用 PyVista/VTK 输出真实球面、有限圆柱键、深度遮挡和高光材质的透明 PNG，或生成带可编辑外围标注的 Hybrid PPTX。
 
 ## 代表性作品
 
@@ -88,7 +88,7 @@ python scientific-ppt-illustration/scripts/origin_figures.py organic scientific-
 | 状态 | 已有能力 |
 | --- | --- |
 | **已实现** | XY、误差棒、双轴、统计分布、三元图、聚类热图、原位谱学、Origin 工程组图、局部编辑、显微定量、ChemDraw 结构与 OLE 生成、参数化装置和材料场景、VESTA/Jmol/CPK/Chem3D/Licorice/Spacefill/Soft-light 结构风格、三维结构化学校验、VTK/PyVista 结果读取、PCA/UMAP/SHAP/筛选诊断 |
-| **实验性** | 共同分箱的多变量计数热图、单一自由基的 CDX 预览、糠醛 ketyl 分支、形式 ORR 路径、Windows PowerPoint 隔离预览和回存副本 |
+| **实验性** | PyVista/VTK 高质量球棍、Licorice 和 Spacefill PNG、Hybrid PPTX、共同分箱的多变量计数热图、单一自由基的 CDX 预览、糠醛 ketyl 分支、形式 ORR 路径、Windows PowerPoint 隔离预览和回存副本 |
 | **暂未支持** | 自动接管 VASP、COMSOL、LAMMPS 或集群计算，ChemDraw GUI 回写的跨平台通用保证，任意未知格式的通用三维编辑，未经实机验证的平台组合 |
 
 能力登记与边界见 [`assets/capabilities.json`](scientific-ppt-illustration/assets/capabilities.json) 和[技术索引](scientific-ppt-illustration/assets/techniques.json)。
@@ -130,6 +130,21 @@ python scripts/origin_figures.py scenes assets/visual-scenes-example.json ../wor
 ```
 
 详见[结构风格注册表](scientific-ppt-illustration/references/structure-presets.md)。
+
+### 输出高质量三维结构
+
+PyVista/VTK 渲染是可选后端，不影响未安装时的原生 PPT 工作流。它使用同一份经过校验的 `StructureData`，不会推断键、补氢或改变科学坐标。
+
+```sh
+python -m pip install -r requirements-3d.txt
+python scripts/render_structure.py ../work/benzaldehyde-structure.json \
+  --out ../work/benzaldehyde-vesta.png --style vesta --model ball-stick
+python scripts/render_structure.py ../work/benzaldehyde-structure.json \
+  --out ../work/benzaldehyde-chem3d.png --style chem3d --model ball-stick \
+  --pptx ../work/benzaldehyde-hybrid.pptx --label 'Benzaldehyde · C7H6O'
+```
+
+`rendered` 输出是高质量 PNG，`hybrid` 输出把三维结构作为一个图片对象嵌入 PPT，同时保留标签和外围对象的原生编辑能力。需要逐个修改原子和化学键时使用 `native` 后端。完整边界见[三维渲染说明](scientific-ppt-illustration/references/rendered-3d.md)。
 
 ### 生成 Origin 工程或论文组图
 

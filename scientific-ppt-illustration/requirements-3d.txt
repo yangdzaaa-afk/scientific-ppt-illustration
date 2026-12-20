@@ -1,0 +1,3 @@
+# Optional high-quality 3D rendered output. Native PowerPoint output does not need these.
+pyvista>=0.48,<0.50
+vtk>=9.5,<10
