@@ -771,6 +771,7 @@
         "references/ball-stick-scene.md",
         "references/structure-presets.md",
         "scripts/cylinder_bonds.py",
+        "scripts/bond_layout.py",
         "scripts/scene_cylinder_bonds.py",
         "references/cylindrical-bonds.md",
         "scripts/rendered_structure.py",
@@ -779,7 +780,7 @@
         "references/rendered-3d.md",
         "requirements-3d.txt"
       ],
-      "subcapabilities": [{"id":"C019.finite-cylinders","status":"partial","scope":"Real finite circular bond solids, cross-section normals and transverse quadratic front depth. Source coordinates/topology unchanged; strict separated display solids and full-width endpoint trim. No inferred chemistry, intersecting display balls, perspective or transparency.","evidence":{"path":"assets/validation/round12-cylinder.json","cases":["water-1","water-2","coordination-1","coordination-2","network-1","network-2","explicit-structure-composition"]}}, {"id":"C019.rendered-3d","status":"experimental","scope":"Optional PyVista/VTK backend renders validated explicit structures with real sphere and finite-cylinder surfaces, depth buffering, smooth shading, optional SSAO, transparent PNG and hybrid PPTX insertion. Native backend remains available.","evidence":{"path":"tests/test_rendered_structure.py","cases":["rendered-ball-stick","rendered-spacefill"]}}],
+      "subcapabilities": [{"id":"C019.finite-cylinders","status":"partial","scope":"Real finite circular bond solids, cross-section normals and transverse quadratic front depth. Source coordinates/topology unchanged; strict separated display solids and full-width endpoint trim. No inferred chemistry, intersecting display balls, perspective or transparency.","evidence":{"path":"assets/validation/round12-cylinder.json","cases":["water-1","water-2","coordination-1","coordination-2","network-1","network-2","explicit-structure-composition"]}}, {"id":"C019.rendered-3d","status":"experimental","scope":"Optional PyVista/VTK backend renders validated explicit structures with real sphere and finite-cylinder surfaces, depth buffering, smooth shading, optional SSAO, transparent PNG and hybrid PPTX insertion. Native backend remains available."}],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API",
         "VESTA preset: complete bundled element table with explicit color and radius values",

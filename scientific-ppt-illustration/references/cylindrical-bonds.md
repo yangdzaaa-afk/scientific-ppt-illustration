@@ -35,8 +35,10 @@ radii. Source coordinates never receive a display-radius adjustment. Each
 declared bond of order 1/2/3 produces that many parallel circular cylinders.
 Their centre spacing is `2*radius*multiple_spacing`; offsets use the camera's
 world-space transverse direction and are recorded separately from scientific
-endpoints. Thus the multiple-bond display direction may change with the view;
-the scientific coordinates and supplied topology do not.
+endpoints. For a double bond on an explicit topological ring, the pair shifts toward the projected ring centroid. The shift is bounded by
+the smaller endpoint sphere and never changes the spacing. Non-ring double and all triple bonds retain
+symmetrical parallel rods. Thus the multiple-bond display direction may change
+with the view; the scientific coordinates and supplied topology do not.
 
 ## Geometry and local visibility contract
 
