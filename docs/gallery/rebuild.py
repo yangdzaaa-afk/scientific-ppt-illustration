@@ -17,6 +17,7 @@ ORGANIC = {
     "organic-pressure": GALLERY / "organic-pressure.json",
     "organic-plate": GALLERY / "organic-plate.json",
     "organic-electrons": EXAMPLES / "electrons.json",
+    "organic-events": EXAMPLES / "organic-events.json",
     "organic-complex": EXAMPLES / "complex-structures.json",
     "organic-bio": EXAMPLES / "biomolecules.json",
     "organic-route": EXAMPLES / "literature-route.json",

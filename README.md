@@ -67,6 +67,8 @@ Scientific PPT Illustration 是一个面向化学、材料、能源、计算和�
 
 [高清预览](docs/gallery/output/organic-plate/page-1.png) · [PPTX](docs/gallery/output/organic-plate/figure.pptx) · [原始数据与 SI](docs/gallery/organic-pressure-study/README.md) · [糖、肽与金属几何](docs/gallery/output/organic-bio/figure.pptx) · [全部案例与复现](docs/gallery/chemistry.md)
 
+**声明式机理事件**：HAT、PCET、SET、配体交换及其他事件可由显式化学锚点自动展开为 PowerPoint 原生电子箭头。带 −1 正式电荷的 O、N、S、C、F、Cl、Br 和 I 在紧凑模式使用圈负号，中性供体只显示当前参与的孤对。 [事件配置](scientific-ppt-illustration/examples/organic-events.json) · [高清预览](docs/gallery/output/organic-events/page-1.png) · [PPTX](docs/gallery/output/organic-events/figure.pptx)
+
 ```sh
 python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt
 python scientific-ppt-illustration/scripts/origin_figures.py organic scientific-ppt-illustration/examples/electrons.json work/electrons.pptx

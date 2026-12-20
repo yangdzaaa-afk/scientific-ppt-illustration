@@ -1,0 +1,91 @@
+{
+  "style": "mechanism",
+  "electron_style": "compact",
+  "size": [1000, 620],
+  "pages": [
+    {
+      "kind": "mechanism",
+      "title": "Explicit HAT and PCET event compilation",
+      "note": "All event anchors are supplied by the caller. The charged donor uses a circled minus; neutral donors would show only the participating lone pair.",
+      "steps": [
+        {
+          "reactants": [
+            {"id": "rad", "smiles": "C[CH2]", "highlight": [1]},
+            {"id": "donor", "smiles": "CC", "hydrogens": [1], "rotation": 180}
+          ],
+          "products": [{"id": "hat_product", "smiles": "CCC"}],
+          "label": "Hydrogen atom transfer",
+          "events": [{
+            "type": "HAT",
+            "radical": {"mol": "rad", "atom": 1},
+            "sigma": {"mol": "donor", "bond": [0, 1]},
+                "hydrogen": {"mol": "donor", "hydrogen": 1, "hydrogen_index": 0},
+            "target": {"mol": "rad", "atom": 1},
+            "label": "HAT"
+          }],
+          "complex": true,
+          "gap": 68
+        },
+        {
+          "reactants": [
+            {"id": "anion", "smiles": "C[O-]", "highlight": [1]},
+            {"id": "acid", "smiles": "CC(=O)O", "hydrogens": [3], "rotation": 150}
+          ],
+          "products": [{"id": "salt", "smiles": "COC(=O)C"}],
+          "label": "Proton-coupled electron transfer",
+          "events": [{
+            "type": "PCET",
+            "electron": {
+              "from": {"mol": "anion", "atom": 1},
+              "to": {"mol": "acid", "atom": 1},
+              "electrons": 1,
+              "side": -1
+            },
+            "proton": {
+              "from": {"mol": "acid", "hydrogen": 3},
+              "to": {"mol": "anion", "atom": 1},
+              "side": 1
+            },
+            "label": "PCET"
+          }],
+          "complex": true,
+          "gap": 68
+        }
+      ]
+    },
+    {
+      "kind": "mechanism",
+      "title": "Explicit SET and elementary catalyst events",
+      "note": "The event compiler does not infer catalyst states or products.",
+      "steps": [
+        {
+          "reactants": [{"id": "fluoride", "smiles": "[F-]"}, {"id": "alkyl", "smiles": "CCBr", "rotation": 35}],
+          "products": [{"id": "ether", "smiles": "CCF"}, {"id": "bromide", "smiles": "[Br-]"}],
+          "label": "Single-electron substitution annotation",
+          "events": [{
+            "type": "SET",
+            "from": {"mol": "fluoride", "atom": 0},
+            "to": {"mol": "alkyl", "atom": 1},
+            "electrons": 1,
+            "label": "SET"
+          }],
+          "arrows": [{"from": {"mol": "alkyl", "sigma": [1, 2]}, "to": {"mol": "alkyl", "atom": 2}}],
+          "complex": true,
+          "gap": 62
+        },
+        {
+          "reactants": [{"id": "metal", "smiles": "[Fe+2]Cl", "label": "L–M"}, {"id": "ligand", "smiles": "N", "label": "L′"}],
+          "products": [{"id": "complex", "smiles": "N[Fe+2]Cl", "label": "L–M–L′"}],
+          "label": "Ligand exchange",
+          "events": [{
+            "type": "ligand_exchange",
+            "arrows": [{"from": {"mol": "ligand", "atom": 0}, "to": {"mol": "metal", "atom": 0}, "electrons": 2}],
+            "label": "ligand exchange"
+          }],
+          "complex": true,
+          "gap": 62
+        }
+      ]
+    }
+  ]
+}

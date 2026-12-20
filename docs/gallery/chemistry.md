@@ -19,6 +19,14 @@ Pages 1–7 are illustrative, with no measured yields or kinetic claims. Page 8 
 
 After translating an ungrouped molecule in the saved PPTX, run `python scientific-ppt-illustration/scripts/origin_figures.py relink work/moved.pptx work/updated.pptx --slide 1`. This explicit command updates changed electron geometry. It cannot infer new atom mappings after a chemical edit or track live drags.
 
+## 声明式机理事件 · Declarative events
+
+[![HAT and PCET](output/organic-events/page-1.png)](output/organic-events/page-1.png)
+
+[事件配置 / Event recipe](../../scientific-ppt-illustration/examples/organic-events.json) · [PowerPoint](output/organic-events/figure.pptx) · [事件与电子锚点说明 / Event reference](../../scientific-ppt-illustration/references/organic-electrons.md#声明式机理事件)
+
+The two-page synthetic case expands explicit HAT, PCET, SET and ligand-exchange events. Formal singly negative donors use a circled minus in compact mode, neutral donors use a participating lone pair, and all arrows remain editable PowerPoint paths. It is a public schematic validation case rather than a claim about a measured reaction.
+
 ## 定宽底物拓展 · Print plate
 
 [![34 products with yields and ee](output/organic-plate/page-1.png)](output/organic-plate/figure.pptx)

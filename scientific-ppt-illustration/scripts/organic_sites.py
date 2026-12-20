@@ -16,6 +16,31 @@ def _index(mol, i):
     return mol.GetAtomWithIdx(i)
 
 
+def _hydrogen_index(mol, parent, selected, ordinal=None):
+    """Map a parent atom to its explicit H index in the expanded RDKit graph."""
+    if type(parent) is not int or parent < 0 or parent >= mol.GetNumAtoms():
+        raise ValueError("hydrogen must refer to a valid parent atom index")
+    if parent not in selected:
+        raise ValueError("Declare the hydrogen parent in the molecule hydrogens list")
+    expanded = Chem.AddHs(mol, onlyOnAtoms=sorted(set(selected)))
+    hydrogens = [
+        n.GetIdx()
+        for n in expanded.GetAtomWithIdx(parent).GetNeighbors()
+        if n.GetAtomicNum() == 1
+    ]
+    if isinstance(selected, dict):
+        declared = selected.get(parent)
+        if ordinal is None and declared is not None:
+            ordinal = declared
+    if ordinal is None:
+        ordinal = 0 if len(hydrogens) == 1 else None
+    if ordinal is None or type(ordinal) is not int or ordinal not in range(len(hydrogens)):
+        raise ValueError("The hydrogen parent has multiple H atoms. Supply hydrogen_index")
+    if len(hydrogens) == 0:
+        raise ValueError("The selected parent has no explicit hydrogen")
+    return hydrogens[ordinal]
+
+
 def _unit(a):
     d = np.linalg.norm(a)
     if d < 1e-6:
@@ -118,7 +143,10 @@ class Sites:
                     "Use distinct molecule identifiers with parseable structures"
                 )
             if rec.get("hydrogens"):
-                mol = Chem.AddHs(mol, onlyOnAtoms=sorted(rec["hydrogens"]))
+                selected = rec["hydrogens"]
+                if isinstance(selected, dict):
+                    selected = sorted(selected)
+                mol = Chem.AddHs(mol, onlyOnAtoms=sorted(selected))
             x, y, w, h = rec["box"]
             origin = np.array([x, y])
             coords = origin + np.array(rec["points"]) * [w, h]
@@ -292,6 +320,13 @@ class Sites:
             if source:
                 self._consume((key, kind, data), n, 1)
             return self.electrons[key, data], 0.11 * self.bond
+        if kind == "hydrogen":
+            parent = data
+            parent_atom = _index(mol, parent)
+            hs = [n.GetIdx() for n in parent_atom.GetNeighbors() if n.GetAtomicNum() == 1]
+            if len(hs) != 1:
+                raise ValueError("Hydrogen anchor is ambiguous or was not expanded")
+            return coords[hs[0]], self.radii[key, hs[0]]
         if kind not in ("atom", "acceptor", "metal", "donor"):
             raise ValueError("Unknown electronic anchor")
         if source and kind in ("acceptor", "metal"):
