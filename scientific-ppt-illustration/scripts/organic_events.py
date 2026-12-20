@@ -1,168 +1,214 @@
 # SPDX-License-Identifier: MIT
-"""Compile explicit organic-chemistry events into drawable electron arrows.
-
-The event layer is deliberately declarative.  It normalizes recurring mechanism
-notation such as HAT and PCET, while requiring the caller to provide every
-chemical anchor.  No intermediate, reaction feasibility, charge, or electron
-source is inferred here.
-"""
+"""Expand user-specified movements. Only closed steps can be checked against products."""
 
 from copy import deepcopy
 
-
-_EVENT_NAMES = {
-    "hat": "HAT",
-    "hydrogen_atom_transfer": "HAT",
-    "pcet": "PCET",
-    "set": "SET",
-    "oxidative_addition": "oxidative_addition",
-    "reductive_elimination": "reductive_elimination",
-    "ligand_exchange": "ligand_exchange",
-    "migratory_insertion": "migratory_insertion",
-    "beta_h_elimination": "beta_h_elimination",
-    "photoexcitation": "photoexcitation",
-    "energy_transfer": "energy_transfer",
+_CHECKED = {"hat", "pcet", "set", "ligand_exchange"}
+_EXPLICIT = {
+    "oxidative_addition",
+    "reductive_elimination",
+    "migratory_insertion",
+    "beta_h_elimination",
+    "photoexcitation",
+    "energy_transfer",
 }
 
 
-def _anchor(value, *, label):
-    if not isinstance(value, dict) or not isinstance(value.get("mol"), str):
-        raise ValueError(f"{label} must be an anchor object with a molecule id")
-    if not (set(value) & {"atom", "donor", "acceptor", "site", "bond", "sigma", "pi", "electron", "hydrogen", "forming"}):
-        raise ValueError(f"{label} is missing a chemical anchor")
-    return deepcopy(value)
-
-
-def _arrow(source, target, *, electrons=2, side=None):
-    out = {"from": _anchor(source, label="event source"), "to": _anchor(target, label="event target"), "electrons": electrons}
-    if side is not None:
-        out["side"] = side
-    return out
-
-
-def _explicit_arrows(event):
-    arrows = event.get("arrows")
-    if arrows is None:
-        if "from" not in event or "to" not in event:
-            raise ValueError(f"{event['type']} needs explicit arrows or from/to anchors")
-        arrows = [_arrow(event["from"], event["to"], electrons=event.get("electrons", 2), side=event.get("side"))]
-    if not isinstance(arrows, list) or not arrows:
-        raise ValueError(f"{event['type']} arrows must be a non-empty list")
-    normalized = []
-    for arrow in arrows:
-        if not isinstance(arrow, dict) or "from" not in arrow or "to" not in arrow:
-            raise ValueError(f"{event['type']} contains an incomplete arrow")
-        current = deepcopy(arrow)
-        _anchor(current["from"], label="event arrow source")
-        _anchor(current["to"], label="event arrow target")
-        n = current.get("electrons", 2)
-        if type(n) is not int or n not in (1, 2):
-            raise ValueError("event arrows must carry one or two electrons")
-        normalized.append(current)
-    return normalized
-
-
-def _hydrogen_anchor(value, *, label):
-    value = _anchor(value, label=label)
-    if "hydrogen" not in value:
-        raise ValueError(f"{label} must use hydrogen: parent_atom for an explicit H anchor")
-    if type(value["hydrogen"]) is not int or value["hydrogen"] < 0:
-        raise ValueError(f"{label}.hydrogen must be a zero-based parent atom index")
-    if "hydrogen_index" in value and (
-        type(value["hydrogen_index"]) is not int or value["hydrogen_index"] < 0
-    ):
-        raise ValueError(f"{label}.hydrogen_index must be a non-negative integer")
-    return value
-
-
-def _compile_event(event):
+def _name(event):
     if not isinstance(event, dict) or not isinstance(event.get("type"), str):
-        raise ValueError("Each mechanism event needs a type")
-    raw_name = event["type"].strip().lower().replace("-", "_").replace(" ", "_")
-    name = _EVENT_NAMES.get(raw_name)
-    if name is None:
-        raise ValueError(f"Unsupported mechanism event: {event['type']}")
-
-    if name == "HAT":
-        radical = event.get("radical", event.get("electron"))
-        sigma = event.get("sigma", event.get("hydrogen_bond"))
-        hydrogen = event.get("hydrogen")
-        if radical is None or sigma is None or hydrogen is None:
-            raise ValueError("HAT needs radical, sigma, and hydrogen anchors")
-        radical = _anchor(radical, label="HAT radical")
-        sigma = _anchor(sigma, label="HAT sigma bond")
-        hydrogen = _hydrogen_anchor(hydrogen, label="HAT hydrogen")
-        target = event.get("target", radical)
-        # A HAT is represented by two fishhooks. The caller chooses the
-        # radical centre and X-H bond explicitly, so no reaction is invented.
-        arrows = [
-            _arrow(radical, hydrogen, electrons=1, side=event.get("radical_side")),
-            _arrow(sigma, target, electrons=1, side=event.get("bond_side")),
-        ]
-    elif name == "PCET":
-        electron = event.get("electron")
-        proton = event.get("proton")
-        if not isinstance(electron, dict) or not isinstance(proton, dict):
-            raise ValueError("PCET needs explicit electron and proton from/to anchors")
-        if "from" not in electron or "to" not in electron or "from" not in proton or "to" not in proton:
-            raise ValueError("PCET electron and proton channels need from/to anchors")
-        arrows = [
-            _arrow(electron["from"], electron["to"], electrons=electron.get("electrons", 1), side=electron.get("side")),
-            _arrow(proton["from"], proton["to"], electrons=proton.get("electrons", 2), side=proton.get("side")),
-        ]
-        if "hydrogen" in proton["from"]:
-            _hydrogen_anchor(proton["from"], label="PCET proton source")
-    elif name == "SET":
-        arrows = _explicit_arrows(event)
-        for arrow in arrows:
-            if arrow.get("electrons", 2) != 1:
-                raise ValueError("SET arrows must carry one electron")
-    else:
-        arrows = _explicit_arrows(event)
-
-    return arrows
+        raise TypeError("Each mechanism event needs a type")
+    name = event["type"].strip().lower().replace("-", "_").replace(" ", "_")
+    if name == "hydrogen_atom_transfer":
+        name = "hat"
+    if name not in _CHECKED | _EXPLICIT:
+        raise ValueError(f"Unsupported mechanism event: {name}")
+    return name
 
 
-def _compile_container(container):
-    events = container.get("events", [])
+def _arrow(source, target, n, side=None, **style):
+    if not isinstance(source, dict) or not isinstance(target, dict):
+        raise TypeError("Use explicit from/to anchors")
+    a = {"from": source, "to": target, "electrons": n, **style}
+    if side is not None:
+        a["side"] = side
+    return a
+
+
+def _explicit(event, *, single=False):
+    arrows = event.get("arrows", [event])
+    if not isinstance(arrows, list) or not arrows or (single and len(arrows) != 1):
+        raise ValueError(
+            "Give one arrow for SET, or a nonempty arrow list for annotations"
+        )
+    if "arrows" in event and {"from", "to", "electrons"} & event.keys():
+        raise ValueError("Provide arrows or from/to, not both")
+    for a in arrows:
+        if not isinstance(a, dict):
+            raise TypeError("Expected an explicit arrow")
+        n = a.get("electrons", 1 if single else 2)
+        if type(n) is not int or n not in (1, 2) or (single and n != 1):
+            raise ValueError("SET needs one electron. Other arrows carry one or two.")
+        if isinstance(a.get("from"), dict) and "hydrogen" in a["from"]:
+            raise ValueError(
+                "An H nucleus cannot supply an electron arrow. Use the X-H bond."
+            )
+        yield _arrow(
+            a.get("from"),
+            a.get("to"),
+            n,
+            a.get("side"),
+            **{k: a[k] for k in ("wing", "color") if k in a},
+        )
+
+
+def _hat(event, step):
+    rad = event.get("radical", event.get("electron"))
+    ref = event.get("hydrogen")
+    if not rad or not ref:
+        raise ValueError("HAT needs radical and hydrogen anchors")
+    h = step.transfer(ref, rad, radical=True)
+    key, x = ref["mol"], ref["hydrogen"]
+    sigma = {"mol": key, "sigma": [x, h]}
+    supplied = event.get("sigma", event.get("hydrogen_bond", sigma))
+    if (
+        not isinstance(supplied, dict)
+        or supplied.get("mol") != key
+        or set(supplied) not in ({"mol", "sigma"}, {"mol", "bond"})
+    ):
+        raise ValueError("HAT sigma must belong to the X-H donor")
+    pair = supplied.get("sigma", supplied.get("bond"))
+    if (
+        not isinstance(pair, list)
+        or not all(type(i) is int for i in pair)
+        or pair not in ([x, h], [h, x])
+    ):
+        raise ValueError("HAT sigma must be the selected X-H bond")
+    partner = [rad["mol"], rad.get("atom", rad.get("electron"))]
+    new = {"forming": [partner, [key, h]]}
+    if event.get("target", new) != new:
+        raise ValueError("HAT target is the forming radical-H bond")
+    # Three fishhooks account explicitly for the radical and BOTH X-H electrons.
+    return [
+        _arrow(rad, new, 1, event.get("radical_side")),
+        _arrow(sigma, new, 1, event.get("bond_side"), wing=-1),
+        _arrow(sigma, {"mol": key, "atom": x}, 1, event.get("residue_side")),
+    ]
+
+
+def _compile(name, event, step):
+    if name in _EXPLICIT:
+        return list(_explicit(event))
+    if not step:
+        raise ValueError(
+            f"{name} needs reactants and products. Use arrows for a local node."
+        )
+    if name == "set":
+        (a,) = _explicit(event, single=True)
+        step.electron(a["from"], a["to"])
+        return [a]
+    if {"from", "to", "electrons", "arrows"} & event.keys():
+        raise ValueError(f"{name} requires named chemical anchors")
+    if name == "hat":
+        return _hat(event, step)
+    if name == "pcet":
+        electron, proton = event.get("electron"), event.get("proton")
+        if (
+            not isinstance(electron, dict)
+            or not isinstance(proton, dict)
+            or not {"from", "to"} <= proton.keys()
+        ):
+            raise ValueError("PCET needs electron and proton channels")
+        if set(proton) - {"from", "to", "side", "color"}:
+            raise ValueError("A proton displacement carries no electron count")
+        (a,) = _explicit(electron, single=True)
+        step.electron(a["from"], a["to"])
+        step.transfer(proton["from"], proton["to"], radical=False)
+        return [a, dict(proton, kind="proton")]
+    donor, metal, leaving = (event.get(k) for k in ("incoming", "metal", "leaving"))
+    if not all(isinstance(ref, dict) for ref in (donor, metal, leaving)) or metal.get(
+        "mol"
+    ) != leaving.get("mol"):
+        raise ValueError("Specify incoming donor, metal and bound leaving ligand")
+    step.exchange(donor, metal, leaving)
+    bond = {
+        "mol": metal["mol"],
+        "bond": [leaving["atom"], metal.get("metal", metal.get("atom"))],
+    }
+    return [
+        _arrow(donor, metal, 2, event.get("incoming_side")),
+        _arrow(bond, leaving, 2, event.get("leaving_side")),
+    ]
+
+
+def _container(container, closed):
+    events = container.pop("events", [])
+    if not isinstance(events, list):
+        raise TypeError("events must be a list")
+    balance = container.get("balance", False)
+    if type(balance) is not bool and balance != "polar":
+        raise ValueError("Use boolean balance or polar")
+    if events and balance == "polar":
+        raise ValueError("Polar checks require two explicit arrows without events")
+    if not events and not container.get("balance"):
+        return
+    if container.get("balance") and not closed:
+        raise ValueError("Balance checks need a complete reaction step")
+    if events and closed and container.get("balance") is False:
+        raise ValueError("Balance cannot be disabled for a declared event")
+    names = [_name(event) for event in events]
+    checked = any(name in _CHECKED for name in names)
+    if checked and any(
+        "particle" in item
+        for side in ("reactants", "products")
+        for item in (container.get(side) or [])
+        if isinstance(item, dict)
+    ):
+        raise ValueError(
+            "Use balance with an explicit half-reaction for a free electron"
+        )
+    if checked and (len(events) != 1 or container.get("arrows")):
+        raise ValueError(
+            "Use one checked event per step. Split extra arrows into separate steps."
+        )
+    step = None
+    if closed:
+        from organic_balance import Step
+
+        step = Step(container)
+        if balance == "polar":
+            step.polar(container.get("arrows"))
     if not events:
         return
-    if not isinstance(events, list):
-        raise ValueError("events must be a list")
     arrows = container.setdefault("arrows", [])
     if not isinstance(arrows, list):
-        raise ValueError("arrows must be a list")
-    labels = list(container.get("event_labels", []))
-    for event in events:
-        arrows.extend(_compile_event(event))
-        label = event.get("label") or event.get("type")
-        if label and label not in labels:
-            labels.append(str(label))
-    if labels:
-        container["event_labels"] = labels
+        raise TypeError("arrows must be a list")
+    labels = container.setdefault("event_labels", [])
+    for name, event in zip(names, events):
+        arrows.extend(_compile(name, event, step))
+        if checked:
+            step.check(name.upper())
+        label = event.get("label", event["type"])
+        if label and label not in labels and label != container.get("label"):
+            labels.append(label)
 
 
 def compile_events(page):
-    """Return a copy with explicit mechanism events expanded into arrows.
+    """Consume event declarations once on a private copy, including nested panels."""
 
-    Supported containers are mechanism steps and route/network/cycle nodes.
-    Calling the function twice is safe because the marker prevents duplicate
-    arrows.  The marker is private recipe metadata and is ignored by renderers.
-    """
-    page = deepcopy(page)
-    if page.get("_organic_events_compiled"):
-        return page
-    kind = page.get("kind")
-    if kind == "panels":
-        page["panels"] = [compile_events(panel) for panel in page.get("panels", [])]
-    elif kind == "mechanism":
-        for step in page.get("steps", []):
-            _compile_container(step)
-    elif kind in ("route", "cycle", "network"):
-        for node in page.get("nodes", []):
-            _compile_container(node)
-    page["_organic_events_compiled"] = True
-    return page
+    def visit(p):
+        if p["kind"] == "panels":
+            for panel in p["panels"]:
+                visit(panel)
+        elif p["kind"] == "mechanism":
+            for i, step in enumerate(p["steps"], 1):
+                try:
+                    _container(step, True)
+                except (ValueError, TypeError) as exc:
+                    raise ValueError(f"Step {i}: {exc}") from exc
+        elif p["kind"] in ("route", "cycle", "network"):
+            for node in p["nodes"]:
+                _container(node, False)
 
-
-__all__ = ["compile_events"]
+    result = deepcopy(page)
+    visit(result)
+    return result

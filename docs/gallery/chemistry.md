@@ -19,13 +19,21 @@ Pages 1–7 are illustrative, with no measured yields or kinetic claims. Page 8 
 
 After translating an ungrouped molecule in the saved PPTX, run `python scientific-ppt-illustration/scripts/origin_figures.py relink work/moved.pptx work/updated.pptx --slide 1`. This explicit command updates changed electron geometry. It cannot infer new atom mappings after a chemical edit or track live drags.
 
-## 声明式机理事件 · Declarative events
+## 反应与电子守恒 · Following electrons
 
-[![HAT and PCET](output/organic-events/page-1.png)](output/organic-events/page-1.png)
+[可编辑 PowerPoint](output/organic-events/figure.pptx) · [JSON](../../scientific-ppt-illustration/examples/organic-events.json) · [规则与限制 / Scope](../../scientific-ppt-illustration/references/organic-electrons.md#声明式机理事件)
 
-[事件配置 / Event recipe](../../scientific-ppt-illustration/examples/organic-events.json) · [PowerPoint](output/organic-events/figure.pptx) · [事件与电子锚点说明 / Event reference](../../scientific-ppt-illustration/references/organic-electrons.md#声明式机理事件)
+| 单电子与电子对 · Fishhooks and pairs | 质子与电子 · Proton and electron |
+| --- | --- |
+| [![Abstraction, proton transfer and substitution](output/organic-events/page-1.png)](output/organic-events/page-1.png) | [![SET and PCET](output/organic-events/page-2.png)](output/organic-events/page-2.png) |
+| [![Cisplatin aquation and TEMPO oxidation](output/organic-events/page-3.png)](output/organic-events/page-3.png) | [![Ir/Ni decarboxylative arylation](output/organic-events/page-4.png)](output/organic-events/page-4.png) |
 
-The two-page synthetic case expands explicit HAT, PCET, SET and ligand-exchange events. Formal singly negative donors use a circled minus in compact mode, neutral donors use a participating lone pair, and all arrows remain editable PowerPoint paths. It is a public schematic validation case rather than a claim about a measured reaction.
+1. 第 1 页用三支鱼钩追踪夺氢中的三个电子，再对照酸碱反应和双分子亲核取代。The first page contrasts radical abstraction, acid–base chemistry and substitution, following the conventions discussed by Clayden et al., *Organic Chemistry*, ch. 37.
+2. 第 2 页用简化的邻吡啶基酚和三芳胺自由基阳离子比较两种质子化状态。These formal models illustrate separate electron and proton destinations. [Schrauben et al.](https://doi.org/10.1021/ja305668h) studied substituted phenols and oxidants. The drawings omit substituents and make no claims about measured substrates or rates.
+3. 第 3 页上排给出顺铂首次水合的净配体变化，下排给出 TEMPO 的阳极半反应。See [cisplatin aquation](https://doi.org/10.1021/ic000847w) and [aminoxyl electrocatalysis](https://doi.org/10.1021/acs.jchemed.0c01244). The two rows are independent. The net substitution does not assign an elementary pathway.
+4. 第 4 页选用 [Zuo 等](https://doi.org/10.1126/science.1255525)的 N-Boc 脯氨酸和对碘甲苯。The top row shows the proposed decarboxylation after oxidation. The bottom row balances the overall coupling from the carboxylate, omitting the base and spectator ions. See the [proposed cycles](output/organic-electrons/page-8.png).
+
+这四页替换了 `4146e20` 中存在守恒和箭头错误的两页示例。Please regenerate older event decks from the corrected recipe. The runtime checks compare supplied structures and do not establish chemical feasibility.
 
 ## 定宽底物拓展 · Print plate
 

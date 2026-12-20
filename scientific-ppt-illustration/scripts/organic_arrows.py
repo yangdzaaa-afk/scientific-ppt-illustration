@@ -2,12 +2,10 @@
 """Project declared electron movements onto the actual molecule previews."""
 
 import numpy as np
+from chemdraw_ole import add_chemdraw, shared
+from organic_links import attach, record
+from organic_routes import PT, _arrow, _put, _text
 from organic_sites import Sites
-from organic_links import record, attach
-from organic_routes import _arrow
-
-from chemdraw_ole import shared, add_chemdraw
-from organic_routes import PT, _text, _put
 from organic_synthesis import _header, _next, _options
 from pptx_primitives import el
 
@@ -102,14 +100,17 @@ def paint_step(canvas, recipe):
 
 
 def _movement(canvas, arrow, index, sites, paths):
+    proton = arrow.get("kind") == "proton"
+    if proton and "electrons" in arrow:
+        raise ValueError("A proton displacement is not an electron arrow")
     n = arrow.get("electrons", 2)
     if type(n) is not int or n not in (1, 2):
         raise ValueError("Specify one or two electrons")
     bond = sites.bond
-    color = arrow.get("color", sites.color)
+    color = arrow.get("color", "006A80" if proton else sites.color)
     u, p, q, v, pts = _curve(
-        sites.locate(arrow["from"], True, n),
-        sites.locate(arrow["to"], False, n),
+        sites.locate(arrow["from"], not proton, 0 if proton else n),
+        sites.locate(arrow["to"], False, 0 if proton else n),
         sites.obstacles,
         sites.bounds,
         bond,
@@ -128,15 +129,23 @@ def _movement(canvas, arrow, index, sites, paths):
                 "L",
                 *(
                     v
-                    - 0.22 * bond * tangent
-                    + 0.115 * bond * wing * arrow.get("wing", 1)
+                    - max(5, 0.24 * bond) * tangent
+                    + max(2.8, 0.13 * bond) * wing * arrow.get("wing", 1)
                 ),
             )
         )
+    role = "Proton transfer" if proton else "Electron flow"
     shape = canvas.path(
-        f"Electron flow {index}", commands, None, color, max(0.85, bond * 0.036)
+        f"{role} {index}",
+        commands,
+        None,
+        color,
+        max(1.12 if n == 1 else 0.85, bond * 0.036),
     )
-    if n == 2:
+    if proton:
+        shape._element.spPr.ln.append(el("prstDash", val="dash"))
+        shape._element.spPr.ln.append(el("tailEnd", type="arrow", w="med", len="med"))
+    elif n == 2:
         shape._element.spPr.ln.append(
             el("tailEnd", type="triangle", w="med", len="med")
         )
@@ -161,7 +170,8 @@ def _row(step, page, scheme):
                 f = scheme.bond_pt / d.bond / PT
                 side.append((item, d.width * f, d.height * f, d, opts))
             else:
-                block = _text(item["text"], 100, scheme.label_pt)
+                text = "e^{−}" if item.get("particle") == "electron" else item["text"]
+                block = _text(text, 100, scheme.label_pt)
                 side.append((item, block.width, block.height, block, None))
         if not side:
             raise ValueError("Provide both sides of the reaction")
@@ -248,9 +258,13 @@ def render_mechanism(canvas, page, scheme):
         _put(canvas, f"Step {j + 1} conditions", note, ox + span / 2, cy + 5)
         records, obstacles = [], []
         gap = step.get("gap", 46)
-        for side, xx in zip(sides, (ox - widths[0], ox + span)):
+        for side_index, (side, xx) in enumerate(
+            zip(sides, (ox - widths[0], ox + span))
+        ):
             for k, (item, width, height, d, opts) in enumerate(side):
-                if k and not step.get("complex"):
+                if k and (
+                    not step.get("complex") or (side_index and step.get("product_plus"))
+                ):
                     _put(
                         canvas,
                         f"Plus {j + 1} / {item['id']}",

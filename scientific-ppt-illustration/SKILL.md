@@ -24,7 +24,7 @@ description: 创建、重绘、分析或局部修改科研统计图、实验谱�
 先确定科学关系、比例、锚点、遮挡和编辑单元。出版级示意图按[视觉打磨](references/scientific-design.md#figure-视觉打磨)先定焦点与阅读层级，再精修材质和细节。仅当[创作模式](references/creation-modes.md)或科学含义有实质歧义才询问。标明示意比例，不编造结构、键、路径或规格。默认用原生形状、路径、文字、连接符、渐变和语义组，不用图片或 SVG 对象替代。混合输出需用户认可。局部改图只调整目标和关联部件。
 
 - 分子式与结构分查。[有机图稿 organic](references/organic-synthesis.md) · [供体与箭头重排](references/organic-electrons.md) · [ChemDraw 回写](references/chem-scheme.md) · [装置与电极](references/apparatus-detail.md)。
-- 复杂机理事件可按需读取 [声明式事件编译](references/organic-electrons.md#声明式机理事件)，保持 HAT、PCET、SET 和催化事件的锚点显式。
+- [机理事件](references/organic-electrons.md#声明式机理事件)检查 HAT、PCET、SET 与配体交换的反应物、位点和产物。局部示意用 `arrows`。
 - 表面吸附、桥位和多位点迁移看[三维模型与投影](references/adsorption-scene.md)。材料与催化机理先看[位点与孔壁示例](examples/paired_sites_demo.py)，真实晶格看[周期结构](references/periodic-solids.md)，装置看[器皿](references/glassware.md)，重绘看[还原](references/reference-reproduction.md)，修改看[局部编辑](references/local-editing.md)。
 - 其他构造按关键词搜索[技法索引](references/techniques.md)。只读相关条目，脚本直接运行，排错时再读对应函数。不要预载全部资料或把整表数值、完整对象树放进对话。
 

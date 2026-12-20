@@ -9,7 +9,7 @@ import json
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cache, lru_cache
 from math import cos, isfinite, pi, sin, tan
 from unicodedata import east_asian_width
 
@@ -162,6 +162,8 @@ def _prepare(page, scheme):
         kwargs.update(
             hydrogens=tuple(item.get("hydrogens", ())),
             circled=tuple(item.get("circled", ())),
+            near=tuple(item.get("near", ())),
+            square_planar=tuple(item.get("square_planar", ())),
             rotation=item.get("rotation", page.get("rotation", 0)),
             abbreviations=tuple(
                 item.get("abbreviations", page.get("abbreviations", []))
@@ -582,6 +584,10 @@ def _fold(nodes, edges, order, area):
     if any(edges[i]["source"] != chain[j] for j, i in enumerate(order)):
         return
 
+    @cache
+    def annotation(index, limit):
+        return _annotation(edges[index], limit)
+
     def row(a, b, limit):
         # Same inset at both page turns keeps vertical arrows straight.
         items = [nodes[k] for k in chain[a : b + 1]]
@@ -590,7 +596,7 @@ def _fold(nodes, edges, order, area):
         spans = []
         groups = []
         for i in order[a:b]:
-            up, down = _annotation(edges[i], limit)
+            up, down = annotation(i, limit)
             groups.append((up, down))
             spans.append(max(up.width, down.width, 42) + 25)
             above = max(above, up.height + 7)
@@ -610,7 +616,7 @@ def _fold(nodes, edges, order, area):
 
     def drop(i):
         # Keep conditions and outcome beside the vertical reaction arrow.
-        up, down = _annotation(edges[i], w * 0.45)
+        up, down = annotation(i, w * 0.45)
         if max(up.width, down.width) > w - inset * 2 - 20:
             return None
         return max(40, up.height + down.height + 12), up, down

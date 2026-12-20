@@ -1,23 +1,23 @@
 # SPDX-License-Identifier: MIT
 """Compile donor semantics before drawing. Never infer a reaction or add arrows."""
 
-from copy import deepcopy
-
 
 def resolve_page(page, default="compact"):
     """Read the input graph, not the textual spelling or the displayed charge."""
-    page = deepcopy(page)
     # Expand declarative HAT/PCET and catalyst events before charge and donor
     # normalization.  The compiler only consumes explicit anchors and never
     # fabricates a mechanism.
     from organic_events import compile_events
 
-    page = compile_events(page)
+    return _resolve_page(compile_events(page), default)
+
+
+def _resolve_page(page, default):
     style = page.get("electron_style", default)
     if style not in ("compact", "detailed"):
         raise ValueError("Use compact or detailed electron_style")
     if page["kind"] == "panels":
-        page["panels"] = [resolve_page(p, style) for p in page["panels"]]
+        page["panels"] = [_resolve_page(p, style) for p in page["panels"]]
     elif page["kind"] == "mechanism":
         for step in page["steps"]:
             _resolve(step, step["reactants"] + step["products"], style)
@@ -36,8 +36,8 @@ def resolve_page(page, default="compact"):
 
 
 def _resolve(spec, items, style):
-    from rdkit import Chem
     from organic_sites import _index, _state
+    from rdkit import Chem
 
     molecules = {}
     aliases = {}
@@ -66,6 +66,16 @@ def _resolve(spec, items, style):
                     kept.append(site)
             item["sites"] = kept
     for arrow in spec.get("arrows", []):
+        if arrow.get("kind") == "proton":
+            source = arrow.get("from")
+            if (
+                not isinstance(source, dict)
+                or "electrons" in arrow
+                or "hydrogen" not in source
+            ):
+                raise ValueError(
+                    "Use a hydrogen source without an electron count for proton displacement"
+                )
         target = arrow.get("to")
         if isinstance(target, dict) and "hydrogen" in target:
             key = target.get("mol")
@@ -91,6 +101,10 @@ def _resolve(spec, items, style):
             arrow["from"] = {"mol": key, "charge": aliases[key, ref["site"]]}
             continue
         if "hydrogen" in ref:
+            if arrow.get("kind") != "proton" or "electrons" in arrow:
+                raise ValueError(
+                    "Use an X-H bond as electron source or a PCET proton channel"
+                )
             parent = ref["hydrogen"]
             from organic_sites import _hydrogen_index
 
@@ -112,7 +126,7 @@ def _resolve(spec, items, style):
             if arrow.get("electrons", 2) == 2:
                 _state(mol, i, 1)
             arrow["from"] = {"mol": key, "charge": i}
-        elif arrow.get("electrons", 2) == 2 and (
+        elif (arrow.get("electrons", 2) == 2 or "donor" in ref) and (
             "donor" in ref
             or atom.GetSymbol() in ("O", "N", "S", "P", "F", "Cl", "Br", "I", "Se")
         ):
@@ -128,6 +142,6 @@ def _resolve(spec, items, style):
                 None,
             )
             if selected is None:
-                selected = dict(kind="pair", atom=i, id=f"donor-{i}")
+                selected = {"kind": "pair", "atom": i, "id": f"donor-{i}"}
                 sites.append(selected)
             arrow["from"] = {"mol": key, "site": selected["id"]}

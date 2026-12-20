@@ -67,7 +67,9 @@ Scientific PPT Illustration 是一个面向化学、材料、能源、计算和�
 
 [高清预览](docs/gallery/output/organic-plate/page-1.png) · [PPTX](docs/gallery/output/organic-plate/figure.pptx) · [原始数据与 SI](docs/gallery/organic-pressure-study/README.md) · [糖、肽与金属几何](docs/gallery/output/organic-bio/figure.pptx) · [全部案例与复现](docs/gallery/chemistry.md)
 
-**声明式机理事件**：HAT、PCET、SET、配体交换及其他事件可由显式化学锚点自动展开为 PowerPoint 原生电子箭头。带 −1 正式电荷的 O、N、S、C、F、Cl、Br 和 I 在紧凑模式使用圈负号，中性供体只显示当前参与的孤对。 [事件配置](scientific-ppt-illustration/examples/organic-events.json) · [高清预览](docs/gallery/output/organic-events/page-1.png) · [PPTX](docs/gallery/output/organic-events/figure.pptx)
+**化学机理**　HAT、SET、PCET 和配体交换会核对元素、电荷及位点与产物的对应关系。图中用鱼钩表示单电子，用蓝色虚线单独标出质子移动。
+
+[夺氢与取代](docs/gallery/output/organic-events/page-1.png) · [SET 与 PCET](docs/gallery/output/organic-events/page-2.png) · [顺铂与 TEMPO](docs/gallery/output/organic-events/page-3.png) · [光镍催化](docs/gallery/output/organic-events/page-4.png) · [输入](scientific-ppt-illustration/examples/organic-events.json) · [可编辑 PPTX](docs/gallery/output/organic-events/figure.pptx)
 
 ```sh
 python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt

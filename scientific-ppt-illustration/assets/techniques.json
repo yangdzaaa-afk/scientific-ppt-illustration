@@ -8,7 +8,7 @@
       "category": "science",
       "tags": ["ChemDraw", "RDKit", "CoordGen", "scope", "mechanism", "Newman", "relink", "plate", "network", "孤对", "圈负号", "糖链", "天然产物", "底物拓展"],
       "entry": "scripts/organic_synthesis.py:build",
-      "parameters": {"pages": "scope | plate | route | cycle | network | panels | mechanism | projections | biomolecules", "style": "journal | nature | mechanism | illustration", "core": "SMILES | auto | orient:SMILES", "electron_style": "compact | detailed", "print_mm": "[width,height]", "events": "HAT | PCET | SET | oxidative_addition | reductive_elimination | ligand_exchange | migratory_insertion | beta_h_elimination | photoexcitation | energy_transfer"},
+      "parameters": {"pages": "scope | plate | route | cycle | network | panels | mechanism | projections | biomolecules", "style": "journal | nature | mechanism | illustration", "core": "SMILES | auto | orient:SMILES", "electron_style": "compact | detailed", "print_mm": "[width,height]", "events": "HAT | PCET | SET | ligand_exchange", "annotation_events": "oxidative_addition | reductive_elimination | migratory_insertion | beta_h_elimination | photoexcitation | energy_transfer", "balance": "boolean | polar", "near": "pair of atom indices", "square_planar": "four ligand indices", "particle": "electron"},
       "editability": "Individual ChemDraw structures plus PowerPoint annotations, paths and projection groups",
       "validation": "powerpoint-case-passed",
       "evidence": {"path":"assets/validation/organic-depth.json","cases":["organic-electrons","organic-plate","organic-complex","organic-route","organic-bio","organic-mechanism","organic-pressure","organic-events"]},

@@ -6,7 +6,7 @@ from math import ceil
 from pathlib import Path
 
 from chemdraw_ole import STYLES, add_chemdraw, shared
-from organic_routes import PT, MUTED, _text, _put, render_routes
+from organic_routes import MUTED, PT, _put, _text, render_routes
 from pptx_primitives import Canvas, U
 
 
@@ -36,16 +36,18 @@ def _header(canvas, page, number, total):
 
 
 def _options(item, page, scheme, core):
-    return dict(
-        scheme=scheme,
-        core=core,
-        hydrogens=item.get("hydrogens", ()),
-        circled=item.get("circled", ()),
-        rotation=item.get("rotation", page.get("rotation", 0)),
-        layout=item.get("layout", page.get("layout", "auto")),
-        abbreviations=item.get("abbreviations", page.get("abbreviations", ())),
-        highlight=item.get("highlight", ()),
-    )
+    return {
+        "scheme": scheme,
+        "core": core,
+        "hydrogens": item.get("hydrogens", ()),
+        "circled": item.get("circled", ()),
+        "near": item.get("near", ()),
+        "square_planar": item.get("square_planar", ()),
+        "rotation": item.get("rotation", page.get("rotation", 0)),
+        "layout": item.get("layout", page.get("layout", "auto")),
+        "abbreviations": item.get("abbreviations", page.get("abbreviations", ())),
+        "highlight": item.get("highlight", ()),
+    }
 
 
 def render_scope(canvas, page, scheme):
