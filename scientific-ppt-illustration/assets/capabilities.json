@@ -3017,7 +3017,7 @@
       ],
       "parameters": [
         "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles.",
-        "curved_sweep, hollow_revolution, planar_shadows and ball_stick require their explicit caller registration; each keeps its own source, view, tolerance and reducible budget contract. Ball-stick structure records are literal frozen data, not file/code loaders."
+        "curved_sweep, hollow_revolution and planar_shadows require explicit caller registration; ball_stick is included in the default JSON Scene registry. Each keeps its own source, view, tolerance and reducible budget contract. Ball-stick structure records are literal frozen data, not file/code loaders. Named styles can derive display parameters, while chemistry gates remain deterministic and opt-in."
       ],
       "dependencies": [
         "Existing native Canvas/python-pptx/lxml; optional Shapely for region and explicit opaque-visibility preparation; no YAML or code loading from JSON."

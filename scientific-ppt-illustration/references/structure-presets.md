@@ -56,6 +56,33 @@ plan = prepare_ball_stick(
 )
 ```
 
+The JSON Scene compiler exposes the same preset without manually expanding an
+atom display list.  `structure` is a frozen `StructureData.record()` with an
+explicit bond table, so the convenience field only selects colors, radii and
+material defaults:
+
+```json
+{
+  "schema_version": 1,
+  "page": {"width": 900, "height": 600},
+  "objects": [{
+    "id": "molecule",
+    "type": "ball_stick",
+    "geometry": {
+      "structure": "<explicit StructureData.record()>",
+      "camera": {"origin": [450, 300], "scale": 100},
+      "style": "vesta",
+      "chemistry": "organic"
+    }
+  }]
+}
+```
+
+For custom atom colors or radii, add the existing `displays` list.  It takes
+precedence over the named preset while the preset still supplies omitted bond
+defaults.  `coordination_polyhedra` remains a separate explicit geometry
+family because its vertices cannot be inferred from a normal bond table.
+
 `chemistry="organic"` checks explicit topology, connectedness, formal charge,
 main-group valence limits and RDKit sanitization before any PowerPoint shape is
 created. `coordination` permits metal-containing structures with broader
@@ -68,3 +95,13 @@ preset uses the VESTA elemental palette, a neutral gray bond, a white page and
 native matte sphere layers. Display radii are illustration controls. They are
 scaled from the first VESTA radius column and are not ionic or van der Waals
 measurements.
+
+## Reusable design decisions from open scientific tools
+
+The implementation follows a small set of stable conventions shared by ASE,
+pymatgen, VMD and RDKit. Element palettes and radius tables are data assets,
+geometry controls are separate from palette data, and a display style never
+changes the supplied topology. VMD-like names describe representation controls
+such as `licorice` and `spacefill`; they do not imply that a VMD renderer is
+bundled. RDKit is used only for the optional sanitization gate, so the package
+does not infer bonds or conformers as a side effect of drawing.

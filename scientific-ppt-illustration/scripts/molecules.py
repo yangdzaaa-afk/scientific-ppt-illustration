@@ -77,7 +77,26 @@ class MoleculeModel:
         model.validate()
         return model
 
-    def validate(self, *, preset='default') -> None:
+    def to_structure_data(self):
+        """Convert the legacy model to the explicit topology record.
+
+        The conversion preserves caller coordinates and bonds, while assigning
+        a private contiguous index only for the validator's graph model.  It
+        never adds hydrogens, infers bonds, or changes the legacy object.
+        """
+        from structure_data import parse_xyz
+        atoms = tuple(self.atoms)
+        lines = [str(len(atoms)), self.name or 'legacy explicit molecule']
+        index = {atom.index: position for position, atom in enumerate(atoms, 1)}
+        for atom in atoms:
+            lines.append(f'{atom.element} {atom.x:.17g} {atom.y:.17g} {atom.z:.17g}')
+        bonds = [{'a': index[bond.a], 'b': index[bond.b], 'order': bond.order}
+                 for bond in self.bonds]
+        return parse_xyz('\n'.join(lines) + '\n',
+                        bonds={'schema': 'structure-bonds-v1', 'index_base': 1, 'bonds': bonds},
+                        length_unit='angstrom', source_name='legacy MoleculeModel')
+
+    def validate(self, *, preset='default', chemistry='none') -> None:
         if not self.atoms:
             raise ValueError('分子模型至少需要一个原子')
         indices = {atom.index for atom in self.atoms}
@@ -99,6 +118,9 @@ class MoleculeModel:
             if pair in pairs:
                 raise ValueError('同一原子对重复定义了键；请使用 order 表示键级')
             pairs.add(pair)
+        if chemistry != 'none':
+            from structure_chemistry import assert_valid_structure
+            assert_valid_structure(self.to_structure_data(), mode=chemistry)
 
     def bond_valences(self) -> dict[int,int]:
         """Return bond-order sums; charges/surface coordination need caller context."""
@@ -119,9 +141,9 @@ class MoleculeModel:
 
 
 def project(model: MoleculeModel, *, origin=(0.0, 0.0), scale=1.0,
-            azimuth=30.0, elevation=20.0):
+            azimuth=30.0, elevation=20.0, chemistry='none'):
     """Project coordinates and return ``(atom, x, y, depth)`` tuples."""
-    model.validate()
+    model.validate(chemistry=chemistry)
     if scale <= 0:
         raise ValueError('scale 必须为正')
     az, el = math.radians(azimuth), math.radians(elevation)
@@ -137,7 +159,7 @@ def project(model: MoleculeModel, *, origin=(0.0, 0.0), scale=1.0,
 def draw_ball_stick(canvas, model: MoleculeModel, *, name='Molecule', origin=(0, 0),
                     scale=80.0, azimuth=30.0, elevation=20.0,
                     atom_scale=1.0, bond_width=3.0, native_atoms=False,
-                    preset='default'):
+                    preset='default', chemistry='none'):
     """Draw a coordinate-driven editable ball-and-stick model on ``canvas``.
 
     The output is a native 2D projection with explicit depth ordering. It is
@@ -146,7 +168,7 @@ def draw_ball_stick(canvas, model: MoleculeModel, *, name='Molecule', origin=(0,
     formatting to the atom ellipses when the caller wants that experiment.
     """
     from pptx_primitives import gradient, native3d, radial_gradient
-    model.validate(preset=preset)
+    model.validate(preset=preset, chemistry=chemistry)
     styles = element_style(preset)
     projected = project(model, origin=origin, scale=scale, azimuth=azimuth, elevation=elevation)
     by_index = {atom.index: (atom, x, y, depth) for atom, x, y, depth in projected}
