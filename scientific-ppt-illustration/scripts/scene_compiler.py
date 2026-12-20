@@ -219,6 +219,11 @@ def default_registry():
     register_svg_path(registry,_prepare_path)
     from scene_mesh import register_mesh_scene
     register_mesh_scene(registry,PreparedGeometry)
+    # Ball-and-stick structures use the same explicit JSON scene protocol as
+    # the other built-in generators.  The adapter still requires declared
+    # topology and can apply the named VESTA/CPK/Jmol style presets.
+    from scene_ball_stick import register_ball_stick_scene
+    register_ball_stick_scene(registry,PreparedGeometry)
     return registry
 
 

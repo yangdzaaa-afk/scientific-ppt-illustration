@@ -1,8 +1,10 @@
 # Explicit structure ball–stick scenes
 
 This adapter keeps scientific coordinates/topology separate from display radii,
-native sphere materials and a fixed orthographic camera. It adds no defaults to
-SceneCompiler and changes no legacy molecule, sphere, spatial or Canvas code.
+native sphere materials and a fixed orthographic camera. `ball_stick` is
+available in the default JSON Scene registry. The Python registration helper
+remains available for custom registries and changes no legacy molecule, sphere,
+spatial or Canvas code.
 
 ```python
 from structure_data import read_xyz
@@ -110,12 +112,17 @@ page projection. This camera protocol exposes everything required by a separate
 receiver/shadow adapter; no shadow or solid mesh is inferred here.
 
 ```python
-from scene_ball_stick import register_ball_stick_scene
-from scene_compiler import default_registry, PreparedGeometry, SceneCompiler
-registry = register_ball_stick_scene(default_registry(), PreparedGeometry)
-compiler = SceneCompiler(registry=registry)
-# geometry: structure.record(), camera dict, explicit displays list, options
+from scene_compiler import SceneCompiler
+compiler = SceneCompiler()
+# geometry: structure.record(), camera dict, and either a named style or
+# explicit displays list, with optional chemistry='organic|coordination|periodic'
 ```
+
+The named style path can omit `displays`. It derives explicit display records
+from the frozen structure and never infers bonds or hydrogens. Supplying a
+`displays` list keeps full per-atom control and overrides only those display
+values. `coordination_polyhedra` is intentionally rejected by this adapter
+because polyhedron vertices must be declared by a separate geometry scene.
 
 Camera/display numeric controls accept the existing Scene arithmetic expressions.
 Local uniform page scale/translation changes camera origin/scale, preserving

@@ -106,6 +106,33 @@ python scripts/origin_figures.py scenes assets/visual-scenes-example.json ../wor
 
 Open the resulting scenes.pptx and edit shapes, paths, text and semantic groups independently. Use a new output directory for each build.
 
+Ball-and-stick scenes can also select a registered structure style directly in
+the JSON Scene protocol. Provide a frozen `StructureData.record()` with an
+explicit bond table, then choose `vesta`, `jmol`, `cpk`, `chem3d`, `licorice`,
+`spacefill` or `soft_light`. Set `chemistry` to `organic`, `coordination` or
+`periodic` when the corresponding deterministic gate is wanted. Omitting
+`displays` lets the preset supply display parameters. Bonds and hydrogens are
+never inferred.
+
+```json
+{
+  "schema_version": 1,
+  "page": {"width": 900, "height": 600},
+  "objects": [{
+    "id": "molecule",
+    "type": "ball_stick",
+    "geometry": {
+      "structure": "<explicit StructureData.record()>",
+      "camera": {"origin": [450, 300], "scale": 100},
+      "style": "vesta",
+      "chemistry": "organic"
+    }
+  }]
+}
+```
+
+See the [structure style registry](scientific-ppt-illustration/references/structure-presets.md).
+
 ### Build Origin projects and publication figures
 
 OriginPro is required for native OPJU generation on Windows. Desktop PowerPoint is required for native embedded panels.

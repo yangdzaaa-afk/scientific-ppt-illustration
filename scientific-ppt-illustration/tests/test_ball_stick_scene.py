@@ -276,6 +276,35 @@ class BallStickTests(unittest.TestCase):
         self.assertEqual(p.structure,s);self.assertEqual(annotation_geometry(p)['atoms'][0]['world'],p.atoms[0].world)
         self.assertEqual(prepared.shape_count,p.cost[0])
 
+    def test_default_scene_registry_accepts_named_style_and_chemistry_gate(self):
+        from scene_compiler import SceneCompiler
+        scene={
+            'schema_version':1,
+            'page':{'width':600,'height':400},
+            'objects':[{'id':'water','type':'ball_stick','geometry':{
+                'structure':self.case['structure'].record(),
+                'camera':{'origin':[300,200],'scale':100},
+                'style':'vesta','chemistry':'organic'}}]
+        }
+        compiled=SceneCompiler().compile(scene)
+        self.assertIn('water',compiled.objects)
+        group=compiled.objects['water']
+        self.assertIn('scene_type',group._element.xml)
+        self.assertIn('ball_stick',group._element.xml)
+
+    def test_scene_named_style_keeps_explicit_display_override_and_rejects_polyhedra(self):
+        from scene_compiler import SceneCompiler
+        base={'schema_version':1,'page':{'width':600,'height':400},'objects':[{'id':'water','type':'ball_stick','geometry':{
+            'structure':self.case['structure'].record(),'camera':{'origin':[300,200]},'style':'cpk',
+            'displays':[{'identity':1,'radius':.22,'color':'112233','material':'metal'},
+                        {'identity':2,'radius':.12,'color':'445566','material':'metal'},
+                        {'identity':3,'radius':.12,'color':'445566','material':'metal'}]}}]}
+        compiled=SceneCompiler().compile(base)
+        self.assertIn('112233',compiled.objects['water']._element.xml)
+        broken={**base,'objects':[{'id':'water','type':'ball_stick','geometry':{**base['objects'][0]['geometry'],'style':'coordination_polyhedra','displays':None}}]}
+        with self.assertRaisesRegex(ValueError,'explicit polyhedron scene'):
+            SceneCompiler().prepare(broken)
+
     def test_oracle_detects_native_path_move_and_broken_scientific_identity(self):
         from ball_stick_scene import emit_ball_stick
         from ball_stick_cases import final_xml_oracle,N

@@ -28,6 +28,15 @@ class MoleculeTests(TestCase):
             MoleculeModel(atoms,(Bond(0,1),Bond(1,0))).validate()
         self.assertEqual(MoleculeModel(atoms,(Bond(0,1,2),)).bond_valences(),{0:2,1:2})
 
+    def test_legacy_entry_can_apply_explicit_chemistry_gate_without_inference(self):
+        carbon_dioxide=MoleculeModel(
+            (Atom('O',-1.16,0,0,0),Atom('C',0,0,0,1),Atom('O',1.16,0,0,2)),
+            (Bond(0,1,2),Bond(1,2,2)), 'CO2')
+        carbon_dioxide.validate(chemistry='organic')
+        invalid=MoleculeModel((Atom('C',0,0,0,0),Atom('F',1.4,0,0,1)),
+                              (Bond(0,1,2),), 'invalid C=F')
+        with self.assertRaises(ValueError): invalid.validate(chemistry='organic')
+
     def test_triple_bond_draws_three_separate_native_bond_axes(self):
         from pptx_primitives import Canvas
         from molecules import draw_ball_stick

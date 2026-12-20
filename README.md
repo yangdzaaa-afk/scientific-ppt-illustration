@@ -106,6 +106,31 @@ python scripts/origin_figures.py scenes assets/visual-scenes-example.json ../wor
 
 打开 `../work/device/scenes.pptx` 后可单独编辑形状、路径、文字和语义组。每次生成请使用新输出目录。
 
+球棍场景也可以直接通过 JSON Scene 使用已登记的结构风格。只需要提供
+`StructureData.record()` 和显式键表，`style` 选择 `vesta`、`jmol`、`cpk`、
+`chem3d`、`licorice`、`spacefill` 或 `soft_light`，`chemistry` 可设为
+`organic`、`coordination` 或 `periodic`。省略 `displays` 时由预设生成显示参数，
+不会推断化学键或补氢。
+
+```json
+{
+  "schema_version": 1,
+  "page": {"width": 900, "height": 600},
+  "objects": [{
+    "id": "molecule",
+    "type": "ball_stick",
+    "geometry": {
+      "structure": "<explicit StructureData.record()>",
+      "camera": {"origin": [450, 300], "scale": 100},
+      "style": "vesta",
+      "chemistry": "organic"
+    }
+  }]
+}
+```
+
+详见[结构风格注册表](scientific-ppt-illustration/references/structure-presets.md)。
+
 ### 生成 Origin 工程或论文组图
 
 Windows 需要安装并注册 OriginPro。PowerPoint 原生嵌入需要桌面版 PowerPoint。
