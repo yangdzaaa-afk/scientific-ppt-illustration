@@ -1,0 +1,174 @@
+"""PyVista adapters for editable Cube scalar-field surfaces.
+
+The routines consume parsed CubeData values and preserve Cube affine world
+coordinates. They render supplied fields without scientific interpretation.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from math import isfinite
+from numbers import Real
+
+import numpy as np
+from cube_data import CubeData
+
+
+def _levels(levels):
+    if isinstance(levels, Real) and not isinstance(levels, bool):
+        levels = [levels]
+    elif isinstance(levels, (str, bytes)) or not isinstance(levels, Iterable):
+        raise TypeError("levels must be a finite number or iterable of numbers")
+    result = []
+    for level in levels:
+        if (
+            isinstance(level, bool)
+            or not isinstance(level, Real)
+            or not isfinite(float(level))
+        ):
+            raise ValueError("levels must contain finite numbers")
+        value = float(level)
+        if value in result:
+            raise ValueError("levels must be distinct")
+        result.append(value)
+    if not result:
+        raise ValueError("supply at least one isosurface level")
+    return result
+
+
+def _co_registered(reference, other, name):
+    if not isinstance(other, CubeData):
+        raise TypeError(f"{name} must be CubeData")
+    if (
+        other.counts != reference.counts
+        or not np.allclose(other.origin, reference.origin, atol=1e-9, rtol=0)
+        or not np.allclose(
+            other.grid_vectors, reference.grid_vectors, atol=1e-9, rtol=1e-8
+        )
+    ):
+        raise ValueError(f"{name} must use a co-registered Cube grid")
+
+
+def _field(cube, difference):
+    if not isinstance(cube, CubeData):
+        raise TypeError("cube must be CubeData")
+    if difference is not None:
+        _co_registered(cube, difference, "difference")
+    values = np.asarray(cube.values, dtype=np.float64)
+    if difference is not None:
+        values = values - np.asarray(difference.values, dtype=np.float64)
+    if not np.isfinite(values).all():
+        raise ValueError("Cube scalar values must be finite")
+    return values
+
+
+def _structured_grid(cube, values, name):
+    import pyvista as pv
+
+    # CubeData uses x-outer/y-middle/z-inner order. StructuredGrid's C-order
+    # flattening has the same z-inner convention.
+    index = np.indices(cube.counts, dtype=np.float64)
+    points = np.empty((*cube.counts, 3), dtype=np.float64)
+    points[...] = np.asarray(cube.origin, dtype=np.float64)
+    for axis in range(3):
+        points += index[axis][..., None] * np.asarray(
+            cube.grid_vectors[axis], dtype=np.float64
+        )
+    grid = pv.StructuredGrid()
+    grid.dimensions = cube.counts
+    grid.points = points.reshape(-1, 3)
+    grid.point_data[name] = values
+    return grid
+
+
+def _color_for(colors, i, level):
+    if colors is None:
+        return None
+    if isinstance(colors, Mapping):
+        if level not in colors:
+            raise ValueError(f"colors has no entry for level {level}")
+        return colors[level]
+    if isinstance(colors, str):
+        return colors
+    return list(colors)[i]
+
+
+def _normalise_colors(colors, count):
+    if colors is None or isinstance(colors, (str, Mapping)):
+        return colors
+    try:
+        values = list(colors)
+    except TypeError:
+        return colors
+    if len(values) != count:
+        raise ValueError("colors must have one entry per level")
+    return values
+
+
+def cube_surfaces(
+    cube,
+    levels,
+    *,
+    difference=None,
+    colors=None,
+    opacity=0.55,
+    scalars=None,
+    scalar_name="secondary",
+    max_faces=None,
+    **contour_kwargs,
+):
+    """Return (PolyData, add_mesh_kwargs) for requested Cube isosurfaces.
+
+    difference is subtracted from cube after strict co-registration.
+    scalars is an optional co-registered Cube field sampled onto each
+    surface for add_mesh(scalars=scalar_name) coloring.
+    """
+    if (
+        not isinstance(opacity, Real)
+        or isinstance(opacity, bool)
+        or not 0 <= float(opacity) <= 1
+    ):
+        raise ValueError("opacity must be between 0 and 1")
+    levels = _levels(levels)
+    colors = _normalise_colors(colors, len(levels))
+    values = _field(cube, difference)
+    if scalars is not None:
+        _co_registered(cube, scalars, "scalars")
+        secondary = np.asarray(scalars.values, dtype=np.float64)
+        if not np.isfinite(secondary).all():
+            raise ValueError("scalar-color values must be finite")
+    else:
+        secondary = None
+    grid = _structured_grid(cube, values, "field")
+    minimum, maximum = float(values.min()), float(values.max())
+    for level in levels:
+        if not minimum < level < maximum:
+            raise ValueError("requested level is outside the field range")
+    outputs = []
+    for i, level in enumerate(levels):
+        mesh = grid.contour(isosurfaces=[level], scalars="field", **contour_kwargs)
+        if mesh.n_points == 0 or mesh.n_cells == 0:
+            raise ValueError(f"requested level {level} produces an empty isosurface")
+        kwargs = {"opacity": float(opacity)}
+        if max_faces is not None and mesh.n_cells > max_faces:
+            raise ValueError("isosurface exceeds max_faces")
+        if secondary is not None:
+            color_grid = _structured_grid(cube, secondary, scalar_name)
+            sampled = mesh.sample(color_grid)
+            if (
+                sampled.n_points != mesh.n_points
+                or scalar_name not in sampled.point_data
+            ):
+                raise ValueError("could not sample secondary scalar on isosurface")
+            mesh = sampled
+            kwargs["scalars"] = scalar_name
+            if isinstance(colors, str):
+                kwargs["cmap"] = colors
+        else:
+            color = _color_for(colors, i, level)
+            if color is not None:
+                kwargs["color"] = color
+        kwargs["name"] = f"isosurface {level:g}"
+        outputs.append((mesh, kwargs))
+    return outputs
+
