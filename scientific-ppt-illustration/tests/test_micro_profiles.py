@@ -141,7 +141,8 @@ def test_real_public_cell(tmp_path):
     from skimage import data
 
     # Installed copies need no repository gallery checkout.
-    path = Path(data.data_dir) / "cell.png"
+    path = tmp_path / "cell.png"
+    Image.fromarray(data.cell()).save(path)
     job = tmp_path / "job.json"
     cfg = {
         "mode": "profile",
