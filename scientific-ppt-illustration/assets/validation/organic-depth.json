@@ -93,7 +93,7 @@
       "route_nodes": 46,
       "source_record": "Chemistry by Design, Danishefsky, JACS 1993, DOI 10.1021/ja00073a083",
       "license": "CC BY 4.0",
-      "scope": "First continuous 45-step segment selected from the public 114-record route. Structures, conditions, yields and step numbers are transcribed. No missing branches or chemistry are inferred."
+      "scope": "First continuous 45-step segment selected from the public 114-record route. Structures, conditions, yields and step numbers are transcribed for layout validation. The researcher remains responsible for the chemistry represented, and the converter does not silently invent unprovided branches."
     }
   },
   "preview_width_px": 2400,
