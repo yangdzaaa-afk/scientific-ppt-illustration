@@ -67,3 +67,14 @@ def test_route_yield_lists_are_serialized_as_text():
     )
     page = build_recipe(data, start=data["synthesis"].index(record), steps=1)["pages"][0]
     assert page["edges"][0]["yield_text"] == "; ".join(record["conditions"]["YIELD"])
+
+
+def test_route_does_not_repeat_yield_in_conditions():
+    data = source()
+    data["synthesis"][0]["conditions"] = {
+        "raw_description": "MsCl; CH2Cl2; 99%",
+        "YIELD": ["99%"],
+    }
+    edge = build_recipe(data, steps=1)["pages"][0]["edges"][0]
+    assert edge["conditions"] == "MsCl; CH2Cl2"
+    assert edge["yield_text"] == "99%"

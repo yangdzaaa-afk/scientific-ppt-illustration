@@ -8,6 +8,7 @@ infer missing branches, yields or reaction chemistry.
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 from rdkit import Chem
@@ -70,6 +71,37 @@ def _step_parts(step):
     return _parts(reactants), _parts(products)
 
 
+def _yield(step):
+    value = (step.get("conditions") or {}).get("YIELD")
+    if isinstance(value, (list, tuple)):
+        values = [str(item).strip() for item in value if str(item).strip()]
+        return "; ".join(values) if values else None
+    if value in (None, ""):
+        return None
+    return str(value).strip()
+
+
+def _without_yield(text, value):
+    """Remove a yield repeated in a raw condition string.
+
+    Chemistry by Design records often include the yield both in the raw
+    description and in ``YIELD``.  Keeping it in the outcome shelf prevents a
+    duplicated percentage in the rendered Scheme while preserving every other
+    source condition verbatim.
+    """
+    if not text or not value:
+        return text
+    for token in (part.strip() for part in value.split(";") if part.strip()):
+        pattern = re.escape(token)
+        text = re.sub(rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])", "", text,
+                      flags=re.IGNORECASE)
+    # Empty condition fields and doubled separators are presentation noise,
+    # rather than chemistry.  Do not normalize internal reagent names.
+    text = re.sub(r"\s*;\s*;\s*", "; ", text)
+    text = re.sub(r"^\s*;\s*|\s*;\s*$", "", text)
+    return text.strip()
+
+
 def _condition(step):
     conditions = step.get("conditions") or {}
     text = conditions.get("raw_description")
@@ -85,17 +117,9 @@ def _condition(step):
             values = conditions.get(key) or []
             parts.extend(str(value) for value in values)
         text = "; ".join(parts)
-    return text.strip() if text else "conditions supplied in source record"
-
-
-def _yield(step):
-    value = (step.get("conditions") or {}).get("YIELD")
-    if isinstance(value, (list, tuple)):
-        values = [str(item).strip() for item in value if str(item).strip()]
-        return "; ".join(values) if values else None
-    if value in (None, ""):
+    if not text:
         return None
-    return str(value).strip()
+    return _without_yield(text.strip(), _yield(step)) or None
 
 
 def build_recipe(source, *, start=0, steps=45, title=None, size=(1200, 850)):
@@ -128,9 +152,11 @@ def build_recipe(source, *, start=0, steps=45, title=None, size=(1200, 850)):
         edge = {
             "source": nodes[-2]["id"],
             "target": node_id,
-            "conditions": _condition(record),
             "footnote": f"CbyD step {number}",
         }
+        condition = _condition(record)
+        if condition:
+            edge["conditions"] = condition
         if _yield(record):
             edge["yield_text"] = _yield(record)
         edges.append(edge)

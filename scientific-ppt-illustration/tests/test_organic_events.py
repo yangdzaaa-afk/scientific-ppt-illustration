@@ -539,3 +539,43 @@ def test_complete_events_cannot_fall_back_to_manual_arrows():
     }
     with pytest.raises(ValueError, match="named elementary anchors"):
         resolve_page({"kind": "mechanism", "steps": [step]})
+
+
+def test_structural_elementary_events_reject_balanced_but_wrong_products():
+    step = {
+        "reactants": [species("complex", "C[Pd](<-P)<-P"), species("alkene", "CC=C")],
+        # Same elemental inventory as the valid insertion, with the new bond at
+        # the opposite alkene carbon.  Stoichiometric balance alone is not
+        # sufficient for a mechanism drawing.
+        "products": [species("product", "CC(C)[CH2][Pd](<-P)<-P")],
+        "events": [{
+            "type": "migratory_insertion",
+            "metal": {"mol": "complex", "metal": 1},
+            "oxidation": [2, 2],
+            "migrating": {"mol": "complex", "atom": 0},
+            "alpha": {"mol": "alkene", "atom": 1},
+            "beta": {"mol": "alkene", "atom": 2},
+        }],
+    }
+    with pytest.raises(ValueError, match="MIGRATORY_INSERTION: supplied products"):
+        resolve_page({"kind": "mechanism", "steps": [step]})
+
+
+def test_metal_event_flow_false_suppresses_only_electron_overlay():
+    step = elementary_step(
+        "oxidative_addition",
+        [species("complex", "P->[Pd]<-P"), species("rxn", "CBr")],
+        [species("product", "C[Pd](Br)(<-P)<-P")],
+        metal={"mol": "complex", "metal": 1},
+        oxidation=[0, 2],
+        bond={"mol": "rxn", "sigma": [0, 1]},
+        flow=False,
+    )
+    assert step["arrows"] == []
+
+
+@pytest.mark.parametrize("name", ["SN1", "SN2", "E1", "E2", "cycloaddition", "proton transfer"])
+def test_declared_mechanism_vocabulary_keeps_explicit_arrows(name):
+    arrow = {"from": atom("a", 0), "to": atom("b", 0), "electrons": 2}
+    page = {"kind": "network", "nodes": [{"events": [{"type": name, "arrows": [arrow]}]}]}
+    assert compile_events(page)["nodes"][0]["arrows"] == [arrow]

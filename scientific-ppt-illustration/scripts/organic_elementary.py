@@ -280,6 +280,11 @@ def _metal_change(step, event, name):
                 (_bond(metal, migrating), _pair(migrating, beta)),
                 (_bond(alpha, beta, "pi"), _pair(metal, alpha)),
             ]
+    # ``flow`` controls only the visual electron-flow overlay.  The local
+    # rewrite still runs so a complete declaration can be checked against its
+    # supplied products when the user intentionally requests a clean scheme.
+    if not event.get("flow", True):
+        return []
     return [{"from": source, "to": target, "electrons": 2} for source, target in pairs]
 
 

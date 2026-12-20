@@ -67,7 +67,7 @@ Scientific PPT Illustration 是一个面向化学、材料、能源、计算和�
 
 [高清预览](docs/gallery/output/organic-plate/page-1.png) · [PPTX](docs/gallery/output/organic-plate/figure.pptx) · [原始数据与 SI](docs/gallery/organic-pressure-study/README.md) · [糖、肽与金属几何](docs/gallery/output/organic-bio/figure.pptx) · [全部案例与复现](docs/gallery/chemistry.md)
 
-**化学机理**　HAT、SET、PCET 和配体交换会核对元素、电荷及位点与产物的对应关系。图中用鱼钩表示单电子，用蓝色虚线单独标出质子移动。
+**化学机理**　HAT、SET、PCET、配体交换及四类金属基元事件会核对元素、电荷、键级、位点与产物的对应关系。SN1/SN2、E1/E2、芳香取代、自由基级联和周环反应可用声明式显式箭头绘制，由研究者提供实际机理。图中用鱼钩表示单电子，用蓝色虚线单独标出质子移动。
 
 [夺氢与取代](docs/gallery/output/organic-events/page-1.png) · [SET 与 PCET](docs/gallery/output/organic-events/page-2.png) · [顺铂与 TEMPO](docs/gallery/output/organic-events/page-3.png) · [光镍催化](docs/gallery/output/organic-events/page-4.png) · [输入](scientific-ppt-illustration/examples/organic-events.json) · [可编辑 PPTX](docs/gallery/output/organic-events/figure.pptx)
 

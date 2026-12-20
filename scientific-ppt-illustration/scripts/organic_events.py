@@ -3,7 +3,29 @@
 
 from copy import deepcopy
 
+# Events with a closed molecular step are checked against the graph rewritten by
+# the event compiler.  Keeping this list semantic avoids the old situation in
+# which a named elementary event could silently render a wrong product.
 _CHECKED = {"hat", "pcet", "set", "ligand_exchange"}
+_REWRITES = {
+    "oxidative_addition",
+    "reductive_elimination",
+    "migratory_insertion",
+    "beta_h_elimination",
+}
+# These event names are deliberately declaration-oriented.  They provide a
+# stable vocabulary for arrows and labels while leaving the supplied products
+# and mechanistic interpretation with the researcher.  Only the closed graph
+# rewrites above claim deterministic product construction.
+_DECLARED = {
+    "sn1", "sn2", "e1", "e2",
+    "nucleophilic_addition", "nucleophilic_acyl_substitution",
+    "electrophilic_aromatic_substitution", "nucleophilic_aromatic_substitution",
+    "radical_chain", "radical_cascade", "cycloaddition", "pericyclic",
+    "rearrangement", "resonance", "tautomerization", "proton_transfer",
+    "hydrogen_bond", "pi_stacking", "ion_pair", "coordination",
+    "transition_state", "partial_bonding",
+}
 _EXPLICIT = {
     "oxidative_addition",
     "reductive_elimination",
@@ -20,7 +42,7 @@ def _name(event):
     name = event["type"].strip().lower().replace("-", "_").replace(" ", "_")
     if name == "hydrogen_atom_transfer":
         name = "hat"
-    if name not in _CHECKED | _EXPLICIT:
+    if name not in _CHECKED | _EXPLICIT | _DECLARED:
         raise ValueError(f"Unsupported mechanism event: {name}")
     return name
 
@@ -59,6 +81,20 @@ def _explicit(event, *, single=False):
             a.get("side"),
             **{k: a[k] for k in ("wing", "color") if k in a},
         )
+
+
+def _declared(event, name):
+    """Compile a researcher-declared mechanism without inventing chemistry.
+
+    The event still gets strict arrow syntax checks.  Product reconstruction is
+    intentionally omitted because these labels cover mechanisms whose omitted
+    species, resonance conventions, or stereochemical details are supplied by
+    the caller.
+    """
+    arrows = list(_explicit(event))
+    if name in {"resonance", "tautomerization"} and not arrows:
+        raise ValueError(f"{name} needs at least one electron-flow arrow")
+    return arrows
 
 
 def _hat(event, step):
@@ -104,6 +140,10 @@ def _compile(name, event, step, container=None):
         from organic_elementary import compile_elementary
 
         return compile_elementary(step, container, event, name)
+    if name in _DECLARED:
+        if step is not None and not (event.get("arrows") or {"from", "to", "electrons"} <= event.keys()):
+            raise ValueError(f"{name} needs explicit arrows on a complete step")
+        return _declared(event, name)
     if not step:
         raise ValueError(
             f"{name} needs reactants and products. Use arrows for a local node."
@@ -162,7 +202,7 @@ def _container(container, closed):
     if events and closed and container.get("balance") is False:
         raise ValueError("Balance cannot be disabled for a declared event")
     names = [_name(event) for event in events]
-    checked = any(name in _CHECKED for name in names)
+    checked = any(name in _CHECKED | _REWRITES for name in names)
     if checked and any(
         "particle" in item
         for side in ("reactants", "products")
@@ -191,7 +231,7 @@ def _container(container, closed):
     labels = container.setdefault("event_labels", [])
     for name, event in zip(names, events):
         arrows.extend(_compile(name, event, step, container))
-        if checked:
+        if step is not None and name in _CHECKED | _REWRITES:
             step.check(name.upper())
         label = event.get("label", event["type"])
         if label and label not in labels and label != container.get("label"):
