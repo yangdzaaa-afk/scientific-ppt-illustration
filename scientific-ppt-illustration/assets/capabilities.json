@@ -2634,6 +2634,7 @@
         "scripts/chemdraw_update.py",
         "references/organic-synthesis.md",
         "scripts/organic_network.py",
+        "scripts/organic_events.py",
         "scripts/organic_electrons.py",
         "scripts/organic_sites.py",
         "scripts/organic_links.py",
@@ -2662,7 +2663,8 @@
         "examples/network.json",
         "examples/complex-structures.json",
         "examples/literature-route.json",
-        "examples/biomolecules.json"
+        "examples/biomolecules.json",
+        "examples/organic-events.json"
       ],
       "compatibility": {
         "powerpoint_macos": "16.115.3 rendered, saved and reopened six embedded drawings",
@@ -2692,7 +2694,8 @@
             "organic-route",
             "organic-bio",
             "organic-mechanism",
-            "organic-pressure"
+            "organic-pressure",
+            "organic-events"
           ]
         }
       ]

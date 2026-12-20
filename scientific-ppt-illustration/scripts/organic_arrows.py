@@ -174,7 +174,12 @@ def _row(step, page, scheme):
     ):
         raise ValueError("Allow sufficient space for the plus sign or set complex")
     caption = _text(step["label"], 132, 10, True, scheme.accent)
-    note = _text(step.get("conditions", ""), 132, 9)
+    conditions = step.get("conditions", "")
+    event_labels = step.get("event_labels", [])
+    if event_labels:
+        suffix = " · ".join(str(label) for label in event_labels)
+        conditions = f"{conditions} · {suffix}" if conditions else suffix
+    note = _text(conditions, 132, 9)
     span = max(caption.width, note.width, 82) + 30
     if step.get("transition_state"):
         span += 64

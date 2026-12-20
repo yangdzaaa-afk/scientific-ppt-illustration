@@ -1,5 +1,25 @@
 # 电子从哪里出发
 
+## 声明式机理事件
+
+复杂机理可在步骤或循环节点中使用 `events`，由程序展开为普通电子箭头。事件编译只做语法归一化，不推断中间体、催化剂价态、反应可行性或产物。所有电子来源、目标和氢原子都必须由输入明确给出。
+
+```json
+{
+  "type": "HAT",
+  "radical": {"mol": "r", "atom": 1},
+  "sigma": {"mol": "donor", "bond": [0, 1]},
+  "hydrogen": {"mol": "donor", "hydrogen": 1, "hydrogen_index": 0},
+  "target": {"mol": "r", "atom": 1}
+}
+```
+
+`HAT` 编译成两个单电子鱼钩。`PCET` 使用 `electron` 和 `proton` 两个显式通道。`SET`、氧化加成、还原消除、配体交换、迁移插入、β-H 消除、光激发和能量转移均接受 `arrows`，或接受一个明确的 `from` / `to` 对。事件的 `label` 会追加到条件行，便于在高密度机理图中辨认事件类型。
+
+`hydrogen` 指的是已经在该分子的 `hydrogens` 列表中展开的母原子。程序会将它映射到实际的显式氢锚点。母原子只有一个氢时可以省略 `hydrogen_index`，有多个氢时必须给出从零开始的 `hydrogen_index`，避免把电子转移错误地连到另一个氢。对于带 −1 正式电荷的氧、氮、硫、碳、氟、氯、溴和碘，紧凑模式仍只绘制带圈负号，电子箭头从负号圆周出发。中性供体才绘制参与当前箭头的一对孤对电子。
+
+完整的可复现实例见 [`examples/organic-events.json`](../examples/organic-events.json)，生成的 PowerPoint 和 PNG 预览见 [`docs/gallery/output/organic-events/`](../../docs/gallery/output/organic-events/)。
+
 在 Skill 目录运行 `python scripts/origin_figures.py organic examples/electrons.json ../work/electrons.pptx`。这份[可改的输入](../examples/electrons.json)把甲氧负离子和甲醇放在同一页。两者都向同一羰基碳供电子，只有甲醇的氧显示一对点。
 
 ## 先给化学关系，再选画法

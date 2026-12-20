@@ -7,6 +7,12 @@ from copy import deepcopy
 def resolve_page(page, default="compact"):
     """Read the input graph, not the textual spelling or the displayed charge."""
     page = deepcopy(page)
+    # Expand declarative HAT/PCET and catalyst events before charge and donor
+    # normalization.  The compiler only consumes explicit anchors and never
+    # fabricates a mechanism.
+    from organic_events import compile_events
+
+    page = compile_events(page)
     style = page.get("electron_style", default)
     if style not in ("compact", "detailed"):
         raise ValueError("Use compact or detailed electron_style")
@@ -60,6 +66,20 @@ def _resolve(spec, items, style):
                     kept.append(site)
             item["sites"] = kept
     for arrow in spec.get("arrows", []):
+        target = arrow.get("to")
+        if isinstance(target, dict) and "hydrogen" in target:
+            key = target.get("mol")
+            if key in molecules:
+                mol, item = molecules[key]
+                from organic_sites import _hydrogen_index
+
+                i = _hydrogen_index(
+                    mol,
+                    target["hydrogen"],
+                    item.get("hydrogens", ()),
+                    target.get("hydrogen_index"),
+                )
+                arrow["to"] = {"mol": key, "atom": i}
         ref = arrow["from"]
         if isinstance(ref, list) and len(ref) == 2:
             ref = {"mol": ref[0], "atom": ref[1]}
@@ -69,6 +89,18 @@ def _resolve(spec, items, style):
         mol, item = molecules[key]
         if set(ref) == {"mol", "site"} and (key, ref["site"]) in aliases:
             arrow["from"] = {"mol": key, "charge": aliases[key, ref["site"]]}
+            continue
+        if "hydrogen" in ref:
+            parent = ref["hydrogen"]
+            from organic_sites import _hydrogen_index
+
+            i = _hydrogen_index(
+                mol,
+                parent,
+                item.get("hydrogens", ()),
+                ref.get("hydrogen_index"),
+            )
+            arrow["from"] = {"mol": key, "atom": i}
             continue
         if set(ref) not in ({"mol", "atom"}, {"mol", "donor"}):
             continue

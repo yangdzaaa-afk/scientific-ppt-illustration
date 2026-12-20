@@ -70,6 +70,16 @@
       "sha256": "91d2dce1d8c342575b686da2b25651b83679d2ee0439e5d4ca90f513bee0fd25",
       "slides": 5,
       "embedded_drawings": 53
+    },
+    "organic-events": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-events/figure.pptx",
+      "sha256": "c09f0a54230a555f4f7fc08a71b5f7dd9c50197838b07f10f3336a23f790ff62",
+      "slides": 2,
+      "embedded_drawings": 13,
+      "scope": "Synthetic public recipe validating explicit HAT, PCET, SET and ligand-exchange event compilation. No reaction feasibility or catalyst-state inference."
     }
   },
   "preview_width_px": 2400,
@@ -89,7 +99,8 @@
     "outside_check": "All six PubChem InChIKeys matched after PPTX generation. Inspected both pages. Crowded erythromycin substituents merit manual review. Separately drew hydroxide addition to acetone and proton transfer. No inference of reaction feasibility.",
     "limits": "No new Mac test, real-time callbacks, automatic stereochemical assignment, or exhaustive coverage of every conformation and mechanism.",
     "layout_stress": "24 synthetic links on a single page, checked in PowerPoint. Row counts before and after balancing: 7/2/8/8 and 7/6/6/6. Seven-step literature route retains its 4/4 split.",
-    "extra_donors": "Water, ammonia and methanethiolate with a common electrophile. Inspected one additional slide in PowerPoint. Checked eight distinct CDX payloads after ChemDraw resave. No warning or identity changes."
+    "extra_donors": "Water, ammonia and methanethiolate with a common electrophile. Inspected one additional slide in PowerPoint. Checked eight distinct CDX payloads after ChemDraw resave. No warning or identity changes.",
+    "event_compiler": "Windows PowerPoint 16.0 opened, saved and exported the two-page synthetic event recipe. Electron arrows, circled formal charges and explicit hydrogen anchors remained native PowerPoint shapes. Cross-platform verification was intentionally not run."
   },
   "performance": {
     "baseline": "a7678ae",
