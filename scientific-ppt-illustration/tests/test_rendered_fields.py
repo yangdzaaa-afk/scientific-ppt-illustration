@@ -89,3 +89,18 @@ def test_negative_levels_are_regular_contours():
     mesh, options = result[0]
     assert mesh.n_points
     assert options["name"] == "isosurface -2"
+
+
+def test_render_cube_png_produces_real_image_and_rejects_thin_grids(tmp_path):
+    from PIL import Image
+    from rendered_fields import render_cube_png
+    path = tmp_path / "field.png"
+    result = render_cube_png(radial(), path, [-2, 2], colors=["#FF0000", "#0000FF"],
+                             width=320, height=240)
+    assert result["surfaces"] == 2
+    assert Image.open(path).size == (320, 240)
+    thin = CubeData((1, 5, 5), (0, 0, 0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+                    tuple([0.0] * 25), (), (), (), "angstrom", "sha", (0, 0, 0),
+                    ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "fixture")
+    with pytest.raises(ValueError, match="two samples"):
+        render_cube_png(thin, path, [0])

@@ -172,3 +172,61 @@ def cube_surfaces(
         outputs.append((mesh, kwargs))
     return outputs
 
+
+def render_cube_png(
+    cube,
+    output,
+    levels,
+    *,
+    difference=None,
+    colors=None,
+    opacity=0.55,
+    scalars=None,
+    scalar_name="secondary",
+    width=1600,
+    height=1200,
+    background="FFFFFF",
+    transparent=False,
+    **contour_kwargs,
+):
+    """Render supplied Cube isosurfaces to a transparent or opaque PNG.
+
+    This is a display adapter. It preserves the Cube affine coordinates and
+    never assigns physical meaning to a scalar field or contour level.
+    """
+    if any(type(count) is not int or count < 2 for count in cube.counts):
+        raise ValueError("Cube isosurface rendering requires at least two samples per axis")
+    if type(width) is not int or type(height) is not int or min(width, height) < 128:
+        raise ValueError("width and height must be integers >=128")
+    if not isinstance(background, str) or len(background) != 6 or any(c not in "0123456789abcdefABCDEF" for c in background):
+        raise ValueError("background must be a six-digit RGB color")
+    import pyvista as pv
+    from pathlib import Path
+
+    surfaces = cube_surfaces(cube, levels, difference=difference, colors=colors,
+                             opacity=opacity, scalars=scalars, scalar_name=scalar_name,
+                             **contour_kwargs)
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    plotter = pv.Plotter(off_screen=True, window_size=(width, height), border=False)
+    try:
+        plotter.set_background("#" + background)
+        for mesh, kwargs in surfaces:
+            plotter.add_mesh(mesh, smooth_shading=True, lighting=True,
+                             specular=.28, ambient=.28, diffuse=.78, **kwargs)
+        plotter.view_isometric()
+        plotter.camera.parallel_projection = True
+        plotter.reset_camera()
+        plotter.show(auto_close=False, interactive=False)
+        plotter.screenshot(str(output), transparent_background=transparent,
+                           window_size=(width, height))
+    finally:
+        plotter.close()
+    return {
+        "path": str(output), "width": width, "height": height,
+        "transparent": transparent, "backend": "PyVista/VTK",
+        "levels": [float(level) for level in _levels(levels)],
+        "surfaces": len(surfaces), "source_sha256": cube.source_sha256,
+        "limits": ["render is a raster preview", "no scalar interpretation"],
+    }
+

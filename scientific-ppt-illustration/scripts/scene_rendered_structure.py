@@ -22,6 +22,14 @@ class RenderedStructurePayload:
     source: dict
     options: RenderOptions
 
+    def cleanup(self):
+        Path(self.image).unlink(missing_ok=True)
+
+    def __del__(self):
+        # Prepared scenes can be discarded during layout re-preparation or
+        # validation errors before emit. Keep those temporary renders bounded.
+        self.cleanup()
+
 
 def register_rendered_structure_scene(registry, PreparedGeometry, *, kind="rendered_structure"):
     def prepare(geometry, context):
@@ -57,12 +65,24 @@ def register_rendered_structure_scene(registry, PreparedGeometry, *, kind="rende
         options = RenderOptions(width=render_width, height=render_height,
                                 background=background, transparent=bool(geometry.get("transparent", False)),
                                 style=style, model=model)
+        ratio = render_width / render_height
+        box_ratio = width / height
+        if box_ratio >= ratio:
+            fitted_width, fitted_height = height * ratio, height
+        else:
+            fitted_width, fitted_height = width, width / ratio
+        bounds = (x + (width - fitted_width) / 2, y + (height - fitted_height) / 2,
+                  x + (width + fitted_width) / 2, y + (height + fitted_height) / 2)
         handle = tempfile.NamedTemporaryFile(prefix="spi-scene-", suffix=".png", delete=False)
         handle.close()
-        render_structure_png(structure, handle.name, options=options)
-        return PreparedGeometry(RenderedStructurePayload(handle.name, (x, y, x + width, y + height),
+        try:
+            render_structure_png(structure, handle.name, options=options)
+        except BaseException:
+            Path(handle.name).unlink(missing_ok=True)
+            raise
+        return PreparedGeometry(RenderedStructurePayload(handle.name, bounds,
                                                          structure.record(), options),
-                               (x, y, x + width, y + height), 0, 1)
+                               bounds, 0, 1)
 
     def emit(canvas, identity, payload, style):
         if not isinstance(payload, RenderedStructurePayload):
@@ -73,7 +93,7 @@ def register_rendered_structure_scene(registry, PreparedGeometry, *, kind="rende
                                            width=right-x, height=bottom-y,
                                            name=identity)
         finally:
-            Path(payload.image).unlink(missing_ok=True)
+            payload.cleanup()
         return shape
 
     return registry.register(kind, prepare, emit)

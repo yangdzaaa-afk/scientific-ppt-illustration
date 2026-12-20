@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from ball_stick_scene import BallStickCamera
 from structure_data import parse_xyz
-from structure_styles import atom_display_radius, atom_displays, available_styles, prepare_ball_stick, style
+from structure_styles import atom_display_radius, atom_displays, available_styles, bond_display_radius, prepare_ball_stick, style
 
 
 def water():
@@ -48,4 +48,9 @@ def test_spacefill_uses_full_van_der_waals_radii():
     assert atom_display_radius("C", "vesta", model="spacefill") == pytest.approx(1.70)
     assert atom_display_radius("O", "vesta", model="spacefill") == pytest.approx(1.52)
     assert atom_display_radius("H", "vesta", model="spacefill") == pytest.approx(1.20)
+
+
+def test_native_and_rendered_share_bond_radius():
+    assert bond_display_radius("vesta") == pytest.approx(style("vesta").bond_width)
+    assert bond_display_radius("vesta", model="licorice") == pytest.approx(style("vesta").bond_width * .54)
 
