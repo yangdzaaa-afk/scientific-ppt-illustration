@@ -4,7 +4,7 @@
 
 在 Skill 目录运行 `python scripts/origin_figures.py organic examples/organic-events.json ../work/events.pptx`。见[完整输入](../examples/organic-events.json)和[四页图稿与文献](../../docs/gallery/chemistry.md)。从 `4146e20` 升级时请重新生成原两页示例，旧版错误箭头不能靠更换标签修复。
 
-`mechanism.steps[]` 中的事件需要完整的 `reactants` 和 `products`，每个物种有唯一的 `id` 和 `smiles`。重复计量用多个独立记录。程序计入隐式氢、已展开的氢、同位素和形式电荷，报错差值按产物减反应物计算。以下四种事件还会在内存中按指定位置修改反应物副本，并将分子图、自由基状态和化学计量与给定产物比较。每步只给一个此类事件，不能叠加手写箭头。
+`mechanism.steps[]` 中的事件需要完整的 `reactants` 和 `products`，每个物种有唯一的 `id` 和 `smiles`。重复计量用多个独立记录。程序计入隐式氢、已展开的氢、同位素和形式电荷，报错差值按产物减反应物计算。HAT、SET、PCET 和 ligand_exchange 会在内存中按指定位置修改反应物副本，并将分子图、自由基状态和化学计量与给定产物比较。其余六类事件也有独立的局部规则，要求用户提供氧化态、金属配体、烯烃或光学态等必要信息。完整步骤不能用手写箭头绕过这些规则。
 
 | 事件 | 需要指定的锚点与绘图逻辑 |
 | --- | --- |
@@ -12,6 +12,11 @@
 | `SET` | `from` 与 `to` 分别指向反应物中的给体和受体。仅一支鱼钩，局部形式电荷分别加一和减一，切换相应位点的未配对电子，不允许同时改键 |
 | `PCET` | `electron` 按 SET 指定。`proton.from` 为已展开的 H，`proton.to` 为质子受体。质子路线是蓝色虚线开口箭头，不写 `electrons`。它标示净位移，不能据此断言反应协同发生 |
 | `ligand_exchange` | 给出 `incoming`、`metal`、`leaving`。离去原子必须通过指向金属的配位键连接。两支双电子箭头分别表示给体配位和电子对回到离去原子。保留氨和水的氢数 |
+| `oxidative_addition` | 给出 `metal`、`oxidation:[before,after]` 和反应物 `bond:{mol,sigma:[i,j]}`。必须是未连接的中性主族 X–Y 单键，产物形成 M–X 和 M–Y 两条键，氧化态增加 2 |
+| `reductive_elimination` | 给出金属复合物中的 `a`、`b` 和 `oxidation`。M–a、M–b 必须存在且 a、b 尚未相连，产物形成 a–b，氧化态降低 2 |
+| `migratory_insertion` | 烯烃模式给 `migrating`、`alpha`、`beta`，要求 M–R 和 C=C。羰基模式给 `carbonyl`，要求定向 `[C-]#[O+]→M`。规则分别形成 R–β、M–α 或 acyl–R，并保留局部电荷 |
+| `beta_h_elimination` | 给 M–α、β–H 的 `alpha` 和 `hydrogen`。要求 α–β、β–H 和无 M–β，产物形成 α=β 与 M–H |
+| `photoexcitation` / `energy_transfer` | 每个物种必须有 `state`。前者要求同一分子的 S/T 态上升，后者要求供体激发态回到 S0、受体进入指定 singlet 或 triplet 态，且两侧结构身份相同。它们只记录光学事件，不自动绘制电子箭头 |
 
 例如 `CC(C)(C)[O]` 从 HBr 夺氢，产物为 `CC(C)(C)O` 和 `[Br]`。HBr 输入为 `{"id":"acid","smiles":"Br","hydrogens":[0]}`。所有索引按输入 SMILES 从 0 开始。先展开 `hydrogens` 指定母原子的氢，再用 `hydrogen_index` 从同一母原子的多个氢中选一个，单氢可省略。
 
@@ -26,7 +31,7 @@
 
 - 手绘局部步骤和循环节点继续使用 `arrows`。完整步骤可选 `balance:true` 做总量核对。半反应中独立电子用 `{"id":"e","particle":"electron"}`，按 −1 计并输出原生上标。普通文字不计作化学物种。
 - `balance:"polar"` 额外检查两支双电子箭头，第一支由亲核体指向非手性中心或显式氢，第二支由断开的 `sigma` 键指向离去原子。见第 1 页的质子转移和取代。暂不推断手性反转。
-- `oxidative_addition`、`reductive_elimination`、`migratory_insertion`、`beta_h_elimination`、`photoexcitation`、`energy_transfer` 是显式箭头标注，仅检查完整步骤的总量。能量转移图不应凭标签补画电子流。
+- 六类事件通过 `scripts/organic_elementary.py` 执行局部规则。它们检查键型、金属中心、氧化态变化、配体位置、光学态和两侧结构身份。`flow:true` 时金属基元事件会生成可编辑双电子箭头。`photoexcitation` 与 `energy_transfer` 仅生成事件标签，不把光过程伪装成电子流。
 - 分子可给 `near:[i,j]` 优先选择使两位点接近的二维布局，或给 `square_planar:[i,j,k,l]` 指定四个单原子配体从左上角顺时针的绘图顺序。二者与 `core` 互斥。后者要求四个指向金属的配位键，顺序只约束绘图，不编码金属立体化学。
 - 校验只覆盖局域化、单电子或单键改变的上述模型。共振重排、金属多自旋、复杂电子离域和多步合并可能需要分步表达或使用显式示意。程序不预测反应物、可行性、能垒、速率或激发态。独立箭头不从氢核取电子。
 

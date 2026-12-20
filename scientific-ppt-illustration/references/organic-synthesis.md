@@ -29,7 +29,7 @@ python scripts/origin_figures.py organic examples/organic.json ../work/esters.pp
 
 - **plate** 在根级用 `print_mm: [183,244]` 或 `[89,115]` 指定纸面宽高，与 `size` 二选一。采用 [Nature 化学结构指南](https://www.nature.com/documents/nr-chemical-structures-guide.pdf)时用 `style: "nature"`。同一页给出 `entries` 和分类字段 `group_by`，或用多个 `groups`，每组带 `heading`、`entries` 和可选 `core`。自动骨架在各组内分别计算。按列测骨架两侧宽度，按行测上、下空间，续页重复分组名。用 `metrics: ["yield_text","ee","dr","footnote"]` 指定对齐顺序，数据为含单位的字符串，可写未反应或未测。用 `caption_pt` 控制图注大小，`emphasis` 可填 `core`、`changes` 或 `none`。差异色表示指定骨架之外的原子，不能据此判定反应位点。
 - **scope** 用 `entries` 声明一个系列，`columns` 指定最多几列。按公共骨架中心及四边实际包络测量，必要时减列、分页。系列分组可拆成多个命名页。需要标示同源部分时用 `highlight_core: true`。
-- **route** 用 `nodes` 和 `edges`。边给出 `source`、`target`，可加 `conditions`、`label` 及产率、选择性、脚注。`relation: "retro"` 画逆合成双杆箭头，源和目标按图示方向填写。分支可用整数 `stage` 和 `branch` 指定列与上下顺序。汇聚及发散按有向无环图组织。可拆分的长路线会重复交界中间体，过宽的不可拆分支需增加画幅。
+- **route** 用 `nodes` 和 `edges`。边给出 `source`、`target`，可加 `conditions`、`label` 及产率、选择性、脚注。`conditions` 会作为可编辑化学文本绘制，`CH2Cl2`、`BF3·OEt2`、`H2O` 等普通数字按化学式规则使用 PowerPoint 原生 baseline 下标，温度、时间、步骤编号和产率中的测量数字保持普通基线。需要更精确控制时仍可写 `H_{2}O`、`Fe^{3+}`。`relation: "retro"` 画逆合成双杆箭头，源和目标按图示方向填写。分支可用整数 `stage` 和 `branch` 指定列与上下顺序。汇聚及发散按有向无环图组织。可拆分的长路线会重复交界中间体，过宽的不可拆分支需增加画幅。
 - **network** 见[共享节点、跨环边与回流](organic-networks.md)。单链 route 可折行，参考[咖啡因七步实例](literature-route.md)。
 - **biomolecules** 见[糖、肽、配位几何](organic-biomolecules.md)。投影和符号用原生 PPT 图形。
 - **cycle** 延用节点与边，单环每节点一入一出。从第一个节点出发，`center` 放中心标题。**panels** 的 `panels` 是多条 route 或 cycle，按等高分区放在同一页，子图不能再分页。

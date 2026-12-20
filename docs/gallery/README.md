@@ -16,6 +16,7 @@
 | 糠醛 ketyl 分支与竞争路径 | [第一页](output/furfural/page-1.png) · [第二页](output/furfural/page-2.png) | [PPTX](output/furfural/figure.pptx) |
 | [负电供体、孤对与催化循环](chemistry.md) | [PNG](output/organic-electrons/page-1.png) | [PPTX](output/organic-electrons/figure.pptx) · [JSON](../../scientific-ppt-illustration/examples/electrons.json) |
 | [夺氢、双电子取代、PCET、顺铂水合与光镍催化](chemistry.md) | [SET / PCET](output/organic-events/page-2.png) | [PPTX](output/organic-events/figure.pptx) · [JSON](../../scientific-ppt-illustration/examples/organic-events.json) |
+| [Rapamycin 45-step public route segment](chemistry.md) | [PNG](output/organic-rapamycin/page-1.png) | [PPTX](output/organic-rapamycin/figure.pptx) · [JSON](../../scientific-ppt-illustration/examples/organic-rapamycin.json) |
 | [34 个产物与选择性](chemistry.md) | [PNG](output/organic-plate/page-1.png) | [PPTX](output/organic-plate/figure.pptx) · [复现](chemistry.md) |
 | [咖啡因合成](chemistry.md) | [PNG](output/organic-route/page-1.png) | [PPTX](output/organic-route/figure.pptx) · [JSON](../../scientific-ppt-illustration/examples/literature-route.json) |
 | [桥环、大环和多自由基](chemistry.md) | [PNG](output/organic-complex/page-1.png) | [PPTX](output/organic-complex/figure.pptx) · [JSON](../../scientific-ppt-illustration/examples/complex-structures.json) |

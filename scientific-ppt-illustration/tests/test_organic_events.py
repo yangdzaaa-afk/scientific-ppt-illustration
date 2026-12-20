@@ -382,3 +382,160 @@ def test_cumulenes_retain_visible_central_carbon_in_cdx(smiles, n):
         sum(tag == 0x700 and value.endswith(b"C") for _, tag, value in records(data))
         == n
     )
+
+
+def elementary_step(name, reactants, products, **event):
+    return resolve_page(
+        {
+            "kind": "mechanism",
+            "steps": [
+                {
+                    "reactants": reactants,
+                    "products": products,
+                    "events": [{"type": name, **event}],
+                }
+            ],
+        }
+    )["steps"][0]
+
+
+def test_oxidative_addition_and_reductive_elimination_are_graph_rewrites():
+    step = elementary_step(
+        "oxidative_addition",
+        [species("complex", "P->[Pd]<-P"), species("rxn", "CBr")],
+        [species("product", "C[Pd](Br)(<-P)<-P")],
+        metal={"mol": "complex", "metal": 1},
+        oxidation=[0, 2],
+        bond={"mol": "rxn", "sigma": [0, 1]},
+    )
+    assert len(step["arrows"]) == 2 and all(a["electrons"] == 2 for a in step["arrows"])
+    step = elementary_step(
+        "reductive_elimination",
+        [species("complex", "C[Pd](Br)(<-P)<-P")],
+        [species("complex_out", "P->[Pd]<-P"), species("rxn", "CBr")],
+        metal={"mol": "complex", "metal": 1},
+        oxidation=[2, 0],
+        a={"mol": "complex", "atom": 0},
+        b={"mol": "complex", "atom": 2},
+    )
+    assert len(step["arrows"]) == 2
+
+
+def test_oxidative_addition_rejects_wrong_bond_and_oxidation():
+    base = {
+        "reactants": [species("complex", "P->[Pd]<-P"), species("rxn", "CBr")],
+        "products": [species("product", "C[Pd](Br)(<-P)<-P")],
+        "events": [
+            {
+                "type": "oxidative_addition",
+                "metal": {"mol": "complex", "metal": 1},
+                "oxidation": [0, 1],
+                "bond": {"mol": "rxn", "sigma": [0, 1]},
+            }
+        ],
+    }
+    with pytest.raises(ValueError, match="oxidation"):
+        resolve_page({"kind": "mechanism", "steps": [base]})
+    base["events"][0]["oxidation"] = [0, 2]
+    base["events"][0]["bond"]["sigma"] = [0, 0]
+    with pytest.raises(ValueError, match="distinct"):
+        resolve_page({"kind": "mechanism", "steps": [base]})
+
+
+def test_migratory_insertion_handles_alkene_and_carbonyl():
+    alkene = elementary_step(
+        "migratory_insertion",
+        [species("complex", "C[Pd](<-P)<-P"), species("alkene", "C=C")],
+        [species("product", "CC[CH2][Pd](<-P)<-P")],
+        metal={"mol": "complex", "metal": 1},
+        oxidation=[2, 2],
+        migrating={"mol": "complex", "atom": 0},
+        alpha={"mol": "alkene", "atom": 0},
+        beta={"mol": "alkene", "atom": 1},
+    )
+    assert len(alkene["arrows"]) == 2
+    carbonyl = elementary_step(
+        "migratory_insertion",
+        [species("complex", "C[Pd](<-P)(<-P)(<-[C-]#[O+])")],
+        [species("product", "[CH3][C](=O)[Pd](<-P)<-P")],
+        metal={"mol": "complex", "metal": 1},
+        oxidation=[2, 2],
+        migrating={"mol": "complex", "atom": 0},
+        carbonyl={"mol": "complex", "atom": 4},
+    )
+    assert len(carbonyl["arrows"]) == 2
+    assert carbonyl["arrows"][1]["from"].get("pi") == [4, 5]
+
+
+def test_beta_h_elimination_requires_a_real_beta_h_and_forms_hydride():
+    step = elementary_step(
+        "beta_H_elimination",
+        [species("complex", "CC[Pd](<-P)<-P", hydrogens=[0])],
+        [species("product", "C=C.[H][Pd](<-P)<-P")],
+        metal={"mol": "complex", "metal": 2},
+        oxidation=[2, 2],
+        alpha={"mol": "complex", "atom": 1},
+        hydrogen={"mol": "complex", "hydrogen": 0, "hydrogen_index": 0},
+    )
+    assert len(step["arrows"]) == 2
+    with pytest.raises(ValueError, match="hydrogen_index"):
+        elementary_step(
+            "beta_H_elimination",
+            [species("complex", "CC[Pd](<-P)<-P", hydrogens=[0])],
+            [species("product", "C=C.[H][Pd](<-P)<-P")],
+            metal={"mol": "complex", "metal": 2},
+            oxidation=[2, 2],
+            alpha={"mol": "complex", "atom": 1},
+            hydrogen={"mol": "complex", "hydrogen": 0},
+        )
+
+
+def test_photoexcitation_and_energy_transfer_preserve_graph_identity():
+    photo = elementary_step(
+        "photoexcitation",
+        [species("g", "C", state="S0")],
+        [species("e", "C", state="S1")],
+        wavelength_nm=450,
+    )
+    assert photo["arrows"] == [] and photo["event_labels"] == ["photoexcitation"]
+    transfer = elementary_step(
+        "energy_transfer",
+        [species("d", "C", state="S1"), species("a", "N", state="S0")],
+        [species("dp", "C", state="S0"), species("ap", "N", state="S1")],
+        mode="singlet",
+        donor=["d", "dp"],
+        acceptor=["a", "ap"],
+    )
+    assert transfer["arrows"] == []
+    bad = {
+        "reactants": [species("d", "C1CC1", state="S1"), species("a", "N", state="S0")],
+        "products": [species("dp", "C=CC", state="S0"), species("ap", "N", state="S1")],
+        "events": [
+            {
+                "type": "energy_transfer",
+                "mode": "singlet",
+                "donor": ["d", "dp"],
+                "acceptor": ["a", "ap"],
+            }
+        ],
+    }
+    with pytest.raises(ValueError, match="identity"):
+        resolve_page({"kind": "mechanism", "steps": [bad]})
+
+
+def test_complete_events_cannot_fall_back_to_manual_arrows():
+    step = {
+        "reactants": [species("complex", "P->[Pd]<-P"), species("rxn", "CBr")],
+        "products": [species("product", "C[Pd](Br)(<-P)<-P")],
+        "events": [
+            {
+                "type": "oxidative_addition",
+                "metal": {"mol": "complex", "metal": 1},
+                "oxidation": [0, 2],
+                "bond": {"mol": "rxn", "sigma": [0, 1]},
+                "arrows": [{"from": atom("complex", 1), "to": atom("rxn", 0)}],
+            }
+        ],
+    }
+    with pytest.raises(ValueError, match="named elementary anchors"):
+        resolve_page({"kind": "mechanism", "steps": [step]})

@@ -59,13 +59,14 @@ class _Text:
     pt: float
     bold: bool
     color: str
+    formula: bool = False
 
     @property
     def height(self):
         return len(self.lines) * 1.4 * self.pt / PT
 
 
-def _text(value, limit, pt, bold=False, color=INK):
+def _text(value, limit, pt, bold=False, color=INK, *, formula=False):
     lines = []
     for para in value.splitlines():
         # Break at words or CJK boundaries, never split a reagent, locant or index.
@@ -80,13 +81,14 @@ def _text(value, limit, pt, bold=False, color=INK):
         if line.strip():
             lines.append(line.strip())
     width = max((_width(s, pt, bold) for s in lines), default=0)
-    return _Text(tuple(lines), width, pt, bold, color)
+    return _Text(tuple(lines), width, pt, bold, color, formula)
 
 
 def _put(canvas, name, block, x, top, left=False):
     for i, line in enumerate(block.lines):
         h = block.height / len(block.lines)
-        shape = canvas.text(
+        make_text = canvas.formula_text if block.formula else canvas.text
+        shape = make_text(
             f"{name}.{i + 1}",
             line,
             x if left else x - block.width / 2,
@@ -297,7 +299,11 @@ def _annotation(e, limit):
     label = join("label", "conditions")
     if e.get("relation", "").upper() == "SET" and not _value(e, "label"):
         label = ("SET\n" + label).strip()
-    top = _text(label, limit, 9.5)
+    # Conditions are chemical text.  ``formula_text`` keeps the text editable
+    # while auto-subscripted formula digits such as CH2Cl2, BF3 and H2O use
+    # PowerPoint's native baseline attribute.  Ordinary step numbers and
+    # temperatures remain unchanged because they follow whitespace or symbols.
+    top = _text(label, limit, 9.5, formula=True)
     bottom = _text(
         join("yield_text", "selectivity_text", "footnote"), limit, 9, False, MUTED
     )

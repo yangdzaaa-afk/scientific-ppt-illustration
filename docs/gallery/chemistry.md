@@ -45,6 +45,16 @@ After translating an ungrouped molecule in the saved PPTX, run `python scientifi
 
 The gallery builder resolves series 3 and 5 from the existing data and writes a complete CLI input under `prepared-organic-plate/plate.json`. `organic-plate.json` alone is the layout recipe. The one-page result uses a small bond-length override. The unmodified Nature preset may require a second page.
 
+## 真实天然产物长路线 · Public natural-product route
+
+[![Rapamycin 45-step segment](output/organic-rapamycin/page-1.png)](output/organic-rapamycin/page-1.png)
+
+[五页可编辑 PowerPoint](output/organic-rapamycin/figure.pptx) · [自动生成配置](../../scientific-ppt-illustration/examples/organic-rapamycin.json) · [CbyD 转换器](../../scientific-ppt-illustration/scripts/cbyd_route.py)
+
+The five-page gallery case contains a contiguous 45-step segment of the published Danishefsky synthesis of (−)-rapamycin. It was generated from the public [Chemistry by Design JSON route](https://raw.githubusercontent.com/chemistry-by-design/cbyd/main/data/routes/Rapamycin_1993_Danishefsky.json), which is released under CC BY 4.0. The converter keeps the largest product at each step, follows the exact previous intermediate when available, and rejects a continuity break. It preserves source conditions and yields without predicting missing branches. The route is an editable layout stress case, not a claim that all 114 source records form one linear path.
+
+Condition annotations are native PowerPoint text runs. Formula digits in source strings are rendered as native baseline subscripts, so `CH2Cl2`, `BF3·OEt2`, `H2O` and `Bu4NBr` remain editable and display as chemical formulas. Measurement values such as `80 °C`, `12 h` and `99%` retain their ordinary baseline.
+
 ## 路线、骨架与符号 · Routes, structures and symbols
 
 | 图稿 · Editable file | 预览与依据 · Preview and scope |
@@ -68,7 +78,7 @@ The gallery builder resolves series 3 and 5 from the existing data and writes a 
 
 ```sh
 python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt
-python docs/gallery/rebuild.py work/chemistry --only organic-electrons organic-plate organic-route organic-complex organic-bio organic-mechanism --roundtrip
+python docs/gallery/rebuild.py work/chemistry --only organic-electrons organic-plate organic-route organic-complex organic-bio organic-mechanism organic-rapamycin --roundtrip
 ```
 
 Windows output was inspected in PowerPoint 16 and edited in ChemDraw 26. The macOS evidence covers an earlier six-molecule probe. No new Mac editing claim is made. The project [license](../../LICENSE) covers original code and artwork. See each source for data terms. Figures are generated from chemical graphs, explicit relationships or symbolic inputs. Book pages, article figures and supplementary PDFs are not redistributed.

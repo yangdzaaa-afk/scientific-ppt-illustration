@@ -95,9 +95,15 @@ def _hat(event, step):
     ]
 
 
-def _compile(name, event, step):
+def _compile(name, event, step, container=None):
     if name in _EXPLICIT:
-        return list(_explicit(event))
+        if not step:
+            return list(_explicit(event))
+        if "arrows" in event or {"from", "to", "electrons"} & event.keys():
+            raise ValueError(f"{name} uses named elementary anchors on a complete step")
+        from organic_elementary import compile_elementary
+
+        return compile_elementary(step, container, event, name)
     if not step:
         raise ValueError(
             f"{name} needs reactants and products. Use arrows for a local node."
@@ -184,7 +190,7 @@ def _container(container, closed):
         raise TypeError("arrows must be a list")
     labels = container.setdefault("event_labels", [])
     for name, event in zip(names, events):
-        arrows.extend(_compile(name, event, step))
+        arrows.extend(_compile(name, event, step, container))
         if checked:
             step.check(name.upper())
         label = event.get("label", event["type"])
