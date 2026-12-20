@@ -25,6 +25,26 @@ VDW_RADIUS = {'H': 1.20, 'C': 1.70, 'N': 1.55, 'O': 1.52, 'F': 1.47,
               'P': 1.80, 'S': 1.80, 'Cl': 1.75, 'Br': 1.85, 'I': 1.98}
 
 
+def element_style(preset='default'):
+    """Return the legacy style table or all VESTA elemental styles.
+
+    VESTA uses the first radius column as its display-radius input here. The
+    edge color is a deterministic 75% shade for the native sphere outline and
+    is a rendering control, not a VESTA physical parameter.
+    """
+    if preset == 'default':
+        return ELEMENT_STYLE
+    if preset != 'vesta':
+        raise ValueError("preset must be 'default' or 'vesta'")
+    from vesta_palette import load_vesta_palette
+    result = {}
+    for item in load_vesta_palette():
+        rgb = tuple(int(item.hex[i:i + 2], 16) for i in (0, 2, 4))
+        edge = ''.join(f'{round(channel * .75):02X}' for channel in rgb)
+        result[item.symbol] = (item.hex, item.radius_1, edge)
+    return result
+
+
 @dataclass(frozen=True)
 class Atom:
     element: str
@@ -57,14 +77,15 @@ class MoleculeModel:
         model.validate()
         return model
 
-    def validate(self) -> None:
+    def validate(self, *, preset='default') -> None:
         if not self.atoms:
             raise ValueError('分子模型至少需要一个原子')
         indices = {atom.index for atom in self.atoms}
         if len(indices) != len(self.atoms):
             raise ValueError('原子 index 必须唯一')
+        styles = element_style(preset)
         for atom in self.atoms:
-            if atom.element not in ELEMENT_STYLE:
+            if atom.element not in styles:
                 raise ValueError(f'未定义元素外观: {atom.element}')
             if not all(math.isfinite(v) for v in (atom.x, atom.y, atom.z)):
                 raise ValueError('原子坐标必须为有限数')
@@ -115,7 +136,8 @@ def project(model: MoleculeModel, *, origin=(0.0, 0.0), scale=1.0,
 
 def draw_ball_stick(canvas, model: MoleculeModel, *, name='Molecule', origin=(0, 0),
                     scale=80.0, azimuth=30.0, elevation=20.0,
-                    atom_scale=1.0, bond_width=3.0, native_atoms=False):
+                    atom_scale=1.0, bond_width=3.0, native_atoms=False,
+                    preset='default'):
     """Draw a coordinate-driven editable ball-and-stick model on ``canvas``.
 
     The output is a native 2D projection with explicit depth ordering. It is
@@ -124,7 +146,8 @@ def draw_ball_stick(canvas, model: MoleculeModel, *, name='Molecule', origin=(0,
     formatting to the atom ellipses when the caller wants that experiment.
     """
     from pptx_primitives import gradient, native3d, radial_gradient
-    model.validate()
+    model.validate(preset=preset)
+    styles = element_style(preset)
     projected = project(model, origin=origin, scale=scale, azimuth=azimuth, elevation=elevation)
     by_index = {atom.index: (atom, x, y, depth) for atom, x, y, depth in projected}
     for bond_index, bond in sorted(enumerate(model.bonds), key=lambda item: (by_index[item[1].a][3] + by_index[item[1].b][3]) / 2):
@@ -148,7 +171,7 @@ def draw_ball_stick(canvas, model: MoleculeModel, *, name='Molecule', origin=(0,
                          ('L', end[0]-nx*.7, end[1]-ny*.7)],
                         None, ('FFFFFF',62), max(.45,bond_width*.2))
     for atom, x, y, depth in sorted(projected, key=lambda item: item[3]):
-        base, radius, edge = ELEMENT_STYLE[atom.element]
+        base, radius, edge = styles[atom.element]
         r = radius * atom_scale * scale / 10
         shape = canvas.ellipse(f'{name} / atom {atom.index:03d} / {atom.element}', x-r, y-r, 2*r, 2*r,
                                radial_gradient([(0,'FFFFFF',100),(13,'FFFFFF',94),

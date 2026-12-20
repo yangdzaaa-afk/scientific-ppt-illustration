@@ -36,6 +36,9 @@ def prepare_periodic_scene(structure,colors,supercell,camera,*,planes=(),slices=
     if type(structure) is not PeriodicStructure or type(supercell) is not Supercell or type(camera) is not Camera:
         raise ValueError('exact periodic structure, Supercell and Camera required')
     if camera.projection!='orthographic':raise ValueError('periodic point-glyph scene requires orthographic Camera')
+    if colors == 'vesta':
+        from vesta_palette import periodic_colors
+        colors = periodic_colors(sorted({site.element for site in structure.sites}))
     if type(colors) is not dict or type(planes) not in (list,tuple) or type(slices) not in (list,tuple):raise ValueError('explicit colours/plane/slice sequences required')
     if type(style) is not CrystalStyle or type(budget) is not CrystalBudget:raise ValueError('exact crystal style/budget required')
     if len(structure.sites)>64:raise ValueError('CrystalGeometry basis limit 64; import record remains available')

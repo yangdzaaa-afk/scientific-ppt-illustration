@@ -17,6 +17,13 @@ group = emit_ball_stick(canvas, 'Explicit structure', plan)
 anchors_and_contours = annotation_geometry(plan)
 ```
 
+For the complete VESTA elemental palette, use `vesta_palette` instead of
+copying element colors into each caller. Pass `chemistry="organic"` for a
+single organic molecule so invalid valence, disconnected topology or failed
+RDKit sanitization stops before emission. See
+[structure-presets](structure-presets.md) for the `vesta`, `coordination` and
+`periodic` validation modes.
+
 `StructureAtom(index, element, position, source_position, charge=0)` and
 `StructureBond(index,a,b,order)` have contiguous source-ordered 1-based indices.
 `StructureData` preserves exact source-byte SHA256, optional sidecar SHA256,

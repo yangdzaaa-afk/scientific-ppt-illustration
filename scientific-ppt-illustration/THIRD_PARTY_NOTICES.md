@@ -12,6 +12,16 @@ Install or obtain dependencies independently under their own terms. This reposit
 
 ## Method references
 
+The VESTA-compatible elemental style table in
+`assets/vesta-elements.json` is a derived RGB/radius table generated from a
+local VESTA 3 `elements.ini` installation. The VESTA executable and original
+distributed file are not included. VESTA is copyright Koichi Momma and Fujio
+Izumi and is distributed under its own VESTA License. VESTA drawings should be
+acknowledged with K. Momma and F. Izumi, *VESTA 3 for three-dimensional
+visualization of crystal, volumetric and morphology data*, J. Appl. Crystallogr.
+44, 1272–1276 (2011). This project uses the table as a visual preset and does
+not claim to reproduce VESTA's renderer or physical radius semantics.
+
 R13 periodic examples retain original Crystallography Open Database entry
 1011159 (quartz), Machatschki, F. (1936), *Kristallstruktur von Tiefquarz*,
 Fortschritte der Mineralogie 20, 45–47,

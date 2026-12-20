@@ -699,7 +699,7 @@
       "source_number": 18,
       "name": "外部资源导入",
       "category": "import",
-      "description": "导入受限 SVG、显式非周期结构及位置 POSCAR/CONTCAR、严格 P1 CIF；保持科学源、晶格、单位、占位率、周期性与显示参数分离。",
+      "description": "导入受限 SVG、显式非周期结构及位置 POSCAR/CONTCAR、严格 P1 CIF；保持科学源、晶格、单位、占位率、周期性与显示参数分离。VESTA 元素颜色与半径预设可作为派生显示配置。",
       "trigger": "任务需要外部资源导入时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -720,11 +720,16 @@
         "references/ball-stick-scene.md",
         "scripts/periodic_structure.py",
         "scripts/scene_periodic_structure.py",
-        "references/periodic-structures.md"
+        "scripts/vesta_palette.py",
+        "scripts/structure_chemistry.py",
+        "references/periodic-structures.md",
+        "references/structure-presets.md"
       ],
       "subcapabilities": [{"id":"C018.periodic-source","status":"partial","scope":"Positions-only POSCAR/CONTCAR with scalar/negative-volume/axis scaling and Selective dynamics. One-block P1 CIF via optional Pymatgen. Preserve source bytes, lattice, frac/cart, occupancy, full PBC, scalar SU, direct-axis flags and provenance; no general symmetry expansion, dynamics tail or bond inference.","evidence":{"path":"assets/validation/round12-periodic.json","cases":["cod-nacl-1","cod-nacl-2","skew-selective-1","skew-selective-2","partial-p1-1","partial-p1-2"]}}],
       "parameters": [
-        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API",
+        "VESTA preset: load_vesta_palette(), element_preset(), colors(), style(), atom_displays(), periodic_colors()",
+        "Structure gate: validate_structure()/assert_valid_structure() with mode=organic|coordination|periodic; chemistry=organic|coordination|periodic on prepare_ball_stick()"
       ],
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
@@ -749,7 +754,7 @@
       "source_number": 19,
       "name": "科研参数化对象",
       "category": "science",
-      "description": "处理科研参数化对象相关的科研插图任务。",
+      "description": "处理科研参数化对象相关的科研插图任务。球棍结构支持 VESTA 元素预设，并在指定化学模式下先执行结构化学校验。",
       "trigger": "任务需要科研参数化对象时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -757,16 +762,21 @@
         "scripts/scientific_components.py",
         "scripts/material_architectures.py",
         "scripts/structure_data.py",
+        "scripts/structure_chemistry.py",
+        "scripts/vesta_palette.py",
         "scripts/ball_stick_scene.py",
         "scripts/scene_ball_stick.py",
         "references/ball-stick-scene.md",
+        "references/structure-presets.md",
         "scripts/cylinder_bonds.py",
         "scripts/scene_cylinder_bonds.py",
         "references/cylindrical-bonds.md"
       ],
       "subcapabilities": [{"id":"C019.finite-cylinders","status":"partial","scope":"Real finite circular bond solids, cross-section normals and transverse quadratic front depth. Source coordinates/topology unchanged; strict separated display solids and full-width endpoint trim. No inferred chemistry, intersecting display balls, perspective or transparency.","evidence":{"path":"assets/validation/round12-cylinder.json","cases":["water-1","water-2","coordination-1","coordination-2","network-1","network-2","explicit-structure-composition"]}}],
       "parameters": [
-        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API",
+        "VESTA preset: complete bundled element table with explicit color and radius values",
+        "Chemistry validation: explicit atom/bond topology, formula, charge, component and main-group valence checks before rendering"
       ],
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
@@ -783,7 +793,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "有限原创组件；没有穷举所有仪器、晶体和细胞。ball_stick_scene 保留原有限宽三维平面 ribbon；独立 cylinder_bonds 另提供真实圆柱键杆、横向法向材质及全宽球/杆局部深度，严格分离条件见子范围。显示半径/宽度不是实测原子半径，不改科学坐标或显式拓扑。periodic_structure 的有限选择必须保留周期父记录，不以非周期 XYZ 静默丢弃 occupancy/PBC。离散轮廓、浮点布尔与原生量化不是全域可见性证明；无透视、透明、相交显示球、自动键推断、构象生成或二维化学结构解析。手工原生编辑不自动重算。",
+      "limitations": "有限原创组件；没有穷举所有仪器、晶体和细胞。ball_stick_scene 保留原有限宽三维平面 ribbon；VESTA 颜色/半径是派生显示参数，不宣称物理半径。structure_chemistry 在 organic/coordination 模式下先检查显式拓扑、元素、形式电荷、连通分量、主族过价和 RDKit sanitization，失败即拒绝绘制；它不推断键、补氢、预测反应或认证实验结构。独立 cylinder_bonds 另提供真实圆柱键杆、横向法向材质及全宽球/杆局部深度，严格分离条件见子范围。显示半径/宽度不是实测原子半径，不改科学坐标或显式拓扑。periodic_structure 的有限选择必须保留周期父记录，不以非周期 XYZ 静默丢弃 occupancy/PBC。离散轮廓、浮点布尔与原生量化不是全域可见性证明；无透视、透明、相交显示球、自动键推断、构象生成或二维化学结构解析。手工原生编辑不自动重算。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round11-ball-stick.json", "cases": ["water-1", "water-2", "coordination-1", "coordination-2", "lattice-1", "lattice-2"], "scope": "Six fixed orthographic explicit-source sphere/finite-ribbon scenes and three native edit probes. Legacy A retains different fixed lighting. No cylinder-volume, intersecting-display-sphere, arbitrary molecular or other historical-component qualification."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
@@ -2713,13 +2723,13 @@
       "source_number": 70,
       "name": "晶体学表达",
       "category": "science",
-      "description": "将显式晶格、基元、超胞和未约分 Miller 方程编译为原生晶胞与截面示意。",
+      "description": "将显式晶格、基元、超胞和未约分 Miller 方程编译为原生晶胞与截面示意。周期场景可按 VESTA 全元素预设生成显式颜色映射。",
       "trigger": "任务需要晶体学表达时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": ["scripts/crystal_geometry.py", "references/crystal-geometry.md", "scripts/crystal_annotations.py", "references/crystal-annotations.md", "scripts/periodic_structure.py", "scripts/scene_periodic_structure.py", "references/periodic-structures.md"],
+      "implementation": ["scripts/crystal_geometry.py", "references/crystal-geometry.md", "scripts/crystal_annotations.py", "references/crystal-annotations.md", "scripts/periodic_structure.py", "scripts/scene_periodic_structure.py", "scripts/vesta_palette.py", "scripts/structure_chemistry.py", "references/periodic-structures.md", "references/structure-presets.md"],
       "subcapabilities": [{"id":"C070.imported-periodic-crystal","status":"partial","scope":"Full scientific periodic parent feeds half-open source replicas, native point-glyph X-ray cell/Miller sections and finite explicit StructureData selections. Occupancy retained as metadata/text, never converted to an invented atomic realization. COD NaCl P1 full-cell encoding preserves original Fm-3m provenance.","evidence":{"path":"assets/validation/round12-periodic.json","cases":["cod-nacl-1","cod-nacl-2","skew-selective-1","skew-selective-2","partial-p1-1","partial-p1-2"]}}],
-      "parameters": ["Lattice direct vectors/unit/origin, BasisSite, integer Supercell, MillerPlane/MillerSlice, explicit reciprocal two_pi, Camera, DefectMarker"],
+      "parameters": ["Lattice direct vectors/unit/origin, BasisSite, integer Supercell, MillerPlane/MillerSlice, explicit reciprocal two_pi, Camera, DefectMarker", "VESTA preset colors are generated from the bundled element table"],
       "dependencies": ["Scientific crystal geometry uses existing Canvas/Camera without optional geometry; coordinated labels require Shapely and identified local font files."],
       "examples": ["examples/build_crystal_geometry_benchmark.py", "examples/build_crystal_annotation_benchmark.py"],
       "compatibility": {
@@ -2730,7 +2740,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 native grid/section paths, point glyphs and editable site labels",
-      "limitations": "crystal_geometry 接受显式晶格/基元/截面；独立 periodic_structure 可读位置 POSCAR/CONTCAR 和严格 P1 CIF，保留完整周期父记录，不推断相、一般空间群、键或缺陷。固定正交 X-ray 层序无隐藏线/原子遮挡，glyph 不是物理半径。科学标注适配器保持站点/Miller 几何不动，协调真实线宽、glyph、固定文字和整条引线；文字框不得压线，允许并报告引线跨 X-ray 网格。有限候选非全局最优，字体度量不是 PowerPoint 字形校准，手改不重排。",
+      "limitations": "crystal_geometry 接受显式晶格/基元/截面；VESTA 预设只影响元素显示颜色和半径，不改变晶格、占位率或拓扑。独立 periodic_structure 可读位置 POSCAR/CONTCAR 和严格 P1 CIF，保留完整周期父记录，不推断相、一般空间群、键或缺陷。固定正交 X-ray 层序无隐藏线/原子遮挡，glyph 不是物理半径。科学标注适配器保持站点/Miller 几何不动，协调真实线宽、glyph、固定文字和整条引线；文字框不得压线，允许并报告引线跨 X-ray 网格。有限候选非全局最优，字体度量不是 PowerPoint 字形校准，手改不重排。",
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/round8-crystal-geometry-macos.json", "cases": ["explicit-lattice-miller-sections"], "scope": "Three two-variant metric pages rendered/inspected/saved/reopened; representative cubic/hexagonal/monoclinic group and point/section edits. Synthetic Si/O labels are author input, not an asserted real compound."},
       "additional_evidence": [{"path": "assets/validation/round10-crystal-macos.json", "cases": ["fixed-scientific-geometry-crystal-label-coordination"], "scope": "Six fixed-source A/B pairs; actual final-source render/save/reopen, font-style probe and six root/text/leader edits. Fixed text cannot become an attachment exemption; font identity/style is verified."}],
