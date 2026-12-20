@@ -14,7 +14,8 @@
       "evidence": {"path":"assets/validation/organic-depth.json","cases":["organic-electrons","organic-plate","organic-complex","organic-route","organic-bio","organic-mechanism","organic-pressure","organic-events","organic-rapamycin"]},
       "example": "examples/organic-events.json",
       "additional_examples": ["examples/organic-rapamycin.json", "scripts/cbyd_route.py"],
-      "limitations": "Declared reactions and stereochemistry only. No conformer prediction or reaction prediction. The Rapamycin case is a public 45-step continuous segment selected from a 114-record source route. Conditions are transcribed and are not interpreted as mechanistic evidence. Abbreviations and circled charge glyphs affect the preview only. Translations require an explicit relink."
+      "workflow_boundary": "The researcher supplies the reaction relationship, structures and stereochemistry. The renderer turns those declarations into editable structures, arrows and conditions, then performs deterministic local consistency checks. It does not replace chemical interpretation or mechanistic authorship.",
+      "limitations": "No conformer prediction. Abbreviations and circled charge glyphs affect the preview only. Translations require an explicit relink."
     },
     {
       "id": "public-gallery-20261219",
