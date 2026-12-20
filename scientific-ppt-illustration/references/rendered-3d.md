@@ -20,4 +20,6 @@ Gaussian Cube 标量场可使用 `rendered_fields.cube_surfaces` 取得 PyVista 
 
 PNG 是高质量栅格输出。Hybrid PPTX 将完整三维渲染作为一个可移动、缩放和裁切的图片对象，外围标签与其他图形仍是 PowerPoint 原生对象。分子内部原子和化学键不能在 PPT 内分别编辑。Scene IR 编译时可以继续携带源结构记录，但当前 PPT 图片对象不会把原子拆成独立编辑对象。Native 后端仍由 `ball_stick_scene`、`cylinder_bonds` 等现有模块负责。
 
+Rendered 后端会按显示半径和颜色对原子进行 VTK glyph 批处理，减少大型结构的 actor 和球面网格分配。键仍按显式键级逐杆生成，以保留双键、三键和避障布局。当前没有对大规模键网络做统一的圆柱实例化缓存。
+
 后端支持 `vesta`、`jmol`、`cpk`、`chem3d` 和 `soft_light` 样式。可选依赖安装方法为 `python -m pip install -r requirements-3d.txt`。Windows 无显示器时使用 VTK wheel 的 EGL/OSMesa 能力；是否可离屏运行取决于该机 VTK 构建和图形驱动。渲染失败会返回实际 VTK 异常，不会静默改用假三维图。
