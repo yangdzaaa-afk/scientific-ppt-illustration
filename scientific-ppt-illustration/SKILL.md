@@ -17,6 +17,8 @@ description: 创建、重绘、分析或局部修改科研图表、谱图、计�
 | Word/Excel 字段更新、公式重算和宿主回读 | `scripts/office_documents.py word` / `excel` | `references/office-provenance.md` |
 | PPTX 局部编辑、导出、往返 | `scripts/edit_native.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/quality-gates.md` |
 | Origin、PPT 与正文/SI 联动修订 | `scripts/figure_revision.py` | `references/manuscript-workflow.md` |
+| 原生 Word 题注、交叉引用、OMML、三线表及正文/SI 核查 | `scripts/manuscript_objects.py`、`scripts/manuscript_review.py` | `references/manuscript-objects.md` |
+| PDF 图表定位、显示比对及可编辑科研汇报 | `scripts/paper_pdf_regions.py`、`scripts/academic_talk.py` | `references/manuscript-objects.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |
 | VTK 分子、晶体、吸附、Cube | `scripts/rendered_structure.py`、`scripts/rendered_structures.py`、`scripts/rendered_fields.py` | `references/rendered-3d.md` |

@@ -397,3 +397,40 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(result["documents"]["SI.docx"]["review"][0]["observed"], 0)
         self.assertFalse((self.out / "SI.docx").exists())
         self.assertEqual((base.read_bytes(), donor.read_bytes(), docx.read_bytes()), old)
+
+
+
+def test_revision_builds_donor_and_keeps_native_project(tmp_path, monkeypatch):
+    import json
+
+    from figure_revision import revise
+    from origin_package import digest
+
+    base = deck(tmp_path / "base.pptx", b"before")
+    raw = tmp_path / "input.csv"
+    raw.write_text("E,I\n0,1\n", encoding="utf-8")
+    recipe = tmp_path / "build.json"
+    recipe.write_text(json.dumps({"figures": [{"panels": [{"source": "input.csv"}]}]}), encoding="utf-8")
+    monkeypatch.setattr("origin_package.contents", lambda data: data)
+
+    def build(config, folder):
+        assert config == recipe
+        folder.mkdir()
+        deck(folder / "figures.pptx", b"after")
+        (folder / "projects").mkdir()
+        (folder / "projects" / "panel.opju").write_bytes(b"native project")
+
+    monkeypatch.setattr("origin_figures.build", build)
+    request = tmp_path / "revision.json"
+    request.write_text(json.dumps({
+        "base": base.name,
+        "panels": {"1/A": "1/A"},
+        "origin_build": {"config": recipe.name, "keep_projects": True},
+    }), encoding="utf-8")
+    output = tmp_path / "output"
+    report = revise(request, output)
+    assert report["source_sha256"][str(raw)] == digest(raw.read_bytes())
+    assert report["origin_build"]["projects"] == ["origin-projects/panel.opju"]
+    assert (output / "origin-projects/panel.opju").read_bytes() == b"native project"
+    assert scan(output / "figure.pptx")["1/A"]["contents_sha256"] == digest(b"after")
+    assert not list(tmp_path.glob(".figure-revision-*"))

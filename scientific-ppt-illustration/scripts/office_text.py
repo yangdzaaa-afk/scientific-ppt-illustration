@@ -157,7 +157,8 @@ def _fragment(run, ns, value, baseline=None, replacement=False):
     return node
 
 
-def _substitute(paragraph, runs, ns, strings, matches, rules):
+def replace_run_ranges(paragraph, runs, ns, strings, matches, render):
+    """Splice ordered (start, end, value) spans while retaining untouched runs."""
     ends = list(accumulate(map(len, strings)))
     output = []
 
@@ -177,37 +178,67 @@ def _substitute(paragraph, runs, ns, strings, matches, rules):
             start = end
 
     cursor = 0
-    for match in matches:
-        keep(cursor, match.start())
-        style = runs[bisect_right(ends, match.start())]
-        for value, level in rules[match.lastgroup][1]:
-            output.append(_fragment(style, ns, value, level, replacement=True))
-        cursor = match.end()
+    for start, end, value in matches:
+        keep(cursor, start)
+        style = runs[bisect_right(ends, start)]
+        output.extend(render(style, value))
+        cursor = end
     keep(cursor, ends[-1])
     first = paragraph.index(runs[0])
     paragraph[first : first + len(runs)] = output
 
 
-def _edit_part(root, ns, rules, pattern, edit):
-    counts = Counter()
+def _editable_groups(root, ns):
     protected = _field_runs(root) if ns == W else set()
     # Snapshot paragraphs because Word may nest a textbox inside a paragraph.
     for paragraph in list(root.iter(ns + "p")):
         if ns == W and any(p.tag in WORD_PROTECTED for p in paragraph.iterancestors()):
             continue
-        for editable, runs in groupby(
-            list(paragraph), key=lambda run: _editable(run, ns, protected)
-        ):
-            if not editable:
-                continue
-            runs = list(runs)
-            strings = [run.findtext(ns + "t") for run in runs]
-            matches = list(pattern.finditer(_plain("".join(strings))))
-            if matches:
-                counts.update(rules[m.lastgroup][0] for m in matches)
-                if edit:
-                    _substitute(paragraph, runs, ns, strings, matches, rules)
+        for editable, runs in groupby(list(paragraph), key=lambda run: _editable(run, ns, protected)):
+            if editable:
+                yield paragraph, list(runs)
+
+
+def _edit_part(root, ns, rules, pattern, edit):
+    counts = Counter()
+
+    def render(style, group):
+        return [_fragment(style, ns, value, level, replacement=True)
+                for value, level in rules[group][1]]
+
+    for paragraph, runs in _editable_groups(root, ns):
+        strings = [run.findtext(ns + "t") for run in runs]
+        matches = list(pattern.finditer(_plain("".join(strings))))
+        if matches:
+            counts.update(rules[m.lastgroup][0] for m in matches)
+            if edit:
+                replace_run_ranges(paragraph, runs, ns, strings,
+                                   [(m.start(), m.end(), m.lastgroup) for m in matches], render)
     return counts
+
+
+def count_terms(source, queries):
+    """Scan editable text once, counting each query independently of the others."""
+    if not queries:
+        return []
+    patterns = [_rules([row])[1] for row in queries]
+    totals = [0] * len(patterns)
+    suffix = Path(source).suffix.lower()
+    if suffix not in PARTS:
+        raise ValueError("Supply a DOCX or PPTX")
+    ns = W if suffix == ".docx" else A
+    main = "word/document.xml" if suffix == ".docx" else "ppt/presentation.xml"
+    with ZipFile(source) as archive:
+        names = archive.namelist()
+        if main not in names or len(names) != len(set(names)):
+            raise ValueError("Missing main Office document part or duplicate package parts")
+        for name in names:
+            if PARTS[suffix].fullmatch(name):
+                for _, runs in _editable_groups(xml(archive.read(name)), ns):
+                    text = _plain("".join(run.findtext(ns + "t") for run in runs))
+                    for i, pattern in enumerate(patterns):
+                        totals[i] += sum(1 for _ in pattern.finditer(text))
+    return totals
 
 
 def _word_images(archive, images, base):

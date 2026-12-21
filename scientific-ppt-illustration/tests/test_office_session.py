@@ -30,10 +30,17 @@ def host(monkeypatch):
     handle = Mock()
     api = SimpleNamespace(OpenProcess=Mock(return_value=handle))
     event = SimpleNamespace(WaitForSingleObject=Mock(return_value=0))
+    class ComError(Exception):
+        def __init__(self, hresult):
+            self.hresult = hresult
+
+    com = SimpleNamespace(COINIT_APARTMENTTHREADED=2, CoInitializeEx=Mock(),
+                          CoUninitialize=Mock(), com_error=ComError)
+    monkeypatch.setitem(sys.modules, "pythoncom", com)
     for name, module in (("win32com", package), ("win32com.client", client),
                          ("win32process", process), ("win32api", api), ("win32event", event)):
         monkeypatch.setitem(sys.modules, name, module)
-    return SimpleNamespace(app=app, handle=handle, event=event, api=api, process=process)
+    return SimpleNamespace(app=app, handle=handle, event=event, api=api, process=process, com=com)
 
 
 def test_only_bound_pid_can_be_used_when_two_hosts_start(host):
@@ -41,6 +48,8 @@ def test_only_bound_pid_can_be_used_when_two_hosts_start(host):
         assert current.Hwnd == 300
     host.api.OpenProcess.assert_called_once_with(sessions._PROCESS_ACCESS, False, 30)
     host.app.Quit.assert_called_once()
+    host.com.CoInitializeEx.assert_called_once_with(2)
+    host.com.CoUninitialize.assert_called_once()
     host.event.WaitForSingleObject.assert_called_once_with(host.handle, 30000)
     host.handle.Close.assert_called_once()
 
@@ -54,6 +63,7 @@ def test_com_pid_before_dispatch_never_yields_or_quits(host, session):
             pytest.fail("existing host was yielded")
     host.api.OpenProcess.assert_not_called()
     host.app.Quit.assert_not_called()
+    host.com.CoUninitialize.assert_called_once()
 
 
 @pytest.mark.parametrize("running", [[10, 20, 30], [10, 20, 30, 40]])
@@ -132,3 +142,11 @@ def test_timeout_reported_without_forced_exit(host):
             pass
     host.handle.Close.assert_called_once()
     host.app.Quit.assert_called_once()
+
+
+def test_office_preserves_origin_com_apartment(host):
+    host.com.CoInitializeEx.side_effect = host.com.com_error(sessions._RPC_E_CHANGED_MODE)
+    with sessions.powerpoint_session():
+        pass
+    host.app.Quit.assert_called_once()
+    host.com.CoUninitialize.assert_not_called()

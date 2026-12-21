@@ -355,11 +355,39 @@ def _edit_line(shape, fields, operation):
         color.set("val", _rgb(operation["line_rgb"], "line_rgb"))
 
 
+def _edit_layer(shape, fields, operation):
+    siblings = [child for child in shape.getparent()
+                if isinstance(child.tag, str) and _local(child) in IDENTITY_PATHS and _identity(child) is not None]
+    if "rename" in fields:
+        name = operation["rename"]
+        if not isinstance(name, str) or not name.strip() or any(ord(c) < 32 for c in name):
+            raise ValueError("Use a nonempty, single-line shape name")
+        if any(other is not shape and _identity(other).get("name") == name for other in siblings):
+            raise ValueError("Choose a distinct name in this layer")
+        _identity(shape).set("name", name)
+    if "z_order" in fields:
+        options = {"back", "backward", "forward", "front"}
+        order = operation["z_order"]
+        if not isinstance(order, str) or order not in options:
+            raise ValueError("z_order must be back, backward, forward or front")
+        i = siblings.index(shape)
+        if order == "back" and i:
+            siblings[0].addprevious(shape)
+        elif order == "backward" and i:
+            siblings[i - 1].addprevious(shape)
+        elif order == "forward" and i < len(siblings) - 1:
+            siblings[i + 1].addnext(shape)
+        elif order == "front" and i < len(siblings) - 1:
+            siblings[-1].addnext(shape)
+
+
 def _edit(shape, row, operation):
     fields = set(operation) - SELECTORS
     if not fields or fields - {"fill_rgb", "opacity", "gradient_stops", "line_pt", "line_rgb",
-                               "move_mm", "text", "formula", "run"}:
-        raise ValueError("Expected a supported native fill, stroke, position or text edit")
+                               "move_mm", "text", "formula", "run", "rename", "z_order"}:
+        raise ValueError("Expected a supported native appearance, position, name, layer or text edit")
+    if fields & {"rename", "z_order"}:
+        _edit_layer(shape, fields, operation)
     if "gradient_stops" in fields:
         _edit_gradient(shape, operation["gradient_stops"])
     if fields & {"line_pt", "line_rgb"}:

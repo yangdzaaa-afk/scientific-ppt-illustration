@@ -75,6 +75,19 @@ class TargetedEditTests(unittest.TestCase):
         self.assertEqual(next(s.text for s in restored if s.name == "Editable label"), "User requested label")
         self.assertFalse(audit(self.output)["errors"])
 
+    def test_layer_reorder_and_name_preserve_shape_identity_and_group(self):
+        target_id = self.create_source()
+        patch_pptx(self.source, self.output, [
+            {"slide": 1, "shape_id": target_id, "rename": "RDE", "z_order": "front"},
+            {"slide": 1, "name": "Child A", "within": "Nested assembly", "z_order": "forward"},
+        ])
+        shapes = Presentation(self.output).slides[0].shapes
+        self.assertEqual((shapes[-1].name, shapes[-1].shape_id), ("RDE", target_id))
+        group = next(s for s in shapes if s.name == "Nested assembly")
+        self.assertEqual([shape.name for shape in group.shapes], ["Child B", "Child A"])
+        self.assertEqual(read_inventory(self.output)["slides"][0]["shapes"][-1]["metadata"]["id"],
+                         "working-electrode")
+
     def test_inventory_and_semantic_selection_retain_alt_text_and_nested_identity(self):
         self.create_source()
         inventory = read_inventory(self.source)

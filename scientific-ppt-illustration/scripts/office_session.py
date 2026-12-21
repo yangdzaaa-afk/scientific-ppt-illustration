@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from weakref import proxy
 
+_RPC_E_CHANGED_MODE = -2147417850
 _PROCESS_ACCESS = 0x100410  # SYNCHRONIZE | QUERY_INFORMATION | VM_READ
 _COLLECTION = {"Word.Application": "Documents", "Excel.Application": "Workbooks",
                "PowerPoint.Application": "Presentations"}
@@ -120,8 +121,7 @@ def _owned_process(before, process, api, executables, *, application_pid=None, t
 
 
 @contextmanager
-def office_session(progid, executables):
-    """Yield an isolated host. Callers must close their documents before exit."""
+def _private_host(progid, executables):
     import win32api
     import win32event
     import win32process
@@ -148,6 +148,29 @@ def office_session(progid, executables):
                 raise RuntimeError(f"Private {progid} PID {pid} did not exit within 30 seconds")
     finally:
         handle.Close()
+
+
+@contextmanager
+def office_session(progid, executables):
+    """Yield an isolated host. Callers must close their documents before exit."""
+    import pythoncom
+
+    # COM initialization is per thread. Origin can release its apartment
+    # during cleanup even when pywin32 was imported earlier in the process.
+    initialized_here = False
+    try:
+        try:
+            pythoncom.CoInitializeEx(pythoncom.COINIT_APARTMENTTHREADED)
+            initialized_here = True
+        except pythoncom.com_error as error:
+            if error.hresult != _RPC_E_CHANGED_MODE:
+                raise
+            # Origin has already initialized this thread in a different mode.
+        with _private_host(progid, executables) as app:
+            yield app
+    finally:
+        if initialized_here:
+            pythoncom.CoUninitialize()
 
 
 def powerpoint_session():
