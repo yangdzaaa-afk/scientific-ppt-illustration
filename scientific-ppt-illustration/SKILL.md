@@ -13,6 +13,7 @@ description: 创建、重绘、分析或局部修改科研图表、谱图、计�
 | --- | --- | --- |
 | Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py` | `references/origin-figures.md` |
 | Origin 专业谱学或定量分析 | `scripts/origin_figures.py` | `references/origin-research.md` |
+| Word/Excel 实际编辑、保存重开和回读 | `scripts/office_documents.py` | `references/office-provenance.md` |
 | PPTX 局部编辑、导出、往返 | `scripts/figure_panels.py`、`scripts/render_pptx.py` | `references/local-editing.md`、`references/quality-gates.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |

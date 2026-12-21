@@ -45,4 +45,6 @@ def test_powerpoint_session_does_not_yield_when_process_identity_is_missing(monk
     with pytest.raises(RuntimeError, match="identify"):
         with powerpoint_session():
             pytest.fail("session should not yield without a new PowerPoint process")
-    assert app.Quit.call_count == 1
+    # Ownership was never established, so an existing Office instance is not
+    # closed as a cleanup side effect.
+    assert app.Quit.call_count == 0
