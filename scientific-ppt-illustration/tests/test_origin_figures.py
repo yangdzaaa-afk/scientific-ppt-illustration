@@ -182,12 +182,12 @@ class LayoutTests(unittest.TestCase):
         self.assertGreater(r["frames"]["b"][1], r["frames"]["a"][1])
 
 
-def deck(path, payload, width=30, shared=False, linked=False):
+def deck(path, payload, width=30, shared=False, linked=False, canvas=(1, 2)):
     ns = f'xmlns:p="{P[1:-1]}" xmlns:a="{A[1:-1]}" xmlns:r="{R[1:-1]}"'
     with ZipFile(path, "w") as z:
         z.writestr(
             "ppt/presentation.xml",
-            f'<p:presentation {ns}><p:sldIdLst><p:sldId r:id="s"/></p:sldIdLst><p:sldSz cx="1" cy="2"/></p:presentation>',
+            f'<p:presentation {ns}><p:sldIdLst><p:sldId r:id="s"/></p:sldIdLst><p:sldSz cx="{canvas[0]}" cy="{canvas[1]}"/></p:presentation>',
         )
         z.writestr(
             "ppt/_rels/presentation.xml.rels",
@@ -262,3 +262,21 @@ class PackageTests(unittest.TestCase):
             replace(self.base, self.fresh, self.map, self.out)
         replace(self.base, self.fresh, self.map, self.out, donor_box=True)
         self.assertIn("box_mm", compare(self.base, self.out)["1/A"])
+
+    def test_align_plot_and_repeat_on_already_replaced_object(self):
+        deck(self.base, b"old", canvas=(3600000, 3600000))
+        deck(self.fresh, b"after", width=60)
+        patch = {
+            "1/A": {
+                "donor": "1/A",
+                "donor_plot": [0.2, 0.25, 0.6, 0.5],
+                "target_plot_mm": [30, 35, 40, 10],
+            }
+        }
+        result = replace(self.base, self.fresh, patch, self.out)
+        self.assertEqual(result["1/A"]["box_mm"], [35, 30, 30, 20])
+        repeated = self.root / "repeat"
+        self.assertEqual(replace(self.out, self.fresh, patch, repeated), result)
+        with self.assertRaisesRegex(ValueError, "too wide"):
+            patch["1/A"]["target_plot_mm"][2] = 3
+            replace(self.base, self.fresh, patch, self.root / "unfit")

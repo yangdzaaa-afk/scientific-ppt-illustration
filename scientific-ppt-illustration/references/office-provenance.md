@@ -10,6 +10,23 @@ write(original_bytes, "copy.pptx", edited=False)
 
 覆盖保存时可由已有目标读取原属性。新建文档可用 new=True 明确指定。内嵌 Office 文档按相同包内路径分别恢复作者、创建日期和最后修改者。替换或重排附件时需核对路径与对象的对应关系。专有二进制对象的内部属性由原生软件管理。
 
+## 文件级文字与插图更新
+
+术语、图号、图注和 PPT 备注优先走文件级替换。省略输出时只回报各部件的命中数，带输出时写入修订稿。正文和 SI 可复用同一份术语表。
+
+~~~powershell
+python scripts/office_documents.py text source.docx edits.json
+python scripts/office_documents.py text source.docx edits.json --output revised.docx
+~~~
+
+~~~json
+{"replacements":[{"find":"Material X","replace":"Material X_{2}","expected":2}]}
+~~~
+
+匹配区分大小写，可跨同一段的普通文本 run。检索统一使用基础字符，例如下标数字 ₂ 与 2 共用检索键。重叠词在同一位置取最长项，替换结果本次跳过。新文字继承起始 run 的样式，按 `_{…}`、`^{…}` 标记应用原生上下标。覆盖 Word 正文、页眉页脚、脚注和尾注，以及 PPT 幻灯片和备注。字段、追踪修订、超链接与段内制表或换行构成匹配边界。`expected` 是当前文件的可选命中数守卫。
+
+同步 Word 里的 Figure 预览时，顶层可加 `images`。每项给出 `part`、`source` 和 `expected_sha256`。`part` 是 Word 包内现有 PNG 或 JPEG 的路径，`source` 相对请求文件解析。工具校验旧图指纹、唯一引用与宽高比，沿用原有版面、尺寸及裁切。源文件被占用时，可先交付独立路径的修订稿。
+
 ## 自动化会话保护
 
 三个宿主统一使用 `scripts/office_session.py` 和 `DispatchEx`。脚本先记录已有 PID，拒绝可见实例、已有文档或受保护视图。优先从 COM 窗口句柄绑定 PID。Word 没有应用句柄时读取临时空白文档窗口，隐藏 PowerPoint 没有窗口时通过该实例打开唯一的临时 PPTX，由 Windows Restart Manager 查询唯一占用者。探针用完立即关闭，禁止从同名进程差集猜测归属。

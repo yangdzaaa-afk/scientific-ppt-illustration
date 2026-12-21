@@ -329,7 +329,7 @@ def assemble(path, sheets, *, fresh):
     save(prs, path, new=fresh, overwrite=not fresh)
 
 
-def _windows_export(path, folder, width, roundtrip=False):
+def _windows_export(path, folder, width, roundtrip=False, slides=None):
     """Open a private task copy. Never activate, edit, or close an author's deck."""
     from shutil import copyfile
     from tempfile import TemporaryDirectory
@@ -350,7 +350,9 @@ def _windows_export(path, folder, width, roundtrip=False):
                 # is omitted, even for nominally identical 16:9 documents.
                 page = deck.PageSetup
                 height = max(1, round(width * page.SlideHeight / page.SlideWidth))
-                for i in range(1, deck.Slides.Count + 1):
+                count = deck.Slides.Count
+                selected = range(1, count + 1) if slides is None else slides
+                for i in selected:
                     out = folder / f"page-{i}.png"
                     deck.Slides(i).Export(str(out), "PNG", width, height)
                     generated_png(out)
@@ -377,7 +379,7 @@ def _windows_export(path, folder, width, roundtrip=False):
     }
 
 
-def preview(path, destination, *, width=2400, roundtrip=False):
+def preview(path, destination, *, width=2400, roundtrip=False, slides=None):
     """Export editable originals on the host, with no fallback or desktop activation."""
     import sys
     from tempfile import TemporaryDirectory
@@ -391,9 +393,21 @@ def preview(path, destination, *, width=2400, roundtrip=False):
         raise ValueError("Supply a PPTX file")
     if type(width) is not int or width < 1:
         raise ValueError("Specify a positive width in pixels")
+    if slides is not None:
+        with ZipFile(path) as z:
+            count = len(xml(z, "ppt/presentation.xml").find(P + "sldIdLst"))
+        slides = tuple(slides)
+        if (
+            not slides
+            or any(type(i) is not int or not 1 <= i <= count for i in slides)
+            or len(set(slides)) != len(slides)
+        ):
+            raise ValueError("Specify distinct existing one-based slide numbers")
     _require_empty(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     if sys.platform == "darwin":
+        if slides is not None:
+            raise ValueError("Slide selection requires Windows PowerPoint")
         from render_powerpoint import render
 
         with ZipFile(path) as z:
@@ -412,7 +426,11 @@ def preview(path, destination, *, width=2400, roundtrip=False):
     with TemporaryDirectory(dir=destination.parent) as tmp:
         out = Path(tmp) / "rendered"
         out.mkdir()
-        report = _windows_export(path, out, width, roundtrip)
+        report = (
+            _windows_export(path, out, width, roundtrip)
+            if slides is None
+            else _windows_export(path, out, width, roundtrip, slides=slides)
+        )
         if signature != digest(path.read_bytes()):
             raise ValueError("PPTX changed during export")
         report["source_sha256"] = signature

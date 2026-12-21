@@ -389,3 +389,23 @@ def test_preview_mac_converts_target_pixels_to_document_dpi(tmp_path, monkeypatc
     panels.preview(pptx, tmp_path / "preview", width=2400)
     expected = round(2400 / (slide_size(pptx, 1)[0] / 914400))
     assert params == {"dpi": expected, "roundtrip": False}
+
+
+def test_windows_preview_can_export_only_a_selected_slide(tmp_path, monkeypatch):
+    import figure_panels as panels
+
+    pptx, _ = artwork(tmp_path)
+    monkeypatch.setattr(sys, "platform", "win32")
+
+    def export(source, folder, width, save, *, slides):
+        assert slides == (2,)
+        (folder / "page-2.png").write_bytes(b"two")
+        return {"page_count": 1, "pages": ["page-2.png"]}
+
+    monkeypatch.setattr(panels, "_windows_export", export)
+    for slides in ([], [0], [3], [1, 1]):
+        with pytest.raises(ValueError, match="slide numbers"):
+            panels.preview(pptx, tmp_path / "bad", slides=slides)
+    result = panels.preview(pptx, tmp_path / "selected", slides=[2])
+    assert result["pages"] == ["page-2.png"]
+    assert [p.name for p in (tmp_path / "selected").iterdir()] == ["page-2.png"]

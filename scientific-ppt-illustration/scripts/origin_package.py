@@ -5,6 +5,7 @@ import posixpath
 from collections import Counter
 from hashlib import sha256
 from io import BytesIO
+from math import isfinite
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -113,8 +114,57 @@ def scan(path):
     return rows
 
 
-def move_box(z, fresh, changes, prev, nxt, key, new):
-    """Opt-in geometry from an already aligned donor on the same canvas."""
+def _canvas(z):
+    node = xml(z, "ppt/presentation.xml").find(P + "sldSz")
+    return int(node.get("cx")), int(node.get("cy"))
+
+
+def _plot_box(nxt, spec, canvas):
+    """Fit a measured donor layer to a known row, with a uniform scale."""
+
+    def rectangle(value):
+        if (
+            not isinstance(value, list)
+            or len(value) != 4
+            or not all(type(n) in (int, float) and isfinite(n) for n in value)
+        ):
+            raise ValueError("Specify four finite coordinates for each plot rectangle")
+        if min(value[:2]) < 0 or min(value[2:]) <= 0:
+            raise ValueError(
+                "Plot rectangles need nonnegative origins and positive sizes"
+            )
+        return value
+
+    left, top, width, height = rectangle(spec.get("donor_plot"))
+    if left + width > 1 or top + height > 1:
+        raise ValueError("donor_plot must lie within the original Origin frame")
+    x, y, slot_width, slot_height = rectangle(spec.get("target_plot_mm"))
+    page_width, page_height = [n / 36000 for n in canvas]
+    if x + slot_width > page_width + 1e-9 or y + slot_height > page_height + 1e-9:
+        raise ValueError("Target plot rectangle exceeds the slide")
+    donor_width, donor_height = nxt["box_mm"][2:]
+    frame_height = slot_height / height
+    frame_width = frame_height * donor_width / donor_height
+    plotted_width = frame_width * width
+    if plotted_width > slot_width + 1e-9:
+        raise ValueError("Donor plot is too wide at the requested height")
+    frame_x = x + (slot_width - plotted_width) / 2 - frame_width * left
+    frame_y = y - frame_height * top
+    offset_x, offset_y, size_x, size_y = [
+        round(n * 36000) for n in (frame_x, frame_y, frame_width, frame_height)
+    ]
+    if (
+        min(offset_x, offset_y) < 0
+        or min(size_x, size_y) < 1
+        or offset_x + size_x > canvas[0]
+        or offset_y + size_y > canvas[1]
+    ):
+        raise ValueError("Aligned Origin frame exceeds the slide")
+    return [offset_x, offset_y, size_x, size_y]
+
+
+def move_box(z, fresh, changes, prev, nxt, key, new, *, aligned=None):
+    """Update the existing frame and alternate preview transforms together."""
 
     def shape(root, panel):
         name = panel.split("/", 1)[1]
@@ -127,11 +177,7 @@ def move_box(z, fresh, changes, prev, nxt, key, new):
             raise ValueError("Expected a single top-level Origin frame")
         return candidates[0]
 
-    def canvas(z):
-        node = xml(z, "ppt/presentation.xml").find(P + "sldSz")
-        return node.get("cx"), node.get("cy")
-
-    if canvas(z) != canvas(fresh):
+    if aligned is None and _canvas(z) != _canvas(fresh):
         raise ValueError("Donor canvas differs")
     part = prev["slide_part"]
     root = ET.fromstring(changes[part]) if part in changes else xml(z, part)
@@ -142,11 +188,18 @@ def move_box(z, fresh, changes, prev, nxt, key, new):
         for field in ("imgW", "imgH"):
             if donor_obj.get(field):
                 obj.set(field, donor_obj.get(field))
+    donor_transform = incoming.find(P + "xfrm")
     for transform in [old.find(P + "xfrm"), *old.iter(A + "xfrm")]:
         for tag in (A + "off", A + "ext"):
-            transform.find(tag).attrib.update(
-                incoming.find(P + "xfrm").find(tag).attrib
-            )
+            attributes = donor_transform.find(tag).attrib
+            if aligned is not None:
+                axes, values = (
+                    (("x", "y"), aligned[:2])
+                    if tag == A + "off"
+                    else (("cx", "cy"), aligned[2:])
+                )
+                attributes = dict(zip(axes, map(str, values)))
+            transform.find(tag).attrib.update(attributes)
     changes[part] = ET.tostring(
         root, encoding="UTF-8", xml_declaration=True, standalone=True
     )
@@ -232,33 +285,60 @@ def isolate_previews(path):
 
 
 def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
-    """Conservative update of same-aspect panels. Never touch shared parts."""
-    source, other = scan(base), scan(donor)
-    if not pairs or (not reuse_source and len(set(pairs.values())) != len(pairs)):
+    """Replace private OLE/EMF pairs, optionally fitting a measured plot rectangle."""
+    if not isinstance(pairs, dict) or not pairs:
         raise ValueError("Supply distinct replacement panels")
+    alignments = {}
+    selected = {}
+    for key, value in pairs.items():
+        if isinstance(value, dict):
+            if donor_box or value.keys() != {"donor", "donor_plot", "target_plot_mm"}:
+                raise ValueError(
+                    "Use donor, donor_plot and target_plot_mm without --donor-box"
+                )
+            alignments[key] = value
+            value = value["donor"]
+        if not isinstance(value, str):
+            raise ValueError("Supply a donor key of the form slide/object")
+        selected[key] = value
+    if not reuse_source and len(set(selected.values())) != len(selected):
+        raise ValueError("Supply distinct replacement panels")
+    source, other = scan(base), scan(donor)
+    if selected.keys() - source.keys() or set(selected.values()) - other.keys():
+        raise ValueError(
+            "Origin panel key not found in base or donor. Use inspect for current keys."
+        )
     changes = {}
+    target_boxes = {}
+    private = {
+        role: Counter(row[role] for row in source.values()) for role in ("ole", "emf")
+    }
     with ZipFile(base) as z, ZipFile(donor) as fresh:
         uses = Counter()
         for name in z.namelist():
             if name.endswith(".rels") and "/_rels/" in name:
                 part = name.replace("/_rels/", "/")[:-5]
                 uses.update(v[0] for v in relationships(z, part).values())
-        for k, new in pairs.items():
+        for k, new in selected.items():
             prev, nxt = source[k], other[new]
             w, h = prev["box_mm"][2:]
             nw, nh = nxt["box_mm"][2:]
             if prev["progId"] != nxt["progId"] or (
-                not donor_box and abs(w * nh / (h * nw) - 1) > 0.003
+                not donor_box
+                and k not in alignments
+                and abs(w * nh / (h * nw) - 1) > 0.003
             ):
                 raise ValueError(f"{k}: incompatible class or aspect, reflow first")
             if donor_box:
                 move_box(z, fresh, changes, prev, nxt, k, new)
+                target_boxes[k] = nxt["box_mm"]
+            elif k in alignments:
+                aligned = _plot_box(nxt, alignments[k], _canvas(z))
+                move_box(z, fresh, changes, prev, nxt, k, new, aligned=aligned)
+                target_boxes[k] = [n / 36000 for n in aligned]
             for role in ("ole", "emf"):
                 target = prev[role]
-                if (
-                    uses[target] != 1
-                    or sum(x[role] == target for x in source.values()) != 1
-                ):
+                if uses[target] != 1 or private[role][target] != 1:
                     raise ValueError(f"{k}: shared {role}, isolate before replacing")
                 changes[target] = fresh.read(nxt[role])
         out = BytesIO()
@@ -269,9 +349,11 @@ def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
                 )
                 dest.writestr(info, data)
         result = scan(out)
+        if result.keys() != source.keys():
+            raise ValueError("Origin object identities changed")
         for k, row in result.items():
-            expected = other[pairs[k]] if k in pairs else source[k]
-            if donor_box and row["box_mm"] != expected["box_mm"]:
+            expected = other[selected[k]] if k in selected else source[k]
+            if row["box_mm"] != target_boxes.get(k, source[k]["box_mm"]):
                 raise ValueError(f"{k}: failed geometry round trip")
             if any(row[key] != expected[key] for key in ("ole_sha256", "emf_sha256")):
                 raise ValueError(f"{k}: failed round trip")
