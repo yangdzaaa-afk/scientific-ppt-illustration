@@ -4,6 +4,8 @@ C017 已提供 [Origin 原生图页与论文组图](origin-figures.md)的 Window
 
 当前包的 110 条能力记录对应用户提出的需求范围，不能作为“已实现 110 项功能”的完成声明。先用 `scripts/query_capabilities.py` 查当前任务，再只读命中的参考和必要函数。完整数据在 `assets/capabilities.json`，可复用技法在 `assets/techniques.json`；无需把整个 JSON 读进上下文。
 
+有关键词时先按名称、编号、入口与标签匹配程度排序，同等匹配优先有实现和验证记录的条目。默认最多 8 条，`--limit 3` 可缩短输出。摘要只列部分实现路径和限制，`example` 可能是样图或配置。完整条目用 `--id C070 --full`，技法查询加 `--techniques`。验证范围以具体证据为准。
+
 ```bash
 "$SKILL_PYTHON" -B scripts/query_capabilities.py --query 控制柄 --full
 "$SKILL_PYTHON" -B scripts/query_capabilities.py --category editing

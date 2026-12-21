@@ -14,6 +14,48 @@ import query_capabilities as catalog
 
 
 class CatalogTests(unittest.TestCase):
+    def test_query_uses_deterministic_relevance_before_limit(self):
+        rows = [
+            {'id':'C002','name':'General import','category':'import',
+             'implementation_status':'implemented','validation':'not-qualified',
+             'implementation':[],'examples':[],'description':'POSCAR helper'},
+            {'id':'C001','name':'POSCAR import','category':'import',
+             'implementation_status':'partial','validation':'powerpoint-case-passed',
+             'implementation':['scripts/periodic_structure.py'],'examples':[],
+             'description':'Read POSCAR with periodic coordinates'},
+        ]
+        self.assertEqual(query(rows, text='POSCAR')[0]['id'], 'C001')
+
+    def test_exact_match_beats_verified_substring_and_cli_limits_after_ranking(self):
+        rows = [
+            dict(id='C001', name='晶体图', implementation_status='implemented',
+                 validation='powerpoint-case-passed'),
+            dict(id='C002', name='晶体', implementation_status='partial',
+                 implementation=['scripts/periodic_structure.py','references/periodic-structures.md'],
+                 examples=['examples/build_periodic_structure_benchmark.py']),
+        ]
+        with mock.patch.object(catalog, 'read_catalog', return_value=rows), \
+                mock.patch('builtins.print') as show:
+            catalog.main(['--query','晶体','--limit','1'])
+            result = json.loads(show.call_args.args[0])
+            self.assertEqual([r['id'] for r in result], ['C002'])
+            for field in ('doc', 'example'):
+                self.assertTrue((ROOT / result[0][field]).is_file())
+            catalog.main(['--query','晶体','--limit','1','--full'])
+            self.assertEqual(json.loads(show.call_args.args[0]), rows[::-1])
+
+    def test_technique_entry_beats_limitations_and_verified_breaks_ties(self):
+        base = dict(name='Import', entry='scripts/periodic_structure.py:parse_poscar',
+                    example='examples/build_periodic_structure_benchmark.py')
+        rows = [dict(base, id='a', entry='scripts/helper.py', limitations='POSCAR'),
+                dict(base, id='b'), dict(base, id='c', validation='powerpoint-case-passed')]
+        with mock.patch.object(catalog, 'read_techniques', return_value=rows), \
+                mock.patch('builtins.print') as show:
+            catalog.main(['--techniques','--query','POSCAR','--limit','2'])
+            result = json.loads(show.call_args.args[0])
+            self.assertEqual([r['id'] for r in result], ['c','b'])
+            self.assertEqual(result[0]['doc'], 'references/periodic-structures.md')
+
     def test_bounded_subcapability_is_searchable_without_promoting_parent(self):
         row={'id':'C018','name':'Import','category':'import','implementation_status':'partial',
              'validation':'not-qualified','implementation':[],'examples':[],
