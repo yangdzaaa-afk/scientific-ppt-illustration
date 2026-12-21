@@ -29,6 +29,8 @@ python scripts/query_capabilities.py --techniques --query "关键词"
 
 查询按相关性排序，默认最多 8 条。用 `--limit 3` 精简，按 `doc` 和 `example` 定位。查完整限制用 `--id 编号 --full`。
 
+Origin 与混合 Figure 可在请求顶层设置 `publication_style` 为 `nature`、`jacs`、`angew` 或 `compact`，并用 `publication_column` 选择 `single` 或 `double`。预设提供物理宽度、字体、轴线和面板间距起点，显式 `request`、`journal`、`profile` 和测量结果会覆盖预设。预设是可审查的起始配置，需要结合目标期刊或用户提供的论文核对。
+
 ## 通用约束
 
 - 保留输入数值、单位、缺口、顺序、结构连接、形式电荷、立体化学和来源指纹。没有明确授权时不拟合、平滑、归一化、补键、补路径或改变数据含义。

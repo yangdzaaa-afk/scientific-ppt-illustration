@@ -33,8 +33,10 @@ def dump(path, obj):
 def apply_template(config, preset):
     """Infer the fallback from input type and intended use, never a filename or figure ID."""
     from copy import deepcopy
+    from publication_styles import apply as apply_publication_style
 
     cfg = deepcopy(config)
+    apply_publication_style(cfg)
     spec = read(Path(__file__).resolve().parents[1] / "assets" / "origin-layout.json")
     preset = (
         dict(preset)
