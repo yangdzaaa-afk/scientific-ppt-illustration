@@ -128,21 +128,21 @@ def review(paths, *, native=False, previous=None):
     issues = evaluate(data)
     if native:
         import shutil
-        from contextlib import ExitStack
         from tempfile import TemporaryDirectory
 
-        from win32com.client import Dispatch
+        from office_session import powerpoint_session
 
-        app = Dispatch("PowerPoint.Application")
-        with TemporaryDirectory() as temp, ExitStack() as stack:
+        with powerpoint_session() as app, TemporaryDirectory() as temp:
             for i, path in enumerate(paths):
                 copy = Path(temp) / f"inspect-{i}.pptx"
                 shutil.copyfile(path, copy)
                 doc = app.Presentations.Open(str(copy), True, False, False)
-                stack.callback(doc.Close)
-                for page, findings in texts(doc).items():
-                    for flag in findings:
-                        issues.append([path.name, page, *flag])
+                try:
+                    for page, findings in texts(doc).items():
+                        for flag in findings:
+                            issues.append([path.name, page, *flag])
+                finally:
+                    doc.Close()
     return {
         "slides": len(data["examples"]),
         "native": native,

@@ -389,10 +389,15 @@ def restore(snapshot, sequence):
 
 
 def publish(op, folder, sheets):
-    import win32com.client as wc
+    from office_session import powerpoint_session
+
+    with powerpoint_session() as app:
+        return _publish_with_app(op, folder, sheets, app)
+
+
+def _publish_with_app(op, folder, sheets, app):
     from origin_native import reopen
 
-    app = wc.Dispatch("PowerPoint.Application")
     pages = [p["options"]["page"] for p in sheets]
     if any(p != pages[0] for p in pages):
         raise ValueError("PowerPoint needs a common page size. Build separate decks.")
