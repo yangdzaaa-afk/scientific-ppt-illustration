@@ -135,15 +135,20 @@ def _set_box(transform, box):
             child.set(tag, str(round(value)))
 
 
-def _ole(node, slide, key, box):
-    name = node.find(P + "nvGraphicFramePr/" + P + "cNvPr")
-    name.set("name", key)
+def position_ole(node, box):
+    """Keep the embedded frame and its fallback previews co-registered."""
     _set_box(node.find(P + "xfrm"), box)
     for obj in node.iter(P + "oleObj"):
         obj.set("imgW", str(round(box[2])))
         obj.set("imgH", str(round(box[3])))
         for xf in obj.findall(".//" + P + "pic/" + P + "spPr/" + A + "xfrm"):
             _set_box(xf, box)
+
+
+def _ole(node, slide, key, box):
+    name = node.find(P + "nvGraphicFramePr/" + P + "cNvPr")
+    name.set("name", key)
+    position_ole(node, box)
     slide.shapes._spTree.insert_element_before(node, "p:extLst")
 
 

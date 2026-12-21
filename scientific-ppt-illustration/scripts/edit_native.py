@@ -685,6 +685,14 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         if isinstance(slide, bool) or not isinstance(slide, int) or slide not in by_index:
             raise ValueError("slide must be an existing 1-based slide number")
         part, root = by_index[slide]
+        if operation.keys() == {"slide", "reflow"}:
+            from figure_reflow import reflow
+
+            page = _parse(members["ppt/presentation.xml"]).find("p:sldSz", N)
+            size = [int(page.get(axis)) for axis in ("cx", "cy")]
+            changes.append(reflow(root, slide, size, operation["reflow"]))
+            changed.add(part)
+            continue
         if operation.keys() == {"slide", "group"}:
             changes.append(_make_group(root, slide, operation["group"]))
             changed.add(part)

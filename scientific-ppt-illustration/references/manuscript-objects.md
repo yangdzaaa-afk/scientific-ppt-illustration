@@ -31,6 +31,8 @@ python scripts/manuscript_objects.py compare manuscript.docx numbered.docx
 - `anchor` 在 Word 正文的普通文本中须唯一，可跨多个相邻格式片段，也可在句中使用。保留锚点所在段落样式、周围内容及 Word 修订、批注、文献管理器域。适合先在原稿副本中明确标出改动位置。
 - 题注使用 Figure、Table、Equation 或 Scheme 的原生 `SEQ` 域。题注中的标签和数字由书签 `id` 标识，`REF` 指向该书签。移动或增删题注后，可用 Windows Word 的 `refresh` 更新普通编号和可解析的引用，结果写到新文件。章节重置等复杂编号可用 `number` 指定初始展示值，随后由 Word 更新。 [Word 原生题注](https://support.microsoft.com/en-gb/word/add-format-or-delete-captions-in-word) · [Word 交叉引用](https://support.microsoft.com/en-us/word/create-a-cross-reference)
 - 公式节点用字符串、表达式数组，或 `frac`、`sub`、`sup`、`subsup`、`root`、`delim`、`matrix`、`aligned`、`nary`。例如 `{"nary":["∫","0","t","I(t') dt'"]}`。使用 `{"bookmark":"current_density","expression":...}` 修改一个已标识的原生公式。
+- 反应式使用正体原生数学文字。例如 `{"aligned":[{"chem":"O_{2} + 4H^{+} + 4e^{−} → 2H_{2}O"},{"chem":"O_{2} + 2H^{+} + 2e^{−} → H_{2}O_{2}"}]}`。同一基团可写 `SO_{4}^{2−}`。反应物、计量数、电荷和反应方向由作者提供，不自动配平。
+- 左侧指标用 `{"prescript":[{"chem":"C"},null,"13"]}` 表示碳同位素。三个位置依次是主体、左下标、左上标。可嵌套 `{"prescript":[{"subsup":["T","i","j"]},"k","l"]}` 生成四个指标的张量。长式按推导关系显式分行。
 - `tables` 按顶层表格的一基序号和原表头定位。应用三线表、重复表头、选定数值列右对齐。现有合并格和数据原样保留。可指定 `header_rows`、`rule_pt` 和 `header_rule_pt`。
 - `revisions` 可按 `id`、`kind`（`ins` 或 `del`）和 `action`（`accept` 或 `reject`）处理指定的正文文字修订。移动、表格结构和格式修订交由 Word 处理。
 - `inspect` 报告批注位置、修订内容和正文的原生题注、编号和书签、引用目标、表头、公式。普通引用会提示书签缺失或缓存值与书签正文不符。分节标题、链接页号及特殊 Word 域由宿主解析。

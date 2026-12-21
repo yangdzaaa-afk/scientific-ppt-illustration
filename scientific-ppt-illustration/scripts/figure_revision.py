@@ -77,7 +77,17 @@ def _read_request(path):
         ):
             raise ValueError("Use distinct plain DOCX output filenames")
         names.add(name.casefold())
-        _fields(item, ("source",), ("image", "replacements", "review"))
+        _fields(item, ("source",), ("image", "replacements", "review", "panel_review", "manuscript_edits"))
+        if "panel_review" in item:
+            rule = item["panel_review"]
+            _fields(rule, ("mentions",), ("bookmark",))
+            if slide is None or not any("reflow" in op for op in edits):
+                raise ValueError("Panel review requires preview_slide and a reflow operation")
+            if ("bookmark" in rule and (not isinstance(rule["bookmark"], str) or not rule["bookmark"])
+                    or not isinstance(rule["mentions"], dict) or not rule["mentions"]
+                    or any(not name or not isinstance(template, str) or template.count("{mark}") != 1
+                           for name, template in rule["mentions"].items())):
+                raise ValueError("Map panel names to literal phrases containing one {mark}")
         if "image" in item:
             _fields(item["image"], ("expected_sha256",), ("part", "bookmark"))
             if len(item["image"].keys() & {"part", "bookmark"}) != 1:
@@ -101,6 +111,95 @@ def _review(source, rules):
         for row, count in zip(rules, count_terms(source, queries), strict=True)
         if count != row["expected"]
     ]
+
+
+def _panel_checks(source, rule, changes, figure, slide):
+    """Check final PowerPoint labels against declared Word phrases and captions."""
+    from collections import Counter
+    from figure_reflow import panel_mark
+    from edit_native import read_inventory
+    from manuscript_objects import inspect
+
+    shapes = read_inventory(figure, slide=slide)["slides"][0]["shapes"]
+    by_id = {row["shape_id"]: row for row in shapes if not row["parent_path"]}
+    bindings = {}
+    for change in changes:
+        for panel in change.get("panels", []):
+            label = panel.get("label")
+            if label:
+                bindings[panel["members"][0]["shape_id"]] = label["shape_id"]
+    marks = {}
+    for panel_id, label_id in bindings.items():
+        mark = panel_mark(by_id.get(label_id, {}).get("text"))
+        if mark:
+            marks[panel_id] = mark
+    frequencies = Counter(mark.lower() for mark in marks.values())
+    caption = None
+    if "bookmark" in rule:
+        matches = [
+            item
+            for item in inspect(source)["objects"]
+            if item["kind"] == "Figure"
+            and rule["bookmark"].casefold()
+            in {name.casefold() for name in item["bookmarks"]}
+        ]
+        if len(matches) != 1:
+            return [
+                {"bookmark": rule["bookmark"], "status": "missing_or_ambiguous_caption"}
+            ]
+        caption = matches[0]["caption"]
+    results = []
+    queries = []
+    for name, template in rule["mentions"].items():
+        ids = [key for key in bindings if key in by_id and by_id[key]["name"] == name]
+        label = by_id.get(bindings[ids[0]]) if len(ids) == 1 else None
+        text = (label or {}).get("text") or ""
+        if (
+            len(ids) != 1
+            or ids[0] not in marks
+            or frequencies[marks[ids[0]].lower()] != 1
+        ):
+            results.append(
+                {"panel": name, "status": "missing_or_ambiguous_panel_label"}
+            )
+            continue
+        mark = marks[ids[0]]
+        phrase = template.replace("{mark}", mark)
+        row = {"panel": name, "mark": mark, "label": text, "phrase": phrase}
+        results.append(row)
+        queries.append((row, {"find": phrase, "match": "whole_word"}))
+    if caption is not None:
+        from office_text import _plain, _rules
+
+        counts = [
+            len(list(_rules([query])[1].finditer(_plain(caption))))
+            for _, query in queries
+        ]
+    else:
+        counts = count_terms(source, [query for _, query in queries])
+    for (row, _), count in zip(queries, counts, strict=True):
+        row.update(
+            observed=count,
+            status="found" if count == 1 else "missing_or_ambiguous_mention",
+        )
+    return results
+
+
+def _check_origin_positions(expected, actual, edits):
+    """Allow only explicitly reflowed frames to change position and size."""
+    positions = {
+        f"{change['slide']}/{member['name']}": [v / 36000 for v in member["after_emu"]]
+        for change in edits
+        for panel in change.get("panels", [])
+        for member in panel["members"]
+        if member["type"] == "graphicFrame"
+    }
+    revised = {
+        key: dict(value, box_mm=positions.get(key, value["box_mm"]))
+        for key, value in expected.items()
+    }
+    if actual != revised:
+        raise ValueError("A neighbouring Origin panel changed")
 
 
 def revise(config, output):
@@ -189,14 +288,15 @@ def revise(config, output):
                 ))
                 chemical_report[key] = {"before": start, "after": embedding(candidate, key)}
                 combined = candidate
+        changes = []
         if native_edits:
             from edit_native import patch_pptx
 
-            native_report = patch_pptx(combined, figure, native_edits)
+            changes = patch_pptx(combined, figure, native_edits)["changes"]
         else:
             figure.write_bytes(combined.read_bytes())
-        if (native_edits or chemical) and scan(figure) != after:
-            raise ValueError("A neighbouring Origin panel changed")
+        if native_edits or chemical:
+            _check_origin_positions(after, scan(figure), changes)
         report = {
             "source_sha256": {
                 str(path): hash_value for path, hash_value in sources.items()
@@ -213,7 +313,7 @@ def revise(config, output):
             "documents": {},
         }
         if native_edits:
-            report["native_edits"] = native_report["changes"]
+            report["native_edits"] = changes
         if chemical:
             report["chemdraw"] = chemical_report
         if build_config:
@@ -246,13 +346,29 @@ def revise(config, output):
                     image["part"] = media_part(source, image.pop("bookmark"))
                 edits["images"] = [image]
             if edits["replacements"] or edits.get("images"):
-                details = edit_text(source, edits, stage / name)
+                target = Path(temp) / name if "manuscript_edits" in item else stage / name
+                details = edit_text(source, edits, target)
                 details["output"] = name
-                final = stage / name
+                final = target
             else:
                 details = {"output": None, "changed_parts": []}
                 final = source
+            if "manuscript_edits" in item:
+                from manuscript_objects import apply
+
+                details["manuscript"] = apply(final, item["manuscript_edits"], stage / name)
+                final = stage / name
+                details["output"] = name
+                with ZipFile(source) as old, ZipFile(final) as new:
+                    prior, current = set(old.namelist()), set(new.namelist())
+                    details["changed_parts"] = sorted(
+                        (prior ^ current) | {key for key in prior & current if old.read(key) != new.read(key)}
+                    )
             details["review"] = _review(final, item.get("review", []))
+            if "panel_review" in item:
+                checks = _panel_checks(final, item["panel_review"], changes, figure, request["preview_slide"])
+                details["panel_checks"] = checks
+                details["review"].extend(row for row in checks if row["status"] != "found")
             report["documents"][name] = details
         if any(
             digest(path.read_bytes()) != hash_value

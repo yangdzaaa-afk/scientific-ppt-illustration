@@ -49,3 +49,24 @@
 也可用 `{"slide":1,"group":{"name":"Legend","metadata":{"assembly":"labels"},"expected":4}}` 自动收拢匹配的对象，数量须与预期一致。编组保留成员原有的 ID、层次顺序及坐标。要求至少两个连续且同级的对象，适用于普通原生形状、图片、连接线和子组。动画目标、跨组连接和 OLE 使用各自的编辑入口。
 
 `fit_mm` 按左、上、宽、高给出毫米矩形，等比缩放未旋转的顶层组并居中。该矩形约束组框，文字与阴影的最终可见范围需核对预览。对坐标系相同、未缩放或移动且无附加属性的普通组，可用 `{"slide":1,"name":"Legend","ungroup":true}` 解除分组。每个编组、解组、适配或原子改色操作独占一条记录，可在同一数组中顺序执行。
+
+## 在原页重排多个科研面板
+
+先用 `read_inventory` 核对顶层对象和标签。按目标阅读顺序给出面板。下例将反应示意放在第一排，下排两张曲线按 2 比 3 分栏。已有图中图与冷态曲线一起移动。
+
+~~~json
+[{"slide":1,"reflow":{
+  "region_mm":[5,5,170,90],"gap_mm":2,"column_weights":[2,3],
+  "relabel":true,"label_height_mm":5,"label_pt":8,"font":"Arial",
+  "panels":[
+    {"name":"routes","label":"routes_label","span":2,"also":["routes.Dioxygen"]},
+    {"name":"cold","label":"cold_label","also":["cold_inset"]},
+    {"name":"hot","label":"hot_label"}
+  ]
+}}]
+~~~
+
+- `region_mm` 依次为左、上、宽、高，默认整页。可指定等宽 `columns` 或用 `column_weights` 分栏。两者都省略时尝试可行列数，先让缩放最小的面板尽可能大，再比较缩放比例之和。行等高，`span` 表示跨列数，`break_before:true` 另起一行。
+- 主对象支持唯一名称、形状 ID 或语义选择器。`also` 按顶层名称附带结构、插图或标尺，与主对象按共同外框等比变换，保留组内坐标、堆叠顺序和嵌入内容。可移动独立的 Origin、ChemDraw 嵌入框。未选对象保持原位，先为固定图例和页眉留出空间。
+- `label` 指向独立原生文本框。可统一拉丁字体和字号。显式开启 `relabel` 后，按顺序修改开头单字母，支持 `a`、`(a)`、`a)`、`a.` 与后续文字用空白分隔，保留大小写、括号和化学上下标。最多 26 个。图中数据身份仍由对象和来源确定。
+- 已旋转、带动画、跨面板连线、组内嵌入框等情况需单独处理。对照报告中的对象 ID、变换前后坐标与 PowerPoint 导出图，核对标签换行、局部放大范围和缩放后的印刷字号。需要更新正文和 SI 时，使用[联动修订](manuscript-workflow.md)。

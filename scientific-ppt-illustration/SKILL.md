@@ -1,6 +1,6 @@
 ---
 name: scientific-ppt-illustration
-description: 创建、重绘、分析或局部修改科研图表、谱图、计算结果、显微图像、可编辑 PowerPoint、Origin 工程、ChemDraw 结构、反应机理和合成路线。
+description: 创建、重绘、分析或局部修改科研图表、谱图、计算结果、显微图像、可编辑 PowerPoint、Origin 工程、ChemDraw 结构、反应机理和合成路线。联动更新论文图稿、Word 公式、图注和 Supporting Information，辅助核查实验数据与引用。
 ---
 
 # Scientific PPT Illustration
@@ -15,9 +15,9 @@ description: 创建、重绘、分析或局部修改科研图表、谱图、计�
 | Origin 专业谱学或定量分析 | `scripts/origin_figures.py` | `references/origin-research.md` |
 | Word/PPT 术语、图注、备注和 Word 插图更新 | `scripts/office_documents.py text` | `references/office-provenance.md` |
 | Word/Excel 字段更新、公式重算和宿主回读 | `scripts/office_documents.py word` / `excel` | `references/office-provenance.md` |
-| PPTX 局部编辑、单原子改色、编组、等比排版和导出 | `scripts/edit_native.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/quality-gates.md` |
+| PPTX 局部编辑、单原子改色、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/quality-gates.md` |
 | PPTX 分子、原生形状或对象组的运动路径 | `scripts/powerpoint_motion.py` | `references/powerpoint-motion.md` |
-| Origin、PPT 与正文/SI 联动修订 | `scripts/figure_revision.py` | `references/manuscript-workflow.md` |
+| Origin、ChemDraw、PPT 与正文/SI 联动修订、子图标号核查 | `scripts/figure_revision.py` | `references/manuscript-workflow.md` |
 | 原生 Word 题注、交叉引用、OMML、三线表及正文、SI、工作簿量值核查 | `scripts/manuscript_objects.py`、`scripts/manuscript_review.py` | `references/manuscript-objects.md` |
 | PDF 图表定位、显示比对及可编辑科研汇报 | `scripts/paper_pdf_regions.py`、`scripts/academic_talk.py` | `references/manuscript-objects.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
