@@ -2,7 +2,7 @@
 """Emit editable OMML from a small explicit tree of mathematical expressions."""
 
 from lxml import etree
-from native_scripts import M, SPACE
+from native_scripts import M, SPACE, scientific_segments
 
 
 # Child order follows the OMML schema. Each slot can itself be a sequence.
@@ -20,6 +20,51 @@ def _arg(parent, name, value, depth):
     node.extend(_expression(value, depth + 1))
 
 
+def _upright(text):
+    run = etree.Element(M + "r")
+    props = etree.SubElement(run, M + "rPr")
+    etree.SubElement(props, M + "nor")
+    leaf = etree.SubElement(run, M + "t")
+    leaf.set(SPACE, "preserve")
+    leaf.text = text
+    return run
+
+
+def _chemistry(text):
+    """Use the same explicit script markers as native Word and PowerPoint labels."""
+    if (
+        not isinstance(text, str)
+        or not text.strip()
+        or any(ord(ch) < 32 for ch in text)
+    ):
+        raise ValueError("chem requires one nonempty line of chemical notation")
+    parts = list(scientific_segments(text))
+    result = []
+    for value, level in parts:
+        if not level:
+            if any(c in value for c in "{}"):
+                raise ValueError("Use balanced chemical script markers")
+            result.append(_upright(value))
+            continue
+        if not result:
+            raise ValueError("Use prescript for a leading isotope or tensor index")
+        base = result.pop()
+        slot = "sub" if level < 0 else "sup"
+        if base.tag == M + "r":
+            node = etree.Element(M + ("sSub" if level < 0 else "sSup"))
+            etree.SubElement(node, M + "e").append(base)
+        elif base.tag == M + ("sSup" if level < 0 else "sSub"):
+            node = base
+            node.tag = M + "sSubSup"
+        else:
+            raise ValueError("Use one subscript and one superscript per chemical base")
+        arg = etree.Element(M + slot)
+        arg.append(_upright(value))
+        node.insert(1 if level < 0 else len(node), arg)
+        result.append(node)
+    return result
+
+
 def _expression(value, depth):
     if depth > 32:
         raise ValueError("Equation nesting exceeds 32 levels")
@@ -34,7 +79,21 @@ def _expression(value, depth):
     if not isinstance(value, dict) or len(value) != 1:
         raise ValueError("Provide equation text, a sequence, or a single OMML operator")
     op, args = next(iter(value.items()))
-    if op in ARGUMENTS:
+    if op == "chem":
+        return _chemistry(args)
+    if op == "prescript":
+        if not isinstance(args, list) or len(args) != 3 or args[1:] == [None, None]:
+            raise ValueError(
+                "prescript requires base, left subscript and left superscript"
+            )
+        node = etree.Element(M + "sPre")
+        for slot, arg in zip(("sub", "sup"), args[1:], strict=True):
+            if arg is None:
+                etree.SubElement(node, M + slot)
+            else:
+                _arg(node, slot, arg, depth)
+        _arg(node, "e", args[0], depth)
+    elif op in ARGUMENTS:
         name, slots = ARGUMENTS[op]
         if not isinstance(args, list) or len(args) != len(slots):
             raise ValueError(f"{op} requires {len(slots)} arguments")
