@@ -13,37 +13,95 @@ _WAIT_TIMEOUT = 258
 _WAIT_OBJECT_0 = 0
 
 
-def _owned_process(before, process, api, executables, *, timeout=10.0):
-    """Return (pid, handle) for the new process of the requested Office host."""
+def _application_pid(app):
+    """Read the PID bound to the COM application's top-level window."""
+    import ctypes
+
+    for attribute in ("Hwnd", "HWND"):
+        try:
+            hwnd = int(getattr(app, attribute))
+        except Exception:
+            continue
+        if not hwnd:
+            continue
+        pid = ctypes.c_ulong()
+        if ctypes.windll.user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid)):
+            return int(pid.value)
+    return None
+
+
+def _open_process(pid, api):
+    for access in (
+        _PROCESS_ACCESS,
+        _PROCESS_QUERY_LIMITED_INFORMATION | _SYNCHRONIZE,
+        _PROCESS_QUERY_LIMITED_INFORMATION,
+    ):
+        try:
+            return api.OpenProcess(access, False, pid)
+        except Exception:
+            continue
+    return None
+
+
+def _process_image(pid, handle, process):
+    try:
+        return Path(process.GetModuleFileNameEx(handle, 0)).name.lower()
+    except Exception:
+        import psutil
+
+        return Path(psutil.Process(pid).exe()).name.lower()
+
+
+def _owned_process(before, process, api, executables, *, application_pid=None, timeout=10.0):
+    """Return (pid, handle) for the COM-bound Office process.
+
+    A window-bound PID is authoritative. Process-delta discovery remains only
+    as a fallback for Office builds that expose no application window handle.
+    """
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        for pid in set(process.EnumProcesses()) - before:
-            handle = None
-            for access in (
-                _PROCESS_ACCESS,
-                _PROCESS_QUERY_LIMITED_INFORMATION | _SYNCHRONIZE,
-                _PROCESS_QUERY_LIMITED_INFORMATION,
-            ):
-                try:
-                    handle = api.OpenProcess(access, False, pid)
-                    break
-                except Exception:
-                    continue
+        running = set(process.EnumProcesses())
+        if application_pid is not None:
+            if application_pid not in running:
+                time.sleep(.05)
+                continue
+            handle = _open_process(application_pid, api)
             if handle is None:
+                time.sleep(.05)
                 continue
             try:
-                try:
-                    image = Path(process.GetModuleFileNameEx(handle, 0)).name.lower()
-                except Exception:
-                    import psutil
-
-                    image = Path(psutil.Process(pid).exe()).name.lower()
+                image = _process_image(application_pid, handle, process)
             except Exception:
                 handle.Close()
                 continue
             if image in executables:
-                return pid, handle
+                return application_pid, handle
             handle.Close()
+            raise RuntimeError(
+                f"COM application PID {application_pid} is not a requested Office host"
+            )
+        candidates = []
+        for pid in running - before:
+            handle = _open_process(pid, api)
+            if handle is None:
+                continue
+            try:
+                image = _process_image(pid, handle, process)
+            except Exception:
+                handle.Close()
+                continue
+            if image in executables:
+                candidates.append((pid, handle))
+            else:
+                handle.Close()
+        if len(candidates) == 1:
+            return candidates[0]
+        if len(candidates) > 1:
+            for _, handle in candidates:
+                handle.Close()
+            raise RuntimeError(
+                "Ambiguous Office process ownership. No Office instance was closed."
+            )
         time.sleep(.05)
     raise RuntimeError("Cannot identify the private Office instance created by this task")
 
@@ -72,7 +130,13 @@ def office_session(progid, executables):
     handle = None
     try:
         pid = None
-        pid, handle = _owned_process(before, win32process, win32api, executables)
+        pid, handle = _owned_process(
+            before,
+            win32process,
+            win32api,
+            executables,
+            application_pid=_application_pid(app),
+        )
         yield app
     finally:
         if handle is not None:

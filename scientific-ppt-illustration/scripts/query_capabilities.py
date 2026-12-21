@@ -148,13 +148,19 @@ def main(argv=None):
     parser.add_argument('--techniques',action='store_true')
     parser.add_argument('--enumerate-native',action='store_true')
     parser.add_argument('--validate',action='store_true')
+    parser.add_argument('--limit',type=int,default=8,
+                        help='maximum matching records returned unless --full is used')
     args=parser.parse_args(argv)
+    if args.limit < 1:
+        parser.error('--limit must be positive')
     if args.enumerate_native:
         output=native_enumerations()
     elif args.techniques:
         rows=read_techniques()
         output=[row for row in rows if not args.query or
                 all(term in json.dumps(row,ensure_ascii=False).casefold() for term in args.query.casefold().split())]
+        if not args.full:
+            output=output[:args.limit]
     else:
         rows=read_catalog()
         if args.validate:
@@ -165,6 +171,7 @@ def main(argv=None):
             output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,verified=args.verified)
             if not args.full:
                 output=[{key:row[key] for key in ('id','name','implementation_status','implementation','validation','limitations')} for row in output]
+                output=output[:args.limit]
     print(json.dumps(output,ensure_ascii=False,indent=2))
 
 

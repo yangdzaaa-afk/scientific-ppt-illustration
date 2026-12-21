@@ -27,6 +27,8 @@ python scripts/query_capabilities.py --query "关键词"
 python scripts/query_capabilities.py --techniques --query "关键词"
 ```
 
+查询默认最多返回 8 条相关记录，只有需要完整清单时才加 `--full`，避免把能力数据库重复载入上下文。
+
 ## 通用约束
 
 - 保留输入数值、单位、缺口、顺序、结构连接、形式电荷、立体化学和来源指纹。没有明确授权时不拟合、平滑、归一化、补键、补路径或改变数据含义。
