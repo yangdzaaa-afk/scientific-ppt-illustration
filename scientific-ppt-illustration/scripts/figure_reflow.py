@@ -120,6 +120,35 @@ def _panel(spec, rows, slide, root, used):
     }
 
 
+def _block(spec, rows, slide, root, used):
+    if not isinstance(spec, dict) or "nested" not in spec:
+        return _panel(spec, rows, slide, root, used)
+    nested = spec["nested"]
+    span = spec.get("span", 1)
+    if (
+        spec.keys() - {"nested", "columns", "column_weights", "span", "break_before"}
+        or not isinstance(nested, list)
+        or not nested
+        or type(span) is not int
+        or not 1 <= span <= 100
+        or type(spec.get("break_before", False)) is not bool
+    ):
+        raise ValueError("Invalid nested panel block")
+    items = [_panel(child, rows, slide, root, used) for child in nested]
+    weights = spec.get("column_weights")
+    count = spec.get("columns", len(weights) if isinstance(weights, list) else 1)
+    if type(count) is not int or not max(c["span"] for c in items) <= count <= 100:
+        raise ValueError("Choose a nested column count covering all spans")
+    return {
+        "nested": items,
+        "columns": count,
+        "weights": _weights(weights, count),
+        "label": any(child["label"] for child in items),
+        "span": span,
+        "break_before": spec.get("break_before", False),
+    }
+
+
 def _grid(items, columns, weights, region, gap, label_height):
     rows = pack(items, columns)
     x, y, width, height = region
@@ -133,6 +162,25 @@ def _grid(items, columns, weights, region, gap, label_height):
             left = x + sum(weights[:col]) * unit + col * gap
             top = y + i * (row_height + gap)
             w = sum(weights[col : col + span]) * unit + (span - 1) * gap
+            if "nested" in item:
+                nested = _grid(
+                    item["nested"],
+                    item["columns"],
+                    item["weights"],
+                    [left, top, w, row_height],
+                    gap,
+                    label_height,
+                )
+                if nested is None:
+                    return None
+                slots.extend(nested[2])
+                scales.extend(
+                    placed[2] / child["box"][2]
+                    for child, (placed, _) in zip(
+                        item["nested"], nested[2], strict=True
+                    )
+                )
+                continue
             body = [left, top + label_height, w, row_height - label_height]
             placed = contain(item["box"][2:], body)
             scales.append(placed[2] / item["box"][2])
@@ -280,7 +328,8 @@ def reflow(root, slide, size, spec):
         raise ValueError("Specify a label font family")
     rows = [(r, n) for r, n in _shapes(root) if not r["parent_path"]]
     used = set()
-    items = [_panel(panel, rows, slide, root, used) for panel in spec["panels"]]
+    blocks = [_block(panel, rows, slide, root, used) for panel in spec["panels"]]
+    items = [item for block in blocks for item in block.get("nested", [block])]
     if spec.get("relabel") and any(not item["label"] for item in items):
         raise ValueError("Every renumbered panel needs its own label")
     owners = {}
@@ -296,7 +345,7 @@ def reflow(root, slide, size, spec):
             ref.get("id")
         ):
             raise ValueError("Connector crosses a reflow boundary")
-    columns, slots = _layout(items, size, spec)
+    columns, slots = _layout(blocks, size, spec)
     results = []
     for index, (item, (placed, slot)) in enumerate(zip(items, slots, strict=True)):
         changes = [_position(r, n, item["box"], placed) for r, n in item["members"]]
@@ -304,4 +353,32 @@ def reflow(root, slide, size, spec):
         if item["label"]:
             result["label"] = _label(*item["label"], slot, index, spec)
         results.append(result)
-    return {"slide": slide, "fields": ["reflow"], "columns": columns, "panels": results}
+    # Unselected legends and inset keys may intentionally overlap. Report only.
+    collisions = []
+    moving_boxes = []
+    for moving, moved in rows:
+        if moved in used:
+            xf = _transform(moved)
+            off, ext = xf.find(A + "off"), xf.find(A + "ext")
+            u, v = int(off.get("x")), int(off.get("y"))
+            moving_boxes.append(
+                (moving["name"], u, v, u + int(ext.get("cx")), v + int(ext.get("cy")))
+            )
+    for fixed, obj in rows:
+        if obj in used or not fixed["bounds_emu"]:
+            continue
+        x, y, w, h = fixed["bounds_emu"]
+        if x <= 0 and y <= 0 and x + w >= size[0] and y + h >= size[1]:
+            continue
+        for name, u, v, right, bottom in moving_boxes:
+            if min(x + w, right) > max(x, u) and min(y + h, bottom) > max(y, v):
+                collisions.append({"fixed": fixed["name"], "moved": name})
+    result = {
+        "slide": slide,
+        "fields": ["reflow"],
+        "columns": columns,
+        "panels": results,
+    }
+    if collisions:
+        result["possible_overlaps"] = collisions
+    return result

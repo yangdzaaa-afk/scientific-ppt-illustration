@@ -65,19 +65,29 @@ def _read_request(path):
     documents = request.get("documents", {})
     if not isinstance(documents, dict):
         raise ValueError("Map document output names to revision specifications")
-    names = set()
+    names = {"figure.pptx"}
     for name, item in documents.items():
         if (
             Path(name).name != name
-            or Path(name).suffix.lower() != ".docx"
+            or Path(name).suffix.lower() not in {".docx", ".pptx"}
             or name.casefold() in names
             or ":" in name
             or "/" in name
             or "\\" in name
         ):
-            raise ValueError("Use distinct plain DOCX output filenames")
+            raise ValueError("Use distinct plain DOCX or PPTX output filenames")
         names.add(name.casefold())
-        _fields(item, ("source",), ("image", "replacements", "review", "panel_review", "manuscript_edits"))
+        _fields(
+            item,
+            ("source",),
+            ("image", "replacements", "review", "panel_review", "manuscript_edits"),
+        )
+        if Path(name).suffix.lower() == ".pptx":
+            _fields(item, ("source", "image"), ("replacements",))
+            _fields(item["image"], ("slide", "name", "expected_sha256"), ("fit",))
+            if slide is None:
+                raise ValueError("A talk picture requires preview_slide")
+            continue
         if "panel_review" in item:
             rule = item["panel_review"]
             _fields(rule, ("mentions",), ("bookmark",))
@@ -235,9 +245,9 @@ def revise(config, output):
         for name, item in request.get("documents", {}).items()
     }
     if any(path.suffix.lower() != ".pptx" for path in (base, donor, *chemical_donors.values())) or any(
-        path.suffix.lower() != ".docx" for path in docs.values()
+        path.suffix.lower() != Path(name).suffix.lower() for name, path in docs.items()
     ):
-        raise ValueError("Use PPTX base/donor and DOCX manuscript sources")
+        raise ValueError("Use PPTX base/donor and matching manuscript or talk formats")
     sources = {
         path: digest(path.read_bytes()) for path in {base, donor, *declared, *chemical_donors.values(), *docs.values()}
     }

@@ -241,15 +241,113 @@ def count_terms(source, queries):
     return totals
 
 
-def _word_images(archive, images, base):
+def _picture_part(archive, slide, name, changes=None, size=None):
+    """Resolve one named slide picture, never an embedded object's preview."""
+    from origin_package import A, P, R, relationships, xml as read_xml
+
+    part = "ppt/presentation.xml"
+    pages = list(read_xml(archive, part).find(P + "sldIdLst"))
+    if (
+        type(slide) is not int
+        or not 1 <= slide <= len(pages)
+        or not isinstance(name, str)
+        or not name
+    ):
+        raise ValueError("Select an existing slide and named picture")
+    page, kind = relationships(archive, part)[pages[slide - 1].get(R + "id")]
+    if kind != "slide":
+        raise ValueError("Missing presentation slide")
+    root = (
+        xml(changes[page])
+        if changes is not None and page in changes
+        else read_xml(archive, page)
+    )
+    matches = []
+    for picture in root.iter(P + "pic"):
+        identity = picture.find(P + "nvPicPr/" + P + "cNvPr")
+        if identity is not None and identity.get("name") == name:
+            matches.append(picture)
+    if len(matches) != 1 or any(
+        parent.tag in (P + "oleObj", P + "graphicFrame")
+        for parent in matches[0].iterancestors()
+    ):
+        raise ValueError("Select one existing standalone slide picture")
+    image = matches[0].find(P + "blipFill/" + A + "blip")
+    if (
+        image is None
+        or image.get(R + "link")
+        or any(
+            n.tag.endswith("}svgBlip") for n in image.iter() if isinstance(n.tag, str)
+        )
+    ):
+        raise ValueError("Use an embedded raster picture")
+    target, kind = relationships(archive, page).get(
+        image.get(R + "embed"), (None, None)
+    )
+    if kind != "image":
+        raise ValueError("Missing slide image")
+    if size is not None:
+        from figure_panels import _set_box, contain
+
+        picture = matches[0]
+        transform = picture.find(P + "spPr/" + A + "xfrm")
+        crop = picture.find(P + "blipFill/" + A + "srcRect")
+        fill = picture.find(P + "blipFill/" + A + "stretch/" + A + "fillRect")
+        if (
+            transform is None
+            or transform.get("rot", "0") != "0"
+            or picture.getparent().tag != P + "spTree"
+            or fill is None
+            or fill.attrib
+            or (crop is not None and crop.attrib)
+            or picture.xpath(
+                ".//*[@noMove='1' or @noResize='1' or @noMove='true' or @noResize='true']"
+            )
+        ):
+            raise ValueError(
+                "Fit only unlocked top-level, unrotated and uncropped pictures"
+            )
+        identity = picture.find(P + "nvPicPr/" + P + "cNvPr").get("id")
+        if any(
+            n.get("id") == identity
+            for tag in ("stCxn", "endCxn")
+            for n in root.iter(A + tag)
+        ):
+            raise ValueError("Picture has attached connectors")
+        off, ext = transform.find(A + "off"), transform.find(A + "ext")
+        box = [
+            int(n.get(k)) for n, k in ((off, "x"), (off, "y"), (ext, "cx"), (ext, "cy"))
+        ]
+        placed = contain(size, box)
+        if min(map(round, placed[2:])) < 1:
+            raise ValueError("Invalid picture dimensions")
+        _set_box(transform, placed)
+        changes[page] = serialize(root)
+    return target
+
+
+def _private_images(archive, images, base, suffix, changes):
     """Refresh selected private raster parts while preserving inline drawing geometry."""
     from origin_package import R, relationships
     from PIL import Image
 
     requests = {}
     names = set(archive.namelist())
+    folder = "ppt" if suffix == ".pptx" else "word"
     for entry in images:
-        if not isinstance(entry, dict) or entry.keys() != {
+        if suffix == ".pptx":
+            if not isinstance(entry, dict) or set(entry) - {"fit"} != {
+                "slide",
+                "name",
+                "source",
+                "expected_sha256",
+            }:
+                raise ValueError("Select a named slide picture and pin its old SHA256")
+            entry = entry.copy()
+            if entry.get("fit", "contain") != "contain":
+                raise ValueError("Use fit=contain or omit fit")
+            entry["part"] = _picture_part(archive, entry["slide"], entry["name"])
+        elif not isinstance(entry, dict) or entry.keys() != {
             "part",
             "source",
             "expected_sha256",
@@ -258,11 +356,13 @@ def _word_images(archive, images, base):
         part = entry["part"]
         if (
             not isinstance(part, str)
-            or not re.fullmatch(r"word/media/[^/]+\.(?:png|jpe?g)", part, re.IGNORECASE)
+            or not re.fullmatch(
+                folder + r"/media/[^/]+\.(?:png|jpe?g)", part, re.IGNORECASE
+            )
             or part not in names
             or part in requests
         ):
-            raise ValueError("Supply an existing unique Word PNG or JPEG part")
+            raise ValueError("Supply an existing unique PNG or JPEG part")
         requests[part] = entry
     use = Counter()
     for name in names:
@@ -298,7 +398,9 @@ def _word_images(archive, images, base):
         with Image.open(BytesIO(original)) as old, Image.open(BytesIO(data)) as new:
             if old.format != fmt or new.format != fmt:
                 raise ValueError(f"{part}: retain the original image format")
-            if abs(new.width * old.height / (new.height * old.width) - 1) > 0.005:
+            if suffix == ".pptx" and entry.get("fit") == "contain":
+                _picture_part(archive, entry["slide"], entry["name"], changes, new.size)
+            elif abs(new.width * old.height / (new.height * old.width) - 1) > 0.005:
                 raise ValueError(
                     f"{part}: image aspect changed. Fit it to the existing frame first."
                 )
@@ -309,7 +411,7 @@ def _word_images(archive, images, base):
 
 
 def edit_text(source, request, output=None, *, base=None):
-    """Apply literal text changes and optional Word preview updates without Office."""
+    """Apply literal text changes and optional private picture updates without Office."""
     source = Path(source).resolve(strict=True)
     suffix = source.suffix.lower()
     if suffix not in PARTS:
@@ -321,8 +423,8 @@ def edit_text(source, request, output=None, *, base=None):
         if output.exists():
             raise FileExistsError(output)
     images = request.get("images", []) if isinstance(request, dict) else []
-    if not isinstance(images, list) or (images and suffix != ".docx"):
-        raise ValueError("Image changes require an images list and a DOCX")
+    if not isinstance(images, list):
+        raise ValueError("Image changes require an images list")
     if isinstance(request, dict) and not request.keys() <= {"images", "replacements"}:
         raise ValueError("Use replacements and optional images")
     rules, pattern = _rules(
@@ -357,7 +459,7 @@ def edit_text(source, request, output=None, *, base=None):
                     f"{old!r}: expected {expected} matches, found {totals[old]}"
                 )
         image_updates = (
-            _word_images(archive, images, Path(base or source.parent)) if images else {}
+            _private_images(archive, images, Path(base or source.parent), suffix, updated) if images else {}
         )
         if output is not None:
             updated.update(image_updates)

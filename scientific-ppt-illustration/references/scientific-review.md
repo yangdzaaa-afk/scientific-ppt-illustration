@@ -1,0 +1,59 @@
+# 正文、SI 与源数据的一致性核查
+
+沿用 [论文对象与数据来源](manuscript-objects.md) 的配置。下例数据名和参数仅用于演示。程序只读原件，核查发现写入 `review`，不修改科学结论或启动 Office。
+
+~~~powershell
+python scripts/manuscript_review.py checks.json --output first.json
+python scripts/manuscript_review.py checks.json --previous first.json --output second.json
+~~~
+
+~~~json
+{
+  "sources": {"run": "products.xlsx"},
+  "objects": {"peroxide": {"inputs": ["run"]}},
+  "documents": {"main": {"source": "manuscript.docx"}, "SI": {"source": "SI.docx"}},
+  "samples": [{"canonical": "Cu&Ag–TiO_{2}/Ti", "aliases": ["Cu-Ag/Ti", "Cu&Ag-TiO2/Ti"]}],
+  "citations": {"documents": ["main"], "require_bibliography": true},
+  "quantities": [
+    {
+      "id": "peroxide_FE",
+      "reference": {
+        "formula": "FE",
+        "electrons": 2,
+        "faraday_C_per_mol": 96485,
+        "product": {"source": "run", "sheet": "Run 1", "cell": "B2", "unit": "μmol"},
+        "charge": {"source": "run", "sheet": "Run 1", "cell": "C2", "unit": "C"}
+      },
+      "equation": {
+        "document": "main", "bookmark": "peroxide_FE",
+        "expression": ["FE = ", {"frac": ["zFn", "Q"]}, " × 100%"]
+      },
+      "observations": [
+        {"document": "main", "prefix": "Peroxide FE was ", "suffix": " at "},
+        {"document": "SI", "table": 1, "row": 2, "column": 3, "unit_row": 1}
+      ],
+      "tolerance": 0.05
+    }
+  ]
+}
+~~~
+
+## 样品名和上下标
+
+`samples` 每条记录用 `canonical` 指定规范名，可加 `documents` 限定文档，默认逐份查找。列出 `aliases` 后，报告给出异名、缺失、上下标差异和段落序号。普通文字按大小写和标点精确匹配，允许紧邻中文。仅查找 Word 主文档可编辑文字，包括普通表格。跳过受保护的域、超链接和修订文字。显式给出 `O_{2}` 或 `O₂` 时核对下标，原生下标与对应 Unicode 字形均可识别。不要再把展平后相同的拼写列作别名。
+
+## 公式与数值
+
+每个工作簿输入均可用 `unit_cell` 代替 `unit` 指向表头或单位格。输入按物质的量和电荷量换算，浓度另支持 M、mM、μM 和对应的 mol/L、mmol/L、μmol/L 写法。百分数的 `tolerance` 使用百分点。
+
+| formula | 输入及算法 |
+| --- | --- |
+| FE | 由明确给定的电子数、法拉第常量、产物物质的量 `product` 和正电荷量大小 `charge` 计算 100 z F n / Q |
+| yield | 100 × `product` / `theoretical`，分母为按反应计量确定的理论产物物质的量 |
+| selectivity | 100 × `product` / `total`，分母为同一计量基准下的产物总物质的量 |
+
+作者指定分母口径和电子数。质量收率、面积归一化产率或按碳原子计的选择性需先在源表换算到相应口径。工作簿只读取已有值和公式缓存。缺缓存、单位冲突、非正分母、负产物量或超出 100% 均提示复核。可选 `equation` 按指定书签将一个原生 Word 公式与给定表达式比较，核对算符结构、参数顺序和文字，忽略普通字体样式。公式结构与数值分别核查。数学等价变形、变量的物理意义及公式与实验的适用性仍由作者判断。
+
+## 引用域
+
+仅对 `citations.documents` 指定的 Word 主文档盘点可读的 Zotero、CSL 和 EndNote ADDIN 引用与文献表域。检查显示缓存为空、同文档 Zotero 引用 ID 重复、无法解析的 Zotero 元数据，以及同一 Zotero 条目 URI 的题名或 DOI 在不同引用间冲突。仅在 `require_bibliography` 为真时要求有文献表域。`--previous` 可对照域代码和缓存文字的指纹及其配对变化。正常新增引用或刷新引文也会引起变化。报告不复制整段域代码或条目 URI，不连接文献库，不判断参考文献是否支持论点。

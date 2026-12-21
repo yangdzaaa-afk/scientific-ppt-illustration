@@ -362,9 +362,30 @@ def _recolor_atom(shape, row, color):
     frame = SphereFrame.from_record(record.get("frame"))
     material = SphereMaterial.from_record(record.get("material"))
     old = prepare_sphere(frame, material)
+    def source_encoding(plan):
+        # Git may check out identical recipe text with different line endings.
+        # Retain the original encoding's fingerprint for reversible recoloring.
+        source = plan.source
+        if not isinstance(record.get("source"), dict):
+            raise ValueError("Invalid atom material source")
+        pinned = record["source"].get("recipe_sha256")
+        if source["recipe_sha256"] != pinned:
+            from material_compiler import RECIPE_PATH
+
+            raw = RECIPE_PATH.read_bytes()
+            lf = raw.replace(b"\r\n", b"\n")
+            if (hashlib.sha256(raw).hexdigest() != source["recipe_sha256"]
+                    or pinned not in {hashlib.sha256(data).hexdigest()
+                                      for data in (lf, lf.replace(b"\n", b"\r\n"))}):
+                raise ValueError("Atom lighting recipe differs from its recorded plan")
+            source["recipe_sha256"] = pinned
+            return replace(plan, canonical_source=_json(source))
+        return plan
+
+    old = source_encoding(old)
     if record.get("plan_sha256") != old.sha256:
         raise ValueError("Atom lighting recipe differs from its recorded plan")
-    new = prepare_sphere(frame, replace(material, base_rgb=_rgb(color, "atom_rgb")))
+    new = source_encoding(prepare_sphere(frame, replace(material, base_rgb=_rgb(color, "atom_rgb"))))
     layers = {layer.role: layer for layer in old.layers}
     targets = {layer.role: layer for layer in new.layers}
     edits = []
@@ -685,6 +706,12 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         if isinstance(slide, bool) or not isinstance(slide, int) or slide not in by_index:
             raise ValueError("slide must be an existing 1-based slide number")
         part, root = by_index[slide]
+        if operation.keys() == {"slide", "stack"}:
+            from figure_styles import stack
+
+            changes.append(stack(root, slide, operation["stack"]))
+            changed.add(part)
+            continue
         if operation.keys() == {"slide", "reflow"}:
             from figure_reflow import reflow
 
@@ -701,7 +728,18 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         fields = set(operation) - SELECTORS
         change = {"slide": slide, "shape_id": row["shape_id"], "name": row["name"],
                   "fields": sorted(fields)}
-        if fields == {"atom_rgb"}:
+        if len(fields) == 1 and fields <= {"inset", "path_point", "merge", "reconnect"}:
+            from figure_geometry import geometry
+
+            page = _parse(members["ppt/presentation.xml"]).find("p:sldSz", N)
+            size = [int(page.get(axis)) for axis in ("cx", "cy")]
+            key = next(iter(fields))
+            change.update(geometry(root, slide, row, shape, key, operation[key], size))
+        elif fields == {"style"}:
+            from figure_styles import apply_style
+
+            change.update(apply_style(row, shape, operation["style"]))
+        elif fields == {"atom_rgb"}:
             change.update(_recolor_atom(shape, row, operation["atom_rgb"]))
         elif fields == {"fit_mm"}:
             change.update(_fit_group(root, shape, row, operation["fit_mm"]))
