@@ -333,6 +333,78 @@ def transfer(graph, slide, item, state):
     raise RuntimeError("No matching Origin graph on clipboard")
 
 
+def _origin_content_match(source, target, key):
+    """Require the embedded Origin content to match the controlled source paste."""
+    expected = source.get("contents_sha256")
+    observed = target.get("contents_sha256")
+    if not expected or not observed or expected != observed:
+        raise ValueError(
+            f"{key}: Origin graph fingerprint mismatch "
+            f"(source={expected or 'missing'}, target={observed or 'missing'})"
+        )
+
+
+def _origin_row_match(source, target, key):
+    _origin_content_match(source, target, key)
+    for field in ("ole_sha256", "emf_sha256", "progId", "box_mm"):
+        if source.get(field) != target.get(field):
+            raise ValueError(f"{key}: Origin {field} changed after reopen")
+
+
+def _stage_copy_fingerprints(app, op, sheets, page, state, folder):
+    """Paste each ordinary graph once into a private staging deck and hash it.
+
+    The staging paste is made from the same clipboard operation family as the
+    final deck. It gives the final publish step an independent content hash and
+    catches stale clipboard content even when the pasted object still reports
+    an Origin ProgID and has a valid preview.
+    """
+    from tempfile import TemporaryDirectory
+
+    from origin_native import reopen
+    from origin_package import scan
+
+    candidates = [
+        (i, item)
+        for i, sheet in enumerate(sheets, 1)
+        for item in sheet["panels"]
+        if not artwork(item) and "embedded_panel" not in item
+    ]
+    if not candidates:
+        return {}
+    stage = app.Presentations.Add(False)
+    temp = TemporaryDirectory(dir=folder)
+    path = Path(temp.name) / "origin-source-fingerprints.pptx"
+    try:
+        stage.PageSetup.SlideWidth, stage.PageSetup.SlideHeight = [x * PT for x in page]
+        slide = stage.Slides.Add(1, 12)
+        names = {}
+        for number, item in candidates:
+            key = f"{number}/{item['id']}"
+            graph = reopen(op, item["_project"], item["graph"])
+            shape = transfer(graph, slide, item, state)
+            name = "__source_" + str(number) + "_" + item["id"]
+            shape.Name = name
+            names[key] = name
+        stage.SaveAs(str(path), 24)
+        stage.Saved = True
+        stage.Close()
+        stage = None
+        rows = scan(path)
+        result = {}
+        for key, name in names.items():
+            row = rows.get(f"1/{name}")
+            if row is None:
+                raise ValueError(f"{key}: source fingerprint staging failed")
+            result[key] = row
+        return result
+    finally:
+        if stage is not None:
+            stage.Saved = True
+            stage.Close()
+        temp.cleanup()
+
+
 def open_clipboard(cb):
     # PowerPoint may keep the clipboard locked briefly after closing a deck.
     for i in range(8):
@@ -407,9 +479,16 @@ def _publish_with_app(op, folder, sheets, app):
     original = seq()
     state = [original]
     clip = {}
+    source_fingerprints = {}
     try:
         clip = clipboard_snapshot()
         doc.PageSetup.SlideWidth, doc.PageSetup.SlideHeight = [x * PT for x in pages[0]]
+        source_fingerprints = _stage_copy_fingerprints(
+            app, op, sheets, pages[0], state, folder
+        )
+        # Closing the private staging presentation can legitimately touch the
+        # clipboard. Establish a new internal baseline before final pastes.
+        state[0] = seq()
         for i, sheet in enumerate(sheets, 1):
             slide = doc.Slides.Add(i, 12)
             opts = sheet["options"]
@@ -535,6 +614,17 @@ def _publish_with_app(op, folder, sheets, app):
     }
     if set(rows) != expected:
         raise ValueError("Embedded panel mismatch")
+    for i, sheet in enumerate(sheets, 1):
+        for item in sheet["panels"]:
+            if artwork(item):
+                continue
+            key = f"{i}/{item['id']}"
+            if key in source_fingerprints:
+                _origin_content_match(source_fingerprints[key], rows[key], key)
+                item["copy_fingerprint"] = {
+                    "contents_sha256": source_fingerprints[key]["contents_sha256"],
+                    "source_ole_sha256": source_fingerprints[key]["ole_sha256"],
+                }
     fresh = app.Presentations.Open(str(path), True, False, False)
     try:
         for i, sheet in enumerate(sheets, 1):
@@ -557,6 +647,11 @@ def _publish_with_app(op, folder, sheets, app):
                         raise ValueError("Authoritative OLE mismatch")
     finally:
         fresh.Close()
+    reopened = scan(path)
+    if set(reopened) != set(rows):
+        raise ValueError("Origin objects changed after PowerPoint reopen")
+    for key in rows:
+        _origin_row_match(rows[key], reopened[key], key)
 
 
 def check_render(sheet, preview):
