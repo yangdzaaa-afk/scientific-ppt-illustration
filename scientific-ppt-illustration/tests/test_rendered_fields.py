@@ -91,6 +91,26 @@ def test_negative_levels_are_regular_contours():
     assert options["name"] == "isosurface -2"
 
 
+def test_non_cubic_cube_axis_order_preserves_area_and_secondary_sampling():
+    counts = (3, 4, 5)
+    values = tuple(i for i in range(3) for _j in range(4) for _k in range(5))
+    secondary = tuple(10 * i + j + 0.1 * k
+                     for i in range(3) for j in range(4) for k in range(5))
+    base = CubeData(counts, (10, 20, 30), ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+                    values, (), (), (), "angstrom", "base", (10, 20, 30),
+                    ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "fixture")
+    color_field = CubeData(counts, (10, 20, 30), ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+                           secondary, (), (), (), "angstrom", "secondary", (10, 20, 30),
+                           ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "fixture")
+    mesh, options = cube_surfaces(base, [1.5], scalars=color_field,
+                                  scalar_name="potential")[0]
+    assert mesh.area == pytest.approx(12.0, abs=1e-8)
+    assert mesh.n_points == 20
+    assert options["scalars"] == "potential"
+    assert np.all(np.isfinite(mesh.point_data["potential"]))
+    assert np.all(mesh.point_data["vtkValidPointMask"] == 1)
+
+
 def test_render_cube_png_produces_real_image_and_rejects_thin_grids(tmp_path):
     from PIL import Image
     from rendered_fields import render_cube_png
