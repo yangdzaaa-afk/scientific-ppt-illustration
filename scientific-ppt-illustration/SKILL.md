@@ -31,6 +31,7 @@ description: 创建、重绘、分析或局部修改科研统计图、实验谱�
 - 有机三维球棍调用 render_structure.py 加 --chemistry organic，核对显式键级与最终投影。需要圆柱键、PBR/SSAO 或深度遮挡时，按需加载[PyVista/VTK 渲染](references/rendered-3d.md)。Native PPT 对象仍可编辑，Rendered 分子是单个图像对象，Hybrid 保留外围 PPT 标注可编辑。
 - Scene IR 的 `rendered_structure` 可将 VTK 分子图和原生文字、箭头组合在同一张图中。编译阶段保留源结构记录，图片主体内部的原子和键仍按图片编辑边界处理。
 - Gaussian Cube 等值面使用 `scripts/rendered_fields.py` 的 `cube_surfaces` 或 `render_cube_png`，严格保留输入网格的仿射坐标。支持正负等值面、共注册场相减和第二标量场着色，不解释标量的物理意义。
+- 周期晶体、配位多面体和吸附构型使用统一的 `scripts/rendered_structures.py` VTK 适配层，分别调用 `render_periodic_png`、`render_coordination_polyhedra_png` 和 `render_adsorption_png`。Scene IR 对应 `rendered_periodic_structure`、`rendered_coordination_polyhedra` 和 `rendered_adsorption`，三类对象都保留为一个图片对象，外围文字和箭头仍可编辑。
 - 三维分子和晶体需要统一元素配色时使用[结构风格注册表](references/structure-presets.md)。已登记 `vesta`、`jmol`、`cpk`、`chem3d`、`licorice`、`spacefill`、`soft_light` 和 `coordination_polyhedra`。这些名称对应实际参数，不是宣传标签。VESTA 和 ASE 派生表保留来源，VMD 风格只复用其公开表示方式。有机球棍图可启用 `chemistry="organic"`，在创建 PPT 对象前检查显式键表、元素价态、形式电荷、连通性和 RDKit 回读。校验失败时停止输出，不用外观正常替代化学正确。
 - JSON Scene 的 `ball_stick` 已在默认注册表提供。提供冻结的 `StructureData.record()` 后可用 `style` 直接选择预设，省略 `displays` 时由预设生成显示参数。结构风格只改变显示，不推断键、补氢或改变坐标；`coordination_polyhedra` 仍要求独立声明顶点几何。
 - 其他构造按关键词搜索[技法索引](references/techniques.md)。只读相关条目，脚本直接运行，排错时再读对应函数。不要预载全部资料或把整表数值、完整对象树放进对话。

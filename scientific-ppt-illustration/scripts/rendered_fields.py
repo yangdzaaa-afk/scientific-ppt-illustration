@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from math import isfinite
 from numbers import Real
+from pathlib import Path
 
 import numpy as np
 from cube_data import CubeData
@@ -65,8 +66,10 @@ def _field(cube, difference):
 def _structured_grid(cube, values, name):
     import pyvista as pv
 
-    # CubeData uses x-outer/y-middle/z-inner order. StructuredGrid's C-order
-    # flattening has the same z-inner convention.
+    # CubeData stores values as x-outer/y-middle/z-inner. VTK point ids use
+    # x-fastest/y-middle/z-outer order, so transpose both coordinates and
+    # scalar values together. Keeping only one of these transposes silently
+    # moves fields onto the wrong geometry on non-cubic grids.
     index = np.indices(cube.counts, dtype=np.float64)
     points = np.empty((*cube.counts, 3), dtype=np.float64)
     points[...] = np.asarray(cube.origin, dtype=np.float64)
@@ -76,8 +79,8 @@ def _structured_grid(cube, values, name):
         )
     grid = pv.StructuredGrid()
     grid.dimensions = cube.counts
-    grid.points = points.reshape(-1, 3)
-    grid.point_data[name] = values
+    grid.points = points.transpose(2, 1, 0, 3).reshape(-1, 3)
+    grid.point_data[name] = values.reshape(cube.counts).transpose(2, 1, 0).reshape(-1)
     return grid
 
 
@@ -201,7 +204,6 @@ def render_cube_png(
     if not isinstance(background, str) or len(background) != 6 or any(c not in "0123456789abcdefABCDEF" for c in background):
         raise ValueError("background must be a six-digit RGB color")
     import pyvista as pv
-    from pathlib import Path
 
     level_values = _levels(levels)
     surfaces = cube_surfaces(cube, level_values, difference=difference, colors=colors,
