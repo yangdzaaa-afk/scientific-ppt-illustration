@@ -1,0 +1,20 @@
+# 三维结构与场混合绘图作品库
+
+这些文件由当前仓库代码在 Windows、Python 3.13、PyVista 0.48.4 和 VTK 9.6.2 环境中生成。它们用于验证绘图能力和编辑边界，不能被解释为新的实验或计算结果。
+
+| 样本 | 后端 | 内容 | 科学来源与边界 |
+| --- | --- | --- | --- |
+| [periodic-crystal-vesta.png](periodic-crystal-vesta.png) | VTK | 显式 P1 Si/O 周期结构、晶胞、a/b/c 轴、位点标签和两条显式连接 | 仓库内合成 POSCAR fixture。没有对称性或距离成键推断 |
+| [coordination-polyhedron-vtk.png](coordination-polyhedron-vtk.png) | VTK | 调用者声明顶点和面片的配位多面体 | 几何示例，不代表特定晶体的测量配位环境 |
+| [adsorption-typed-vtk.png](adsorption-typed-vtk.png) | VTK | support/site/adsorbate 以及 surface bond、coordination、weak contact | 显式示意构型。连接类型由输入声明 |
+| [mixed-structure-scalar-field.png](mixed-structure-scalar-field.png) | VTK | 原子、显式连接和 Cube 等值面同场渲染 | 合成标量场回归样本，未标注为 HOMO/LUMO、密度或静电势 |
+| [benzaldehyde-rendered-vtk.png](benzaldehyde-rendered-vtk.png) | VTK | 苯甲醛真实结构记录的球棍图 | 仓库 fixture，结构和键表经 `StructureData` 校验 |
+| [benzaldehyde-native.pptx](benzaldehyde-native.pptx) | Native PPT | 苯甲醛独立原子、键和可编辑文字 | PPT 原生对象。原子和键可单独选择，未做 PowerPoint GUI 实机回写验证 |
+
+## 复现
+
+```powershell
+& D:\Python\Python313\python.exe -m pytest scientific-ppt-illustration/tests/test_rendered_structures.py scientific-ppt-illustration/tests/test_rendered_scientific_3d.py -q
+```
+
+VTK 图像中的结构主体在 PPT 中作为一个图片对象。文字、箭头、图例和外围面板可以保持原生编辑。需要逐原子或逐键修改时，使用 Native 后端。`rendered_scientific_3d` 的 `orbital`、`scalar_field` 和 `isosurface` 仅代表显示层名称，物理解释必须由调用者提供。

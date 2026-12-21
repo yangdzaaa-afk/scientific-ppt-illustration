@@ -4175,6 +4175,120 @@
       "limitations": "这是按任务执行的判断/验证规范，不是已经自动化的求解或评分功能。",
       "validation": "not-qualified",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+    },
+    {
+        "id": "C111",
+        "source_number": 111,
+        "name": "VTK 周期晶体与 VESTA 风格标注",
+        "category": "3d-structures",
+        "description": "显式周期位点、超胞、晶胞边框、晶格轴、标签和调用者声明的周期连接。",
+        "trigger": "周期晶体需要 VTK 高质量渲染时使用 rendered_periodic_png 或 rendered_periodic_structure。",
+        "native_support": "rendered-optional",
+        "implementation_status": "implemented",
+        "implementation": [
+            "scripts/rendered_structures.py",
+            "scripts/scene_rendered_structures.py",
+            "references/rendered-structures.md"
+        ],
+        "dependencies": [
+            "PyVista/VTK optional requirements-3d.txt"
+        ],
+        "examples": [
+            "docs/gallery/3d-structures/periodic-crystal-vesta.png"
+        ],
+        "compatibility": {
+            "powerpoint_macos": "not-tested",
+            "powerpoint_windows": "not-tested",
+            "powerpoint_web": "not-tested"
+        },
+        "editability": "E1 rendered PNG in PPT; native crystal scene remains E3-E4",
+        "limitations": "不推断对称性、化学键或占位率物种。",
+        "validation": "python-regression-and-png-generated"
+    },
+    {
+        "id": "C112",
+        "source_number": 112,
+        "name": "催化剂吸附差异化成键",
+        "category": "3d-structures",
+        "description": "支持 surface_bond、coordination、weak_contact、interaction 及兼容的 bond/contact 显示类型。",
+        "trigger": "催化剂与吸附构型需要区分实体连接、配位和弱相互作用时使用 rendered_adsorption 或 native adsorption_scene。",
+        "native_support": "native-and-rendered",
+        "implementation_status": "implemented",
+        "implementation": [
+            "scripts/rendered_structures.py",
+            "scripts/adsorption_scene.py",
+            "references/rendered-structures.md"
+        ],
+        "dependencies": [
+            "PyVista/VTK optional for rendered backend"
+        ],
+        "examples": [
+            "docs/gallery/3d-structures/adsorption-typed-vtk.png"
+        ],
+        "compatibility": {
+            "powerpoint_macos": "not-tested",
+            "powerpoint_windows": "not-tested",
+            "powerpoint_web": "not-tested"
+        },
+        "editability": "Native typed paths editable; VTK body is one PNG",
+        "limitations": "连接类型必须由调用者显式声明，不根据距离推断。",
+        "validation": "python-regression-and-png-generated"
+    },
+    {
+        "id": "C113",
+        "source_number": 113,
+        "name": "结构与标量场统一混合渲染",
+        "category": "3d-structures",
+        "description": "在一个深度缓冲场景中组合原子、连接、Cube 等值面、第二标量场和 caller-declared orbital layer。",
+        "trigger": "需要将结构和 Cube 场放入同一 VTK 图像时使用 rendered_scientific_3d。",
+        "native_support": "rendered-optional",
+        "implementation_status": "implemented",
+        "implementation": [
+            "scripts/rendered_scientific_3d.py",
+            "scripts/scene_rendered_structures.py",
+            "scripts/rendered_fields.py"
+        ],
+        "dependencies": [
+            "PyVista/VTK optional requirements-3d.txt"
+        ],
+        "examples": [
+            "docs/gallery/3d-structures/mixed-structure-scalar-field.png"
+        ],
+        "compatibility": {
+            "powerpoint_macos": "not-tested",
+            "powerpoint_windows": "not-tested",
+            "powerpoint_web": "not-tested"
+        },
+        "editability": "E1 rendered PNG in PPT; surrounding Scene IR objects remain native",
+        "limitations": "不自动解释 HOMO/LUMO、电子密度或静电势。Cube 网格轴序按非立方回归规则重排。",
+        "validation": "non-cubic-cube-regression-and-png-generated"
+    },
+    {
+        "id": "C114",
+        "source_number": 114,
+        "name": "Native 与 Rendered 三维作品库",
+        "category": "3d-structures",
+        "description": "保存周期晶体、配位多面体、Typed adsorption、混合场、苯甲醛 Native 与 VTK 的代表性成品和来源边界。",
+        "trigger": "交付三维科研绘图时查阅作品库并区分 PNG 与原生 PPT 编辑边界。",
+        "native_support": "native-and-rendered",
+        "implementation_status": "implemented",
+        "implementation": [
+            "docs/gallery/3d-structures/README.md",
+            "docs/gallery/3d-structures/manifest.json"
+        ],
+        "dependencies": [],
+        "examples": [
+            "docs/gallery/3d-structures/benzaldehyde-native.pptx",
+            "docs/gallery/3d-structures/benzaldehyde-rendered-vtk.png"
+        ],
+        "compatibility": {
+            "powerpoint_macos": "not-tested",
+            "powerpoint_windows": "PPTX structure audit only",
+            "powerpoint_web": "not-tested"
+        },
+        "editability": "Manifest records per-file boundary",
+        "limitations": "样本用于回归和展示，不宣称真实实验或计算结果。",
+        "validation": "generated-and-audited"
     }
   ]
 }

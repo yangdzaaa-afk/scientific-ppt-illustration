@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from periodic_structure import PeriodicStructure
+from rendered_scientific_3d import render_scientific_3d_png
 from rendered_structure import add_rendered_structure
 from rendered_structures import (
     render_adsorption_png,
@@ -88,7 +89,11 @@ def register_rendered_scientific_scenes(registry, PreparedGeometry):
                 style=geometry.get("style", "vesta"), width=width, height=height,
                 background=geometry.get("background", "FFFFFF"),
                 transparent=bool(geometry.get("transparent", False)),
-                show_cell=bool(geometry.get("show_cell", True)))
+                show_cell=bool(geometry.get("show_cell", True)),
+                bonds=geometry.get("bonds", ()), labels=geometry.get("labels", ()),
+                show_axes=bool(geometry.get("show_axes", False)),
+                axis_labels=geometry.get("axis_labels", ("a", "b", "c")),
+                axis_color=geometry.get("axis_color", "D79B42"))
         source = structure.record()
         return _render(geometry, context, "rendered_periodic_structure", render, source, PreparedGeometry)
 
@@ -108,6 +113,18 @@ def register_rendered_scientific_scenes(registry, PreparedGeometry):
                 transparent=bool(geometry.get("transparent", False)))
         return _render(geometry, context, "rendered_adsorption", render, {"atoms": atoms, "connections": connections}, PreparedGeometry)
 
-    register("rendered_periodic_structure", common | {"structure", "counts", "start", "style", "show_cell"}, {"structure", "x", "y", "width", "height"}, periodic)
+    def scientific_3d(geometry, context):
+        layers = geometry["layers"]
+        if not isinstance(layers, (list, tuple)) or not layers:
+            raise ValueError("rendered_scientific_3d layers must be nonempty")
+        def render(path, width, height):
+            render_scientific_3d_png(layers, path, width=width, height=height,
+                background=geometry.get("background", "FFFFFF"),
+                transparent=bool(geometry.get("transparent", False)))
+        return _render(geometry, context, "rendered_scientific_3d", render,
+                       {"layers": layers}, PreparedGeometry)
+
+    register("rendered_periodic_structure", common | {"structure", "counts", "start", "style", "show_cell", "bonds", "labels", "show_axes", "axis_labels", "axis_color"}, {"structure", "x", "y", "width", "height"}, periodic)
     register("rendered_coordination_polyhedra", common | {"polyhedra", "atoms"}, {"polyhedra", "x", "y", "width", "height"}, coordination)
     register("rendered_adsorption", common | {"atoms", "connections"}, {"atoms", "x", "y", "width", "height"}, adsorption)
+    register("rendered_scientific_3d", common | {"layers"}, {"layers", "x", "y", "width", "height"}, scientific_3d)

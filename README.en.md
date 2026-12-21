@@ -148,6 +148,8 @@ python scripts/render_structure.py ../work/benzaldehyde-structure.json \
 
 `rendered` produces a high-quality white-background PNG. `hybrid` embeds the 3D structure as one image object while labels and surrounding objects remain natively editable. Add `--transparent` explicitly when a transparent background is needed. Use the `native` backend when individual atoms and bonds must remain separately editable. See the [3D rendering guide](scientific-ppt-illustration/references/rendered-3d.md) for the actual boundaries.
 
+Periodic crystals, coordination polyhedra, typed adsorption links, and mixed structure/Cube-field samples are collected in the [3D gallery](scientific-ppt-illustration/docs/gallery/3d-structures/README.md). VTK structure bodies remain image objects, while the Native benzaldehyde PPTX keeps atoms and bonds separately editable.
+
 ### Build Origin projects and publication figures
 
 OriginPro is required for native OPJU generation on Windows. Desktop PowerPoint is required for native embedded panels.

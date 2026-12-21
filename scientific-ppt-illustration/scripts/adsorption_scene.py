@@ -122,7 +122,13 @@ def draw_adsorption(
     elevation=27,
     matte=False,
 ):
-    """Connections are (atom id, atom id, 'contact' or 'bond'). Units are shared."""
+    """Connections are explicit typed links between atoms.
+
+    ``bond`` and ``contact`` remain compatible with earlier scenes. The
+    additional ``surface_bond``, ``coordination``, ``weak_contact`` and
+    ``interaction`` kinds retain the same native editable representation while
+    making their display semantics visible in metadata.
+    """
     atoms = tuple(atoms)
     connections = tuple(connections)
     if not 0 < len(atoms) <= 500 or not 0 < scale < 1e5 or not source.strip():
@@ -149,7 +155,7 @@ def draw_adsorption(
             pair in seen
             or len(pair) != 2
             or not pair <= placed.keys()
-            or kind not in {"contact", "bond"}
+            or kind not in {"contact", "bond", "surface_bond", "coordination", "weak_contact", "interaction"}
         ):
             raise ValueError("Unknown, duplicate or ambiguous contact")
         seen.add(pair)
@@ -181,12 +187,16 @@ def draw_adsorption(
         x, y, _ = a
         dx, dy = b[0] - x, b[1] - y
         norm = hypot(dx, dy)
-        hw = min(placed[u][-1], placed[v][-1]) * (0.22 if kind == "contact" else 0.33)
+        dashed = kind in {"contact", "weak_contact", "interaction"}
+        hw_factor = {"contact": .22, "weak_contact": .18, "interaction": .16,
+                     "coordination": .27, "surface_bond": .34, "bond": .33}[kind]
+        hw = min(placed[u][-1], placed[v][-1]) * hw_factor
         for i, (s, t) in enumerate(visible_segments(a, b, placed.values(), hw)):
-            if kind == "contact":
+            if dashed:
                 n = max(1, round((t - s) * norm / (2.8 * hw)))
                 intervals = [
-                    (s + (t - s) * (j + 0.1) / n, s + (t - s) * (j + 0.82) / n)
+                    (s + (t - s) * (j + (0.12 if kind == "interaction" else .1)) / n,
+                     s + (t - s) * (j + (0.56 if kind == "interaction" else .82)) / n)
                     for j in range(n)
                 ]
             else:
@@ -205,12 +215,14 @@ def draw_adsorption(
                     )
                 commands.append(("Z",))
             body = gradient(
-                [
-                    (0, "243545", 100),
-                    (34, "AEC1C9", 100),
-                    (85, "425866", 100),
-                    (100, "2C3944", 100),
-                ],
+                {
+                    "bond": [(0, "243545", 100), (34, "AEC1C9", 100), (85, "425866", 100), (100, "2C3944", 100)],
+                    "surface_bond": [(0, "263C4A", 100), (34, "8FB2C2", 100), (85, "3A657A", 100), (100, "203744", 100)],
+                    "coordination": [(0, "68451D", 100), (34, "E0A84E", 100), (85, "9A6321", 100), (100, "523412", 100)],
+                    "contact": [(0, "4C5962", 100), (34, "B7C3C9", 100), (85, "71808A", 100), (100, "39464E", 100)],
+                    "weak_contact": [(0, "4C5962", 100), (34, "B7C3C9", 100), (85, "71808A", 100), (100, "39464E", 100)],
+                    "interaction": [(0, "4E3C65", 100), (34, "B89BD3", 100), (85, "76539A", 100), (100, "3E2D53", 100)],
+                }[kind],
                 degrees(atan2(dx, -dy)),
             )
             shapes.append(c.path(f"{name} / {kind} {u} {v} {i}", commands, body))
@@ -223,6 +235,8 @@ def draw_adsorption(
             "elevation": elevation,
             "scale": scale,
             "role": "adsorption drawing",
+            "connection_kinds": {kind: sum(1 for _, _, current in connections if current == kind)
+                                 for kind in sorted({current for _, _, current in connections})},
         },
     )
     return SiteView(group, tuple((x, y, r) for x, y, _, r in placed.values()), placed)

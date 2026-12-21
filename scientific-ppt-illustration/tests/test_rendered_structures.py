@@ -38,6 +38,17 @@ def test_periodic_renderer_keeps_explicit_replicas_and_cell(tmp_path):
     assert Path(result["path"]).is_file()
 
 
+def test_periodic_renderer_supports_explicit_bonds_axes_and_labels(tmp_path):
+    result = render_periodic_png(
+        periodic(), tmp_path / "periodic-annotated.png", counts=(1, 1, 1),
+        bonds=[["Si1", "O2"], {"a": "Si1", "b": {"site": "O3", "shift": [0, 0, 0]}, "order": 2}],
+        labels=True, show_axes=True,
+    )
+    assert result["bonds"] == 2
+    assert result["labels"] == 3
+    assert result["show_axes"] is True
+
+
 def test_coordination_renderer_requires_declared_faces(tmp_path):
     poly = {"vertices": [[0, 0, 1], [1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, -1]],
             "faces": [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1],
@@ -56,6 +67,22 @@ def test_adsorption_renderer_preserves_contact_semantics(tmp_path):
                                    tmp_path / "adsorption.png")
     assert result["connections"] == 2
     assert result["limits"][0] == "explicit roles and contacts"
+
+
+def test_adsorption_renderer_exposes_differentiated_connection_kinds(tmp_path):
+    atoms = [
+        {"key": "support", "xyz": [0, 0, 0], "radius": .5, "role": "support"},
+        {"key": "site", "xyz": [0, 0, .7], "radius": .3, "role": "site"},
+        {"key": "ads", "xyz": [0, 0, 1.4], "radius": .25, "role": "adsorbate"},
+        {"key": "probe", "xyz": [.7, 0, 1.4], "radius": .20, "role": "adsorbate"},
+    ]
+    result = render_adsorption_png(
+        atoms,
+        [["support", "site", "surface_bond"], ["site", "ads", "coordination"],
+         ["ads", "probe", "weak_contact"]],
+        tmp_path / "typed-adsorption.png",
+    )
+    assert result["connection_kinds"] == {"coordination": 1, "surface_bond": 1, "weak_contact": 1}
 
 
 def test_scene_ir_registers_all_three_rendered_structure_adapters():

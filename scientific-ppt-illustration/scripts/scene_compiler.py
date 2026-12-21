@@ -504,7 +504,8 @@ class SceneCompiler:
                         any(etree.tostring(element)!=prior_xml[element] for element in prior)):
                     raise ValueError('adapter must preserve existing objects and emit one organized object')
                 rendered_kinds = {'rendered_structure', 'rendered_periodic_structure',
-                                  'rendered_coordination_polyhedra', 'rendered_adsorption'}
+                                  'rendered_coordination_polyhedra', 'rendered_adsorption',
+                                  'rendered_scientific_3d'}
                 allowed_tags = ('sp','grpSp','cxnSp','pic') if node.kind in rendered_kinds else ('sp','grpSp','cxnSp')
                 forbidden_media = shape._element.xpath('.//a:blip | .//a:blipFill | .//p:graphicFrame | .//p:oleObj')
                 if (shape._element.tag.rsplit('}',1)[-1] not in allowed_tags or

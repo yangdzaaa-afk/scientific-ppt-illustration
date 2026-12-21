@@ -146,6 +146,8 @@ python scripts/render_structure.py ../work/benzaldehyde-structure.json \
 
 `rendered` 输出是高质量白底 PNG，`hybrid` 输出把三维结构作为一个图片对象嵌入 PPT，同时保留标签和外围对象的原生编辑能力。需要透明底时显式加入 `--transparent`。需要逐个修改原子和化学键时使用 `native` 后端。完整边界见[三维渲染说明](scientific-ppt-illustration/references/rendered-3d.md)。
 
+周期晶体、配位多面体、Typed adsorption 连接以及结构与 Cube 场的混合样本见[三维作品库](scientific-ppt-illustration/docs/gallery/3d-structures/README.md)。其中 VTK 主体是图片对象，Native 苯甲醛 PPTX 保留原子和化学键的独立编辑能力。
+
 ### 生成 Origin 工程或论文组图
 
 Windows 需要安装并注册 OriginPro。PowerPoint 原生嵌入需要桌面版 PowerPoint。
