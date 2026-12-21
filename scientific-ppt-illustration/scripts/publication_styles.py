@@ -96,6 +96,10 @@ def apply(config):
     request = config.get("request", {})
     if not isinstance(request, dict):
         raise ValueError("request must be an object")
-    config["request"] = preset["request"] | request
+    explicit_request = dict(request)
+    merged_request = preset["request"] | explicit_request
+    if "page" in explicit_request and "width" not in explicit_request:
+        merged_request.pop("width", None)
+    config["request"] = merged_request
     config.setdefault("publication_style_source", "built-in")
     return config

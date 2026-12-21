@@ -34,6 +34,16 @@ def test_style_merge_preserves_explicit_request_and_journal_values():
     assert cfg["layout_defaults"]["label_pt"] == pytest.approx(8.0)
 
 
+def test_explicit_page_replaces_preset_width_when_width_is_omitted():
+    cfg = {
+        "publication_style": "nature",
+        "request": {"page": [210, 150]},
+        "figures": [{"panels": [{"id": "p", "source": "data.csv"}]}],
+    }
+    apply(cfg)
+    assert cfg["request"] == {"page": [210, 150]}
+
+
 def test_string_journal_alias_is_normalized_by_template():
     cfg, _ = apply_template(
         {
