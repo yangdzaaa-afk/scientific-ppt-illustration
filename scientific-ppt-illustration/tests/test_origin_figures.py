@@ -9,7 +9,13 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from origin_figures import apply_template, compare, fit_template, options
+from origin_figures import (
+    _origin_content_match,
+    apply_template,
+    compare,
+    fit_template,
+    options,
+)
 from origin_layout import place, plan, resolve
 from origin_package import A, P, R, repair_preview_ids, replace, scan
 
@@ -98,6 +104,14 @@ class DefaultLayoutTests(unittest.TestCase):
             v, r = self.settings([graph])
             self.assertNotIn("frame_height", v)
             self.assertNotIn("font", v)
+
+    def test_origin_copy_fingerprint_requires_exact_contents(self):
+        source = {"contents_sha256": "abc"}
+        _origin_content_match(source, {"contents_sha256": "abc"}, "1/a")
+        with self.assertRaisesRegex(ValueError, "fingerprint mismatch"):
+            _origin_content_match(source, {"contents_sha256": "def"}, "1/a")
+        with self.assertRaisesRegex(ValueError, "fingerprint mismatch"):
+            _origin_content_match({}, {"contents_sha256": "abc"}, "1/a")
 
 
 class LayoutTests(unittest.TestCase):

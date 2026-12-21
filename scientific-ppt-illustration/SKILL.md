@@ -34,6 +34,7 @@ python scripts/query_capabilities.py --techniques --query "关键词"
 - 已有 PPT、Word 或 OPJU 先建立来源清单。图号、页码、Origin 图页名和对象名不能互相猜测。跨文件修改使用同一术语表、图页映射和内容指纹。
 - 化学式、电荷、上下标和图注使用目标软件的原生文本属性。控制码、Markdown 或 Unicode 小字不能替代原生上下标。
 - 复杂任务先生成轻量预览，再做目标图和最终宿主的视觉检查。保存重开、文件哈希或 OLE 数量不能单独证明显示正确。
+- 构建完成后可运行 `python scripts/origin_delivery.py output_folder`，自动核对图页映射、源图页到粘贴 OLE 的内容指纹、OLE/EMF 资源、比例、来源文件和临时文件。失败时先修复脚本报告，避免重复人工检查。
 
 ## 输出边界
 
