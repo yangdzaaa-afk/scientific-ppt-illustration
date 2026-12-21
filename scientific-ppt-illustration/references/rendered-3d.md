@@ -18,6 +18,8 @@ python scripts/render_structure.py molecule.json --out molecule.png --style vest
 
 Gaussian Cube 标量场可使用 `rendered_fields.cube_surfaces` 取得 PyVista 等值面，或使用 `render_cube_png` 输出 PNG。等值面使用 CubeData 的真实仿射世界坐标，支持多个正负 level、严格共注册的场相减和第二标量场着色。至少需要每个轴两个采样点。程序不把等值面自动称为 HOMO、LUMO、静电势或电荷密度，除非输入和调用者明确给出该语义。
 
+结构与同网格标量场可通过 `render_scientific_3d_png` 组合。跨图比较时，在函数的 `camera` 参数或 Scene IR 的 `rendered_scientific_3d.geometry.camera` 中显式指定 `position`、`focal_point`、`up` 和 `parallel_scale`。前三项为三维向量，`parallel_scale` 是画面在世界坐标中的半高，使用 Å。需要局部窗口时，用 `CubeData.window(start, counts, periodic_axes=())` 选择原始采样点。起点与采样数使用从零开始的网格索引，给出的周期轴须与来源的网格约定一致。窗口保留完整仿射步长和来源指纹。联合渲染报告记录相机、等值、场单位与窗口。
+
 PNG 是高质量栅格输出。Hybrid PPTX 将完整三维渲染作为一个可移动、缩放和裁切的图片对象，外围标签与其他图形仍是 PowerPoint 原生对象。分子内部原子和化学键不能在 PPT 内分别编辑。Scene IR 编译时可以继续携带源结构记录，但当前 PPT 图片对象不会把原子拆成独立编辑对象。Native 后端仍由 `ball_stick_scene`、`cylinder_bonds` 等现有模块负责。
 
 Rendered 后端会按显示半径和颜色对原子进行 VTK glyph 批处理，减少大型结构的 actor 和球面网格分配。键仍按显式键级逐杆生成，以保留双键、三键和避障布局。当前没有对大规模键网络做统一的圆柱实例化缓存。

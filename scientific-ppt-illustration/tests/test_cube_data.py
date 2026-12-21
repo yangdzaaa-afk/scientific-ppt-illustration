@@ -63,6 +63,19 @@ class CubeDataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'outside'):
             cube.value(4,0,0)
 
+    def test_window_wraps_only_declared_axis_and_keeps_affine_origin(self):
+        cube=parse_cube(fixture(vectors=((.5,.1,0),(.3,1.5,.2),(.1,.2,2))))
+        start=(1,1,1)
+        cropped=cube.window(start,(2,2,2),periodic_axes=(2,))
+        self.assert_coordinates(cropped.origin,cube.index_to_world(start))
+        self.assertEqual(cropped.value(0,0,0),cube.value(1,1,1))
+        self.assertEqual(cropped.value(0,0,1),cube.value(1,1,0))
+        self.assertEqual(cropped.value(1,1,1),cube.value(2,2,0))
+        self.assertEqual(cropped.source_sha256,cube.source_sha256)
+        self.assertEqual(cropped.metadata['windows'][0]['periodic_axes'],(2,))
+        with self.assertRaisesRegex(ValueError,'nonperiodic'):
+            cube.window(start,(2,2,2))
+
     def test_slice_uses_world_frame_and_local_distance_axes_without_fake_xy(self):
         cube=parse_cube(fixture(),length_unit='angstrom')
         section=cube.axis_slice('z',1)

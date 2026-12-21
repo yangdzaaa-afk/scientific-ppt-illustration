@@ -7,7 +7,7 @@ with Cube isosurfaces without assigning physical meaning to any field.
 """
 from __future__ import annotations
 
-from math import isfinite
+from math import hypot, isfinite
 from pathlib import Path
 
 from cube_data import CubeData, parse_cube
@@ -66,9 +66,30 @@ def _connection_rows(layer, atoms):
     return result
 
 
+def _fixed_view(plotter, camera):
+    keys = {"position", "focal_point", "up", "parallel_scale"}
+    if not isinstance(camera, dict) or camera.keys() != keys:
+        raise ValueError("camera requires position, focal_point, up and parallel_scale")
+    vectors = {key: _vec(camera[key], "camera " + key)
+               for key in ("position", "focal_point", "up")}
+    scale = camera["parallel_scale"]
+    direction = tuple(p - c for p, c in zip(vectors["position"], vectors["focal_point"]))
+    a, b, c = direction
+    u, v, w = vectors["up"]
+    if (type(scale) not in (int, float) or not isfinite(scale) or scale <= 0
+            or hypot(b*w - c*v, c*u - a*w, a*v - b*u) <= 1e-12):
+        raise ValueError("camera needs a positive scale and a nondegenerate view and up vector")
+    plotter.camera_position = (vectors["position"], vectors["focal_point"], vectors["up"])
+    plotter.camera.parallel_projection = True
+    plotter.camera.parallel_scale = scale
+    plotter.enable_lightkit()
+    plotter.reset_camera_clipping_range()
+    return {**vectors, "parallel_scale": scale}
+
+
 def render_scientific_3d_png(layers, output, *, width=1600, height=1200,
                              background="FFFFFF", transparent=False,
-                             max_faces=None):
+                             max_faces=None, camera=None):
     """Render explicit structure and scalar layers in one depth-aware scene.
 
     Supported layer kinds are ``atoms``, ``connections``, ``isosurface``,
@@ -113,13 +134,19 @@ def render_scientific_3d_png(layers, output, *, width=1600, height=1200,
                     points.extend(tuple(p) for p in mesh.points)
                 metadata.append({"kind": kind, "levels": list(levels),
                                  "source_sha256": field.source_sha256,
+                                 "grid_windows": field.windows,
+                                 "scalar_unit": field.scalar_unit,
                                  "secondary": secondary is not None,
                                  "field_role": layer.get("field_role")})
             else:
                 raise ValueError(f"unsupported scientific 3-D layer kind {kind!r}")
-        _camera(plotter, points, padding=1.45)
+        if camera is None:
+            _camera(plotter, points, padding=1.45)
+        else:
+            camera = _fixed_view(plotter, camera)
         return _save_scientific(plotter, output, width, height, transparent,
-                                {"layers": metadata, "limits": ["caller-declared layers", "no scalar or orbital interpretation"]})
+                                {"layers": metadata, "camera": camera,
+                                 "limits": ["caller-declared layers", "no scalar or orbital interpretation"]})
     finally:
         plotter.close()
 

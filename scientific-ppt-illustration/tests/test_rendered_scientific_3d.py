@@ -50,6 +50,8 @@ def test_scene_compiles_unified_scientific_3d_as_one_picture():
             "id": "mixed", "type": "rendered_scientific_3d",
             "geometry": {"x": 20, "y": 20, "width": 560, "height": 400,
                          "render_width": 360, "render_height": 260,
+                         "camera": {"position": [1, -4, 3], "focal_point": [0, 0, 0],
+                                    "up": [0, 0, 1], "parallel_scale": 1.3},
                          "layers": [{"kind": "atoms", "atoms": [
                              {"key": "A", "xyz": [0, 0, 0], "radius": .2, "color": "7A8790"}
                          ]}]},
