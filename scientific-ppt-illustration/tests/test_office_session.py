@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from office_session import powerpoint_session
+from office_session import _owned_process, powerpoint_session
 
 
 def fake_modules(monkeypatch):
@@ -37,6 +37,32 @@ def test_powerpoint_session_uses_dispatch_ex_and_waits_for_owned_process(monkeyp
     app.Quit.assert_called_once()
     event.WaitForSingleObject.assert_called_once_with(handle, 10000)
     handle.Close.assert_called_once()
+
+
+def test_owned_process_prefers_com_bound_pid(monkeypatch):
+    handle = Mock()
+    process = SimpleNamespace(
+        EnumProcesses=Mock(side_effect=[[10], [10, 20]]),
+        GetModuleFileNameEx=lambda current, _: "EXCEL.EXE",
+    )
+    api = SimpleNamespace(OpenProcess=lambda *args: handle)
+    assert _owned_process(
+        {10}, process, api, ("excel.exe",), application_pid=20, timeout=0.2
+    ) == (20, handle)
+    handle.Close.assert_not_called()
+
+
+def test_owned_process_rejects_ambiguous_fallback():
+    handles = [Mock(), Mock()]
+    opened = list(handles)
+    process = SimpleNamespace(
+        EnumProcesses=lambda: [10, 20, 30],
+        GetModuleFileNameEx=lambda current, _: "POWERPNT.EXE",
+    )
+    api = SimpleNamespace(OpenProcess=lambda *args: handles.pop(0))
+    with pytest.raises(RuntimeError, match="Ambiguous"):
+        _owned_process({10}, process, api, ("powerpnt.exe",), timeout=0.1)
+    assert all(handle.Close.called for handle in opened)
 
 
 def test_powerpoint_session_does_not_yield_when_process_identity_is_missing(monkeypatch):
