@@ -20,7 +20,7 @@ C017 已提供 [Origin 原生图页与论文组图](origin-figures.md)的 Window
 
 对应的[弯管证据](../assets/validation/round11-curved.json)、[空腔证据](../assets/validation/round11-hollow.json)及[阴影证据](../assets/validation/round11-shadows.json)各包含六个实际 PowerPoint 页面、保存独立重开与两个原生编辑探针。`visual_inspection=pass` 指列出的受限科学几何/外观检查通过，细小亮缝和阶梯 penumbra 仍是明确限制；不作为精致度评分或全域误差证明。
 
-C018/C019 另包含[显式三维结构输入与球棍](ball-stick-scene.md)：严格 3D V2000 或单帧 XYZ 加显式键表及单位，保留源字节/sidecar 哈希、科学身份和变换记录；sidecar 可选的 `source_sha256` 提供时须匹配。球棍为正交不透明球面与有限宽三维平面 ribbon，不是圆柱键；二维结构另见 [C069 ChemDraw OLE](chemdraw-ole.md)，周期输入见 [CIF 与 POSCAR](periodic-structures.md)。源哈希只标识输入字节，不证明实验归属；理想数据库水分子与作者概念结构分别声明。
+C018/C019 另包含[显式三维结构输入与球棍](ball-stick-scene.md)：严格 3D V2000 或单帧 XYZ 加显式键表及单位，保留源字节/sidecar 哈希、科学身份和变换记录；sidecar 可选的 `source_sha256` 提供时须匹配。默认 Scene IR `ball_stick` 使用有限圆柱键和原生球面，支持 `automatic_view` 选视角；Python 直接调用 `prepare_ball_stick` 的旧式 ribbon 计划仍保留作兼容接口。二维结构另见 [C069 ChemDraw OLE](chemdraw-ole.md)，周期输入见 [CIF 与 POSCAR](periodic-structures.md)。源哈希只标识输入字节，不证明实验归属；理想数据库水分子与作者概念结构分别声明。
 
 [球棍实机证据](../assets/validation/round11-ball-stick.json)包含六页及三个原生编辑探针；旧 A 固定渐变/阴影与新 B 世界光向不是同等照明模型。[R11 完整组合证据](../assets/validation/round11-integrated-figure.json)另有四页有影/无影图及三个编辑探针，真实图面仍保留内壁面片/细白缝和弯曲主体细亮缝。组合通过不升级每个模块的通用几何或无缝显示范围。
 

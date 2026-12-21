@@ -69,7 +69,16 @@ intersecting spheres. `sphere_material` supplies continuous native sphere layers
 shared world light and explicit empirical specular support scale **0.70**; that
 scale's renderer qualification remains the sphere module's documented scope.
 
-**Bonds are finite-width opaque planar ribbons, not circular cylinders.** Each
+The direct Python `prepare_ball_stick` API retains its finite-width opaque
+planar-ribbon plan for existing callers. JSON Scene IR `ball_stick` now uses
+the native finite-cylinder implementation in `cylinder_bonds.py`. That route
+preserves editable atom groups and bond paths, applies the same explicit bond
+orders and chemistry validation, and accepts `camera.automatic_view: true` to
+select a view using the existing generic bond-projection scorer. The caller
+still supplies the scale and origin. Label placement continues to use the
+existing measured `label_layout` interface.
+
+**The legacy direct plan uses finite-width opaque planar ribbons.** Each
 strand spans the projected 3D endpoints, has constant transverse depth and
 affine depth along its length. Every transverse point participates in visibility.
 The sphere front at page point p is `cz+sqrt(R²-|p-c|²)`. For ribbon depth

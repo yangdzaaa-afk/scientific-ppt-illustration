@@ -21,8 +21,10 @@ def fixture(*, counts=(4,3,2),origin=(1,2,3),vectors=((.5,0,0),(0,1.5,0),(0,0,2)
             f'{atom_count} '+' '.join(map(str,origin))+(f' {nval}' if nval is not None else '')]
     for count,vector in zip(counts,vectors):
         header.append(str(count*signed)+' '+' '.join(map(str,vector)))
-    if atom_count>0:
-        header.extend(['8 6.0 1.1 2.2 3.3']*atom_count)
+    if atom_count:
+        header.extend(['8 6.0 1.1 2.2 3.3']*abs(atom_count))
+    if atom_count<0:
+        header.append('1 7')
     values=[]
     for indices in product(*map(range,counts)):
         xyz=tuple(origin[axis]+sum(indices[i]*vectors[i][axis] for i in range(3)) for axis in range(3))
@@ -110,12 +112,20 @@ class CubeDataTests(unittest.TestCase):
         self.assertEqual(parse_cube(fixture()).source_sha256,hashlib.sha256(fixture().encode()).hexdigest())
 
     def test_dataset_variants_order_and_inconsistent_signs_are_explicitly_rejected(self):
-        variants=[fixture(atom_count=-1),fixture(nval=2),fixture(nval=0),
+        variants=[fixture(atom_count=-1).replace('\n1 7\n','\n2 7 8\n'),fixture(nval=2),fixture(nval=0),
                   fixture(loop='OUTER LOOP: Z, MIDDLE LOOP: Y, INNER LOOP: X'),
                   fixture().replace('3 0 1.5 0','-3 0 1.5 0')]
         for text in variants:
             with self.subTest(header=text.splitlines()[2:6]),self.assertRaises(ValueError):
                 parse_cube(text,length_unit='angstrom')
+
+    def test_single_orbital_cube_preserves_dataset_identity_and_bohr_units(self):
+        cube=parse_cube(fixture(atom_count=-1))
+        self.assertEqual(cube.dataset_ids,(7,))
+        self.assertEqual(cube.metadata['dataset_ids'],(7,))
+        self.assertEqual(len(cube.atoms),1)
+        self.assertEqual(cube.source_units,'bohr')
+        self.assertAlmostEqual(cube.atoms[0].position[0],1.1*BOHR_ANGSTROM)
 
     def test_exact_count_nonfinite_values_header_geometry_and_budgets(self):
         text=fixture()

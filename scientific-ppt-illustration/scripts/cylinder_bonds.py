@@ -5,16 +5,16 @@ Scientific source coordinates are never altered. Radii, parallel offsets and
 cross-section lighting are explicit display controls, in canonical world units.
 Only separated solids outside their declared endpoint spheres are supported.
 """
+import json
+import re
 from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
-import json
 from math import cos, hypot, isfinite, pi, sin, sqrt
-import re
 
 from ball_stick_scene import AtomDisplay, BallStickCamera
-from native_color_field import ColorRamp, compile_field, native_frame
-from sphere_material import SphereFrame, SphereMaterial, prepare_sphere, emit_sphere
 from bond_layout import bond_offsets
+from native_color_field import ColorRamp, compile_field, native_frame
+from sphere_material import SphereFrame, SphereMaterial, emit_sphere, prepare_sphere
 
 
 def canonical(value):
@@ -150,6 +150,8 @@ class CylinderBondPlan:
     bounds: tuple
     cost: tuple  # actual shapes, commands, stops, pair checks, charged curve work
     evidence: str
+    chemistry: str = 'none'
+    chemistry_report: object = None
 
     @property
     def sha256(self): return sha256(canonical(asdict(self)).encode()).hexdigest()
@@ -211,7 +213,7 @@ def _geometry(commands,tolerance):
 
 
 def _native(geometry,budget):
-    from path_regions import PathRegion,prepare_native
+    from path_regions import PathRegion, prepare_native
     from shapely import set_precision
     if geometry.is_empty:return (),()
     snapped=set_precision(geometry,.001)
@@ -372,11 +374,17 @@ def _components(geometry):
     return (geometry,) if geometry.geom_type=='Polygon' else tuple(geometry.geoms)
 
 
-def prepare_cylinder_bonds(structure,camera,displays,*,options=CylinderBondOptions(),budget=CylinderBondBudget()):
+def prepare_cylinder_bonds(structure,camera,displays,*,options=CylinderBondOptions(),budget=CylinderBondBudget(),chemistry='none'):
     from structure_data import StructureData
     if type(structure) is not StructureData or type(camera) is not BallStickCamera or type(options) is not CylinderBondOptions or type(budget) is not CylinderBondBudget:
         raise ValueError('exact source/camera/options/budget required')
     camera=BallStickCamera(**asdict(camera));options=CylinderBondOptions(**asdict(options));budget=CylinderBondBudget(**asdict(budget))
+    if chemistry not in ('none','organic','coordination','periodic'):
+        raise ValueError("chemistry must be 'none', 'organic', 'coordination', or 'periodic'")
+    chemistry_report=None
+    if chemistry!='none':
+        from structure_chemistry import assert_valid_structure
+        chemistry_report=assert_valid_structure(structure,mode=chemistry)
     if not isinstance(displays,(list,tuple)) or len(displays)!=len(structure.atoms) or any(type(d) is not AtomDisplay for d in displays):raise ValueError('one exact display per source atom required')
     if len(structure.atoms)>budget.max_atoms or len(structure.bonds)>budget.max_bonds:raise ValueError('atom/bond budget exceeded')
     structure.validate(max_atoms=max(1,budget.max_atoms),max_bonds=budget.max_bonds)
@@ -472,9 +480,11 @@ def prepare_cylinder_bonds(structure,camera,displays,*,options=CylinderBondOptio
         'ordering':'actual analytic front ray per connected projected intersection; disjoint surfaces cannot exchange order',
         'curve_error':'sampled cubic residual, explicit flattening/chord and native allowances; not global interval/Hausdorff certificate',
         'chord_tolerance_px':options.chord_tolerance_px,'source_sha256':structure.source_sha256,'basis':camera.basis,
+        'chemistry':chemistry,'chemistry_validation':None if chemistry_report is None else chemistry_report.record(),
         'caps':'true finite disc projected ellipse; bond endpoint discs fully internal and omitted',
         'shading':'one continuous transverse normal-derived native field, constant along an ideal cylinder; native pixel interpolation uncalibrated'})
-    return CylinderBondPlan(structure,camera,displays,options,budget,tuple(updated),tuple(cylinders),bounds,(shapes,commands,stops,pairs,work.count),evidence)
+    return CylinderBondPlan(structure,camera,displays,options,budget,tuple(updated),tuple(cylinders),bounds,
+        (shapes,commands,stops,pairs,work.count),evidence,chemistry,chemistry_report)
 
 
 def _snapshot(node):
@@ -497,10 +507,11 @@ def _same(state):
 
 
 def emit_cylinder_bonds(canvas,name,plan):
-    from pptx_primitives import Canvas
     from edit_native import set_semantic_metadata
+    from pptx_primitives import Canvas
     if not isinstance(canvas,Canvas) or type(name) is not str or not name.strip() or len(name)>70:raise ValueError('Canvas and bounded name required')
-    if type(plan) is not CylinderBondPlan or prepare_cylinder_bonds(plan.structure,plan.camera,plan.displays,options=plan.options,budget=plan.budget)!=plan:
+    if type(plan) is not CylinderBondPlan or prepare_cylinder_bonds(plan.structure,plan.camera,plan.displays,
+            options=plan.options,budget=plan.budget,chemistry=plan.chemistry)!=plan:
         raise ValueError('cylinder plan differs from deterministic source replay')
     if any(s.name==name for s in canvas.slide.shapes):raise ValueError('cylinder root name exists')
     plan_sha256=plan.sha256

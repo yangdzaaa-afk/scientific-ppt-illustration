@@ -10,6 +10,7 @@
 | [mixed-structure-scalar-field.png](mixed-structure-scalar-field.png) | VTK | 原子、显式连接和 Cube 等值面同场渲染 | 合成标量场回归样本，未标注为 HOMO/LUMO、密度或静电势 |
 | [benzaldehyde-rendered-vtk.png](benzaldehyde-rendered-vtk.png) | VTK | 苯甲醛真实结构记录的球棍图 | 仓库 fixture，结构和键表经 `StructureData` 校验 |
 | [benzaldehyde-native.pptx](benzaldehyde-native.pptx) | Native PPT | 苯甲醛独立原子、键和可编辑文字 | PPT 原生对象。原子和键可单独选择，未做 PowerPoint GUI 实机回写验证 |
+| [tio2-rutile-cod9004141-vtk.png](tio2-rutile-cod9004141-vtk.png) | VTK | 真实金红石 TiO₂ 晶体的 2×2×2 周期显示、VESTA 元素色和晶胞 | COD 9004141，Meagher and Lager, *Canadian Mineralogist* 17 (1979), 77–85。按 CIF 列出的对称操作显式展开。未输入或推断化学键，原图是单一 PNG 对象。 |
 
 ## 复现
 
@@ -18,3 +19,5 @@
 ```
 
 VTK 图像中的结构主体在 PPT 中作为一个图片对象。文字、箭头、图例和外围面板可以保持原生编辑。需要逐原子或逐键修改时，使用 Native 后端。`rendered_scientific_3d` 的 `orbital`、`scalar_field` 和 `isosurface` 仅代表显示层名称，物理解释必须由调用者提供。
+
+COD 条目缺少显式 `_atom_site_type_symbol` 和 `_atom_site_occupancy`，示例按 CIF 的全占位缺省值 `1.0` 补齐类型和占位，并移除了不影响坐标几何的各向异性位移参数。原始下载文件只用于本地渲染，没有随项目复制，来源 URL 与文献引文保存在清单中。COD 要求注明原始期刊文献。

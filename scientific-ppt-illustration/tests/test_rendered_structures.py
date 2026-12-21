@@ -8,11 +8,51 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from periodic_structure import parse_poscar
 from rendered_structures import (
+    _camera,
     render_adsorption_png,
     render_coordination_polyhedra_png,
     render_periodic_png,
 )
 from scene_compiler import SceneCompiler
+
+
+def test_automatic_parallel_camera_uses_padded_half_height():
+    class Camera:
+        focal_point = None
+        position = None
+        parallel_projection = False
+        parallel_scale = None
+        up = (0, 1, 0)
+
+    class Plotter:
+        camera = Camera()
+        window_size = (1600, 1200)
+
+        def view_isometric(self):
+            self.isometric = True
+
+        def enable_lightkit(self):
+            self.lightkit = True
+
+    plotter=Plotter()
+    _camera(plotter,[(0,0,0),(4,2,1)],padding=1.25)
+    assert plotter.camera.parallel_projection is True
+    assert plotter.camera.focal_point == (2,1,.5)
+    direction=tuple(plotter.camera.focal_point[i]-plotter.camera.position[i] for i in range(3))
+    norm=sum(value*value for value in direction)**.5
+    forward=tuple(value/norm for value in direction)
+    right=(forward[1]*plotter.camera.up[2]-forward[2]*plotter.camera.up[1],
+           forward[2]*plotter.camera.up[0]-forward[0]*plotter.camera.up[2],
+           forward[0]*plotter.camera.up[1]-forward[1]*plotter.camera.up[0])
+    norm=sum(value*value for value in right)**.5
+    right=tuple(value/norm for value in right)
+    up=(right[1]*forward[2]-right[2]*forward[1],right[2]*forward[0]-right[0]*forward[2],right[0]*forward[1]-right[1]*forward[0])
+    center=(2,1,.5)
+    projected_x=[sum((point[i]-center[i])*right[i] for i in range(3)) for point in ((0,0,0),(4,2,1))]
+    projected_y=[sum((point[i]-center[i])*up[i] for i in range(3)) for point in ((0,0,0),(4,2,1))]
+    aspect=1600/1200
+    assert max(abs(value) for value in projected_y)/plotter.camera.parallel_scale <= .8
+    assert max(abs(value) for value in projected_x)/(plotter.camera.parallel_scale*aspect) <= .8
 
 
 def periodic():

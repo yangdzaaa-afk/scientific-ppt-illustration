@@ -8,12 +8,14 @@ including native root movement, rod and atom gradient-stop edits. See
 statements describe the earlier isolated handoff. The bounded solid-separation,
 native approximation and uncalibrated-gradient limits below remain in force.
 
-`cylinder_bonds.py` adds an explicit circular-solid alternative to the existing
-`ball_stick_scene` planar ribbons. Scientific input remains `StructureData`:
+`cylinder_bonds.py` implements circular-solid Native chemical bonds. The
+default Scene IR `ball_stick` adapter now calls this backend. The legacy direct
+`ball_stick_scene.prepare_ball_stick` API retains its planar ribbon plan for
+existing callers. Scientific input remains `StructureData`:
 source coordinates, units, atom identities, supplied bond orders and source-byte
 SHA are retained. The module does not infer a bond, element, valence, phase,
-periodic image or experimental meaning. The existing ribbon caller, sphere
-material, Canvas, mesh visibility and all default registries are unchanged.
+periodic image or experimental meaning. Scene IR `chemistry` validation is
+replayed with the frozen cylinder plan and stored in its evidence record.
 
 ```python
 from cylinder_bonds import (CylinderBondOptions, prepare_cylinder_bonds,

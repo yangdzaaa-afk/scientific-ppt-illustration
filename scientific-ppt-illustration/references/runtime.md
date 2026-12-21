@@ -35,7 +35,7 @@ PPTX 默认拒绝覆盖。明确重新生成自己创建的产物时才使用 `-
 | 恒半径、开放平面 C1 cubic 链的连续圆截面弯曲扫掠 | `scripts/curved_sweep.py` / `scripts/scene_curved_sweep.py`，见 [curved-sweep.md](curved-sweep.md)；显式 `register_curved_sweep_scene`，受限正交视向，原生分区亮缝仍可见 |
 | 共同内外分段线性截面的真实空腔、口沿、底面与角色来源 | `scripts/hollow_revolution.py` / `scripts/scene_hollow_revolution.py`，见 [hollow-revolution.md](hollow-revolution.md)；显式 `register_hollow_revolution`，prepare 需可选几何环境 |
 | 同源世界网格向真实平面接收域的方向光硬影/有限方向覆盖层 | `scripts/planar_shadows.py` / `scripts/scene_planar_shadows.py`，见 [planar-shadows.md](planar-shadows.md)；显式 `register_planar_shadow_scene`，prepare 需可选几何环境，有限方向产生阶梯 penumbra |
-| 显式三维结构输入、坐标/键来源与有限宽 ribbon 球棍 | `scripts/structure_data.py` / `scripts/ball_stick_scene.py` / `scripts/scene_ball_stick.py`，见 [ball-stick-scene.md](ball-stick-scene.md)；`ball_stick` 已在默认 Scene registry，Python 侧仍可显式注册到自定义 registry。输入解析无需 Shapely，球棍 prepare 需可选几何环境 |
+| 显式三维结构输入、坐标/键来源与 Native 圆柱键球棍 | `scripts/structure_data.py` / `scripts/cylinder_bonds.py` / `scripts/scene_ball_stick.py`，见 [ball-stick-scene.md](ball-stick-scene.md) 与 [cylindrical-bonds.md](cylindrical-bonds.md)；默认 Scene IR `ball_stick` 发射原生圆柱键和球面，Python 直接调用旧 `prepare_ball_stick` 时保留 ribbon 计划。输入解析无需 Shapely，Native 球棍 prepare 需可选几何环境 |
 | 等弧长折线采样、简化、变宽闭合带 | `scripts/path_algorithms.py` |
 | 曲线极值边界估计、有误差预算的自适应折线 | `scripts/path_geometry.py`，见 [path-geometry.md](path-geometry.md) |
 | 曲线填充规则、描边面积、区域布尔与原生量化预检 | `scripts/path_regions.py`，见 [path-regions.md](path-regions.md)；使用可选几何环境 |

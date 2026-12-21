@@ -35,6 +35,8 @@ def _hex(value, label="color"):
 def _vec(value, label):
     if not isinstance(value, (list, tuple)) or len(value) != 3:
         raise ValueError(f"{label} must contain three finite coordinates")
+    if any(isinstance(v, bool) for v in value):
+        raise ValueError(f"{label} must contain three finite coordinates")
     result = tuple(float(v) for v in value)
     if any(not isfinite(v) for v in result):
         raise ValueError(f"{label} must contain three finite coordinates")
@@ -175,7 +177,27 @@ def _camera(plotter, points, *, padding=1.35):
     plotter.camera.focal_point = center
     plotter.camera.position = tuple(center[i] + span * (1.0, 0.85, 1.15)[i] for i in range(3))
     plotter.camera.parallel_projection = True
-    plotter.camera.parallel_scale = span
+    direction = tuple(center[i] - plotter.camera.position[i] for i in range(3))
+    direction_length = sqrt(sum(value * value for value in direction))
+    forward = tuple(value / direction_length for value in direction)
+    view_up = tuple(plotter.camera.up)
+    right = (forward[1] * view_up[2] - forward[2] * view_up[1],
+             forward[2] * view_up[0] - forward[0] * view_up[2],
+             forward[0] * view_up[1] - forward[1] * view_up[0])
+    right_length = sqrt(sum(value * value for value in right))
+    right = tuple(value / right_length for value in right)
+    up = (right[1] * forward[2] - right[2] * forward[1],
+          right[2] * forward[0] - right[0] * forward[2],
+          right[0] * forward[1] - right[1] * forward[0])
+    projected_x = [sum((point[i] - center[i]) * right[i] for i in range(3)) for point in points]
+    projected_y = [sum((point[i] - center[i]) * up[i] for i in range(3)) for point in points]
+    aspect = plotter.window_size[0] / plotter.window_size[1]
+    half_height = max(max(abs(value) for value in projected_y),
+                      max(abs(value) for value in projected_x) / aspect,
+                      .5)
+    # parallel_scale is the camera half-height.  Fit the actual projected
+    # envelope, including the slide aspect ratio, to avoid clipping rotated cells.
+    plotter.camera.parallel_scale = half_height * padding
     plotter.enable_lightkit()
 
 
@@ -282,7 +304,7 @@ def render_periodic_png(periodic, output, *, counts=(1, 1, 1), start=(0, 0, 0),
         plotter.add_point_labels(label_points, label_text, font_size=14,
                                  text_color="#263746", point_size=0, shape=None,
                                  always_visible=True, name="periodic-site-labels")
-    _camera(plotter, points)
+    _camera(plotter, points, padding=1.55 if labels or show_axes else 1.35)
     return _save(plotter, output, width=width, height=height, transparent=transparent,
                  metadata={"kind": "periodic", "source_sha256": periodic.source_sha256,
                            "site_replicas": len(replicas), "atom_render_actors": actor_count,
@@ -300,7 +322,9 @@ def _face_values(faces, n):
     for face in faces:
         if not isinstance(face, (list, tuple)) or len(face) < 3:
             raise ValueError("each polyhedron face needs at least three indices")
-        values = [int(v) for v in face]
+        if any(type(v) is not int for v in face):
+            raise ValueError("polyhedron face indices must be integers")
+        values = list(face)
         if len(set(values)) != len(values) or any(v < 0 or v >= n for v in values):
             raise ValueError("polyhedron face index is outside vertices")
         flat.extend([len(values), *values])
@@ -364,7 +388,7 @@ def render_adsorption_png(atoms, connections, output, *, width=1600, height=1200
     styles = {
         "bond": ("596B77", .22, "solid", 1),
         "surface_bond": ("566B78", .27, "solid", 1),
-        "coordination": ("D08A32", .15, "solid", 2),
+        "coordination": ("D08A32", .15, "solid", 1),
         "contact": ("8A9AA3", .12, "dash", 1),
         "weak_contact": ("8A9AA3", .10, "dash", 1),
         "interaction": ("8667A9", .095, "dot", 1),
