@@ -1,6 +1,6 @@
 ---
 name: scientific-ppt-illustration
-description: 创建、重绘、分析或局部修改科研图表、谱图、计算结果、显微图像、可编辑 PowerPoint、Origin 工程、ChemDraw 结构、反应机理和合成路线。联动更新论文图稿、Word 公式、图注和 Supporting Information，辅助核查实验数据与引用。
+description: 创建、重绘、分析或局部修改科研图表、谱图、计算结果、显微图像、可编辑 PowerPoint、Origin 工程、ChemDraw 结构、反应机理和合成路线。联动更新论文图稿、Word 公式、图注和 Supporting Information，辅助核查实验数据、引用和 PDF 显示，按稿件来源编排学术汇报。
 ---
 
 # Scientific PPT Illustration
@@ -16,9 +16,15 @@ description: 创建、重绘、分析或局部修改科研图表、谱图、计�
 | Word/PPT 术语、图注、备注和 Word 插图更新 | `scripts/office_documents.py text` | `references/office-provenance.md` |
 | Word/Excel 字段更新、公式重算和宿主回读 | `scripts/office_documents.py word` / `excel` | `references/office-provenance.md` |
 | PPTX 局部编辑、单原子改色、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/quality-gates.md` |
+| 跨页样式、层位、主题、路径、连接线与图中图 | `scripts/figure_styles.py`、`scripts/edit_native.py` | `references/local-editing.md` |
+| 低清示意重建、限定 EMF 转换 | `scripts/figure_reconstruction.py`、`scripts/emf_native.py` | `references/figure-reconstruction.md`、`references/emf-native.md` |
 | PPTX 分子、原生形状或对象组的运动路径 | `scripts/powerpoint_motion.py` | `references/powerpoint-motion.md` |
 | Origin、ChemDraw、PPT 与正文/SI 联动修订、子图标号核查 | `scripts/figure_revision.py` | `references/manuscript-workflow.md` |
 | 原生 Word 题注、交叉引用、OMML、三线表及正文、SI、工作簿量值核查 | `scripts/manuscript_objects.py`、`scripts/manuscript_review.py` | `references/manuscript-objects.md` |
+| Word 合并表头、长公式、批注与审稿回复 | `scripts/manuscript_objects.py` | `references/word-revisions.md` |
+| 样品名、FE、收率、选择性与 Zotero 域核查 | `scripts/manuscript_review.py` | `references/scientific-review.md` |
+| 论文 PDF 质量、Word 对照和原图恢复 | `scripts/paper_pdf_review.py`、`scripts/paper_pdf_restore.py` | `references/pdf-review.md` |
+| 文献汇报、组会、开题与答辩 | `scripts/research_talk.py` | `references/research-talk.md` |
 | PDF 图表定位、显示比对及可编辑科研汇报 | `scripts/paper_pdf_regions.py`、`scripts/academic_talk.py` | `references/manuscript-objects.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |

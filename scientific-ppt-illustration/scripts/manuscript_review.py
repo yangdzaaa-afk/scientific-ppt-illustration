@@ -171,9 +171,11 @@ def evaluate(config, *, root, previous=None):
         "cells",
         "colors",
         "quantities",
+        "samples",
+        "citations",
     }:
         raise ValueError(
-            "Supply sources, objects, documents and optional cells, colors or quantities"
+            "Supply sources, objects, documents and optional cells, colors, quantities, samples or citations"
         )
     sources, objects, documents = (
         config[k] for k in ("sources", "objects", "documents")
@@ -236,6 +238,7 @@ def evaluate(config, *, root, previous=None):
             raise ValueError(f"{key}: supply distinct declared input IDs")
         impacted = sorted(set(dependencies) & (changed | missing))
         status = {"changed_inputs": impacted, "requires_review": bool(impacted)}
+        prior = (previous or {}).get("objects", {}).get(key, {})
         if "origin" in item:
             binding = item["origin"]
             if not isinstance(binding, dict) or binding.keys() != {"deck", "panel"}:
@@ -247,8 +250,22 @@ def evaluate(config, *, root, previous=None):
             status["origin"] = dict(
                 binding, contents_sha256=row["contents_sha256"] if row else None
             )
-            if row is None:
-                alerts.append({"object": key, "missing_origin_panel": binding["panel"]})
+            old = prior.get("origin", {})
+            old_pin = old.get("contents_sha256")
+            if row is None or (old_pin and old_pin != row["contents_sha256"]):
+                finding = {"object": key, "panel": binding["panel"]}
+                if row is None:
+                    finding["missing_origin_panel"] = binding["panel"]
+                else:
+                    finding["changed_origin_content"] = row["contents_sha256"]
+                if old_pin:
+                    finding["previous_contents_sha256"] = old_pin
+                    finding["same_content_candidates"] = sorted(
+                        panel for panel, graph in graph_cache[deck].items()
+                        if graph["contents_sha256"] == old_pin
+                    )
+                alerts.append(finding)
+                status["requires_review"] = True
         if "word" in item:
             binding = item["word"]
             if not isinstance(binding, dict) or binding.keys() != {
@@ -270,7 +287,13 @@ def evaluate(config, *, root, previous=None):
             status["word"] = dict(
                 binding, number=records[0]["number"] if len(records) == 1 else None
             )
+            previous_number = prior.get("word", {}).get("number")
+            if len(records) == 1 and previous_number is not None and previous_number != records[0]["number"]:
+                status["requires_review"] = True
+                alerts.append({"object": key, "bookmark": binding["bookmark"],
+                               "previous_number": previous_number, "number": records[0]["number"]})
             if len(records) != 1:
+                status["requires_review"] = True
                 alerts.append(
                     {
                         "object": key,
@@ -288,6 +311,10 @@ def evaluate(config, *, root, previous=None):
         checks["quantities"] = check_quantities(
             config["quantities"], root=root, sources=hashes, documents=documents
         )
+    if "samples" in config or "citations" in config:
+        from scientific_review import check_documents
+
+        checks.update(check_documents(config, root, documents, previous))
     for kind, rows in checks.items():
         alerts.extend(dict(row, check=kind) for row in rows if row["status"] != "found")
     return {

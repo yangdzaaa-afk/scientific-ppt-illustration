@@ -142,6 +142,7 @@ def build(config, output):
     if not isinstance(request, dict) or request.keys() - {
         "slides",
         "template",
+        "master",
         "layout",
         "font",
     }:
@@ -157,10 +158,14 @@ def build(config, output):
     presentation = Presentation(template) if template else Presentation()
     if not template:
         presentation.slide_width, presentation.slide_height = Mm(338.667), Mm(190.5)
+    master = request.get("master", 0)
+    if type(master) is not int or not 0 <= master < len(presentation.slide_masters):
+        raise ValueError("Select an existing zero-based master")
+    layouts = presentation.slide_masters[master].slide_layouts
     index = request.get("layout", 6)
-    if type(index) is not int or not 0 <= index < len(presentation.slide_layouts):
+    if type(index) is not int or not 0 <= index < len(layouts):
         raise ValueError("Select an existing zero-based slide layout")
-    layout = presentation.slide_layouts[index]
+    layout = layouts[index]
     if any(p.placeholder_format.type not in (13, 15, 16) for p in layout.placeholders):
         raise ValueError("Choose a master layout with an empty content area")
     font = request.get("font", "Arial")

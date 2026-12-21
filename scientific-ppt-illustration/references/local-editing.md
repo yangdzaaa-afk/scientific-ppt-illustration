@@ -70,3 +70,47 @@
 - 主对象支持唯一名称、形状 ID 或语义选择器。`also` 按顶层名称附带结构、插图或标尺，与主对象按共同外框等比变换，保留组内坐标、堆叠顺序和嵌入内容。可移动独立的 Origin、ChemDraw 嵌入框。未选对象保持原位，先为固定图例和页眉留出空间。
 - `label` 指向独立原生文本框。可统一拉丁字体和字号。显式开启 `relabel` 后，按顺序修改开头单字母，支持 `a`、`(a)`、`a)`、`a.` 与后续文字用空白分隔，保留大小写、括号和化学上下标。最多 26 个。图中数据身份仍由对象和来源确定。
 - 已旋转、带动画、跨面板连线、组内嵌入框等情况需单独处理。对照报告中的对象 ID、变换前后坐标与 PowerPoint 导出图，核对标签换行、局部放大范围和缩放后的印刷字号。需要更新正文和 SI 时，使用[联动修订](manuscript-workflow.md)。
+
+## 跨页样式与图层
+
+~~~powershell
+python scripts/figure_styles.py lab.pptx --masters
+python scripts/figure_styles.py figures.pptx roles.json --reference lab.pptx
+python scripts/figure_styles.py figures.pptx roles.json --reference lab.pptx --output revised.pptx
+~~~
+
+~~~json
+{
+  "print_width_mm": 170, "min_pt": 6,
+  "roles": [
+    {"role":"panel","select":{"suffix":"_label"},"except":{"names":["inset_label"]},
+     "learn":{"slide":1,"name":"cell_label","fields":["font","font_pt"]}},
+    {"role":"leader","slides":[1,2],"select":{"within":"cell","suffix":"/ leader"},
+     "set":{"line_pt":0.5,"line_rgb":"426C78"}}
+  ]
+}
+~~~
+
+先检查报告里的对象、显式样式、修改计划和例外。省略 `--reference` 时从当前稿件学习。只读模式不传 `--output`。有改动时生成新副本，无改动时只返回报告。可将 `operations` 用于原文件指纹对应的 `patch_pptx`。与换图操作组合前，重新核对当前绑定和页码。
+
+- 通过 `names`、`prefix`、`suffix`、`within`、`metadata`、`semantic_id` 或 `shape_id` 限定对象。可用 `slides`、`except` 和预期总数 `expected` 收窄影响范围。同一属性不能同时指定两个值。
+- `set` 和 `learn.fields` 支持 `font`（拉丁字体）、`font_pt`、`text_rgb`、`fill_rgb`、`line_pt`、`line_rgb`。按属性处理已有显式样式。继承、主题、渐变、域或链接保护导致的不可改项记入报告。保留原生上下标基线及色彩变换。不同字号或色彩有科学含义时，用例外或单对象操作保留差异。Origin 与 ChemDraw 内部样式从原应用处理。
+- `print_width_mm` 指整页缩放后的物理宽度，`min_pt` 只提醒。估算使用显式字号，未计入字体替换、上下标字形缩放、自动适应和图片内文字。请同时核对最终导出效果。
+- `--masters` 列出母版与版式的零基序号、主题字体和基础色。将 `template`、`master`、`layout` 传给[汇报脚本](research-talk.md)。已有页面保留，新增页使用所选母版下内容区为空的版式。
+
+`edit_native.py` 的操作数组可包含以下独立操作。用 `stack` 从底到顶列出同级对象，只交换所选对象占用的层位，保留其余对象层位。下例中的 ID 和几何坐标都应先与实际稿件核对。
+
+~~~json
+[
+  {"slide":1,"stack":[{"name":"cell"},{"name":"arrow"},{"name":"gas_label"}]},
+  {"slide":1,"name":"arrow","reconnect":{"start":{"name":"feed","site":3},"end":{"name":"port","site":1}}},
+  {"slide":1,"name":"wall","merge":{"operation":"difference","with":{"name":"window"}}},
+  {"slide":1,"name":"wall","path_point":{"path":1,"point":2,"from":[5000,0],"to":[5200,0]}},
+  {"slide":1,"name":"overview","inset":{"name":"detail","roi":[0.5,0,0.5,0.5],"box_mm":[105,44,55,30]}}
+]
+~~~
+
+- `reconnect` 支持顶层的直线与三段折线连接符。连接点使用原生零基序号，矩形依次为上、左、下、右，椭圆和自定义形状按 `native_connections.py`。保留箭头和线条样式，核对是否遮挡其他图元。
+- `merge` 对两个无文字、无绑定的顶层普通矩形应用 `union`、`difference`、`intersection` 或 `xor`。复用现有几何后端。结果继承第一个对象的 ID 和样式，第二个对象从新副本中移除。原件保留。路径和点号从 1 开始，按原生路径内所有点的顺序计数，包括控制点。`from` 和 `to` 使用路径局部整数坐标，需核对旧值。
+- `inset` 从未裁剪、未旋转的顶层嵌入图片生成独立裁剪框，`roi` 按左、上、宽、高给出原图比例。两框共用同一图片资源，因此后续单独换图需先检查共享关系。显微图需用原始标定重算放大区比例尺。复制裁剪框本身不增加分辨率。
+- 重排时可把一个面板换成 `{"nested":[{"name":"gas"},{"name":"background"}],"columns":1,"span":2}`。一个外层格内可再分一层，支持列权重与换行，按展开顺序编号。共用图例可放在重排区以外，或用独立的 `fit_mm` 安排。检查 `possible_overlaps` 中与固定对象相交的外框，透明留白和前景标注可能产生合理的相交。

@@ -231,6 +231,18 @@ def _markup(root, archive):
             anchors[node.get(W + "id")].append(i)
     comments = []
     if "word/comments.xml" in archive.namelist():
+        selected = defaultdict(list)
+        active = set()
+        for item in _visible(root.find(W + "body")):
+            if item.tag == W + "commentRangeStart":
+                active.add(item.get(W + "id"))
+            elif item.tag == W + "commentRangeEnd":
+                active.discard(item.get(W + "id"))
+            elif item.tag in (M + "t", W + "t", W + "p"):
+                for key in active:
+                    selected[key].append(
+                        "\n" if item.tag == W + "p" else item.text or ""
+                    )
         part = xml(archive.read("word/comments.xml"))
         comments = [
             {
@@ -238,6 +250,7 @@ def _markup(root, archive):
                 "author": node.get(W + "author"),
                 "text": _text(node),
                 "paragraphs": anchors[node.get(W + "id")],
+                "selection": "".join(selected[node.get(W + "id")]),
             }
             for node in part.findall(W + "comment")
         ]
@@ -255,6 +268,54 @@ def inspect(source):
         }
 
 
+def paragraph_styles(source):
+    """Report declared paragraph styles and their direct use in the main story."""
+    _, data, archive = _archive(source)
+    with archive:
+        root = xml(archive.read(MAIN))
+        definitions = _paragraph_styles(archive)
+    counts = Counter(
+        p.find(W + "pPr/" + W + "pStyle").get(W + "val")
+        for p in _visible(root.find(W + "body"))
+        if p.tag == W + "p" and p.find(W + "pPr/" + W + "pStyle") is not None
+    )
+    result = []
+    for key, style in definitions.items():
+
+        def attr(path, name="val"):
+            node = style.find("/".join(W + k for k in path.split("/")))
+            return node.get(W + name) if node is not None else None
+
+        size = attr("rPr/sz")
+        result.append(
+            {
+                "id": key,
+                "name": attr("name"),
+                "based_on": attr("basedOn"),
+                "explicit_paragraph_count": counts[key],
+                "font": attr("rPr/rFonts", "ascii"),
+                "east_asia": attr("rPr/rFonts", "eastAsia"),
+                "size_pt": int(size) / 2 if size and size.isdecimal() else None,
+                "alignment": attr("pPr/jc"),
+            }
+        )
+    return {"source_sha256": sha256(data).hexdigest(), "styles": result}
+
+
+def _paragraph_styles(archive):
+    if "word/styles.xml" not in archive.namelist():
+        return {}
+    styles = xml(archive.read("word/styles.xml")).findall(W + "style")
+    ids = Counter(style.get(W + "styleId") for style in styles)
+    return {
+        style.get(W + "styleId"): style
+        for style in styles
+        if style.get(W + "type") == "paragraph"
+        and style.get(W + "styleId")
+        and ids[style.get(W + "styleId")] == 1
+    }
+
+
 def compare(source, revised):
     """Compare visible paragraphs and bookmark-bound objects across Word revisions."""
 
@@ -269,10 +330,15 @@ def compare(source, revised):
                 for row in _objects(root)["objects"]
                 for name in row["bookmarks"]
             }
-            return sha256(data).hexdigest(), text, objects
+            media = {
+                name: sha256(archive.read(name)).hexdigest()
+                for name in archive.namelist()
+                if name.startswith("word/media/") and not name.endswith("/")
+            }
+            return sha256(data).hexdigest(), text, objects, media
 
-    a_hash, prior, a = snapshot(source)
-    b_hash, final, b = snapshot(revised)
+    a_hash, prior, a, pictures = snapshot(source)
+    b_hash, final, b, revised_pictures = snapshot(revised)
     return {
         "source_sha256": a_hash,
         "revised_sha256": b_hash,
@@ -289,11 +355,71 @@ def compare(source, revised):
             ).get_opcodes()
             if tag != "equal"
         ],
+        "media_part_changes": [
+            {
+                "part": key,
+                "before": pictures.get(key),
+                "after": revised_pictures.get(key),
+            }
+            for key in sorted(pictures.keys() | revised_pictures.keys())
+            if pictures.get(key) != revised_pictures.get(key)
+        ],
         "numbered_object_changes": [
             {"bookmark": key, "before": a.get(key), "after": b.get(key)}
             for key in sorted(a.keys() | b.keys())
             if a.get(key) != b.get(key)
         ],
+    }
+
+
+def responses(source, revised, entries):
+    """Link original reviewer comments to authored responses and revised bookmarks."""
+    if not isinstance(entries, list):
+        raise ValueError("Supply a list of comment replies")
+    before = inspect(source)
+    _, data, archive = _archive(revised)
+    with archive:
+        nodes, _, _, bookmarks = _structure(xml(archive.read(MAIN)))
+    paragraphs = {p: i for i, p in enumerate((n for n in nodes if n.tag == W + "p"), 1)}
+    replies = []
+    handled = set()
+    for entry in entries:
+        if (
+            not isinstance(entry, dict)
+            or set(entry) != {"comment", "bookmark", "reply"}
+            or any(
+                not isinstance(value, str) or not value.strip()
+                for value in entry.values()
+            )
+        ):
+            raise ValueError("Specify comment ID, revised bookmark and author reply")
+        key = entry["comment"]
+        corresponding = [c for c in before["comments"] if c["id"] == key]
+        target = bookmarks.get(entry["bookmark"].casefold())
+        result = dict(entry)
+        if len(corresponding) == 1:
+            result["original"] = corresponding[0]
+        if target:
+            contents = nodes[target[1] + 1 : target[2]]
+            start = next(nodes[target[1]].iterancestors(W + "p"), None)
+            first = next((n for n in contents if n in paragraphs), None)
+            result["paragraph"] = paragraphs.get(start if start is not None else first)
+            result["revised_selection"] = "".join(
+                n.text or "" for n in contents if n.tag in {W + "t", M + "t"}
+            )
+        if len(corresponding) != 1:
+            result["status"] = "missing_or_ambiguous_comment"
+        elif not target:
+            result["status"] = "missing_or_ambiguous_bookmark"
+        else:
+            handled.add(key)
+            result["status"] = "linked"
+        replies.append(result)
+    return {
+        "source_sha256": before["source_sha256"],
+        "revised_sha256": sha256(data).hexdigest(),
+        "responses": replies,
+        "unlinked_comments": [c for c in before["comments"] if c["id"] not in handled],
     }
 
 
@@ -366,16 +492,17 @@ def _specs(request):
     for group, required, optional in (
         ("objects", {"anchor", "id", "kind"}, {"caption", "prefix", "number"}),
         ("references", {"anchor", "target"}, set()),
-        ("equations", {"anchor", "expression"}, {"id"}),
+        ("equations", {"anchor", "expression"}, {"id", "display"}),
     ):
         rows = request.get(group, [])
         if not isinstance(rows, list):
             raise ValueError(f"{group} must be a list")
         for row in rows:
-            if (
-                not isinstance(row, dict)
-                or not required <= row.keys() <= required | optional
-            ):
+            if not isinstance(
+                row, dict
+            ) or not required <= row.keys() <= required | optional | {
+                "paragraph_style"
+            }:
                 raise ValueError(f"Invalid {group} entry")
             anchor = row["anchor"]
             if not isinstance(anchor, str) or not anchor or anchor in specs:
@@ -401,6 +528,8 @@ def _specs(request):
                 raise ValueError(
                     "Use a scientific object kind, optional title/prefix and positive cached number"
                 )
+            if "display" in row and row["display"] not in ("left", "center", "right"):
+                raise ValueError("Use left, center or right for a display equation")
             specs[anchor] = (group, row)
     return specs
 
@@ -475,6 +604,8 @@ def _tables(root, rules):
             "numeric_columns",
             "rule_pt",
             "header_rule_pt",
+            "merges",
+            "keep_rows",
         }:
             raise ValueError(
                 "Select the table by one-based index with its expected headers"
@@ -585,7 +716,7 @@ def _revision_edits(root, rows):
             parent.remove(node)
 
 
-def _edit(root, request):
+def _edit(root, request, archive):
     if not isinstance(request, dict):
         raise ValueError("Supply an object edit request")
     _revision_edits(root, request.get("revisions", []))
@@ -597,6 +728,35 @@ def _edit(root, request):
         return
     nodes, order, fields, bookmarks = _structure(root)
     anchors = _anchors(root, specs)
+    styles = None
+    for token, (_, row) in specs.items():
+        if "paragraph_style" not in row and "display" not in row:
+            continue
+        paragraph, runs, start, end, _ = anchors[token]
+        if (
+            start
+            or end != sum(len(r.findtext(W + "t")) for r in runs)
+            or any(n.tag != W + "pPr" and n not in runs for n in paragraph)
+        ):
+            raise ValueError(
+                "A display equation or paragraph style needs a dedicated editable paragraph"
+            )
+        if "paragraph_style" in row:
+            if styles is None:
+                styles = _paragraph_styles(archive)
+            style = row["paragraph_style"]
+            if not isinstance(style, str) or style not in styles:
+                raise ValueError("Use an existing, unique paragraph style ID")
+            from word_tables import _properties
+
+            props = _properties(paragraph, "pPr")
+            if props.find(W + "pPrChange") is not None:
+                raise ValueError("Resolve the paragraph style revision first")
+            ref = props.find(W + "pStyle")
+            if ref is None:
+                ref = etree.Element(W + "pStyle")
+                props.insert(0, ref)
+            ref.set(W + "val", style)
     numbers = _numbers(specs, anchors, order, fields)
     ids = [
         int(raw)
@@ -644,6 +804,12 @@ def _edit(root, request):
             if group == "objects"
             else [equation(row["expression"])]
         )
+        if group == "equations" and "display" in row:
+            block = etree.Element(M + "oMathPara")
+            props = etree.SubElement(block, M + "oMathParaPr")
+            etree.SubElement(props, M + "jc", {M + "val": row["display"]})
+            block.extend(content)
+            content = [block]
         if identity is not None:
             content.insert(
                 0,
@@ -680,7 +846,7 @@ def apply(source, request, output):
                 "Use a DOCX package with unique parts and no digital signature"
             )
         root = xml(archive.read(MAIN))
-        _edit(root, request)
+        _edit(root, request, archive)
         result = _objects(root)
         replacements = {MAIN: serialize(root)}
         if "docProps/core.xml" in names:
@@ -764,9 +930,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     cli = parser.add_subparsers(dest="command", required=True)
     cli.add_parser("inspect").add_argument("source", type=Path)
+    cli.add_parser("styles").add_argument("source", type=Path)
     delta = cli.add_parser("compare")
     delta.add_argument("source", type=Path)
     delta.add_argument("revised", type=Path)
+    links = cli.add_parser("responses")
+    links.add_argument("source", type=Path)
+    links.add_argument("revised", type=Path)
+    links.add_argument("request", type=Path)
     update = cli.add_parser("refresh")
     update.add_argument("source", type=Path)
     update.add_argument("output", type=Path)
@@ -775,15 +946,26 @@ def main():
     edit.add_argument("request", type=Path)
     edit.add_argument("output", type=Path)
     args = parser.parse_args()
-    result = (
-        inspect(args.source)
-        if args.command == "inspect"
-        else apply(
+    if args.command == "inspect":
+        result = inspect(args.source)
+    elif args.command == "styles":
+        result = paragraph_styles(args.source)
+    elif args.command == "compare":
+        result = compare(args.source, args.revised)
+    elif args.command == "responses":
+        result = responses(
+            args.source,
+            args.revised,
+            json.loads(args.request.read_text(encoding="utf-8-sig")),
+        )
+    elif args.command == "refresh":
+        result = refresh(args.source, args.output)
+    else:
+        result = apply(
             args.source,
             json.loads(args.request.read_text(encoding="utf-8-sig")),
             args.output,
         )
-    )
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
 

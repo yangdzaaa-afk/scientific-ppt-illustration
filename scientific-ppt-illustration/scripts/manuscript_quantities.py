@@ -22,7 +22,21 @@ EXPONENT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-")
 UNIT_CHARACTERS = str.maketrans("−⁻¹²µ", "--12μ")
 HEADER_UNIT = re.compile(r"(?:\(([^()]+)\)|\[([^\[\]]+)\])$")
 UNITS = {
-    # Conversion is to K, V, V/s, A/m², seconds, or the unit fraction.
+    "mol": ("amount", "1", "0"),
+    "mmol": ("amount", "0.001", "0"),
+    "μmol": ("amount", "0.000001", "0"),
+    "nmol": ("amount", "0.000000001", "0"),
+    "C": ("charge", "1", "0"),
+    "mC": ("charge", "0.001", "0"),
+    "μC": ("charge", "0.000001", "0"),
+    "Ah": ("charge", "3600", "0"),
+    "mAh": ("charge", "3.6", "0"),
+    "mol/L": ("concentration", "1", "0"),
+    "mmol/L": ("concentration", "0.001", "0"),
+    "μmol/L": ("concentration", "0.000001", "0"),
+    "M": ("concentration", "1", "0"),
+    "mM": ("concentration", "0.001", "0"),
+    "μM": ("concentration", "0.000001", "0"),
     "K": ("temperature", "1", "0"),
     "°C": ("temperature", "1", "273.15"),
     "V": ("potential", "1", "0"),
@@ -46,6 +60,7 @@ ELECTRODES = ("RHE", "SHE", "NHE", "SCE", "Ag/AgCl")
 def _unit(raw):
     key = re.sub(r"[\s·⋅^]", "", raw.translate(UNIT_CHARACTERS))
     key = re.sub(r"(cm|m|s)-(2|1)$", r"/\1\2", key)
+    key = key.replace("molL-1", "mol/L")
     if key.endswith("/s1"):
         key = key[:-1]
     for electrode in ELECTRODES:
@@ -274,6 +289,50 @@ def _compare(reference, observation, tolerance):
     )
 
 
+def _derived(spec, root, sources, books, stack):
+    """Use declared amounts, never infer stoichiometry or the sign of charge."""
+    denominators = {"FE": "charge", "yield": "theoretical", "selectivity": "total"}
+    kind = spec["formula"]
+    if not isinstance(kind, str) or kind not in denominators:
+        raise ValueError("Choose FE, yield or selectivity")
+    denominator = denominators[kind]
+    fields = {"formula", "product", denominator}
+    factor = Decimal(100)
+    if kind == "FE":
+        fields.update({"electrons", "faraday_C_per_mol"})
+        electrons = spec.get("electrons")
+        faraday = _number(spec.get("faraday_C_per_mol"))
+        if (
+            type(electrons) is not int
+            or electrons <= 0
+            or faraday is None
+            or faraday <= 0
+        ):
+            raise ValueError(
+                "Supply positive integer electrons and positive faraday_C_per_mol"
+            )
+        factor *= electrons * faraday
+    if set(spec) != fields:
+        raise ValueError(f"{kind} needs {sorted(fields)}")
+    result = dict(spec, unit="%")
+    values = {}
+    for key in ("product", denominator):
+        source = _reference(spec[key], root, sources, books, stack)
+        result[key] = source
+        if source["status"] != "read":
+            return dict(result, status="input_unavailable")
+        dimension, scale, _ = _unit(source["unit"])
+        if dimension != ("charge" if key == "charge" else "amount"):
+            return dict(result, status="input_unit_mismatch")
+        values[key] = Decimal(source["value"]) * Decimal(scale)
+    if values["product"] < 0 or values[denominator] <= 0:
+        return dict(result, status="invalid_input_sign_or_zero")
+    value = values["product"] * factor / values[denominator]
+    return dict(
+        result, status="read", value=str(value), outside_percent_range=value > 100
+    )
+
+
 def check_quantities(checks, *, root, sources, documents):
     if not isinstance(checks, list):
         raise ValueError("quantities must be a list")
@@ -281,7 +340,9 @@ def check_quantities(checks, *, root, sources, documents):
     with ExitStack() as stack:
         for row in checks:
             if (
-                not _fields(row, {"id", "reference", "observations"}, {"tolerance"})
+                not _fields(
+                    row, {"id", "reference", "observations"}, {"tolerance", "equation"}
+                )
                 or not isinstance(row["id"], str)
                 or not row["id"].strip()
                 or row["id"] in seen
@@ -297,7 +358,11 @@ def check_quantities(checks, *, root, sources, documents):
                 raise ValueError(
                     "Quantity tolerance must be nonnegative in the reference unit"
                 )
-            reference = _reference(row["reference"], root, sources, books, stack)
+            spec = row["reference"]
+            reader = (
+                _derived if isinstance(spec, dict) and "formula" in spec else _reference
+            )
+            reference = reader(spec, root, sources, books, stack)
             observations = [
                 _compare(
                     reference, _observation(item, root, documents, cache), tolerance
@@ -315,4 +380,14 @@ def check_quantities(checks, *, root, sources, documents):
                     else "review",
                 )
             )
+            record = records[-1]
+            if reference.get("outside_percent_range"):
+                record["status"] = "review"
+            if "equation" in row:
+                from scientific_review import check_equation
+
+                check = check_equation(row["equation"], root, documents, cache)
+                record["equation"] = check
+                if check["status"] != "found":
+                    record["status"] = "review"
     return records

@@ -1,6 +1,6 @@
 interface:
   display_name: "科研 PowerPoint 插图与组图"
-  short_description: "绘制可编辑科研插图，用 Origin 原生图页排版论文正文和 SI"
+  short_description: "绘制与维护科研图稿，联动 Origin、PPT、Word、SI、论文 PDF 和学术汇报"
 
 policy:
   allow_implicit_invocation: true

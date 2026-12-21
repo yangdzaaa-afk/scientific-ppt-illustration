@@ -1,5 +1,7 @@
 # 论文对象、核查与汇报
 
+复杂表头、长公式、模板与审稿回复见[Word 修订](word-revisions.md)。样品名、引用域与数值复算见[论文一致性检查](scientific-review.md)。最终文件见[PDF 质量与图像恢复](pdf-review.md)。
+
 ## Word 题注、交叉引用和公式
 
 ```powershell
