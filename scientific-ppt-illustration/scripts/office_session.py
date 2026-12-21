@@ -11,8 +11,8 @@ _WAIT_TIMEOUT = 258
 _WAIT_OBJECT_0 = 0
 
 
-def _owned_process(before, process, api, *, timeout=10.0):
-    """Return (pid, handle) for the new PowerPoint process."""
+def _owned_process(before, process, api, executables, *, timeout=10.0):
+    """Return (pid, handle) for the new process of the requested Office host."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         for pid in set(process.EnumProcesses()) - before:
@@ -22,7 +22,7 @@ def _owned_process(before, process, api, *, timeout=10.0):
             except Exception:
                 handle.Close()
                 continue
-            if image in ("powerpnt.exe", "powerpoint.exe"):
+            if image in executables:
                 return pid, handle
             handle.Close()
         time.sleep(.05)
@@ -30,8 +30,8 @@ def _owned_process(before, process, api, *, timeout=10.0):
 
 
 @contextmanager
-def powerpoint_session():
-    """Create and close a private PowerPoint instance owned by this operation.
+def office_session(progid, executables):
+    """Create and close a private Office instance owned by this operation.
 
     DispatchEx prevents accidental attachment to a user's existing instance.
     The caller owns documents opened through the yielded application and must
@@ -40,8 +40,8 @@ def powerpoint_session():
     try:
         import win32com.client as win32
     except ImportError as error:
-        raise RuntimeError("PowerPoint automation requires pywin32") from error
-    app = win32.DispatchEx("PowerPoint.Application")
+        raise RuntimeError("Office automation requires pywin32") from error
+    app = win32.DispatchEx(progid)
     import win32api
     import win32event
     import win32process
@@ -50,7 +50,7 @@ def powerpoint_session():
     handle = None
     try:
         pid = None
-        pid, handle = _owned_process(before, win32process, win32api)
+        pid, handle = _owned_process(before, win32process, win32api, executables)
         yield app
     finally:
         app.Quit()
@@ -62,3 +62,17 @@ def powerpoint_session():
                     )
             finally:
                 handle.Close()
+
+
+def powerpoint_session():
+    return office_session(
+        "PowerPoint.Application", ("powerpnt.exe", "powerpoint.exe")
+    )
+
+
+def word_session():
+    return office_session("Word.Application", ("winword.exe",))
+
+
+def excel_session():
+    return office_session("Excel.Application", ("excel.exe",))
