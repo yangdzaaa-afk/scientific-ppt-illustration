@@ -334,37 +334,37 @@ def _windows_export(path, folder, width, roundtrip=False):
     from shutil import copyfile
     from tempfile import TemporaryDirectory
 
-    import win32com.client as wc
     from delivery_check import generated_png
     from office_output import write
+    from office_session import powerpoint_session
 
     pages = []
     with TemporaryDirectory(dir=folder.parent) as tmp:
         staged = Path(tmp) / "preview.pptx"
         copyfile(path, staged)
-        app = wc.Dispatch("PowerPoint.Application")
-        version = app.Version
-        deck = app.Presentations.Open(str(staged), True, False, False)
-        try:
-            # PowerPoint rounds the two axes independently if ScaleHeight
-            # is omitted, even for nominally identical 16:9 documents.
-            page = deck.PageSetup
-            height = max(1, round(width * page.SlideHeight / page.SlideWidth))
-            for i in range(1, deck.Slides.Count + 1):
-                out = folder / f"page-{i}.png"
-                deck.Slides(i).Export(str(out), "PNG", width, height)
-                generated_png(out)
-                pages.append(out.name)
-            if roundtrip:
-                saved = Path(tmp) / "roundtrip.pptx"
-                deck.SaveCopyAs(str(saved), 24)
-                write(
-                    saved.read_bytes(),
-                    folder / "powerpoint-roundtrip.pptx",
-                    source=path,
-                )
-        finally:
-            deck.Close()
+        with powerpoint_session() as app:
+            version = app.Version
+            deck = app.Presentations.Open(str(staged), True, False, False)
+            try:
+                # PowerPoint rounds the two axes independently if ScaleHeight
+                # is omitted, even for nominally identical 16:9 documents.
+                page = deck.PageSetup
+                height = max(1, round(width * page.SlideHeight / page.SlideWidth))
+                for i in range(1, deck.Slides.Count + 1):
+                    out = folder / f"page-{i}.png"
+                    deck.Slides(i).Export(str(out), "PNG", width, height)
+                    generated_png(out)
+                    pages.append(out.name)
+                if roundtrip:
+                    saved = Path(tmp) / "roundtrip.pptx"
+                    deck.SaveCopyAs(str(saved), 24)
+                    write(
+                        saved.read_bytes(),
+                        folder / "powerpoint-roundtrip.pptx",
+                        source=path,
+                    )
+            finally:
+                deck.Close()
     return {
         "renderer": "Microsoft PowerPoint (Windows)",
         "powerpoint_version": version,

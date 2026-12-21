@@ -28,14 +28,12 @@ def capture(deck, output, device, images=None):
         raise ValueError("No slides")
     output.mkdir(exist_ok=False, parents=True)
     if images is None:
-        from win32com.client import Dispatch
-
-        app = Dispatch("PowerPoint.Application")
-        origin = "PowerPoint " + str(app.Version)
         import shutil
         from tempfile import TemporaryDirectory
+        from office_session import powerpoint_session
 
-        with TemporaryDirectory() as temp:
+        with powerpoint_session() as app, TemporaryDirectory() as temp:
+            origin = "PowerPoint " + str(app.Version)
             copy = Path(temp) / "working.pptx"
             shutil.copyfile(deck, copy)
             doc = app.Presentations.Open(str(copy), True, False, False)

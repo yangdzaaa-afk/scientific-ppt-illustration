@@ -348,8 +348,6 @@ def restyle(config, report, folder):
     folder = folder.resolve()
     if folder.exists():
         raise FileExistsError(folder)
-    import win32com.client as wc
-
     folder.parent.mkdir(parents=True, exist_ok=True)
     checked = {}
     with TemporaryDirectory(dir=folder.parent) as d:
@@ -358,8 +356,10 @@ def restyle(config, report, folder):
         out.mkdir()
         from contextlib import nullcontext
 
-        app = wc.Dispatch("PowerPoint.Application") if keys else None
-        with origin_session() if keys else nullcontext() as op:
+        from office_session import powerpoint_session
+
+        with (powerpoint_session() if keys else nullcontext()) as app, \
+                (origin_session() if keys else nullcontext()) as op:
             for alias, source in decks.items():
                 selected = [k for k in keys if k.startswith(alias + "/")]
                 if not selected:

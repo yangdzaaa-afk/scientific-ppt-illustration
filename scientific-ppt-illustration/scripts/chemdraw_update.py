@@ -293,8 +293,6 @@ def substitute(source, key, smiles, output, *, match=None, keep_core=False):
 
 
 def update(source, key, cdx, output, expected, bond_pt=None):
-    import win32com.client as wc
-
     source, cdx = Path(source), Path(cdx)
     if cdx.suffix.lower() != ".cdx" or Path(output).suffix.lower() != ".pptx":
         raise ValueError("Require CDX input and a new PPTX output")
@@ -303,21 +301,23 @@ def update(source, key, cdx, output, expected, bond_pt=None):
     row, _ = describe(content)
     verify_expected({key: row}, {key: expected})
     with TemporaryDirectory() as tmp:
+        from office_session import powerpoint_session
+
         native = Path(tmp) / "drawing.cdx"
         native.write_bytes(content)
         donor = Path(tmp) / "donor.pptx"
-        app = wc.Dispatch("PowerPoint.Application")
-        doc = app.Presentations.Add(False)
-        try:
-            slide = doc.Slides.Add(1, 12)
-            obj = slide.Shapes.AddOLEObject(
-                0, 0, FileName=str(native), Link=False, DisplayAsIcon=False
-            )
-            obj.Name = "Revised"
-            doc.SaveAs(str(donor), 24)
-        finally:
-            doc.Saved = True
-            doc.Close()
+        with powerpoint_session() as app:
+            doc = app.Presentations.Add(False)
+            try:
+                slide = doc.Slides.Add(1, 12)
+                obj = slide.Shapes.AddOLEObject(
+                    0, 0, FileName=str(native), Link=False, DisplayAsIcon=False
+                )
+                obj.Name = "Revised"
+                doc.SaveAs(str(donor), 24)
+            finally:
+                doc.Saved = True
+                doc.Close()
         result = transplant(source, key, donor, expected, bond_pt)
         if digest(source.read_bytes()) != original:
             raise ValueError("Source changed during edit")
