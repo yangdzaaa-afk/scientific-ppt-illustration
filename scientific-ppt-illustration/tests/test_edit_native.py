@@ -2,6 +2,7 @@
 # Copyright (c) 2026 scientific-ppt-illustration contributors
 """Targeted changes preserve manual work, untouched objects and package resources."""
 import hashlib
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -87,6 +88,111 @@ class TargetedEditTests(unittest.TestCase):
         self.assertEqual([shape.name for shape in group.shapes], ["Child B", "Child A"])
         self.assertEqual(read_inventory(self.output)["slides"][0]["shapes"][-1]["metadata"]["id"],
                          "working-electrode")
+
+    def test_atom_rgb_preserves_geometry_and_can_be_reapplied(self):
+        source = ROOT / "docs/gallery/3d-structures/benzaldehyde-native.pptx"
+        operation = {"slide": 1, "within": "benzaldehyde-native",
+                     "metadata": {"kind": "ball_stick_atom", "identity": 5}, "atom_rgb": "#007A84"}
+        report = patch_pptx(source, self.output, [operation])
+        target = report["changes"][0]
+        self.assertEqual(target["base_rgb"], "007A84")
+        self.assertEqual({e["role"] for e in target["layers"]}, {"base", "diffuse", "specular", "rim"})
+        old = read_inventory(source)["slides"][0]["shapes"]
+        new = read_inventory(self.output)["slides"][0]["shapes"]
+        changed = {target["shape_id"], *(e["shape_id"] for e in target["layers"])}
+        for before, after in zip(old, new, strict=True):
+            if before["shape_id"] not in changed:
+                self.assertEqual(before, after)
+            self.assertEqual(before["bounds_emu"], after["bounds_emu"])
+            self.assertEqual(before["metadata"], after["metadata"])
+        restored = self.root / "restored.pptx"
+        patch_pptx(self.output, restored, [dict(operation, atom_rgb=target["previous_rgb"])])
+        self.assertEqual(read_inventory(restored)["slides"][0]["shapes"], old)
+        manual = self.root / "hand-adjusted.pptx"
+        patch_pptx(self.output, manual, [{
+            "slide": 1, "shape_id": target["layers"][0]["shape_id"],
+            "gradient_stops": [{"index": 2, "rgb": "AA3131"}],
+        }])
+        with self.assertRaisesRegex(ValueError, "manually edited"):
+            patch_pptx(manual, self.source, [operation])
+        self.assertFalse(self.source.exists())
+
+    def test_metadata_group_fit_and_identity_ungroup(self):
+        canvas = Canvas()
+        for i in range(2):
+            part = canvas.rect(f"Label {i}", 30 + 50*i, 50, 50, 50, "112233")
+            set_semantic_metadata(part, {"assembly": "labels", "id": f"label{i}"})
+        canvas.rect("Other", 310, 150, 40, 50, "AABBCC")
+        canvas.save(self.source)
+        original = read_inventory(self.source)["slides"][0]["shapes"]
+        group = {"name": "Legend", "metadata": {"assembly": "labels"}, "expected": 2}
+        info = patch_pptx(self.source, self.output, [{"slide": 1, "group": group}])
+        self.assertEqual(info["changes"][0]["member_ids"], [r["shape_id"] for r in original[:2]])
+        undo = {"slide": 1, "name": "Legend", "ungroup": True}
+        restored = self.root / "restored.pptx"
+        patch_pptx(self.output, restored, [undo])
+        self.assertEqual(read_inventory(restored)["slides"][0]["shapes"], original)
+        fitted = self.root / "fit.pptx"
+        patch_pptx(self.output, fitted, [{"slide": 1, "name": "Legend", "fit_mm": [5, 5, 80, 60]}])
+        rows = read_inventory(fitted)["slides"][0]["shapes"]
+        self.assertEqual(rows[0]["bounds_emu"], [5*36000, 15*36000, 80*36000, 40*36000])
+        self.assertEqual(rows[-1], original[-1])
+        self.assertEqual(rows[1]["metadata"], original[0]["metadata"])
+        with self.assertRaisesRegex(ValueError, "identity group transform"):
+            patch_pptx(fitted, self.root / "invalid.pptx", [undo])
+
+    def test_revision_records_native_group_and_repositioning(self):
+        from figure_revision import revise
+        self.create_source()
+        config = self.root / "revision.json"
+        config.write_text(json.dumps({
+            "base": self.source.name,
+            "native_edits": [
+                {"slide": 1, "group": {"name": "Labels", "members": [
+                    {"name": "Editable label"}, {"name": "Rich formula"}]}},
+                {"slide": 1, "name": "Labels", "fit_mm": [10, 10, 90, 40]},
+            ],
+        }), encoding="utf-8")
+        delivery = self.root / "delivery"
+        changes = revise(config, delivery)["native_edits"]
+        self.assertEqual([c["fields"] for c in changes], [["group"], ["fit_mm"]])
+        self.assertEqual(changes[0]["shape_id"], changes[1]["shape_id"])
+        self.assertEqual(len(changes[0]["member_ids"]), 2)
+        self.assertEqual(changes, json.loads((delivery / "revision.json").read_text(encoding="utf-8"))["native_edits"])
+
+    def test_group_preserves_z_order_and_rejects_crossing_unselected_shapes(self):
+        self.create_source()
+        def group(*names):
+            return {"slide": 1, "group": {"name": "Labels", "members": [{"name": n} for n in names]}}
+        for names in [("Working electrode", "Editable label"), ("Child A", "Editable label"),
+                      ("Child A", "Child A")]:
+            with self.assertRaises(ValueError):
+                patch_pptx(self.source, self.output, [group(*names)])
+            self.assertFalse(self.output.exists())
+        patch_pptx(self.source, self.output, [group("Rich formula", "Editable label")])
+        legend = next(s for s in Presentation(self.output).slides[0].shapes if s.name == "Labels")
+        self.assertEqual([s.name for s in legend.shapes], ["Editable label", "Rich formula"])
+
+    def test_group_refuses_external_connector_or_animation_target(self):
+        from pptx.enum.shapes import MSO_CONNECTOR
+        canvas = Canvas()
+        first = canvas.rect("A", 10, 10, 50, 50, "ABCDEF")
+        canvas.rect("B", 80, 10, 50, 50, "ABCDEF")
+        connector = canvas.slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, 0, 0, 100, 100)
+        connector.begin_connect(first, 0)
+        canvas.save(self.source)
+        operation = {"slide": 1, "group": {"name": "AB", "members": [{"name": "A"}, {"name": "B"}]}}
+        with self.assertRaisesRegex(ValueError, "connector crosses"):
+            patch_pptx(self.source, self.output, [operation])
+        self.assertFalse(self.output.exists())
+        connector._element.getparent().remove(connector._element)
+        timing = E.SubElement(canvas.slide._element, "{" + N["p"] + "}timing")
+        E.SubElement(timing, "{" + N["p"] + "}spTgt", spid=str(first.shape_id))
+        animated = self.root / "animated.pptx"
+        canvas.save(animated)
+        with self.assertRaisesRegex(ValueError, "animation targets"):
+            patch_pptx(animated, self.output, [operation])
+        self.assertFalse(self.output.exists())
 
     def test_inventory_and_semantic_selection_retain_alt_text_and_nested_identity(self):
         self.create_source()

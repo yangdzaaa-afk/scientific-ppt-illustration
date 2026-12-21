@@ -24,3 +24,28 @@
 定点编辑支持有限属性的保守继续修改，不是任意编辑后无损恢复生成参数的双向系统。更新后核对报告中的变更范围、重跑审计并在 PowerPoint 导出检查。多 run 化学式、高级主题色、动画或复杂嵌套目标需要专门处理；跨文件移植必须迁移资源、主题依赖和关系ID，不能简单复制 shape XML。
 
 同一局部编辑操作也可使用 `rename` 改形状名称，或用 `z_order` 在同一层的兄弟对象之间移动，取值 `back`、`backward`、`forward` 和 `front`。组内层次按原分组处理，形状 ID 可继续用于后续编辑。
+
+## 按原子编号改色
+
+先从清单读取原生球棍图的父组名和 `ball_stick_atom` 的 `identity`。按来源中的编号及类型选中唯一原子。下面的请求适用于[苯甲醛样例](../docs/gallery/3d-structures/benzaldehyde-native.pptx)。
+
+~~~json
+[
+  {"slide":1,"within":"benzaldehyde-native","metadata":{"kind":"ball_stick_atom","identity":5},"atom_rgb":"007A84"}
+]
+~~~
+
+`atom_rgb` 指定材质基色。脚本使用目标组自带的材质、光照和相机记录重新计算颜色，逐层比对原有色标后更新 RGB 与材质记录。透明度、形状路径、原子身份、键和组内坐标保留。颜色只能表达显示上的强调。报告包含旧基色和逐层修改数。目标组缺少配方，或色标已手工改动时，先盘点当前对象，再用 `gradient_stops` 指定需要调整的色标。
+
+## 给现有面板编组和定位
+
+~~~json
+[
+  {"slide":1,"group":{"name":"Panel A","members":[{"name":"Panel A label"},{"semantic_id":"micrograph-a"}]}},
+  {"slide":1,"name":"Panel A","fit_mm":[6,8,80,55]}
+]
+~~~
+
+也可用 `{"slide":1,"group":{"name":"Legend","metadata":{"assembly":"labels"},"expected":4}}` 自动收拢匹配的对象，数量须与预期一致。编组保留成员原有的 ID、层次顺序及坐标。要求至少两个连续且同级的对象，适用于普通原生形状、图片、连接线和子组。动画目标、跨组连接和 OLE 使用各自的编辑入口。
+
+`fit_mm` 按左、上、宽、高给出毫米矩形，等比缩放未旋转的顶层组并居中。该矩形约束组框，文字与阴影的最终可见范围需核对预览。对坐标系相同、未缩放或移动且无附加属性的普通组，可用 `{"slide":1,"name":"Legend","ungroup":true}` 解除分组。每个编组、解组、适配或原子改色操作独占一条记录，可在同一数组中顺序执行。
