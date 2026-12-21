@@ -23,6 +23,7 @@
 | [糖、肽和配位几何](chemistry.md) | [PNG](output/organic-bio/page-1.png) | [PPTX](output/organic-bio/figure.pptx) · [JSON](../../scientific-ppt-illustration/examples/biomolecules.json) |
 | [天然产物与三篇论文选段](organic-pressure-study/README.md) | [多环](output/organic-pressure/page-1.png) · [底物](output/organic-pressure/page-3.png) · [路线](output/organic-pressure/page-4.png) · [Arbornamine](output/organic-pressure/page-5.png) | [PPTX](output/organic-pressure/figure.pptx) · [JSON](organic-pressure.json) |
 | [反应机理、配位与投影](organic-mechanism-study/README.md) | [电子转移](output/organic-mechanism/page-1.png) · [循环](output/organic-mechanism/page-2.png) · [配位](output/organic-mechanism/page-4.png) · [Newman](output/organic-mechanism/page-6.png) | [PPTX](output/organic-mechanism/figure.pptx) · [JSON](organic-mechanism.json) |
+| [吸附构型与电子密度、Pt/Ru 位点、分子运动](adsorption-motion-study/README.md) | 苯/高岭石 · Pt 单原子与 Pt 岛 · CO 位点间移动 | [构建脚本](adsorption-motion-study/build.py) |
 
 ## 复现
 

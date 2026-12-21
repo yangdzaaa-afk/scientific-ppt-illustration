@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from io import StringIO
 from itertools import islice, product
 from math import floor, fsum, hypot, isfinite
@@ -146,6 +146,7 @@ class CubeData:
     source_name:str|None=None
     scalar_unit:str|None=None
     dataset_ids:tuple=()
+    windows:tuple=()
     _inverse_rows:tuple=field(init=False,repr=False)
 
     def __post_init__(self):
@@ -185,7 +186,8 @@ class CubeData:
                 'source_units':self.source_units,'world_length_unit':'angstrom',
                 'unit_interpretation':self.unit_interpretation,'bohr_angstrom':BOHR_ANGSTROM,
                 'source_origin':self.source_origin,'source_grid_vectors':self.source_grid_vectors,
-                'counts':self.counts,'comments':self.comments,'raw_headers':self.raw_headers,
+                'counts':self.counts,'origin_angstrom':self.origin,'windows':self.windows,
+                'comments':self.comments,'raw_headers':self.raw_headers,
                 'dataset_ids':self.dataset_ids,
                 'atoms':[{'atomic_number':atom.atomic_number,'nuclear_charge':atom.nuclear_charge,
                           'source_position':atom.source_position,'position_angstrom':atom.position}
@@ -228,6 +230,33 @@ class CubeData:
                 choices.append(((lower,1-fraction),(lower+1,fraction)))
         return _finite(fsum(self.value(i,j,k)*wi*wj*wk
                             for (i,wi),(j,wj),(k,wk) in product(*choices)),'interpolated scalar')
+
+    def window(self, start, counts, *, periodic_axes=()):
+        """Select original samples on the same affine basis, with optional wrapping."""
+        start, counts, periodic_axes = tuple(start), tuple(counts), tuple(periodic_axes)
+        if (len(start) != 3 or len(counts) != 3
+                or any(type(n) is not int for n in (*start, *counts))
+                or any(type(axis) is not int or not 0 <= axis <= 2 for axis in periodic_axes)
+                or len(set(periodic_axes)) != len(periodic_axes)):
+            raise ValueError("Supply three integer indices and counts and distinct periodic axes")
+        indices = []
+        for axis, (first, count, extent) in enumerate(zip(start, counts, self.counts, strict=True)):
+            if not 1 <= count <= extent:
+                raise ValueError("Window counts must be positive and fit one parent-grid period")
+            selection = range(first, first + count)
+            if axis in periodic_axes:
+                indices.append(tuple(i % extent for i in selection))
+            elif 0 <= first and first + count <= extent:
+                indices.append(selection)
+            else:
+                raise ValueError("Window exceeds a nonperiodic grid axis")
+        _, ny, nz = self.counts
+        values = tuple(self.values[(i * ny + j) * nz + k]
+                       for i in indices[0] for j in indices[1] for k in indices[2])
+        record = {"start": start, "counts": counts, "periodic_axes": periodic_axes,
+                  "parent_counts": self.counts}
+        return replace(self, counts=counts, origin=self.index_to_world(start),
+                       values=values, windows=(*self.windows, record))
 
     def axis_slice(self,axis,index):
         if isinstance(axis,str):
