@@ -96,13 +96,71 @@ def read_techniques(root=ROOT):
     return records
 
 
+def _relevance(row, terms):
+    """Prioritize exact names and entry points over incidental mentions."""
+    phrase = ' '.join(terms)
+    name = row.get('name', '').casefold()
+    identity = row['id'].casefold()
+    fields = [
+        (160, name), (120, identity),
+        (100, str(row.get('entry', '')).casefold()),
+        (90, str(row.get('tags', [])).casefold()),
+        (90, str(row.get('aliases', [])).casefold()),
+        (80, str(row.get('implementation', [])).casefold()),
+        (45, str(row.get('category', '')).casefold()),
+        (35, str(row.get('subcapabilities', [])).casefold()),
+        (25, str(row.get('description', '')).casefold()),
+        (15, str(row.get('examples', row.get('example', ''))).casefold()),
+    ]
+    # Use the best field per term so long records do not win by repetition.
+    matches = sum(max((w for w, value in fields if t in value), default=0) for t in terms)
+    status = {'implemented': 12, 'partial': 5, 'planned': -10}.get(row.get('implementation_status'), 0)
+    verified = row.get('validation') == 'powerpoint-case-passed'
+    return (phrase == name, phrase == identity, matches, status + 10 * verified, verified)
+
+
+def _rank(rows, terms):
+    if terms:
+        rows.sort(key=lambda r: r['id'])
+        rows.sort(key=lambda r: _relevance(r, terms), reverse=True)
+    return rows
+
+
+def _summary(row, terms):
+    """Return bounded pointers. Full limitations and evidence stay in --full."""
+    fields = ('id', 'name', 'implementation_status', 'entry', 'validation', 'example')
+    result = {k: row[k] for k in fields if k in row}
+    def hits(path):
+        return sum(t in path.casefold() for t in terms)
+
+    paths = sorted(row.get('implementation', []), key=hits, reverse=True)
+    examples = sorted(row.get('examples', []), key=hits, reverse=True)
+    if 'implementation' in row:
+        result['implementation'] = [p for p in paths if p.endswith('.py')][:2] or paths[:1]
+        if examples:
+            result['example'] = next((p for p in examples if p.endswith(('.py', '.json'))), examples[0])
+    document = next((p for p in paths + examples if p.endswith('.md')), None)
+    if not document and row.get('entry'):
+        entry = Path(row['entry'].split(':')[0])
+        stem = entry.stem.replace('_', '-')
+        candidates = [entry.as_posix()] if entry.suffix == '.md' else [
+            f'references/{stem}.md', f'references/{stem}s.md']
+        document = next((doc for doc in candidates if (ROOT/doc).is_file()),
+                        'references/techniques.md')
+    result['doc'] = document or 'references/capabilities.md'
+    limits = row.get('limitations', '')
+    if limits:
+        result['limitations'] = limits if len(limits) <= 100 else limits[:97] + '...'
+    return result
+
+
 def query(records, *, text='', category=None, status=None, identity=None, verified=False):
     """Keep parent qualification and a matching child's evidence independent."""
     terms = text.casefold().split()
     result=[]
     for row in records:
         parent_text=' '.join(str(row.get(key,'')) for key in
-                             ('id','name','category','description','aliases','implementation','limitations')).casefold()
+                             ('id','name','category','description','aliases','implementation','limitations','examples','trigger')).casefold()
         parts=row.get('subcapabilities',[])
         searchable=parent_text+' '+str(parts).casefold()
         if terms and not all(term in searchable for term in terms):
@@ -124,7 +182,7 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
                        for part in parts):
                 continue
         result.append(row)
-    return result
+    return _rank(result, terms)
 
 
 def native_enumerations():
@@ -159,8 +217,14 @@ def main(argv=None):
         rows=read_techniques()
         output=[row for row in rows if not args.query or
                 all(term in json.dumps(row,ensure_ascii=False).casefold() for term in args.query.casefold().split())]
-        if not args.full:
-            output=output[:args.limit]
+        terms=args.query.casefold().split()
+        if args.verified:
+            output = [r for r in output if r.get('validation') == 'powerpoint-case-passed']
+        if args.id:
+            output = [r for r in output if r['id'].casefold() == args.id.casefold()]
+        if args.category:
+            output = [r for r in output if r.get('category') == args.category]
+        _rank(output, terms)
     else:
         rows=read_catalog()
         if args.validate:
@@ -169,10 +233,10 @@ def main(argv=None):
                     'note':'Capability count is a requirements inventory, not a supported-function count.'}
         else:
             output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,verified=args.verified)
-            if not args.full:
-                output=[{key:row[key] for key in ('id','name','implementation_status','implementation','validation','limitations')} for row in output]
-                output=output[:args.limit]
-    print(json.dumps(output,ensure_ascii=False,indent=2))
+    if isinstance(output, list) and not args.full:
+        terms = args.query.casefold().split()
+        output = [_summary(row, terms) for row in output[:args.limit]]
+    print(json.dumps(output, ensure_ascii=False, indent=2 if args.full else None))
 
 
 if __name__=='__main__':

@@ -27,7 +27,7 @@ python scripts/query_capabilities.py --query "关键词"
 python scripts/query_capabilities.py --techniques --query "关键词"
 ```
 
-查询默认最多返回 8 条相关记录，只有需要完整清单时才加 `--full`，避免把能力数据库重复载入上下文。
+查询按相关性排序，默认最多 8 条。用 `--limit 3` 精简，按 `doc` 和 `example` 定位。查完整限制用 `--id 编号 --full`。
 
 ## 通用约束
 
