@@ -339,6 +339,65 @@ def _edit_gradient(shape, change):
         stop[0].set("val", _rgb(entry["rgb"], "gradient stop rgb"))
 
 
+def _sphere_record(node, kind):
+    from sphere_material import MODEL
+
+    try:
+        record = json.loads(_identity(node).get("descr", ""))
+    except ValueError as error:
+        raise ValueError("Expected an intact native sphere description") from error
+    if not isinstance(record, dict) or record.get("kind") != kind or record.get("model") != MODEL:
+        raise ValueError("Expected a supported native sphere material record")
+    return record
+
+
+def _recolor_atom(shape, row, color):
+    """Recompute the selected atom's RGB stations from its own lighting recipe."""
+    from dataclasses import asdict, replace
+    from sphere_material import SphereFrame, SphereMaterial, prepare_sphere, _json
+
+    if not row["group"] or row["metadata"].get("kind") != "ball_stick_atom":
+        raise ValueError("atom_rgb requires one native ball_stick_atom group")
+    record = _sphere_record(shape, "sphere_material_component")
+    frame = SphereFrame.from_record(record.get("frame"))
+    material = SphereMaterial.from_record(record.get("material"))
+    old = prepare_sphere(frame, material)
+    if record.get("plan_sha256") != old.sha256:
+        raise ValueError("Atom lighting recipe differs from its recorded plan")
+    new = prepare_sphere(frame, replace(material, base_rgb=_rgb(color, "atom_rgb")))
+    layers = {layer.role: layer for layer in old.layers}
+    targets = {layer.role: layer for layer in new.layers}
+    edits = []
+    for child in shape.findall("p:sp", N):
+        info = _sphere_record(child, "sphere_material_layer")
+        role = info.get("role")
+        if role not in layers or info.get("plan_sha256") != old.sha256:
+            raise ValueError("Unknown, duplicated or mismatched sphere layer")
+        original = layers.pop(role).fill.stops
+        updated = targets[role].fill.stops
+        actual = _fill_summary(child).get("stops", [])
+        if len(actual) != len(original) or len(updated) != len(original):
+            raise ValueError("Atom gradient stations were modified")
+        changes = []
+        for stop, (pos, rgb, _), (next_pos, next_rgb, _) in zip(actual, original, updated, strict=True):
+            if (stop["position"] != round(pos * 1000) or pos != next_pos
+                    or (stop["rgb"] or "").upper() != rgb.upper()):
+                raise ValueError("Atom gradient was manually edited; inspect individual gradient_stops")
+            if rgb != next_rgb:
+                changes.append({"index": stop["index"], "rgb": next_rgb})
+        if changes:
+            _edit_gradient(child, changes)
+            edits.append({"shape_id": int(_identity(child).get("id")), "role": role,
+                          "changed_stops": len(changes)})
+        info["plan_sha256"] = new.sha256
+        _identity(child).set("descr", _json(info))
+    if layers:
+        raise ValueError("Missing native sphere material layers")
+    record.update(material=asdict(new.material), source=new.source, plan_sha256=new.sha256)
+    _identity(shape).set("descr", _json(record))
+    return {"previous_rgb": material.base_rgb, "base_rgb": new.material.base_rgb, "layers": edits}
+
+
 def _edit_line(shape, fields, operation):
     line = shape.find("p:spPr/a:ln", N)
     if _local(shape) not in {"sp", "cxnSp"} or line is None or line.find("a:noFill", N) is not None:
@@ -438,12 +497,161 @@ def _edit(shape, row, operation):
         _replace_runs(shape,operation)
 
 
+def _select(rows, operation, slide):
+    selectors = {key: operation[key] for key in ("shape_id", "name", "semantic_id") if key in operation}
+    metadata = _metadata_filter(operation["metadata"]) if "metadata" in operation else {}
+    if not selectors and not metadata:
+        raise ValueError("Specify shape_id, name, semantic_id or metadata")
+    if "shape_id" in selectors and (type(selectors["shape_id"]) is not int or selectors["shape_id"] <= 0):
+        raise ValueError("shape_id must be a positive integer")
+    if any(not isinstance(selectors[key], str) or not selectors[key]
+           for key in ("name", "semantic_id") if key in selectors):
+        raise ValueError("name and semantic_id selectors must be nonempty strings")
+    group = operation.get("within")
+    if "within" in operation and (not isinstance(group, str) or not group):
+        raise ValueError("within must name an enclosing group")
+    matches = [(row, shape) for row, shape in rows
+               if (not group or any(parent["name"] == group for parent in row["parent_path"]))
+               and _metadata_matches(row, metadata)
+               and all((row["metadata"].get("id") if key == "semantic_id" else row[key]) == value
+                       for key, value in selectors.items())]
+    if len(matches) != 1:
+        raise ValueError(f"Selectors must match one shape on slide {slide}; found {len(matches)}")
+    return matches[0]
+
+
+def _check_group_members(root, nodes):
+    ids = {item.get("id") for node in nodes for item in node.findall(".//p:cNvPr", N)}
+    for node in nodes:
+        if (_local(node) not in {"sp", "pic", "cxnSp", "grpSp"}
+                or node.xpath(".//p:ph | .//p:graphicFrame | .//a:grpFill | "
+                              ".//*[@noGrp='1' or @noGrp='true']", namespaces=N)):
+            raise ValueError("Group only unlocked native shapes and images with independent fills")
+    if any(n.get("spid") in ids for n in root.iter() if "spid" in n.attrib):
+        raise ValueError("Preserve existing animation targets and references")
+    for ref in root.xpath("//a:stCxn | //a:endCxn", namespaces=N):
+        owner = ref.getparent().getparent().find("p:cNvPr", N)
+        inside = owner is not None and owner.get("id") in ids
+        if inside != (ref.get("id") in ids):
+            raise ValueError("A connector crosses the group boundary")
+
+
+def _make_group(root, slide, spec):
+    if not isinstance(spec, dict) or "name" not in spec:
+        raise ValueError("Group requires a name and selected members")
+    rows = list(_shapes(root))
+    if spec.keys() == {"name", "members"}:
+        members = spec["members"]
+        if not isinstance(members, list) or any(
+            not isinstance(s, dict) or s.keys() - (SELECTORS - {"slide"}) for s in members
+        ):
+            raise ValueError("Group members must be a list of shape selectors")
+        matches = [_select(rows, member, slide) for member in members]
+    elif spec.keys() == {"name", "metadata", "expected"}:
+        metadata = _metadata_filter(spec["metadata"])
+        matches = [(r, s) for r, s in rows if _metadata_matches(r, metadata)]
+        if type(spec["expected"]) is not int or len(matches) != spec["expected"]:
+            raise ValueError("Group metadata count differs from expected")
+    else:
+        raise ValueError("Use members or metadata with expected for grouping")
+    nodes = [node for _, node in matches]
+    if len(nodes) < 2 or len(set(nodes)) != len(nodes):
+        raise ValueError("Select at least two distinct group members")
+    parent = nodes[0].getparent()
+    if any(node.getparent() is not parent for node in nodes):
+        raise ValueError("All group members must share one parent")
+    nodes.sort(key=parent.index)
+    first = parent.index(nodes[0])
+    if parent.index(nodes[-1]) != first + len(nodes) - 1:
+        raise ValueError("Group members must be contiguous in stacking order")
+    _check_group_members(root, nodes)
+    boxes = [r["bounds_emu"] for r, _ in matches]
+    if None in boxes:
+        raise ValueError("Group members need explicit native bounds")
+    left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    width = max(b[0] + b[2] for b in boxes) - left
+    height = max(b[1] + b[3] for b in boxes) - top
+    if width <= 0 or height <= 0:
+        raise ValueError("The new group must have a nonempty frame")
+    p, a = "{" + N["p"] + "}", "{" + N["a"] + "}"
+    identity = 1 + max(int(n.get("id")) for n in root.iter(p + "cNvPr"))
+    if identity > 4294967295:
+        raise ValueError("No available native group ID")
+    group = E.Element(p + "grpSp")
+    nv = E.SubElement(group, p + "nvGrpSpPr")
+    E.SubElement(nv, p + "cNvPr", id=str(identity))
+    E.SubElement(nv, p + "cNvGrpSpPr")
+    E.SubElement(nv, p + "nvPr")
+    xfrm = E.SubElement(E.SubElement(group, p + "grpSpPr"), a + "xfrm")
+    for offset, extent in (("off", "ext"), ("chOff", "chExt")):
+        E.SubElement(xfrm, a + offset, x=str(left), y=str(top))
+        E.SubElement(xfrm, a + extent, cx=str(width), cy=str(height))
+    parent.insert(first, group)
+    _edit_layer(group, {"rename"}, {"rename": spec["name"]})
+    group.extend(nodes)
+    return {"slide": slide, "shape_id": identity, "name": spec["name"], "fields": ["group"],
+            "member_ids": [int(_identity(node).get("id")) for node in nodes]}
+
+
+def _ungroup(root, group):
+    if _local(group) != "grpSp":
+        raise ValueError("ungroup requires a native group")
+    _check_group_members(root, [group])
+    identity = _identity(group)
+    if any(ref.get("id") == identity.get("id")
+           for ref in root.xpath("//a:stCxn | //a:endCxn", namespaces=N)):
+        raise ValueError("Cannot remove a group that is a connector endpoint")
+    props = group.find("p:grpSpPr", N)
+    xfrm = group.find("p:grpSpPr/a:xfrm", N)
+    if (group.attrib or len(identity) or set(identity.attrib) - {"id", "name"}
+            or xfrm is None or xfrm.attrib or len(props) != 1 or props.attrib
+            or group.xpath("./p:nvGrpSpPr/*[not(self::p:cNvPr) and (* or @*)]", namespaces=N)
+            or any(_local(n) not in {"nvGrpSpPr", "grpSpPr", "sp", "pic", "grpSp", "cxnSp"}
+                   for n in group)):
+        raise ValueError("Only plain groups without extra properties or semantic records can be ungrouped")
+    for outer, inner in (("off", "chOff"), ("ext", "chExt")):
+        a, b = xfrm.find("a:" + outer, N), xfrm.find("a:" + inner, N)
+        if a is None or b is None or a.attrib != b.attrib:
+            raise ValueError("Ungroup requires an identity group transform")
+    nodes = [n for n in group if _local(n) in IDENTITY_PATHS]
+    if not nodes:
+        raise ValueError("Cannot ungroup an empty group")
+    for node in nodes:
+        group.addprevious(node)
+    group.getparent().remove(group)
+    return [int(_identity(node).get("id")) for node in nodes]
+
+
+def _fit_group(root, shape, row, box):
+    """Fit a top-level assembly by changing only its outer viewport."""
+    if not row["group"] or row["parent_path"] or not row["bounds_emu"]:
+        raise ValueError("fit_mm requires a top-level group with explicit bounds")
+    if not isinstance(box, (tuple, list)) or len(box) != 4:
+        raise ValueError("fit_mm requires [left, top, width, height] in millimetres")
+    x, y, width, height = (round(_number(v, "fit_mm") * EMU_PER_MM) for v in box)
+    before = row["bounds_emu"]
+    if min(width, height, *before[2:]) <= 0:
+        raise ValueError("Group and fit dimensions must be positive")
+    _check_group_members(root, [shape])
+    transform = shape.find("p:grpSpPr/a:xfrm", N)
+    if int(transform.get("rot", "0")) % 21600000 or transform.find("a:chExt", N) is None:
+        raise ValueError("fit_mm requires an unrotated group with a child coordinate system")
+    scale = min(width / before[2], height / before[3])
+    cx, cy = round(before[2] * scale), round(before[3] * scale)
+    if not cx or not cy:
+        raise ValueError("Target frame collapses group dimensions")
+    left, top = x + (width - cx) // 2, y + (height - cy) // 2
+    transform.find("a:off", N).attrib.update({"x": str(left), "y": str(top)})
+    transform.find("a:ext", N).attrib.update({"cx": str(cx), "cy": str(cy)})
+    return {"before_emu": before, "after_emu": [left, top, cx, cy]}
+
+
 def patch_pptx(source, destination, operations, expected_sha256=None):
     """Apply validated targeted edits to a new file; return a traceable report.
 
-    Each operation has a 1-based slide number and one or more identifying
-    selectors (shape_id, name, semantic_id). Selectors must resolve to exactly
-    one shape. ``opacity`` is 0–100 opacity, not UI transparency. Moving a
+    Each operation has a 1-based slide number. Selectors identify a single
+    shape, except when creating a group from an explicit set of members.
+    ``opacity`` is 0–100 opacity, not UI transparency. Moving a
     component does not update separate connectors or scene source parameters.
     """
     destination = Path(destination).expanduser()
@@ -476,32 +684,25 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         slide = operation.get("slide")
         if isinstance(slide, bool) or not isinstance(slide, int) or slide not in by_index:
             raise ValueError("slide must be an existing 1-based slide number")
-        selectors = {key: operation[key] for key in ("shape_id", "name", "semantic_id") if key in operation}
-        metadata = _metadata_filter(operation["metadata"]) if "metadata" in operation else {}
-        if not selectors and not metadata:
-            raise ValueError("Specify shape_id, name, semantic_id or metadata")
-        if "shape_id" in selectors and (isinstance(selectors["shape_id"], bool) or
-                not isinstance(selectors["shape_id"], int) or selectors["shape_id"] <= 0):
-            raise ValueError("shape_id must be a positive integer")
-        if any(not isinstance(selectors[key], str) or not selectors[key]
-               for key in ("name", "semantic_id") if key in selectors):
-            raise ValueError("name and semantic_id selectors must be nonempty strings")
         part, root = by_index[slide]
-        group = operation.get("within")
-        if "within" in operation and (not isinstance(group,str) or not group):
-            raise ValueError("within must name an enclosing group")
-        matches = [(row, shape) for row, shape in _shapes(root)
-                   if (not group or any(parent["name"]==group for parent in row["parent_path"]))
-                   and _metadata_matches(row, metadata)
-                   and all((row["metadata"].get("id") if key == "semantic_id" else row[key]) == value
-                          for key, value in selectors.items())]
-        if len(matches) != 1:
-            raise ValueError(f"Selectors must match one shape on slide {slide}; found {len(matches)}")
-        row, shape = matches[0]
-        _edit(shape, row, operation)
+        if operation.keys() == {"slide", "group"}:
+            changes.append(_make_group(root, slide, operation["group"]))
+            changed.add(part)
+            continue
+        row, shape = _select(_shapes(root), operation, slide)
+        fields = set(operation) - SELECTORS
+        change = {"slide": slide, "shape_id": row["shape_id"], "name": row["name"],
+                  "fields": sorted(fields)}
+        if fields == {"atom_rgb"}:
+            change.update(_recolor_atom(shape, row, operation["atom_rgb"]))
+        elif fields == {"fit_mm"}:
+            change.update(_fit_group(root, shape, row, operation["fit_mm"]))
+        elif fields == {"ungroup"} and operation["ungroup"] is True:
+            change["member_ids"] = _ungroup(root, shape)
+        else:
+            _edit(shape, row, operation)
         changed.add(part)
-        changes.append({"slide": slide, "shape_id": row["shape_id"], "name": row["name"],
-                        "fields": sorted(set(operation) - SELECTORS)})
+        changes.append(change)
     replacements = {part: E.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
                     for _, part, root in slides if part in changed}
     from office_output import EDITOR, serialize, username

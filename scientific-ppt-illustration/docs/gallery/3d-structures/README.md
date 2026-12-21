@@ -9,7 +9,7 @@
 | [adsorption-typed-vtk.png](adsorption-typed-vtk.png) | VTK | support/site/adsorbate 以及 surface bond、coordination、weak contact | 显式示意构型。连接类型由输入声明 |
 | [mixed-structure-scalar-field.png](mixed-structure-scalar-field.png) | VTK | 原子、显式连接和 Cube 等值面同场渲染 | 合成标量场回归样本，未标注为 HOMO/LUMO、密度或静电势 |
 | [benzaldehyde-rendered-vtk.png](benzaldehyde-rendered-vtk.png) | VTK | 苯甲醛真实结构记录的球棍图 | 仓库 fixture，结构和键表经 `StructureData` 校验 |
-| [benzaldehyde-native.pptx](benzaldehyde-native.pptx) | Native PPT | 苯甲醛独立原子、键和可编辑文字 | PPT 原生对象。原子和键可单独选择，未做 PowerPoint GUI 实机回写验证 |
+| [benzaldehyde-native.pptx](benzaldehyde-native.pptx) | Native PPT | 苯甲醛独立原子、键和可编辑文字 | 原生组按比例居中。已在 Windows PowerPoint 导出、另存并重开，随后再次[按编号改变单个原子颜色](../../../references/local-editing.md)。 |
 | [tio2-rutile-cod9004141-vtk.png](tio2-rutile-cod9004141-vtk.png) | VTK | 真实金红石 TiO₂ 晶体的 2×2×2 周期显示、VESTA 元素色和晶胞 | COD 9004141，Meagher and Lager, *Canadian Mineralogist* 17 (1979), 77–85。按 CIF 列出的对称操作显式展开。未输入或推断化学键，原图是单一 PNG 对象。 |
 
 ## 复现

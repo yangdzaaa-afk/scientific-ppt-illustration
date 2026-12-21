@@ -192,7 +192,7 @@ def revise(config, output):
         if native_edits:
             from edit_native import patch_pptx
 
-            patch_pptx(combined, figure, native_edits)
+            native_report = patch_pptx(combined, figure, native_edits)
         else:
             figure.write_bytes(combined.read_bytes())
         if (native_edits or chemical) and scan(figure) != after:
@@ -212,6 +212,8 @@ def revise(config, output):
             },
             "documents": {},
         }
+        if native_edits:
+            report["native_edits"] = native_report["changes"]
         if chemical:
             report["chemdraw"] = chemical_report
         if build_config:

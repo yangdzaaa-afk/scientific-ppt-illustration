@@ -32,6 +32,7 @@ python scripts/figure_revision.py request.json new_revision
 - `preview_slide` 选择一张完整 Figure，Windows PowerPoint 输出 PNG。Word 的现有 PNG 必须唯一引用且比例兼容。插图可与明确授权的图注、正文修订一起应用，沿用原尺寸和裁切。
 - `review` 把配置中声明的样品名、数值或条件的命中次数记录在 `revision.json`。存在差异时仍可交付修订稿。科学结论由作者确认，脚本只应用明确写出的替换规则。
 - 纯核查文档记录于报告。带修改的文档输出到同一新目录。报告保存源文件指纹、Origin 前后指纹和已修改的文档部件。
+- [局部编辑](local-editing.md)的 `atom_rgb`、`group`、`fit_mm` 和 `ungroup` 可放入 `native_edits`。修订报告会记录对象 ID，以及相应的材质基色、成员 ID 或组框变化。
 
 ## 开发顺序
 
