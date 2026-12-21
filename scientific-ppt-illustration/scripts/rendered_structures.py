@@ -90,6 +90,81 @@ def _add_cylinder(plotter, pv, a, b, radius, color, name, *, opacity=1.0):
                      specular_power=24, name=name)
 
 
+def _unit_perpendicular(a, b):
+    """Return a stable unit vector perpendicular to a bond direction."""
+    axis = tuple(b[i] - a[i] for i in range(3))
+    length = sqrt(sum(v * v for v in axis))
+    if length <= 1e-12:
+        raise ValueError("connection endpoints must not coincide")
+    axis = tuple(v / length for v in axis)
+    trial = (0.0, 0.0, 1.0) if abs(axis[2]) < .85 else (0.0, 1.0, 0.0)
+    side = (axis[1] * trial[2] - axis[2] * trial[1],
+            axis[2] * trial[0] - axis[0] * trial[2],
+            axis[0] * trial[1] - axis[1] * trial[0])
+    norm = sqrt(sum(v * v for v in side))
+    return tuple(v / norm for v in side)
+
+
+def _add_bond_bundle(plotter, pv, a, b, radius, color, name, *, order=1,
+                     opacity=1.0, spacing=1.8):
+    """Draw one, two or three explicit parallel rods for a declared bond order."""
+    if type(order) is not int or order not in (1, 2, 3):
+        raise ValueError("bond order must be 1, 2 or 3")
+    side = _unit_perpendicular(a, b)
+    offsets = (0.0,) if order == 1 else ((-radius * spacing, radius * spacing)
+                                         if order == 2 else
+                                         (-radius * spacing, 0.0, radius * spacing))
+    for index, offset in enumerate(offsets):
+        start = tuple(a[i] + side[i] * offset for i in range(3))
+        end = tuple(b[i] + side[i] * offset for i in range(3))
+        _add_cylinder(plotter, pv, start, end, radius, color,
+                      f"{name}-{index}", opacity=opacity)
+
+
+def _endpoint_spec(value, default_shift):
+    if isinstance(value, str):
+        return value, tuple(default_shift)
+    if isinstance(value, dict) and set(value) <= {"site", "shift"} and "site" in value:
+        shift = value.get("shift", default_shift)
+        if not isinstance(shift, (list, tuple)) or len(shift) != 3 or any(type(v) is not int for v in shift):
+            raise ValueError("periodic bond shift must contain three integers")
+        return value["site"], tuple(shift)
+    raise ValueError("periodic bond endpoint must be a site identity or {site, shift}")
+
+
+def _periodic_bond_specs(bonds, default_shift):
+    if bonds is None:
+        return ()
+    if not isinstance(bonds, (list, tuple)):
+        raise TypeError("periodic bonds must be a sequence")
+    result = []
+    for row in bonds:
+        order = 1; color = "718594"; radius = None
+        if isinstance(row, dict):
+            if set(row) - {"a", "b", "order", "color", "radius"} or "a" not in row or "b" not in row:
+                raise ValueError("periodic bond records require a and b")
+            left, right = row["a"], row["b"]
+            order = row.get("order", 1); color = _hex(row.get("color", color))
+            if "radius" in row:
+                radius = float(row["radius"])
+        elif isinstance(row, (list, tuple)) and len(row) == 2:
+            left, right = row
+        elif isinstance(row, (list, tuple)) and len(row) == 4:
+            left, left_shift, right, right_shift = row
+            left, right = {"site": left, "shift": left_shift}, {"site": right, "shift": right_shift}
+        else:
+            raise ValueError("periodic bonds must be [site, site], [site, shift, site, shift] or records")
+        left = _endpoint_spec(left, default_shift); right = _endpoint_spec(right, default_shift)
+        if left == right:
+            raise ValueError("periodic bond endpoints must differ")
+        if type(order) is not int or order not in (1, 2, 3):
+            raise ValueError("periodic bond order must be 1, 2 or 3")
+        if radius is not None and (not isfinite(radius) or radius <= 0):
+            raise ValueError("periodic bond radius must be positive and finite")
+        result.append((left, right, order, color, radius))
+    return tuple(result)
+
+
 def _camera(plotter, points, *, padding=1.35):
     if not points:
         raise ValueError("at least one geometry point is required")
@@ -119,8 +194,15 @@ def _save(plotter, output, *, width, height, transparent, metadata):
 
 def render_periodic_png(periodic, output, *, counts=(1, 1, 1), start=(0, 0, 0),
                         style="vesta", width=1600, height=1200, background="FFFFFF",
-                        transparent=False, show_cell=True):
-    """Render explicit periodic site replicas and an optional unit-cell frame."""
+                        transparent=False, show_cell=True, bonds=(), labels=(),
+                        show_axes=False, axis_labels=("a", "b", "c"),
+                        axis_color="D79B42"):
+    """Render explicit periodic replicas, cell frame, labels and caller-declared bonds.
+
+    ``bonds`` never uses distance or element heuristics. Endpoints are either
+    site identities in the first displayed cell or ``{"site", "shift"}``
+    records. Labels and lattice axes are display annotations only.
+    """
     if not isinstance(periodic, PeriodicStructure):
         raise TypeError("periodic must be PeriodicStructure")
     periodic.validate()
@@ -141,6 +223,16 @@ def render_periodic_png(periodic, output, *, counts=(1, 1, 1), start=(0, 0, 0),
                     rows.append((position, radius, atom_color(site.element, style), max(.25, min(1., site.occupancy))))
                     points.append(position); replicas.append((site.identity, shift, position))
     actor_count = _add_glyphs(plotter, pv, rows, name="periodic-atoms")
+    positions = {(identity, tuple(shift)): position for identity, shift, position in replicas}
+    bond_specs = _periodic_bond_specs(bonds, tuple(start))
+    bond_count = 0
+    for index, (left, right, order, color, radius) in enumerate(bond_specs):
+        if left not in positions or right not in positions:
+            raise ValueError("periodic bond endpoint is outside the displayed replicas")
+        a, b = positions[left], positions[right]
+        _add_bond_bundle(plotter, pv, a, b, radius or .018, color,
+                         f"periodic-bond-{index}", order=order)
+        points.extend((a, b)); bond_count += 1
     lattice = periodic.lattice_geometry
     if show_cell:
         corners = [lattice.world((i, j, k)) for i in (start[0], start[0] + counts[0])
@@ -158,12 +250,46 @@ def render_periodic_png(periodic, output, *, counts=(1, 1, 1), start=(0, 0, 0),
         for index, (u, v) in enumerate(edge_pairs):
             _add_cylinder(plotter, pv, corners[u], corners[v], .012, "#718594", f"cell-edge-{index}")
         points.extend(corners)
+    if show_axes:
+        if not isinstance(axis_labels, (list, tuple)) or len(axis_labels) != 3 or any(not isinstance(v, str) or not v for v in axis_labels):
+            raise ValueError("axis_labels must contain three nonempty strings")
+        axis_color = _hex(axis_color, "axis_color")
+        origin = lattice.world((start[0], start[1], start[2]))
+        axis_points = []
+        for index, vector in enumerate((lattice.a, lattice.b, lattice.c)):
+            end = tuple(origin[i] + vector[i] * counts[index] for i in range(3))
+            _add_cylinder(plotter, pv, origin, end, .018, axis_color, f"lattice-axis-{index}")
+            axis_points.append(end)
+        plotter.add_point_labels(axis_points, list(axis_labels), font_size=16,
+                                 text_color="#" + axis_color, point_size=0,
+                                 shape=None, always_visible=True,
+                                 name="lattice-axis-labels")
+        points.extend((origin, *axis_points))
+    if labels:
+        if labels in (True, "site"):
+            labels = [{"identity": site.identity, "shift": list(start), "text": site.identity}
+                      for site in periodic.sites]
+        if not isinstance(labels, (list, tuple)):
+            raise TypeError("labels must be a sequence, true, or 'site'")
+        label_points = []; label_text = []
+        for row in labels:
+            if not isinstance(row, dict) or set(row) - {"identity", "shift", "text"} or "identity" not in row:
+                raise ValueError("periodic labels require identity and optional shift/text")
+            key = (row["identity"], tuple(row.get("shift", start)))
+            if key not in positions:
+                raise ValueError("periodic label endpoint is outside the displayed replicas")
+            label_points.append(positions[key]); label_text.append(str(row.get("text", key[0])))
+        plotter.add_point_labels(label_points, label_text, font_size=14,
+                                 text_color="#263746", point_size=0, shape=None,
+                                 always_visible=True, name="periodic-site-labels")
     _camera(plotter, points)
     return _save(plotter, output, width=width, height=height, transparent=transparent,
                  metadata={"kind": "periodic", "source_sha256": periodic.source_sha256,
                            "site_replicas": len(replicas), "atom_render_actors": actor_count,
                            "supercell": list(counts), "start": list(start),
                            "show_cell": bool(show_cell),
+                           "bonds": bond_count, "labels": len(labels) if isinstance(labels, (list, tuple)) else int(bool(labels)),
+                           "show_axes": bool(show_axes),
                            "limits": ["explicit site replicas", "no symmetry or bond inference"]})
 
 
@@ -234,31 +360,42 @@ def render_adsorption_png(atoms, connections, output, *, width=1600, height=1200
         radius = float(row.get("radius", .18)); color = _hex(row.get("color", role_colors[role]))
         if radius <= 0 or not isfinite(radius): raise ValueError("adsorption atom radius invalid")
         by_key[key] = (position, radius, role); rows.append((position, radius, color, 1.0)); points.append(position)
-    seen = set(); connection_count = 0
+    seen = set(); connection_count = 0; kind_counts = defaultdict(int)
+    styles = {
+        "bond": ("596B77", .22, "solid", 1),
+        "surface_bond": ("566B78", .27, "solid", 1),
+        "coordination": ("D08A32", .15, "solid", 2),
+        "contact": ("8A9AA3", .12, "dash", 1),
+        "weak_contact": ("8A9AA3", .10, "dash", 1),
+        "interaction": ("8667A9", .095, "dot", 1),
+    }
     for index, connection in enumerate(connections):
         if not isinstance(connection, (list, tuple)) or len(connection) != 3:
             raise ValueError("adsorption connection must be [key, key, kind]")
         u, v, kind = connection
         pair = frozenset((u, v))
-        if pair in seen or u == v or u not in by_key or v not in by_key or kind not in ("bond", "contact"):
+        if pair in seen or u == v or u not in by_key or v not in by_key or kind not in styles:
             raise ValueError("adsorption connection is invalid or duplicated")
         seen.add(pair); a, _, _ = by_key[u]; b, _, _ = by_key[v]
-        if kind == "bond":
-            _add_cylinder(plotter, pv, a, b, min(by_key[u][1], by_key[v][1]) * .22,
-                          "#596B77", f"bond-{index}")
-            connection_count += 1
+        color, factor, pattern, order = styles[kind]
+        radius = min(by_key[u][1], by_key[v][1]) * factor
+        if pattern == "solid":
+            _add_bond_bundle(plotter, pv, a, b, radius, color, f"{kind}-{index}", order=order)
         else:
-            # Dashed contacts are display conventions, never inferred bonds.
-            for segment in range(5):
-                left = segment / 5 + .08 / 5; right = segment / 5 + .72 / 5
+            # Dashed and dotted contacts are display conventions, never inferred bonds.
+            segments = 7 if pattern == "dot" else 5
+            for segment in range(segments):
+                left = segment / segments + (.12 if pattern == "dot" else .08) / segments
+                right = segment / segments + (.46 if pattern == "dot" else .72) / segments
                 p = tuple(a[i] + (b[i] - a[i]) * left for i in range(3))
                 q = tuple(a[i] + (b[i] - a[i]) * right for i in range(3))
-                _add_cylinder(plotter, pv, p, q, min(by_key[u][1], by_key[v][1]) * .12,
-                              "#8A9AA3", f"contact-{index}-{segment}")
-            connection_count += 1
+                _add_cylinder(plotter, pv, p, q, radius, color,
+                              f"{kind}-{index}-{segment}")
+        connection_count += 1; kind_counts[kind] += 1
     actor_count = _add_glyphs(plotter, pv, rows, name="adsorption-atoms")
     _camera(plotter, points)
     return _save(plotter, output, width=width, height=height, transparent=transparent,
                  metadata={"kind": "adsorption", "atoms": len(atoms),
                            "connections": connection_count, "atom_render_actors": actor_count,
+                           "connection_kinds": dict(sorted(kind_counts.items())),
                            "limits": ["explicit roles and contacts", "contact lines are not inferred bonds"]})
