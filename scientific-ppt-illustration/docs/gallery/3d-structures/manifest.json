@@ -7,13 +7,14 @@
     "vtk": "9.6.2",
     "platform_scope": "Windows local generation only"
   },
-  "scientific_status": "illustrative and regression evidence, not experimental or calculated data",
+  "scientific_status": "mixed provenance: synthetic regression fixtures and explicitly cited public or local structure data; plots visualize supplied inputs and are not independent scientific results",
   "entries": [
     {"file": "periodic-crystal-vesta.png", "backend": "rendered", "kind": "periodic", "source": "synthetic explicit P1 POSCAR fixture", "editable_boundary": "single PNG in PPT"},
     {"file": "coordination-polyhedron-vtk.png", "backend": "rendered", "kind": "coordination_polyhedra", "source": "caller-declared vertices and faces", "editable_boundary": "single PNG in PPT"},
     {"file": "adsorption-typed-vtk.png", "backend": "rendered", "kind": "adsorption", "source": "synthetic explicit adsorption fixture", "editable_boundary": "single PNG in PPT"},
     {"file": "mixed-structure-scalar-field.png", "backend": "rendered", "kind": "mixed_structure_scalar_field", "source": "synthetic Cube regression field", "editable_boundary": "single PNG in PPT"},
     {"file": "benzaldehyde-rendered-vtk.png", "backend": "rendered", "kind": "molecule", "source": "tests/fixtures/benzaldehyde-structure.json", "editable_boundary": "single PNG in PPT"},
-    {"file": "benzaldehyde-native.pptx", "backend": "native", "kind": "molecule", "source": "tests/fixtures/benzaldehyde-structure.json", "editable_boundary": "atoms, bonds and text remain PPT objects"}
+    {"file": "benzaldehyde-native.pptx", "backend": "native", "kind": "molecule", "source": "tests/fixtures/benzaldehyde-structure.json", "editable_boundary": "atoms, bonds and text remain PPT objects"},
+    {"file": "tio2-rutile-cod9004141-vtk.png", "backend": "rendered", "kind": "periodic", "source": "COD 9004141 rutile TiO2, Meagher and Lager, Canadian Mineralogist 17 (1979) 77-85. Symmetry expanded from the listed CIF operations. Non-coordinate displacement terms omitted, site type labels made explicit, absent occupancy set to the CIF default 1.0.", "source_url": "https://www.crystallography.net/cod/9004141.cif", "editable_boundary": "single PNG in PPT", "supercell": [2, 2, 2], "rendered_sites": 48, "cell": true, "declared_bonds": 0, "source_notice": "COD asks for proper attribution to the journal article."}
   ]
 }

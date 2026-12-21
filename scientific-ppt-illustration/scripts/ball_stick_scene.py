@@ -436,6 +436,12 @@ def emit_ball_stick(canvas,name,plan):
 
 def annotation_geometry(plan):
     """Caller-owned label geometry: source/world positions never moved by layout."""
-    if type(plan) is not BallStickPlan:raise ValueError('BallStickPlan required')
+    if type(plan) is not BallStickPlan:
+        # Scene IR ball_stick now prepares circular cylinders.  Keep this
+        # public helper compatible for callers holding either native plan.
+        from cylinder_bonds import CylinderBondPlan, annotation_geometry as cylinder_annotations
+        if type(plan) is CylinderBondPlan:
+            return cylinder_annotations(plan)
+        raise ValueError('BallStickPlan or CylinderBondPlan required')
     return {'atoms':tuple({'identity':a.identity,'world':a.world,'anchor':a.projected[:2],'contour':a.visible_contour} for a in plan.atoms),
             'bonds':tuple({'identity':r.bond_identity,'strand':r.strand,'world_corners':r.world_corners,'contour':r.contour} for r in plan.ribbons)}

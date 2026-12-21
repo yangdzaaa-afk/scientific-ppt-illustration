@@ -7,13 +7,13 @@ grid counts require an explicit unit choice because Cube dialects disagree.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
+import re
+from dataclasses import dataclass, field
 from io import StringIO
 from itertools import islice, product
 from math import floor, fsum, hypot, isfinite
 from pathlib import Path
-import re
 
 BOHR_ANGSTROM=0.529177210903
 _FLOAT=re.compile(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eEdD][+-]?\d+)?\Z')
@@ -145,6 +145,7 @@ class CubeData:
     unit_interpretation:str
     source_name:str|None=None
     scalar_unit:str|None=None
+    dataset_ids:tuple=()
     _inverse_rows:tuple=field(init=False,repr=False)
 
     def __post_init__(self):
@@ -185,6 +186,7 @@ class CubeData:
                 'unit_interpretation':self.unit_interpretation,'bohr_angstrom':BOHR_ANGSTROM,
                 'source_origin':self.source_origin,'source_grid_vectors':self.source_grid_vectors,
                 'counts':self.counts,'comments':self.comments,'raw_headers':self.raw_headers,
+                'dataset_ids':self.dataset_ids,
                 'atoms':[{'atomic_number':atom.atomic_number,'nuclear_charge':atom.nuclear_charge,
                           'source_position':atom.source_position,'position_angstrom':atom.position}
                          for atom in self.atoms],
@@ -276,9 +278,9 @@ def _parse(raw, *, length_unit,scalar_unit,source_name,max_voxels,max_atoms):
     fields=line('origin header').split(maxsplit=5)
     if len(fields) not in (4,5):
         raise ValueError('Cube origin header requires NATOMS, origin and optional NVAL')
-    atom_count=_int_token(fields[0],'atom count')
-    if atom_count<0:
-        raise ValueError('Negative atom count / orbital or multi-dataset Cube is unsupported')
+    signed_atom_count=_int_token(fields[0],'atom count')
+    orbital_cube=signed_atom_count<0
+    atom_count=abs(signed_atom_count)
     if atom_count>max_atoms:
         raise ValueError('Cube atom count exceeds max_atoms budget')
     source_origin=tuple(_float_token(value,'origin') for value in fields[1:4])
@@ -320,6 +322,18 @@ def _parse(raw, *, length_unit,scalar_unit,source_name,max_voxels,max_atoms):
         charge=_float_token(fields[1],'nuclear charge')
         position=tuple(_float_token(value,'atom position') for value in fields[2:])
         atoms.append(CubeAtom(atomic_number,charge,converted(position),position))
+    dataset_ids=()
+    if orbital_cube:
+        fields=line('orbital dataset header').split()
+        if not fields:
+            raise ValueError('Orbital Cube requires a dataset count and orbital identifier')
+        dataset_count=_int_token(fields[0],'orbital dataset count')
+        if dataset_count!=1 or len(fields)!=2:
+            raise ValueError('Only a single-orbital Cube dataset is supported')
+        dataset_id=_int_token(fields[1],'orbital dataset identifier')
+        if dataset_id<0:
+            raise ValueError('Orbital dataset identifier must be nonnegative')
+        dataset_ids=(dataset_id,)
     values=[]
     for row in stream:
         for match in re.finditer(r'\S+',row):
@@ -332,7 +346,7 @@ def _parse(raw, *, length_unit,scalar_unit,source_name,max_voxels,max_atoms):
         raise ValueError('scalar_unit must be a nonempty explicit label or None')
     return CubeData(counts,converted(source_origin),tuple(converted(row) for row in source_vectors),
                     tuple(values),tuple(atoms),comments,tuple(headers),units,hashlib.sha256(raw).hexdigest(),
-                    source_origin,tuple(source_vectors),interpretation,source_name,scalar_unit)
+                    source_origin,tuple(source_vectors),interpretation,source_name,scalar_unit,dataset_ids)
 
 
 def parse_cube(text, *, length_unit=None,scalar_unit=None,source_name=None,

@@ -291,6 +291,33 @@ class BallStickTests(unittest.TestCase):
         group=compiled.objects['water']
         self.assertIn('scene_type',group._element.xml)
         self.assertIn('ball_stick',group._element.xml)
+        prepared=SceneCompiler().prepare(scene)
+        plan=prepared[3][0].geometry.payload
+        self.assertEqual(plan.chemistry,'organic')
+        self.assertIsNotNone(plan.chemistry_report)
+
+    def test_default_scene_ball_stick_uses_editable_circular_cylinder_backend(self):
+        from scene_compiler import SceneCompiler
+        from cylinder_bonds import CylinderBondPlan
+        from structure_data import parse_xyz
+
+        source=parse_xyz('2\nExplicit ethene fragment\nC 0 0 0\nC 1.34 0 0\n',
+            bonds={'schema':'structure-bonds-v1','index_base':1,
+                   'bonds':[{'a':1,'b':2,'order':2}]},length_unit='angstrom')
+        scene={'schema_version':1,'page':{'width':600,'height':400},'objects':[
+            {'id':'alkene','type':'ball_stick','geometry':{
+                'structure':source.record(),
+                'camera':{'origin':[300,200],'scale':100,'automatic_view':True},
+                'displays':[{'identity':1,'radius':.24,'color':'94A3B2'},
+                            {'identity':2,'radius':.24,'color':'94A3B2'}],
+                'options':{'bond_width':.08}}}]}
+        compiled=SceneCompiler().compile(scene)
+        root=compiled.objects['alkene']
+        self.assertFalse(root._element.xpath('.//p:pic'))
+        self.assertEqual(len(root._element.xpath('.//p:sp[p:nvSpPr/p:cNvPr[contains(@name,"/ bond ")]]')),2)
+        self.assertEqual(len(root._element.xpath('.//p:grpSp[p:nvGrpSpPr/p:cNvPr[contains(@name,"/ atom ")]]')),2)
+        prepared=SceneCompiler().prepare(scene)
+        self.assertIsInstance(prepared[3][0].geometry.payload,CylinderBondPlan)
 
     def test_scene_named_style_keeps_explicit_display_override_and_rejects_polyhedra(self):
         from scene_compiler import SceneCompiler

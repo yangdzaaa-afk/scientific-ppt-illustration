@@ -34,7 +34,7 @@ description: 创建、重绘、分析或局部修改科研统计图、实验谱�
 - 周期晶体、配位多面体和吸附构型使用统一的 `scripts/rendered_structures.py` VTK 适配层，分别调用 `render_periodic_png`、`render_coordination_polyhedra_png` 和 `render_adsorption_png`。周期图支持调用者声明的超胞键、晶格轴和位点标签。吸附连接支持 `bond`、`surface_bond`、`coordination`、`contact`、`weak_contact` 和 `interaction`，这些类型只改变已声明连接的显示语义，不由距离推断。Scene IR 对应 `rendered_periodic_structure`、`rendered_coordination_polyhedra` 和 `rendered_adsorption`，三类对象都保留为一个图片对象，外围文字和箭头仍可编辑。
 - `scripts/rendered_scientific_3d.py` 和 Scene IR 的 `rendered_scientific_3d` 将显式原子、连接、Cube 等值面、第二标量场和调用者标记为 `orbital` 的场放入同一个深度缓冲场景。`orbital`、`scalar_field` 和 `isosurface` 是显示层名称，程序不会自动声称 HOMO/LUMO、电子密度或静电势，也不会改变 Cube 仿射坐标。
 - 三维分子和晶体需要统一元素配色时使用[结构风格注册表](references/structure-presets.md)。已登记 `vesta`、`jmol`、`cpk`、`chem3d`、`licorice`、`spacefill`、`soft_light` 和 `coordination_polyhedra`。这些名称对应实际参数，不是宣传标签。VESTA 和 ASE 派生表保留来源，VMD 风格只复用其公开表示方式。有机球棍图可启用 `chemistry="organic"`，在创建 PPT 对象前检查显式键表、元素价态、形式电荷、连通性和 RDKit 回读。校验失败时停止输出，不用外观正常替代化学正确。
-- JSON Scene 的 `ball_stick` 已在默认注册表提供。提供冻结的 `StructureData.record()` 后可用 `style` 直接选择预设，省略 `displays` 时由预设生成显示参数。结构风格只改变显示，不推断键、补氢或改变坐标；`coordination_polyhedra` 仍要求独立声明顶点几何。
+- JSON Scene 的 `ball_stick` 默认使用 Native 原生有限圆柱键及可编辑球面，支持显式键级和 `camera.automatic_view: true` 的自动视角选择。提供冻结的 `StructureData.record()` 后可用 `style` 直接选择预设，省略 `displays` 时由预设生成显示参数。`camera` 中的 `origin` 和 `scale` 仍由调用者指定，标签碰撞布局沿用测量文本和障碍物的 `label_layout` 接口。结构风格只改变显示，不推断键、补氢或改变坐标；`chemistry` 模式会在准备时执行结构校验，`coordination_polyhedra` 仍要求独立声明顶点几何。
 - 其他构造按关键词搜索[技法索引](references/techniques.md)。只读相关条目，脚本直接运行，排错时再读对应函数。不要预载全部资料或把整表数值、完整对象树放进对话。
 
 ## 核查
