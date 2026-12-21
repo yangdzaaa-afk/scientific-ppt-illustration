@@ -48,6 +48,22 @@ python scripts/manuscript_review.py inputs.json --previous first-review.json --o
 
 可同时核对工作簿数值、单位和 PPT 样品色。可选 `cells` 数组中的每项使用来源 ID `source`、`sheet`、`cell`、`expected` 和可选数值 `tolerance`。以只读方式检查单元格和公式缓存。可选 `colors` 使用来源 ID `source`、`slide`、`name` 或 `semantic_id`，以及预期的 `rgb`。核查值为原生对象的显式纯色填充基值。
 
+可选 `quantities` 把工作簿中的一个数值与正文、SI 的多个出现位置直接对照。工作簿中的值是每次运行的参照，`tolerance` 使用参照单位，默认零。用 `unit` 声明单位，或用 `unit_cell` 读取同一工作表的单位或列标题。Word 正文用唯一的字面 `prefix` 定位，另可用 `suffix` 限定数量的末尾。省略后缀时读到当前连续文本段末尾，可含句号。Word 表格位置使用从 1 开始的表、行和列，`unit_row` 对应同一列的单位行。表头单位可单独书写，也可放在末尾的括号或方括号中。
+
+```json
+{
+  "id": "scan_rate",
+  "reference": {"source": "conditions", "sheet": "Oxygen scans", "cell": "C2", "unit_cell": "C1"},
+  "observations": [
+    {"document": "main", "table": 1, "row": 2, "column": 3, "unit_row": 1},
+    {"document": "SI", "prefix": "Scan rate: "}
+  ],
+  "tolerance": 0.01
+}
+```
+
+核查支持 K／°C、电位 V／mV、扫速 V/s／mV/s、常用电流密度、时长和百分数。工作簿若以 0 到 1 的比例存储百分数，可显式声明单位为 `fraction`。比较电位时，参比标识须一致，如 `mV vs RHE` 与 `V vs RHE`。使用可编辑的 Word 主文档文本和顶层普通表格。合并表格行、范围、带不确定度的复合值和缺少公式缓存的工作簿单元格会进入人工复核。报告保留原值、原单位、换算值和差值，源文件只读。
+
 ## PDF 核对
 
 ```powershell

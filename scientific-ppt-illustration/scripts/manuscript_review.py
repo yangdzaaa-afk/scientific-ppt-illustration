@@ -170,9 +170,10 @@ def evaluate(config, *, root, previous=None):
     if not isinstance(config, dict) or not required <= config.keys() <= required | {
         "cells",
         "colors",
+        "quantities",
     }:
         raise ValueError(
-            "Supply sources, objects, documents and optional cells or colors"
+            "Supply sources, objects, documents and optional cells, colors or quantities"
         )
     sources, objects, documents = (
         config[k] for k in ("sources", "objects", "documents")
@@ -281,6 +282,12 @@ def evaluate(config, *, root, previous=None):
         "cells": _cell_checks(root, hashes, config.get("cells", [])),
         "colors": _color_checks(root, hashes, config.get("colors", [])),
     }
+    if "quantities" in config:
+        from manuscript_quantities import check_quantities
+
+        checks["quantities"] = check_quantities(
+            config["quantities"], root=root, sources=hashes, documents=documents
+        )
     for kind, rows in checks.items():
         alerts.extend(dict(row, check=kind) for row in rows if row["status"] != "found")
     return {
