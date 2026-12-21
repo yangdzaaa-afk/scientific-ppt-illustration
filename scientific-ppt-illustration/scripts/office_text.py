@@ -64,22 +64,36 @@ def _rules(request):
             raise ValueError("Text replacements must stay within one line")
         if expected is not None and (type(expected) is not int or expected < 0):
             raise ValueError("expected must be a nonnegative match count")
-        key = _plain(old)
-        if key in rules:
-            raise ValueError(f"Duplicate search text {old!r}")
         mode = row.get("match", "substring")
-        if mode not in ("substring", "whole_word"):
-            raise ValueError("match must be substring or whole_word")
+        if mode not in ("substring", "whole_word", "chemical_formula"):
+            raise ValueError("match must be substring, whole_word or chemical_formula")
+        key = (
+            "".join(value for value, _ in scientific_segments(old))
+            if mode == "chemical_formula" else _plain(old)
+        )
+        if mode == "chemical_formula":
+            key = key.replace("−", "-")
+        if key in alternatives:
+            raise ValueError(f"Duplicate search text {old!r}")
+        group = f"rule{len(rules)}"
         pieces = tuple(scientific_segments(new))
         etree.Element("text").text = new
-        rules[key] = (old, pieces, expected)
+        rules[group] = (old, pieces, expected)
         literal = re.escape(key)
-        alternatives[key] = (
-            rf"(?<!\w){literal}(?!\w)" if mode == "whole_word" else literal
-        )
+        if mode == "chemical_formula":
+            literal = literal.replace(r"\-", "[-−]")
+            # Match explicit formula spellings, including charge and radical
+            # marks. CJK prose can adjoin a formula without a space.
+            alternatives[key] = (
+                rf"(?<![A-Za-z0-9_+−\-•·∙*]){literal}"
+                rf"(?![A-Za-z0-9_+−\-•·∙*^]|[\])][0-9+−\-•·∙*^])"
+            )
+        else:
+            alternatives[key] = rf"(?<!\w){literal}(?!\w)" if mode == "whole_word" else literal
+        alternatives[key] = f"(?P<{group}>{alternatives[key]})"
     pattern = (
         re.compile(
-            "|".join(alternatives[key] for key in sorted(rules, key=len, reverse=True))
+            "|".join(alternatives[key] for key in sorted(alternatives, key=len, reverse=True))
         )
         if rules
         else None
@@ -166,7 +180,7 @@ def _substitute(paragraph, runs, ns, strings, matches, rules):
     for match in matches:
         keep(cursor, match.start())
         style = runs[bisect_right(ends, match.start())]
-        for value, level in rules[match.group()][1]:
+        for value, level in rules[match.lastgroup][1]:
             output.append(_fragment(style, ns, value, level, replacement=True))
         cursor = match.end()
     keep(cursor, ends[-1])
@@ -190,7 +204,7 @@ def _edit_part(root, ns, rules, pattern, edit):
             strings = [run.findtext(ns + "t") for run in runs]
             matches = list(pattern.finditer(_plain("".join(strings))))
             if matches:
-                counts.update(rules[m.group()][0] for m in matches)
+                counts.update(rules[m.lastgroup][0] for m in matches)
                 if edit:
                     _substitute(paragraph, runs, ns, strings, matches, rules)
     return counts

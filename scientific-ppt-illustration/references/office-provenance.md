@@ -27,6 +27,8 @@ python scripts/office_documents.py text source.docx edits.json --output revised.
 
 同一位置的合格命中取最长项，替换结果本次跳过。新文字继承起始 run 的样式，按 `_{…}`、`^{…}` 标记应用原生上下标。覆盖 Word 正文、页眉页脚、脚注和尾注，以及 PPT 幻灯片和备注。字段、追踪修订、超链接与段内制表或换行构成匹配边界。`expected` 是当前文件的可选命中数守卫。
 
+化学式规则可用 `"match":"chemical_formula"`。检索 `"O₂"` 时可命中 `"O₂自由基"` 中的式子，邻接拉丁字母、数字以及显式电荷和自由基符号会阻止局部命中。检索带电式可直接写 Unicode 或用 `"O_{2}^{−}"`，电荷中的 `-` 和 `−` 可以互换。此模式按明确书写的式子和边界匹配。
+
 同步 Word 里的 Figure 预览时，顶层可加 `images`。每项给出 `part`、`source` 和 `expected_sha256`。`part` 是 Word 包内现有 PNG 或 JPEG 的路径，`source` 相对请求文件解析。工具校验旧图指纹、唯一引用与宽高比，沿用原有版面、尺寸及裁切。源文件被占用时，可先交付独立路径的修订稿。
 
 ## 自动化会话保护

@@ -124,7 +124,8 @@ def apply_template(config, preset):
                 layout.pop("margin")
         elif raw:
             sheet["size_to_content"] = True
-            layout = base.copy()
+            layout = {key: value for key, value in base.items()
+                      if key not in settings["publication_defaults"]}
             # A single panel letter can sit outside the axis corner. A long
             # caption needs a full row, otherwise centering clips the first word.
             if any(len(str(p.get("label") or "").strip()) > 1 for p in panels):
