@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Actual Word and Excel edits in private Office sessions.
+"""Edit Office files or run Word and Excel in private Office sessions.
 
 The module deliberately accepts small declarative edit lists. It opens a task
 copy in an owned COM instance, saves a temporary Office result, re-packages it
@@ -253,6 +253,10 @@ def edit_excel(source, output, updates, *, recalculate=True):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="kind", required=True)
+    text = sub.add_parser("text", help="Scan or replace literal text in DOCX/PPTX")
+    text.add_argument("source", type=Path)
+    text.add_argument("request", type=Path)
+    text.add_argument("--output", type=Path, help="Write a new copy. Omit to scan.")
     word = sub.add_parser("word")
     word.add_argument("source", type=Path)
     word.add_argument("output", type=Path)
@@ -265,13 +269,27 @@ def main():
     excel.add_argument("--no-recalculate", action="store_true")
     args = parser.parse_args()
     request = json.loads(args.request.read_text(encoding="utf-8-sig"))
-    if args.kind == "word":
+    if args.kind == "text":
+        from office_text import edit_text
+
+        result = edit_text(
+            args.source, request, args.output, base=args.request.resolve().parent
+        )
+    elif args.kind == "word":
         rows = request.get("replacements") if isinstance(request, dict) else request
-        result = edit_word(args.source, args.output, rows, update_fields=not args.no_update_fields)
+        result = edit_word(
+            args.source, args.output, rows, update_fields=not args.no_update_fields
+        )
     else:
         rows = request.get("updates") if isinstance(request, dict) else request
-        result = edit_excel(args.source, args.output, rows, recalculate=not args.no_recalculate)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+        result = edit_excel(
+            args.source, args.output, rows, recalculate=not args.no_recalculate
+        )
+    print(
+        json.dumps(
+            result, ensure_ascii=False, indent=None if args.kind == "text" else 2
+        )
+    )
 
 
 if __name__ == "__main__":

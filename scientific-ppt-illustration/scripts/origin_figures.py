@@ -1451,6 +1451,8 @@ def main():
                 "--full", action="store_true", help="Full Origin bindings and metadata"
             )
         if name == "preview":
+            p.add_argument("--slide", type=int, action="append",
+                           help="Export only this one-based slide on Windows. Repeat for more.")
             p.add_argument(
                 "--width-px",
                 type=int,
@@ -1520,7 +1522,9 @@ def main():
     elif a.action == "preview":
         from figure_panels import preview
 
-        details = preview(a.pptx, a.folder, width=a.width_px, roundtrip=a.roundtrip)
+        details = preview(
+            a.pptx, a.folder, width=a.width_px, roundtrip=a.roundtrip, slides=a.slide
+        )
         print(
             json.dumps(
                 {

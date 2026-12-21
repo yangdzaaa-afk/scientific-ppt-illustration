@@ -43,6 +43,17 @@
       "limitations": "Built-in styles are starting physical-layout presets, not journal submission rules. Source data, chemistry and rendered-image semantics remain caller supplied."
     },
     {
+      "id": "targeted-office-figure-revision",
+      "name": "Word/PPT 批量术语、原生上下标与局部换图",
+      "category": "workflow",
+      "tags": ["Word", "PowerPoint", "Origin", "术语", "图注", "备注", "替换", "绘图区", "对齐", "OOXML"],
+      "entry": "scripts/office_documents.py:text",
+      "implementation": ["scripts/office_text.py", "scripts/origin_package.py", "references/office-provenance.md"],
+      "parameters": {"text": "replacements with optional expected count", "image": "Word media part, source and SHA-256", "origin": "donor_plot and target_plot_mm"},
+      "example": "references/office-provenance.md",
+      "limitations": "Edits ordinary text runs and selected Word raster previews. Origin alignment uses measured rectangles. Native selected-slide preview uses Windows PowerPoint."
+    },
+    {
       "id": "literature-source-linked-composition-methods",
       "name": "文献图例中的同源多尺度、对照与过程状态组织",
       "category": "composition",

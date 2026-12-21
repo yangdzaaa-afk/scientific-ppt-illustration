@@ -1,0 +1,348 @@
+# SPDX-License-Identifier: MIT
+"""Batch exact text substitutions in ordinary Word and PowerPoint paragraphs."""
+
+import re
+from bisect import bisect_right
+from collections import Counter
+from copy import copy, deepcopy
+from hashlib import sha256
+from io import BytesIO
+from itertools import accumulate, groupby
+from pathlib import Path
+from zipfile import ZipFile
+
+from lxml import etree
+from native_scripts import SPACE, A, W, _align, scientific_segments, segments
+from office_output import (
+    EDITOR,
+    core_properties,
+    metadata,
+    serialize,
+    username,
+    write,
+    xml,
+)
+
+PARTS = {
+    ".docx": re.compile(
+        r"word/(?:document|header\d+|footer\d+|footnotes|endnotes)\.xml"
+    ),
+    ".pptx": re.compile(r"ppt/(?:slides/slide|notesSlides/notesSlide)\d+\.xml"),
+}
+WORD_PROTECTED = {
+    W + s for s in ("ins", "del", "moveTo", "moveFrom", "fldSimple", "hyperlink")
+}
+
+
+def _plain(text):
+    return "".join(value for value, _ in segments(text))
+
+
+def _rules(request):
+    if not isinstance(request, list):
+        raise TypeError("Provide a replacements list")
+    rules = {}
+    for row in request:
+        if not isinstance(row, dict) or row.keys() - {"find", "replace", "expected"}:
+            raise ValueError(
+                "Each replacement uses find, replace and optional expected"
+            )
+        old, new, expected = (
+            row.get("find"),
+            row.get("replace", ""),
+            row.get("expected"),
+        )
+        if not isinstance(old, str) or not old or not isinstance(new, str):
+            raise ValueError("Use a nonempty find string and a replacement string")
+        if any(ord(char) < 32 for char in old + new):
+            raise ValueError("Text replacements must stay within one line")
+        if expected is not None and (type(expected) is not int or expected < 0):
+            raise ValueError("expected must be a nonnegative match count")
+        key = _plain(old)
+        if key in rules:
+            raise ValueError(f"Duplicate search text {old!r}")
+        pieces = tuple(scientific_segments(new))
+        etree.Element("text").text = new
+        rules[key] = (old, pieces, expected)
+    pattern = (
+        re.compile("|".join(map(re.escape, sorted(rules, key=len, reverse=True))))
+        if rules
+        else None
+    )
+    return rules, pattern
+
+
+def _field_runs(root):
+    """Protect Word field instructions and cached results, even across paragraphs."""
+    depth, protected = 0, set()
+    for run in root.iter(W + "r"):
+        if depth:
+            protected.add(run)
+        for field in run.findall(W + "fldChar"):
+            protected.add(run)
+            kind = field.get(W + "fldCharType")
+            if kind == "begin":
+                depth += 1
+            elif kind == "end":
+                depth = max(0, depth - 1)
+    return protected
+
+
+def _editable(run, ns, protected):
+    if run.tag != ns + "r" or run in protected:
+        return False
+    text = run.find(ns + "t")
+    props = run.find(ns + "rPr")
+    if props is not None and any(
+        node.tag in (W + "rPrChange", A + "hlinkClick", A + "hlinkMouseOver")
+        for node in props
+    ):
+        return False
+    return (
+        text is not None
+        and bool(text.text)
+        and all(node is text or node is props for node in run)
+    )
+
+
+def _fragment(run, ns, value, baseline=None, replacement=False):
+    node = deepcopy(run)
+    leaf = node.find(ns + "t")
+    leaf.text = value
+    if value != value.strip():
+        leaf.set(SPACE, "preserve")
+    if replacement:
+        props = node.find(ns + "rPr")
+        if baseline:
+            if props is None:
+                props = leaf.makeelement(ns + "rPr")
+                node.insert(0, props)
+            _align(props, ns, baseline)
+        elif props is not None:
+            # New ordinary text starts at the usual baseline, even when the
+            # first character of the matched term was set in script.
+            if ns == A and "baseline" in props.attrib:
+                props.set("baseline", "0")
+            elif ns == W and (align := props.find(W + "vertAlign")) is not None:
+                align.set(W + "val", "baseline")
+    return node
+
+
+def _substitute(paragraph, runs, ns, strings, matches, rules):
+    ends = list(accumulate(map(len, strings)))
+    output = []
+
+    def keep(start, stop):
+        while start < stop:
+            index = bisect_right(ends, start)
+            offset = ends[index] - len(strings[index])
+            end = min(ends[index], stop)
+            if start == offset and end == ends[index]:
+                output.append(runs[index])
+            else:
+                output.append(
+                    _fragment(
+                        runs[index], ns, strings[index][start - offset : end - offset]
+                    )
+                )
+            start = end
+
+    cursor = 0
+    for match in matches:
+        keep(cursor, match.start())
+        style = runs[bisect_right(ends, match.start())]
+        for value, level in rules[match.group()][1]:
+            output.append(_fragment(style, ns, value, level, replacement=True))
+        cursor = match.end()
+    keep(cursor, ends[-1])
+    first = paragraph.index(runs[0])
+    paragraph[first : first + len(runs)] = output
+
+
+def _edit_part(root, ns, rules, pattern, edit):
+    counts = Counter()
+    protected = _field_runs(root) if ns == W else set()
+    # Snapshot paragraphs because Word may nest a textbox inside a paragraph.
+    for paragraph in list(root.iter(ns + "p")):
+        if ns == W and any(p.tag in WORD_PROTECTED for p in paragraph.iterancestors()):
+            continue
+        for editable, runs in groupby(
+            list(paragraph), key=lambda run: _editable(run, ns, protected)
+        ):
+            if not editable:
+                continue
+            runs = list(runs)
+            strings = [run.findtext(ns + "t") for run in runs]
+            matches = list(pattern.finditer(_plain("".join(strings))))
+            if matches:
+                counts.update(rules[m.group()][0] for m in matches)
+                if edit:
+                    _substitute(paragraph, runs, ns, strings, matches, rules)
+    return counts
+
+
+def _word_images(archive, images, base):
+    """Refresh selected private raster parts while preserving inline drawing geometry."""
+    from origin_package import R, relationships
+    from PIL import Image
+
+    requests = {}
+    names = set(archive.namelist())
+    for entry in images:
+        if not isinstance(entry, dict) or entry.keys() != {
+            "part",
+            "source",
+            "expected_sha256",
+        }:
+            raise ValueError("Each image requires part, source and expected_sha256")
+        part = entry["part"]
+        if (
+            not isinstance(part, str)
+            or not re.fullmatch(r"word/media/[^/]+\.(?:png|jpe?g)", part, re.IGNORECASE)
+            or part not in names
+            or part in requests
+        ):
+            raise ValueError("Supply an existing unique Word PNG or JPEG part")
+        requests[part] = entry
+    use = Counter()
+    for name in names:
+        if not name.endswith(".rels") or "/_rels/" not in name:
+            continue
+        owner = name.replace("/_rels/", "/")[:-5]
+        owner_xml = None
+        for rid, (part, kind) in relationships(archive, owner).items():
+            if part not in requests:
+                continue
+            if kind != "image" or owner not in names:
+                raise ValueError(f"{part}: invalid image relationship")
+            if owner_xml is None:
+                owner_xml = Counter(
+                    value
+                    for node in xml(archive.read(owner)).iter()
+                    for attr, value in node.attrib.items()
+                    if attr.startswith(R)
+                )
+            use[part] += owner_xml[rid]
+    updates = {}
+    for part, entry in requests.items():
+        if use[part] != 1:
+            raise ValueError(
+                f"{part}: expected one picture reference, found {use[part]}"
+            )
+        original = archive.read(part)
+        if sha256(original).hexdigest() != entry["expected_sha256"]:
+            raise ValueError(f"{part}: source image fingerprint changed")
+        path = Path(entry["source"])
+        data = (base / path).read_bytes()
+        fmt = "PNG" if Path(part).suffix.lower() == ".png" else "JPEG"
+        with Image.open(BytesIO(original)) as old, Image.open(BytesIO(data)) as new:
+            if old.format != fmt or new.format != fmt:
+                raise ValueError(f"{part}: retain the original image format")
+            if abs(new.width * old.height / (new.height * old.width) - 1) > 0.005:
+                raise ValueError(
+                    f"{part}: image aspect changed. Fit it to the existing frame first."
+                )
+            new.verify()
+        if data != original:
+            updates[part] = data
+    return updates
+
+
+def edit_text(source, request, output=None, *, base=None):
+    """Apply literal text changes and optional Word preview updates without Office."""
+    source = Path(source).resolve(strict=True)
+    suffix = source.suffix.lower()
+    if suffix not in PARTS:
+        raise ValueError("Supply a DOCX or PPTX")
+    if output is not None:
+        output = Path(output).resolve()
+        if output.suffix.lower() != suffix or output == source:
+            raise ValueError("Use a new output path with the same extension")
+        if output.exists():
+            raise FileExistsError(output)
+    images = request.get("images", []) if isinstance(request, dict) else []
+    if not isinstance(images, list) or (images and suffix != ".docx"):
+        raise ValueError("Image changes require an images list and a DOCX")
+    if isinstance(request, dict) and not request.keys() <= {"images", "replacements"}:
+        raise ValueError("Use replacements and optional images")
+    rules, pattern = _rules(
+        request.get("replacements", []) if isinstance(request, dict) else request
+    )
+    if not rules and not images:
+        raise ValueError("Provide replacements or images")
+    updated, parts = {}, {}
+    totals = Counter({old: 0 for old, _, _ in rules.values()})
+    with ZipFile(source) as archive:
+        names = archive.namelist()
+        if len(set(names)) != len(names):
+            raise ValueError("Duplicate Office package parts")
+        main = "word/document.xml" if suffix == ".docx" else "ppt/presentation.xml"
+        if main not in names:
+            raise ValueError("Missing main Office document part")
+        for name in names:
+            if pattern is None or not PARTS[suffix].fullmatch(name):
+                continue
+            root = xml(archive.read(name))
+            counts = _edit_part(
+                root, W if suffix == ".docx" else A, rules, pattern, output is not None
+            )
+            if counts:
+                parts[name] = dict(counts)
+                totals.update(counts)
+                if output is not None:
+                    updated[name] = serialize(root)
+        for old, _, expected in rules.values():
+            if expected is not None and totals[old] != expected:
+                raise ValueError(
+                    f"{old!r}: expected {expected} matches, found {totals[old]}"
+                )
+        image_updates = (
+            _word_images(archive, images, Path(base or source.parent)) if images else {}
+        )
+        if output is not None:
+            updated.update(image_updates)
+        if updated:
+            if any(name.lower().startswith("_xmlsignatures/") for name in names):
+                raise ValueError("Signed document requires an unsigned working copy")
+            changed_parts = sorted(updated)
+            core = "docProps/core.xml"
+            if core in names:
+                root = core_properties(archive)
+                editor = root.find(EDITOR)
+                if editor is None:
+                    editor = etree.SubElement(root, EDITOR)
+                editor.text = username()
+                updated[core] = serialize(root)
+            else:
+                updated.update(
+                    (name, data)
+                    for name, data in metadata(archive).items()
+                    if name in {core, "_rels/.rels", "[Content_Types].xml"}
+                )
+            buffer = BytesIO()
+            with ZipFile(buffer, "w") as dest:
+                dest.comment = archive.comment
+                for info in archive.infolist():
+                    name = info.filename
+                    data = updated[name] if name in updated else archive.read(info)
+                    dest.writestr(copy(info), data)
+                for name in sorted(updated.keys() - set(names)):
+                    dest.writestr(name, updated[name])
+            # Read the changed members back before publishing.
+            with ZipFile(buffer) as check:
+                for name, expected in updated.items():
+                    if check.read(name) != expected:
+                        raise ValueError(f"{name}: package verification failed")
+            write(buffer.getvalue(), output, edited=False)
+        elif output is not None:
+            changed_parts = []
+            write(source.read_bytes(), output, edited=False)
+        else:
+            changed_parts = []
+    return {
+        "replacements": dict(totals),
+        "parts": parts,
+        "images": sorted(image_updates),
+        "changed_parts": changed_parts,
+        "output": str(output) if output else None,
+    }
