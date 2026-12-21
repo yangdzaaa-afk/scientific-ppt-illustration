@@ -4,6 +4,7 @@
 import argparse
 from hashlib import file_digest
 import json
+from math import isclose, isfinite
 from pathlib import Path
 
 from figure_revision import _review
@@ -20,14 +21,159 @@ def _load(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def _cell_checks(root, sources, checks):
+    if not isinstance(checks, list):
+        raise ValueError("cells must be a list of named workbook checks")
+    if not checks:
+        return []
+    from contextlib import ExitStack
+
+    from openpyxl import load_workbook
+    from office_documents import _CELL, _excel_value_equal
+
+    reports, books = [], {}
+    with ExitStack() as stack:
+        for row in checks:
+            required = {"source", "sheet", "cell", "expected"}
+            if not isinstance(row, dict) or not required <= row.keys() <= required | {
+                "tolerance"
+            }:
+                raise ValueError(
+                    "Provide source, sheet, cell, expected and optional tolerance"
+                )
+            key, sheet, address, expected = (
+                row[k] for k in ("source", "sheet", "cell", "expected")
+            )
+            if (
+                not isinstance(key, str)
+                or key not in sources
+                or not isinstance(sheet, str)
+                or not isinstance(address, str)
+                or not _CELL.fullmatch(address)
+                or type(expected) not in (str, bool, int, float)
+                or (type(expected) is float and not isfinite(expected))
+            ):
+                raise ValueError(
+                    "Choose a named Excel source, sheet, A1 cell and scalar expected value"
+                )
+            tolerance = row.get("tolerance")
+            if "tolerance" in row and (
+                type(expected) not in (float, int)
+                or type(tolerance) not in (float, int)
+                or not isfinite(tolerance)
+                or tolerance < 0
+            ):
+                raise ValueError("Numeric tolerance must be finite and nonnegative")
+            path = root / sources[key]["path"]
+            if path.suffix.lower() not in {".xlsx", ".xlsm"}:
+                raise ValueError(f"{key}: workbook checks require XLSX or XLSM")
+            if not path.is_file():
+                reports.append(dict(row, status="missing_source"))
+                continue
+            if path not in books:
+                books[path] = load_workbook(path, read_only=True, data_only=True)
+                stack.callback(books[path].close)
+            book = books[path]
+            if sheet not in book.sheetnames:
+                reports.append(dict(row, status="missing_sheet"))
+                continue
+            cell = book[sheet][address.upper()]
+            observed = cell.value
+            if observed is None:
+                status = "blank_or_uncached"
+            elif cell.data_type == "e":
+                status = "excel_error"
+            else:
+                same = (
+                    _excel_value_equal(observed, expected)
+                    if tolerance is None
+                    else type(observed) in (float, int)
+                    and isclose(observed, expected, rel_tol=0, abs_tol=tolerance)
+                )
+                status = "found" if same else "different"
+            reports.append(
+                dict(
+                    row,
+                    observed=observed
+                    if isinstance(observed, (float, int, str, bool, type(None)))
+                    else str(observed),
+                    status=status,
+                )
+            )
+    return reports
+
+
+def _color_checks(root, sources, checks):
+    if not isinstance(checks, list):
+        raise ValueError("colors must be a list of named PowerPoint checks")
+    if not checks:
+        return []
+    from edit_native import RGB, read_inventory
+
+    reports, slides = [], {}
+    for row in checks:
+        required = {"source", "slide", "rgb"}
+        if not isinstance(row, dict) or not required <= row.keys() <= required | {
+            "name",
+            "semantic_id",
+        }:
+            raise ValueError("Provide source, slide, rgb and one named shape selector")
+        key, slide, rgb = (row[k] for k in ("source", "slide", "rgb"))
+        selectors = row.keys() & {"name", "semantic_id"}
+        if (
+            not isinstance(key, str)
+            or key not in sources
+            or type(slide) is not int
+            or slide < 1
+            or not isinstance(rgb, str)
+            or not RGB.fullmatch(rgb)
+            or len(selectors) != 1
+            or not isinstance(row[next(iter(selectors))], str)
+        ):
+            raise ValueError(
+                "Choose a named PPTX source, slide, shape identity and six-digit RGB"
+            )
+        path = root / sources[key]["path"]
+        if path.suffix.lower() != ".pptx":
+            raise ValueError(f"{key}: color checks require PPTX")
+        if not path.is_file():
+            reports.append(dict(row, status="missing_source"))
+            continue
+        if path not in slides:
+            slides[path] = read_inventory(path)["slides"]
+        if slide > len(slides[path]):
+            reports.append(dict(row, status="missing_slide"))
+            continue
+        selector = next(iter(selectors))
+        matches = [
+            n
+            for n in slides[path][slide - 1]["shapes"]
+            if (n["name"] if selector == "name" else n["metadata"].get("id"))
+            == row[selector]
+        ]
+        if len(matches) != 1:
+            reports.append(dict(row, status="missing_or_ambiguous_shape"))
+            continue
+        actual = matches[0]["fill"]["rgb"]
+        status = (
+            "non_rgb_fill"
+            if actual is None
+            else ("found" if actual.upper() == rgb.lstrip("#").upper() else "different")
+        )
+        reports.append(dict(row, observed=actual, status=status))
+    return reports
+
+
 def evaluate(config, *, root, previous=None):
     """Compare a source snapshot and verify explicit cross-file object identities."""
-    if not isinstance(config, dict) or config.keys() != {
-        "sources",
-        "objects",
-        "documents",
+    required = {"sources", "objects", "documents"}
+    if not isinstance(config, dict) or not required <= config.keys() <= required | {
+        "cells",
+        "colors",
     }:
-        raise ValueError("Supply sources, objects and documents")
+        raise ValueError(
+            "Supply sources, objects, documents and optional cells or colors"
+        )
     sources, objects, documents = (
         config[k] for k in ("sources", "objects", "documents")
     )
@@ -131,8 +277,15 @@ def evaluate(config, *, root, previous=None):
                     }
                 )
         review_objects[key] = status
+    checks = {
+        "cells": _cell_checks(root, hashes, config.get("cells", [])),
+        "colors": _color_checks(root, hashes, config.get("colors", [])),
+    }
+    for kind, rows in checks.items():
+        alerts.extend(dict(row, check=kind) for row in rows if row["status"] != "found")
     return {
         "sources": hashes,
+        "checks": checks,
         "objects": review_objects,
         "changed_sources": sorted(changed),
         "missing_sources": sorted(missing),

@@ -46,6 +46,8 @@ python scripts/manuscript_review.py inputs.json --previous first-review.json --o
 
 `inputs.json` 含 `sources`、`objects`、`documents` 三个映射。来源 ID 指向原始数据或各宿主文件，论文对象的 `inputs` 绑定来源 ID，可用 `origin: {"deck":"figures.pptx","panel":"3/kinetics"}` 和 `word: {"document":"main","bookmark":"kinetics"}` 指定下游位置。正文和 SI 的 `documents` 各自提供 `source` 和可选 `review` 词条。结果给出变化的来源、受影响对象、已知图页和引用问题，供作者决定更新内容。
 
+可同时核对工作簿数值、单位和 PPT 样品色。可选 `cells` 数组中的每项使用来源 ID `source`、`sheet`、`cell`、`expected` 和可选数值 `tolerance`。以只读方式检查单元格和公式缓存。可选 `colors` 使用来源 ID `source`、`slide`、`name` 或 `semantic_id`，以及预期的 `rgb`。核查值为原生对象的显式纯色填充基值。
+
 ## PDF 核对
 
 ```powershell

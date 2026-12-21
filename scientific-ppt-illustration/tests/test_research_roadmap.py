@@ -132,3 +132,63 @@ def test_talk_preserves_native_shapes_notes_and_template(tmp_path):
     shape = next(s for s in result.slides[1].shapes if s.name == "native_science")
     assert shape.shapes[0].text == "Editable label"
     assert "Source DOI" in result.slides[1].notes_slide.notes_text_frame.text
+
+
+def test_review_checks_native_cells_and_sample_colors(tmp_path):
+    from openpyxl import Workbook
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+
+    book = Workbook()
+    book.active.title = "Conditions"
+    book.active["A1"] = "Scan rate (mV/s)"
+    book.active["A2"] = 10.001
+    book.active["A3"] = "=A2*2"
+    xlsx = tmp_path / "conditions.xlsx"
+    book.save(xlsx)
+    deck = tmp_path / "legend.pptx"
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(4), Mm(4), Mm(8), Mm(8))
+    shape.name = "Sample A"
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = RGBColor.from_string("204681")
+    prs.save(deck)
+
+    manifest = {
+        "sources": {"conditions": xlsx.name, "legend": deck.name},
+        "objects": {"figure": {"inputs": ["conditions", "legend"]}},
+        "documents": {},
+        "cells": [
+            {
+                "source": "conditions",
+                "sheet": "Conditions",
+                "cell": "A1",
+                "expected": "Scan rate (mV/s)",
+            },
+            {
+                "source": "conditions",
+                "sheet": "Conditions",
+                "cell": "A2",
+                "expected": 10,
+                "tolerance": 0.01,
+            },
+            {
+                "source": "conditions",
+                "sheet": "Conditions",
+                "cell": "A3",
+                "expected": 20,
+            },
+        ],
+        "colors": [
+            {"source": "legend", "slide": 1, "name": "Sample A", "rgb": "#204681"}
+        ],
+    }
+    report = evaluate(manifest, root=tmp_path)
+    assert [row["status"] for row in report["checks"]["cells"]] == [
+        "found",
+        "found",
+        "blank_or_uncached",
+    ]
+    assert report["checks"]["colors"][0]["status"] == "found"
+    assert [row["check"] for row in report["review"]] == ["cells"]
