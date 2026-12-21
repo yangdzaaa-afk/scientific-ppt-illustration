@@ -26,14 +26,16 @@ python scripts/figure_revision.py request.json new_revision
 }
 ~~~
 
-- `panels` 接受普通面板映射或带实测矩形的 Origin 替换映射。可用 `pins` 按目标键指定旧 OLE 内容指纹。`native_edits` 接受局部编辑操作数组，例如同步更新该页的子图标签。
+- `chemdraw` 用现有框的键绑定供图路径 `donor`、供图对象键 `drawing` 和核验规则 `expected`（例如 SMILES）。可用 `expected_ole_sha256` 锁定当前结构，沿用原框位置并按比例缩放。
+- `panels` 接受普通面板映射或带实测矩形的 Origin 替换映射。可用 `pins` 按目标键指定旧 OLE 内容指纹。若已准备原始数据和 Origin 构建配置，用 `origin_build: {"config": "build.json", "keep_projects": true}` 代替 `donor`，同一命令会先用 Origin 建立供图，可输出对应 OPJU。构建中另行引用的数据依赖可加到 `origin_build.inputs`。`native_edits` 接受局部编辑操作数组，例如同步更新该页的子图标签。
+- Word 插图可以使用包部件名，也可以用包围嵌入图片的 Word 书签定位。原生题注、公式、三线表、变更核查及学术汇报入口见 [论文对象、核查与汇报](manuscript-objects.md)。
 - `preview_slide` 选择一张完整 Figure，Windows PowerPoint 输出 PNG。Word 的现有 PNG 必须唯一引用且比例兼容。插图可与明确授权的图注、正文修订一起应用，沿用原尺寸和裁切。
 - `review` 把配置中声明的样品名、数值或条件的命中次数记录在 `revision.json`。存在差异时仍可交付修订稿。科学结论由作者确认，脚本只应用明确写出的替换规则。
 - 纯核查文档记录于报告。带修改的文档输出到同一新目录。报告保存源文件指纹、Origin 前后指纹和已修改的文档部件。
 
 ## 开发顺序
 
-1. **精确修改和版面修订**（本阶段已有）靠语义或对象身份定位，修改球面渐变、箭头描边和原生化学式。已有 Origin 面板可按实测绘图区调整，组图可用列跨度与毫米排布。
+1. **精确修改和版面修订**（本阶段已有）靠语义或对象身份定位，修改球面渐变、箭头描边和原生化学式。已有 Origin 面板可按实测绘图区调整，组图可用列跨度与毫米排布。ChemDraw 与 Origin 局部更新共享 Word 插图、图注和 SI 的交付入口。
 2. **论文对象索引**。统一 Figure、Table、Equation、Scheme 的稳定身份，支持原生题注和交叉引用。逐步加入 OMML、三线表、单位和图表样式复用。优先保护修订记录、批注和引用管理器字段。
 3. **跨宿主更新**。从明确的源数据改动追踪受影响面板，复用 Origin、ChemDraw 与原生对象编辑。维护正文和 SI 中的引用、数据来源及待复核结论。
 4. **辅助核查和期刊样式**。分项检查样品命名、配色、数值、单位、实验条件和图号。PDF 复用现有 PyMuPDF 样式提取，后续加入图表定位及最终 PDF 显示比对。

@@ -44,14 +44,15 @@ def frame_info(path, key):
 
 
 def transplant(
-    source, key, donor, spec, bond_pt=None, *, generated=False, placement=None
+    source, key, donor, spec, bond_pt=None, *, generated=False, placement=None,
+    donor_key="1/Revised",
 ):
     before = inspect_presentation(source, edited=True)
     if key not in before:
         raise ValueError("Unknown drawing")
-    verify_expected(inspect_presentation(donor, edited=True), {"1/Revised": spec})
+    verify_expected(inspect_presentation(donor, edited=True), {donor_key: spec})
     slide, frame, objects, ole, emf = frame_info(source, key)
-    _, _, fresh, new_ole, new_emf = frame_info(donor, "1/Revised")
+    _, _, fresh, new_ole, new_emf = frame_info(donor, donor_key)
     with ZipFile(source) as src, ZipFile(donor) as other:
         uses = Counter()
         for part in src.namelist():

@@ -1,0 +1,65 @@
+# 论文对象、核查与汇报
+
+## Word 题注、交叉引用和公式
+
+```powershell
+python scripts/manuscript_objects.py inspect manuscript.docx
+python scripts/manuscript_objects.py apply manuscript.docx edits.json revision.docx
+python scripts/manuscript_objects.py refresh revision.docx numbered.docx
+python scripts/manuscript_objects.py compare manuscript.docx numbered.docx
+```
+
+```json
+{
+  "objects": [
+    {"anchor": "[[kinetics-caption]]", "kind": "Figure", "id": "kinetics", "caption": "O_{2} reduction."},
+    {"anchor": "[[conditions-caption]]", "kind": "Table", "id": "conditions", "prefix": "S"}
+  ],
+  "references": [
+    {"anchor": "[[see-kinetics]]", "target": "kinetics"},
+    {"anchor": "[[see-conditions]]", "target": "conditions"}
+  ],
+  "equations": [
+    {"anchor": "[[current-density]]", "id": "current_density", "expression": ["j = ", {"frac": ["I", "A"]}]}
+  ],
+  "tables": [
+    {"index": 1, "headers": ["Sample", "Current (mA)"], "numeric_columns": [2]}
+  ]
+}
+```
+
+- `anchor` 在 Word 正文的普通文本中须唯一，可跨多个相邻格式片段，也可在句中使用。保留锚点所在段落样式、周围内容及 Word 修订、批注、文献管理器域。适合先在原稿副本中明确标出改动位置。
+- 题注使用 Figure、Table、Equation 或 Scheme 的原生 `SEQ` 域。题注中的标签和数字由书签 `id` 标识，`REF` 指向该书签。移动或增删题注后，可用 Windows Word 的 `refresh` 更新普通编号和可解析的引用，结果写到新文件。章节重置等复杂编号可用 `number` 指定初始展示值，随后由 Word 更新。 [Word 原生题注](https://support.microsoft.com/en-gb/word/add-format-or-delete-captions-in-word) · [Word 交叉引用](https://support.microsoft.com/en-us/word/create-a-cross-reference)
+- 公式节点用字符串、表达式数组，或 `frac`、`sub`、`sup`、`subsup`、`root`、`delim`、`matrix`、`aligned`、`nary`。例如 `{"nary":["∫","0","t","I(t') dt'"]}`。使用 `{"bookmark":"current_density","expression":...}` 修改一个已标识的原生公式。
+- `tables` 按顶层表格的一基序号和原表头定位。应用三线表、重复表头、选定数值列右对齐。现有合并格和数据原样保留。可指定 `header_rows`、`rule_pt` 和 `header_rule_pt`。
+- `revisions` 可按 `id`、`kind`（`ins` 或 `del`）和 `action`（`accept` 或 `reject`）处理指定的正文文字修订。移动、表格结构和格式修订交由 Word 处理。
+- `inspect` 报告批注位置、修订内容和正文的原生题注、编号和书签、引用目标、表头、公式。普通引用会提示书签缺失或缓存值与书签正文不符。分节标题、链接页号及特殊 Word 域由宿主解析。
+
+## 文档与数据来源核查
+
+`figure_revision.py` 的 Word 插图支持 `image: {"bookmark": "kinetics_plot", "expected_sha256": "..."}`。在 Word 中先用书签包围单个嵌入图片。路径由包关系解析，再核对旧图指纹、独占引用和比例。
+
+```powershell
+python scripts/manuscript_review.py inputs.json --output first-review.json
+python scripts/manuscript_review.py inputs.json --previous first-review.json --output next-review.json
+```
+
+`inputs.json` 含 `sources`、`objects`、`documents` 三个映射。来源 ID 指向原始数据或各宿主文件，论文对象的 `inputs` 绑定来源 ID，可用 `origin: {"deck":"figures.pptx","panel":"3/kinetics"}` 和 `word: {"document":"main","bookmark":"kinetics"}` 指定下游位置。正文和 SI 的 `documents` 各自提供 `source` 和可选 `review` 词条。结果给出变化的来源、受影响对象、已知图页和引用问题，供作者决定更新内容。
+
+## PDF 核对
+
+```powershell
+python scripts/paper_pdf_regions.py locate final.pdf --label "Figure 3" --label "Table 1"
+python scripts/paper_pdf_regions.py export final.pdf 2 figure.pdf --box 50 84 480 355
+python scripts/paper_pdf_regions.py compare prior.pdf final.pdf --before-region 2 50 84 480 355 --after-region 3 52 86 482 357
+```
+
+页码从 1 开始，矩形坐标使用未旋转页的 pt。按明确编号定位题注，返回相邻图片、矢量区域和表格线框的候选，使用前按版面选择。PDF 裁片保留可访问的矢量和文本资源。显示比对报告选区的物理尺寸、可提取文本及归一化 RGB 差异。期刊风格仍由 `paper_pdf_style.py` 读取图面字号、颜色与布局。
+
+## 可编辑科研汇报
+
+```powershell
+python scripts/academic_talk.py talk.json report.pptx
+```
+
+`talk.json` 由作者给定主题顺序。每页包含 `title` 和可选 `bullets`、`artwork`、`citation`、`notes`、`appear`。图件可以是图片、带可编辑形状和 ChemDraw OLE 的 `kind:"native"`，或按 `panel:"页码/对象名"` 绑定的 `kind:"origin"`。每个图件提供 `id` 和 `source`，可加 `label` 显示温度、条件或面板名称。可用 `template` 加已有 PPTX，`layout` 指定其中使用的零基空白版式，保留原母版。Windows 上的 `appear` 按列出的顶层对象名写入逐次点击出现动画。 [PowerPoint 动画方法](https://learn.microsoft.com/en-us/office/vba/api/powerpoint.sequence.addeffect)

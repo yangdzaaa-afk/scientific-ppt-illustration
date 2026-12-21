@@ -95,6 +95,7 @@ def test_single_cdx_replacement(tmp_path):
     donor = Presentation()
     slide = donor.slides.add_slide(donor.slide_layouts[6])
     add_chemdraw(slide, "Revised", "[13CH3]CO", (0, 0, 120, 100))
+    add_chemdraw(slide, "Alternative", "CCO", (150, 0, 120, 100))
     target = tmp_path / "new.pptx"
     donor.save(target)
     buf = transplant(source, "1/1", target, {"smiles": "[13CH3]CO"})
@@ -103,3 +104,19 @@ def test_single_cdx_replacement(tmp_path):
     assert after["1/0"] == after["1/2"]
     with pytest.raises(ValueError, match="structure mismatch"):
         transplant(source, "1/1", target, {"smiles": "CCO"})
+
+    import json
+    from figure_revision import revise
+
+    config = tmp_path / "revision.json"
+    config.write_text(json.dumps({
+        "base": source.name,
+        "chemdraw": {"1/1": {"donor": target.name, "drawing": "1/Alternative",
+                             "expected": {"smiles": "CCO"}}},
+    }), encoding="utf-8")
+    output = tmp_path / "revision"
+    delivery = revise(config, output)
+    assert delivery["chemdraw"]["1/1"]["after"] != delivery["chemdraw"]["1/1"]["before"]
+    result = inspect_presentation(output / "figure.pptx", edited=True)
+    assert result["1/1"]["smiles"] == "CCO"
+    assert result["1/0"] == after["1/0"] and result["1/2"] == after["1/2"]
