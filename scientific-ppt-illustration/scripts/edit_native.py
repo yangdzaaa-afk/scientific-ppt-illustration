@@ -40,6 +40,8 @@ IDENTITY_PATHS = {
     "graphicFrame": "p:nvGraphicFramePr/p:cNvPr",
 }
 FILL_TAGS = {"noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"}
+SELECTORS = {"slide", "shape_id", "name", "semantic_id", "within", "metadata"}
+RGB = re.compile(r"#?[0-9a-fA-F]{6}")
 
 
 def _local(node):
@@ -89,6 +91,15 @@ def _metadata(identity):
                 except (TypeError, ValueError):
                     return {"unparsed": value.text}
                 return result if isinstance(result, dict) else {"unparsed": value.text}
+    # Earlier editable spheres describe their material layers in alt text.
+    description = identity.get("descr", "")
+    if description.startswith("{") and "sphere_material_layer" in description:
+        try:
+            value = json.loads(description)
+        except ValueError:
+            return {}
+        if isinstance(value, dict) and value.get("kind") == "sphere_material_layer":
+            return {key: value[key] for key in ("kind", "role") if isinstance(value.get(key), str)}
     return {}
 
 
@@ -135,6 +146,12 @@ def _fill_summary(shape):
                ("inherited" if not fills else "ambiguous"),
                "color_type": None, "color_value": None, "rgb": None, "transforms": [],
                "locally_editable_rgb": False}
+    if len(fills) == 1 and _local(fills[0]) == "gradFill":
+        summary["stops"] = [
+            {"index": index, "position": int(stop.get("pos")),
+             "rgb": stop[0].get("val") if len(stop) == 1 and _local(stop[0]) == "srgbClr" else None}
+            for index, stop in enumerate(fills[0].findall("a:gsLst/a:gs", N), 1)
+        ]
     if len(fills) != 1 or _local(fills[0]) != "solidFill":
         return summary
     choices = [child for child in fills[0] if isinstance(child.tag, str)]
@@ -182,6 +199,13 @@ def _shapes(slide):
                    "fill": _fill_summary(node),
                    "metadata": _metadata(identity),
                    "alt_text": identity.get("descr", "")}
+            line = node.find("p:spPr/a:ln", N)
+            if line is not None:
+                row["line"] = {
+                    "width_pt": int(line.get("w")) / 12700 if line.get("w") else None,
+                    "rgb": line.find("a:solidFill/a:srgbClr", N).get("val")
+                    if line.find("a:solidFill/a:srgbClr", N) is not None else None,
+                }
             body = node.find("p:txBody", N)
             row["text"] = ("\n".join("".join(p.xpath(".//a:t/text()", namespaces=N))
                                      for p in body.findall("a:p", N))
@@ -193,14 +217,34 @@ def _shapes(slide):
     yield from visit(tree, [])
 
 
-def read_inventory(pptx):
+def _metadata_filter(value):
+    if not isinstance(value, dict) or not value or any(
+        not isinstance(k, str) or not k or type(v) not in (str, int, bool)
+        for k, v in value.items()
+    ):
+        raise ValueError("metadata must map field names to exact text, integer or boolean values")
+    return value
+
+
+def _metadata_matches(row, selector):
+    return all(
+        type(row["metadata"].get(key)) is type(value) and row["metadata"][key] == value
+        for key, value in selector.items()
+    )
+
+
+def read_inventory(pptx, *, slide=None, metadata=None):
     """Inventory slides in presentation order, including nested shape identities."""
     data, _, _, _, slides = _load(pptx)
+    if slide is not None and (type(slide) is not int or slide not in range(1, len(slides) + 1)):
+        raise ValueError("slide must be an existing 1-based slide number")
+    criterion = _metadata_filter(metadata) if metadata is not None else {}
     return {"source_sha256": hashlib.sha256(data).hexdigest(),
             "bounds_coordinates": "parent-local EMU; inherited transforms are not resolved",
             "slides": [{"slide": index, "part": part,
-                        "shapes": [row for row, _ in _shapes(root)]}
-                       for index, part, root in slides]}
+                        "shapes": [row for row, _ in _shapes(root)
+                                   if _metadata_matches(row, criterion)]}
+                       for index, part, root in slides if slide is None or index == slide]}
 
 
 def _number(value, label):
@@ -271,10 +315,55 @@ def _replace_runs(shape, operation):
     paragraphs[0][idx:idx+1] = list(wrapper)
 
 
+def _rgb(value, field):
+    if not isinstance(value, str) or not RGB.fullmatch(value):
+        raise ValueError(f"{field} must be a six-digit hexadecimal color")
+    return value.lstrip("#").upper()
+
+
+def _edit_gradient(shape, change):
+    if _local(shape) != "sp" or not isinstance(change, list) or not change:
+        raise ValueError("gradient_stops requires a native shape and a nonempty edit list")
+    stops = shape.findall("p:spPr/a:gradFill/a:gsLst/a:gs", N)
+    seen = set()
+    for entry in change:
+        if not isinstance(entry, dict) or entry.keys() != {"index", "rgb"}:
+            raise ValueError("Each gradient stop requires a one-based index and rgb")
+        index = entry["index"]
+        if type(index) is not int or not 1 <= index <= len(stops) or index in seen:
+            raise ValueError("Expected a unique existing gradient stop index")
+        seen.add(index)
+        stop = stops[index - 1]
+        if len(stop) != 1 or _local(stop[0]) != "srgbClr":
+            raise ValueError("Selected gradient stop must have an explicit RGB color")
+        stop[0].set("val", _rgb(entry["rgb"], "gradient stop rgb"))
+
+
+def _edit_line(shape, fields, operation):
+    line = shape.find("p:spPr/a:ln", N)
+    if _local(shape) not in {"sp", "cxnSp"} or line is None or line.find("a:noFill", N) is not None:
+        raise ValueError("Line edits require a visible explicit native stroke")
+    if "line_pt" in fields:
+        points = _number(operation["line_pt"], "line_pt")
+        if not 1 / 12700 <= points <= 20116800 / 12700:
+            raise ValueError("line_pt exceeds DrawingML stroke width limits")
+        line.set("w", str(round(points * 12700)))
+    if "line_rgb" in fields:
+        color = line.find("a:solidFill/a:srgbClr", N)
+        if color is None:
+            raise ValueError("line_rgb requires an explicit solid RGB stroke")
+        color.set("val", _rgb(operation["line_rgb"], "line_rgb"))
+
+
 def _edit(shape, row, operation):
-    fields = set(operation) - {"slide", "shape_id", "name", "semantic_id", "within"}
-    if not fields or fields - {"fill_rgb", "opacity", "move_mm", "text", "formula", "run"}:
-        raise ValueError("Expected fill_rgb, opacity, move_mm, text or formula fields")
+    fields = set(operation) - SELECTORS
+    if not fields or fields - {"fill_rgb", "opacity", "gradient_stops", "line_pt", "line_rgb",
+                               "move_mm", "text", "formula", "run"}:
+        raise ValueError("Expected a supported native fill, stroke, position or text edit")
+    if "gradient_stops" in fields:
+        _edit_gradient(shape, operation["gradient_stops"])
+    if fields & {"line_pt", "line_rgb"}:
+        _edit_line(shape, fields, operation)
     if "fill_rgb" in fields or "opacity" in fields:
         if _local(shape) != "sp":
             raise ValueError("Fill updates support native p:sp shapes only")
@@ -285,10 +374,7 @@ def _edit(shape, row, operation):
             raise ValueError("Fill updates require an explicit RGB solid fill; gradients, theme colors, inherited and picture fills are preserved by refusal")
         color = properties.find("a:solidFill/a:srgbClr", N)
         if "fill_rgb" in fields:
-            rgb = operation["fill_rgb"]
-            if not isinstance(rgb, str) or not re.fullmatch(r"#?[0-9a-fA-F]{6}", rgb):
-                raise ValueError("fill_rgb must be a six-digit hexadecimal color")
-            color.set("val", rgb.lstrip("#").upper())
+            color.set("val", _rgb(operation["fill_rgb"], "fill_rgb"))
         if "opacity" in fields:
             opacity = _number(operation["opacity"], "opacity")
             if not 0 <= opacity <= 100:
@@ -345,6 +431,8 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
     if not isinstance(operations, list) or not operations:
         raise ValueError("operations must be a nonempty list")
     data, infos, members, comment, slides = _load(source)
+    if any(name.lower().startswith("_xmlsignatures/") for name in members):
+        raise ValueError("Signed presentation requires an unsigned working copy")
     source_hash = hashlib.sha256(data).hexdigest()
     if expected_sha256 is not None and expected_sha256 != source_hash:
         raise ValueError("Source SHA256 conflict: inspect the user's latest edits before patching")
@@ -361,8 +449,9 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         if isinstance(slide, bool) or not isinstance(slide, int) or slide not in by_index:
             raise ValueError("slide must be an existing 1-based slide number")
         selectors = {key: operation[key] for key in ("shape_id", "name", "semantic_id") if key in operation}
-        if not selectors:
-            raise ValueError("Specify shape_id, name or semantic_id")
+        metadata = _metadata_filter(operation["metadata"]) if "metadata" in operation else {}
+        if not selectors and not metadata:
+            raise ValueError("Specify shape_id, name, semantic_id or metadata")
         if "shape_id" in selectors and (isinstance(selectors["shape_id"], bool) or
                 not isinstance(selectors["shape_id"], int) or selectors["shape_id"] <= 0):
             raise ValueError("shape_id must be a positive integer")
@@ -375,6 +464,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             raise ValueError("within must name an enclosing group")
         matches = [(row, shape) for row, shape in _shapes(root)
                    if (not group or any(parent["name"]==group for parent in row["parent_path"]))
+                   and _metadata_matches(row, metadata)
                    and all((row["metadata"].get("id") if key == "semantic_id" else row[key]) == value
                           for key, value in selectors.items())]
         if len(matches) != 1:
@@ -383,9 +473,22 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         _edit(shape, row, operation)
         changed.add(part)
         changes.append({"slide": slide, "shape_id": row["shape_id"], "name": row["name"],
-                        "fields": sorted(set(operation) - {"slide", "shape_id", "name", "semantic_id", "within"})})
+                        "fields": sorted(set(operation) - SELECTORS)})
     replacements = {part: E.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
                     for _, part, root in slides if part in changed}
+    from office_output import EDITOR, serialize, username
+
+    core_part = "docProps/core.xml"
+    if core_part in members:
+        core = _parse(members[core_part])
+        editor = core.find(EDITOR)
+        author = username()
+        if editor is None or editor.text != author:
+            if editor is None:
+                editor = E.SubElement(core, EDITOR)
+            editor.text = author
+            replacements[core_part] = serialize(core)
+            changed.add(core_part)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".native-patch-", dir=destination.parent) as folder:
         candidate = Path(folder) / "candidate.pptx"
@@ -393,12 +496,6 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             output.comment = comment
             for info in infos:
                 output.writestr(info, replacements.get(info.filename, members[info.filename]))
-        from office_output import metadata, write
-        with ZipFile(candidate) as saved:
-            extra = metadata(saved)
-        if extra:
-            write(candidate.read_bytes(), candidate, overwrite=True, source=source)
-            changed.update(extra)
         check = audit(candidate)
         if check["errors"]:
             raise RuntimeError("Patched output failed structural audit: " + repr(check["errors"]))
@@ -421,6 +518,8 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     inventory = commands.add_parser("inventory")
     inventory.add_argument("pptx")
+    inventory.add_argument("--slide", type=int)
+    inventory.add_argument("--metadata", type=json.loads)
     patch = commands.add_parser("patch")
     patch.add_argument("source")
     patch.add_argument("destination")
@@ -428,7 +527,7 @@ def main(argv=None):
     patch.add_argument("--expected-sha256")
     args = parser.parse_args(argv)
     if args.command == "inventory":
-        value = read_inventory(args.pptx)
+        value = read_inventory(args.pptx, slide=args.slide, metadata=args.metadata)
     else:
         value = patch_pptx(args.source, args.destination,
                            json.loads(args.operations.read_text(encoding="utf-8")), args.expected_sha256)

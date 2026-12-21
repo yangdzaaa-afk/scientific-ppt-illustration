@@ -88,6 +88,10 @@ def test_raw_publication_page_width_includes_its_padding(column, width):
     )
     opts, _ = options(cfg, cfg["figures"][0], panels)
     assert opts["page"][0] == width
+    assert (opts["label_pt"], opts["clearance"]) == (8, 1.2)
+    cfg["figures"][0]["request"] = {"label_pt": 9, "clearance": 2}
+    opts, _ = options(cfg, cfg["figures"][0], panels)
+    assert (opts["label_pt"], opts["clearance"]) == (9, 2)
 
 
 @pytest.mark.parametrize("boxed", [False, True])

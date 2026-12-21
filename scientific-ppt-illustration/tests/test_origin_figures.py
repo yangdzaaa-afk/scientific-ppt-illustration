@@ -218,6 +218,87 @@ def deck(path, payload, width=30, shared=False, linked=False, canvas=(1, 2)):
     return path
 
 
+def test_manuscript_revision_refreshes_pinned_panel_and_word_preview(tmp_path, monkeypatch):
+    import json
+
+    import pytest
+    from docx import Document
+    from docx.shared import Inches
+    from PIL import Image
+
+    import figure_panels
+    from figure_revision import revise
+    from origin_package import digest
+
+    base = deck(tmp_path / "base.pptx", b"before")
+    donor = deck(tmp_path / "donor.pptx", b"after")
+    monkeypatch.setattr("origin_package.contents", lambda data: data)
+    source = tmp_path / "source.docx"
+    original = tmp_path / "original.png"
+    Image.new("RGB", (20, 10), "red").save(original)
+    doc = Document()
+    doc.add_paragraph("Figure 1. Original")
+    doc.add_picture(str(original), width=Inches(2))
+    doc.save(source)
+    si = tmp_path / "si.docx"
+    doc = Document()
+    doc.add_paragraph("25 mV")
+    doc.save(si)
+    source_bytes = {path: path.read_bytes() for path in (base, donor, source, si)}
+
+    def render(figure, output, *, width, slides):
+        assert scan(figure)["1/A"]["contents_sha256"] == digest(b"after")
+        assert width == 2400 and slides == [1]
+        output.mkdir()
+        Image.new("RGB", (20, 10), "blue").save(output / "page-1.png")
+        return {"renderer": "test"}
+
+    monkeypatch.setattr(figure_panels, "preview", render)
+    request = {
+        "base": base.name,
+        "donor": donor.name,
+        "panels": {"1/A": "1/A"},
+        "pins": {"1/A": digest(b"before")},
+        "preview_slide": 1,
+        "documents": {
+            "manuscript.docx": {
+                "source": source.name,
+                "image": {
+                    "part": "word/media/image1.png",
+                    "expected_sha256": digest(original.read_bytes()),
+                },
+                "replacements": [
+                    {"find": "Figure 1. Original", "replace": "Figure 1. Updated", "expected": 1}
+                ],
+            },
+            "SI.docx": {"source": si.name, "review": [{"find": "10 mV", "expected": 1}]},
+        },
+    }
+    config = tmp_path / "request.json"
+    config.write_text(json.dumps(request), encoding="utf-8")
+    output = tmp_path / "revision"
+    report = revise(config, output)
+    assert report["panels"]["1/A"] == {"before": digest(b"before"), "after": digest(b"after")}
+    assert report["documents"]["SI.docx"]["review"] == [
+        {"text": "10 mV", "expected": 1, "observed": 0}
+    ]
+    assert not (output / "SI.docx").exists()
+    final = Document(output / "manuscript.docx")
+    assert final.paragraphs[0].text == "Figure 1. Updated"
+    assert final.inline_shapes[0].width == Inches(2)
+    with ZipFile(output / "manuscript.docx") as archive:
+        assert archive.read("word/media/image1.png") == (output / "figure.png").read_bytes()
+    assert all(path.read_bytes() == saved for path, saved in source_bytes.items())
+
+    request["documents"]["manuscript.docx"]["replacements"][0]["expected"] = 2
+    config.write_text(json.dumps(request), encoding="utf-8")
+    rejected = tmp_path / "rejected"
+    with pytest.raises(ValueError, match="expected 2 matches"):
+        revise(config, rejected)
+    assert not rejected.exists()
+    assert not list(tmp_path.glob(".figure-revision-*"))
+
+
 @patch("origin_package.contents", lambda b: b)
 class PackageTests(unittest.TestCase):
     def setUp(self):
@@ -281,3 +362,38 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "too wide"):
             patch["1/A"]["target_plot_mm"][2] = 3
             replace(self.base, self.fresh, patch, self.root / "unfit")
+
+    def test_revision_keeps_checks_advisory_and_refuses_stale_origin_pin(self):
+        import json
+
+        from docx import Document
+        from figure_revision import revise
+
+        base = self.base.rename(self.root / "base.pptx")
+        donor = self.fresh.rename(self.root / "donor.pptx")
+        docx = self.root / "text.docx"
+        document = Document()
+        document.add_paragraph("Figure legend")
+        document.save(docx)
+        config = self.root / "revision.json"
+        old = base.read_bytes(), donor.read_bytes(), docx.read_bytes()
+        request = {
+            "base": base.name,
+            "donor": donor.name,
+            "panels": self.map,
+            "pins": {"1/A": "outdated"},
+            "documents": {"SI.docx": {"source": docx.name, "review": [
+                {"find": "86.8%", "expected": 1}
+            ]}},
+        }
+        config.write_text(json.dumps(request), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "original Origin graph changed"):
+            revise(config, self.out)
+        self.assertFalse(self.out.exists())
+        request["pins"]["1/A"] = scan(base)["1/A"]["contents_sha256"]
+        config.write_text(json.dumps(request), encoding="utf-8")
+        result = revise(config, self.out)
+        self.assertTrue((self.out / "figure.pptx").is_file())
+        self.assertEqual(result["documents"]["SI.docx"]["review"][0]["observed"], 0)
+        self.assertFalse((self.out / "SI.docx").exists())
+        self.assertEqual((base.read_bytes(), donor.read_bytes(), docx.read_bytes()), old)
