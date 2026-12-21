@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from docx import Document
+from openpyxl import Workbook
 from PIL import Image
 from pptx import Presentation
 from pptx.util import Mm
@@ -135,7 +136,6 @@ def test_talk_preserves_native_shapes_notes_and_template(tmp_path):
 
 
 def test_review_checks_native_cells_and_sample_colors(tmp_path):
-    from openpyxl import Workbook
     from pptx.dml.color import RGBColor
     from pptx.enum.shapes import MSO_SHAPE
 
@@ -192,3 +192,92 @@ def test_review_checks_native_cells_and_sample_colors(tmp_path):
     ]
     assert report["checks"]["colors"][0]["status"] == "found"
     assert [row["check"] for row in report["review"]] == ["cells"]
+
+
+def test_review_compares_workbook_to_word_text_and_table(tmp_path):
+    data = tmp_path / "conditions.xlsx"
+    book = Workbook()
+    book.active.append(["Scan rate (mV/s)", "Potential", "Temperature (°C)"])
+    book.active.append([10, 850, 25])
+    book.active.append(["=A2*2"])
+    book.save(data)
+
+    main = tmp_path / "main.docx"
+    doc = Document()
+    table = doc.add_table(rows=2, cols=2)
+    for i, label in enumerate(("Temperature (K)", "Scan rate (V/s)")):
+        table.cell(0, i).text = label
+    table.cell(1, 0).text = "298.15"
+    table.cell(1, 1).text = "0.0101"
+    doc.save(main)
+
+    si = tmp_path / "si.docx"
+    doc = Document()
+    line = doc.add_paragraph("Scan rate: 1 × 10")
+    line.add_run("−2").font.superscript = True
+    line.add_run(" V s")
+    line.add_run("−1").font.superscript = True
+    line.add_run(".")
+    doc.add_paragraph("Potential: 0.850 V vs SHE.")
+    doc.add_paragraph("Potential range: 0.8–0.9 V vs RHE.")
+    doc.add_paragraph("Temperature: 25 °C.")
+    doc.add_paragraph("Temperature: 298.15 K.")
+    doc.save(si)
+
+    def reference(cell, **unit):
+        return {"source": "raw", "sheet": "Sheet", "cell": cell, **unit}
+
+    def tab(column):
+        return {
+            "document": "main",
+            "table": 1,
+            "row": 2,
+            "column": column,
+            "unit_row": 1,
+        }
+
+    spec = {
+        "sources": {"raw": data.name},
+        "objects": {"conditions": {"inputs": ["raw"]}},
+        "documents": {"main": {"source": main.name}, "si": {"source": si.name}},
+        "quantities": [
+            {
+                "id": "scan_rate",
+                "reference": reference("A2", unit_cell="A1"),
+                "observations": [tab(2), {"document": "si", "prefix": "Scan rate: "}],
+                "tolerance": 0.05,
+            },
+            {
+                "id": "temperature",
+                "reference": reference("C2", unit_cell="C1"),
+                "observations": [tab(1), {"document": "si", "prefix": "Temperature: "}],
+            },
+            {
+                "id": "potential",
+                "reference": reference("B2", unit="mV vs RHE"),
+                "observations": [
+                    {"document": "si", "prefix": "Potential: "},
+                    {"document": "si", "prefix": "Potential range: "},
+                ],
+            },
+            {
+                "id": "uncached",
+                "reference": reference("A3", unit_cell="A1"),
+                "observations": [tab(2)],
+            },
+        ],
+    }
+    before = [path.read_bytes() for path in (data, main, si)]
+    report = evaluate(spec, root=tmp_path)
+    rows = report["checks"]["quantities"]
+    assert [[item["status"] for item in row["observations"]] for row in rows] == [
+        ["different", "found"],
+        ["found", "missing_or_ambiguous_text"],
+        ["unit_mismatch", "not_scalar"],
+        ["reference_unavailable"],
+    ]
+    assert rows[0]["observations"][0]["difference"] == "0.1"
+    assert float(rows[1]["observations"][0]["converted"]) == 25
+    assert rows[3]["reference"]["status"] == "blank_or_uncached"
+    assert [item["check"] for item in report["review"]] == ["quantities"] * 4
+    assert before == [path.read_bytes() for path in (data, main, si)]

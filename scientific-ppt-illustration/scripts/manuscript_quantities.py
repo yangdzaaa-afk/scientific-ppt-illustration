@@ -1,0 +1,318 @@
+# SPDX-License-Identifier: MIT
+"""Read declared scalar quantities from a workbook, manuscript, and SI."""
+
+from contextlib import ExitStack
+from decimal import Decimal
+from pathlib import Path
+import re
+from zipfile import ZipFile
+
+from manuscript_objects import MAIN, W, _text
+from office_documents import _CELL
+from office_output import xml
+from office_text import _editable_groups
+
+NUMBER = (
+    r"[+\-−]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)"
+    r"(?:[eE][+\-−]?[0-9]{1,3}|\s*×\s*10[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3})?"
+)
+QUANTITY = re.compile(rf"(?P<number>{NUMBER})\s*(?P<unit>[A-Za-z%°µμ].*?)")
+SUPERSCRIPTS = str.maketrans("0123456789+-−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻")
+EXPONENT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-")
+UNIT_CHARACTERS = str.maketrans("−⁻¹²µ", "--12μ")
+HEADER_UNIT = re.compile(r"(?:\(([^()]+)\)|\[([^\[\]]+)\])$")
+UNITS = {
+    # Conversion is to K, V, V/s, A/m², seconds, or the unit fraction.
+    "K": ("temperature", "1", "0"),
+    "°C": ("temperature", "1", "273.15"),
+    "V": ("potential", "1", "0"),
+    "mV": ("potential", "0.001", "0"),
+    "V/s": ("scan_rate", "1", "0"),
+    "mV/s": ("scan_rate", "0.001", "0"),
+    "A/m2": ("current_density", "1", "0"),
+    "A/cm2": ("current_density", "10000", "0"),
+    "mA/cm2": ("current_density", "10", "0"),
+    "μA/cm2": ("current_density", "0.01", "0"),
+    "s": ("duration", "1", "0"),
+    "ms": ("duration", "0.001", "0"),
+    "min": ("duration", "60", "0"),
+    "h": ("duration", "3600", "0"),
+    "%": ("fraction", "0.01", "0"),
+    "fraction": ("fraction", "1", "0"),
+}
+ELECTRODES = ("RHE", "SHE", "NHE", "SCE", "Ag/AgCl")
+
+
+def _unit(raw):
+    key = re.sub(r"[\s·⋅^]", "", raw.translate(UNIT_CHARACTERS))
+    key = re.sub(r"(cm|m|s)-(2|1)$", r"/\1\2", key)
+    if key.endswith("/s1"):
+        key = key[:-1]
+    for electrode in ELECTRODES:
+        if key.endswith(electrode):
+            base = key.removesuffix(electrode).removesuffix("vs.").removesuffix("vs")
+            base = base.removesuffix("_")
+            if base in {"V", "mV"}:
+                return (f"potential_{electrode}", *UNITS[base][1:])
+    return UNITS.get(key)
+
+
+def _fields(row, required, optional=()):
+    return isinstance(row, dict) and set(required) <= row.keys() <= (
+        set(required) | set(optional)
+    )
+
+
+def _number(raw):
+    if type(raw) in {int, float}:
+        raw = str(raw)
+    if isinstance(raw, str) and re.fullmatch(NUMBER, raw.strip()):
+        value = raw.strip().replace("−", "-")
+        if "×" in value:
+            mantissa, exponent = value.split("×")
+            value = mantissa.strip() + "e" + exponent.strip()[2:].translate(EXPONENT)
+        return Decimal(value)
+    return None
+
+
+def _read_value(record, raw, unit):
+    record.update(raw=str(raw), unit=unit)
+    value = _number(raw)
+    if value is None:
+        return dict(record, status="not_scalar")
+    record["value"] = str(value)
+    if _unit(unit or "") is None:
+        return dict(record, status="unsupported_unit")
+    return dict(record, status="read")
+
+
+def _run_text(run):
+    text = run.findtext(W + "t")
+    align = run.find(W + "rPr/" + W + "vertAlign")
+    if align is not None and align.get(W + "val") == "superscript":
+        return text.translate(SUPERSCRIPTS)
+    return text
+
+
+def _word(path):
+    with ZipFile(path) as archive:
+        root = xml(archive.read(MAIN))
+    return root, [
+        (
+            paragraph,
+            "".join(run.findtext(W + "t") for run in runs),
+            "".join(_run_text(run) for run in runs),
+        )
+        for paragraph, runs in _editable_groups(root, W)
+    ]
+
+
+def _text_value(row, groups):
+    values = []
+    suffix = row.get("suffix")
+    prefix = re.escape(row["prefix"])
+    for _, _, text in groups:
+        for match in re.finditer(prefix, text):
+            tail = text[match.end() :]
+            if suffix is None:
+                spans = [tail.strip().removesuffix(".").rstrip()]
+            else:
+                spans = [
+                    tail[: m.start()].strip()
+                    for m in re.finditer(re.escape(suffix), tail)
+                ]
+            parsed = [
+                m
+                for span in spans
+                if (m := QUANTITY.fullmatch(span)) is not None
+                and _unit(m["unit"]) is not None
+            ]
+            if len(parsed) == 1:
+                match = parsed[0]
+                values.append(_read_value(dict(row), match["number"], match["unit"]))
+            elif len(parsed) > 1:
+                values.append(
+                    dict(row, status="missing_or_ambiguous_text", matches=len(parsed))
+                )
+            elif len(spans) == 1 and (match := QUANTITY.fullmatch(spans[0])):
+                values.append(_read_value(dict(row), match["number"], match["unit"]))
+            else:
+                values.append(dict(row, status="not_scalar", observed=spans))
+    if len(values) != 1:
+        return dict(row, status="missing_or_ambiguous_text", matches=len(values))
+    return values[0]
+
+
+def _table_value(row, root, groups):
+    tables = root.findall(W + "body/" + W + "tbl")
+    if row["table"] > len(tables):
+        return dict(row, status="missing_table")
+    rows = tables[row["table"] - 1].findall(W + "tr")
+    texts = []
+    for number in (row["row"], row["unit_row"]):
+        if number > len(rows):
+            return dict(row, status="missing_table_row")
+        current = rows[number - 1]
+        cells = current.findall(W + "tc")
+        if current.find(W + "trPr/" + W + "gridBefore") is not None or any(
+            cell.find(W + "tcPr/" + W + tag) is not None
+            for cell in cells
+            for tag in ("gridSpan", "vMerge", "hMerge")
+        ):
+            return dict(row, status="merged_or_offset_row")
+        if row["column"] > len(cells):
+            return dict(row, status="missing_table_column")
+        cell = cells[row["column"] - 1]
+        selected = [(p, raw, text) for p, raw, text in groups if p.getparent() is cell]
+        if len(selected) != 1 or len(cell.findall(W + "p")) != 1:
+            return dict(row, status="not_plain_table_cell")
+        paragraph, raw, text = selected[0]
+        if raw != _text(paragraph):
+            return dict(row, status="not_plain_table_cell")
+        texts.append(text.strip())
+    value, header = texts
+    return _read_value(dict(row), value, _header_unit(header))
+
+
+def _header_unit(header):
+    if not isinstance(header, str):
+        return None
+    match = HEADER_UNIT.search(header.strip())
+    return (match[1] or match[2]) if match else header.strip()
+
+
+def _reference(row, root, sources, books, stack):
+    required = {"source", "sheet", "cell"}
+    unit_keys = {"unit", "unit_cell"}
+    if (
+        not _fields(row, required, unit_keys)
+        or any(
+            not isinstance(value, str) or not value.strip() for value in row.values()
+        )
+        or len(unit_keys & row.keys()) != 1
+        or row["source"] not in sources
+        or not _CELL.fullmatch(row["cell"])
+        or ("unit_cell" in row and not _CELL.fullmatch(row["unit_cell"]))
+    ):
+        raise ValueError(
+            "Quantity reference needs a workbook source, sheet, cell and one unit or unit_cell"
+        )
+    path = root / sources[row["source"]]["path"]
+    if path.suffix.lower() not in {".xlsx", ".xlsm"}:
+        raise ValueError("Quantity references require an Excel workbook")
+    if not path.is_file():
+        return dict(row, status="missing_source")
+    if path not in books:
+        from openpyxl import load_workbook
+
+        books[path] = load_workbook(path, read_only=True, data_only=True)
+        stack.callback(books[path].close)
+    book = books[path]
+    if row["sheet"] not in book.sheetnames:
+        return dict(row, status="missing_sheet")
+    sheet = book[row["sheet"]]
+    cell = sheet[row["cell"].upper()]
+    if cell.value is None:
+        return dict(row, status="blank_or_uncached")
+    if cell.data_type == "e":
+        return dict(row, status="excel_error")
+    unit = row.get("unit")
+    if "unit_cell" in row:
+        unit = _header_unit(sheet[row["unit_cell"].upper()].value)
+    return _read_value(dict(row), cell.value, unit)
+
+
+def _observation(row, root, documents, cache):
+    text = _fields(row, {"document", "prefix"}, {"suffix"})
+    table = _fields(row, {"document", "table", "row", "column", "unit_row"})
+    if (
+        not (text or table)
+        or not isinstance(row["document"], str)
+        or row["document"] not in documents
+        or text
+        and any(
+            not isinstance(row[k], str) or not row[k].strip()
+            for k in row.keys() & {"prefix", "suffix"}
+        )
+        or table
+        and any(
+            type(row[k]) is not int or row[k] < 1 for k in row.keys() - {"document"}
+        )
+    ):
+        raise ValueError(
+            "Select a document and a text prefix or one-based Word table coordinates"
+        )
+    path = Path(root / documents[row["document"]]["source"])
+    if path not in cache:
+        cache[path] = _word(path)
+    word, groups = cache[path]
+    return _text_value(row, groups) if text else _table_value(row, word, groups)
+
+
+def _compare(reference, observation, tolerance):
+    if observation["status"] != "read":
+        return observation
+    if reference["status"] != "read":
+        return dict(observation, status="reference_unavailable")
+    dim, factor, offset = _unit(reference["unit"])
+    other_dim, other_factor, other_offset = _unit(observation["unit"])
+    if dim != other_dim:
+        return dict(observation, status="unit_mismatch")
+    original = Decimal(reference["value"])
+    converted = (
+        Decimal(observation["value"]) * Decimal(other_factor)
+        + Decimal(other_offset)
+        - Decimal(offset)
+    ) / Decimal(factor)
+    difference = converted - original
+    return dict(
+        observation,
+        status="found" if abs(difference) <= tolerance else "different",
+        reference_unit=reference["unit"],
+        converted=str(converted),
+        difference=str(difference),
+    )
+
+
+def check_quantities(checks, *, root, sources, documents):
+    if not isinstance(checks, list):
+        raise ValueError("quantities must be a list")
+    records, books, cache, seen = [], {}, {}, set()
+    with ExitStack() as stack:
+        for row in checks:
+            if (
+                not _fields(row, {"id", "reference", "observations"}, {"tolerance"})
+                or not isinstance(row["id"], str)
+                or not row["id"].strip()
+                or row["id"] in seen
+                or not isinstance(row["observations"], list)
+                or not row["observations"]
+            ):
+                raise ValueError(
+                    "Each quantity needs a unique id, reference and observations"
+                )
+            seen.add(row["id"])
+            tolerance = _number(row.get("tolerance", 0))
+            if tolerance is None or tolerance < 0:
+                raise ValueError(
+                    "Quantity tolerance must be nonnegative in the reference unit"
+                )
+            reference = _reference(row["reference"], root, sources, books, stack)
+            observations = [
+                _compare(
+                    reference, _observation(item, root, documents, cache), tolerance
+                )
+                for item in row["observations"]
+            ]
+            records.append(
+                dict(
+                    id=row["id"],
+                    reference=reference,
+                    observations=observations,
+                    tolerance=str(tolerance),
+                    status="found"
+                    if all(item["status"] == "found" for item in observations)
+                    else "review",
+                )
+            )
+    return records
