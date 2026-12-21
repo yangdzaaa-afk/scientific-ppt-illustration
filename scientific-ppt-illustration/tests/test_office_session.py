@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -6,71 +7,128 @@ from unittest.mock import Mock
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from office_session import _owned_process, powerpoint_session
+import office_session as sessions
 
 
-def fake_modules(monkeypatch):
-    app = Mock()
+@pytest.fixture
+def host(monkeypatch):
+    app = Mock(Visible=False, Hwnd=300)
+    app.ProtectedViewWindows.Count = 0
+    app.Presentations.Count = 0
+    app.Workbooks.Count = 0
+    app.Documents.Count = 0
     client = ModuleType("win32com.client")
     client.DispatchEx = Mock(return_value=app)
     package = ModuleType("win32com")
     package.client = client
     process = SimpleNamespace(
-        EnumProcesses=Mock(side_effect=[[10, 20], [10, 20, 30]]),
-        GetModuleFileNameEx=lambda handle, _: "POWERPNT.EXE",
+        EnumProcesses=Mock(side_effect=[[10, 20], [10, 20, 30, 40]]),
+        GetWindowThreadProcessId=Mock(side_effect=lambda h: (1, h // 10)),
+        GetProcessId=Mock(return_value=30),
+        GetModuleFileNameEx=Mock(return_value="POWERPNT.EXE"),
     )
     handle = Mock()
-    api = SimpleNamespace(OpenProcess=lambda *args: handle)
+    api = SimpleNamespace(OpenProcess=Mock(return_value=handle))
     event = SimpleNamespace(WaitForSingleObject=Mock(return_value=0))
-    monkeypatch.setitem(sys.modules, "win32com", package)
-    monkeypatch.setitem(sys.modules, "win32com.client", client)
-    monkeypatch.setitem(sys.modules, "win32process", process)
-    monkeypatch.setitem(sys.modules, "win32api", api)
-    monkeypatch.setitem(sys.modules, "win32event", event)
-    return app, handle, event
+    for name, module in (("win32com", package), ("win32com.client", client),
+                         ("win32process", process), ("win32api", api), ("win32event", event)):
+        monkeypatch.setitem(sys.modules, name, module)
+    return SimpleNamespace(app=app, handle=handle, event=event, api=api, process=process)
 
 
-def test_powerpoint_session_uses_dispatch_ex_and_waits_for_owned_process(monkeypatch):
-    app, handle, event = fake_modules(monkeypatch)
-    with powerpoint_session() as current:
-        assert current is app
-    app.Quit.assert_called_once()
-    event.WaitForSingleObject.assert_called_once_with(handle, 10000)
-    handle.Close.assert_called_once()
+def test_only_bound_pid_can_be_used_when_two_hosts_start(host):
+    with sessions.powerpoint_session() as current:
+        assert current.Hwnd == 300
+    host.api.OpenProcess.assert_called_once_with(sessions._PROCESS_ACCESS, False, 30)
+    host.app.Quit.assert_called_once()
+    host.event.WaitForSingleObject.assert_called_once_with(host.handle, 30000)
+    host.handle.Close.assert_called_once()
 
 
-def test_owned_process_prefers_com_bound_pid(monkeypatch):
-    handle = Mock()
-    process = SimpleNamespace(
-        EnumProcesses=Mock(side_effect=[[10], [10, 20]]),
-        GetModuleFileNameEx=lambda current, _: "EXCEL.EXE",
-    )
-    api = SimpleNamespace(OpenProcess=lambda *args: handle)
-    assert _owned_process(
-        {10}, process, api, ("excel.exe",), application_pid=20, timeout=0.2
-    ) == (20, handle)
-    handle.Close.assert_not_called()
+@pytest.mark.parametrize("session", [sessions.powerpoint_session, sessions.excel_session,
+                                      sessions.word_session])
+def test_com_pid_before_dispatch_never_yields_or_quits(host, session):
+    host.app.Hwnd = 100
+    with pytest.raises(RuntimeError, match="existed before"):
+        with session():
+            pytest.fail("existing host was yielded")
+    host.api.OpenProcess.assert_not_called()
+    host.app.Quit.assert_not_called()
 
 
-def test_owned_process_rejects_ambiguous_fallback():
-    handles = [Mock(), Mock()]
-    opened = list(handles)
-    process = SimpleNamespace(
-        EnumProcesses=lambda: [10, 20, 30],
-        GetModuleFileNameEx=lambda current, _: "POWERPNT.EXE",
-    )
-    api = SimpleNamespace(OpenProcess=lambda *args: handles.pop(0))
-    with pytest.raises(RuntimeError, match="Ambiguous"):
-        _owned_process({10}, process, api, ("powerpnt.exe",), timeout=0.1)
-    assert all(handle.Close.called for handle in opened)
-
-
-def test_powerpoint_session_does_not_yield_when_process_identity_is_missing(monkeypatch):
-    app, _, _ = fake_modules(monkeypatch)
-    sys.modules["win32process"].EnumProcesses = lambda: [10]
+@pytest.mark.parametrize("running", [[10, 20, 30], [10, 20, 30, 40]])
+def test_no_ownership_by_process_delta_alone(host, running):
+    host.process.EnumProcesses.side_effect = [[10, 20], running]
+    host.app.Hwnd = host.app.HWND = 0
     with pytest.raises(RuntimeError, match="identify"):
-        with powerpoint_session():
-            pytest.fail("session should not yield without a new PowerPoint process")
-    # Ownership was never established, so an existing Office instance is not
-    # closed as a cleanup side effect.
-    assert app.Quit.call_count == 0
+        with sessions.excel_session():
+            pytest.fail("unbound host was yielded")
+    host.app.Quit.assert_not_called()
+    host.api.OpenProcess.assert_not_called()
+
+
+@pytest.mark.parametrize("change", ["visible", "documents", "pid", "executable", "protected"])
+def test_reverify_before_quit(host, change):
+    with pytest.raises(RuntimeError):
+        with sessions.powerpoint_session() as app:
+            if change == "visible":
+                app.Visible = True
+            elif change == "documents":
+                app.Presentations.Count = 1
+            elif change == "protected":
+                app.ProtectedViewWindows.Count = 1
+            elif change == "pid":
+                app.Hwnd = 100
+            else:
+                host.process.GetModuleFileNameEx.return_value = "wrong.exe"
+    host.app.Quit.assert_not_called()
+    host.handle.Close.assert_called_once()
+
+
+@pytest.mark.parametrize("bad", ["pid", "image"])
+def test_wrong_process_handle_or_image_is_released(host, bad):
+    if bad == "pid":
+        host.process.GetProcessId.return_value = 40
+    else:
+        host.process.GetModuleFileNameEx.return_value = "EXCEL.EXE"
+    with pytest.raises(RuntimeError, match="requested Office host"):
+        with sessions.powerpoint_session():
+            pytest.fail("wrong host")
+    host.app.Quit.assert_not_called()
+    host.handle.Close.assert_called_once()
+
+
+def test_word_probe_is_closed_even_for_existing_pid(host):
+    host.app.Hwnd = host.app.HWND = 0
+    marker = host.app.Documents.Add.return_value
+    marker.Windows.return_value.Hwnd = 100
+    with pytest.raises(RuntimeError, match="existed before"):
+        with sessions.word_session():
+            pytest.fail("existing Word instance")
+    marker.Close.assert_called_once_with(0)
+    host.app.Quit.assert_not_called()
+
+
+def test_hidden_powerpoint_rejects_unverified_file_holder(host, monkeypatch):
+    host.app.Hwnd = host.app.HWND = 0
+    marker = Mock(ReadOnly=False)
+    def open_marker(name, *args):
+        marker.FullName = name
+        return marker
+    host.app.Presentations.Open.side_effect = open_marker
+    monkeypatch.setattr(sessions, "_file_pid", Mock(side_effect=OSError("ambiguous")))
+    with pytest.raises(OSError, match="ambiguous"):
+        with sessions.powerpoint_session():
+            pytest.fail("unverified host")
+    marker.Close.assert_called_once()
+    assert not Path(marker.FullName).exists()
+    host.app.Quit.assert_not_called()
+
+
+def test_timeout_reported_without_forced_exit(host):
+    host.event.WaitForSingleObject.return_value = 258
+    with pytest.raises(RuntimeError, match="30 seconds"):
+        with sessions.powerpoint_session():
+            pass
+    host.handle.Close.assert_called_once()
+    host.app.Quit.assert_called_once()

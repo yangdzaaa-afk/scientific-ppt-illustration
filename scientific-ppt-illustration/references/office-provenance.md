@@ -12,7 +12,9 @@ write(original_bytes, "copy.pptx", edited=False)
 
 ## 自动化会话保护
 
-PowerPoint、Excel、Word 等 COM 自动化应创建独立实例，并在该实例中打开任务副本。当前工具统一复用 `scripts/office_session.py`，由它调用 `DispatchEx`。如果 Office 应用对象提供窗口句柄，脚本从该 COM 对象的窗口句柄读取 PID，再核对可执行文件。没有句柄时才使用启动前后的进程差集，并在出现多个同名候选时直接失败。不得通过普通 `Dispatch` 接管用户实例，不得按进程名、窗口标题或不确定的 PID 结束进程。只关闭本任务打开的文档和本任务创建的应用实例。关闭前复核 PID、路径与窗口状态。任务结束时通过同一自动化对象请求正常退出，并等待该进程句柄结束。若实例归属、文档归属或保存状态无法确定，保留现场并报告，不强制终止，也不关闭其他 Office 文档。
+三个宿主统一使用 `scripts/office_session.py` 和 `DispatchEx`。脚本先记录已有 PID，拒绝可见实例、已有文档或受保护视图。优先从 COM 窗口句柄绑定 PID。Word 没有应用句柄时读取临时空白文档窗口，隐藏 PowerPoint 没有窗口时通过该实例打开唯一的临时 PPTX，由 Windows Restart Manager 查询唯一占用者。探针用完立即关闭，禁止从同名进程差集猜测归属。
+
+PID 必须为新进程，进程句柄和宿主程序名必须一致。退出前再次核对绑定、可见性和文档数。归属不明时拒绝 Quit，确认后仅正常退出该实例并等待最多 30 秒。调用方须先关闭任务文档并释放 COM 子对象，禁止强制结束进程。
 
 ## Word 和 Excel 的实际编辑入口
 
@@ -25,7 +27,7 @@ python scripts/office_documents.py word source.docx edited.docx word-edits.json
 ```
 
 ```json
-{"replacements":[{"find":"TiO₂","replace":"TiO2"}]}
+{"replacements":[{"find":"Figure S3","replace":"Figure S4"}]}
 ```
 
 Excel 用小型单元格更新表，`value` 和 `formula` 必须二选一。公式更新后默认执行完整重算，再重开检查公式或数值：

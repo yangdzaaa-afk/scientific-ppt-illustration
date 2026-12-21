@@ -365,6 +365,7 @@ def _windows_export(path, folder, width, roundtrip=False):
                     )
             finally:
                 deck.Close()
+                page = deck = None
     return {
         "renderer": "Microsoft PowerPoint (Windows)",
         "powerpoint_version": version,
