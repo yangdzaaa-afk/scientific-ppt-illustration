@@ -30,6 +30,21 @@ def dump(path, obj):
     )
 
 
+def figure_settings(config, sheet):
+    """Resolve global and figure-specific values with the same order at every stage."""
+    return {
+        key: config.get(key, {}) | sheet.get(key, {})
+        for key in (
+            "publication_defaults",
+            "layout_defaults",
+            "project",
+            "profile",
+            "journal",
+            "request",
+        )
+    }
+
+
 def apply_template(config, preset):
     """Infer the fallback from input type and intended use, never a filename or figure ID."""
     from copy import deepcopy
@@ -55,6 +70,10 @@ def apply_template(config, preset):
     ):
         if "preset" in cfg and field in style:
             metrics[key] = style[field]
+            if key != "font":
+                cfg.get("publication_point_defaults", {}).pop(key, None)
+            else:
+                cfg.get("publication_defaults", {})["font"] = style[field]
         style[field] = metrics[key]
     # Also cover raw panels mixed with existing OPJU or images.
     preset["style"] = style
@@ -71,14 +90,15 @@ def apply_template(config, preset):
             in {".xlsx", ".csv", ".tsv", ".txt"}
             for p in panels
         )
-        explicit = {}
-        for field in ("project", "profile", "journal", "request"):
-            for layer in (cfg, sheet):
-                explicit.update(
-                    {k: v for k, v in layer.get(field, {}).items() if v is not None}
-                )
+        settings = figure_settings(cfg, sheet)
+        explicit = {
+            key: value
+            for source in ("project", "profile", "journal", "request")
+            for key, value in settings[source].items()
+            if value is not None
+        }
         geometry_keys = {"aspect", "frame_width", "frame_height"}
-        canvas = explicit.get("page")
+        canvas = explicit.get("page", settings["layout_defaults"].get("page"))
         wide = (
             purpose == "auto"
             and canvas
@@ -86,14 +106,11 @@ def apply_template(config, preset):
             and canvas[1] > 0
             and math.isclose(canvas[0] / canvas[1], 16 / 9, rel_tol=0.002)
         )
+        layout = {}
         if any("box_mm" in p for p in panels):
             if not canvas:
                 raise ValueError("Set an explicit page in mm for box_mm panels")
-            sheet.setdefault("layout_defaults", {}).setdefault(
-                "labels", len(panels) > 1
-            )
-            continue
-        if purpose == "presentation" or wide:
+        elif purpose == "presentation" or wide:
             sheet["projection"] = True
             layout = spec["presentation"].copy()
             if not raw:
@@ -119,21 +136,26 @@ def apply_template(config, preset):
             inherited = cfg.get("layout_defaults", {}) | sheet.get(
                 "layout_defaults", {}
             )
-            if explicit.get("width") and "columns" not in explicit:
+            width = explicit.get("width")
+            if width is None and "page_width_mm" in settings["publication_defaults"]:
+                width = settings["publication_defaults"]["page_width_mm"]
+            if width and "columns" not in explicit:
                 # Narrow publications can take fewer columns without shrinking text.
                 suggested = min(
                     suggested,
                     max(
                         1,
-                        int(
-                            explicit["width"]
-                            / (base["frame_width"] + spec["column_gap"])
-                        ),
+                        int(width / (base["frame_width"] + spec["column_gap"])),
                     ),
                 )
             layout["columns"] = max(suggested, max(p.get("span", 1) for p in panels))
             cols = explicit.get("columns", inherited.get("columns", layout["columns"]))
-            if "gap" not in explicit and type(cols) is int and cols > 1:
+            if (
+                "gap" not in explicit
+                and not settings["publication_defaults"]
+                and type(cols) is int
+                and cols > 1
+            ):
                 layout["column_gaps"] = [spec["column_gap"]] * (cols - 1)
             if "row_gap" in explicit:
                 layout.pop("row_pitch")
@@ -141,14 +163,7 @@ def apply_template(config, preset):
                 layout.pop("frame_width")
                 if "frame_width" in explicit:
                     layout.pop("frame_height")
-        else:
-            # Respect source dimensions, user templates and microscopy.
-            if any(artwork(p) for p in panels):
-                sheet.setdefault("layout_defaults", {}).setdefault(
-                    "labels", len(panels) > 1
-                )
-            continue
-        if raw:
+        if raw and layout and not settings["publication_defaults"]:
             layout.update(metrics)
         layout["labels"] = len(panels) > 1
         sheet["layout_defaults"] = (
@@ -185,14 +200,21 @@ def content_page(panels, opts):
     elif label:
         top += label * 1.45
     clear = opts["clearance"]
-    gaps = opts.get("column_gaps", [opts.get("gap", clear)] * (cols - 1))
+    gaps = opts.get(
+        "column_gaps", [opts.get("gap", opts.get("min_gap", clear))] * (cols - 1)
+    )
     width = fw * cols + left + right + sum(max(g, left + right + clear) for g in gaps)
     pitch = max(
         opts.get("row_pitch", 0), fh + top + bottom + opts.get("row_gap", clear)
     )
     height = fh + top + bottom + (len(rows) - 1) * pitch
     pad = 2 * (opts.get("margin", 0) + clear)
-    page = [opts.get("width", width) + pad, opts.get("height", height) + pad]
+    page = [
+        opts.get("page_width_mm", width + pad)
+        if "width" not in opts
+        else opts["width"] + pad,
+        opts.get("height", height) + pad,
+    ]
     if opts.get("compact"):
         from origin_layout import compact_page
 
@@ -205,10 +227,7 @@ def options(config, page, panels):
     # canvas from the actual graph pages. Never assume a paper or journal size.
     units = sum(i.get("span", 1) for i in panels)
     cols = math.ceil(math.sqrt(units))
-    settings = {}
-    for key in ("project", "profile", "journal", "request"):
-        settings[key] = config.get(key, {}) | page.get(key, {})
-    settings["layout_defaults"] = page.get("layout_defaults", {})
+    settings = figure_settings(config, page)
     chosen, _ = resolve(settings)
     if "page" in chosen:
         return resolve(settings)
@@ -228,12 +247,24 @@ def options(config, page, panels):
         fh = chosen.get("frame_height", fw / ratio)
         width = max(width, fw * cols * 1.6)
         height = max(height, fh * len(panels) * 1.6)
-    if "width" in chosen:
+    available = chosen.get("width")
+    publication_width = chosen.get("page_width_mm") if available is None else None
+    if publication_width is not None:
+        available = publication_width - inset
+        if available <= 0:
+            raise ValueError("Publication page width must exceed both margins")
+    if available is not None:
         if "frame_height" not in chosen and "frame_width" not in chosen:
-            height *= chosen["width"] / width
-        width = chosen["width"]
+            height *= available / width
+        width = available
     return resolve(
-        settings, {"page": [width + inset, chosen.get("height", height) + inset]}
+        settings,
+        {
+            "page": [
+                publication_width or width + inset,
+                chosen.get("height", height) + inset,
+            ]
+        },
     )
 
 
@@ -259,10 +290,11 @@ def fit_template(sheet):
 
 def redraw(op, items, settings):
     from origin_native import measure, reframe, reopen, verify_points, verify_table
-    from origin_publication import apply, needs_change
+    from origin_publication import apply, needs_change, pad_print_edges, tight_edges
 
     # Fit again after a changed native aspect, including ink from labels/colorbars.
-    for attempt in range(5):
+    attempts = 8 if any(item.get("print_targets") for item in items) else 5
+    for attempt in range(attempts):
         result = plan(items, settings)
         changed = False
         for item in items:
@@ -271,7 +303,8 @@ def redraw(op, items, settings):
             ratio = frame[2] / frame[3]
             resize = abs(geometry(item)[0] / ratio - 1) > 0.0008
             restyle = needs_change(item, frame[3])
-            if artwork(item) or not (resize or restyle):
+            edges = tight_edges(item) if item.get("print_targets") else None
+            if artwork(item) or not (resize or restyle or edges):
                 continue
             if resize and item.get("kind") == "ternary":
                 from origin_specialty import fit_frame
@@ -283,7 +316,7 @@ def redraw(op, items, settings):
                 raise ValueError(
                     f"{key}: preserve the source aspect or edit a separate OPJU"
                 )
-            if attempt == 4:
+            if attempt == attempts - 1:
                 raise ValueError(f"{key}: layout did not converge")
             path = item["_project"]
             g = reopen(op, path, item["graph"])
@@ -291,6 +324,8 @@ def redraw(op, items, settings):
                 reframe(op, g, ratio)
             if restyle:
                 apply(op, g, item, frame[3], adjust=True)
+            if edges:
+                pad_print_edges(op, g, edges)
             if item.get("drawing", {}).get("equal_units"):
                 from origin_layers import equalize
 
@@ -325,14 +360,20 @@ def transfer(graph, slide, item, state):
         if seq() == before:
             continue
         state[0] = seq()
-        shape = slide.Shapes.PasteSpecial(10).Item(1)
-        if shape.Type != 7 or "Origin" not in shape.OLEFormat.ProgID:
-            raise ValueError("Origin embedding failed")
-        w, h = item["size"]
-        if abs(shape.Width / shape.Height * h / w - 1) < 0.005:
+        if (shape := paste_origin(slide, item)) is not None:
             return shape
-        shape.Delete()
     raise RuntimeError("No matching Origin graph on clipboard")
+
+
+def paste_origin(slide, item):
+    shape = slide.Shapes.PasteSpecial(10).Item(1)
+    if shape.Type != 7 or "Origin" not in shape.OLEFormat.ProgID:
+        raise ValueError("Origin embedding failed")
+    w, h = item["size"]
+    if abs(shape.Width / shape.Height * h / w - 1) < 0.005:
+        return shape
+    shape.Delete()
+    return None
 
 
 def _origin_content_match(source, target, key):
@@ -353,58 +394,17 @@ def _origin_row_match(source, target, key):
             raise ValueError(f"{key}: Origin {field} changed after reopen")
 
 
-def _stage_copy_fingerprints(app, op, sheets, page, state, folder):
-    """Paste each ordinary graph once into a private staging deck and hash it.
-
-    The staging paste is made from the same clipboard operation family as the
-    final deck. It gives the final publish step an independent content hash and
-    catches stale clipboard content even when the pasted object still reports
-    an Origin ProgID and has a valid preview.
-    """
+def _stage_copy_fingerprints(stage, names, folder):
+    """Read the reference objects pasted from the same clipboard generations."""
     from tempfile import TemporaryDirectory
 
-    from origin_native import reopen
-    from origin_package import scan
-
-    candidates = [
-        (i, item)
-        for i, sheet in enumerate(sheets, 1)
-        for item in sheet["panels"]
-        if not artwork(item) and "embedded_panel" not in item
-    ]
-    if not candidates:
-        return {}
-    stage = app.Presentations.Add(False)
-    temp = TemporaryDirectory(dir=folder)
-    path = Path(temp.name) / "origin-source-fingerprints.pptx"
-    try:
-        stage.PageSetup.SlideWidth, stage.PageSetup.SlideHeight = [x * PT for x in page]
-        slide = stage.Slides.Add(1, 12)
-        names = {}
-        for number, item in candidates:
-            key = f"{number}/{item['id']}"
-            graph = reopen(op, item["_project"], item["graph"])
-            shape = transfer(graph, slide, item, state)
-            name = "__source_" + str(number) + "_" + item["id"]
-            shape.Name = name
-            names[key] = name
-        stage.SaveAs(str(path), 24)
-        stage.Saved = True
-        stage.Close()
-        stage = None
+    with TemporaryDirectory(dir=folder) as temp:
+        path = Path(temp) / "origin-source-fingerprints.pptx"
+        stage.SaveCopyAs(str(path), 24)
         rows = scan(path)
-        result = {}
-        for key, name in names.items():
-            row = rows.get(f"1/{name}")
-            if row is None:
-                raise ValueError(f"{key}: source fingerprint staging failed")
-            result[key] = row
-        return result
-    finally:
-        if stage is not None:
-            stage.Saved = True
-            stage.Close()
-        temp.cleanup()
+        if set(rows) != {f"1/{name}" for name in names.values()}:
+            raise ValueError("Origin source fingerprint staging failed")
+        return {key: rows[f"1/{name}"] for key, name in names.items()}
 
 
 def open_clipboard(cb):
@@ -482,15 +482,11 @@ def _publish_with_app(op, folder, sheets, app):
     state = [original]
     clip = {}
     source_fingerprints = {}
+    stage = stage_slide = source_shape = slide = shape = tag = tf = None
+    source_names = {}
     try:
         clip = clipboard_snapshot()
         doc.PageSetup.SlideWidth, doc.PageSetup.SlideHeight = [x * PT for x in pages[0]]
-        source_fingerprints = _stage_copy_fingerprints(
-            app, op, sheets, pages[0], state, folder
-        )
-        # Closing the private staging presentation can legitimately touch the
-        # clipboard. Establish a new internal baseline before final pastes.
-        state[0] = seq()
         for i, sheet in enumerate(sheets, 1):
             slide = doc.Slides.Add(i, 12)
             opts = sheet["options"]
@@ -511,8 +507,25 @@ def _publish_with_app(op, folder, sheets, app):
                         str(item["_source"]), False, True, *[a * PT for a in box]
                     )
                 else:
+                    capture_source = "embedded_panel" not in item
+                    if capture_source and stage is None:
+                        stage = app.Presentations.Add(False)
+                        stage_slide = stage.Slides.Add(1, 12)
                     g = reopen(op, item["_project"], item["graph"])
                     shape = transfer(g, slide, item, state)
+                    if capture_source:
+                        if seq() != state[0]:
+                            raise RuntimeError(
+                                "Clipboard changed before Origin reference paste"
+                            )
+                        source_shape = paste_origin(stage_slide, item)
+                        if source_shape is None or seq() != state[0]:
+                            raise RuntimeError(
+                                "Origin reference paste did not match the graph"
+                            )
+                        source_shape.Name = source_names[f"{i}/{key}"] = (
+                            f"Reference{len(source_names) + 1}"
+                        )
                     box = place(item, frame)
                     shape.LockAspectRatio = -1
                     shape.Height = box[3] * PT
@@ -569,11 +582,22 @@ def _publish_with_app(op, folder, sheets, app):
                     ):
                         raise ValueError(f"{key}: label overflows reserved area")
         doc.SaveAs(str(path), 24)
+        if stage is not None:
+            source_fingerprints = _stage_copy_fingerprints(stage, source_names, folder)
     finally:
-        doc.Saved = True
-        doc.Close()
-        if state[0] != original:
-            restore(clip, state[0])
+        try:
+            if stage is not None:
+                stage.Saved = True
+                stage.Close()
+        finally:
+            stage = stage_slide = source_shape = None
+            try:
+                doc.Saved = True
+                doc.Close()
+            finally:
+                doc = slide = shape = tag = tf = None
+                if state[0] != original:
+                    restore(clip, state[0])
     from tempfile import TemporaryDirectory
 
     from office_output import write
@@ -584,7 +608,7 @@ def _publish_with_app(op, folder, sheets, app):
         initial = Path(tmp) / path.name
         write(path.read_bytes(), initial, new=True)
         initial.replace(path)
-    repair_preview_ids(path)
+    repair_preview_ids(path, page_mm=pages[0])
     isolate_previews(path)
     # Keep the authoritative OLE/preview pair exactly as stored in the source deck.
     bound = {}
@@ -727,6 +751,8 @@ def build(config, folder, purpose=None):
         cfg = read(config)
     if purpose:
         cfg["purpose"] = purpose
+    if isinstance(cfg.get("journal"), str):
+        cfg.setdefault("publication_style", cfg.pop("journal"))
     style_project = None
     if "learn_from" in cfg:
         from paper_scope import apply, learn
@@ -826,7 +852,7 @@ def build(config, folder, purpose=None):
 
             for sheet in cfg["figures"]:
                 for item in sheet["panels"]:
-                    goals = targets(cfg, sheet, item)
+                    goals = targets(cfg, sheet, item, use_preset=not native_only)
                     if goals:
                         item["print_targets"] = goals
         registry = prepare_profiles(cfg, defaults)
@@ -843,18 +869,7 @@ def build(config, folder, purpose=None):
         all_ids = set()
         for sheet in sheets:
             items = sheet["panels"]
-            opts, _ = resolve(
-                {
-                    k: cfg.get(k, {}) | sheet.get(k, {})
-                    for k in (
-                        "layout_defaults",
-                        "project",
-                        "profile",
-                        "journal",
-                        "request",
-                    )
-                }
-            )
+            opts, option_sources = resolve(figure_settings(cfg, sheet))
             for item in items:
                 key = item["id"]
                 if not re.fullmatch(r"[\w-]{1,80}", key) or key.lower() in all_ids:
@@ -946,6 +961,13 @@ def build(config, folder, purpose=None):
                 appearance = opts | (
                     {"colors": item["colors"]} if "colors" in item else {}
                 )
+                # The Figure's label font may differ from the pinned graph's font.
+                if "embedded_panel" in item:
+                    appearance.pop("font", None)
+                if option_sources.get("font") == "publication_defaults" and (
+                    item.get("template") or src.suffix.lower() in (".opj", ".opju")
+                ):
+                    appearance.pop("font")
                 if "embedded_panel" in item:
                     from zipfile import ZipFile
 
@@ -1451,8 +1473,12 @@ def main():
                 "--full", action="store_true", help="Full Origin bindings and metadata"
             )
         if name == "preview":
-            p.add_argument("--slide", type=int, action="append",
-                           help="Export only this one-based slide on Windows. Repeat for more.")
+            p.add_argument(
+                "--slide",
+                type=int,
+                action="append",
+                help="Export only this one-based slide on Windows. Repeat for more.",
+            )
             p.add_argument(
                 "--width-px",
                 type=int,

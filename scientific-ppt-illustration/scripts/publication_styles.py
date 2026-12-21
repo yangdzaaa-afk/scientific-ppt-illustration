@@ -83,23 +83,16 @@ def apply(config):
     config["publication_style"] = name
     config["publication_column"] = column
 
-    existing_layout = config.get("layout_defaults", {})
-    if not isinstance(existing_layout, dict):
-        raise ValueError("layout_defaults must be an object")
-    config["layout_defaults"] = preset["figure"] | existing_layout
-
-    existing_journal = {} if isinstance(journal, str) else journal or {}
-    if not isinstance(existing_journal, dict):
-        raise ValueError("journal must be an object or publication style name")
-    config["journal"] = preset["origin"] | existing_journal
-
-    request = config.get("request", {})
-    if not isinstance(request, dict):
-        raise ValueError("request must be an object")
-    explicit_request = dict(request)
-    merged_request = preset["request"] | explicit_request
-    if "page" in explicit_request and "width" not in explicit_request:
-        merged_request.pop("width", None)
-    config["request"] = merged_request
+    if isinstance(journal, str):
+        config["journal"] = {}
+    figure = preset["figure"]
+    figure["min_gap"] = figure.pop("gap")
+    config["publication_defaults"] = {
+        **figure,
+        "page_width_mm": preset["request"]["width"],
+    }
+    config["publication_point_defaults"] = {
+        key: value for key, value in preset["origin"].items() if key != "font"
+    }
     config.setdefault("publication_style_source", "built-in")
     return config

@@ -42,10 +42,16 @@ def _rules(request):
     if not isinstance(request, list):
         raise TypeError("Provide a replacements list")
     rules = {}
+    alternatives = {}
     for row in request:
-        if not isinstance(row, dict) or row.keys() - {"find", "replace", "expected"}:
+        if not isinstance(row, dict) or row.keys() - {
+            "find",
+            "replace",
+            "expected",
+            "match",
+        }:
             raise ValueError(
-                "Each replacement uses find, replace and optional expected"
+                "Each replacement uses find, replace, optional expected and match"
             )
         old, new, expected = (
             row.get("find"),
@@ -61,11 +67,20 @@ def _rules(request):
         key = _plain(old)
         if key in rules:
             raise ValueError(f"Duplicate search text {old!r}")
+        mode = row.get("match", "substring")
+        if mode not in ("substring", "whole_word"):
+            raise ValueError("match must be substring or whole_word")
         pieces = tuple(scientific_segments(new))
         etree.Element("text").text = new
         rules[key] = (old, pieces, expected)
+        literal = re.escape(key)
+        alternatives[key] = (
+            rf"(?<!\w){literal}(?!\w)" if mode == "whole_word" else literal
+        )
     pattern = (
-        re.compile("|".join(map(re.escape, sorted(rules, key=len, reverse=True))))
+        re.compile(
+            "|".join(alternatives[key] for key in sorted(rules, key=len, reverse=True))
+        )
         if rules
         else None
     )

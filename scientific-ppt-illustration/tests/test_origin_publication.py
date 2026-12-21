@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from origin_publication import ppt_type, targets
+from origin_publication import ppt_type, targets, tight_edges
 
 
 def test_ppt_type_uses_repeated_axis_text_and_title_ratio():
@@ -44,3 +44,10 @@ def test_targets_skip_embedded_and_image_panels():
     config = {"publication_pt": {"tick_pt": 5.5}}
     assert targets(config, {}, {"kind": "curve", "image": "photo.tif"}) == {}
     assert targets(config, {}, {"kind": "curve", "embedded_panel": "A"}) == {}
+
+
+def test_single_layer_ink_at_page_edge_requests_padding():
+    panel = {"plots": [["data"]], "size": [1300, 950], "ink": [3, 60, 1100, 950]}
+    assert tight_edges(panel) == (False, False, False, True)
+    assert tight_edges(panel | {"ink": [6, 60, 1100, 935]}) is None
+    assert tight_edges(panel | {"plots": [["data"], ["inset"]]}) is None

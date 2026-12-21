@@ -12,7 +12,9 @@
 }
 ```
 
-内置风格位于 `assets/publication-styles.json`，包含 `nature`、`jacs`、`angew` 和 `compact`。它们提供图页宽度、Origin 字体/字号/线宽以及面板间距的初始值。用户的 `request`、`journal`、`profile` 和学习到的来源参数具有更高优先级，因此可以在同一风格下局部调整单栏宽度、面板间距或轴线。
+`assets/publication-styles.json` 中的单栏和双栏宽度包括两侧页边距。例如 `nature` 双栏的成稿宽为 183 mm。用 `request.page` 明确指定整页宽高。原有 `width` 字段仍表示可用内容宽度。
+
+组图的统一字体、面板编号和间距可由全局设置提供，单幅 Figure 可在同级别覆盖。显式 `request`、`journal`、`profile`、`project` 和 `layout_defaults` 优先于内置预设，已学习的参考样式也优先。内置刻度、轴标题、轴线和数据线宽按新建 Origin 数据图的成稿物理尺寸计算。显式 Origin 源字号与成稿字号若指定同一项，使用源字号。已有嵌入图、原生供图与图片的图内样式由各自来源控制。
 
 这些名称表示项目内的可复用起始配置，不代表期刊官方排版规则。提交前仍应按目标期刊指南和最终印刷尺寸复核。
 
