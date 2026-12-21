@@ -384,6 +384,7 @@ def restyle(config, report, folder):
                         generated_png(target)
                 finally:
                     doc.Close()
+                    doc = None
                 if mode == "draft":
                     path.unlink()
         if mode == "final":

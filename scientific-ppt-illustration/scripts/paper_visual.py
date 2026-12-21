@@ -143,6 +143,7 @@ def review(paths, *, native=False, previous=None):
                             issues.append([path.name, page, *flag])
                 finally:
                     doc.Close()
+                    doc = None
     return {
         "slides": len(data["examples"]),
         "native": native,

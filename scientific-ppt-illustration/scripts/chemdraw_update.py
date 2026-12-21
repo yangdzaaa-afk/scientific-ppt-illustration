@@ -318,6 +318,7 @@ def update(source, key, cdx, output, expected, bond_pt=None):
             finally:
                 doc.Saved = True
                 doc.Close()
+                obj = slide = doc = None
         result = transplant(source, key, donor, expected, bond_pt)
         if digest(source.read_bytes()) != original:
             raise ValueError("Source changed during edit")

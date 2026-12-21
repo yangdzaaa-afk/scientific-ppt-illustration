@@ -1,2 +1,4 @@
+# Match the release manifest even with core.autocrlf=true.
+* text=auto eol=lf
 # Preserve archived source hashes and XYZ sidecar identities on checkout.
 scientific-ppt-illustration/examples/data/* text eol=lf

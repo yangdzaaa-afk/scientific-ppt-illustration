@@ -44,6 +44,7 @@ def capture(deck, output, device, images=None):
                     )
             finally:
                 doc.Close()
+                doc = None
     else:
         files = list(images.glob("*.png"))
 

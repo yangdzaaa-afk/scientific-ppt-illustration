@@ -3,178 +3,155 @@
 
 from contextlib import contextmanager
 from pathlib import Path
-import time
+from tempfile import TemporaryDirectory
+from weakref import proxy
 
-
-_PROCESS_ACCESS = 0x100410
-_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-_SYNCHRONIZE = 0x100000
-_WAIT_TIMEOUT = 258
-_WAIT_OBJECT_0 = 0
+_PROCESS_ACCESS = 0x100410  # SYNCHRONIZE | QUERY_INFORMATION | VM_READ
+_COLLECTION = {"Word.Application": "Documents", "Excel.Application": "Workbooks",
+               "PowerPoint.Application": "Presentations"}
 
 
 def _application_pid(app):
-    """Read the PID bound to the COM application's top-level window."""
-    import ctypes
+    """Read the PID of a window supplied by this COM object."""
+    import win32process
 
     for attribute in ("Hwnd", "HWND"):
         try:
-            hwnd = int(getattr(app, attribute))
-        except Exception:
-            continue
-        if not hwnd:
-            continue
-        pid = ctypes.c_ulong()
-        if ctypes.windll.user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid)):
-            return int(pid.value)
-    return None
-
-
-def _open_process(pid, api):
-    for access in (
-        _PROCESS_ACCESS,
-        _PROCESS_QUERY_LIMITED_INFORMATION | _SYNCHRONIZE,
-        _PROCESS_QUERY_LIMITED_INFORMATION,
-    ):
-        try:
-            return api.OpenProcess(access, False, pid)
+            value = getattr(app, attribute)
+            hwnd = int(value() if callable(value) else value)
+            if hwnd:
+                return win32process.GetWindowThreadProcessId(hwnd)[1] or None
         except Exception:
             continue
     return None
 
 
-def _process_image(pid, handle, process):
+def _file_pid(path):
+    """Ask Windows Restart Manager which single process holds our private file."""
+    import ctypes as ct
+    from ctypes import wintypes as wt
+
+    class Owner(ct.Structure):
+        _fields_ = [("pid", wt.DWORD), ("started", wt.FILETIME),
+                    ("name", wt.WCHAR * 256), ("service", wt.WCHAR * 64),
+                    ("kind", wt.DWORD), ("status", wt.DWORD),
+                    ("session", wt.DWORD), ("restartable", wt.BOOL)]
+
+    rm = ct.WinDLL("rstrtmgr")
+    session, key = wt.DWORD(), ct.create_unicode_buffer(33)
+    def check(code):
+        if code:
+            raise ct.WinError(code)
+
+    check(rm.RmStartSession(ct.byref(session), 0, key))
     try:
-        return Path(process.GetModuleFileNameEx(handle, 0)).name.lower()
-    except Exception:
-        import psutil
+        paths = (wt.LPCWSTR * 1)(str(path))
+        check(rm.RmRegisterResources(session, 1, paths, 0, None, 0, None))
+        needed, count, reason = wt.UINT(), wt.UINT(1), wt.DWORD()
+        owner = Owner()
+        check(rm.RmGetList(session, ct.byref(needed), ct.byref(count),
+                           ct.byref(owner), ct.byref(reason)))
+        if count.value != 1 or not owner.pid:
+            raise RuntimeError("Cannot identify the holder of the private presentation")
+        return owner.pid
+    finally:
+        rm.RmEndSession(session)
 
-        return Path(psutil.Process(pid).exe()).name.lower()
+
+def _require_idle(app, progid):
+    if (app.Visible or getattr(app, _COLLECTION[progid]).Count
+            or app.ProtectedViewWindows.Count):
+        raise RuntimeError(f"{progid} is visible or has open documents. Refusing ownership")
+
+
+def _bound_pid(app, progid):
+    """No process-name fallback, even when exactly one new process exists."""
+    _require_idle(app, progid)
+    pid = _application_pid(app)
+    if pid:
+        return pid
+    if progid == "Word.Application":
+        # Word exposes HWND on Window, not Application.
+        doc = app.Documents.Add(Visible=False)
+        try:
+            return _application_pid(doc.Windows(1))
+        finally:
+            doc.Close(0)
+    if progid == "PowerPoint.Application":
+        # Windowless PowerPoint has no HWND. Open a unique, writable marker
+        # through this exact COM object and query the OS for its sole holder.
+        from pptx import Presentation
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "owner.pptx"
+            Presentation().save(path)
+            doc = app.Presentations.Open(str(path), False, False, False)
+            try:
+                if doc.ReadOnly or Path(doc.FullName) != path:
+                    raise RuntimeError("Cannot bind private PowerPoint probe")
+                return _file_pid(path)
+            finally:
+                doc.Close()
+    return None
+
+
+def _check_handle(pid, handle, process, executables):
+    if (process.GetProcessId(handle) != pid
+            or Path(process.GetModuleFileNameEx(handle, 0)).name.lower() not in executables):
+        raise RuntimeError(f"PID {pid} is not the requested Office host")
 
 
 def _owned_process(before, process, api, executables, *, application_pid=None, timeout=10.0):
-    """Return (pid, handle) for the COM-bound Office process.
-
-    A window-bound PID is authoritative. Process-delta discovery remains only
-    as a fallback for Office builds that expose no application window handle.
-    """
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        running = set(process.EnumProcesses())
-        if application_pid is not None:
-            if application_pid not in running:
-                time.sleep(.05)
-                continue
-            handle = _open_process(application_pid, api)
-            if handle is None:
-                time.sleep(.05)
-                continue
-            try:
-                image = _process_image(application_pid, handle, process)
-            except Exception:
-                handle.Close()
-                continue
-            if image in executables:
-                return application_pid, handle
-            handle.Close()
-            raise RuntimeError(
-                f"COM application PID {application_pid} is not a requested Office host"
-            )
-        candidates = []
-        for pid in running - before:
-            handle = _open_process(pid, api)
-            if handle is None:
-                continue
-            try:
-                image = _process_image(pid, handle, process)
-            except Exception:
-                handle.Close()
-                continue
-            if image in executables:
-                candidates.append((pid, handle))
-            else:
-                handle.Close()
-        if len(candidates) == 1:
-            return candidates[0]
-        if len(candidates) > 1:
-            for _, handle in candidates:
-                handle.Close()
-            raise RuntimeError(
-                "Ambiguous Office process ownership. No Office instance was closed."
-            )
-        time.sleep(.05)
-    raise RuntimeError("Cannot identify the private Office instance created by this task")
+    """Only the directly bound PID is eligible. Never substitute another PID."""
+    pid = application_pid
+    if not pid:
+        raise RuntimeError("Cannot identify the private Office instance")
+    if pid in before:
+        raise RuntimeError(f"COM application PID {pid} existed before this task")
+    if pid not in process.EnumProcesses():
+        raise RuntimeError(f"COM application PID {pid} is no longer running")
+    handle = api.OpenProcess(_PROCESS_ACCESS, False, pid)
+    try:
+        _check_handle(pid, handle, process, executables)
+        return pid, handle
+    except BaseException:
+        handle.Close()
+        raise
 
 
 @contextmanager
 def office_session(progid, executables):
-    """Create and close a private Office instance owned by this operation.
-
-    DispatchEx prevents accidental attachment to a user's existing instance.
-    The caller owns documents opened through the yielded application and must
-    close them before the context exits.
-    """
-    try:
-        import win32com.client as win32
-    except ImportError as error:
-        raise RuntimeError("Office automation requires pywin32") from error
+    """Yield an isolated host. Callers must close their documents before exit."""
     import win32api
     import win32event
     import win32process
+    import win32com.client as win32
 
-    # Take the baseline before DispatchEx. If Office returns an existing
-    # single-instance process, ownership remains unknown and it must not be
-    # closed by this context.
     before = set(win32process.EnumProcesses())
     app = win32.DispatchEx(progid)
-    handle = None
+    pid, handle = _owned_process(
+        before, win32process, win32api, executables, application_pid=_bound_pid(app, progid)
+    )
     try:
-        pid = None
-        pid, handle = _owned_process(
-            before,
-            win32process,
-            win32api,
-            executables,
-            application_pid=_application_pid(app),
-        )
-        yield app
+        _require_idle(app, progid)
+        try:
+            # A caller's 'as app' binding otherwise keeps Excel alive during wait.
+            yield proxy(app)
+        finally:
+            if _bound_pid(app, progid) != pid:
+                raise RuntimeError(f"{progid} PID changed or became unavailable. Refusing Quit")
+            _check_handle(pid, handle, win32process, executables)
+            _require_idle(app, progid)
+            app.Quit()
+            del app
+            if win32event.WaitForSingleObject(handle, 30000) != 0:
+                raise RuntimeError(f"Private {progid} PID {pid} did not exit within 30 seconds")
     finally:
-        if handle is not None:
-            timeout_error = None
-            try:
-                app.Quit()
-                app = None
-                result = win32event.WaitForSingleObject(handle, 10000)
-                if result != _WAIT_OBJECT_0:
-                    # Word and Excel can flush document caches after Quit.
-                    # Wait longer without force-killing the owned process.
-                    result = win32event.WaitForSingleObject(handle, 20000)
-                if result != _WAIT_OBJECT_0:
-                    # Some Office builds return a non-signaled wrapper handle
-                    # even after the executable has disappeared. Confirm by
-                    # process enumeration before reporting a real timeout.
-                    if pid not in set(win32process.EnumProcesses()):
-                        result = _WAIT_OBJECT_0
-                if result != _WAIT_OBJECT_0:
-                    timeout_error = RuntimeError(
-                        f"Private {progid} PID {pid} did not exit within 10 seconds"
-                    )
-            finally:
-                handle.Close()
-            if timeout_error is not None:
-                # Releasing the process handle can be the final event that
-                # lets Word/Excel tear down. Recheck before reporting failure.
-                time.sleep(.25)
-                if pid not in set(win32process.EnumProcesses()):
-                    timeout_error = None
-            if timeout_error is not None:
-                raise timeout_error
+        handle.Close()
 
 
 def powerpoint_session():
-    return office_session(
-        "PowerPoint.Application", ("powerpnt.exe", "powerpoint.exe")
-    )
+    return office_session("PowerPoint.Application", ("powerpnt.exe", "powerpoint.exe"))
 
 
 def word_session():

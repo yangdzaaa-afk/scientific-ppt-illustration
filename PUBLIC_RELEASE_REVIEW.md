@@ -1178,3 +1178,11 @@ C043 move only their bounded child ranges from workflow to partial; the 110
 parents now count 2 implemented / 66 partial / 27 workflow / 15 planned. These
 known examples do not establish automatic 3D detail extraction, scientific
 mechanism inference, mass balance, automatic graph layout or blind performance.
+
+## Release checksums
+
+Stage the intended release files first. Run `python tools/checksums.py --write`,
+then `git add SHA256SUMS` and `python tools/checksums.py`. The check reads
+the Git index and excludes the manifest itself. It ignores unstaged edits
+and untracked files. Use `sha256sum -c SHA256SUMS` on extracted release files
+or a fresh LF checkout to check the actual files on disk.
