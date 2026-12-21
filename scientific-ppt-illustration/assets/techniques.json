@@ -30,6 +30,19 @@
       "limitations": "The gallery is a set of bounded public cases. It does not qualify every supported chart, structure, platform or external host."
     },
     {
+      "id": "publication-style-figure-composition",
+      "name": "文章级 Figure 统一出版风格与混合后端组版",
+      "category": "composition",
+      "tags": ["publication", "Figure", "Origin", "Native", "Rendered", "Hybrid", "期刊风格", "单栏", "双栏"],
+      "entry": "scripts/publication_styles.py:apply",
+      "parameters": {"style": "nature | jacs | angew | compact", "column": "single | double", "override": "request / journal / profile / measured"},
+      "editability": "Native panels remain editable PowerPoint objects. Rendered panels remain one image object. Labels stay native text.",
+      "validation": "windows-powerpoint-native-export-and-roundtrip",
+      "evidence": {"path": "examples/build_publication_figure.py", "cases": ["mixed-3d-public-gallery", "publication-style-registry"]},
+      "example": "examples/build_publication_figure.py",
+      "limitations": "Built-in styles are starting physical-layout presets, not journal submission rules. Source data, chemistry and rendered-image semantics remain caller supplied."
+    },
+    {
       "id": "literature-source-linked-composition-methods",
       "name": "文献图例中的同源多尺度、对照与过程状态组织",
       "category": "composition",
