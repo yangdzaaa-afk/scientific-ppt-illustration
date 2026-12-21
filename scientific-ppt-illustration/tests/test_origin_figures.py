@@ -232,10 +232,11 @@ class PackageTests(unittest.TestCase):
     def test_repair_only_preview_ids(self):
         deck(self.base, b"old", shared=True)
         before = scan(self.base)
-        repair_preview_ids(self.base)
+        repair_preview_ids(self.base, page_mm=[183, 89.1])
         self.assertEqual(before, scan(self.base))
         with ZipFile(self.base) as z:
             self.assertNotIn(b'id="0"', z.read("ppt/slides/slide1.xml"))
+            self.assertIn(b'cx="6588000" cy="3207600"', z.read("ppt/presentation.xml"))
 
     def test_pair_round_trip(self):
         self.assertEqual(len(scan(self.base)), 1)

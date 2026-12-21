@@ -232,7 +232,7 @@ def ppt_type(panels):
     return sizes, families.most_common(1)[0][0]
 
 
-def targets(config, sheet, item):
+def targets(config, sheet, item, *, use_preset=True):
     if (
         "image" in item
         or "native" in item
@@ -241,7 +241,11 @@ def targets(config, sheet, item):
         or Path(item.get("source", "")).suffix.lower() in (".opju", ".opj", ".pptx")
     ):
         return {}
-    result = {}
+    result = dict(config.get("publication_point_defaults", {})) if use_preset else {}
+    for layer in (config, sheet):
+        for key, value in layer.get("layout_defaults", {}).items():
+            if value is not None:
+                result.pop(key, None)
     for layer in (config, sheet, item):
         values = layer.get("publication_pt", {})
         if not isinstance(values, dict) or values.keys() - METRICS:
@@ -338,6 +342,44 @@ def needs_change(item, height):
         return False
     return any(
         abs(existing.get(k, 0) - v) > max(0.03, v * 0.004) for k, v in values.items()
+    )
+
+
+def tight_edges(item):
+    """Detect ink at the Origin page boundary after sizing text at final scale."""
+    if len(item.get("plots", ())) != 1:
+        return None
+    width, height = item["size"]
+    left, top, right, bottom = item["ink"]
+    edges = (
+        left <= width * 0.002,
+        top <= height * 0.002,
+        width - right <= width * 0.002,
+        height - bottom <= height * 0.002,
+    )
+    return edges if any(edges) else None
+
+
+def pad_print_edges(op, graph, edges):
+    """Grow the graph page and retain the axes' physical dimensions."""
+    graph.activate()
+    graph[0].activate()
+    n = op.lt_float
+    old = int(n("layer.unit"))
+    op.lt_exec("layer.unit=4;")
+    x, y, w, h, factor = [
+        n("layer." + key) for key in ("left", "top", "width", "height", "factor")
+    ]
+    op.lt_exec("layer.unit=1;")
+    page_w, page_h = n("page.width"), n("page.height")
+    mm_w = 100 * w / n("layer.width")
+    mm_h = 100 * h / n("layer.height")
+    left, top, right, bottom = [0.06 if edge else 0 for edge in edges]
+    op.lt_exec(
+        f"layer.unit=4;page.kar=0;page.width={round(page_w * (1 + left + right))};"
+        f"page.height={round(page_h * (1 + top + bottom))};"
+        f"layer.left={x + left * mm_w};layer.top={y + top * mm_h};"
+        f"layer.width={w};layer.height={h};layer.factor={factor};layer.unit={old};doc -uw;"
     )
 
 

@@ -363,8 +363,8 @@ def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
     return result
 
 
-def repair_preview_ids(path):
-    """PowerPoint writes id=0 for each nested OLE picture on some Windows builds."""
+def repair_preview_ids(path, *, page_mm=None):
+    """Normalize Origin preview IDs and optionally restore the exact canvas size."""
     from tempfile import NamedTemporaryFile
 
     with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
@@ -373,7 +373,16 @@ def repair_preview_ids(path):
         with ZipFile(path) as z, ZipFile(dest, "w") as out:
             for info in z.infolist():
                 data = z.read(info)
-                if info.filename.startswith(
+                if page_mm is not None and info.filename == "ppt/presentation.xml":
+                    root = xml(z, info.filename)
+                    size = root.find(P + "sldSz")
+                    for key, mm in zip(("cx", "cy"), page_mm, strict=True):
+                        size.set(key, str(round(mm * 36000)))
+                    size.set("type", "custom")
+                    data = ET.tostring(
+                        root, encoding="UTF-8", xml_declaration=True, standalone=True
+                    )
+                elif info.filename.startswith(
                     "ppt/slides/slide"
                 ) and info.filename.endswith(".xml"):
                     root = xml(z, info.filename)

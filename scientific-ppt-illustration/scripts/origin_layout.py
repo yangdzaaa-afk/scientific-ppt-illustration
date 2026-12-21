@@ -6,6 +6,7 @@ from statistics import median
 
 FIELDS = {
     "page",
+    "page_width_mm",
     "width",
     "height",
     "columns",
@@ -14,6 +15,7 @@ FIELDS = {
     "frame_height",
     "clearance",
     "gap",
+    "min_gap",
     "row_gap",
     "row_pitch",
     "column_gaps",
@@ -40,7 +42,14 @@ def resolve(config, inferred=None):
     values, origins = {}, {}
     for source, fields in [("measured", inferred or {})] + [
         (s, config.get(s, {}))
-        for s in ("layout_defaults", "project", "profile", "journal", "request")
+        for s in (
+            "publication_defaults",
+            "layout_defaults",
+            "project",
+            "profile",
+            "journal",
+            "request",
+        )
     ]:
         for k, v in fields.items():
             if k not in FIELDS:
@@ -74,7 +83,7 @@ def resolve(config, inferred=None):
             type(v) not in (float, int)
             or not isfinite(v)
             or v < 0
-            or (not v and k not in ("margin", "gap", "row_gap", "clearance"))
+            or (not v and k not in ("margin", "gap", "min_gap", "row_gap", "clearance"))
         ):
             raise ValueError(f"Invalid {k}")
     if "labels" in values and not isinstance(values["labels"], bool):
@@ -224,7 +233,12 @@ def plan(items, opts):
         rows = pack(items, count)
 
         def fit(h, rows=rows, count=count):
-            gaps = list(opts.get("column_gaps", [opts.get("gap", clear)] * (count - 1)))
+            gaps = list(
+                opts.get(
+                    "column_gaps",
+                    [opts.get("gap", opts.get("min_gap", clear))] * (count - 1),
+                )
+            )
             offset = opts.get("label_offset") if label else None
             top, bottom, left, right = [], [], 0, 0
             for row in rows:
@@ -348,7 +362,7 @@ def compact_page(items, opts, page):
         return size
     # Binary search only unconstrained dimensions. Preserve an outside gutter.
     for axis, key in enumerate(("width", "height")):
-        if key in opts:
+        if key in opts or (key == "width" and "page_width_mm" in opts):
             continue
         limit = size[axis]
         lo, hi = 0, limit

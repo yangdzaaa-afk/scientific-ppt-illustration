@@ -23,7 +23,9 @@ python scripts/office_documents.py text source.docx edits.json --output revised.
 {"replacements":[{"find":"Material X","replace":"Material X_{2}","expected":2}]}
 ~~~
 
-匹配区分大小写，可跨同一段的普通文本 run。检索统一使用基础字符，例如下标数字 ₂ 与 2 共用检索键。重叠词在同一位置取最长项，替换结果本次跳过。新文字继承起始 run 的样式，按 `_{…}`、`^{…}` 标记应用原生上下标。覆盖 Word 正文、页眉页脚、脚注和尾注，以及 PPT 幻灯片和备注。字段、追踪修订、超链接与段内制表或换行构成匹配边界。`expected` 是当前文件的可选命中数守卫。
+匹配区分大小写，可跨同一段的普通文本 run。检索统一使用基础字符，例如下标数字 ₂ 与 2 共用检索键。针对独立术语、编号和标识符，在对应规则中加 `"match":"whole_word"`。Unicode 字母、数字和下划线算作词内字符，因此 `xy` 只匹配独立的 `xy`，`xy2`、`xyz`、`zxyz` 保持原样。标点和空格可作边界。`"match":"substring"` 及省略 `match` 都沿用子串匹配。
+
+同一位置的合格命中取最长项，替换结果本次跳过。新文字继承起始 run 的样式，按 `_{…}`、`^{…}` 标记应用原生上下标。覆盖 Word 正文、页眉页脚、脚注和尾注，以及 PPT 幻灯片和备注。字段、追踪修订、超链接与段内制表或换行构成匹配边界。`expected` 是当前文件的可选命中数守卫。
 
 同步 Word 里的 Figure 预览时，顶层可加 `images`。每项给出 `part`、`source` 和 `expected_sha256`。`part` 是 Word 包内现有 PNG 或 JPEG 的路径，`source` 相对请求文件解析。工具校验旧图指纹、唯一引用与宽高比，沿用原有版面、尺寸及裁切。源文件被占用时，可先交付独立路径的修订稿。
 
