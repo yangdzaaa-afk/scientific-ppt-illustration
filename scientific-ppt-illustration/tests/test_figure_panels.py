@@ -479,3 +479,63 @@ def test_batch_preview_reuses_host_and_publishes_complete_results(
         (other.name, 2400, True, (1,)),
         "close",
     ]
+
+
+@pytest.mark.parametrize("batch", [False, True])
+@pytest.mark.parametrize("failure", [None, "export", "cleanup"])
+def test_quick_preview_receipt(tmp_path, monkeypatch, capsys, batch, failure):
+    from contextlib import contextmanager
+    import figure_panels as panels
+
+    base, _ = artwork(tmp_path)
+    folder = tmp_path / "quick"
+    receipt = folder / "cleanup.json"
+    config = tmp_path / "batch.json"
+    config.write_text(json.dumps({"decks": [{"source": base.name}]}))
+    monkeypatch.setattr(sys, "platform", "win32")
+    host = object()
+    closed = []
+
+    @contextmanager
+    def session():
+        try:
+            yield host
+        finally:
+            closed.append(True)
+            if failure != "export":
+                line = capsys.readouterr().out
+                assert line.startswith("READY ")
+                assert json.loads(line[6:])["cleanup_file"] == str(receipt)
+                assert receipt.read_bytes() == b""
+                assert (folder / ("deck-01" if batch else "") / "page-1.png").is_file()
+                if failure == "cleanup":
+                    raise RuntimeError("cleanup")
+
+    def export(source, out, width, save, *, app):
+        assert app is host
+        (out / "page-1.png").write_bytes(b"image")
+        if failure == "export":
+            raise RuntimeError("export")
+        return {"pages": ["page-1.png"]}
+
+    monkeypatch.setattr("office_session.powerpoint_session", session)
+    monkeypatch.setattr(panels, "_windows_export", export)
+    args = (
+        config if batch else base,
+        folder,
+        {} if batch else dict(width=1200, roundtrip=False, slides=None),
+    )
+    if failure:
+        with pytest.raises(RuntimeError, match=failure):
+            panels._review_worker(*args)
+    else:
+        panels._review_worker(*args)
+    assert closed == [True]
+    if failure == "export":
+        assert not folder.exists()
+        assert not capsys.readouterr().out
+    else:
+        result = json.loads(receipt.read_text())
+        assert result["cleanup"] == ("failed" if failure else "complete")
+        with pytest.raises(FileExistsError):
+            panels._review_worker(*args)

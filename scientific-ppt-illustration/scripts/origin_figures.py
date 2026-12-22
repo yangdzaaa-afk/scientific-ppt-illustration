@@ -1474,6 +1474,12 @@ def main():
             granularity.add_argument(
                 "--full", action="store_true", help="Full Origin bindings and metadata"
             )
+        if name in ("preview", "preview-batch"):
+            p.add_argument(
+                "--quick",
+                action="store_true",
+                help="Windows review only: return verified images before Office cleanup finishes.",
+            )
         if name == "preview":
             p.add_argument(
                 "--slide",
@@ -1547,6 +1553,14 @@ def main():
         from organic_synthesis import build as build_organic
 
         print(json.dumps(build_organic(read(a.config), a.output)))
+    elif a.action in ("preview", "preview-batch") and a.quick:
+        from figure_panels import quick_preview
+
+        options = {}
+        if a.action == "preview":
+            options = dict(width=a.width_px, roundtrip=a.roundtrip, slides=a.slide)
+        source = a.config if a.action == "preview-batch" else a.pptx
+        print(json.dumps(quick_preview(source, a.folder, **options)))
     elif a.action == "preview-batch":
         from figure_panels import preview_batch
 
