@@ -230,6 +230,9 @@ def create(op, path, item, opts, preset, *, parsed=None):
             from origin_curves import validate_scales
 
             validate_scales(data, bindings, item)
+        from origin_series import resolve_plots
+
+        resolve_plots(item, bindings)
         sheet = op.new_sheet()
         sheet.cols = data.shape[1]
         for binding in bindings:
@@ -372,6 +375,11 @@ def create(op, path, item, opts, preset, *, parsed=None):
         from origin_layers import fresh_axes
 
         fresh_axes(graph, item, appearance)
+        if "curve_styles" in item or "axis_options" in item:
+            from origin_series import apply_series, windows
+
+            apply_series(graph[0], item)
+            windows(graph[0], item)
     if dedicated:
         from origin_specialty import finish_samples
 
@@ -612,6 +620,21 @@ def plot_roles(item):
 
 def verify_points(op, graph, item):
     expected = item["source_points"]
+    if "curve_styles" in item or "symbol_pt" in expected:
+        from origin_series import apply_series
+
+        apply_series(graph[0], item, symbol_pt=expected.get("symbol_pt"), verify=True)
+    if "axis_options" in item:
+        from origin_series import windows
+
+        windows(graph[0], item, verify=True)
+    if "legend_tokens" in item:
+        legend = graph[0].label("Legend")
+        if not legend or legend.text.split() != item["legend_tokens"].split():
+            raise ValueError("Origin legend lost its linked series order")
+    if "legend_pt" in expected and (legend := graph[0].label("Legend")):
+        if not math.isclose(legend.get_float("fsize"), expected["legend_pt"], abs_tol=0.01):
+            raise ValueError("Origin legend size changed during save")
     for layer in graph:
         layer.activate()
         if "tick_pt" in expected and any(
@@ -740,6 +763,7 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
         use_auto = (
             any(k in item for k in ("technique", "curves", "legend_policy"))
             or item.get("kind") == "stacked_combo"
+            or len(item.get("xy_plots", ())) > 1 and not item.get("drawing")
         ) and not item.get("template")
         if item.get("legend", "auto" if use_auto else "preserve") == "auto":
             from origin_legend import arrange

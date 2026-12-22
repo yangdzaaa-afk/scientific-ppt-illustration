@@ -143,6 +143,8 @@ def prepare_profiles(cfg, preset):
                 from origin_legend import policy
 
                 policy(p["legend_policy"])
+                if p.get("legend", "auto") != "auto":
+                    raise ValueError("legend_policy requires legend auto")
                 p.setdefault("legend", "auto")
             if not ("series" in p or "technique" in p):
                 continue
@@ -181,6 +183,9 @@ def prepare_profiles(cfg, preset):
             if missing:
                 raise ValueError(f"Missing series colors for {sorted(missing)}")
             p["colors"] = [registry[n] for n in p["series"]]
+    from origin_series import bind_styles
+
+    bind_styles(cfg)
     return registry
 
 
