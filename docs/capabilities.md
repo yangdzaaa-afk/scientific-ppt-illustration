@@ -30,7 +30,7 @@ Implementation and host validation are recorded independently. Techniques and co
 
 ## 能力登记 · Capability registry
 
-implemented **12** · partial **72** · planned **12** · workflow **26**
+implemented **12** · partial **73** · planned **11** · workflow **26**
 
 ### 3d-structures
 
@@ -101,7 +101,7 @@ implemented **12** · partial **72** · planned **12** · workflow **26**
 | --- | --- | --- | --- | --- |
 | C013 | 科研箭头 | partial | powerpoint-case-passed | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) |
 | C020 | 布局与排版 | partial | powerpoint-case-passed | [references/composition.md](../scientific-ppt-illustration/references/composition.md) · [scripts/font_metrics.py](../scientific-ppt-illustration/scripts/font_metrics.py) |
-| C034 | 工程尺寸标注 | planned | not-qualified | — |
+| C034 | 工程尺寸标注 | partial | automated-tests-and-native-audit | [scripts/dimension_annotations.py](../scientific-ppt-illustration/scripts/dimension_annotations.py) · [references/dimension-annotations.md](../scientific-ppt-illustration/references/dimension-annotations.md) |
 | C035 | 多尺度放大 | partial | powerpoint-case-passed | [scripts/source_region_views.py](../scientific-ppt-illustration/scripts/source_region_views.py) · [references/source-region-views.md](../scientific-ppt-illustration/references/source-region-views.md) |
 | C071 | 科研网络布局 | partial | powerpoint-case-passed | [scripts/label_layout.py](../scientific-ppt-illustration/scripts/label_layout.py) · [scripts/route_paths.py](../scientific-ppt-illustration/scripts/route_paths.py) |
 | C093 | 科学视觉语法 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
