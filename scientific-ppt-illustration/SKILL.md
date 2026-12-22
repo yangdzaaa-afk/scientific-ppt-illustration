@@ -20,7 +20,7 @@ description: 将用户给定的数据与构型绘制为可编辑科研图稿，�
 | 检查科研论文格式一致性，核对正文、SI、图注和图内的名称、缩写、符号、单位与空格 | 先用 `scripts/manuscript_objects.py inspect` 盘点 DOCX，再用 `scripts/manuscript_review.py` 和 `scripts/office_documents.py text` 核对已识别规则 | `references/scientific-review.md` |
 | 按作者确认的规则统一正文、SI 和可编辑图版，必要时替换 Word 图稿并核对投稿 PDF | `scripts/office_documents.py text`、`scripts/figure_revision.py`；已有多轮绑定用 `scripts/paper_series.py` | `references/manuscript-workflow.md` |
 | Origin 多曲线配色、符号疏排、坐标范围、图例换序与出版字号 | `scripts/origin_figures.py build` | [原生科研曲线](references/origin-curves.md) |
-| Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py`，宽窄图混排用 `request.flow=balanced` | `references/origin-figures.md` |
+| Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py`，批量独立 OPJU 与导出用 `projects`，宽窄图混排用 `request.flow=balanced` | `references/origin-figures.md` |
 | Origin 专业谱学或定量分析 | `scripts/origin_figures.py` | `references/origin-research.md` |
 | Word/PPT 术语、图注、备注和 Word 插图更新 | `scripts/office_documents.py text` | `references/office-provenance.md` |
 | Word/Excel 字段更新、公式重算和宿主回读 | `scripts/office_documents.py word` / `excel` | `references/office-provenance.md` |

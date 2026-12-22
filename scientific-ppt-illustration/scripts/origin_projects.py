@@ -5,7 +5,7 @@ import json
 import math
 import re
 import shutil
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -25,13 +25,14 @@ def index(values, i):
 
 
 @contextmanager
-def workspace(output):
+def workspace(output, *, session=None):
     from origin_session import origin_session
 
     if output.exists():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=output.resolve().parent) as d, origin_session() as op:
+    active = origin_session() if session is None else nullcontext(session)
+    with TemporaryDirectory(dir=output.resolve().parent) as d, active as op:
         yield op, Path(d)
 
 

@@ -7,6 +7,13 @@
     "platform": "Windows OriginPro + PowerPoint for OLE; OOXML reuse for supported assets"
   },
   {
+    "entry": "scripts/origin_batch.py",
+    "guide": "references/origin-figures.md",
+    "zh": "同一 Origin 会话绘制多份 OPJU，复用未改工程和出版图件",
+    "en": "Build separate OPJU projects in one Origin session and reuse unchanged print exports",
+    "platform": "Windows OriginPro · PDF, SVG, EMF, TIFF, PNG, XLSX"
+  },
+  {
     "entry": "scripts/vesta_si.py",
     "guide": "references/vesta-si.md",
     "zh": "POSCAR、CONTCAR、VASP 或支持的 VESTA 工程 → 批量组图、工程、PPTX 和 Word SI",
