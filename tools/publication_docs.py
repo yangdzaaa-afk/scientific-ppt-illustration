@@ -4,10 +4,11 @@
 import argparse
 import ast
 import json
+import os
 import re
 import subprocess
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "scientific-ppt-illustration"
@@ -28,9 +29,9 @@ def link(path, base="../scientific-ppt-illustration/"):
     return f"[{cell(path)}]({base}{target})"
 
 
-def replace_region(path, key, body):
+def replace_region(path, key, body, *, source=None):
     start, end = f"<!-- {key}:start -->", f"<!-- {key}:end -->"
-    text = path.read_text(encoding="utf8")
+    text = path.read_text(encoding="utf8") if source is None else source
     before, block = text.split(start, 1)
     _, after = block.split(end, 1)
     return before + start + "\n\n" + body + "\n\n" + end + after
@@ -138,19 +139,9 @@ def inventory(topics, capabilities, techniques, scripts):
     return "\n".join(lines) + "\n"
 
 
-def homepage(topics, counts, english):
+def homepage(topics, english):
     lang = "en" if english else "zh"
-    labels = (
-        ("capability records", "indexed techniques", "Python script modules")
-        if english
-        else ("能力登记", "技法索引", "Python 脚本模块")
-    )
-    lines = [
-        " · ".join(f"**{n}** {label}" for n, label in zip(counts, labels)),
-        "",
-        "## Core capabilities" if english else "## 核心能力",
-        "",
-    ]
+    lines = ["## Core capabilities" if english else "## 核心能力", ""]
     for topic in topics:
         lines.append(
             f"- **{topic[lang]}** · {topic['description_' + lang]}. "
@@ -161,35 +152,76 @@ def homepage(topics, counts, english):
     return "\n".join(lines)
 
 
-def gallery(topics, english):
+def project_counts(counts, english):
+    labels = (
+        ("capability records", "indexed techniques", "Python script modules")
+        if english
+        else ("能力登记", "技法索引", "Python 脚本模块")
+    )
+    return " · ".join(f"**{n}** {label}" for n, label in zip(counts, labels))
+
+
+def gallery(categories, english, *, home):
+    """Render adjacent previews using GitHub-compatible HTML."""
+    from html import escape
+
     lang = "en" if english else "zh"
-    lines = ["## Browse by research task" if english else "## 按科研任务浏览", ""]
-    for topic in topics:
-        if "case_page" not in topic:
-            continue
-        if topic.get("preview"):
-            for key in ("preview", "artifact"):
-                if not (ROOT / "docs/gallery" / topic[key]).is_file():
-                    raise ValueError(f"Missing gallery asset {topic[key]}")
-        if not (ROOT / "docs/gallery" / topic["case_page"]).is_file():
-            raise ValueError(f"Missing gallery case {topic['case_page']}")
-        lines.append(f"### {topic[lang]}")
-        lines.append("")
-        if topic.get("preview"):
-            lines += [
-                f'<a href="{topic["preview"]}"><img src="{topic["preview"]}" width="420" alt="{topic[lang]}"></a>',
-                "",
-                (
-                    f"[{'Download' if english else '下载工程'}]({topic['artifact']}) · "
-                    f"[{'Sources and reproduction' if english else '来源和复现'}]({topic['case_page']})"
-                ),
-                "",
-            ]
-        else:
-            lines += [
-                f"[{'Examples and reproduction' if english else '示例和复现'}]({topic['case_page']})",
-                "",
-            ]
+    base = ROOT if home else ROOT / "docs/gallery"
+
+    def href(target):
+        target, sep, anchor = target.partition("#")
+        if english and target == "docs/gallery/README.md":
+            target = "docs/gallery/index.en.md"
+            if anchor == "工程下载索引":
+                anchor = "download-index"
+        path = ROOT / target
+        if not path.is_file():
+            raise ValueError(f"Missing gallery asset {target}")
+        rel = PurePosixPath(Path(os.path.relpath(path, base))).as_posix()
+        return escape(rel + sep + anchor, quote=True)
+
+    title = (
+        ("Selected work" if english else "代表作品")
+        if home
+        else ("Browse by research task" if english else "按科研任务浏览")
+    )
+    lines = [f"## {title}", ""]
+    if home:
+        lines += [
+            "Select a preview to open the full-size image. Case pages document sources, reproduction and downloads."
+            if english
+            else "点击缩略图查看原图，案例页提供来源、复现方法与可下载文件。",
+            "",
+        ]
+    for category in categories:
+        cases = category["cases"]
+        take = (
+            4 if category["zh"] in {"有机合成与反应机理", "计算结果与三维结构"} else 2
+        )
+        selected = cases[:take] if home else cases
+        lines += [f"### {category[lang]}", "", '<table width="100%">']
+        for offset in range(0, len(selected), 2):
+            lines.append("<tr>")
+            for case in selected[offset : offset + 2]:
+                preview = href(case["preview"])
+                guide = href(case["guide"])
+                caption = escape(case[lang])
+                label = "Case" if english else "案例"
+                links = f'<a href="{guide}">{label}</a>'
+                if case["download"]:
+                    label = "Download" if english else "下载"
+                    links += f' · <a href="{href(case["download"])}">{label}</a>'
+                lines += [
+                    '<td width="50%" valign="top">',
+                    f'<a href="{preview}"><img src="{preview}" width="100%" alt="{caption}"></a><br>',
+                    f"<strong>{caption}</strong><br>{links}",
+                    "</td>",
+                ]
+            lines.append("</tr>")
+        lines += ["</table>", ""]
+    if home:
+        dest = "docs/gallery/index.en.md" if english else "docs/gallery/README.md"
+        lines.append(f"[{'Full gallery' if english else '完整作品库'}]({dest})")
     return "\n".join(lines).rstrip()
 
 
@@ -198,6 +230,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     topics = load(ROOT / "docs/topics.json")
+    categories = load(ROOT / "docs/gallery/cases.json")
     capabilities = load(SKILL / "assets/capabilities.json")["capabilities"]
     techniques = load(SKILL / "assets/techniques.json")["techniques"]
     tracked = subprocess.check_output(
@@ -216,11 +249,20 @@ def main():
         (True, "README.en.md", "index.en.md"),
     ]:
         path = ROOT / home
+        outputs[path] = replace_region(path, "counts", project_counts(counts, english))
         outputs[path] = replace_region(
-            path, "overview", homepage(topics, counts, english)
+            path, "overview", homepage(topics, english), source=outputs[path]
+        )
+        outputs[path] = replace_region(
+            path,
+            "showcase",
+            gallery(categories, english, home=True),
+            source=outputs[path],
         )
         path = ROOT / "docs/gallery" / cases
-        outputs[path] = replace_region(path, "classification", gallery(topics, english))
+        outputs[path] = replace_region(
+            path, "classification", gallery(categories, english, home=False)
+        )
     for path, content in outputs.items():
         if args.check:
             if not path.is_file() or path.read_text(encoding="utf8") != content:
