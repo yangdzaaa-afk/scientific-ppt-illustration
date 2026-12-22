@@ -2,6 +2,8 @@
 
 # Scientific PPT Illustration documentation
 
+[Full capabilities](capabilities.md) · [Publication workflow](publication.md) · [Editability and compatibility](editability.md) · [Architecture](architecture.md) · [Roadmap](roadmap.md) · [Changelog](history.md)
+
 [Build the two-feed reactor](../README.en.md#quick-start) to try the CLI. To edit an existing example, pick a PowerPoint deck, Origin project or mesh from the [gallery](gallery/index.en.md).
 
 ## Installation

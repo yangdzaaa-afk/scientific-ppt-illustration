@@ -7,6 +7,13 @@ the [project homepage at dcfce83](https://github.com/yangdzaaa-afk/scientific-pp
 Counts and limitations apply to the recorded revisions and environments.
 For the current scope see the [capability register](../scientific-ppt-illustration/references/capabilities.md).
 
+## Recent changes · 近期更新
+
+- [Homepage and documentation](../README.en.md) · Bilingual overview, categorized gallery and generated capability inventory. 新版双语首页、分类作品及自动生成的能力总览。
+- [VESTA batch and panel revisions](../scientific-ppt-illustration/references/vesta-si.md) · Export from supplied structures or supported VESTA projects, reuse unchanged views and replace a panel in linked documents. 支持批量出图与跨稿件单构型更新。
+- [Publication layout](../scientific-ppt-illustration/references/origin-figures.md) · Balanced mixed-aspect rows and reuse of existing embedded Origin panels. 支持宽窄图混排和已有 Origin 面板复用。
+- [Quick review preview](../scientific-ppt-illustration/references/quality-gates.md) · Ready-to-view images before private PowerPoint cleanup completes. 改稿预览图可在后台退出前查看。
+
 ## Recent work
 
 - [Publication sizing, native graphs and scientific datasets](../scientific-ppt-illustration/references/maturity-acceptance.md)

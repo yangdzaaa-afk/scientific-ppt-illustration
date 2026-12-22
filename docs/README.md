@@ -2,6 +2,8 @@
 
 # Scientific PPT Illustration 文档
 
+[完整能力](capabilities.md) · [论文工作流](publication.md) · [编辑与兼容性](editability.md) · [技术架构](architecture.md) · [开发规划](roadmap.md) · [更新记录](history.md)
+
 要试用工具，可先[生成双路进料装置图](../README.md#快速开始)。要在现有图上修改，可直接从[作品页](gallery/README.md)下载 PPTX、OPJU 或网格文件。
 
 ## 安装

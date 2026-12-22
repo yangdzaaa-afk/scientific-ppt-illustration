@@ -1,0 +1,137 @@
+[
+  {
+    "id": "origin",
+    "zh": "Origin 科研绘图",
+    "en": "Origin plots",
+    "description_zh": "原生 OPJU、多曲线、误差棒、共轴和双轴、图例及 Origin OLE",
+    "description_en": "Native OPJU, multi-series plots, error bars, shared and dual axes, legends and Origin OLE",
+    "guide": "origin-curves.md",
+    "case_page": "electro-study/README.md",
+    "preview": "output/electro/figure.png",
+    "artifact": "output/electro/figure.pptx"
+  },
+  {
+    "id": "spectra",
+    "zh": "电化学与光谱",
+    "en": "Electrochemistry & spectroscopy",
+    "description_zh": "电化学、XPS、XAS、原位谱和显式配置的分峰、DRT",
+    "description_en": "Electrochemistry, XPS, XAS, operando spectra and configured peak fitting and DRT",
+    "guide": "origin-research.md",
+    "case_page": "xas-study/README.md",
+    "preview": "output/xas/figure.png",
+    "artifact": "output/xas/figure.pptx"
+  },
+  {
+    "id": "organic",
+    "zh": "有机化学与机理",
+    "en": "Organic chemistry & mechanisms",
+    "description_zh": "ChemDraw、天然产物、全合成、底物拓展、孤对与电子流",
+    "description_en": "ChemDraw, natural products, synthesis routes, substrate scope, lone pairs and electron flow",
+    "guide": "organic-synthesis.md",
+    "case_page": "chemistry.md",
+    "preview": "output/organic-rapamycin/page-1.png",
+    "artifact": "output/organic-rapamycin/figure.pptx"
+  },
+  {
+    "id": "structures",
+    "zh": "分子、晶体与 VESTA",
+    "en": "Molecules, crystals & VESTA",
+    "description_zh": "原生球棍、VTK、周期结构、配位多面体、批量构型及单原子改色",
+    "description_en": "Native ball-and-stick, VTK, periodic structures, coordination polyhedra, batch VESTA and site recoloring",
+    "guide": "vesta-si.md",
+    "case_page": "publication-study/README.md",
+    "preview": "publication-study/plate.png",
+    "artifact": "publication-study/SI_Figures.pptx"
+  },
+  {
+    "id": "fields",
+    "zh": "DFT 与多物理场",
+    "en": "DFT & physical fields",
+    "description_zh": "已有 DFT/NEB 结果、电子结构、Cube、切片、等值面与装置物理场",
+    "description_en": "Supplied DFT/NEB results, electronic structure, Cube, slices, isosurfaces and device fields",
+    "guide": "visual-fields.md",
+    "case_page": "df-study/README.md",
+    "preview": "output/df/figure.png",
+    "artifact": "output/df/figure.pptx"
+  },
+  {
+    "id": "micro",
+    "zh": "显微图与定量",
+    "en": "Microscopy & measurements",
+    "description_zh": "局部放大、比例尺、FFT、Mapping、颗粒分割与统计",
+    "description_en": "Insets, scale bars, FFT, mapping, particle segmentation and statistics",
+    "guide": "visual-micro.md",
+    "case_page": "micro-study/README.md",
+    "preview": "output/micro/figure.png",
+    "artifact": "output/micro/figure.pptx"
+  },
+  {
+    "id": "ml",
+    "zh": "机器学习与筛选",
+    "en": "ML & screening",
+    "description_zh": "PCA、UMAP、SHAP、SISSO、校准和多模型诊断",
+    "description_en": "PCA, UMAP, SHAP, SISSO, calibration and multi-model diagnostics",
+    "guide": "origin-advanced.md",
+    "case_page": "ml-study/README.md",
+    "preview": "output/ml/figure.png",
+    "artifact": "output/ml/figure.pptx"
+  },
+  {
+    "id": "device",
+    "zh": "实验装置与材料",
+    "en": "Apparatus & materials",
+    "description_zh": "反应器、流路、晶格、缺陷与催化位点示意",
+    "description_en": "Reactors, flow paths, lattices, defects and catalytic-site diagrams",
+    "guide": "visual-scenes.md",
+    "case_page": "../README.md",
+    "preview": "output/flow-cell/figure.png",
+    "artifact": "output/flow-cell/figure.pptx"
+  },
+  {
+    "id": "engine",
+    "zh": "原生绘图与矢量",
+    "en": "Native geometry & vectors",
+    "description_zh": "二维与三维几何、光照、材质、纹理、遮挡、路径、箭头、标签、SVG 与限定 EMF",
+    "description_en": "2D/3D geometry, lighting, materials, textures, occlusion, paths, labels, SVG and a subset of EMF",
+    "guide": "geometry.md",
+    "case_page": "../README.md",
+    "preview": "output/interface/figure.png",
+    "artifact": "output/interface/figure.pptx"
+  },
+  {
+    "id": "layout",
+    "zh": "论文组图与局部编辑",
+    "en": "Figure layout & local edits",
+    "description_zh": "Figure 和 Scheme、宽窄混排、跨栏、局部放大、样式复用、语义定位与局部修改",
+    "description_en": "Figures and schemes, mixed-aspect layout, spanning panels, insets, style reuse and targeted edits",
+    "guide": "local-editing.md"
+  },
+  {
+    "id": "docs",
+    "zh": "Word、Excel 与 PDF",
+    "en": "Word, Excel & PDF",
+    "description_zh": "原生上下标、OMML、三线表、交叉引用与修订；Excel 读取与宿主重算；PDF 提取、比较和图像恢复",
+    "description_en": "Native scripts, OMML, three-rule tables, cross-references and tracked changes; Excel values and host recalculation; PDF extraction, comparison and image recovery",
+    "guide": "word-revisions.md",
+    "case_page": "publication-study/README.md",
+    "preview": "publication-study/equations.png",
+    "artifact": "publication-study/SI-with-equations.docx"
+  },
+  {
+    "id": "revisions",
+    "zh": "跨文档多轮改稿",
+    "en": "Cross-document revisions",
+    "description_zh": "图稿、正文、SI、Origin、ChemDraw、VESTA 及汇报按目标绑定与更新，提供版本差异及选页预览",
+    "description_en": "Targeted updates across manuscripts, SI, figures, Origin, ChemDraw, VESTA and talks, with comparison and selected-slide previews",
+    "guide": "paper-series.md"
+  },
+  {
+    "id": "talk",
+    "zh": "学术汇报与动画",
+    "en": "Research talks & motion",
+    "description_zh": "文献汇报、组会、答辩、模板学习、原生对象运动路径",
+    "description_en": "Paper presentations, lab meetings, defenses, template learning and native motion paths",
+    "guide": "research-talk.md",
+    "case_page": "adsorption-motion-study/README.md"
+  }
+]
