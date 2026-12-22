@@ -1,16 +1,20 @@
 ---
 name: scientific-ppt-illustration
-description: 创建、重绘、分析或局部修改科研图表、谱图、计算结果、显微图像、可编辑 PowerPoint、Origin 工程、ChemDraw 结构、反应机理和合成路线。联动更新论文图稿、Word 公式、图注和 Supporting Information，辅助核查实验数据、引用和 PDF 显示，按稿件来源编排学术汇报。
+description: 科研论文格式一致性检查、投稿前改稿与可编辑科研绘图。用户给出论文目录、Word 正文、Supporting Information（SI）、图版或 PDF，要求检查全文符号、样品名称、缩写、空格、单位、上下标、图号和图注，或同步统一正文、SI 与图内文字时使用。也用于创建和局部修改科研 Figure、Scheme、谱图、显微图、计算结果、PowerPoint、Origin 和 ChemDraw，更新原生公式与交叉引用，核查数据和 PDF，编排学术汇报。
 ---
 
 # Scientific PPT Illustration
 
 先确定用户要交付的对象、来源文件、不可修改范围和验证级别。保护原件，所有编辑在副本中进行。只加载当前任务需要的一个入口文档和一个技术文档，不预读 references、assets 或完整能力数据库。
 
+“检查文章格式一致性”“全文统一符号、名称、缩写和空格”“正文、SI 和图一起改”都属于本 Skill 的论文核查与联动流程。用户只给投稿目录时，从已存在的正文、SI、图版和 PDF 开始盘点，按任务准备小型核查表。期刊规则、作者用语和明确的修改授权决定哪些发现应进入修订稿。
+
 ## 任务路由
 
 | 任务 | 入口脚本 | 首选文档 |
 | --- | --- | --- |
+| 检查科研论文格式一致性，核对正文、SI、图注和图内的名称、缩写、符号、单位与空格 | 先用 `scripts/manuscript_objects.py inspect` 盘点 DOCX，再用 `scripts/manuscript_review.py` 和 `scripts/office_documents.py text` 核对已识别规则 | `references/scientific-review.md` |
+| 按作者确认的规则统一正文、SI 和可编辑图版，必要时替换 Word 图稿并核对投稿 PDF | `scripts/office_documents.py text`、`scripts/figure_revision.py`；已有多轮绑定用 `scripts/paper_series.py` | `references/manuscript-workflow.md` |
 | Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py` | `references/origin-figures.md` |
 | Origin 专业谱学或定量分析 | `scripts/origin_figures.py` | `references/origin-research.md` |
 | Word/PPT 术语、图注、备注和 Word 插图更新 | `scripts/office_documents.py text` | `references/office-provenance.md` |
