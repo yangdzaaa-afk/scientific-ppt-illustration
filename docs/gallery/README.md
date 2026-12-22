@@ -8,69 +8,155 @@
 
 ## 按科研任务浏览
 
-### Origin 科研绘图
-
-<a href="output/electro/figure.png"><img src="output/electro/figure.png" width="420" alt="Origin 科研绘图"></a>
-
-[下载工程](output/electro/figure.pptx) · [来源和复现](electro-study/README.md)
-
 ### 电化学与光谱
 
-<a href="output/xas/figure.png"><img src="output/xas/figure.png" width="420" alt="电化学与光谱"></a>
+<table width="100%">
+<tr>
+<td width="50%" valign="top">
+<a href="output/electro/figure.png"><img src="output/electro/figure.png" width="100%" alt="Pt 旋转圆盘电极"></a><br>
+<strong>Pt 旋转圆盘电极</strong><br><a href="electro-study/README.md">案例</a> · <a href="output/electro/figure.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="output/xas/figure.png"><img src="output/xas/figure.png" width="100%" alt="Cu-CHA 原位 XAS"></a><br>
+<strong>Cu-CHA 原位 XAS</strong><br><a href="xas-study/README.md">案例</a> · <a href="output/xas/figure.pptx">下载</a>
+</td>
+</tr>
+</table>
 
-[下载工程](output/xas/figure.pptx) · [来源和复现](xas-study/README.md)
+### 装置与材料示意
 
-### 有机化学与机理
+<table width="100%">
+<tr>
+<td width="50%" valign="top">
+<a href="output/flow-cell/figure.png"><img src="output/flow-cell/figure.png" width="100%" alt="MEA 双流道爆炸图"></a><br>
+<strong>MEA 双流道爆炸图</strong><br><a href="README.md#工程下载索引">案例</a> · <a href="output/flow-cell/figure.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="output/interface/figure.png"><img src="output/interface/figure.png" width="100%" alt="晶格界面与缺陷放大"></a><br>
+<strong>晶格界面与缺陷放大</strong><br><a href="README.md#工程下载索引">案例</a> · <a href="output/interface/figure.pptx">下载</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="apparatus.png"><img src="apparatus.png" width="100%" alt="电化学装置示意"></a><br>
+<strong>电化学装置示意</strong><br><a href="../history.md#homepage-gallery">案例</a> · <a href="apparatus.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="materials.png"><img src="materials.png" width="100%" alt="晶体材料示意"></a><br>
+<strong>晶体材料示意</strong><br><a href="../history.md#homepage-gallery">案例</a> · <a href="materials.pptx">下载</a>
+</td>
+</tr>
+</table>
 
-<a href="output/organic-rapamycin/page-1.png"><img src="output/organic-rapamycin/page-1.png" width="420" alt="有机化学与机理"></a>
+### 有机合成与反应机理
 
-[下载工程](output/organic-rapamycin/figure.pptx) · [来源和复现](chemistry.md)
+<table width="100%">
+<tr>
+<td width="50%" valign="top">
+<a href="output/organic-rapamycin/page-1.png"><img src="output/organic-rapamycin/page-1.png" width="100%" alt="雷帕霉素合成路线"></a><br>
+<strong>雷帕霉素合成路线</strong><br><a href="chemistry.md">案例</a> · <a href="output/organic-rapamycin/figure.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="output/organic-mechanism/page-1.png"><img src="output/organic-mechanism/page-1.png" width="100%" alt="有机反应电子流"></a><br>
+<strong>有机反应电子流</strong><br><a href="organic-mechanism-study/README.md">案例</a> · <a href="output/organic-mechanism/figure.pptx">下载</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="output/organic-events/page-2.png"><img src="output/organic-events/page-2.png" width="100%" alt="单电子转移与 PCET"></a><br>
+<strong>单电子转移与 PCET</strong><br><a href="chemistry.md">案例</a> · <a href="output/organic-events/figure.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="output/furfural/page-1.png"><img src="output/furfural/page-1.png" width="100%" alt="糠醛 ketyl 竞争路径"></a><br>
+<strong>糠醛 ketyl 竞争路径</strong><br><a href="README.md#工程下载索引">案例</a> · <a href="output/furfural/figure.pptx">下载</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="output/organic-pressure/page-1.png"><img src="output/organic-pressure/page-1.png" width="100%" alt="天然产物多环结构"></a><br>
+<strong>天然产物多环结构</strong><br><a href="organic-pressure-study/README.md">案例</a> · <a href="output/organic-pressure/figure.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="output/organic-route/page-1.png"><img src="output/organic-route/page-1.png" width="100%" alt="咖啡因合成"></a><br>
+<strong>咖啡因合成</strong><br><a href="chemistry.md">案例</a> · <a href="output/organic-route/figure.pptx">下载</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="output/organic-bio/page-1.png"><img src="output/organic-bio/page-1.png" width="100%" alt="糖、肽与配位几何"></a><br>
+<strong>糖、肽与配位几何</strong><br><a href="chemistry.md">案例</a> · <a href="output/organic-bio/figure.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="output/organic-complex/page-1.png"><img src="output/organic-complex/page-1.png" width="100%" alt="桥环与多自由基"></a><br>
+<strong>桥环与多自由基</strong><br><a href="chemistry.md">案例</a> · <a href="output/organic-complex/figure.pptx">下载</a>
+</td>
+</tr>
+</table>
 
-### 分子、晶体与 VESTA
+### 计算结果与三维结构
 
-<a href="publication-study/plate.png"><img src="publication-study/plate.png" width="420" alt="分子、晶体与 VESTA"></a>
+<table width="100%">
+<tr>
+<td width="50%" valign="top">
+<a href="output/df/figure.png"><img src="output/df/figure.png" width="100%" alt="Fe 空位迁移与局域投影"></a><br>
+<strong>Fe 空位迁移与局域投影</strong><br><a href="df-study/README.md">案例</a> · <a href="output/df/figure.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="publication-study/plate.png"><img src="publication-study/plate.png" width="100%" alt="VESTA 吸附构型组图"></a><br>
+<strong>VESTA 吸附构型组图</strong><br><a href="publication-study/README.md">案例</a> · <a href="publication-study/SI_Figures.pptx">下载</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="../../scientific-ppt-illustration/docs/gallery/3d-structures/tio2-rutile-cod9004141-vtk.png"><img src="../../scientific-ppt-illustration/docs/gallery/3d-structures/tio2-rutile-cod9004141-vtk.png" width="100%" alt="金红石 TiO₂ 周期结构"></a><br>
+<strong>金红石 TiO₂ 周期结构</strong><br><a href="../../scientific-ppt-illustration/docs/gallery/3d-structures/README.md">案例</a>
+</td>
+<td width="50%" valign="top">
+<a href="../../scientific-ppt-illustration/docs/gallery/3d-structures/mixed-structure-scalar-field.png"><img src="../../scientific-ppt-illustration/docs/gallery/3d-structures/mixed-structure-scalar-field.png" width="100%" alt="原子结构与 Cube 等值面"></a><br>
+<strong>原子结构与 Cube 等值面</strong><br><a href="../../scientific-ppt-illustration/docs/gallery/3d-structures/README.md">案例</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="../../scientific-ppt-illustration/docs/gallery/3d-structures/coordination-polyhedron-vtk.png"><img src="../../scientific-ppt-illustration/docs/gallery/3d-structures/coordination-polyhedron-vtk.png" width="100%" alt="配位多面体"></a><br>
+<strong>配位多面体</strong><br><a href="../../scientific-ppt-illustration/docs/gallery/3d-structures/README.md">案例</a>
+</td>
+<td width="50%" valign="top">
+<a href="../../scientific-ppt-illustration/docs/gallery/3d-structures/adsorption-typed-vtk.png"><img src="../../scientific-ppt-illustration/docs/gallery/3d-structures/adsorption-typed-vtk.png" width="100%" alt="吸附位点与不同连接类型"></a><br>
+<strong>吸附位点与不同连接类型</strong><br><a href="../../scientific-ppt-illustration/docs/gallery/3d-structures/README.md">案例</a>
+</td>
+</tr>
+</table>
 
-[下载工程](publication-study/SI_Figures.pptx) · [来源和复现](publication-study/README.md)
+### 显微定量与机器学习
 
-### DFT 与多物理场
+<table width="100%">
+<tr>
+<td width="50%" valign="top">
+<a href="output/micro/figure.png"><img src="output/micro/figure.png" width="100%" alt="显微图像与强度剖面"></a><br>
+<strong>显微图像与强度剖面</strong><br><a href="micro-study/README.md">案例</a> · <a href="output/micro/figure.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="output/ml/figure.png"><img src="output/ml/figure.png" width="100%" alt="Fe 候选材料模型筛选"></a><br>
+<strong>Fe 候选材料模型筛选</strong><br><a href="ml-study/README.md">案例</a> · <a href="output/ml/figure.pptx">下载</a>
+</td>
+</tr>
+</table>
 
-<a href="output/df/figure.png"><img src="output/df/figure.png" width="420" alt="DFT 与多物理场"></a>
+### Word 与论文图稿
 
-[下载工程](output/df/figure.pptx) · [来源和复现](df-study/README.md)
-
-### 显微图与定量
-
-<a href="output/micro/figure.png"><img src="output/micro/figure.png" width="420" alt="显微图与定量"></a>
-
-[下载工程](output/micro/figure.pptx) · [来源和复现](micro-study/README.md)
-
-### 机器学习与筛选
-
-<a href="output/ml/figure.png"><img src="output/ml/figure.png" width="420" alt="机器学习与筛选"></a>
-
-[下载工程](output/ml/figure.pptx) · [来源和复现](ml-study/README.md)
-
-### 实验装置与材料
-
-<a href="output/flow-cell/figure.png"><img src="output/flow-cell/figure.png" width="420" alt="实验装置与材料"></a>
-
-[下载工程](output/flow-cell/figure.pptx) · [来源和复现](../README.md)
-
-### 原生绘图与矢量
-
-<a href="output/interface/figure.png"><img src="output/interface/figure.png" width="420" alt="原生绘图与矢量"></a>
-
-[下载工程](output/interface/figure.pptx) · [来源和复现](../README.md)
-
-### Word、Excel 与 PDF
-
-<a href="publication-study/equations.png"><img src="publication-study/equations.png" width="420" alt="Word、Excel 与 PDF"></a>
-
-[下载工程](publication-study/SI-with-equations.docx) · [来源和复现](publication-study/README.md)
-
-### 学术汇报与动画
-
-[示例和复现](adsorption-motion-study/README.md)
+<table width="100%">
+<tr>
+<td width="50%" valign="top">
+<a href="publication-study/equations.png"><img src="publication-study/equations.png" width="100%" alt="Word 原生分式与积分"></a><br>
+<strong>Word 原生分式与积分</strong><br><a href="publication-study/README.md">案例</a> · <a href="publication-study/SI-with-equations.docx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="raincloud.png"><img src="raincloud.png" width="100%" alt="Origin 雨云图"></a><br>
+<strong>Origin 雨云图</strong><br><a href="../history.md#homepage-gallery">案例</a> · <a href="raincloud.opju">下载</a>
+</td>
+</tr>
+</table>
 
 <!-- classification:end -->
 

@@ -1,0 +1,206 @@
+[
+  {
+    "zh": "电化学与光谱",
+    "en": "Electrochemistry & spectroscopy",
+    "cases": [
+      {
+        "zh": "Pt 旋转圆盘电极",
+        "en": "Pt rotating-disk electrode",
+        "preview": "docs/gallery/output/electro/figure.png",
+        "guide": "docs/gallery/electro-study/README.md",
+        "download": "docs/gallery/output/electro/figure.pptx"
+      },
+      {
+        "zh": "Cu-CHA 原位 XAS",
+        "en": "Cu-CHA operando XAS",
+        "preview": "docs/gallery/output/xas/figure.png",
+        "guide": "docs/gallery/xas-study/README.md",
+        "download": "docs/gallery/output/xas/figure.pptx"
+      }
+    ]
+  },
+  {
+    "zh": "装置与材料示意",
+    "en": "Apparatus & materials",
+    "cases": [
+      {
+        "zh": "MEA 双流道爆炸图",
+        "en": "MEA dual-channel exploded view",
+        "preview": "docs/gallery/output/flow-cell/figure.png",
+        "guide": "docs/gallery/README.md#工程下载索引",
+        "download": "docs/gallery/output/flow-cell/figure.pptx"
+      },
+      {
+        "zh": "晶格界面与缺陷放大",
+        "en": "Lattice interface and defect inset",
+        "preview": "docs/gallery/output/interface/figure.png",
+        "guide": "docs/gallery/README.md#工程下载索引",
+        "download": "docs/gallery/output/interface/figure.pptx"
+      },
+      {
+        "zh": "电化学装置示意",
+        "en": "Electrochemical apparatus",
+        "preview": "docs/gallery/apparatus.png",
+        "guide": "docs/gallery/../history.md#homepage-gallery",
+        "download": "docs/gallery/apparatus.pptx"
+      },
+      {
+        "zh": "晶体材料示意",
+        "en": "Crystalline material illustration",
+        "preview": "docs/gallery/materials.png",
+        "guide": "docs/gallery/../history.md#homepage-gallery",
+        "download": "docs/gallery/materials.pptx"
+      }
+    ]
+  },
+  {
+    "zh": "有机合成与反应机理",
+    "en": "Synthesis & mechanisms",
+    "cases": [
+      {
+        "zh": "雷帕霉素合成路线",
+        "en": "Rapamycin synthesis route",
+        "preview": "docs/gallery/output/organic-rapamycin/page-1.png",
+        "guide": "docs/gallery/chemistry.md",
+        "download": "docs/gallery/output/organic-rapamycin/figure.pptx"
+      },
+      {
+        "zh": "有机反应电子流",
+        "en": "Electron flow in organic reactions",
+        "preview": "docs/gallery/output/organic-mechanism/page-1.png",
+        "guide": "docs/gallery/organic-mechanism-study/README.md",
+        "download": "docs/gallery/output/organic-mechanism/figure.pptx"
+      },
+      {
+        "zh": "单电子转移与 PCET",
+        "en": "SET and PCET mechanisms",
+        "preview": "docs/gallery/output/organic-events/page-2.png",
+        "guide": "docs/gallery/chemistry.md",
+        "download": "docs/gallery/output/organic-events/figure.pptx"
+      },
+      {
+        "zh": "糠醛 ketyl 竞争路径",
+        "en": "Competing furfural ketyl pathways",
+        "preview": "docs/gallery/output/furfural/page-1.png",
+        "guide": "docs/gallery/README.md#工程下载索引",
+        "download": "docs/gallery/output/furfural/figure.pptx"
+      },
+      {
+        "zh": "天然产物多环结构",
+        "en": "Polycyclic natural products",
+        "preview": "docs/gallery/output/organic-pressure/page-1.png",
+        "guide": "docs/gallery/organic-pressure-study/README.md",
+        "download": "docs/gallery/output/organic-pressure/figure.pptx"
+      },
+      {
+        "zh": "咖啡因合成",
+        "en": "Caffeine synthesis",
+        "preview": "docs/gallery/output/organic-route/page-1.png",
+        "guide": "docs/gallery/chemistry.md",
+        "download": "docs/gallery/output/organic-route/figure.pptx"
+      },
+      {
+        "zh": "糖、肽与配位几何",
+        "en": "Sugars, peptides and coordination",
+        "preview": "docs/gallery/output/organic-bio/page-1.png",
+        "guide": "docs/gallery/chemistry.md",
+        "download": "docs/gallery/output/organic-bio/figure.pptx"
+      },
+      {
+        "zh": "桥环与多自由基",
+        "en": "Bridged rings and polyradicals",
+        "preview": "docs/gallery/output/organic-complex/page-1.png",
+        "guide": "docs/gallery/chemistry.md",
+        "download": "docs/gallery/output/organic-complex/figure.pptx"
+      }
+    ]
+  },
+  {
+    "zh": "计算结果与三维结构",
+    "en": "Computational results & 3D structures",
+    "cases": [
+      {
+        "zh": "Fe 空位迁移与局域投影",
+        "en": "Fe vacancy migration and local projections",
+        "preview": "docs/gallery/output/df/figure.png",
+        "guide": "docs/gallery/df-study/README.md",
+        "download": "docs/gallery/output/df/figure.pptx"
+      },
+      {
+        "zh": "VESTA 吸附构型组图",
+        "en": "VESTA adsorption configurations",
+        "preview": "docs/gallery/publication-study/plate.png",
+        "guide": "docs/gallery/publication-study/README.md",
+        "download": "docs/gallery/publication-study/SI_Figures.pptx"
+      },
+      {
+        "zh": "金红石 TiO₂ 周期结构",
+        "en": "Periodic rutile TiO₂",
+        "preview": "scientific-ppt-illustration/docs/gallery/3d-structures/tio2-rutile-cod9004141-vtk.png",
+        "guide": "scientific-ppt-illustration/docs/gallery/3d-structures/README.md",
+        "download": null
+      },
+      {
+        "zh": "原子结构与 Cube 等值面",
+        "en": "Atomic structure with a Cube isosurface",
+        "preview": "scientific-ppt-illustration/docs/gallery/3d-structures/mixed-structure-scalar-field.png",
+        "guide": "scientific-ppt-illustration/docs/gallery/3d-structures/README.md",
+        "download": null
+      },
+      {
+        "zh": "配位多面体",
+        "en": "Coordination polyhedron",
+        "preview": "scientific-ppt-illustration/docs/gallery/3d-structures/coordination-polyhedron-vtk.png",
+        "guide": "scientific-ppt-illustration/docs/gallery/3d-structures/README.md",
+        "download": null
+      },
+      {
+        "zh": "吸附位点与不同连接类型",
+        "en": "Adsorption sites and distinct bond types",
+        "preview": "scientific-ppt-illustration/docs/gallery/3d-structures/adsorption-typed-vtk.png",
+        "guide": "scientific-ppt-illustration/docs/gallery/3d-structures/README.md",
+        "download": null
+      }
+    ]
+  },
+  {
+    "zh": "显微定量与机器学习",
+    "en": "Microscopy & machine learning",
+    "cases": [
+      {
+        "zh": "显微图像与强度剖面",
+        "en": "Microscopy and intensity profiles",
+        "preview": "docs/gallery/output/micro/figure.png",
+        "guide": "docs/gallery/micro-study/README.md",
+        "download": "docs/gallery/output/micro/figure.pptx"
+      },
+      {
+        "zh": "Fe 候选材料模型筛选",
+        "en": "Model screening of Fe candidates",
+        "preview": "docs/gallery/output/ml/figure.png",
+        "guide": "docs/gallery/ml-study/README.md",
+        "download": "docs/gallery/output/ml/figure.pptx"
+      }
+    ]
+  },
+  {
+    "zh": "Word 与论文图稿",
+    "en": "Word & publication figures",
+    "cases": [
+      {
+        "zh": "Word 原生分式与积分",
+        "en": "Native Word fraction and integral",
+        "preview": "docs/gallery/publication-study/equations.png",
+        "guide": "docs/gallery/publication-study/README.md",
+        "download": "docs/gallery/publication-study/SI-with-equations.docx"
+      },
+      {
+        "zh": "Origin 雨云图",
+        "en": "Native Origin raincloud plot",
+        "preview": "docs/gallery/raincloud.png",
+        "guide": "docs/gallery/../history.md#homepage-gallery",
+        "download": "docs/gallery/raincloud.opju"
+      }
+    ]
+  }
+]
