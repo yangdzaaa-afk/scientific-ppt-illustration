@@ -57,10 +57,18 @@ def _snapshot(path):
     return {
         "sha256": inventory["source_sha256"],
         "slides": slides,
-        "origin": scan(path),
+        "origin": _origin(path),
         "media": _media(path),
         "timing": _timing(path),
     }
+
+
+def _origin(path):
+    with ZipFile(path) as archive:
+        root = xml(archive.read("ppt/presentation.xml"))
+        if root.find("p:sldIdLst", N) is None:
+            return {}
+    return scan(path)
 
 
 def _changes(before, after, key):
