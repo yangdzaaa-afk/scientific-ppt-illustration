@@ -48,3 +48,17 @@
 使用 `python scripts/origin_figures.py extract-style reference.opju style.json --graph Graph1 --layer 0` 读取可信工程副本。多图时选定目标页，图层编号从 0 开始。请求顶层 `"style_source": "style.json"` 只复用 profile 内的图框比例、可识别的共同字体、字号、线宽和轴宽。显式 profile、journal 和 request 优先。异构样式、未识别字体编号、边距、坐标范围、图例位置、符号大小等单列于 observed。仅按要求使用 --include-colors 记录颜色，绝不自动套入其他稿件。
 
 可运行 [独立采样网格与误差棒示例](../examples/origin_curves_demo.py) 生成合成工作簿和请求。表列匹配及原生刻度部分沿用[上游 MIT 许可算法](origin-algorithms-license.md)，这些函数在本地执行。
+
+## 组图中的轴范围、符号与图例
+
+用[合成多系列示例](../examples/origin_publication_series.py)生成可重跑请求。每组 151 个数值点，点线图仅每 10 点显示一个符号。采样顺序和连线使用全列值。
+
+```powershell
+python examples/origin_publication_series.py work/series
+python scripts/origin_figures.py build work/series/request.json work/series/series.opju
+```
+
+- 新建普通 XY 图时，顶层 `series_styles` 与 `series_colors` 共用 panel 的 `series` 名称。调换工作表顺序仍按名称选色、符号和线型。单幅覆盖用 panel 的 `curve_styles` 数组，每条 Y 一个对象，空对象继承，误差列不另占位置。支持 `marker`（square、circle、triangle、triangle_down）、`fill`（solid、open、hollow）、`line_style`（Origin 1 至 5）和 `marker_every`（仅无误差棒的 line_symbol，正整数）。原生显示间隔只在要求疏排符号时启用，不擅自省略散点或误差棒。
+- 在 panel 写 `"axis_options":{"x":{"range":[-0.85,0.15],"step":0.2,"minor_count":1}}`。x、y 分别控制显示范围、线性主刻度步长和每段次刻度数。对数轴只给正值范围。倒序显示用 `reverse_x`，范围仍由小到大。手动缩小显示范围会隐藏区间外的点，原始工作表保留。
+- 在已有的 `publication_pt` 下可指定 `legend_pt` 和 `symbol_pt`，按最终图框换算图例字号及标记直径。直接写在 panel 上的同名属性设置 Origin 源字号并优先。单 OPJU 要先定 `request.frame_height`（轴框高，mm），导出整页时另计页边距。
+- 普通多 Y 曲线自动避让图例。可在 `legend_policy` 加 `columns`（auto 或列数）和 `order`（series、reverse，或全部唯一系列名的列表）。按行排列，保留 Origin 原生样线与列名绑定。设置列数、顺序只适用于标准原生 XY 图例；模板和自定义文字保持原样。检查实际渲染，浅色线、背景色变化和过长图例仍可能需要指定预留区域或在版面另行安排共享图例。

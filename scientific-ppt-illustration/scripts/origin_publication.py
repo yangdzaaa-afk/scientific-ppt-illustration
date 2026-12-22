@@ -17,7 +17,15 @@ from origin_projects import number, stage, worksheet_rows, workspace
 from PIL import Image
 
 
-METRICS = {"tick_pt", "title_pt", "colorbar_pt", "axis_pt", "line_pt"}
+METRICS = {
+    "tick_pt",
+    "title_pt",
+    "colorbar_pt",
+    "axis_pt",
+    "line_pt",
+    "legend_pt",
+    "symbol_pt",
+}
 
 
 def source_data(op, path):
@@ -249,9 +257,7 @@ def targets(config, sheet, item, *, use_preset=True):
     for layer in (config, sheet, item):
         values = layer.get("publication_pt", {})
         if not isinstance(values, dict) or values.keys() - METRICS:
-            raise ValueError(
-                "publication_pt accepts tick_pt, title_pt, colorbar_pt, axis_pt and line_pt"
-            )
+            raise ValueError("publication_pt accepts " + ", ".join(sorted(METRICS)))
         result.update(values)
     # A source setting in any explicit scope takes precedence over inference.
     for layer in (config, sheet):
@@ -259,6 +265,20 @@ def targets(config, sheet, item, *, use_preset=True):
             for k, v in layer.get(field, {}).items():
                 if v is not None:
                     result.pop(k, None)
+    for key in ("legend_pt", "symbol_pt"):
+        if (
+            key in item
+            or item.get("kind", "line") not in ("line", "line_symbol", "scatter")
+            or item.get("drawing")
+        ):
+            result.pop(key, None)
+    if item.get("legend") == "hide":
+        result.pop("legend_pt", None)
+    if not any(
+        (c.get("kind") or item.get("kind")) in ("scatter", "line_symbol")
+        for c in item.get("curves", [{}])
+    ):
+        result.pop("symbol_pt", None)
     if item.get("kind") != "contour":
         result.pop("colorbar_pt", None)
     if item.get("kind") in ("box", "violin", "raincloud", "ternary", "contour"):
@@ -312,6 +332,10 @@ def apply(op, graph, item, height, *, adjust=False):
         mm = item["layer_mm"][1]
     style = stored_points(source_points(goals, mm, height, factor))
     style_graph(op, graph, style)
+    if "symbol_pt" in style:
+        from origin_series import apply_series
+
+        apply_series(graph[0], item, symbol_pt=style["symbol_pt"])
     item.setdefault("source_points", {}).update(style)
     if "_drawing_style" in item:
         item["_drawing_style"].update(style)
@@ -326,7 +350,9 @@ def apply(op, graph, item, height, *, adjust=False):
 
             tick_weights(layer, item, style | item.get("tick_weights", {}))
         legend = layer.label("Legend")
-        if legend and "tick_pt" in style and "legend_pt" not in item:
+        if legend and "legend_pt" in style:
+            legend.set_float("fsize", style["legend_pt"])
+        elif legend and "tick_pt" in style and "legend_pt" not in item:
             legend.set_float("fsize", style["tick_pt"])
     graph[0].activate()
 

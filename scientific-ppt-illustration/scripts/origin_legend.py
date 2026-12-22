@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Place an Origin legend against actual curve ink, including symbols and error bars."""
 
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -9,13 +10,30 @@ from PIL import Image
 
 
 def policy(spec):
-    if not isinstance(spec, dict) or spec.keys() - {"corner", "regions", "edge_only"}:
+    if not isinstance(spec, dict) or spec.keys() - {
+        "corner",
+        "regions",
+        "edge_only",
+        "columns",
+        "order",
+    }:
         raise ValueError("Invalid legend_policy")
     corner = spec.get("corner", "top-right")
     if corner not in ("top-left", "top-right", "bottom-left", "bottom-right"):
         raise ValueError("Specify a legend corner")
     if type(spec.get("edge_only", True)) is not bool:
         raise ValueError("edge_only must be boolean")
+    columns = spec.get("columns", "auto")
+    if columns != "auto" and (type(columns) is not int or not 1 <= columns <= 12):
+        raise ValueError("Use auto or 1..12 legend columns")
+    order = spec.get("order", "series")
+    if order not in ("series", "reverse") and not (
+        isinstance(order, list)
+        and order
+        and all(isinstance(v, str) and v for v in order)
+        and len(set(order)) == len(order)
+    ):
+        raise ValueError("Use series, reverse or a permutation of series identities")
     regions = spec.get("regions", [])
     if not isinstance(regions, list):
         raise TypeError("Specify a list of reserved legend regions")
@@ -37,6 +55,61 @@ def policy(spec):
         ):
             raise ValueError("Supply normalized left, top, right, bottom")
     return spec
+
+
+def legend_rows(item, text):
+    """Read only linked Origin rows. Exclude error plots from the legend."""
+    plots = item.get("xy_plots", [])
+    ids = [row["index"] + 1 for row in plots]
+    spec = item.get("legend_policy", {})
+    order = spec.get("order", "series")
+    columns = spec.get("columns", "auto")
+    required = columns != "auto" or order != "series"
+    matches = re.findall(r"\\[lL]\((\d+)\)\s+%\(\1\)", text)
+    plain = re.sub(r"\\[lL]\((\d+)\)\s+%\(\1\)", "", text).strip()
+    if (
+        not ids
+        or item.get("template")
+        or item.get("drawing")
+        or plain
+        or sorted(map(int, matches)) != ids
+    ):
+        if required:
+            raise ValueError(
+                "Legend columns and order require standard linked XY entries"
+            )
+        return None
+    if isinstance(order, list):
+        names = item.get("series", [])
+        if (
+            len(names) != len(ids)
+            or len(names) != len(order)
+            or set(names) != set(order)
+        ):
+            raise ValueError(
+                "Legend order must list every distinct series exactly once"
+            )
+        lookup = dict(zip(names, ids, strict=True))
+        ids = [lookup[k] for k in order]
+    elif order == "reverse":
+        ids.reverse()
+    if columns != "auto" and columns > len(ids):
+        raise ValueError("More legend columns than series")
+    return [rf"\l({i}) %({i})" for i in ids]
+
+
+def legend_text(rows, count):
+    return "\n".join(
+        "    ".join(rows[i : i + count]) for i in range(0, len(rows), count)
+    )
+
+
+def ink_mask(image):
+    """Keep pale traces as obstacles on a light, nearly solid background."""
+    rgb = np.asarray(image.convert("RGB"), dtype=np.int16)
+    # Sample the interior sparsely to avoid a large sort for repeated probes.
+    bg = np.median(rgb[::8, ::8], axis=(0, 1))
+    return np.abs(rgb - bg).max(axis=2) > 8
 
 
 def best_position(mask, width, height, *, rules=None):
@@ -120,47 +193,45 @@ def arrange(op, graph, item, project):
                         im.height * (y + h),
                     )
                 ]
-                mask = (
-                    np.asarray(im.convert("RGB").crop((left, top, right, bottom))).min(
-                        axis=2
-                    )
-                    < 236
-                )
+                mask = ink_mask(im.crop((left, top, right, bottom)))
     finally:
         op.lt_exec(f"layer.unit={old};legend.show=1;doc -uw;")
     graph = reopen(op, project, name)
     layer = graph[0]
     rules = item.get("legend_policy")
     pos = best_position(mask, round(lw * sx), round(lh * sy), rules=rules)
-    # Wrap only newly generated, unmodified sample rows. Keep native legend
-    # tokens so Origin still tracks colour, symbols and worksheet renames.
-    if (pos is None or pos[2]) and not item.get("template") and "curves" in item:
-        legend = layer.label("Legend")
-        original = legend.text
-        lines = original.splitlines()
-        if len(lines) == len(item["curves"]) and len(lines) >= 4 and all(
-            r"\l(" in s.lower() for s in lines
-        ):
-            winner = (pos, original, 1)
-            for count in range(2, min(4, len(lines)) + 1):
-                text = "\n".join(
-                    "    ".join(lines[i : i + count])
-                    for i in range(0, len(lines), count)
-                )
+    legend = layer.label("Legend")
+    rows = legend_rows(item, legend.text)
+    if rows:
+        columns = (rules or {}).get("columns", "auto")
+        # Always begin with unwrapped rows on a reframe. Reversing a second
+        # time must not change the order or lose per-plot legend links.
+        candidates = [columns] if columns != "auto" else range(1, min(4, len(rows)) + 1)
+        winner = None
+        for count in candidates:
+            text = legend_text(rows, count)
+            if legend.text.replace("\r\n", "\n") != text:
                 legend.text = text
                 op.lt_exec("doc -uw;")
-                trial = best_position(
-                    mask,
-                    round(n("legend.width") * sx),
-                    round(n("legend.height") * sy),
-                    rules=rules,
-                )
-                if trial and (winner[0] is None or trial[2] < winner[0][2]):
-                    winner = (trial, text, count)
-                    if not trial[2]:
-                        break
-            pos, legend.text, item["legend_columns"] = winner
+            trial = best_position(
+                mask,
+                round(n("legend.width") * sx),
+                round(n("legend.height") * sy),
+                rules=rules,
+            )
+            if (
+                winner is None
+                or trial
+                and (winner[0] is None or trial[2] < winner[0][2])
+            ):
+                winner = (trial, text, count)
+            if trial and not trial[2]:
+                break
+        pos, text, item["legend_columns"] = winner
+        if legend.text.replace("\r\n", "\n") != text:
+            legend.text = text
             op.lt_exec("doc -uw;")
+        item["legend_tokens"] = text
     if pos is None or (rules is not None and pos[2]):
         item["legend_check"] = {
             "status": "no clear position, original retained for review"
