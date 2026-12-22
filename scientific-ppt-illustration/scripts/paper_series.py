@@ -1,0 +1,718 @@
+# SPDX-License-Identifier: MIT
+"""Keep one multi-panel figure, Word files and related talk decks in sync."""
+
+import argparse
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from edit_native import read_inventory, patch_pptx
+from figure_reflow import panel_mark
+from figure_revision import revise, _fields
+from office_text import edit_text, _picture_part
+from origin_package import digest, scan, replace, xml, P
+from panel_mentions import update
+
+
+def _load(path):
+    return json.loads(Path(path).read_text("utf-8-sig"))
+
+
+def _save(path, data):
+    with path.open("x", encoding="utf-8") as stream:
+        json.dump(data, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
+
+
+def _pin(path):
+    return digest(path.read_bytes())
+
+
+def _slide_ids(deck):
+    with ZipFile(deck) as archive:
+        ids = [
+            int(n.get("id"))
+            for n in xml(archive, "ppt/presentation.xml").find(P + "sldIdLst")
+        ]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Ambiguous PowerPoint slide IDs")
+    return ids
+
+
+def _rows(deck, page):
+    rows = [
+        r
+        for r in read_inventory(deck, slide=page)["slides"][0]["shapes"]
+        if not r["parent_path"]
+    ]
+    if len({r["shape_id"] for r in rows}) != len(rows):
+        raise ValueError("Ambiguous PowerPoint shape IDs")
+    return rows
+
+
+def _identify(rows, selector):
+    key = "shape_id" if type(selector) is int else "name"
+    matches = [r for r in rows if r[key] == selector]
+    if (
+        len(matches) != 1
+        or not matches[0]["name"]
+        or sum(r["name"] == matches[0]["name"] for r in rows) != 1
+    ):
+        raise ValueError(f"Expected one uniquely named object for {selector}")
+    return matches[0]
+
+
+def _snapshot(deck, page, panels, *, initial=False):
+    rows = _rows(deck, page)
+    graphs = scan(deck)
+    used = set()
+    output = {}
+    for key, entry in panels.items():
+        if not key or not isinstance(key, str):
+            raise ValueError("Name each scientific panel")
+        if initial:
+            _fields(entry, ("name", "label"), ("also", "span", "break_before"))
+            if not isinstance(entry.get("also", []), list):
+                raise ValueError("List additional objects in also")
+            selectors = [entry["name"], entry["label"], *entry.get("also", [])]
+        else:
+            selectors = entry["ids"]
+        main, label, *also = [_identify(rows, x) for x in selectors]
+        ids = [n["shape_id"] for n in (main, label, *also)]
+        if used.intersection(ids) or len(ids) != len(set(ids)):
+            raise ValueError("Each object can belong to only one panel")
+        used.update(ids)
+        mark = panel_mark(label["text"])
+        if (
+            not mark
+            or label["type"] != "sp"
+            or any(mark.casefold() == p["mark"].casefold() for p in output.values())
+        ):
+            raise ValueError("Choose distinct editable panel letters")
+        panel = {
+            "ids": ids,
+            "name": main["name"],
+            "mark": mark,
+            "label": label["name"],
+            "also": [a["name"] for a in also],
+            "types": [n["type"] for n in (main, label, *also)],
+            "title": label["text"].replace(mark, "", 1),
+        }
+        for field in ("span", "break_before"):
+            if field in entry:
+                panel[field] = entry[field]
+        graph = graphs.get(f"{page}/{main['name']}")
+        if graph:
+            panel["origin"] = graph["contents_sha256"]
+        output[key] = panel
+    return output
+
+
+def _picture(path, spec):
+    if path.suffix.lower() == ".pptx":
+        _fields(spec, ("slide", "name"), ("fit",))
+        with ZipFile(path) as archive:
+            part = _picture_part(archive, spec["slide"], spec["name"])
+    else:
+        from manuscript_objects import media_part
+
+        _fields(spec, ("bookmark",))
+        part = media_part(path, spec["bookmark"])
+    with ZipFile(path) as archive:
+        return digest(archive.read(part))
+
+
+def _valid_output(name, ext):
+    return (
+        name == Path(name).name
+        and "/" not in name
+        and "\\" not in name
+        and ":" not in name
+        and name.casefold() != "figure.pptx"
+        and ext in (".docx", ".pptx")
+        and Path(name).suffix.lower() == ext
+    )
+
+
+def _documents(config, folder, panels):
+    result = {}
+    taken = {"figure.pptx"}
+    for name, item in config.items():
+        _fields(item, ("source",), ("image", "links", "origin"))
+        path = (folder / item["source"]).resolve(strict=True)
+        ext = path.suffix.lower()
+        if not _valid_output(name, ext) or name.casefold() in taken:
+            raise ValueError("Use distinct DOCX and PPTX filenames")
+        taken.add(name.casefold())
+        row = dict(item, source=str(path), sha256=_pin(path))
+        if "image" in item:
+            row["image_sha256"] = _picture(path, item["image"])
+        if "origin" in item:
+            if (
+                ext != ".pptx"
+                or not isinstance(item["origin"], dict)
+                or not item["origin"]
+            ):
+                raise ValueError("Map talk Origin frames to scientific panel keys")
+            graphs = scan(path)
+            row["pins"] = {}
+            for frame, key in item["origin"].items():
+                if (
+                    frame not in graphs
+                    or key not in panels
+                    or "origin" not in panels[key]
+                ):
+                    raise ValueError("Unknown linked Origin frame")
+                row["pins"][frame] = graphs[frame]["contents_sha256"]
+        if "links" in item:
+            if not isinstance(item["links"], list) or not item["links"]:
+                raise ValueError("List one or more panel reference groups")
+            row["marks"] = [
+                {k: v["mark"] for k, v in panels.items()} for _ in item["links"]
+            ]
+        result[name] = row
+    return result
+
+
+def register(config, output):
+    path = Path(config).resolve(strict=True)
+    spec = _load(path)
+    _fields(spec, ("base", "slide", "panels", "documents"), ("layout", "width_px"))
+    deck = (path.parent / spec["base"]).resolve(strict=True)
+    ids = _slide_ids(deck)
+    slide = spec["slide"]
+    if (
+        type(slide) is not int
+        or not 1 <= slide <= len(ids)
+        or not isinstance(spec["panels"], dict)
+        or not spec["panels"]
+    ):
+        raise ValueError("Select a slide and its scientific panels")
+    panels = _snapshot(deck, slide, spec["panels"], initial=True)
+    state = {
+        "version": 1,
+        "round": 0,
+        "base": str(deck),
+        "sha256": _pin(deck),
+        "slide_id": ids[slide - 1],
+        "panels": panels,
+        "layout": spec.get("layout", {}),
+        "width_px": spec.get("width_px", 2400),
+        "order": sorted(panels, key=lambda k: panels[k]["mark"].lower()),
+        "documents": _documents(spec["documents"], path.parent, panels),
+    }
+    _save(Path(output), state)
+    return state
+
+
+def _inspect(state, folder):
+    deck = (folder / state["base"]).resolve(strict=True)
+    page = _slide_ids(deck).index(state["slide_id"]) + 1
+    panels = _snapshot(deck, page, state["panels"])
+    findings = []
+    if state["sha256"] != _pin(deck):
+        findings.append({"document": "figure.pptx", "field": "manual_edits"})
+    for key, old in state["panels"].items():
+        now = panels[key]
+        for field in ("types", "name", "label", "also", "title", "mark", "origin"):
+            if now.get(field) != old.get(field):
+                findings.append(
+                    {
+                        "panel": key,
+                        "field": field,
+                        "old": old.get(field),
+                        "current": now.get(field),
+                    }
+                )
+    docs = {}
+    for name, item in state["documents"].items():
+        path = (folder / item["source"]).resolve(strict=True)
+        if not _valid_output(name, path.suffix.lower()) or name.casefold() in {
+            n.casefold() for n in docs
+        }:
+            raise ValueError("Invalid series document output name")
+        docs[name] = path
+        if _pin(path) != item["sha256"]:
+            findings.append({"document": name, "field": "manual_edits"})
+        if "image" in item and _picture(path, item["image"]) != item["image_sha256"]:
+            findings.append({"document": name, "field": "changed_picture"})
+        if "origin" in item:
+            graphs = scan(path)
+            for frame, pin in item["pins"].items():
+                if graphs.get(frame, {}).get("contents_sha256") != pin:
+                    findings.append(
+                        {
+                            "document": name,
+                            "field": "changed_linked_data",
+                            "frame": frame,
+                        }
+                    )
+    return deck, page, panels, docs, findings
+
+
+def _document(src, dest, item, work, figure, page, panels, order, png, edits):
+    work.mkdir()
+    current = src
+    _fields(edits, (), ("replacements", "manuscript_edits"))
+    detail = {"review": [], "links": [], "origin": {}}
+    if "origin" in item:
+        pairs = {}
+        for frame, key in item["origin"].items():
+            panel = panels[key]
+            if panel["origin"] != item["pins"][frame]:
+                pairs[frame] = f"{page}/{panel['name']}"
+                detail["origin"][frame] = {
+                    "panel": key,
+                    "before": item["pins"][frame],
+                    "after": panel["origin"],
+                }
+        if pairs:
+            candidate = work / "linked.pptx"
+            replace(
+                current,
+                figure,
+                _fit(current, figure, pairs),
+                candidate,
+                reuse_source=True,
+            )
+            current = candidate
+    refresh = "image" in item and item["image_sha256"] != _pin(png)
+    if refresh or "replacements" in edits:
+        request = {"replacements": edits.get("replacements", [])}
+        if refresh:
+            image = dict(
+                item["image"], source=str(png), expected_sha256=item["image_sha256"]
+            )
+            if "bookmark" in image:
+                from manuscript_objects import media_part
+
+                image["part"] = media_part(current, image.pop("bookmark"))
+            request["images"] = [image]
+        target = work / ("media" + src.suffix)
+        edit_text(current, request, target)
+        current = target
+    if "manuscript_edits" in edits:
+        from manuscript_objects import apply
+
+        target = work / "objects.docx"
+        if src.suffix.lower() != ".docx":
+            raise ValueError("Use manuscript_edits only for Word")
+        report = apply(current, edits["manuscript_edits"], target)
+        detail["manuscript"] = {
+            k: report[k] for k in ("tracked_edits", "revisions") if k in report
+        }
+        current = target
+    new = {k: v["mark"] for k, v in panels.items()}
+    for i, rule in enumerate(item.get("links", [])):
+        target = work / (str(i) + src.suffix)
+        changes = update(current, target, rule, item["marks"][i], new, order)
+        detail["links"].append(changes)
+        detail["review"].extend(changes["review"])
+        if not changes["review"]:
+            item["marks"][i] = new
+        current = target
+    dest.write_bytes(current.read_bytes())
+    if "manuscript" in detail:
+        from manuscript_objects import inspect
+
+        detail["manuscript"].update(inspect(dest))
+    if "image" in item:
+        item["image_sha256"] = _picture(dest, item["image"])
+        if item["image_sha256"] != _pin(png):
+            raise ValueError("Embedded figure differs from final render")
+    if "origin" in item:
+        actual = scan(dest)
+        for frame, key in item["origin"].items():
+            if actual[frame]["contents_sha256"] != panels[key]["origin"]:
+                raise ValueError("Linked Origin content changed during publication")
+            item["pins"][frame] = panels[key]["origin"]
+    item.update(source=dest.name, sha256=_pin(dest))
+    with ZipFile(src) as old, ZipFile(dest) as after:
+        a, b = set(old.namelist()), set(after.namelist())
+        detail["changed_parts"] = sorted(
+            (a ^ b) | {k for k in a & b if old.read(k) != after.read(k)}
+        )
+    return detail
+
+
+def _fit(source, donor, pairs):
+    """Contain changed graph aspect ratios inside the existing slot."""
+    from figure_panels import contain
+
+    old, incoming = scan(source), scan(donor)
+    result = {}
+    for key, name in pairs.items():
+        if not isinstance(name, str) or name not in incoming:
+            raise ValueError(f"Missing donor panel for {key}")
+        frame = old[key]["box_mm"]
+        dims = incoming[name]["box_mm"][2:]
+        if abs(frame[2] * dims[1] / (frame[3] * dims[0]) - 1) > 0.003:
+            result[key] = {
+                "donor": name,
+                "donor_plot": [0, 0, 1, 1],
+                "target_plot_mm": contain(dims, frame),
+            }
+        else:
+            result[key] = name
+    return result
+
+
+def step(manifest, changes, output):
+    manifest, changes = (
+        Path(manifest).resolve(strict=True),
+        Path(changes).resolve(strict=True),
+    )
+    output = Path(output).absolute()
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    manifest_pin, request_pin = _pin(manifest), _pin(changes)
+    state = _load(manifest)
+    request = _load(changes)
+    _fields(
+        request,
+        (),
+        (
+            "order",
+            "layout",
+            "rename",
+            "rename_labels",
+            "donor",
+            "panels",
+            "native_edits",
+            "documents",
+            "chemdraw",
+            "resolved",
+        ),
+    )
+    if state["version"] != 1:
+        raise ValueError("Unknown series version")
+    folder = manifest.parent
+    if set(request.get("documents", {})) - state["documents"].keys():
+        raise ValueError("Unknown document")
+    # Take the snapshot before parsing the slide so an in-flight edit cannot be missed.
+    sources = {manifest, changes, (folder / state["base"]).resolve(strict=True)}
+    sources.update(
+        (folder / item["source"]).resolve(strict=True)
+        for item in state["documents"].values()
+    )
+    if ("donor" in request) != bool(request.get("panels")):
+        raise ValueError("Specify donor with an explicit map of changed panels")
+    if "donor" in request:
+        donor = (changes.parent / request["donor"]).resolve(strict=True)
+        sources.add(donor)
+    for spec in request.get("chemdraw", {}).values():
+        path = (changes.parent / spec["donor"]).resolve(strict=True)
+        sources.add(path)
+        spec["donor"] = str(path)
+    pins = {p: _pin(p) for p in sources}
+    if pins[manifest] != manifest_pin or pins[changes] != request_pin:
+        raise ValueError("The request changed during parsing")
+    deck, page, panels, docs, findings = _inspect(state, folder)
+    original_deck = deck
+    unsafe = [
+        f
+        for f in findings
+        if f["field"] not in {"name", "label", "also", "manual_edits"}
+    ]
+    if unsafe:
+        raise ValueError(
+            f"Changed bindings. Inspect and register the latest approved files: {unsafe}"
+        )
+    order = request.get("order", state["order"])
+    if (
+        not isinstance(order, list)
+        or len(order) != len(panels)
+        or set(order) != panels.keys()
+    ):
+        raise ValueError("Supply each panel key once")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as td:
+        temp = Path(td)
+        renames = request.get("rename", {})
+        if not isinstance(renames, dict) or renames.keys() - panels.keys():
+            raise ValueError("Rename by registered panel key")
+        label_names = request.get("rename_labels", {})
+        if not isinstance(label_names, dict) or label_names.keys() - panels.keys():
+            raise ValueError("Rename labels by registered panel key")
+        rename_ops = [
+            {"slide": page, "shape_id": panels[k]["ids"][i], "rename": v}
+            for i, names in enumerate((renames, label_names))
+            for k, v in names.items()
+        ]
+        if rename_ops:
+            renamed = temp / "renamed.pptx"
+            patch_pptx(deck, renamed, rename_ops)
+            renamed_panels = _snapshot(renamed, page, panels)
+            if any(
+                renamed_panels[k]
+                != dict(
+                    v,
+                    name=renames.get(k, v["name"]),
+                    label=label_names.get(k, v["label"]),
+                )
+                for k, v in panels.items()
+            ):
+                raise ValueError("Panel identities changed during rename")
+            deck, panels = renamed, renamed_panels
+        edits = request.get("native_edits", [])
+        if not isinstance(edits, list) or any(
+            "reflow" in e or "rename" in e for e in edits
+        ):
+            raise ValueError("Use the order and rename fields to preserve bindings")
+        if "order" in request or "layout" in request:
+            layout = request.get("layout", state["layout"])
+            if not isinstance(layout, dict) or layout.keys() & {"panels", "relabel"}:
+                raise ValueError("Supply layout options without panel definitions")
+            members = [
+                {
+                    field: v
+                    for field, v in panels[k].items()
+                    if field in {"name", "label", "also", "span", "break_before"}
+                }
+                for k in order
+            ]
+            edits = [
+                {"slide": page, "reflow": dict(layout, panels=members, relabel=True)},
+                *edits,
+            ]
+            state["layout"] = layout
+        spec = {
+            "base": str(deck),
+            "native_edits": edits,
+            "preview_slide": page,
+            "width_px": state["width_px"],
+            "chemdraw": request.get("chemdraw", {}),
+        }
+        if "donor" in request:
+            pairs = {}
+            expected = {}
+            for key, source in request["panels"].items():
+                if key not in panels or "origin" not in panels[key]:
+                    raise ValueError("Select a registered Origin panel")
+                name = f"{page}/{panels[key]['name']}"
+                pairs[name] = source
+                expected[name] = panels[key]["origin"]
+            spec.update(
+                donor=str(donor), panels=_fit(deck, donor, pairs), pins=expected
+            )
+        _save(temp / "request.json", spec)
+        stage = temp / "result"
+        prior_png = folder / "figure.png"
+        if (
+            not edits
+            and not rename_ops
+            and not spec["chemdraw"]
+            and "donor" not in spec
+            and state["sha256"] == pins[deck]
+            and prior_png.is_file()
+            and _pin(prior_png) == state.get("png_sha256")
+        ):
+            pins[prior_png] = state["png_sha256"]
+            stage.mkdir()
+            (stage / "figure.pptx").write_bytes(deck.read_bytes())
+            (stage / "figure.png").write_bytes(prior_png.read_bytes())
+            result = {
+                "figure": "figure.pptx",
+                "source_sha256": {str(deck): pins[deck]},
+                "figure_sha256": pins[deck],
+                "preview": {"file": "figure.png", "slide": page, "reused": True},
+            }
+            _save(stage / "revision.json", result)
+        else:
+            result = revise(temp / "request.json", stage)
+        figure = stage / "figure.pptx"
+        new = _snapshot(figure, page, panels)
+        if any(
+            new[k]["ids"] != panels[k]["ids"] or new[k]["types"] != panels[k]["types"]
+            for k in panels
+        ):
+            raise ValueError("Changed bound shape type or identity")
+        if sorted(order, key=lambda k: new[k]["mark"].lower()) != order:
+            raise ValueError("Resulting labels do not agree with the declared order")
+        previous = state["panels"]
+        report = {
+            "round": state["round"] + 1,
+            "previous_manifest_sha256": pins[manifest],
+            "inputs": {str(p): pin for p, pin in sorted(pins.items())},
+            "detected": findings,
+            "documents": {},
+            "review": [],
+            "panels": {
+                k: {"before": previous[k], "after": new[k]}
+                for k in order
+                if new[k] != previous[k]
+            },
+        }
+        for key in order:
+            if previous[key].get("origin") != new[key].get("origin"):
+                report["review"].append(
+                    {"panel": key, "reason": "origin_changed_check_scientific_claims"}
+                )
+        if spec["chemdraw"]:
+            report["review"].append(
+                {"drawings": list(spec["chemdraw"]), "reason": "check_chemical_claims"}
+            )
+        pending = state.setdefault("pending", {})
+        resolved = request.get("resolved", {})
+        if (
+            not isinstance(resolved, dict)
+            or resolved.keys() - pending.keys()
+            or any(
+                not isinstance(note, str) or not note.strip()
+                for note in resolved.values()
+            )
+        ):
+            raise ValueError("Resolve known review IDs with explicit author notes")
+        for issue in resolved:
+            del pending[issue]
+        for i, item in enumerate(report["review"], 1):
+            pending[f"{report['round']}-{i}"] = item
+        report.update(pending=pending, resolved=resolved)
+        for i, (name, doc) in enumerate(state["documents"].items()):
+            detail = _document(
+                docs[name],
+                stage / name,
+                doc,
+                temp / f"doc-{i}",
+                figure,
+                page,
+                new,
+                order,
+                stage / "figure.png",
+                request.get("documents", {}).get(name, {}),
+            )
+            report["documents"][name] = detail
+            report["review"].extend(dict(f, document=name) for f in detail["review"])
+        state.update(
+            round=report["round"],
+            base=figure.name,
+            sha256=_pin(figure),
+            panels=new,
+            order=order,
+            png_sha256=_pin(stage / "figure.png"),
+        )
+        report["reused_render"] = result["preview"].get("reused", False)
+        _save(stage / "series.json", state)
+        _save(stage / "changes.json", report)
+        if rename_ops:
+            # The virtual renamed input is a reproducible intermediate.
+            result["rename"] = {
+                "source": str(original_deck),
+                "operations": rename_ops,
+                "intermediate_sha256": result["source_sha256"].pop(str(deck)),
+            }
+            result["source_sha256"][result["rename"]["source"]] = pins[
+                Path(result["rename"]["source"])
+            ]
+            (stage / "revision.json").write_text(
+                json.dumps(result, indent=2, ensure_ascii=False), "utf8"
+            )
+        if any(_pin(path) != pin for path, pin in pins.items()):
+            raise ValueError("A source changed during the revision")
+        if output.exists() or output.is_symlink():
+            raise FileExistsError(output)
+        stage.rename(output)
+    return report
+
+
+def audit(manifest, bindings, previous=None):
+    """Resolve document aliases, Origin names and panel references for this round."""
+    import re
+    from manuscript_review import evaluate
+
+    manifest = Path(manifest).resolve(strict=True)
+    bindings = Path(bindings).resolve(strict=True)
+    state = _load(manifest)
+    cfg = _load(bindings)
+    deck, page, panels, docs, findings = _inspect(state, manifest.parent)
+    for doc in cfg["documents"].values():
+        name = doc["source"]
+        if name not in docs or docs[name].suffix.lower() != ".docx":
+            raise ValueError(f"Select a registered Word document for {name}")
+        doc["source"] = str(docs[name])
+    for obj in cfg["objects"].values():
+        if "origin" in obj:
+            key = obj["origin"]
+            if not isinstance(key, str) or "origin" not in panels.get(key, {}):
+                raise ValueError(
+                    "Use a stable Origin panel key for each origin binding"
+                )
+            obj["origin"] = {
+                "deck": str(deck),
+                "panel": f"{page}/{panels[key]['name']}",
+            }
+
+    def mark(match):
+        key = match[1]
+        if key not in panels:
+            raise ValueError(f"Unknown panel key in reference: {key}")
+        return panels[key]["mark"]
+
+    for check in cfg.get("quantities", []):
+        for obs in check["observations"]:
+            for key in ("prefix", "suffix"):
+                if key in obs:
+                    obs[key] = re.sub(r"{mark:([^{}]+)}", mark, obs[key])
+    info = evaluate(
+        cfg, root=bindings.parent, previous=_load(previous) if previous else None
+    )
+    info.update(
+        round=state["round"], pending=state.get("pending", {}), detected=findings
+    )
+    info["review"].extend(
+        f
+        for f in findings
+        if f["field"] not in {"manual_edits", "name", "label", "also"}
+    )
+    marks = {k: v["mark"] for k, v in panels.items()}
+    for name, item in state["documents"].items():
+        for rule in item.get("links", []):
+            result = update(docs[name], None, rule, marks, marks, state["order"])
+            info["review"].extend(
+                dict(issue, document=name) for issue in result["review"]
+            )
+    return info
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    add = sub.add_parser("register")
+    add.add_argument("recipe", type=Path)
+    add.add_argument("manifest", type=Path)
+    check = sub.add_parser("inspect")
+    check.add_argument("manifest", type=Path)
+    check_series = sub.add_parser("audit")
+    check_series.add_argument("manifest", type=Path)
+    check_series.add_argument("bindings", type=Path)
+    check_series.add_argument("--previous", type=Path)
+    check_series.add_argument("--output", type=Path)
+    run = sub.add_parser("step")
+    run.add_argument("manifest", type=Path)
+    run.add_argument("changes", type=Path)
+    run.add_argument("output", type=Path)
+    args = parser.parse_args()
+    if args.action == "register":
+        data = register(args.recipe, args.manifest)
+    elif args.action == "audit":
+        data = audit(args.manifest, args.bindings, args.previous)
+        if args.output:
+            _save(args.output, data)
+    elif args.action == "inspect":
+        _, page, panels, _, findings = _inspect(
+            _load(args.manifest), args.manifest.resolve().parent
+        )
+        data = {
+            "slide": page,
+            "panels": panels,
+            "review": findings,
+            "pending": _load(args.manifest).get("pending", {}),
+        }
+    else:
+        data = step(args.manifest, args.changes, args.output)
+    print(json.dumps(data, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
