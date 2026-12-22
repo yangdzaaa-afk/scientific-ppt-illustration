@@ -37,7 +37,7 @@ def test_learn_profile_records_uniform_role_and_masters(tmp_path):
             {
                 "role": "labels",
                 "slides": [1],
-                "select": {"suffix": "_label"},
+                              "select": {"text_contains": "Panel"},
                 "fields": ["font", "font_pt", "text_rgb"],
             }
         ],

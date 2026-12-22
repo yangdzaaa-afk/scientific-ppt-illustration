@@ -160,10 +160,11 @@ def _matches(row, sel):
         not isinstance(sel, dict)
         or not sel
         or sel.keys()
-        - {"names", "suffix", "prefix", "metadata", "within", "semantic_id", "shape_id"}
+        - {"names", "suffix", "prefix", "metadata", "within", "semantic_id", "shape_id",
+           "text_equals", "text_contains", "role"}
     ):
         raise ValueError(
-            "Select by names, prefix, suffix, within, shape_id, semantic_id or metadata"
+            "Select by names, prefix, suffix, within, shape_id, semantic_id, text, role or metadata"
         )
     names = sel.get("names")
     if "names" in sel and (
@@ -174,7 +175,8 @@ def _matches(row, sel):
         raise ValueError("Expected a list of names")
     if any(
         not isinstance(sel[k], str) or not sel[k]
-        for k in sel.keys() & {"prefix", "suffix", "within", "semantic_id"}
+        for k in sel.keys() & {"prefix", "suffix", "within", "semantic_id",
+                              "text_equals", "text_contains", "role"}
     ):
         raise ValueError("Use nonempty selectors")
     if "shape_id" in sel and type(sel["shape_id"]) is not int:
@@ -195,6 +197,9 @@ def _matches(row, sel):
             "metadata" not in sel
             or _metadata_matches(row, _metadata_filter(sel["metadata"]))
         )
+        and ("text_equals" not in sel or row.get("text") == sel["text_equals"])
+        and ("text_contains" not in sel or sel["text_contains"] in (row.get("text") or ""))
+        and ("role" not in sel or row["metadata"].get("role") == sel["role"])
     )
 
 
