@@ -2,6 +2,27 @@
 
 输入用户指定的 POSCAR、CONTCAR 或 VASP 结构，输出逐构型 VESTA 工程、白底 PNG、PowerPoint、整页 PNG、Word SI 和面板映射。按指定标签、位点和反应顺序排版，不根据文件名推断反应路径或能量。只读源文件。未要求修改原稿时交付独立样稿。
 
+## 从文件夹或 ZIP 开始
+
+只有结构包时，先按实际文件名生成清单。这个步骤只用 Python 标准库，不打开软件，不解压 ZIP，也不分析数据。给出本机 VESTA 路径后可用同一条命令出图。
+
+```powershell
+python scripts/vesta_plan.py structures.zip plates.json --kind contcar --start S31
+python scripts/vesta_plan.py projects job.json --order order.csv --start S31 --vesta "D:/Software/VESTA-3.90.9a/VESTA.exe" --align bottom --render draft --width-px 1500
+```
+
+- 多个项目按名称自然排序，I2 排在 I10 前。默认按文件夹分组，`Cu/NO/POSCAR` 的标签是 NO，组名为 Cu。`--group-by directory` 按直接所在目录分组，`--group-by none` 合为一组。每组单独起页，默认两列、每页最多八个，平衡行数。用 `--columns` 和 `--per-page` 调整。
+- 默认列出可识别的 POSCAR、CONTCAR、.vasp 和 .vesta。若只想展示弛豫结果，按用户指定给出 `--kind contcar` 等筛选项。同目录有 POSCAR 和 CONTCAR 时都保留，不替用户判断采用哪个。
+- 已有顺序、分组和标注时，`--order` 接受 UTF-8 CSV，按行选取列出的文件，报告未选数量。file 使用相对于来源的精确路径，label 为标签。group 和 caption 可省略，连续相同的组一起排版，每组图注填一次即可。图注和反应顺序以用户提供为准。无图注时生成中性的占位文字，投稿前替换。
+- 仅生成清单时可省略 `--vesta`，出图前将 job.json 里的 vesta 填为可信软件路径。新建图版用 `--render` 默认走 direct，已有模板用 `--renderer powerpoint`。重排时加 `--reuse 上轮目录`。需要设定视角、模板或插入位置时，先编辑 job.json，再按下一节出图。
+
+```csv
+file,label,group,caption
+Cu/NO3/POSCAR,NO_{3}*,Cu,Adsorption configurations at the Cu site.
+Cu/HNO3/POSCAR,HNO_{3}*,Cu,
+Ag/NO3/POSCAR,NO_{3}*,Ag,Adsorption configurations at the Ag site.
+```
+
 ## 使用
 
 Windows 上复用已安装的 VESTA 和桌面 PowerPoint，以及 Python 的 Pillow、python-pptx、python-docx、pywin32。使用 [配置示例](../examples/vesta-si.json)，将可执行文件指向本机已知安装，勿运行压缩包中的程序。路径相对配置文件。仅在 VESTA 空闲时运行，已有工作窗口不接管。使用 [VESTA 命令行](https://www.jp-minerals.org/vesta/en/doc/VESTAch17.html) 的图形导出功能。VESTA 图稿按 [第三方说明](../THIRD_PARTY_NOTICES.md) 引用。

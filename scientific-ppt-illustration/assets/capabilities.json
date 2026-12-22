@@ -4412,6 +4412,8 @@
         "排版",
         "site_colors",
         "站点改色",
+        "批量构型清单",
+        "VESTA 分组分页",
         "adsorption",
         "structures"
       ],
@@ -4424,7 +4426,9 @@
         "references/vesta-si.md",
         "scripts/vesta_revise.py",
         "scripts/vesta_plate.py",
-        "scripts/vesta_cache.py"
+        "scripts/vesta_cache.py",
+        "scripts/vesta_native.py",
+        "scripts/vesta_plan.py"
       ],
       "parameters": [
         "references/vesta-si.md"

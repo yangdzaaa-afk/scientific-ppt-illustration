@@ -165,6 +165,7 @@ def _export_views(exe, folder, items, width, scale):
 
 
 def render(config, root, folder, items, previous=None):
+    from collections import Counter
     from contextlib import nullcontext
     from hashlib import sha256
 
@@ -187,11 +188,12 @@ def render(config, root, folder, items, previous=None):
     seen = set()
     changed = []
     with nullcontext(None) if source.is_dir() else ZipFile(source) as archive:
+        counts = Counter(archive.namelist()) if archive else None
         for i, item in enumerate(items, 1):
             name = item["file"]
             if archive:
                 info = archive.getinfo(name)
-                if info.file_size > 2000000 or archive.namelist().count(name) != 1:
+                if info.file_size > 2000000 or counts[name] != 1:
                     raise ValueError("Oversized or ambiguous member")
                 raw = archive.read(info)
             else:

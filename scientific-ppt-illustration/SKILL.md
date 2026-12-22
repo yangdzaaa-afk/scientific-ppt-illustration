@@ -18,7 +18,7 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 | 任务 | 入口脚本 | 首选文档 |
 | --- | --- | --- |
 | Origin 多曲线配色、符号疏排、坐标范围、图例换序与出版字号 | `scripts/origin_figures.py build` | [原生科研曲线](references/origin-curves.md) |
-| 批量 VASP/POSCAR 吸附构型、VESTA 工程与单原子改色、SI 计算结构组图 | `scripts/vesta_si.py`，白底组图用 `--renderer direct`，重复排版用 `--reuse 上轮目录`，保留手改稿并跨文档换图用 `scripts/vesta_revise.py` | `references/vesta-si.md` |
+| 批量 VASP/POSCAR 吸附构型、VESTA 工程与单原子改色、SI 计算结构组图 | 从目录或 ZIP 用 `scripts/vesta_plan.py`，已有清单用 `scripts/vesta_si.py`，白底组图用 `--renderer direct`，重复排版用 `--reuse 上轮目录`，保留手改稿并跨文档换图用 `scripts/vesta_revise.py` | `references/vesta-si.md` |
 | Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py`，批量独立 OPJU 与导出用 `projects`，宽窄图混排用 `request.flow=balanced` | `references/origin-figures.md` |
 | PPTX 局部编辑、单原子改色、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/quality-gates.md` |
 | 多轮改稿、已有 Origin 曲线定向换数据、面板换序及正文、SI、汇报联动 | `scripts/paper_series.py` | `references/paper-series.md` |
