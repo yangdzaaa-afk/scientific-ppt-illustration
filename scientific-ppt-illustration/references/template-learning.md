@@ -41,6 +41,16 @@ python scripts/template_profile.py check target.pptx profile.json
 
 检查覆盖母版数量、母版名称、版式名称、主题字体和主题颜色。它不会把两个不兼容的母版强行合并。
 
+## 在 PowerPoint 中复用母版
+
+模板复用需要用户明确提供 `.potx` 文件。命令在私有 PowerPoint 会话中打开目标副本，调用 PowerPoint 的 `ApplyTemplate`，保存后回读新文件。原始模板和目标 PPTX 都保持不变。
+
+```powershell
+python scripts/template_profile.py reuse-master lab-template.potx source.pptx styled.pptx
+```
+
+该操作会验证输出包可以重新打开，并返回模板、来源和输出指纹。主题替换可能改变字体回退、占位符、页眉页脚、动画和版式继承。交付前仍需在 PowerPoint 中查看每页和动画窗格。
+
 目标 PPT 只会修改与角色选择器匹配的对象。模板文件的指纹会被核对，目标文件保持独立。存在冲突时需要显式批准对应角色的值。
 
 ```json
