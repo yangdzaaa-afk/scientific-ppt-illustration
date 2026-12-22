@@ -44,6 +44,7 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 | 样品名、FE、收率、选择性与 Zotero 域核查 | `scripts/manuscript_review.py` | `references/scientific-review.md` |
 | 论文 PDF 质量、Word 对照和原图恢复 | `scripts/paper_pdf_review.py`、`scripts/paper_pdf_restore.py` | `references/pdf-review.md` |
 | 文献汇报、组会、开题与答辩 | `scripts/research_talk.py` | `references/research-talk.md` |
+| Graphical Abstract、图文摘要和已有面板组合 | `scripts/graphical_abstract.py` | `references/graphical-abstract.md` |
 | PDF 图表定位、显示比对及可编辑科研汇报 | `scripts/paper_pdf_regions.py`、`scripts/academic_talk.py` | `references/manuscript-objects.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |

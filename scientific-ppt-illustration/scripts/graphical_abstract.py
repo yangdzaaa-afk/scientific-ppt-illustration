@@ -1,0 +1,290 @@
+# SPDX-License-Identifier: MIT
+"""Compose a one-page editable graphical abstract from supplied scientific panels."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+
+
+def _number(value, label):
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError(f"{label} must be finite")
+    return float(value)
+
+
+def _box(value, label):
+    if not isinstance(value, list) or len(value) != 4:
+        raise ValueError(f"{label} must be [x, y, width, height]")
+    box = [_number(item, label) for item in value]
+    if box[2] <= 0 or box[3] <= 0:
+        raise ValueError(f"{label} must have positive size")
+    return box
+
+
+def _path(root, value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Panel source must be a path")
+    path = (root / value).resolve(strict=True)
+    if path.is_dir() or not path.is_relative_to(root):
+        raise ValueError("Panel source must be a file under the request directory")
+    return path
+
+
+def _source_size(path, kind, slide):
+    if kind == "image":
+        from PIL import Image
+
+        with Image.open(path) as image:
+            return [float(image.width), float(image.height)]
+    if kind == "native":
+        from figure_panels import slide_size
+
+        return [float(value) for value in slide_size(path, slide)]
+    raise ValueError("Panel kind must be image or native")
+
+
+def _validate(config, root):
+    page = config.get("page_mm", [180, 100])
+    if not isinstance(page, list) or len(page) != 2:
+        raise ValueError("page_mm must be [width, height]")
+    page = [_number(value, "page_mm") for value in page]
+    if min(page) <= 0:
+        raise ValueError("page_mm must be positive")
+    panels = config.get("panels")
+    if not isinstance(panels, list) or not panels:
+        raise ValueError("Supply at least one panel")
+    seen = set()
+    prepared = []
+    for item in panels:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            raise ValueError("Each panel needs a unique id")
+        identity = item["id"].strip()
+        if not identity or identity in seen:
+            raise ValueError("Panel ids must be unique and nonempty")
+        seen.add(identity)
+        box = _box(item.get("box_mm"), f"{identity}.box_mm")
+        if (
+            box[0] < 0
+            or box[1] < 0
+            or box[0] + box[2] > page[0]
+            or box[1] + box[3] > page[1]
+        ):
+            raise ValueError(f"{identity}.box_mm exceeds page_mm")
+        kind = item.get("kind", "image")
+        slide = item.get("slide", 1)
+        if kind == "native" and (type(slide) is not int or slide < 1):
+            raise ValueError(f"{identity}.slide must be a positive integer")
+        source = _path(root, item.get("source"))
+        size = _source_size(source, kind, slide)
+        prepared.append(
+            {
+                "id": identity,
+                "kind": kind,
+                "source": source,
+                "slide": slide,
+                "size": size,
+                "box_mm": box,
+                "caption": item.get("caption"),
+                "caption_box_mm": _box(
+                    item["caption_box_mm"], f"{identity}.caption_box_mm"
+                )
+                if "caption_box_mm" in item
+                else None,
+            }
+        )
+    arrows = config.get("arrows", [])
+    if not isinstance(arrows, list):
+        raise ValueError("arrows must be a list")
+    for arrow in arrows:
+        if (
+            not isinstance(arrow, dict)
+            or arrow.get("from") not in seen
+            or arrow.get("to") not in seen
+        ):
+            raise ValueError("Each arrow must refer to existing panel ids")
+    return page, prepared, arrows
+
+
+def _text(slide, value, box, *, size, bold=False, color="18212B", name=None):
+    from pptx.dml.color import RGBColor
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.util import Mm, Pt
+
+    shape = slide.shapes.add_textbox(*[Mm(v) for v in box])
+    if name:
+        shape.name = name
+    frame = shape.text_frame
+    frame.clear()
+    frame.margin_left = frame.margin_right = Mm(0)
+    frame.margin_top = frame.margin_bottom = Mm(0)
+    frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    paragraph = frame.paragraphs[0]
+    paragraph.alignment = PP_ALIGN.CENTER
+    run = paragraph.add_run()
+    run.text = str(value)
+    run.font.name = "Arial"
+    run.font.size = Pt(size)
+    run.font.bold = bold
+    run.font.color.rgb = RGBColor.from_string(color)
+    return shape
+
+
+def _scientific_text(slide, value, box, *, size, name):
+    from native_scripts import scientific_segments
+    from pptx.dml.color import RGBColor
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.util import Mm, Pt
+
+    shape = slide.shapes.add_textbox(*[Mm(v) for v in box])
+    shape.name = name
+    frame = shape.text_frame
+    frame.clear()
+    frame.margin_left = frame.margin_right = Mm(0)
+    frame.margin_top = frame.margin_bottom = Mm(0)
+    frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    paragraph = frame.paragraphs[0]
+    paragraph.alignment = PP_ALIGN.CENTER
+    for text, baseline in scientific_segments(str(value)):
+        run = paragraph.add_run()
+        run.text = text
+        run.font.name = "Arial"
+        run.font.size = Pt(size * (0.72 if baseline else 1))
+        run.font.color.rgb = RGBColor(24, 33, 43)
+        if baseline:
+            run._r.get_or_add_rPr().set("baseline", str(baseline))
+    return shape
+
+
+def _arrow(slide, arrow, boxes, index):
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_CONNECTOR
+    from pptx.oxml.xmlchemy import OxmlElement
+    from pptx.util import Mm, Pt
+
+    left = boxes[arrow["from"]]
+    right = boxes[arrow["to"]]
+    x1, y1 = left[0] + left[2], left[1] + left[3] / 2
+    x2, y2 = right[0], right[1] + right[3] / 2
+    if x2 < x1:
+        x1, x2 = left[0] + left[2] / 2, right[0] + right[2] / 2
+        y1, y2 = left[1] + left[3], right[1]
+    line = slide.shapes.add_connector(
+        MSO_CONNECTOR.STRAIGHT, Mm(x1), Mm(y1), Mm(x2), Mm(y2)
+    )
+    line.name = arrow.get("name", f"Graphical abstract arrow {index}")
+    line.line.color.rgb = RGBColor.from_string(arrow.get("color", "286C75").lstrip("#"))
+    line.line.width = Pt(_number(arrow.get("width_pt", 1.5), "arrow.width_pt"))
+    # python-pptx does not expose line arrowheads. Add the DrawingML tailEnd
+    # directly while keeping the connector a native, editable PowerPoint line.
+    ln = line.line._get_or_add_ln()
+    for child in tuple(ln):
+        if child.tag.endswith("}tailEnd"):
+            ln.remove(child)
+    tail = OxmlElement("a:tailEnd")
+    tail.set("type", arrow.get("arrowhead", "triangle"))
+    tail.set("w", "med")
+    tail.set("len", "med")
+    ln.append(tail)
+    if arrow.get("label"):
+        mid = [(x1 + x2) / 2 - 10, (y1 + y2) / 2 - 4, 20, 8]
+        _scientific_text(slide, arrow["label"], mid, size=8, name=f"{line.name} label")
+    return line
+
+
+def build(config, output):
+    """Build a new one-slide abstract without modifying supplied panel files."""
+    config = Path(config).resolve(strict=True)
+    output = Path(output).absolute()
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    spec = json.loads(config.read_text(encoding="utf-8-sig"))
+    page, panels, arrows = _validate(spec, config.parent)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    from figure_panels import assemble
+
+    sheet = {
+        "options": {"page": page, "labels": False},
+        "layout": {"frames": {item["id"]: item["box_mm"] for item in panels}},
+        "panels": [],
+    }
+    for item in panels:
+        row = {
+            "id": item["id"],
+            "size": item["size"],
+            "box_mm": item["box_mm"],
+            # origin_layout.geometry() consumes source-coordinate bounds as
+            # [left, top, right, bottom]. The page placement remains the
+            # [x, y, width, height] frame above.
+            "frame": [0.0, 0.0, item["size"][0], item["size"][1]],
+            "ink": [0.0, 0.0, item["size"][0], item["size"][1]],
+            "_source": str(item["source"]),
+        }
+        row[item["kind"]] = str(item["source"])
+        if item["kind"] == "native":
+            row["slide"] = item["slide"]
+        sheet["panels"].append(row)
+    assemble(output, [sheet], fresh=True)
+    from pptx import Presentation
+
+    deck = Presentation(output)
+    slide = deck.slides[0]
+    title = spec.get("title")
+    if title:
+        _text(
+            slide,
+            title,
+            spec.get("title_box_mm", [8, 2, page[0] - 16, 9]),
+            size=_number(spec.get("title_pt", 18), "title_pt"),
+            bold=True,
+            name="Graphical abstract title",
+        )
+    subtitle = spec.get("subtitle")
+    if subtitle:
+        _text(
+            slide,
+            subtitle,
+            spec.get("subtitle_box_mm", [8, 11, page[0] - 16, 6]),
+            size=_number(spec.get("subtitle_pt", 9), "subtitle_pt"),
+            name="Graphical abstract subtitle",
+        )
+    boxes = {item["id"]: item["box_mm"] for item in panels}
+    for index, arrow in enumerate(arrows, 1):
+        _arrow(slide, arrow, boxes, index)
+    for item in panels:
+        if item["caption"]:
+            box = item["caption_box_mm"] or [
+                item["box_mm"][0],
+                item["box_mm"][1] + item["box_mm"][3] + 1,
+                item["box_mm"][2],
+                7,
+            ]
+            if box[1] + box[3] <= page[1]:
+                _scientific_text(
+                    slide, item["caption"], box, size=8, name=f"{item['id']} caption"
+                )
+    deck.core_properties.title = spec.get("title", "Graphical abstract")
+    deck.core_properties.subject = "Scientific PPT Illustration"
+    deck.save(output)
+    return {
+        "output": str(output),
+        "slide": 1,
+        "panels": len(panels),
+        "native_panels": sum(item["kind"] == "native" for item in panels),
+        "arrows": len(arrows),
+        "captions": sum(bool(item["caption"]) for item in panels),
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args(argv)
+    print(json.dumps(build(args.config, args.output), ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
