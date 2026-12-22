@@ -1495,6 +1495,7 @@ def main():
         ("review", "config output"),
         ("restyle", "config report folder"),
         ("inspect", "pptx"),
+        ("print", "pptx folder"),
         ("preview", "pptx folder"),
         ("preview-batch", "config folder"),
         ("patch", "pptx config output"),
@@ -1535,11 +1536,35 @@ def main():
             granularity.add_argument(
                 "--full", action="store_true", help="Full Origin bindings and metadata"
             )
-        if name in ("preview", "preview-batch"):
+        if name == "print":
+            p.add_argument(
+                "--slide",
+                type=int,
+                action="append",
+                help="One-based. Default to all visible slides.",
+            )
+            p.add_argument(
+                "--width-mm",
+                type=float,
+                help="Printed width. Defaults to the slide width.",
+            )
+            p.add_argument(
+                "--formats", default="pdf", help="Comma-separated pdf, png, tif"
+            )
+            p.add_argument("--dpi", type=int, choices=(300, 600), default=600)
+            p.add_argument(
+                "--reuse", type=Path, help="Prior trusted print output with PDFs"
+            )
+            p.add_argument(
+                "--keep-host-images",
+                action="store_true",
+                help="Keep PowerPoint's compressed images, even for plain embedded PNGs.",
+            )
+        if name in ("preview", "preview-batch", "print"):
             p.add_argument(
                 "--quick",
                 action="store_true",
-                help="Windows review only: return verified images before Office cleanup finishes.",
+                help="Windows only. Return verified files before Office cleanup finishes.",
             )
         if name == "preview":
             p.add_argument(
@@ -1614,6 +1639,24 @@ def main():
         from organic_synthesis import build as build_organic
 
         print(json.dumps(build_organic(read(a.config), a.output)))
+    elif a.action == "print":
+        from figure_print import print_figures
+
+        options = dict(
+            slides=a.slide,
+            width_mm=a.width_mm,
+            formats=a.formats.split(","),
+            dpi=a.dpi,
+            reuse=str(a.reuse) if a.reuse else None,
+            restore=not a.keep_host_images,
+        )
+        if a.quick:
+            from figure_panels import quick_preview
+
+            result = quick_preview(a.pptx, a.folder, _print=True, **options)
+        else:
+            result = print_figures(a.pptx, a.folder, **options)
+        print(json.dumps(result))
     elif a.action in ("preview", "preview-batch") and a.quick:
         from figure_panels import quick_preview
 
