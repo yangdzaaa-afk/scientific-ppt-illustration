@@ -40,7 +40,8 @@ IDENTITY_PATHS = {
     "graphicFrame": "p:nvGraphicFramePr/p:cNvPr",
 }
 FILL_TAGS = {"noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"}
-SELECTORS = {"slide", "shape_id", "name", "semantic_id", "within", "metadata"}
+SELECTORS = {"slide", "shape_id", "name", "semantic_id", "within", "metadata",
+             "text_equals", "text_contains", "role"}
 RGB = re.compile(r"#?[0-9a-fA-F]{6}")
 
 
@@ -521,8 +522,10 @@ def _edit(shape, row, operation):
 def _select(rows, operation, slide):
     selectors = {key: operation[key] for key in ("shape_id", "name", "semantic_id") if key in operation}
     metadata = _metadata_filter(operation["metadata"]) if "metadata" in operation else {}
-    if not selectors and not metadata:
-        raise ValueError("Specify shape_id, name, semantic_id or metadata")
+    semantic_filters = {key for key in ("text_equals", "text_contains", "role")
+                        if key in operation}
+    if not selectors and not metadata and not semantic_filters:
+        raise ValueError("Specify shape_id, name, semantic_id, text, role or metadata")
     if "shape_id" in selectors and (type(selectors["shape_id"]) is not int or selectors["shape_id"] <= 0):
         raise ValueError("shape_id must be a positive integer")
     if any(not isinstance(selectors[key], str) or not selectors[key]
@@ -531,9 +534,15 @@ def _select(rows, operation, slide):
     group = operation.get("within")
     if "within" in operation and (not isinstance(group, str) or not group):
         raise ValueError("within must name an enclosing group")
+    for key in ("text_equals", "text_contains", "role"):
+        if key in operation and (not isinstance(operation[key], str) or not operation[key]):
+            raise ValueError(f"{key} must be a nonempty string")
     matches = [(row, shape) for row, shape in rows
                if (not group or any(parent["name"] == group for parent in row["parent_path"]))
                and _metadata_matches(row, metadata)
+               and ("text_equals" not in operation or row.get("text") == operation["text_equals"])
+               and ("text_contains" not in operation or operation["text_contains"] in (row.get("text") or ""))
+               and ("role" not in operation or row["metadata"].get("role") == operation["role"])
                and all((row["metadata"].get("id") if key == "semantic_id" else row[key]) == value
                        for key, value in selectors.items())]
     if len(matches) != 1:

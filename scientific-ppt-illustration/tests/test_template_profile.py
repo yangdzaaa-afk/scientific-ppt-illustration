@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: MIT
+import sys
+from pathlib import Path
+
+import pytest
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.util import Mm, Pt
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from edit_native import read_inventory
+from template_profile import apply_profile, learn
+
+
+def make_deck(path, *, fonts=("Arial", "Arial"), sizes=(10, 10)):
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    for i in range(2):
+        box = slide.shapes.add_textbox(Mm(10 + i * 70), Mm(10), Mm(50), Mm(10))
+        box.name = f"panel_{i}_label"
+        run = box.text_frame.paragraphs[0].add_run()
+        run.text = f"Panel {i}"
+        run.font.name = fonts[i]
+        run.font.size = Pt(sizes[i])
+        run.font.color.rgb = RGBColor(0, 127, 135)
+    deck.save(path)
+
+
+def test_learn_profile_records_uniform_role_and_masters(tmp_path):
+    source = tmp_path / "source.pptx"
+    make_deck(source)
+    profile = learn(
+        source,
+        [
+            {
+                "role": "labels",
+                "slides": [1],
+                "select": {"suffix": "_label"},
+                "fields": ["font", "font_pt", "text_rgb"],
+            }
+        ],
+    )
+    role = profile["roles"][0]
+    assert role["matched"] == 2
+    assert role["values"] == {"font": "Arial", "font_pt": 10.0, "text_rgb": "007F87"}
+    assert not role["conflicts"]
+    assert profile["masters"]["masters"]
+
+
+def test_apply_profile_requires_approval_for_conflicts(tmp_path):
+    source = tmp_path / "source.pptx"
+    make_deck(source, fonts=("Arial", "Calibri"))
+    profile = learn(
+        source,
+        [
+            {
+                "role": "labels",
+                "slides": [1],
+                "select": {"suffix": "_label"},
+                "fields": ["font"],
+            }
+        ],
+    )
+    target = tmp_path / "target.pptx"
+    result = apply_profile(source, profile, target)
+    assert result["review"][0]["reason"] == "approval_required"
+    assert not target.exists()
+
+
+def test_apply_profile_can_approve_conflict_and_preserves_other_shapes(tmp_path):
+    template = tmp_path / "template.pptx"
+    target = tmp_path / "target.pptx"
+    make_deck(template)
+    make_deck(target, fonts=("Calibri", "Calibri"), sizes=(12, 12))
+    profile = learn(
+        template,
+        [
+            {
+                "role": "labels",
+                "slides": [1],
+                "select": {"suffix": "_label"},
+                "fields": ["font", "font_pt"],
+            }
+        ],
+    )
+    result = apply_profile(
+        target,
+        profile,
+        tmp_path / "out.pptx",
+        overrides={"labels": {"font": "Arial", "font_pt": 10}},
+    )
+    assert not result["review"]
+    rows = read_inventory(tmp_path / "out.pptx")["slides"][0]["shapes"]
+    assert all(row["name"].endswith("_label") for row in rows)
+    restored = Presentation(tmp_path / "out.pptx")
+    for shape in restored.slides[0].shapes:
+        assert shape.text_frame.paragraphs[0].runs[0].font.name == "Arial"
+        assert shape.text_frame.paragraphs[0].runs[0].font.size == Pt(10)
+
+
+@pytest.mark.parametrize("bad", [{}, {"role": "x"}, {"role": "x", "fields": ["bad"]}])
+def test_invalid_profile_rule_fails(tmp_path, bad):
+    source = tmp_path / "source.pptx"
+    make_deck(source)
+    with pytest.raises(ValueError):
+        learn(source, [bad])
