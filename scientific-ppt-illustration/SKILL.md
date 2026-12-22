@@ -19,6 +19,7 @@ description: 创建、重绘、分析或局部修改科研图表、谱图、计�
 | 跨页样式、层位、主题、路径、连接线与图中图 | `scripts/figure_styles.py`、`scripts/edit_native.py` | `references/local-editing.md` |
 | 低清示意重建、限定 EMF 转换 | `scripts/figure_reconstruction.py`、`scripts/emf_native.py` | `references/figure-reconstruction.md`、`references/emf-native.md` |
 | PPTX 分子、原生形状或对象组的运动路径 | `scripts/powerpoint_motion.py` | `references/powerpoint-motion.md` |
+| 从已有 PPT 学习母版、主题和角色样式并审阅后应用 | `scripts/template_profile.py` | `references/template-learning.md` |
 | 显微图标定、局部放大图比例尺和裁切复核 | `scripts/micrograph_scale.py` | `references/micrograph-scale.md` |
 | 多轮改稿、面板改名换序、正文和 SI 引用与汇报联动 | `scripts/paper_series.py` | `references/paper-series.md` |
 | 按批注或文字生成 Word 修订、逐条接受或拒绝 | `scripts/manuscript_objects.py` | `references/tracked-edits.md` |

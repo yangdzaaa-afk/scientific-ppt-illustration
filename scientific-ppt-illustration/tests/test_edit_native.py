@@ -76,6 +76,29 @@ class TargetedEditTests(unittest.TestCase):
         self.assertEqual(next(s.text for s in restored if s.name == "Editable label"), "User requested label")
         self.assertFalse(audit(self.output)["errors"])
 
+    def test_semantic_text_and_role_selectors_locate_without_shape_id(self):
+        self.create_source()
+        patch_pptx(self.source, self.output, [
+            {"slide": 1, "text_contains": "Original", "text": "Updated label"},
+            {"slide": 1, "role": "electrode", "fill_rgb": "C0D0E0"},
+        ])
+        shapes = Presentation(self.output).slides[0].shapes
+        self.assertEqual(next(s.text for s in shapes if s.name == "Editable label"), "Updated label")
+        self.assertEqual(next(s.fill.fore_color.rgb.__str__() for s in shapes
+                              if s.name == "Working electrode"), "C0D0E0")
+
+    def test_semantic_text_selector_rejects_ambiguous_match(self):
+        self.create_source()
+        deck = Presentation(self.source)
+        box = deck.slides[0].shapes.add_textbox(1, 1, 100, 100)
+        box.text = "Original label duplicate"
+        deck.save(self.source)
+        with self.assertRaisesRegex(ValueError, "found 2"):
+            patch_pptx(self.source, self.output, [
+                {"slide": 1, "text_contains": "label", "text": "Updated"}
+            ])
+        self.assertFalse(self.output.exists())
+
     def test_layer_reorder_and_name_preserve_shape_identity_and_group(self):
         target_id = self.create_source()
         patch_pptx(self.source, self.output, [

@@ -2,7 +2,7 @@
 
 用户给回手动调整过的 PPTX 时，以这份最新文件为来源。先盘点实际页序、对象ID、名称、父组、文本和属性，再定位唯一目标及必要连接。不要从旧源码重新生成整页覆盖用户微调；不确定对象身份时先报告歧义。任意读取和修改始终写新副本。
 
-`scripts/edit_native.py` 提供 `read_inventory(pptx)` 和 `patch_pptx(source, destination, operations, expected_sha256=None)`。清单同时报告对象的显式填充类型、颜色类型、RGB 或主题值、原有颜色变换以及是否允许保守改色，不把主题或继承样式解析成猜测的 RGB。操作明确给出 `slide` 和唯一 `shape_id`、`name` 或自有 `semantic_id`，可修改有限的 `fill_rgb`、`opacity`、顶层 `move_mm` 和单 run 的 `text`。例如把电极下移 2 mm，使用 `[0,2]` 的局部位移，只核对这一对象及相关关系。复杂 runs/组内坐标的危险操作会拒绝，不能通过把公式压平来强行编辑。
+`scripts/edit_native.py` 提供 `read_inventory(pptx)` 和 `patch_pptx(source, destination, operations, expected_sha256=None)`。清单同时报告对象的显式填充类型、颜色类型、RGB 或主题值、原有颜色变换以及是否允许保守改色，不把主题或继承样式解析成猜测的 RGB。操作可以给出 `slide` 和唯一的 `shape_id`、`name`、自有 `semantic_id`、`role`、`text_equals` 或 `text_contains`。文本和角色筛选必须只命中一个对象，多目标命中会拒绝输出。这样可以先按科研标签或语义角色定位，再修改有限的 `fill_rgb`、`opacity`、顶层 `move_mm` 和单 run 的 `text`。例如把电极下移 2 mm，使用 `[0,2]` 的局部位移，只核对这一对象及相关关系。复杂 runs/组内坐标的危险操作会拒绝，不能通过把公式压平来强行编辑。
 
 `fill_rgb` 和 `opacity` 仅支持已经具有显式 `solidFill/srgbClr` 的原生形状。改 RGB 只改颜色的 `val`，原有 alpha、tint、shade、亮度与其他变换保持原样；显式调整 `opacity` 时只替换 alpha/alphaMod/alphaOff 合成，保留非透明度颜色变换。渐变、主题色、继承填充、图片填充和无填充均拒绝，不会为了执行普通改色把它们转换为纯色。需要改变这些填充的表达方式时，先独立分析并设计专门的修改方法。
 
