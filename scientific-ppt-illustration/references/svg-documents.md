@@ -14,7 +14,7 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 | 类别 | 已支持 | 明确拒绝的相关能力 |
 | --- | --- | --- |
 | 文档 | 外层 svg、title/desc 元数据 | 嵌套 svg、DOCTYPE、实体、处理指令、SVG 外的元素命名空间 |
-| 几何 | path、rect及圆角、circle、ellipse、line、polyline、polygon | text、image、滤镜、遮罩 |
+| 几何 | path、rect及圆角、circle、ellipse、line、polyline、polygon、纯文本 text | image、滤镜、遮罩、tspan |
 | 层级 | g 的实际层级、绘制顺序、原始 ID 元数据；根级 defs、受限 use 与 clipPath 本地引用 | symbol 视口、外部引用、悬空/循环引用 |
 | 坐标 | viewBox、九种 meet 对齐、none；受限 paint-server 映射及 clipPath 的 userSpaceOnUse/objectBoundingBox | slice、子视口裁剪、几何百分比/物理长度 |
 | 变换 | matrix/translate/scale/rotate/skewX/skewY | 完整 CSS transform 语法、奇异矩阵 |
@@ -24,6 +24,8 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 | 裁剪 | 根级 defs 中的本地 clipPath、直接基本几何/use 子项的并集、嵌套交集、纯色填充与受支持纯色描边实体的孔岛轮廓 | 被裁渐变、dash/markers/vector-effect/paint-order/context paint、零长度点端帽、mask/filter、任意交叉/相接填充环、live clip 关系 |
 
 未知元素、属性和样式字段均拒绝。空组、零尺寸几何和无可绘制路径也拒绝。SVG 内的 title/desc 保存为元数据，不会变成页面可见文字；非空白文本不会被静默丢弃。要加标注，使用已有原生文本对象。
+
+`text` 会编译为 Scene IR 的原生文本对象，保留 `font-size`、`font-family`、`font-weight`、`font-style`、`text-anchor` 和实色文字。当前只接受纯文本内容、正的轴对齐缩放与平移。旋转、斜切、tspan、复杂字体级联和文字渐变需要单独处理。
 
 仅在涉及组件复用时读取 [svg-local-references.md](svg-local-references.md)：根级 `defs` 保存定义，`use` 通过一个 `href="#id"` 或 `xlink:href="#id"` 引用同文档的 `g` 或基本几何，每次展开为独立原生实例。use 的 unitless/px x/y、变换和继承样式参与计算；`symbol`、其他 use 或 svg 不能作为引用目标。所有定义也先验证，未显示的循环或未知语义不会被跳过。
 

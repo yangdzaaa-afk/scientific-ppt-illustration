@@ -150,7 +150,6 @@ class SvgImportTests(unittest.TestCase):
             '<defs><rect id="part" width="20" height="20"/></defs><use href="#part" x="10%"/>',
             '<defs><rect id="part" width="20" height="20"/></defs><use href="#part" y="2cm"/>',
             '<g><defs><rect id="part" width="20" height="20"/></defs><rect width="2" height="2"/></g>',
-            '<defs><g id="part"><text>label</text></g></defs><use href="#part"/>',
         ]
         for content in invalid:
             with self.subTest(content=content),self.assertRaises(ValueError):import_svg(document(content))
@@ -200,7 +199,7 @@ class SvgImportTests(unittest.TestCase):
         self.assertIsNone(leaves(scene)[0]['style']['stroke'])
 
     def test_unsupported_content_cannot_be_silently_discarded(self):
-        contents=['<text x="10" y="20">Label</text>','<image href="x.png"/>','<defs/>','<use href="#x"/>',
+        contents=['<image href="x.png"/>','<defs/>','<use href="#x"/>',
             '<svg/>','<script/>','<g opacity=".5"><rect width="20" height="20"/></g>',
             '<rect width="20" height="20" fill="url(#gradient)"/>',
             '<rect width="20" height="20" fill-rule="evenodd"/>',
@@ -215,6 +214,20 @@ class SvgImportTests(unittest.TestCase):
             '<foreignObject/>','<x:rect xmlns:x="urn:foreign" width="10" height="10"/>']
         for content in contents:
             with self.subTest(content=content),self.assertRaises(ValueError):import_svg(document(content))
+
+    def test_plain_text_is_imported_as_editable_native_text(self):
+        scene=import_svg(document('<text id="label" x="20" y="40" font-size="18" fill="#123456">O2 yield</text>'))
+        text=scene['objects'][0]['children'][0]
+        self.assertEqual(text['type'],'text')
+        self.assertEqual(text['geometry']['text'],'O2 yield')
+        self.assertEqual(text['style']['text_color'],'123456')
+        self.assertGreater(text['geometry']['width'],0)
+
+    def test_text_requires_plain_content_and_axis_aligned_transform(self):
+        with self.assertRaisesRegex(ValueError,'tspan'):
+            import_svg(document('<text><tspan>Label</tspan></text>'))
+        with self.assertRaisesRegex(ValueError,'axis-aligned'):
+            import_svg(document('<text transform="rotate(10)">Label</text>'))
 
     def test_xml_entities_processing_instructions_and_malformed_sources_fail(self):
         invalid=['<!DOCTYPE svg [<!ENTITY x "hello">]><svg><title>&x;</title><rect width="10" height="10"/></svg>',
