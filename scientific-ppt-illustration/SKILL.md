@@ -9,7 +9,7 @@ description: 科研论文格式一致性检查、投稿前改稿与可编辑科�
 
 “检查文章格式一致性”“全文统一符号、名称、缩写和空格”“正文、SI 和图一起改”都属于本 Skill 的论文核查与联动流程。用户只给投稿目录时，从已存在的正文、SI、图版和 PDF 开始盘点，按任务准备小型核查表。期刊规则、作者用语和明确的修改授权决定哪些发现应进入修订稿。
 
-纯文字和原生格式核查优先读取文件结构。需要看图时，用 `origin_figures.py preview` 导出受影响的页。正文图版和 SI 图版等多份 PPTX 可用 `preview-batch` 共用一次 PowerPoint 会话。整套高清稿在最终版本统一导出，具体步骤见[论文图稿验证](references/quality-gates.md)。
+纯文字和原生格式核查优先读取文件结构。Windows 改稿看图优先用 `origin_figures.py preview --quick` 导出受影响的页，多份 PPTX 用 `preview-batch --quick`。图片就绪后立即查图，下一次启动 PowerPoint 或交付前核对 `cleanup.json`。整套高清稿在最终版本统一导出，具体步骤见[论文图稿验证](references/quality-gates.md)。
 
 ## 任务路由
 

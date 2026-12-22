@@ -6,6 +6,7 @@ masters, notes, macros, or unrelated slides. OLE drawings remain top-level so
 that the existing ChemDraw and Origin revision tools can still address them.
 """
 
+from contextlib import nullcontext
 from copy import deepcopy
 from itertools import count, groupby
 from pathlib import Path
@@ -336,7 +337,6 @@ def assemble(path, sheets, *, fresh):
 
 def _windows_export(path, folder, width, roundtrip=False, slides=None, *, app=None):
     """Open a private task copy. Never activate, edit, or close an author's deck."""
-    from contextlib import nullcontext
     from shutil import copyfile
     from tempfile import TemporaryDirectory
 
@@ -391,7 +391,9 @@ def preview(path, destination, *, width=2400, roundtrip=False, slides=None):
     return _preview(path, destination, width=width, roundtrip=roundtrip, slides=slides)
 
 
-def _preview(path, destination, *, width, roundtrip, slides, app=None):
+def _preview(
+    path, destination, *, width, roundtrip, slides, app=None, _session_stack=None
+):
     import sys
     from tempfile import TemporaryDirectory
     from zipfile import ZipFile
@@ -438,6 +440,10 @@ def _preview(path, destination, *, width, roundtrip, slides, app=None):
         out = Path(tmp) / "rendered"
         out.mkdir()
         options = {"slides": slides} if slides is not None else {}
+        if _session_stack is not None:
+            from office_session import powerpoint_session
+
+            app = _session_stack.enter_context(powerpoint_session())
         if app is not None:
             options["app"] = app
         report = _windows_export(path, out, width, roundtrip, **options)
@@ -448,7 +454,7 @@ def _preview(path, destination, *, width, roundtrip, slides, app=None):
     return report
 
 
-def preview_batch(config, destination):
+def preview_batch(config, destination, *, _session_stack=None):
     """Export selected pages of related decks in one private PowerPoint session."""
     import json
     import sys
@@ -492,7 +498,10 @@ def preview_batch(config, destination):
     with TemporaryDirectory(prefix=".pptx-batch-", dir=destination.parent) as folder:
         stage = Path(folder) / "result"
         stage.mkdir()
-        with powerpoint_session() as app:
+        session = powerpoint_session()
+        if _session_stack is not None:
+            session = nullcontext(_session_stack.enter_context(session))
+        with session as app:
             for i, (source, item) in enumerate(zip(sources, decks, strict=True), 1):
                 directory = f"deck-{i:02d}"
                 details = _preview(
@@ -531,3 +540,72 @@ def render(path, sheets):
             report = preview(path, tmp, width=2200)
             for i, page in enumerate(report["pages"], 1):
                 (Path(tmp) / page).rename(path.parent / f"page-{i}.png")
+
+
+def quick_preview(source, destination, **options):
+    """CLI only. The worker retains exclusive responsibility for COM teardown."""
+    import json
+    import subprocess
+    import sys
+
+    if sys.platform != "win32":
+        raise RuntimeError("Quick preview requires Windows PowerPoint")
+    request = [str(source), str(destination), options]
+    worker = subprocess.Popen(
+        [sys.executable, "-B", "-X", "utf8", str(Path(__file__).resolve())],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    with worker.stdin:
+        worker.stdin.write(json.dumps(request).encode("ascii"))
+    with worker.stdout:
+        line = worker.stdout.readline()
+        if not line.startswith(b"READY "):
+            error = line + worker.stdout.read()
+            worker.wait()
+            raise RuntimeError(
+                error.decode(errors="replace") or "Preview worker failed"
+            )
+        return json.loads(line[6:])
+
+
+def _review_worker(source, destination, options):
+    import json
+    import os
+    from contextlib import ExitStack
+
+    folder = Path(destination).absolute()
+    if folder.exists() or folder.is_symlink():
+        raise FileExistsError(folder)
+    status = folder / "cleanup.json"
+    # Hold the new status file open so later directory replacement cannot
+    # redirect a background write. An empty file never means success.
+    with ExitStack() as files:
+        receipt = None
+        try:
+            with ExitStack() as sessions:
+                if options:
+                    report = _preview(
+                        source, folder, _session_stack=sessions, **options
+                    )
+                else:
+                    report = preview_batch(source, folder, _session_stack=sessions)
+                receipt = files.enter_context(status.open("x", encoding="utf8"))
+                report.update(cleanup_file=str(status), worker_pid=os.getpid())
+                print("READY " + json.dumps(report), flush=True)
+        except BaseException as exc:
+            if receipt is None:
+                raise
+            json.dump({"cleanup": "failed", "error": str(exc)}, receipt)
+            raise
+        else:
+            json.dump({"cleanup": "complete"}, receipt)
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+
+    _review_worker(*json.load(sys.stdin))
