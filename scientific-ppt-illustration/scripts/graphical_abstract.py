@@ -24,6 +24,24 @@ def _box(value, label):
     return box
 
 
+def _page_box(value, label, page):
+    box = _box(value, label)
+    if box[0] < 0 or box[1] < 0 or box[0] + box[2] > page[0] or box[1] + box[3] > page[1]:
+        raise ValueError(f"{label} exceeds page_mm")
+    return box
+
+
+def _color(value, label):
+    if not isinstance(value, str) or len(value.lstrip("#")) != 6:
+        raise ValueError(f"{label} must be six-digit RGB")
+    value = value.lstrip("#")
+    try:
+        int(value, 16)
+    except ValueError as error:
+        raise ValueError(f"{label} must be six-digit RGB") from error
+    return value.upper()
+
+
 def _path(root, value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Panel source must be a path")
@@ -65,14 +83,7 @@ def _validate(config, root):
         if not identity or identity in seen:
             raise ValueError("Panel ids must be unique and nonempty")
         seen.add(identity)
-        box = _box(item.get("box_mm"), f"{identity}.box_mm")
-        if (
-            box[0] < 0
-            or box[1] < 0
-            or box[0] + box[2] > page[0]
-            or box[1] + box[3] > page[1]
-        ):
-            raise ValueError(f"{identity}.box_mm exceeds page_mm")
+        box = _page_box(item.get("box_mm"), f"{identity}.box_mm", page)
         kind = item.get("kind", "image")
         slide = item.get("slide", 1)
         if kind == "native" and (type(slide) is not int or slide < 1):
@@ -88,8 +99,8 @@ def _validate(config, root):
                 "size": size,
                 "box_mm": box,
                 "caption": item.get("caption"),
-                "caption_box_mm": _box(
-                    item["caption_box_mm"], f"{identity}.caption_box_mm"
+                "caption_box_mm": _page_box(
+                    item["caption_box_mm"], f"{identity}.caption_box_mm", page
                 )
                 if "caption_box_mm" in item
                 else None,
@@ -105,6 +116,23 @@ def _validate(config, root):
             or arrow.get("to") not in seen
         ):
             raise ValueError("Each arrow must refer to existing panel ids")
+        if "label" in arrow and arrow["label"] is not None and not isinstance(arrow["label"], str):
+            raise ValueError("arrow.label must be text")
+        width = _number(arrow.get("width_pt", 1.5), "arrow.width_pt")
+        if not 0 < width <= 20:
+            raise ValueError("arrow.width_pt must be in (0, 20]")
+        _color(arrow.get("color", "286C75"), "arrow.color")
+        if arrow.get("arrowhead", "triangle") not in {"triangle", "stealth", "oval", "diamond", "none"}:
+            raise ValueError("arrow.arrowhead is unsupported")
+    for key, default, label in (
+        ("title_box_mm", [8, 2, page[0] - 16, 9], "title_box_mm"),
+        ("subtitle_box_mm", [8, 11, page[0] - 16, 6], "subtitle_box_mm"),
+    ):
+        if key in config or config.get(label.split("_")[0]):
+            _page_box(config.get(key, default), label, page)
+    for key in ("title_pt", "subtitle_pt"):
+        if key in config and not 1 <= _number(config[key], key) <= 144:
+            raise ValueError(f"{key} must be in [1, 144]")
     return page, prepared, arrows
 
 
@@ -175,7 +203,7 @@ def _arrow(slide, arrow, boxes, index):
         MSO_CONNECTOR.STRAIGHT, Mm(x1), Mm(y1), Mm(x2), Mm(y2)
     )
     line.name = arrow.get("name", f"Graphical abstract arrow {index}")
-    line.line.color.rgb = RGBColor.from_string(arrow.get("color", "286C75").lstrip("#"))
+    line.line.color.rgb = RGBColor.from_string(_color(arrow.get("color", "286C75"), "arrow.color"))
     line.line.width = Pt(_number(arrow.get("width_pt", 1.5), "arrow.width_pt"))
     # python-pptx does not expose line arrowheads. Add the DrawingML tailEnd
     # directly while keeping the connector a native, editable PowerPoint line.
@@ -233,20 +261,30 @@ def build(config, output):
     slide = deck.slides[0]
     title = spec.get("title")
     if title:
+        title_box = _page_box(
+            spec.get("title_box_mm", [8, 2, page[0] - 16, 9]),
+            "title_box_mm",
+            page,
+        )
         _text(
             slide,
             title,
-            spec.get("title_box_mm", [8, 2, page[0] - 16, 9]),
+            title_box,
             size=_number(spec.get("title_pt", 18), "title_pt"),
             bold=True,
             name="Graphical abstract title",
         )
     subtitle = spec.get("subtitle")
     if subtitle:
+        subtitle_box = _page_box(
+            spec.get("subtitle_box_mm", [8, 11, page[0] - 16, 6]),
+            "subtitle_box_mm",
+            page,
+        )
         _text(
             slide,
             subtitle,
-            spec.get("subtitle_box_mm", [8, 11, page[0] - 16, 6]),
+            subtitle_box,
             size=_number(spec.get("subtitle_pt", 9), "subtitle_pt"),
             name="Graphical abstract subtitle",
         )
@@ -261,10 +299,10 @@ def build(config, output):
                 item["box_mm"][2],
                 7,
             ]
-            if box[1] + box[3] <= page[1]:
-                _scientific_text(
-                    slide, item["caption"], box, size=8, name=f"{item['id']} caption"
-                )
+            box = _page_box(box, f"{item['id']}.caption_box_mm", page)
+            _scientific_text(
+                slide, item["caption"], box, size=8, name=f"{item['id']} caption"
+            )
     deck.core_properties.title = spec.get("title", "Graphical abstract")
     deck.core_properties.subject = "Scientific PPT Illustration"
     deck.save(output)
