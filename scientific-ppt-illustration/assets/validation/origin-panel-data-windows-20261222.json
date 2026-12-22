@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "platform": "Windows",
+  "cases": {
+    "rde-single-series-source-update": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "Public platinum rotating-disk Figure used in the continuous-revision sample. One Y value was deliberately changed for verification.",
+      "dataset": "PanelData_B",
+      "point_count": 767,
+      "replaced_points": 1,
+      "original_graph": "oxygen_runs_0026_0029",
+      "native_origin": "Dataset and styles read back from the revised OPJU and from the donor OLE.",
+      "powerpoint": "The revised panel kept the exact frame. Three other Origin panels matched the source content and position. All four content fingerprints survived desktop PowerPoint save and reopen.",
+      "word": "The existing manuscript image was replaced. Word reopened the manuscript and SI, and the two deliberately stale numeric sentences remained in place.",
+      "review": {
+        "documents_flagged": 2,
+        "each_difference_mA": -0.01,
+        "pending_preserved_across_next_round": true
+      }
+    }
+  }
+}

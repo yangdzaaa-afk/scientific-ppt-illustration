@@ -23,7 +23,7 @@ description: 创建、重绘、分析或局部修改科研图表、谱图、计�
 | PPTX 分子、原生形状或对象组的运动路径 | `scripts/powerpoint_motion.py` | `references/powerpoint-motion.md` |
 | 从已有 PPT 学习母版、主题和角色样式并审阅后应用 | `scripts/template_profile.py` | `references/template-learning.md` |
 | 显微图标定、局部放大图比例尺和裁切复核 | `scripts/micrograph_scale.py` | `references/micrograph-scale.md` |
-| 多轮改稿、面板改名换序、正文和 SI 引用与汇报联动 | `scripts/paper_series.py` | `references/paper-series.md` |
+| 多轮改稿、已有 Origin 曲线定向换数据、面板换序及正文、SI、汇报联动 | `scripts/paper_series.py` | `references/paper-series.md` |
 | PPT 与 Word 版本比较、Origin 内容指纹和动画时间线差异 | `scripts/presentation_compare.py`、`scripts/manuscript_objects.py compare` | `references/presentation-compare.md`、`references/manuscript-objects.md` |
 | 合并系列绑定、Word 版本和 PPT 版本的论文级审计 | `scripts/document_audit.py` | `references/document-audit.md` |
 | 按批注或文字生成 Word 修订、逐条接受或拒绝 | `scripts/manuscript_objects.py` | `references/tracked-edits.md` |

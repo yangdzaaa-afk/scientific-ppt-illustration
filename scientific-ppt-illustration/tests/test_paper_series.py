@@ -300,6 +300,165 @@ def test_unconfirmed_changes_persist_until_reviewed(tmp_path, calls):
     assert not report["pending"] and report["resolved"] == notes
 
 
+def test_existing_origin_data_revision_pins_sources_and_lists_word_claims(
+    tmp_path, calls, monkeypatch
+):
+    from io import BytesIO
+    from origin_package import scan
+
+    def write_deck(path, cold):
+        original = Presentation()
+        slide = original.slides.add_slide(original.slide_layouts[6])
+        for i, (name, payload) in enumerate((("Cold", cold), ("Warm", b"warm"))):
+            icon = tmp_path / f"icon-{i}.png"
+            Image.new("RGB", (80, 40), ("red", "blue")[i]).save(icon)
+            shape = slide.shapes.add_ole_object(
+                BytesIO(payload),
+                "Origin95.Graph",
+                Mm(10 + 75 * i),
+                Mm(20),
+                width=Mm(60),
+                height=Mm(30),
+                icon_file=str(icon),
+            )
+            shape.name = name
+            label = slide.shapes.add_textbox(Mm(10 + 75 * i), Mm(10), Mm(60), Mm(9))
+            label.name = name + "_label"
+            label.text_frame.text = "ab"[i] + " " + name
+        raw = BytesIO()
+        original.save(raw)
+        with ZipFile(raw) as source, ZipFile(path, "w") as result:
+            for key in source.namelist():
+                data = source.read(key)
+                if key.startswith("ppt/media/image") and key.endswith(".png"):
+                    key = key.replace(".png", ".emf")
+                    data = bytes(40) + b" EMF" + data[:16]
+                elif key == "ppt/slides/_rels/slide1.xml.rels":
+                    data = data.replace(b".png", b".emf")
+                elif key == "[Content_Types].xml":
+                    data = data.replace(b'"png"', b'"emf"').replace(
+                        b"image/png", b"image/x-emf"
+                    )
+                result.writestr(key, data)
+
+    monkeypatch.setattr("origin_package.contents", bytes)
+    original = tmp_path / "base.pptx"
+    write_deck(original, b"old")
+    for name, sentence in (
+        ("main.docx", "Current in Figure 3a is 2 mA."),
+        ("SI.docx", "Current is 2000 uA."),
+    ):
+        doc = Document()
+        doc.add_paragraph(sentence.replace("uA", "µA"))
+        doc.save(tmp_path / name)
+    manifest = tmp_path / "series.json"
+    register(
+        save(
+            tmp_path / "register.json",
+            {
+                "base": original.name,
+                "slide": 1,
+                "panels": {
+                    k: {"name": k, "label": k + "_label"} for k in ("Cold", "Warm")
+                },
+                "documents": {
+                    name: {"source": name} for name in ("main.docx", "SI.docx")
+                },
+            },
+        ),
+        manifest,
+    )
+    project, data = tmp_path / "source.opju", tmp_path / "measurements.csv"
+    project.write_bytes(b"original")
+    data.write_text("x,y\n1,3\n2,5\n", encoding="utf8")
+    origins = {
+        "Cold": {
+            "project": project.name,
+            "data": data.name,
+            "graph": "Graph1",
+            "book": "Book1",
+            "sheet": "Sheet1",
+            "x": "A",
+            "y": "B",
+            "dataset": "Book1_B",
+            "claims": [
+                {
+                    "id": "current",
+                    "row": 1,
+                    "unit": "mA",
+                    "observations": [
+                        {
+                            "document": "main.docx",
+                            "prefix": "Current in Figure 3{mark:Cold} is ",
+                        },
+                        {"document": "SI.docx", "prefix": "Current is "},
+                    ],
+                }
+            ],
+        },
+    }
+    request = save(tmp_path / "changes.json", {"origin_data": origins})
+
+    def stage(deck, page, panels, updates, work):
+        assert deck == original and page == 1 and list(updates) == ["Cold"]
+        work.mkdir()
+        changed = work / "panel-1.opju"
+        changed.write_bytes(b"revised project")
+        donor = work / "donor.pptx"
+        write_deck(donor, b"revised panel")
+        sample = dict(updates["Cold"]["claims"][0], x=1, before=2, after=3)
+        return (
+            donor,
+            {"1/Cold": "1/Cold"},
+            {
+                "Cold": {
+                    "project": changed,
+                    "dataset": "Book1_B",
+                    "panel": "1/Cold",
+                    "points": 2,
+                    "changed_points": 1,
+                    "claims": [sample],
+                }
+            },
+        )
+
+    monkeypatch.setattr("origin_panel_data.stage_updates", stage)
+    output = tmp_path / "new"
+    result = step(manifest, request, output)
+    assert scan(output / "figure.pptx")["1/Warm"] == scan(original)["1/Warm"]
+    assert (
+        scan(output / "figure.pptx")["1/Cold"]["box_mm"]
+        == scan(original)["1/Cold"]["box_mm"]
+    )
+    assert project.read_bytes() == b"original"
+    assert (output / "origin-projects/panel-1.opju").read_bytes() == b"revised project"
+    assert str(data) in result["inputs"]
+    [check] = result["quantity_checks"]
+    assert check["status"] == "review"
+    assert {obs["status"] for obs in check["observations"]} == {"different"}
+    assert all(
+        obs["difference"] == "-1" or float(obs["difference"]) == -1
+        for obs in check["observations"]
+    )
+    assert any(item.get("claim") == "current" for item in result["pending"].values())
+    for name in ("main.docx", "SI.docx"):
+        assert (output / name).read_bytes() == (tmp_path / name).read_bytes()
+    saved = json.loads((output / "revision.json").read_text(encoding="utf8"))
+    assert (
+        str(project) in saved["source_sha256"] and str(data) in saved["source_sha256"]
+    )
+
+    def changed_input(*args):
+        result = stage(*args)
+        data.write_text("x,y\n1,4\n2,5\n", encoding="utf8")
+        return result
+
+    monkeypatch.setattr("origin_panel_data.stage_updates", changed_input)
+    with pytest.raises(ValueError, match="source changed"):
+        step(manifest, request, tmp_path / "invalid")
+    assert not (tmp_path / "invalid").exists()
+
+
 def test_do_not_rewrite_hidden_text(tmp_path):
     doc = Document()
     doc.add_paragraph().add_run("Figure 1b").font.hidden = True
@@ -315,3 +474,17 @@ def test_do_not_rewrite_hidden_text(tmp_path):
         ["cold"],
     )
     assert result["review"] and dest.read_bytes() == src.read_bytes()
+
+
+def test_origin_data_refuses_reordered_coordinates_before_editing(tmp_path):
+    import numpy as np
+    from origin_panel_data import _prepare
+
+    data = tmp_path / "reordered.csv"
+    data.write_text("x,y\n2,5\n1,3\n", encoding="utf8")
+    prior = {"Book1_B": (np.array([1, 2]), np.array([2, 4]))}
+    with pytest.raises(ValueError, match="same X values and row order"):
+        _prepare(
+            None, {"data": data, "dataset": "Book1_B"}, tmp_path / "out.opju", prior, ""
+        )
+    assert not (tmp_path / "out.opju").exists()

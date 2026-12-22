@@ -1,0 +1,276 @@
+# SPDX-License-Identifier: MIT
+"""Refresh one measured series per panel in copies of existing Origin projects."""
+
+import ctypes
+import json
+import re
+from shutil import copyfile
+from zipfile import ZipFile
+
+from origin_package import scan
+
+DATASET = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:@\d+)?")
+
+
+def read_updates(value, root, panels):
+    from figure_revision import _fields
+    from manuscript_quantities import _number, _unit
+
+    if not isinstance(value, dict) or not value or value.keys() - panels.keys():
+        raise ValueError("Map data updates to registered Origin panel keys")
+    updates = {}
+    claim_ids = set()
+    for key, spec in value.items():
+        if "origin" not in panels[key]:
+            raise ValueError(f"{key}: select a registered Origin panel")
+        required = ("project", "graph", "book", "sheet", "x", "y", "dataset", "data")
+        _fields(spec, required, ("claims",))
+        if any(not isinstance(spec[k], str) or not spec[k].strip() for k in required):
+            raise ValueError(f"{key}: supply explicit files and Origin short names")
+        if spec["x"] == spec["y"] or not DATASET.fullmatch(spec["dataset"]):
+            raise ValueError(f"{key}: select distinct X/Y columns and a native dataset")
+        project, data = (
+            (root / spec[k]).resolve(strict=True) for k in ("project", "data")
+        )
+        if not project.is_file() or project.suffix.lower() != ".opju":
+            raise ValueError(f"{key}: select an existing OPJU project")
+        if not data.is_file() or data.suffix.lower() not in {".csv", ".tsv"}:
+            raise ValueError(f"{key}: supply a two-column XY CSV or TSV")
+        claims = spec.get("claims", [])
+        if not isinstance(claims, list):
+            raise ValueError(f"{key}: claims must be a list")
+        for claim in claims:
+            _fields(claim, ("id", "row", "unit", "observations"), ("tolerance",))
+            name = claim["id"]
+            tolerance = _number(claim.get("tolerance", 0))
+            if (
+                not isinstance(name, str)
+                or not name.strip()
+                or name in claim_ids
+                or type(claim["row"]) is not int
+                or claim["row"] < 1
+                or not isinstance(claim["unit"], str)
+                or not _unit(claim["unit"])
+                or tolerance is None
+                or tolerance < 0
+                or not isinstance(claim["observations"], list)
+                or not claim["observations"]
+                or any(not isinstance(obs, dict) for obs in claim["observations"])
+            ):
+                raise ValueError(
+                    f"{key}: each claim needs a unique ID, row, unit and Word observations"
+                )
+            claim_ids.add(name)
+        updates[key] = dict(spec, project=project, data=data, claims=claims)
+    return updates
+
+
+def _plots(op, graph):
+    """Read graph datasets even when an OLE carries no visible worksheets."""
+    import numpy as np
+
+    names = list(dict.fromkeys(p.name for layer in graph for p in layer.plot_list()))
+    if not names or any(not DATASET.fullmatch(name) for name in names):
+        raise ValueError("Use qualified native XY datasets")
+    probe = op.new_sheet()
+    try:
+        probe.cols = 2 * len(names)
+        result = {}
+        for i, name in enumerate(names):
+            probe.lt_exec(f"col({2 * i + 1})=xof({name});col({2 * i + 2})={name};")
+            x, y = (np.asarray(probe.to_list(2 * i + j), dtype=float) for j in (0, 1))
+            if len(x) < 2 or len(x) != len(y):
+                raise ValueError(f"Cannot verify plotted XY coordinates for {name}")
+            result[name] = (x, y)
+        return result
+    finally:
+        probe.get_book().destroy()
+        graph[0].activate()
+
+
+def _same_plots(expected, actual):
+    import numpy as np
+
+    return expected.keys() == actual.keys() and all(
+        np.array_equal(x, y, equal_nan=True)
+        for name in expected
+        for x, y in zip(expected[name], actual[name], strict=True)
+    )
+
+
+def _appearance(op, graph):
+    from origin_revision import invariants, structure
+
+    # Serialize missing Origin properties consistently (Origin returns NaN).
+    return json.dumps((structure(op, graph), invariants(op, graph, {})), sort_keys=True)
+
+
+def _sheet(op, spec):
+    sheets = [
+        sheet
+        for book in op.pages("w")
+        if book.name == spec["book"]
+        for sheet in book
+        if sheet.name == spec["sheet"]
+    ]
+    if len(sheets) != 1:
+        raise ValueError("Origin sheet short names did not identify one worksheet")
+    sheet = sheets[0]
+    columns = {sheet.obj[i].Name: i for i in range(sheet.cols)}
+    if spec["x"] not in columns or spec["y"] not in columns:
+        raise ValueError("Origin X/Y column short names did not match")
+    return sheet, columns[spec["x"]], columns[spec["y"]]
+
+
+def _prepare(op, spec, project, baseline, appearance):
+    import numpy as np
+    from origin_native import select_graph, table
+    from origin_projects import column_formulas, fingerprint
+
+    _, data = table(spec["data"], {})
+    name = spec["dataset"]
+    if data.shape[1] != 2 or name not in baseline:
+        raise ValueError(
+            "Supply two XY columns and a dataset present in the bound panel"
+        )
+    old_x, old_y = baseline[name]
+    if not np.isfinite(old_y).all() or not np.array_equal(data[:, 0], old_x):
+        raise ValueError(
+            "Use a finite measured series with the same X values and row order"
+        )
+    new_y = data[:, 1]
+    changed = int(np.count_nonzero(old_y != new_y))
+    if not changed:
+        raise ValueError("The selected dataset has no numerical change")
+    if any(claim["row"] > len(old_y) for claim in spec["claims"]):
+        raise ValueError("Claim row lies outside the plotted dataset")
+    op.new()
+    copyfile(spec["project"], project)
+    if not op.open(str(project)):
+        raise ValueError("Cannot open Origin project copy")
+    graph = select_graph(op, spec["graph"])
+    shared = [
+        other.name
+        for other in op.graph_list("p")
+        if other.name != graph.name
+        and any(plot.name == name for layer in other for plot in layer.plot_list())
+    ]
+    if shared:
+        raise ValueError(f"Dataset is shared with other project graphs: {shared}")
+    if (
+        not _same_plots(baseline, _plots(op, graph))
+        or _appearance(op, graph) != appearance
+    ):
+        raise ValueError(
+            "Source project graph differs from the currently embedded panel"
+        )
+    sheet, x, y = _sheet(op, spec)
+    if not np.array_equal(sheet.to_list(x), old_x) or not np.array_equal(
+        sheet.to_list(y), old_y
+    ):
+        raise ValueError(
+            "The selected worksheet columns are not the complete plotted series"
+        )
+    if column_formulas(sheet)[y]:
+        raise ValueError("Select a measured Y column without a worksheet formula")
+    excluded = {(spec["book"], spec["sheet"], y)}
+    protected = fingerprint(op, ignore_values=excluded)
+    sheet.from_list(y, new_y.tolist())
+    op.lt_exec("doc -uw;")
+    if not op.save(str(project)):
+        raise ValueError("Cannot save revised Origin project copy")
+    op.new()
+    if not op.open(str(project)):
+        raise ValueError("Cannot reopen revised Origin project copy")
+    graph = select_graph(op, spec["graph"])
+    expected = baseline | {name: (old_x, new_y)}
+    if (
+        fingerprint(op, ignore_values=excluded) != protected
+        or _appearance(op, graph) != appearance
+        or not _same_plots(expected, _plots(op, graph))
+    ):
+        raise ValueError(
+            "Reopened project changed an unselected dataset, graph property or value"
+        )
+    samples = [
+        dict(
+            claim,
+            x=float(old_x[claim["row"] - 1]),
+            before=float(old_y[claim["row"] - 1]),
+            after=float(new_y[claim["row"] - 1]),
+        )
+        for claim in spec["claims"]
+    ]
+    return (
+        graph,
+        expected,
+        {
+            "dataset": name,
+            "points": len(old_y),
+            "changed_points": changed,
+            "claims": samples,
+        },
+    )
+
+
+def stage_updates(deck, page, panels, updates, work):
+    """Return a checked donor, destination mapping, and reports for revised projects."""
+    from office_session import powerpoint_session
+    from origin_decks import opened
+    from origin_figures import clipboard_snapshot, restore, transfer
+    from origin_session import origin_session
+
+    work.mkdir()
+    rows = scan(deck)
+    donor = work / "donor.pptx"
+    pairs, records, expected_plots, appearances = {}, {}, {}, {}
+    sequence = ctypes.windll.user32.GetClipboardSequenceNumber
+    with origin_session() as op:
+        with powerpoint_session() as app:
+            clipboard = clipboard_snapshot()
+            initial = sequence()
+            state = [initial]
+            doc = app.Presentations.Add(False)
+            try:
+                with ZipFile(deck) as package:
+                    for i, (key, spec) in enumerate(updates.items(), 1):
+                        target = f"{page}/{panels[key]['name']}"
+                        old = opened(op, package, rows[target], work)
+                        appearance = _appearance(op, old)
+                        project = work / f"panel-{i}.opju"
+                        graph, expected, report = _prepare(
+                            op, spec, project, _plots(op, old), appearance
+                        )
+                        size = [op.lt_float("page.width"), op.lt_float("page.height")]
+                        title = f"Panel{i}"
+                        slide = doc.Slides.Add(i, 12)
+                        pasted = transfer(graph, slide, {"size": size}, state)
+                        pasted.Name = title
+                        del pasted, slide
+                        pair = f"{i}/{title}"
+                        pairs[target] = pair
+                        expected_plots[pair] = expected
+                        appearances[pair] = appearance
+                        records[key] = dict(report, project=project, panel=target)
+                doc.SaveAs(str(donor), 24)
+            finally:
+                try:
+                    doc.Saved = True
+                    doc.Close()
+                    del doc
+                finally:
+                    if state[0] != initial:
+                        restore(clipboard, state[0])
+        incoming = scan(donor)
+        with ZipFile(donor) as package:
+            for pair, expected in expected_plots.items():
+                graph = opened(op, package, incoming[pair], work)
+                if (
+                    not _same_plots(expected, _plots(op, graph))
+                    or _appearance(op, graph) != appearances[pair]
+                ):
+                    raise ValueError(
+                        f"{pair}: Origin data or style changed while embedding"
+                    )
+        op.new()
+    return donor, pairs, records

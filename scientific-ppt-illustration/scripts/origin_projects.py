@@ -91,7 +91,7 @@ def group_members(plots, i):
     return names
 
 
-def fingerprint(op):
+def fingerprint(op, *, ignore_values=()):
     import numpy as np
 
     plots = sorted(
@@ -106,7 +106,8 @@ def fingerprint(op):
             labels = [sheet.get_labels(k) for k in ("G", "L", "F", "U", "C")]
             labels.append(column_formulas(sheet))
             columns = [
-                digest(json.dumps(sheet.to_list(j), default=str).encode())
+                None if (book.name, sheet.name, j) in ignore_values
+                else digest(json.dumps(sheet.to_list(j), default=str).encode())
                 for j in range(sheet.cols)
             ]
             rows.append((book.name, sheet.name, sheet.rows, labels, columns))

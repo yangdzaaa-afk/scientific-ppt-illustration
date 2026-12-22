@@ -4,6 +4,7 @@
 import argparse
 import json
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
@@ -358,6 +359,56 @@ def _fit(source, donor, pairs):
     return result
 
 
+def _origin_claims(records, stage, panels, documents):
+    import re
+    from manuscript_quantities import compare_measured_value
+
+    word = {
+        name: {"source": name}
+        for name in documents
+        if Path(name).suffix.lower() == ".docx"
+    }
+
+    def mark(match):
+        if match[1] not in panels:
+            raise ValueError(f"Unknown panel key in quantity observation: {match[1]}")
+        return panels[match[1]]["mark"]
+
+    checks = []
+    for panel, record in records.items():
+        for claim in record["claims"]:
+            observations = [
+                {
+                    k: re.sub(r"{mark:([^{}]+)}", mark, v)
+                    if k in {"prefix", "suffix"} and isinstance(v, str)
+                    else v
+                    for k, v in observation.items()
+                }
+                for observation in claim["observations"]
+            ]
+            checked = compare_measured_value(
+                claim["after"],
+                claim["unit"],
+                observations,
+                root=stage,
+                documents=word,
+                tolerance=claim.get("tolerance", 0),
+            )
+            checks.append(
+                dict(
+                    checked,
+                    id=claim["id"],
+                    panel=panel,
+                    dataset=record["dataset"],
+                    row=claim["row"],
+                    x=claim["x"],
+                    before=claim["before"],
+                    after=claim["after"],
+                )
+            )
+    return checks
+
+
 def step(manifest, changes, output):
     manifest, changes = (
         Path(manifest).resolve(strict=True),
@@ -379,6 +430,7 @@ def step(manifest, changes, output):
             "rename_labels",
             "donor",
             "panels",
+            "origin_data",
             "native_edits",
             "documents",
             "chemdraw",
@@ -398,6 +450,18 @@ def step(manifest, changes, output):
     )
     if ("donor" in request) != bool(request.get("panels")):
         raise ValueError("Specify donor with an explicit map of changed panels")
+    data_updates = {}
+    if "origin_data" in request:
+        from origin_panel_data import read_updates
+
+        if "donor" in request or "panels" in request:
+            raise ValueError("Select a donor or origin_data for this round")
+        data_updates = read_updates(
+            request["origin_data"], changes.parent, state["panels"]
+        )
+        sources.update(
+            item[k] for item in data_updates.values() for k in ("project", "data")
+        )
     if "donor" in request:
         donor = (changes.parent / request["donor"]).resolve(strict=True)
         sources.add(donor)
@@ -484,7 +548,20 @@ def step(manifest, changes, output):
             "width_px": state["width_px"],
             "chemdraw": request.get("chemdraw", {}),
         }
-        if "donor" in request:
+        data_records = {}
+        if data_updates:
+            from origin_panel_data import stage_updates
+
+            donor, pairs, data_records = stage_updates(
+                deck, page, panels, data_updates, temp / "origin-data"
+            )
+            selected = {
+                row["panel"]: panels[key]["origin"] for key, row in data_records.items()
+            }
+            # The revised source keeps the original graph geometry. Retain the exact
+            # frame or fail; fitting a new geometry would invalidate this operation.
+            spec.update(donor=str(donor), panels=pairs, pins=selected)
+        elif "donor" in request:
             pairs = {}
             expected = {}
             for key, source in request["panels"].items():
@@ -544,6 +621,16 @@ def step(manifest, changes, output):
                 if new[k] != previous[k]
             },
         }
+        if data_records:
+            projects = stage / "origin-projects"
+            projects.mkdir()
+            for item in data_records.values():
+                source = item["project"]
+                saved = projects / source.name
+                copyfile(source, saved)
+                item["project"] = saved.relative_to(stage).as_posix()
+                item["project_sha256"] = _pin(saved)
+            report["origin_data"] = data_records
         for key in order:
             if previous[key].get("origin") != new[key].get("origin"):
                 report["review"].append(
@@ -566,9 +653,7 @@ def step(manifest, changes, output):
             raise ValueError("Resolve known review IDs with explicit author notes")
         for issue in resolved:
             del pending[issue]
-        for i, item in enumerate(report["review"], 1):
-            pending[f"{report['round']}-{i}"] = item
-        report.update(pending=pending, resolved=resolved)
+        scientific_findings = report["review"][:]
         for i, (name, doc) in enumerate(state["documents"].items()):
             detail = _document(
                 docs[name],
@@ -584,6 +669,26 @@ def step(manifest, changes, output):
             )
             report["documents"][name] = detail
             report["review"].extend(dict(f, document=name) for f in detail["review"])
+        if data_records:
+            checks = _origin_claims(data_records, stage, new, state["documents"])
+            report["quantity_checks"] = checks
+            findings = [
+                {
+                    "panel": item["panel"],
+                    "claim": item["id"],
+                    "reason": "origin_data_quantity_needs_review",
+                    "observations": [
+                        obs for obs in item["observations"] if obs["status"] != "found"
+                    ],
+                }
+                for item in checks
+                if item["status"] != "found"
+            ]
+            report["review"].extend(findings)
+            scientific_findings.extend(findings)
+        for i, item in enumerate(scientific_findings, 1):
+            pending[f"{report['round']}-{i}"] = item
+        report.update(pending=pending, resolved=resolved)
         state.update(
             round=report["round"],
             base=figure.name,
@@ -605,6 +710,15 @@ def step(manifest, changes, output):
             result["source_sha256"][result["rename"]["source"]] = pins[
                 Path(result["rename"]["source"])
             ]
+        if data_records:
+            result["origin_data"] = data_records
+            result["origin_data_donor_sha256"] = result["source_sha256"].pop(str(donor))
+            result["source_sha256"].update(
+                (str(row[key]), pins[row[key]])
+                for row in data_updates.values()
+                for key in ("project", "data")
+            )
+        if rename_ops or data_records:
             (stage / "revision.json").write_text(
                 json.dumps(result, indent=2, ensure_ascii=False), "utf8"
             )
