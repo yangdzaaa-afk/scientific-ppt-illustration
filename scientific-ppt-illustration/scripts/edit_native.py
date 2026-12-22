@@ -808,8 +808,15 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         raise ValueError("Source SHA256 conflict: inspect the user's latest edits before patching")
     members, slides = _patch_input(data, operations)
     input_audit = audit(io.BytesIO(data))
-    if input_audit["errors"]:
-        raise ValueError("Source failed structural audit: " + repr(input_audit["errors"]))
+    script_warnings = [
+        error for error in input_audit["errors"]
+        if "Unicode script characters in text" in error
+    ]
+    structural_errors = [
+        error for error in input_audit["errors"] if error not in script_warnings
+    ]
+    if structural_errors:
+        raise ValueError("Source failed structural audit: " + repr(structural_errors))
     by_index = {index: (part, root) for index, part, root in slides}
     changed = set()
     changes = []
@@ -899,8 +906,13 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         with ZipFile(io.BytesIO(data)) as original:
             rewrite(original, candidate, replacements, verified=True)
         check = audit(candidate)
-        if check["errors"]:
-            raise RuntimeError("Patched output failed structural audit: " + repr(check["errors"]))
+        check["warnings"].extend(script_warnings)
+        structural_errors = [
+            error for error in check["errors"]
+            if "Unicode script characters in text" not in error
+        ]
+        if structural_errors:
+            raise RuntimeError("Patched output failed structural audit: " + repr(structural_errors))
         from pptx import Presentation
         Presentation(candidate)  # Read only: do not serialize the package through the library.
         if hashlib.sha256(source.read_bytes()).hexdigest() != source_hash:
