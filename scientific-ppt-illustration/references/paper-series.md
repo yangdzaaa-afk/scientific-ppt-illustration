@@ -29,7 +29,7 @@
 }
 ~~~
 
-`image` 指向一张已有整图。Word 用包围图片的书签，PPT 用页号和图片名称。`origin` 指向需要跟随主图的原生图表，首次同步也会替换绑定位置内容不同的图。登记前先确认该对应关系。每份文件可有多组 `links`。
+`image` 指向一张已有整图。Word 用包围图片的书签或正文绘图名称 `name`，PPT 用页号和图片名称。共用同一媒体时可加 `"isolate":true` [单独替换选中位置](office-provenance.md)。`origin` 指向需要跟随主图的原生图表，首次同步也会替换绑定位置内容不同的图。登记前先确认该对应关系。每份文件可有多组 `links`。
 
 ~~~powershell
 python scripts/paper_series.py register recipe.json baseline.json

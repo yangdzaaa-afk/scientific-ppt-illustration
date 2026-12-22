@@ -243,53 +243,14 @@ def count_terms(source, queries):
 
 def _picture_part(archive, slide, name, changes=None, size=None):
     """Resolve one named slide picture, never an embedded object's preview."""
-    from origin_package import A, P, R, relationships, xml as read_xml
+    from office_pictures import locate
+    from origin_package import P
 
-    part = "ppt/presentation.xml"
-    pages = list(read_xml(archive, part).find(P + "sldIdLst"))
-    if (
-        type(slide) is not int
-        or not 1 <= slide <= len(pages)
-        or not isinstance(name, str)
-        or not name
-    ):
-        raise ValueError("Select an existing slide and named picture")
-    page, kind = relationships(archive, part)[pages[slide - 1].get(R + "id")]
-    if kind != "slide":
-        raise ValueError("Missing presentation slide")
-    root = (
-        xml(changes[page])
-        if changes is not None and page in changes
-        else read_xml(archive, page)
-    )
-    matches = []
-    for picture in root.iter(P + "pic"):
-        identity = picture.find(P + "nvPicPr/" + P + "cNvPr")
-        if identity is not None and identity.get("name") == name:
-            matches.append(picture)
-    if len(matches) != 1 or any(
-        parent.tag in (P + "oleObj", P + "graphicFrame")
-        for parent in matches[0].iterancestors()
-    ):
-        raise ValueError("Select one existing standalone slide picture")
-    image = matches[0].find(P + "blipFill/" + A + "blip")
-    if (
-        image is None
-        or image.get(R + "link")
-        or any(
-            n.tag.endswith("}svgBlip") for n in image.iter() if isinstance(n.tag, str)
-        )
-    ):
-        raise ValueError("Use an embedded raster picture")
-    target, kind = relationships(archive, page).get(
-        image.get(R + "embed"), (None, None)
-    )
-    if kind != "image":
-        raise ValueError("Missing slide image")
+    page, root, image, target = locate(archive, {"slide": slide, "name": name}, changes)
     if size is not None:
         from figure_panels import _set_box, contain
 
-        picture = matches[0]
+        picture = image.getparent().getparent()
         transform = picture.find(P + "spPr/" + A + "xfrm")
         crop = picture.find(P + "blipFill/" + A + "srcRect")
         fill = picture.find(P + "blipFill/" + A + "stretch/" + A + "fillRect")
@@ -328,42 +289,55 @@ def _picture_part(archive, slide, name, changes=None, size=None):
 
 def _private_images(archive, images, base, suffix, changes):
     """Refresh selected private raster parts while preserving inline drawing geometry."""
+    from office_pictures import isolate, locate
     from origin_package import R, relationships
     from PIL import Image
 
-    requests = {}
+    requests = []
+    occurrences = set()
     names = set(archive.namelist())
+    reserved = {n.casefold() for n in names}
+    targets = set()
     folder = "ppt" if suffix == ".pptx" else "word"
     for entry in images:
+        base_keys = {"expected_sha256", "source"}
+        if (
+            not isinstance(entry, dict)
+            or not base_keys <= entry.keys()
+            or type(entry.get("isolate", False)) is not bool
+        ):
+            raise ValueError(
+                "Supply picture source, expected_sha256 and optional boolean isolate"
+            )
+        keys = entry.keys() - base_keys - {"isolate"}
         if suffix == ".pptx":
-            if not isinstance(entry, dict) or set(entry) - {"fit"} != {
-                "slide",
-                "name",
-                "source",
-                "expected_sha256",
-            }:
-                raise ValueError("Select a named slide picture and pin its old SHA256")
-            entry = entry.copy()
-            if entry.get("fit", "contain") != "contain":
-                raise ValueError("Use fit=contain or omit fit")
-            entry["part"] = _picture_part(archive, entry["slide"], entry["name"])
-        elif not isinstance(entry, dict) or entry.keys() != {
-            "part",
-            "source",
-            "expected_sha256",
-        }:
-            raise ValueError("Each image requires part, source and expected_sha256")
-        part = entry["part"]
+            if (
+                keys - {"fit"} != {"slide", "name"}
+                or entry.get("fit", "contain") != "contain"
+            ):
+                raise ValueError("Select slide and name with optional fit=contain")
+        elif keys not in ({"name"}, {"bookmark"}, {"part"}) or (
+            "part" in keys and entry.get("isolate")
+        ):
+            raise ValueError("Select a Word drawing name, bookmark or private part")
+        if "part" in keys:
+            part = entry["part"]
+            occurrence = (None, part)
+        else:
+            owner, root, image, part = locate(archive, entry)
+            occurrence = (owner, root.getroottree().getpath(image))
         if (
             not isinstance(part, str)
             or not re.fullmatch(
                 folder + r"/media/[^/]+\.(?:png|jpe?g)", part, re.IGNORECASE
             )
             or part not in names
-            or part in requests
+            or occurrence in occurrences
         ):
-            raise ValueError("Supply an existing unique PNG or JPEG part")
-        requests[part] = entry
+            raise ValueError("Supply a unique PNG or JPEG occurrence")
+        occurrences.add(occurrence)
+        targets.add(part)
+        requests.append((part, entry))
     use = Counter()
     for name in names:
         if not name.endswith(".rels") or "/_rels/" not in name:
@@ -371,7 +345,7 @@ def _private_images(archive, images, base, suffix, changes):
         owner = name.replace("/_rels/", "/")[:-5]
         owner_xml = None
         for rid, (part, kind) in relationships(archive, owner).items():
-            if part not in requests:
+            if part not in targets:
                 continue
             if kind != "image" or owner not in names:
                 raise ValueError(f"{part}: invalid image relationship")
@@ -384,8 +358,9 @@ def _private_images(archive, images, base, suffix, changes):
                 )
             use[part] += owner_xml[rid]
     updates = {}
-    for part, entry in requests.items():
-        if use[part] != 1:
+    for part, entry in requests:
+        shared = use[part] > 1 and entry.get("isolate", False)
+        if use[part] != 1 and not shared:
             raise ValueError(
                 f"{part}: expected one picture reference, found {use[part]}"
             )
@@ -406,6 +381,8 @@ def _private_images(archive, images, base, suffix, changes):
                 )
             new.verify()
         if data != original:
+            if shared:
+                part = isolate(archive, entry, changes, reserved, part)
             updates[part] = data
     return updates
 
@@ -459,7 +436,10 @@ def edit_text(source, request, output=None, *, base=None):
                     f"{old!r}: expected {expected} matches, found {totals[old]}"
                 )
         image_updates = (
-            _private_images(archive, images, Path(base or source.parent), suffix, updated) if images else {}
+            _private_images(
+                archive, images, Path(base or source.parent), suffix,
+                updated if output is not None else {},
+            ) if images else {}
         )
         if output is not None:
             updated.update(image_updates)
