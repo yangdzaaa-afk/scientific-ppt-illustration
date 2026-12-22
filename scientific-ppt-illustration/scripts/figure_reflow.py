@@ -182,6 +182,8 @@ def _grid(items, columns, weights, region, gap, label_height):
                 continue
             body = [left, top + label_height, w, row_height - label_height]
             placed = contain(item["box"][2:], body)
+            if placed[3] + 0.5 < item.get("min_height", 0):
+                return None
             scales.append(placed[2] / item["box"][2])
             slots.append((placed, [left, top, w, label_height]))
     # Prefer the largest worst-case scale so one wide plot cannot starve its peers.
@@ -210,7 +212,24 @@ def _flow(items, region, gap, label_height, spec):
             for row in rows
             for col, span, child in row
         )
-        ratios.append(sum(weights) * unit / len(rows))
+        ratio = sum(weights) * unit / len(rows)
+        ratios.append(ratio)
+        # Reserve both dimensions for the labels and any constrained inner plots.
+        inner_label = label_height if item["label"] else 0
+        inner_height = max(child.get("min_height", 0) for child in item["nested"])
+        inner_unit = max(
+            (
+                child.get("min_height", 0) * child["box"][2] / child["box"][3]
+                - (span - 1) * gap
+            )
+            / sum(weights[col : col + span])
+            for row in rows
+            for col, span, child in row
+        )
+        item["min_height"] = max(
+            (len(rows) - 1) * (gap + inner_label) + len(rows) * inner_height,
+            ((len(weights) - 1) * gap + sum(weights) * max(0, inner_unit)) / ratio,
+        )
     row_gap = (
         _number(spec["row_gap_mm"], "row_gap_mm") * EMU if "row_gap_mm" in spec else gap
     )
@@ -276,7 +295,7 @@ def _layout(items, size, spec):
     ]
     best = max((plan for plan in plans if plan), key=lambda p: p[0], default=None)
     if not best:
-        raise ValueError("No space for the specified gaps and labels")
+        raise ValueError("No space for the specified gaps and labels or tick size")
     return best[1], best[2], None
 
 
@@ -358,7 +377,49 @@ def _label(row, node, slot, index, spec):
     }
 
 
-def reflow(root, slide, size, spec):
+def _origin_text(items, package, threshold):
+    """Estimate final numeric type from the attached EMF without opening any OLE."""
+    import posixpath
+
+    from office_output import xml
+    from origin_emf import tick_scale
+
+    part, members = package
+    folder, name = posixpath.split(part)
+    path = posixpath.join(folder, "_rels", name + ".rels")
+    if path not in members:
+        return
+    media = {
+        link.get("Id"): posixpath.normpath(
+            posixpath.join(folder, link.get("Target"))
+        ).lstrip("/")
+        for link in xml(members[path])
+        if link.get("TargetMode") != "External"
+        and link.get("Type", "").endswith("/image")
+    }
+    cache = {}
+    for item in items:
+        for row, node in item["members"]:
+            if node.tag != P + "graphicFrame" or not any(
+                obj.get("progId", "").lower().startswith("origin")
+                for obj in node.iter(P + "oleObj")
+            ):
+                continue
+            refs = {media.get(img.get(R + "embed")) for img in node.iter(A + "blip")}
+            target = next(iter(refs)) if len(refs) == 1 else None
+            if target not in cache:
+                cache[target] = tick_scale(members.get(target, b""))
+            scale = cache[target]
+            item.setdefault("ticks", {})[row["shape_id"]] = scale
+            if scale and threshold:
+                minimum = threshold / scale["pt_per_mm"] * EMU
+                item["min_height"] = max(
+                    item.get("min_height", 0),
+                    minimum * item["box"][3] / row["bounds_emu"][3],
+                )
+
+
+def reflow(root, slide, size, spec, *, package=None):
     allowed = {
         "panels",
         "region_mm",
@@ -371,6 +432,7 @@ def reflow(root, slide, size, spec):
         "label_pt",
         "font",
         "label_height_mm",
+        "min_tick_pt",
     }
     if (
         not isinstance(spec, dict)
@@ -392,6 +454,11 @@ def reflow(root, slide, size, spec):
     items = [item for block in blocks for item in block.get("nested", [block])]
     if spec.get("relabel") and any(not item["label"] for item in items):
         raise ValueError("Every renumbered panel needs its own label")
+    threshold = _number(spec.get("min_tick_pt", 0), "min_tick_pt")
+    if package and any(
+        node.tag == P + "graphicFrame" for item in items for _, node in item["members"]
+    ):
+        _origin_text(items, package, threshold)
     owners = {}
     for i, item in enumerate(items):
         for _, node in item["members"]:
@@ -409,6 +476,14 @@ def reflow(root, slide, size, spec):
     results = []
     for index, (item, (placed, slot)) in enumerate(zip(items, slots, strict=True)):
         changes = [_position(r, n, item["box"], placed) for r, n in item["members"]]
+        for change in changes:
+            if change["shape_id"] in item.get("ticks", {}):
+                scale = item["ticks"][change["shape_id"]]
+                change["estimated_tick_pt"] = (
+                    round(scale["pt_per_mm"] * change["after_emu"][3] / EMU, 2)
+                    if scale
+                    else None
+                )
         result = {"name": changes[0]["name"], "members": changes, "span": item["span"]}
         if item["label"]:
             result["label"] = _label(*item["label"], slot, index, spec)

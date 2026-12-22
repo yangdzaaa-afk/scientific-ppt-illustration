@@ -211,8 +211,16 @@ def _balanced(items, opts, region):
     header = (
         opts.get("label_pt", 9) * 1.4 * 25.4 / 72 if opts.get("labels", True) else 0
     )
+    panels = []
+    for item in items:
+        geometry(item)
+        tick = (item.get("preview_tick") or {}).get("pt_per_mm")
+        minimum = opts.get("min_tick_pt", 0) / tick if tick else 0
+        panels.append(
+            dict(item, aspect=item["size"][0] / item["size"][1], min_height=minimum)
+        )
     counts, slots = balanced(
-        [dict(item, aspect=item["size"][0] / item["size"][1]) for item in items],
+        panels,
         region,
         gap,
         row_gap,
@@ -222,7 +230,6 @@ def _balanced(items, opts, region):
     frames = {}
     labels = {}
     for item, (body, label) in zip(items, slots, strict=True):
-        geometry(item)
         l, t, r, b = item["frame"]
         scale = body[3] / item["size"][1]
         frames[item["id"]] = [

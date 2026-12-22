@@ -3,6 +3,7 @@
 
 import itertools
 import math
+import re
 import struct
 from collections import Counter
 from hashlib import sha256
@@ -58,8 +59,11 @@ def preview(data, height_mm, *, colorbar=False):
     height = number(data, 20) - number(data, 12)
     if height <= 0:
         raise ValueError("Empty EMF")
+    # ENHMETAHEADER.rclBounds includes the bottom edge in device units.
+    height += 1
     fonts, pens, stack = {}, {}, []
     strokes, words, sizes = sha256(), [], Counter()
+    numeric = Counter()
     pen, font, scale = b"", None, 1
     vectors = []
     count = offset = 0
@@ -117,6 +121,16 @@ def preview(data, height_mm, *, colorbar=False):
                 h, weight, family = font
                 pt = round(h * scale * height_mm * 72 / (25.4 * height), 2)
                 sizes[family, weight, pt] += 1
+                text = (
+                    words[-1]
+                    .decode("utf-16-le" if kind == 84 else "latin-1", "replace")
+                    .strip()
+                )
+                if re.fullmatch(
+                    r"[+\-\u2212]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+\-\u2212]?\d+)?%?",
+                    text,
+                ):
+                    numeric[family, weight, pt] += 1
     edge = colorbar_edge((k, v) for k, v, _ in vectors) if colorbar else None
     geometry = sha256()
     for k, v, header in vectors:
@@ -129,10 +143,30 @@ def preview(data, height_mm, *, colorbar=False):
         "count": count,
         "text": sha256(b"".join(words)).hexdigest(),
         "runs": len(words),
+        "numeric_fonts": [
+            {"font": k[0], "weight": k[1], "pt": k[2], "runs": v}
+            for k, v in numeric.most_common()
+        ],
         "estimated_fonts": [
             {"font": k[0], "weight": k[1], "pt": k[2], "runs": v}
             for k, v in sizes.most_common()
         ],
+    }
+
+
+def tick_scale(data):
+    """Estimate pt per mm of displayed graph height from repeated numeric text."""
+    try:
+        rows = preview(data, 100)["numeric_fonts"]
+    except (ValueError, struct.error, OverflowError):
+        return None
+    if not rows or rows[0]["runs"] < 3 or not 0 < rows[0]["pt"] < 1000:
+        return None
+    row = rows[0]
+    return {
+        "font": row["font"],
+        "numeric_runs": row["runs"],
+        "pt_per_mm": row["pt"] / 100,
     }
 
 

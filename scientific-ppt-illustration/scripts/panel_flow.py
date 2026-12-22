@@ -12,6 +12,7 @@ class _Row:
     height: float
     weight: float
     header: float
+    minimum: float
 
 
 def balanced(items, region, gap, row_gap, label_height, columns=None):
@@ -36,11 +37,15 @@ def balanced(items, region, gap, row_gap, label_height, columns=None):
         raise ValueError("Use a positive column limit")
     for item in items:
         ratio = item["aspect"]
+        minimum = item.get("min_height", 0)
         span = item.get("span", 1)
         if (
             type(ratio) not in (float, int)
             or not isfinite(ratio)
             or not 0 < ratio < 1e6
+            or type(minimum) not in (float, int)
+            or not isfinite(minimum)
+            or minimum < 0
             or type(span) is not int
             or not 1 <= span <= 100
             or (columns is not None and span > columns)
@@ -50,7 +55,7 @@ def balanced(items, region, gap, row_gap, label_height, columns=None):
     n = len(items)
     choices = []
     for start in range(n):
-        total = used = weight = header = 0
+        total = used = weight = header = minimum = 0
         rows = []
         for j in range(start, n):
             item = items[j]
@@ -69,15 +74,22 @@ def balanced(items, region, gap, row_gap, label_height, columns=None):
                 header = label_height
             total += item["aspect"]
             weight = max(weight, sqrt(span / item["aspect"]))
-            rows.append(_Row(j + 1, total, space / total, weight, header))
+            minimum = max(minimum, item.get("min_height", 0))
+            if minimum > space / total:
+                break
+            rows.append(_Row(j + 1, total, space / total, weight, header, minimum))
         choices.append(rows[::-1])
+
+    # Keep a small allowance for Office's font and coordinate rounding when
+    # there is room. Exact fits should still be usable on constrained paper.
+    reserve = 1.002
 
     def fit(scale):
         cost = [inf] * n + [-row_gap]
         pick = [None] * n
         for i in range(n - 1, -1, -1):
             for row in choices[i]:
-                minimum = scale * row.weight
+                minimum = max(scale * row.weight, row.minimum * reserve)
                 if minimum <= row.height:
                     candidate = minimum + row.header + row_gap + cost[row.end]
                     if candidate < cost[i] - 1e-10:
@@ -85,6 +97,8 @@ def balanced(items, region, gap, row_gap, label_height, columns=None):
                         pick[i] = row
         return pick if cost[0] <= height else None
 
+    if not fit(1e-8):
+        reserve = 1.0
     lo, hi = 0, sqrt(width * height / sum(p.get("span", 1) for p in items))
     for _ in range(40):
         trial = (lo + hi) / 2
@@ -93,7 +107,9 @@ def balanced(items, region, gap, row_gap, label_height, columns=None):
         else:
             hi = trial
     if lo < 1e-8:
-        raise ValueError("No fit. Reduce gaps or labels, or enlarge the region.")
+        raise ValueError(
+            "No fit. Check the tick size, gaps and labels, or enlarge the region."
+        )
     selected = fit(lo)
     rows = []
     i = 0
@@ -109,17 +125,26 @@ def balanced(items, region, gap, row_gap, label_height, columns=None):
         for item in items
     )
     space = height - row_gap * (len(rows) - 1) - sum(r.header for r in rows)
-    if same:
-        heights = [min(space / len(rows), min(r.height for r in rows))] * len(rows)
+    common = min(space / len(rows), min(r.height for r in rows))
+    if same and common >= max(r.minimum * reserve for r in rows):
+        heights = [common] * len(rows)
     else:
         low, high = lo, max(r.height / r.weight for r in rows)
         for _ in range(40):
             mid = (low + high) / 2
-            if sum(min(r.height, mid * r.weight) for r in rows) <= space:
+            if (
+                sum(
+                    max(r.minimum * reserve, min(r.height, mid * r.weight))
+                    for r in rows
+                )
+                <= space
+            ):
                 low = mid
             else:
                 high = mid
-        heights = [min(r.height, r.weight * low) for r in rows]
+        heights = [
+            max(r.minimum * reserve, min(r.height, r.weight * low)) for r in rows
+        ]
     cursor = y + max(0, space - sum(heights)) / 2
     slots = []
     counts = []
