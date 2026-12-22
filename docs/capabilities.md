@@ -30,7 +30,7 @@ Implementation and host validation are recorded independently. Techniques and co
 
 ## 能力登记 · Capability registry
 
-implemented **12** · partial **73** · planned **11** · workflow **26**
+implemented **12** · partial **74** · planned **10** · workflow **26**
 
 ### 3d-structures
 
@@ -91,7 +91,7 @@ implemented **12** · partial **73** · planned **11** · workflow **26**
 | --- | --- | --- | --- | --- |
 | C018 | 外部资源导入 | partial | powerpoint-case-passed | [references/export-policy.md](../scientific-ppt-illustration/references/export-policy.md) · [scripts/svg_paths.py](../scientific-ppt-illustration/scripts/svg_paths.py) |
 | C040 | SmartArt与其他原生对象 | planned | not-qualified | — |
-| C055 | 自动轮廓追踪 | planned | not-qualified | — |
+| C055 | 显微区域轮廓追踪 | partial | python-regression-and-catalog-entry | [scripts/micro_profiles.py](../scientific-ppt-illustration/scripts/micro_profiles.py) · [scripts/visual_micro.py](../scientific-ppt-illustration/scripts/visual_micro.py) |
 | C059 | 图片填充变换 | planned | not-qualified | — |
 | C060 | 非破坏性图片处理 | planned | not-qualified | — |
 
@@ -352,6 +352,7 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/delivery_check.py](../scientific-ppt-illustration/scripts/delivery_check.py)
 - [scripts/device_fonts.py](../scientific-ppt-illustration/scripts/device_fonts.py)
 - [scripts/device_review.py](../scientific-ppt-illustration/scripts/device_review.py)
+- [scripts/dimension_annotations.py](../scientific-ppt-illustration/scripts/dimension_annotations.py)
 - [scripts/document_audit.py](../scientific-ppt-illustration/scripts/document_audit.py)
 - [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py)
 - [scripts/emf_native.py](../scientific-ppt-illustration/scripts/emf_native.py)

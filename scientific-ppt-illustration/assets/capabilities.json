@@ -2321,16 +2321,18 @@
     {
       "id": "C055",
       "source_number": 55,
-      "name": "自动轮廓追踪",
+      "name": "显微区域轮廓追踪",
       "category": "import",
-      "description": "处理自动轮廓追踪相关的科研插图任务。",
-      "trigger": "任务需要自动轮廓追踪时按本条定位实现与限制。",
+      "description": "从用户给定的显微图阈值、二值掩膜和前景种子提取四连通区域轮廓，并将轮廓、分区和定量结果放入可编辑显微组图。",
+      "aliases": ["自动轮廓追踪", "显微轮廓", "区域轮廓", "find contours", "contour tracing", "二值分割", "颗粒轮廓"],
+      "command": "python scripts/origin_figures.py micro job.json prepared",
+      "trigger": "用户已经给出显微图和阈值、掩膜或前景种子，需要提取区域轮廓并排版时使用。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": ["scripts/micro_profiles.py", "scripts/visual_micro.py", "scripts/origin_figures.py", "references/visual-micro.md"],
+      "parameters": ["source、roi、threshold 或 mask、seed、dark、step、unit"],
+      "dependencies": ["Pillow、NumPy、SciPy；按需使用 scikit-image"],
+      "examples": ["references/visual-micro.md"],
       "compatibility": {
         "powerpoint_macos": "not-tested",
         "powerpoint_windows": "not-tested",
@@ -2338,10 +2340,10 @@
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "原始图片保持独立，轮廓、区域框、测量线和文字以原生对象叠加；mask、labels 和 measurements 作为独立结果保存。",
+      "limitations": "只追踪用户指定 seed 所在的二维四连通区域，不能恢复被遮蔽的三维边界，也不自动选择科学阈值。轮廓用于显示，面积以像素分区和用户标定为准。",
+      "validation": "python-regression-and-catalog-entry",
+      "fallback": "阈值、mask 和 seed 不明确时先保留原图或要求用户给出分割依据，不替用户猜测颗粒边界。"
     },
     {
       "id": "C056",
