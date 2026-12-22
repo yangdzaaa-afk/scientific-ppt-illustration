@@ -14,6 +14,7 @@ import hashlib
 import json
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from edit_native import _load, patch_pptx, read_inventory
 from figure_styles import _matches, _sample, _style, template_inventory
@@ -231,6 +232,46 @@ def compare_masters(target, profile):
             "target_sha256": _hash(target)}
 
 
+def reuse_master(template, source, output):
+    """Apply a PowerPoint template to a copied presentation in a private host."""
+    template = Path(template).resolve(strict=True)
+    source = Path(source).resolve(strict=True)
+    output = Path(output).absolute()
+    if template.suffix.lower() != ".potx" or source.suffix.lower() != ".pptx" or output.suffix.lower() != ".pptx":
+        raise ValueError("Use a POTX template, a PPTX source and a new PPTX output")
+    if output.exists() or output.is_symlink() or template == source:
+        raise ValueError("Output must be new and template must differ from source")
+    before = _hash(source)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".template-", dir=output.parent) as folder:
+        staged = Path(folder) / "source.pptx"
+        saved = Path(folder) / "styled.pptx"
+        staged.write_bytes(source.read_bytes())
+        from office_session import powerpoint_session
+
+        with powerpoint_session() as app:
+            presentation = app.Presentations.Open(str(staged), False, False, False)
+            try:
+                if presentation.ReadOnly:
+                    raise RuntimeError("PowerPoint opened the copied presentation read-only")
+                presentation.ApplyTemplate(str(template))
+                presentation.SaveAs(str(saved))
+            finally:
+                presentation.Close()
+                presentation = None
+        if _hash(source) != before or not saved.is_file():
+            raise RuntimeError("Source changed or PowerPoint did not produce a template copy")
+        # Re-open through python-pptx before publishing. It catches malformed
+        # package output while the private COM host is already closed.
+        from pptx import Presentation
+
+        Presentation(saved)
+        saved.replace(output)
+    return {"template_sha256": _hash(template), "source_sha256": before,
+            "output_sha256": _hash(output),
+            "masters": template_inventory(output)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
@@ -246,6 +287,10 @@ def main():
     check_parser = sub.add_parser("check")
     check_parser.add_argument("target", type=Path)
     check_parser.add_argument("profile", type=Path)
+    reuse_parser = sub.add_parser("reuse-master")
+    reuse_parser.add_argument("template", type=Path)
+    reuse_parser.add_argument("source", type=Path)
+    reuse_parser.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.action == "learn":
         result = learn(args.source, json.loads(args.rules.read_text("utf-8-sig")))
@@ -254,6 +299,8 @@ def main():
         )
     elif args.action == "check":
         result = compare_masters(args.target, json.loads(args.profile.read_text("utf-8-sig")))
+    elif args.action == "reuse-master":
+        result = reuse_master(args.template, args.source, args.output)
     else:
         result = apply_profile(
             args.source,

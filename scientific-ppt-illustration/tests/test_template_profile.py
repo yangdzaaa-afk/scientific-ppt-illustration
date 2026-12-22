@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: MIT
+from contextlib import contextmanager
 import sys
 from pathlib import Path
 
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from edit_native import read_inventory
-from template_profile import apply_profile, compare_masters, learn
+from template_profile import apply_profile, compare_masters, learn, reuse_master
 
 
 def make_deck(path, *, fonts=("Arial", "Arial"), sizes=(10, 10)):
@@ -62,6 +63,49 @@ def test_master_check_reports_layout_mismatch(tmp_path):
     report = compare_masters(target, profile)
     assert not report["compatible"]
     assert any(row["field"] == "layouts" for row in report["review"])
+
+
+def test_reuse_master_isolated_copy_and_validates_output(tmp_path, monkeypatch):
+    template = tmp_path / "lab.potx"
+    source = tmp_path / "source.pptx"
+    output = tmp_path / "styled.pptx"
+    make_deck(template)
+    make_deck(source)
+    source_bytes = source.read_bytes()
+    events = []
+    staged = None
+
+    class FakePresentation:
+        ReadOnly = False
+
+        def ApplyTemplate(self, path):
+            events.append(("template", path))
+
+        def SaveAs(self, path):
+            events.append(("save", path))
+            Path(path).write_bytes(staged.read_bytes())
+
+        def Close(self):
+            events.append(("close", None))
+
+    class FakePresentations:
+        def Open(self, path, *args):
+            nonlocal staged
+            staged = Path(path)
+            return FakePresentation()
+
+    class FakeApp:
+        Presentations = FakePresentations()
+
+    @contextmanager
+    def fake_session():
+        yield FakeApp()
+
+    monkeypatch.setattr("office_session.powerpoint_session", fake_session)
+    report = reuse_master(template, source, output)
+    assert output.is_file() and source.read_bytes() == source_bytes
+    assert report["source_sha256"]
+    assert [event[0] for event in events] == ["template", "save", "close"]
 
 
 def test_apply_profile_requires_approval_for_conflicts(tmp_path):
