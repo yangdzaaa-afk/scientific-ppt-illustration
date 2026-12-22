@@ -84,7 +84,7 @@ def _read_request(path):
         )
         if Path(name).suffix.lower() == ".pptx":
             _fields(item, ("source", "image"), ("replacements",))
-            _fields(item["image"], ("slide", "name", "expected_sha256"), ("fit",))
+            _fields(item["image"], ("slide", "name", "expected_sha256"), ("fit", "isolate"))
             if slide is None:
                 raise ValueError("A talk picture requires preview_slide")
             continue
@@ -99,9 +99,9 @@ def _read_request(path):
                            for name, template in rule["mentions"].items())):
                 raise ValueError("Map panel names to literal phrases containing one {mark}")
         if "image" in item:
-            _fields(item["image"], ("expected_sha256",), ("part", "bookmark"))
-            if len(item["image"].keys() & {"part", "bookmark"}) != 1:
-                raise ValueError("Select one Word image part or bookmark")
+            _fields(item["image"], ("expected_sha256",), ("part", "bookmark", "name", "isolate"))
+            if len(item["image"].keys() & {"part", "bookmark", "name"}) != 1:
+                raise ValueError("Select one Word image part, drawing name or bookmark")
             if slide is None:
                 raise ValueError("Word figure refresh requires preview_slide")
         if "review" in item:
@@ -350,10 +350,6 @@ def revise(config, output):
             edits = {"replacements": item.get("replacements", [])}
             if "image" in item:
                 image = dict(item["image"], source=str(png))
-                if "bookmark" in image:
-                    from manuscript_objects import media_part
-
-                    image["part"] = media_part(source, image.pop("bookmark"))
                 edits["images"] = [image]
             if edits["replacements"] or edits.get("images"):
                 target = Path(temp) / name if "manuscript_edits" in item else stage / name

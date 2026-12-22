@@ -67,3 +67,13 @@ python scripts/office_documents.py excel source.xlsx edited.xlsx excel-edits.jso
 ```
 
 这条入口用于需要 Word/Excel 原生行为的编辑。仅需修改 OOXML 文本属性或保留未触碰的包部件时，继续使用 `native_scripts.py`、`openpyxl` 或现有文件级脚本，避免无意义地启动 Office。COM 实机验证仍只代表 Windows 上实际打开过的结果，不能外推到 macOS。
+
+## 只换一个共用图片的对象
+
+Word 正文图片可用唯一的绘图名称 `name` 或包围单张图片的 `bookmark` 定位。PPT 使用实际页序 `slide` 与唯一的 `name`。图片多次复用时加 `"isolate":true`，只为选中对象新建图片和引用，其余对象继续引用原图。独占图片仍只替换媒体字节。支持在同一次操作里为多个位置分别换图、改普通文本。干跑也会检查旧图指纹和尺寸。
+
+```json
+{"images":[{"name":"Figure S31","source":"page-1.png","expected_sha256":"<旧图 SHA-256>","isolate":true}]}
+```
+
+直接指定 Word 媒体路径 `part` 时无法区分使用位置，仅用于独占图片。保留图形尺寸与裁切，图片须同格式且宽高比接近。PPT 支持另选 `fit: "contain"`。不替换 OLE 预览或 SVG 后备图。变动包部件列在 `changed_parts`，新图片路径列在 `images`。

@@ -112,14 +112,17 @@ def _snapshot(deck, page, panels, *, initial=False):
 
 def _picture(path, spec):
     if path.suffix.lower() == ".pptx":
-        _fields(spec, ("slide", "name"), ("fit",))
+        _fields(spec, ("slide", "name"), ("fit", "isolate"))
         with ZipFile(path) as archive:
             part = _picture_part(archive, spec["slide"], spec["name"])
     else:
-        from manuscript_objects import media_part
+        from office_pictures import locate
 
-        _fields(spec, ("bookmark",))
-        part = media_part(path, spec["bookmark"])
+        _fields(spec, (), ("bookmark", "name", "isolate"))
+        if len(spec.keys() & {"name", "bookmark"}) != 1:
+            raise ValueError("Select one Word drawing name or bookmark")
+        with ZipFile(path) as archive:
+            part = locate(archive, spec)[3]
     with ZipFile(path) as archive:
         return digest(archive.read(part))
 
@@ -285,10 +288,6 @@ def _document(src, dest, item, work, figure, page, panels, order, png, edits):
             image = dict(
                 item["image"], source=str(png), expected_sha256=item["image_sha256"]
             )
-            if "bookmark" in image:
-                from manuscript_objects import media_part
-
-                image["part"] = media_part(current, image.pop("bookmark"))
             request["images"] = [image]
         target = work / ("media" + src.suffix)
         edit_text(current, request, target)
