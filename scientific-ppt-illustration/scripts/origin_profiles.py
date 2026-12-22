@@ -217,10 +217,13 @@ def paging(cfg, sheets):
                     if not str(e).startswith("No fit."):
                         raise
                     break
-                h = layout["layer_height"]
                 if any(
                     not artwork(p)
-                    and p["tick_pt"] * p.get("layer_factor", 1) * h / p["layer_mm"][1]
+                    and "tick_pt" in p
+                    and p["tick_pt"]
+                    * p.get("layer_factor", 1)
+                    * layout["frames"][p["id"]][3]
+                    / p["layer_mm"][1]
                     < opts.get("min_tick_pt", 0)
                     for p in chunk
                 ):

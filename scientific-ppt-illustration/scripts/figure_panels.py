@@ -322,8 +322,11 @@ def assemble(path, sheets, *, fresh):
             if fresh and opts.get("labels", True):
                 x, y, w, _ = frame
                 pos = (x, tops[y] - opts.get("label_pt", 9) * 1.4 / PT, w)
-                if "box_mm" in item:
-                    pos = item["box_mm"][:3]
+                label_box = sheet["layout"].get("label_boxes_mm", {}).get(
+                    item["id"], item.get("box_mm")
+                )
+                if label_box:
+                    pos = label_box[:3]
                 elif "label_offset" in opts:
                     dx, dy = opts["label_offset"]
                     pos = (

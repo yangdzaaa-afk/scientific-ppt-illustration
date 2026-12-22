@@ -186,3 +186,23 @@ Windows PowerPoint 可用 `python scripts/origin_figures.py preview revised.pptx
 4. 在不保存的测试副本里，对各代表图用 PowerPoint 的 OLEFormat.DoVerb(1) 激活实际编辑器。授权的测试副本内修改可识别的样式或数值，返回、另存、关闭再开，再次激活并回查。compare 可检查哪些对象的 Contents、EMF、容器或坐标改变。哈希改变不能单独证明化学或数值变化。分开报告结构、显示、激活、回写、重开、数据回读，没测过的写明未验证。
 5. 用户只要求替换时用已核实的原稿及新图稿，映射 JSON 如 `{"2/F1f":"1/newPanel"}`。执行 `python scripts/origin_figures.py replace base.pptx donor.pptx pairs.json new.pptx`。默认维持框位并拒绝宽高比不符。新旧图页白边不同且已按同画布对齐 XY 框时显式加 `--donor-box` 使用供图坐标。只支持独立部件，共用 OLE 或预览时先隔离。用 `python scripts/origin_figures.py compare base.pptx new.pptx` 对照，复查页码、标注和原有备注。同步记录更新后的工程、映射与哈希，旧索引不能继续充当新数据来源。
 6. 交付可编辑 PPT、独立工程及可追溯索引。按需求附投稿格式、预览和复现配置。保留脚本与版本，项目数据和文章草稿不写入技能仓库。
+
+## 自适应分行与快速借用已有 Origin 图
+
+多张图的长宽比差异明显时，在 request 里加入 `"flow":"balanced"`。例如以下示例在 180 mm × 130 mm 页面内混排已有 Origin 原生对象、结构图片和 PPT 原生图。程序按自然比例选择每排的子图数量和大小，保留输入顺序。交换面板时移动整个条目。重排原文件副本用 [已有 PPT 重排](local-editing.md)。
+
+```json
+{
+  "request":{"page":[180,130],"flow":"balanced","margin":3,"gap":2,"row_gap":3,"columns":3,"label_pt":9},
+  "figures":[{"panels":[
+    {"id":"spectrum","source":"old.pptx","embedded_panel":"1/XANES","span":2},
+    {"id":"sample","image":"sample.png"},
+    {"id":"cell","native":"cell.pptx","slide":1,"break_before":true},
+    {"id":"current","source":"old.pptx","embedded_panel":"2/current"}
+  ]}]
+}
+```
+
+columns 是每行最多容纳的列数，省略时自动选择。span 影响每行占位与最小面积权重。每排保留统一标签区，按原始整图比例放置，剩余空间两侧均分。index.json 的 row_counts 与 label_boxes_mm 记录实际分行和题标位置。固定坐标、固定绘图区、固定列间距数组和标签偏移请使用原网格或 box_mm。
+
+所有图都来自已有 embedded_panel、图片或原生图稿时，可直接把 Origin 嵌入对象和 EMF 矢量预览复制到新 PPT，逐项核对指纹，无需打开 Origin 或使用剪贴板。需要 PowerPoint 实机预览时另开 render。未指定 flow 时保留原有默认布局。
