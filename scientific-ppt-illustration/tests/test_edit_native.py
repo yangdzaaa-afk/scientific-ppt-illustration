@@ -267,7 +267,6 @@ class TargetedEditTests(unittest.TestCase):
             ([{"slide": 1, "name": "Editable label", "text": "Changed"},
               {"slide": 1, "name": "Rich formula", "text": "flattened"}], None),
             ([{"slide": 1, "name": "Working electrode", "fill_rgb": "bad"}], None),
-            ([{"slide": 1, "name": "Child A", "move_mm": [0, 2]}], None),
             ([{"slide": 1, "name": "Working electrode", "opacity": float("nan")}], None),
         ]:
             with self.subTest(operations=operations), self.assertRaises(ValueError):
@@ -573,6 +572,21 @@ class TargetedEditTests(unittest.TestCase):
         )
         self.assertTrue(any("Unicode script characters" in row for row in report["validation"]["warnings"]))
         self.assertFalse(audit(self.output)["errors"])
+
+
+    def test_nested_shape_move_uses_group_local_scale(self):
+        self.create_source()
+        report = patch_pptx(
+            self.source, self.output,
+            [{"slide": 1, "name": "Child A", "move_mm": [2, 3]}],
+        )
+        assert report["changes"][0]["name"] == "Child A"
+        before = read_inventory(self.source, slide=1)["slides"][0]["shapes"]
+        after = read_inventory(self.output, slide=1)["slides"][0]["shapes"]
+        old = next(row for row in before if row["name"] == "Child A")
+        new = next(row for row in after if row["name"] == "Child A")
+        assert new["bounds_emu"][0] - old["bounds_emu"][0] == 72000
+        assert new["bounds_emu"][1] - old["bounds_emu"][1] == 108000
 
 
 if __name__ == "__main__":
