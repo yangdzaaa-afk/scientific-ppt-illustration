@@ -16,7 +16,6 @@ from lxml import etree as ET
 from origin_projects import number, stage, worksheet_rows, workspace
 from PIL import Image
 
-
 METRICS = {
     "tick_pt",
     "title_pt",
@@ -62,8 +61,7 @@ def source_data(op, path):
         check.close()
 
 
-def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
-    """Export an Origin graph with normalized physical size and local authorship."""
+def export_options(formats, width_mm, dpi):
     formats = [s.lower().strip().replace("tiff", "tif") for s in formats]
     if (
         not formats
@@ -71,16 +69,43 @@ def export(source, folder, formats, width_mm, dpi, graph=None, layout=False):
         or set(formats) - {"tif", "png", "pdf", "svg", "emf", "xlsx"}
     ):
         raise ValueError("Invalid formats")
-    if dpi not in (300, 600) or layout and graph:
-        raise ValueError("Choose 300/600 dpi and one export target")
-    width_mm = number(width_mm, 1, 500)
-    px = round(width_mm / 25.4 * dpi)
-    with workspace(folder) as (op, d):
-        if not op.open(str(stage(source, d))):
-            raise ValueError("Cannot open project")
-        from origin_native import select_graph
+    if dpi not in (300, 600):
+        raise ValueError("Choose 300/600 dpi")
+    return formats, number(width_mm, 1, 500)
 
-        g = None if layout else select_graph(op, graph)
+
+def export(
+    source,
+    folder,
+    formats,
+    width_mm,
+    dpi,
+    graph=None,
+    layout=False,
+    *,
+    session=None,
+    active_graph=None,
+):
+    """Export an Origin graph with normalized physical size and local authorship."""
+    formats, width_mm = export_options(formats, width_mm, dpi)
+    if (
+        layout
+        and graph
+        or (session is None) != (active_graph is None)
+        or active_graph is not None
+        and (layout or graph)
+    ):
+        raise ValueError("Select one export target")
+    px = round(width_mm / 25.4 * dpi)
+    with workspace(folder, session=session) as (op, d):
+        if active_graph is not None:
+            g = active_graph
+        else:
+            if not op.open(str(stage(source, d))):
+                raise ValueError("Cannot open project")
+            from origin_native import select_graph
+
+            g = None if layout else select_graph(op, graph)
         out = d / "exports"
         out.mkdir()
         report = {}

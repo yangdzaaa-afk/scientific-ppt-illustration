@@ -719,7 +719,21 @@ def verify_axes(graph, item):
                 raise ValueError("Changed Origin curve or error color")
 
 
-def prepare(op, item, source, project, opts, preset, *, native_only=False):
+def _print_height(op, graph, width):
+    """Map full exported page width to the primary layer's height in mm."""
+    layer = graph[0]
+    layer.activate()
+    old = int(op.lt_float("layer.unit"))
+    try:
+        op.lt_exec("layer.unit=1;")
+        fraction = op.lt_float("layer.width") / 100
+        op.lt_exec("layer.unit=4;")
+        return width * fraction * op.lt_float("layer.height") / op.lt_float("layer.width")
+    finally:
+        op.lt_exec(f"layer.unit={old};")
+
+
+def prepare(op, item, source, project, opts, preset, *, native_only=False, print_width_mm=None):
     raw = source.suffix.lower() not in (".opj", ".opju")
     if item.get("legend", "preserve") not in ("preserve", "auto", "hide"):
         raise ValueError("legend must be preserve, hide or auto")
@@ -744,9 +758,14 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False):
     if item.get("print_targets") and (native_only or "frame_height" in opts and "box_mm" not in item):
         from origin_publication import apply
 
-        if native_only and "frame_height" not in opts:
+        if print_width_mm is not None:
+            height = _print_height(op, graph, print_width_mm)
+            item["export_layer_height_mm"] = height
+        elif "frame_height" in opts:
+            height = opts["frame_height"]
+        else:
             raise ValueError("Set frame_height for publication_pt with single OPJU output")
-        apply(op, graph, item, opts["frame_height"])
+        apply(op, graph, item, height)
     if raw and item.get("cells"):
         from origin_cells import decorate_cells
 

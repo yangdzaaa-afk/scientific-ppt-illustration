@@ -34,6 +34,28 @@ def _validate_style(style):
             raise ValueError(f"{key} must be an integer from 1 to {maximum}")
 
 
+def _inherited(style, panel, i):
+    # A global series can appear in a line chart, a scatter and an error
+    # panel. Apply only properties actually present on this particular trace.
+    if (
+        panel.get("template")
+        or panel.get("drawing")
+        or panel.get("kind", "line") not in XY
+    ):
+        return {}
+    curves = panel.get("curves", [])
+    curve = curves[i] if i < len(curves) else {}
+    kind = curve.get("kind") or panel.get("kind", "line")
+    allowed = set()
+    if kind in ("line", "line_symbol"):
+        allowed.add("line_style")
+    if kind in ("scatter", "line_symbol"):
+        allowed.update(("marker", "fill"))
+    if kind == "line_symbol" and "yerr" not in curve:
+        allowed.add("marker_every")
+    return {key: value for key, value in style.items() if key in allowed}
+
+
 def bind_styles(config):
     """Use the panel's series identities, not the order of registration."""
     styles = config.get("series_styles", {})
@@ -58,10 +80,12 @@ def bind_styles(config):
             if styles and any(n in styles for n in names):
                 if local is not None and len(local) != len(names):
                     raise ValueError("Expected one style per series")
-                p["curve_styles"] = [
-                    styles.get(n, {}) | (local[i] if local else {})
+                selected = [
+                    _inherited(styles.get(n, {}), p, i) | (local[i] if local else {})
                     for i, n in enumerate(names)
                 ]
+                if local is not None or any(selected):
+                    p["curve_styles"] = selected
             if ("curve_styles" in p or "axis_options" in p) and (
                 p.get("kind", "line") not in XY
                 or p.get("template")

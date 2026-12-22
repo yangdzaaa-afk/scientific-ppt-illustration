@@ -760,8 +760,7 @@ def _inherit_print_size(cfg, profile):
         cfg["publication_pt"] = sizes | cfg.get("publication_pt", {})
 
 
-def build(config, folder, purpose=None):
-    config, folder = Path(config).resolve(), Path(folder).resolve()
+def _request(config, purpose=None):
     if config.suffix.lower() in {".csv", ".tsv", ".txt", ".xlsx"}:
         cfg = {"figures": [{"panels": [{"id": "panel1", "source": config.name}]}]}
     else:
@@ -807,6 +806,31 @@ def build(config, folder, purpose=None):
     defaults = read(preset) if preset.is_file() else {}
     if "preset" in cfg and not defaults:
         raise ValueError("Missing preset")
+    if "style_source" in cfg:
+        from origin_style import load_profile
+
+        inherited = load_profile(read(config.parent / cfg["style_source"]))
+        _inherit_style(cfg, inherited)
+    return cfg, defaults, style_project
+
+
+def _configure(cfg, defaults, *, portable=False, native_only=False):
+    cfg, defaults = apply_template(cfg, defaults)
+    if not portable:
+        from origin_publication import targets
+
+        for sheet in cfg["figures"]:
+            for item in sheet["panels"]:
+                goals = targets(cfg, sheet, item, use_preset=not native_only)
+                if goals:
+                    item["print_targets"] = goals
+    return cfg, defaults, prepare_profiles(cfg, defaults)
+
+
+def build(config, folder, purpose=None):
+    config, folder = Path(config).resolve(), Path(folder).resolve()
+    cfg, defaults, style_project = _request(config, purpose)
+    sheets = cfg["figures"]
     native_only = folder.suffix.lower() == ".opju"
     panels = [p for s in sheets for p in s["panels"]]
     for p in panels:
@@ -849,11 +873,6 @@ def build(config, folder, purpose=None):
             raise ValueError("A single OPJU target needs exactly one data panel")
     else:
         folder.mkdir(parents=True, exist_ok=False)
-    if "style_source" in cfg:
-        from origin_style import load_profile
-
-        inherited = load_profile(read(config.parent / cfg["style_source"]))
-        _inherit_style(cfg, inherited)
     if not portable:
         from origin_native import measure, prepare
         from origin_session import origin_session
@@ -866,16 +885,9 @@ def build(config, folder, purpose=None):
                 op, style_project, cfg.get("learn_graph"), cfg.get("learn_layer", 0)
             )
             _inherit_style(cfg, inherited)
-        cfg, defaults = apply_template(cfg, defaults)
-        if not portable:
-            from origin_publication import targets
-
-            for sheet in cfg["figures"]:
-                for item in sheet["panels"]:
-                    goals = targets(cfg, sheet, item, use_preset=not native_only)
-                    if goals:
-                        item["print_targets"] = goals
-        registry = prepare_profiles(cfg, defaults)
+        cfg, defaults, registry = _configure(
+            cfg, defaults, portable=portable, native_only=native_only
+        )
         if not native_only:
             dump(folder / "request.json", cfg)
         sheets = cfg["figures"]
@@ -1478,6 +1490,7 @@ def main():
         ("extract-style", "project output"),
         ("compare", "before after"),
         ("build", "config folder"),
+        ("projects", "config folder"),
         ("recover", "folder output"),
         ("review", "config output"),
         ("restyle", "config report folder"),
@@ -1489,10 +1502,17 @@ def main():
         ("replace", "base donor pairs output"),
     ]:
         p = sub.add_parser(name)
-        if name == "export":
-            p.add_argument("--formats", default="pdf,tif,png")
-            p.add_argument("--width-mm", type=float, required=True)
+        if name in ("export", "projects"):
+            p.add_argument(
+                "--formats", default="pdf,tif,png" if name == "export" else None
+            )
+            p.add_argument("--width-mm", type=float, required=name == "export")
             p.add_argument("--dpi", type=int, choices=(300, 600), default=600)
+        if name == "projects":
+            p.add_argument(
+                "--reuse", type=Path, help="Previous trusted projects output"
+            )
+        if name == "export":
             p.add_argument("--graph")
             p.add_argument("--layout", action="store_true")
         if name in ("analyze", "micro", "fields"):
@@ -1675,6 +1695,22 @@ def main():
         from origin_projects import undo
 
         undo(a.edited, a.original, a.output)
+    elif a.action == "projects":
+        from origin_batch import projects
+
+        print(
+            json.dumps(
+                projects(
+                    a.config,
+                    a.folder,
+                    formats=a.formats.split(",") if a.formats else None,
+                    width_mm=a.width_mm,
+                    dpi=a.dpi,
+                    reuse=a.reuse,
+                ),
+                ensure_ascii=False,
+            )
+        )
     elif a.action == "export":
         from origin_publication import export
 

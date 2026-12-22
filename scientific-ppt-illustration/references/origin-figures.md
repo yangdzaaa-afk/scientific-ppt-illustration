@@ -213,3 +213,18 @@ columns 是每行最多容纳的列数，省略时自动选择。span 影响每�
 
 - 以 Origin 的 EMF 预览里重复出现的数字文字作为刻度估计。仅统计独立数字或百分数，同一字体、字重和字号至少出现三次。印刷尺寸换算依据 [Microsoft 的 ENHMETAHEADER 说明](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-enhmetaheader)，设备坐标范围包括底边。版面允许时对最低高度留 0.2% 的导出余量。
 - index.json 中的 preview_tick 给出估算依据，estimated_tick_pt 为当前版面的估值。估不出时记录 null，复杂多轴、叠加标注或曲线中重复数字可能影响结果。需要核对时查看最终 PDF 的实际字号。该估计不会改写 OLE 工程、刻度值或数据源。
+
+## 多张曲线分别交付 OPJU 或出版文件
+
+用户需要多份独立工程，或正文和 SI 各自导出图件时，复用 build 对应的 JSON。其中每个面板给出唯一的 id 和原始表格 source。用 projects 共享一个独立 Origin 会话。默认只生成原生工程与索引。无需启动 PowerPoint 或使用剪贴板。只要一份 OPJU 时仍可用 build 直接给定文件名。
+
+```powershell
+python scripts/origin_figures.py projects curves.json round1
+python scripts/origin_figures.py projects curves.json round2 --formats pdf,png --width-mm 88 --dpi 300
+python scripts/origin_figures.py projects revised.json print --formats pdf,png,tif --width-mm 88 --dpi 600 --reuse round2
+```
+
+- 支持 CSV、TSV、TXT、XLSX。每个面板单独绘图。系列颜色、坐标范围、图例策略和科学符号走原有绘图逻辑。全局 series_styles 在折线、散点和带符号线之间只继承适用的属性，误差棒不继承 marker_every。面板的 curve_styles 仍以明确指定的样式为准。
+- --formats 支持 pdf、svg、emf、png、tif、xlsx。指定导出时给出整页宽度 --width-mm，位图选 300 或 600 dpi。若同时使用 publication_pt，按导出页宽实测绘图区高度换算物理字号，frame_width 与 frame_height 用于绘图区比例。XLSX 包含工作表中非空数据列，按需选择。
+- 查看 projects 下的独立 OPJU、exports 下逐图命名的目录和 index.json。每轮输出到新目录。--reuse 仅传入可信的上轮目录，按输入文件、绘制配置、工程和导出文件指纹复用。只变更位图 DPI 时复用工程与不受影响的矢量图。已有模板或外部调色板不复用工程。更换 Origin、系统模板或字体后省略 --reuse。若从 OPJU 学习样式，仍须打开样式来源。
+- 需要修改作者已有 OPJU 请用 edit。需要把图以 OLE 交付到 PPT 请用 build 或局部替换流程。旧工程里的手工修改不会由 projects 自动合并进新工程。
