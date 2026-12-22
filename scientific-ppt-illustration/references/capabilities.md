@@ -4,6 +4,10 @@
 
 `C122` 对应 `scripts/graphical_abstract.py`。它把用户提供的图片面板和已有 PPTX 原生面板组合成一页新的 Graphical Abstract，支持原生标题、科学文字、箭头和面板说明。该入口属于 `partial` 工作流，负责确定性组装和可编辑交付，不生成虚构科研内容，也不自动推断机理或期刊布局。详细输入格式和编辑边界见 [Graphical Abstract](graphical-abstract.md)。
 
+## C034 工程尺寸标注
+
+`C034` 现有受限实现 `scripts/dimension_annotations.py`。它根据用户给定的两个水平或垂直端点绘制延长线、双向三角箭头和原生科学标签，适合流动池、MEA、H 型池、晶体界面和材料装置示意。端点、数值和单位必须由用户提供，入口不会从图片测量尺寸或推断比例。详细格式和限制见 [工程尺寸标注](dimension-annotations.md)。
+
 C017 已提供 [Origin 原生图页与论文组图](origin-figures.md)的 Windows 部分实现。C020 的 Origin 排版单独标记范围，不能继承旧版原生图形的验收。以下历史统计保留当轮口径，当前结果以查询脚本为准。
 
 原始编号保留，新增的科研工作流与历史能力分别标注适用范围。目录数量按每次查询生成。先用 `scripts/query_capabilities.py` 查当前任务，再只读命中的参考和必要函数。完整数据在 `assets/capabilities.json`，可复用技法在 `assets/techniques.json`；无需把整个 JSON 读进上下文。
