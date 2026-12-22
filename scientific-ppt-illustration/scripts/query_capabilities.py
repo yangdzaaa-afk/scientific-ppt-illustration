@@ -109,6 +109,13 @@ def read_techniques(root=ROOT):
     return records
 
 
+def _term_in(term, value):
+    value = str(value).casefold()
+    if term.isascii() and any(char.isalnum() for char in term):
+        return re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", value) is not None
+    return term in value
+
+
 def _relevance(row, terms):
     """Prioritize exact names and entry points over incidental mentions."""
     phrase = ' '.join(terms)
@@ -126,7 +133,7 @@ def _relevance(row, terms):
         (15, str(row.get('examples', row.get('example', ''))).casefold()),
     ]
     # Use the best field per term so long records do not win by repetition.
-    matches = sum(max((w for w, value in fields if t in value), default=0) for t in terms)
+    matches = sum(max((w for w, value in fields if _term_in(t, value)), default=0) for t in terms)
     status = {'implemented': 12, 'partial': 5, 'planned': -10}.get(row.get('implementation_status'), 0)
     verified = row.get('validation') == 'powerpoint-case-passed'
     alias = any(phrase == word.casefold() for word in row.get("aliases", []))
@@ -177,7 +184,7 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
                              ('id','name','category','description','aliases','entry','command','implementation','limitations','examples','trigger')).casefold()
         parts=row.get('subcapabilities',[])
         searchable=parent_text+' '+str(parts).casefold()
-        if terms and not all(term in searchable for term in terms):
+        if terms and not all(_term_in(term, searchable) for term in terms):
             continue
         if category and row['category']!=category:
             continue
@@ -192,7 +199,7 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
             # A parent's older proof cannot qualify an unmatched child, nor can
             # terms spread across separate children borrow one child's proof.
             if not any(part.get('status')!='planned' and part.get('evidence') and
-                       all(term in parent_text+' '+str(part).casefold() for term in terms)
+                       all(_term_in(term, parent_text+' '+str(part).casefold()) for term in terms)
                        for part in parts):
                 continue
         result.append(row)
