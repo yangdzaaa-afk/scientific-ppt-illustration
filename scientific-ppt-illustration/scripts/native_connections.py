@@ -29,15 +29,18 @@ def preset_connection_sites(preset,width,height):
     raise ValueError('Preset connection sites are not qualified for this shape')
 
 
-def connection_sites(shape):
-    """Return site coordinates in slide EMU, including rotation and flip.
+def connection_sites(shape, *, parent_local=False):
+    """Return site coordinates in EMU, including the shape's rotation and flip.
 
-Only top-level native p:sp objects are accepted. Unknown guide expressions,
-presets and nested group transforms are refused rather than approximated.
+Top-level native shapes use slide coordinates. With parent_local, direct
+group children use their immediate group's coordinate system.
 """
     node=shape._element
-    if node.tag!='{'+P+'}sp' or node.getparent().tag!='{'+P+'}spTree':
-        raise ValueError('Connections require top-level native shapes')
+    parents = {'{'+P+'}spTree'}
+    if parent_local:
+        parents.add('{'+P+'}grpSp')
+    if node.tag!='{'+P+'}sp' or node.getparent() is None or node.getparent().tag not in parents:
+        raise ValueError('Connection sites require native shapes in a supported parent')
     if any(node.find('{'+P+'}spPr/{'+A+'}'+tag) is not None for tag in ('scene3d','sp3d')):
         raise ValueError('Connection sites for native 3D targets need a qualified projection')
     w,h=shape.width,shape.height
@@ -80,8 +83,8 @@ presets and nested group transforms are refused rather than approximated.
     return tuple(result)
 
 
-def _site(shape,index):
-    sites=connection_sites(shape)
+def _site(shape,index,*,parent_local=False):
+    sites=connection_sites(shape,parent_local=parent_local)
     if isinstance(index,bool) or not isinstance(index,int) or not 0<=index<len(sites):
         raise ValueError('Connection site index is outside the actual site list')
     return sites[index]

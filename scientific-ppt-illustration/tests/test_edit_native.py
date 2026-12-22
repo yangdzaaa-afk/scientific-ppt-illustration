@@ -365,6 +365,147 @@ class TargetedEditTests(unittest.TestCase):
             patch_pptx(self.source, self.output, [{"slide": 1, "name": "Left", "move_mm": [2, 0]}])
         self.assertFalse(self.output.exists())
 
+    def test_joint_move_keeps_native_attachments_and_free_endpoint(self):
+        from figure_geometry import _read_endpoints
+        from native_connections import connect_shapes, connection_sites
+
+        c = Canvas()
+        left = c.rect("Feed", 30, 30, 40, 40, "AABBCC")
+        right = c.rect("Cell", 180, 40, 40, 40, "DDEEFF")
+        incident = connect_shapes(c, "Flow", left, right, kind="elbow", width=2)
+        free = connect_shapes(c, "Probe", left, right, source_site=2, target_site=2)
+        free_ref = free._element.find(".//a:endCxn", N)
+        free_ref.getparent().remove(free_ref)
+        reference = c.rect("Reference", 310, 30, 30, 30, "8899AA")
+        sink = c.rect("Sink", 420, 90, 40, 40, "8899AA")
+        unrelated = connect_shapes(c, "Control", reference, sink)
+        c.save(self.source)
+        original = self.source.read_bytes()
+        result = patch_pptx(self.source, self.output, [{
+            "slide": 1,
+            "move_connected": [
+                {"select": {"name": "Feed"}, "delta_mm": [4, 10]},
+                {"select": {"shape_id": right.shape_id}, "delta_mm": [0, -5]},
+            ],
+        }])
+        slide = Presentation(self.output).slides[0]
+        objects = {s.name: s for s in slide.shapes}
+        flows = {row["name"]: row for row in result["changes"][0]["connectors"]}
+        self.assertEqual(set(flows), {"Flow", "Probe"})
+        self.assertEqual(self.source.read_bytes(), original)
+        self.assertEqual(objects["Feed"].left, left.left + 144000)
+        self.assertEqual(objects["Cell"].top, right.top - 180000)
+        self.assertEqual(objects["Control"]._element.xml, unrelated._element.xml)
+
+        for original_arrow in (incident, free):
+            arrow = objects[original_arrow.name]
+            for expr in ("p:nvCxnSpPr", "p:spPr/a:prstGeom", "p:spPr/a:ln"):
+                self.assertEqual(
+                    E.tostring(arrow._element.find(expr, N)),
+                    E.tostring(original_arrow._element.find(expr, N)),
+                )
+        updated = _read_endpoints(objects["Flow"]._element.find("p:spPr/a:xfrm", N))
+        self.assertEqual(updated, [connection_sites(objects["Feed"])[3],
+                                   connection_sites(objects["Cell"])[1]])
+        self.assertEqual(flows["Probe"]["before_emu"][1], flows["Probe"]["after_emu"][1])
+        self.assertIsNone(flows["Probe"]["attachments"][1])
+
+    def test_joint_translation_resolves_a_temporary_endpoint_collision(self):
+        from native_connections import connect_shapes
+
+        c = Canvas()
+        left = c.rect("Feed", 30, 30, 40, 40, "AABBCC")
+        right = c.rect("Cell", 180, 30, 40, 40, "DDEEFF")
+        connect_shapes(c, "Flow", left, right)
+        c.save(self.source)
+        gap = right.left - left.left - left.width
+        result = patch_pptx(self.source, self.output, [{
+            "slide": 1,
+            "move_connected": [
+                {"select": {"name": shape.name}, "delta_mm": [gap / 36000, 0]}
+                for shape in (left, right)
+            ],
+        }])
+        [flow] = result["changes"][0]["connectors"]
+        self.assertEqual(flow["after_emu"], [(x + gap, y) for x, y in flow["before_emu"]])
+
+    def test_connected_move_uses_slide_axes_in_scaled_rotated_groups(self):
+        from figure_geometry import _read_endpoints
+        from native_connections import connect_shapes, connection_sites
+        from pptx_primitives import group_transform
+
+        c = Canvas()
+        left = c.rect("Tank", 30, 30, 40, 40, "AABBCC")
+        right = c.rect("Pump", 180, 40, 40, 40, "DDEEFF")
+        right.rotation = 30
+        arrow = connect_shapes(c, "Outlet", left, right)
+        inner = c.group("Loop", [left, right, arrow])
+        mark = c.rect("Support", 290, 100, 30, 20, "AABBCC")
+        outer = c.group("Assembly", [inner, mark])
+        group_transform(inner, extent=(380, 150), child_extent=(190, 50), flip_h=True)
+        group_transform(outer, rotation=90)
+        c.save(self.source)
+
+        result = patch_pptx(self.source, self.output, [{
+            "slide": 1,
+            "move_connected": [
+                {"select": {"name": "Tank", "within": "Assembly"}, "delta_mm": [3, 4]},
+            ],
+        }])
+        [assembly] = Presentation(self.output).slides[0].shapes
+        loop, _ = assembly.shapes
+        self.assertEqual(
+            result["changes"][0]["moves"][0]["delta_parent_emu"], [-72000, -36000]
+        )
+        for before, after in ((outer, assembly), (inner, loop)):
+            self.assertEqual(
+                E.tostring(before._element.find("p:grpSpPr", N)),
+                E.tostring(after._element.find("p:grpSpPr", N)),
+            )
+        updated_left, fixed_right, updated_arrow = loop.shapes
+        self.assertEqual((updated_left.left, updated_left.top),
+                         (left.left - 72000, left.top - 36000))
+        self.assertEqual(fixed_right._element.xml, right._element.xml)
+        self.assertEqual(
+            _read_endpoints(updated_arrow._element.find("p:spPr/a:xfrm", N)),
+            [connection_sites(updated_left, parent_local=True)[3],
+             connection_sites(fixed_right, parent_local=True)[1]],
+        )
+
+    def test_connected_move_rejects_unsupported_routes_atomically(self):
+        from native_connections import connect_shapes
+
+        for mode, reason in (
+            ("curve", "straight or elbow"),
+            ("cross-group", "same parent"),
+            ("extent", "DrawingML limits"),
+            ("coincident", "endpoints coincide"),
+        ):
+            with self.subTest(mode=mode):
+                c = Canvas()
+                left = c.rect("Feed", 30, 30, 40, 40, "AABBCC")
+                right = c.rect("Cell", 180, 30, 40, 40, "DDEEFF")
+                arrow = connect_shapes(c, "Arrow", left, right)
+                delta = [2, 4]
+                if mode == "curve":
+                    arrow._element.find("p:spPr/a:prstGeom", N).set("prst", "curvedConnector3")
+                elif mode == "cross-group":
+                    c.group("Other parent", [right])
+                elif mode == "extent":
+                    delta = [1e306, 0]
+                else:
+                    delta = [(right.left - left.left - left.width) / 36000, 0]
+                source = self.root / (mode + ".pptx")
+                c.save(source)
+                original = source.read_bytes()
+                with self.assertRaisesRegex(ValueError, reason):
+                    patch_pptx(source, self.output, [{
+                        "slide": 1,
+                        "move_connected": [{"select": {"name": "Feed"}, "delta_mm": delta}],
+                    }])
+                self.assertFalse(self.output.exists())
+                self.assertEqual(source.read_bytes(), original)
+
     def test_patch_gradient_and_arrow_stroke_without_reserializing_other_content(self):
         from pptx_primitives import MATERIALS
         from scientific_components import attached_connector

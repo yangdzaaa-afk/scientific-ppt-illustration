@@ -502,7 +502,7 @@ def _edit(shape, row, operation):
             raise ValueError("Move connected endpoints explicitly; connector routing is not handled here")
         references = shape.getroottree().xpath("//a:stCxn | //a:endCxn", namespaces=N)
         if any(reference.get("id") == str(row["shape_id"]) for reference in references):
-            raise ValueError("Shape has attached connectors; update and validate their endpoints together")
+            raise ValueError("Shape has attached connectors; use move_connected to update its endpoints")
         move = operation["move_mm"]
         if not isinstance(move, (tuple, list)) or len(move) != 2:
             raise ValueError("move_mm must contain dx and dy")
@@ -733,6 +733,12 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             changes.append(_make_group(root, slide, operation["group"]))
             changed.add(part)
             continue
+        if operation.keys() == {"slide", "move_connected"}:
+            from figure_geometry import move_connected
+
+            changes.append(move_connected(root, slide, operation["move_connected"]))
+            changed.add(part)
+            continue
         row, shape = _select(_shapes(root), operation, slide)
         fields = set(operation) - SELECTORS
         change = {"slide": slide, "shape_id": row["shape_id"], "name": row["name"],
@@ -794,7 +800,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             "untouched_parts": "Original uncompressed member bytes retained",
             "validation": {"selected_ooxml_audit": "pass", "warnings": check["warnings"],
                            "python_pptx_read": "pass", "powerpoint": "not performed"},
-            "limitations": "Not general round-trip scene reconciliation; dependent connectors, labels and source parameters are not inferred."}
+            "limitations": "Connected moves update qualified native endpoints. Labels and source parameters require their own edits."}
 
 
 def main(argv=None):

@@ -2,6 +2,7 @@
 """Local native edits for apparatus drawings, reaction arrows and image insets."""
 
 from copy import deepcopy
+from math import cos, isfinite, radians, sin
 from types import SimpleNamespace
 from lxml import etree as E
 from edit_native import (
@@ -15,6 +16,9 @@ from edit_native import (
 )
 from origin_package import P, A, R
 from figure_panels import contain, _set_box, EMU
+
+
+MAX_COORDINATE = 27273042316900  # DrawingML coordinate range in EMU.
 
 
 def _target(rows, spec, slide):
@@ -31,15 +35,8 @@ def _editable(node):
         raise ValueError("Select an unlocked object without a placeholder")
 
 
-def _reconnect(node, rows, slide, spec):
-    from native_connections import _site
-
-    if (
-        not isinstance(spec, dict)
-        or set(spec) != {"start", "end"}
-        or node.tag != P + "cxnSp"
-    ):
-        raise ValueError("Choose a native connector and two attachment sites")
+def _connector_transform(node):
+    _editable(node)
     geom = node.find("p:spPr/a:prstGeom", N)
     xf = node.find("p:spPr/a:xfrm", N)
     if (
@@ -53,6 +50,54 @@ def _reconnect(node, rows, slide, spec):
         )
     ):
         raise ValueError("Select a straight or elbow 2D connector")
+    return xf
+
+
+def _endpoint(row, shape, index, delta=(0, 0)):
+    from native_connections import _site
+
+    xf = shape.find("p:spPr/a:xfrm", N)
+    if row["type"] != "sp" or not row["bounds_emu"] or xf is None:
+        raise ValueError("Select a 2D shape with explicit bounds")
+    if shape.find("p:nvSpPr/p:nvPr/p:ph", N) is not None:
+        raise ValueError("Select an explicit endpoint shape without a placeholder")
+    x, y, width, height = row["bounds_emu"]
+    angle = int(xf.get("rot", "0")) / 60000
+    proxy = SimpleNamespace(
+        _element=shape,
+        left=x + delta[0],
+        top=y + delta[1],
+        width=width,
+        height=height,
+        rotation=angle,
+    )
+    return _site(proxy, index, parent_local=True)
+
+
+def _connector_box(points):
+    (x, y), (u, v) = points
+    if (x, y) == (u, v):
+        raise ValueError("Connector endpoints coincide")
+    if max(abs(x), abs(y), abs(u), abs(v), abs(u - x), abs(v - y)) > MAX_COORDINATE:
+        raise ValueError("Connector exceeds DrawingML coordinate limits")
+    return [min(x, u), min(y, v), abs(u - x), abs(v - y)]
+
+
+def _set_endpoints(xf, points):
+    (x, y), (u, v) = points
+    _set_box(xf, _connector_box(points))
+    xf.set("flipH", "1" if u < x else "0")
+    xf.set("flipV", "1" if v < y else "0")
+
+
+def _reconnect(node, rows, slide, spec):
+    if (
+        not isinstance(spec, dict)
+        or set(spec) != {"start", "end"}
+        or node.tag != P + "cxnSp"
+    ):
+        raise ValueError("Choose a native connector and two attachment sites")
+    xf = _connector_transform(node)
     props = node.find("p:nvCxnSpPr/p:cNvCxnSpPr", N)
     points = []
     for i, (key, tag) in enumerate([("start", "stCxn"), ("end", "endCxn")]):
@@ -63,18 +108,7 @@ def _reconnect(node, rows, slide, spec):
         target, shape = _target(
             rows, {k: v for k, v in request.items() if k != "site"}, slide
         )
-        if target["type"] != "sp" or not target["bounds_emu"]:
-            raise ValueError("Select a 2D shape with explicit bounds")
-        x, y, w, h = target["bounds_emu"]
-        angle = int(shape.find("p:spPr/a:xfrm", N).get("rot", "0")) / 60000
-        points.append(
-            _site(
-                SimpleNamespace(
-                    _element=shape, left=x, top=y, width=w, height=h, rotation=angle
-                ),
-                index,
-            )
-        )
+        points.append(_endpoint(target, shape, index))
         ref = props.find(A + tag)
         if ref is None:
             ref = E.Element(A + tag)
@@ -82,13 +116,200 @@ def _reconnect(node, rows, slide, spec):
             props.insert(i + int(prior is not None), ref)
         ref.set("id", str(target["shape_id"]))
         ref.set("idx", str(index))
-    (x, y), (u, v) = points
-    if points[0] == points[1]:
-        raise ValueError("Connector endpoints coincide")
-    _set_box(xf, [min(x, u), min(y, v), abs(u - x), abs(v - y)])
-    xf.set("flipH", "1" if u < x else "0")
-    xf.set("flipV", "1" if v < y else "0")
+    _set_endpoints(xf, points)
     return {"endpoints_emu": points}
+
+
+def _flipped(transform, axis):
+    return transform.get("flip" + axis) in {"1", "true"}
+
+
+def _group_delta(node, xy):
+    """Undo the ancestor groups' linear maps on a displacement vector."""
+    dx, dy = xy
+    groups = list(node.iterancestors(P + "grpSp"))
+    for group in reversed(groups):
+        properties = group.find("p:grpSpPr", N)
+        if properties is None or properties.find("a:scene3d", N) is not None:
+            raise ValueError("Connected movement requires 2D group transforms")
+        if group.xpath(
+            "./p:nvGrpSpPr/p:cNvGrpSpPr/a:grpSpLocks[@noMove='1' or @noMove='true']",
+            namespaces=N,
+        ):
+            raise ValueError("Connected movement requires unlocked groups")
+        xf = properties.find("a:xfrm", N)
+        outer = xf.find("a:ext", N) if xf is not None else None
+        inner = xf.find("a:chExt", N) if xf is not None else None
+        if outer is None or inner is None:
+            raise ValueError("Connected movement requires explicit group coordinates")
+        ow, oh, iw, ih = (
+            int(entry.get(axis, 0)) for entry in (outer, inner) for axis in ("cx", "cy")
+        )
+        if min(ow, oh, iw, ih) <= 0 or max(ow, oh, iw, ih) > MAX_COORDINATE:
+            raise ValueError("Connected movement requires valid group extents")
+        angle = radians(int(xf.get("rot", "0")) / 60000)
+        dx, dy = dx * cos(angle) + dy * sin(angle), -dx * sin(angle) + dy * cos(angle)
+        dx *= (-1 if _flipped(xf, "H") else 1) * iw / ow
+        dy *= (-1 if _flipped(xf, "V") else 1) * ih / oh
+    if not all(isfinite(n) and abs(n) <= MAX_COORDINATE for n in (dx, dy)):
+        raise ValueError("Local movement exceeds DrawingML coordinate limits")
+    return round(dx), round(dy)
+
+
+def _read_endpoints(xf):
+    off, ext = xf.find(A + "off"), xf.find(A + "ext")
+    if off is None or ext is None:
+        raise ValueError("Connector needs a native offset and extent")
+    x, y = (int(off.get(key)) for key in ("x", "y"))
+    width, height = (int(ext.get(key)) for key in ("cx", "cy"))
+    dx, dy = width if _flipped(xf, "H") else 0, height if _flipped(xf, "V") else 0
+    return [(x + dx, y + dy), (x + width - dx, y + height - dy)]
+
+
+def move_connected(root, slide, specs):
+    """Move selected shapes and repair incident connectors in one slide transaction."""
+    if not isinstance(specs, list) or not specs:
+        raise ValueError("List connected moves with select and delta_mm")
+    rows = list(_shapes(root))
+    by_id = {row["shape_id"]: (row, node) for row, node in rows}
+    if len(by_id) != len(rows):
+        raise ValueError("Duplicate shape IDs make connector attachment ambiguous")
+    shifted = {}
+    moves = []
+    for spec in specs:
+        if not isinstance(spec, dict) or set(spec) != {"select", "delta_mm"}:
+            raise ValueError("Each connected move needs select and delta_mm")
+        row, node = _target(rows, spec["select"], slide)
+        _editable(node)
+        shape_id = row["shape_id"]
+        if shape_id in shifted:
+            raise ValueError("Select each moved shape once")
+        xf = node.find("p:spPr/a:xfrm", N)
+        if row["type"] != "sp" or not row["bounds_emu"] or xf is None:
+            raise ValueError(
+                "Connected movement requires native shapes with explicit bounds"
+            )
+        if (
+            node.find("p:spPr/a:scene3d", N) is not None
+            or node.find("p:spPr/a:sp3d", N) is not None
+        ):
+            raise ValueError("Connected movement supports 2D shapes")
+        user_delta = spec["delta_mm"]
+        if (
+            not isinstance(user_delta, list)
+            or len(user_delta) != 2
+            or any(
+                type(value) not in (int, float)
+                or not -MAX_COORDINATE / EMU <= value <= MAX_COORDINATE / EMU
+                for value in user_delta
+            )
+        ):
+            raise ValueError(
+                "delta_mm needs two slide-plane offsets within DrawingML limits"
+            )
+        x, y, width, height = row["bounds_emu"]
+        delta = _group_delta(node, tuple(n * EMU for n in user_delta))
+        if delta == (0, 0):
+            raise ValueError("Connected movement must change the native position")
+        nx, ny = x + delta[0], y + delta[1]
+        if max(abs(nx), abs(ny), abs(nx + width), abs(ny + height)) > MAX_COORDINATE:
+            raise ValueError("Moved shape exceeds DrawingML coordinate limits")
+        shifted[shape_id] = delta
+        moves.append(
+            {
+                "shape_id": shape_id,
+                "name": row["name"],
+                "delta_mm": user_delta,
+                "delta_parent_emu": list(delta),
+                "before_emu": row["bounds_emu"],
+                "after_emu": [nx, ny, width, height],
+            }
+        )
+
+    plans = []
+    known_connectors = {n for r, n in rows if r["type"] == "cxnSp"}
+    affected = set()
+    for ref in root.iter(A + "stCxn", A + "endCxn"):
+        try:
+            shape_id = int(ref.get("id", ""))
+        except ValueError:
+            continue
+        if shape_id not in shifted:
+            continue
+        connector = next(ref.iterancestors(P + "cxnSp"), None)
+        if connector not in known_connectors or ref.getparent() is not connector.find(
+            "p:nvCxnSpPr/p:cNvCxnSpPr", N
+        ):
+            raise ValueError("An affected connector has no editable native identity")
+        affected.add(connector)
+    edited_ids = {
+        str(row["shape_id"])
+        for row, node in rows
+        if row["shape_id"] in shifted or node in affected
+    }
+    if any(
+        target.get("spid") in edited_ids
+        for target in root.findall(".//p:animMotion//p:spTgt", N)
+    ):
+        raise ValueError(
+            "Connected movement requires a separate edit for existing motion paths"
+        )
+    for row, node in rows:
+        if node not in affected:
+            continue
+        try:
+            xf = _connector_transform(node)
+            previous = _read_endpoints(xf)
+            points = previous[:]
+            attachments = []
+            for index, tag in enumerate(("stCxn", "endCxn")):
+                refs = node.findall("p:nvCxnSpPr/p:cNvCxnSpPr/a:" + tag, N)
+                if not refs:
+                    attachments.append(None)
+                    continue
+                if len(refs) != 1:
+                    raise ValueError("Ambiguous connector endpoint")
+                ref = refs[0]
+                shape_id, site = int(ref.get("id", "-1")), int(ref.get("idx", "-1"))
+                if shape_id not in by_id:
+                    raise ValueError("Dangling connector endpoint")
+                target, shape = by_id[shape_id]
+                if shape.getparent() is not node.getparent():
+                    raise ValueError(
+                        "Connector and endpoints must share the same parent"
+                    )
+                points[index] = _endpoint(
+                    target, shape, site, shifted.get(shape_id, (0, 0))
+                )
+                attachments.append({"shape_id": shape_id, "site": site})
+            _connector_box(points)
+        except ValueError as error:
+            raise ValueError(f"{row['name']}: {error}") from error
+        plans.append(
+            (
+                xf,
+                points,
+                {
+                    "shape_id": row["shape_id"],
+                    "name": row["name"],
+                    "attachments": attachments,
+                    "before_emu": previous,
+                    "after_emu": points,
+                },
+            )
+        )
+
+    for move in moves:
+        _, node = by_id[move["shape_id"]]
+        _set_box(node.find("p:spPr/a:xfrm", N), move["after_emu"])
+    for xf, points, _ in plans:
+        _set_endpoints(xf, points)
+    return {
+        "slide": slide,
+        "fields": ["move_connected"],
+        "moves": moves,
+        "connectors": [report for _, _, report in plans],
+    }
 
 
 def _point(node, spec):
