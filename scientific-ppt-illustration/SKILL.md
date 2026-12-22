@@ -22,6 +22,7 @@ description: 创建、重绘、分析或局部修改科研图表、谱图、计�
 | 从已有 PPT 学习母版、主题和角色样式并审阅后应用 | `scripts/template_profile.py` | `references/template-learning.md` |
 | 显微图标定、局部放大图比例尺和裁切复核 | `scripts/micrograph_scale.py` | `references/micrograph-scale.md` |
 | 多轮改稿、面板改名换序、正文和 SI 引用与汇报联动 | `scripts/paper_series.py` | `references/paper-series.md` |
+| PPT 与 Word 版本比较、Origin 内容指纹和动画时间线差异 | `scripts/presentation_compare.py`、`scripts/manuscript_objects.py compare` | `references/presentation-compare.md`、`references/manuscript-objects.md` |
 | 按批注或文字生成 Word 修订、逐条接受或拒绝 | `scripts/manuscript_objects.py` | `references/tracked-edits.md` |
 | Origin、ChemDraw、PPT 与正文/SI 联动修订、子图标号核查 | `scripts/figure_revision.py` | `references/manuscript-workflow.md` |
 | 原生 Word 题注、交叉引用、OMML、三线表及正文、SI、工作簿量值核查 | `scripts/manuscript_objects.py`、`scripts/manuscript_review.py` | `references/manuscript-objects.md` |
