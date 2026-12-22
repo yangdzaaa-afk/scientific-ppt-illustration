@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 
 from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.util import Pt
 from pptx.util import Mm
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,3 +55,23 @@ def test_compare_detects_animation_timeline_part_changes(tmp_path):
             out.writestr(info, value)
     report = compare(source, revised)
     assert report["animation_changes"]
+
+
+def test_compare_detects_fill_font_size_and_line_style_changes(tmp_path):
+    source = tmp_path / "source.pptx"
+    revised = tmp_path / "revised.pptx"
+    make_deck(source)
+    deck = Presentation(source)
+    shape = deck.slides[0].shapes[0]
+    run = shape.text_frame.paragraphs[0].runs[0]
+    run.font.size = Pt(18)
+    run.font.bold = True
+    run.font.color.rgb = RGBColor(180, 56, 89)
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = RGBColor(240, 220, 100)
+    deck.save(revised)
+    report = compare(source, revised)
+    change = report["slide_changes"][0]["shapes"][0]
+    assert change["before"]["style"] != change["after"]["style"]
+    assert change["after"]["style"]["runs"][0]["size_pt"] == 18.0
+    assert change["after"]["style"]["fill"]["rgb"] == "F0DC64"

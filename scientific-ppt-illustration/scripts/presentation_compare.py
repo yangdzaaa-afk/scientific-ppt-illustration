@@ -48,10 +48,53 @@ def _shape_snapshot(row):
     }
 
 
+def _shape_styles(path):
+    styles = {}
+    with ZipFile(path) as archive:
+        for name in archive.namelist():
+            if not name.startswith("ppt/slides/slide") or not name.endswith(".xml"):
+                continue
+            root = xml(archive.read(name))
+            for shape in root.xpath(".//p:sp|.//p:cxnSp|.//p:pic|.//p:graphicFrame", namespaces=N):
+                identity = shape.find(".//p:cNvPr", N)
+                if identity is None:
+                    continue
+                shape_id = identity.get("id")
+                properties = shape.find("p:spPr", N)
+                fill = None
+                line = None
+                if properties is not None:
+                    fill_node = next((node for node in properties if ET.QName(node).localname.endswith("Fill")), None)
+                    if fill_node is not None:
+                        color = fill_node.find("a:srgbClr", N)
+                        fill = {"type": ET.QName(fill_node).localname,
+                                "rgb": color.get("val") if color is not None else None}
+                    line_node = properties.find("a:ln", N)
+                    if line_node is not None:
+                        color = line_node.find("a:solidFill/a:srgbClr", N)
+                        line = {"width_pt": round(int(line_node.get("w")) / 12700, 4) if line_node.get("w") else None,
+                                "rgb": color.get("val") if color is not None else None}
+                runs = []
+                for run in shape.xpath(".//a:r", namespaces=N):
+                    props = run.find("a:rPr", N)
+                    latin = props.find("a:latin", N) if props is not None else None
+                    color = props.find("a:solidFill/a:srgbClr", N) if props is not None else None
+                    runs.append({"text": "".join(run.xpath(".//a:t/text()", namespaces=N)),
+                                 "font": latin.get("typeface") if latin is not None else None,
+                                 "size_pt": round(int(props.get("sz")) / 100, 4) if props is not None and props.get("sz") else None,
+                                 "bold": props.get("b") if props is not None else None,
+                                 "italic": props.get("i") if props is not None else None,
+                                 "rgb": color.get("val") if color is not None else None})
+                styles[(name, int(shape_id))] = {"fill": fill, "line": line, "runs": runs}
+    return styles
+
+
 def _snapshot(path):
     inventory = read_inventory(path)
+    styles = _shape_styles(path)
     slides = {
-        row["slide"]: [_shape_snapshot(shape) for shape in row["shapes"]]
+        row["slide"]: [dict(_shape_snapshot(shape), style=styles.get((row["part"], shape["shape_id"])))
+                        for shape in row["shapes"]]
         for row in inventory["slides"]
     }
     return {

@@ -6,6 +6,6 @@
 python scripts/presentation_compare.py old.pptx new.pptx --output ppt-diff.json
 ```
 
-`slide_changes` 按幻灯片和形状 ID 报告前后对象。`origin_changes` 使用 OLE 内容指纹区分图框移动和数据内容变化。`media_changes` 记录嵌入图片或矢量资源替换。`animation_changes` 比较每页原生时间线。文本相同而位置变化时，报告中的 `bounds_emu` 会显示变化。
+`slide_changes` 按幻灯片和形状 ID 报告前后对象。样式快照包含填充颜色、线宽、线色、文字字体、字号、粗斜体和文字颜色。`origin_changes` 使用 OLE 内容指纹区分图框移动和数据内容变化。`media_changes` 记录嵌入图片或矢量资源替换。`animation_changes` 比较每页原生时间线。文本相同而位置变化时，报告中的 `bounds_emu` 会显示变化。
 
 这份报告描述文件结构和嵌入资源的变化。图稿中的科学含义、动画播放效果、字体回退和复杂主题继承仍需结合 PowerPoint 导出页核对。

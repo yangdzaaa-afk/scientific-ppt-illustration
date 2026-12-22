@@ -249,6 +249,19 @@ def test_compare_reports_tables_equations_references_and_revision_layers(tmp_pat
     assert "tracked_revision_changes" in report
 
 
+def test_compare_detects_omml_structure_change_with_same_visible_text(tmp_path):
+    source = tmp_path / "source.docx"
+    first = tmp_path / "first.docx"
+    revised = tmp_path / "revised.docx"
+    source_doc(source)
+    mo.apply(source, {"equations": [{"anchor": "[[eq]]", "id": "formula",
+                                      "expression": {"frac": ["a", "b"]}}]}, first)
+    mo.apply(first, {"equations": [{"bookmark": "formula", "expression": {"sub": ["a", "b"]}}]}, revised)
+    report = mo.compare(first, revised)
+    assert report["equation_changes"]
+    assert report["equation_changes"][0]["before"]["structure_sha256"] != report["equation_changes"][0]["after"]["structure_sha256"]
+
+
 def test_template_style_reuse(tmp_path):
     src, out = tmp_path / "s.docx", tmp_path / "o.docx"
     source_doc(src)
