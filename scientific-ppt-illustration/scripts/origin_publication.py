@@ -175,7 +175,9 @@ def export(
                 page = writer.add_page(PdfReader(src).pages[0])
                 page.scale_by(width_mm * 72 / 25.4 / float(page.mediabox.width))
                 from office_output import username
+                from origin_pdf import improve
 
+                meta["text_mapping"] = improve(writer, page)
                 writer.add_metadata(
                     {"/Author": username(), "/Creator": "Origin", "/Producer": "Origin"}
                 )

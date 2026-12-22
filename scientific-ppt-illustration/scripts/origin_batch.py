@@ -123,7 +123,7 @@ def _exports(
     signatures = {}
     for fmt in formats:
         signature = _key(
-            "print-1",
+            "print-2" if fmt == "pdf" else "print-1",
             record["sha256"],
             fmt,
             width,
