@@ -45,7 +45,7 @@ description: 将用户给定的数据与构型绘制为可编辑科研图稿，�
 | PDF 图表定位、显示比对及可编辑科研汇报 | `scripts/paper_pdf_regions.py`、`scripts/academic_talk.py` | `references/manuscript-objects.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |
-| 批量 VASP/POSCAR 吸附构型、VESTA、SI 计算结构组图 | `scripts/vesta_si.py` | `references/vesta-si.md` |
+| 批量 VASP/POSCAR 吸附构型、VESTA、SI 计算结构组图 | `scripts/vesta_si.py`，白底组图用 `--renderer direct`，多轮排版用 `--reuse 上轮目录` | `references/vesta-si.md` |
 | VTK 分子、晶体、吸附、Cube | `scripts/rendered_structure.py`、`scripts/rendered_structures.py`、`scripts/rendered_fields.py` | `references/rendered-3d.md` |
 | 其他几何或材料插图 | `scripts/query_capabilities.py --query "关键词"` | 只读查询结果指向的文档 |
 

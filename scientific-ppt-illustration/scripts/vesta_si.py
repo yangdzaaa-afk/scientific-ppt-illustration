@@ -134,7 +134,11 @@ def _trim(path, hide_axes):
     return image, box
 
 
-def render(config, root, folder, items):
+def render(config, root, folder, items, previous=None):
+    from hashlib import sha256
+
+    from vesta_cache import key, record_view, renderer, reuse_view
+
     exe = (root / config["vesta"]).resolve(strict=True)
     if exe.name.lower() != "vesta.exe":
         raise ValueError("Select VESTA.exe")
@@ -145,6 +149,11 @@ def render(config, root, folder, items):
         raise ValueError("Invalid width or scale")
     from contextlib import nullcontext
 
+    engine = renderer(exe)
+    hide_axes = config.get("hide_axes", True)
+    if type(hide_axes) is not bool:
+        raise ValueError("hide_axes must be boolean")
+    changed = []
     with nullcontext(None) if source.is_dir() else ZipFile(source) as archive:
         for i, item in enumerate(items, 1):
             name = item["file"]
@@ -161,10 +170,29 @@ def render(config, root, folder, items):
                 raw, config.get("focus_elements"), config.get("right_element")
             )
             stem = f"vsi_{i:03}"
-            (folder / f"{stem}.xyz").write_text(xyz, encoding="ascii")
-            item.update(stem=stem, flip=flip)
-    for start in range(0, len(items), 32):
-        group = items[start : start + 32]
+            angles = item.get("rotate_zx", config.get("rotate_zx", [0, 0]))
+            z, x = map(float, angles)
+            if not all(map(math.isfinite, (z, x))):
+                raise ValueError("Invalid orientation")
+            item.update(
+                stem=stem,
+                flip=flip,
+                view_key=key(
+                    engine,
+                    sha256(xyz.encode("ascii")).hexdigest(),
+                    z + flip,
+                    x,
+                    width,
+                    scale,
+                    hide_axes,
+                ),
+            )
+            item["reused"] = reuse_view(folder, item, previous or {})
+            if not item["reused"]:
+                (folder / f"{stem}.xyz").write_text(xyz, encoding="ascii")
+                changed.append(item)
+    for start in range(0, len(changed), 32):
+        group = changed[start : start + 32]
         args = []
         for item in group:
             stem = item["stem"]
@@ -172,8 +200,6 @@ def render(config, root, folder, items):
             args.extend(["-open", xyz])
             angles = item.get("rotate_zx", config.get("rotate_zx", [0, 0]))
             z, x = map(float, angles)
-            if not all(map(math.isfinite, (z, x))):
-                raise ValueError("Invalid orientation")
             png = folder / f"{stem}.png"
             args.extend(
                 [
@@ -194,7 +220,7 @@ def render(config, root, folder, items):
             if item is not group[-1]:
                 args.extend(["-close", xyz])
         _host(exe, folder, args, png)
-    for item in items:
+    for item in changed:
         stem = item["stem"]
         if not (folder / f"{stem}.vesta").read_bytes().startswith(b"#VESTA_FORMAT"):
             raise ValueError("Incomplete VESTA project")
@@ -204,6 +230,7 @@ def render(config, root, folder, items):
         item["viewport"] = im.size
         item["crop"] = box
         im.crop(box).save(png)
+        record_view(folder, item)
     if len({item["viewport"] for item in items}) != 1:
         raise ValueError("VESTA viewport changed during batch")
 
@@ -234,7 +261,9 @@ def _label(slide, name, value, x, y, w, h, size, bold):
             run._r.get_or_add_rPr().set("baseline", str(level))
 
 
-def layout(pages, folder, deck=None, columns=2, after_slide=None):
+def layout(pages, folder, deck=None, columns=2, after_slide=None, *, align="center"):
+    if align not in ("center", "bottom"):
+        raise ValueError("align must be center or bottom")
     from pptx import Presentation
     from pptx.util import Mm
 
@@ -260,10 +289,14 @@ def layout(pages, folder, deck=None, columns=2, after_slide=None):
     if scale <= 0:
         raise ValueError("Choose fewer rows or a taller slide")
     blank = min(prs.slide_layouts, key=lambda layout: len(layout.placeholders))
+    tallest = max(h for w, h in sizes) * scale
     for page in pages:
         slide = prs.slides.add_slide(blank)
         page["slide"] = len(prs.slides)
         slide.name = "Figure " + page["figure"]
+        page.update(
+            page_mm=[width, height], letter_pt=11 * factor, label_pt=10 * factor
+        )
         n = len(page["panels"])
         top = (height / factor - math.ceil(n / columns) * step) / 2
         for i, item in enumerate(page["panels"]):
@@ -274,9 +307,19 @@ def layout(pages, folder, deck=None, columns=2, after_slide=None):
             l, t, r, b = item["crop"]
             w, h = (r - l) * scale, (b - t) * scale
             prefix = page["figure"] + "." + chr(97 + i)
-            position = [
-                Mm(v * factor) for v in (cx - w / 2, y + (step - 7 - h) / 2, w, h)
-            ]
+            center_y = y + (step - 7 - h) / 2
+            if align == "bottom":
+                center_y += (tallest - h) / 2
+
+            def box(*values):
+                return [v * factor for v in values]
+
+            boxes = item["boxes_mm"] = {
+                "model": box(cx - w / 2, center_y, w, h),
+                "letter": box(cx - cell / 2, y, 7, 6),
+                "label": box(cx - cell / 2 + 1, y + step - 7, cell - 2, 6),
+            }
+            position = [Mm(v) for v in boxes["model"]]
             pic = slide.shapes.add_picture(
                 str(folder / (item["stem"] + ".png")), *position
             )
@@ -285,22 +328,16 @@ def layout(pages, folder, deck=None, columns=2, after_slide=None):
                 slide,
                 prefix + ".letter",
                 chr(97 + i),
-                (cx - cell / 2) * factor,
-                y * factor,
-                7 * factor,
-                6 * factor,
-                11 * factor,
+                *boxes["letter"],
+                page["letter_pt"],
                 True,
             )
             _label(
                 slide,
                 prefix + ".label",
                 item["label"],
-                (cx - cell / 2 + 1) * factor,
-                (y + step - 7) * factor,
-                (cell - 2) * factor,
-                6 * factor,
-                10 * factor,
+                *boxes["label"],
+                page["label_pt"],
                 False,
             )
     if after_slide is not None:
@@ -398,8 +435,8 @@ def insert_si(pages, folder, si=None, before=None):
     doc.save(folder / "SI.docx")
 
 
-def build(config, output):
-    from figure_panels import _windows_export
+def build(config, output, *, reuse=None, renderer="powerpoint", width_px=4200):
+    from vesta_cache import export_plates, sources
 
     config = Path(config).resolve()
     root = config.parent
@@ -407,6 +444,13 @@ def build(config, output):
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
+    if (
+        type(width_px) != int
+        or not 200 <= width_px <= 12000
+        or renderer not in ("direct", "powerpoint")
+    ):
+        raise ValueError("Expected a renderer and a plate width of 200..12000 pixels")
+    views, plates = sources(reuse)
     pages = cfg["pages"]
     columns = cfg.get("columns", 2)
     if type(columns) != int or not 1 <= columns <= 4 or not pages:
@@ -429,9 +473,18 @@ def build(config, output):
     with TemporaryDirectory(dir=output.parent) as tmp:
         folder = Path(tmp) / "plates"
         folder.mkdir()
-        render(cfg, root, folder, items)
-        path = layout(pages, folder, deck, columns, cfg.get("after_slide"))
-        _windows_export(path, folder, 4200, slides=[p["slide"] for p in pages])
+        render(cfg, root, folder, items, views)
+        path = layout(
+            pages,
+            folder,
+            deck,
+            columns,
+            cfg.get("after_slide"),
+            align=cfg.get("align", "center"),
+        )
+        reused_pages = export_plates(
+            path, folder, pages, plates, deck, width_px, renderer=renderer
+        )
         insert_si(pages, folder, si, cfg.get("before"))
         (folder / "layout.json").write_text(
             json.dumps(pages, ensure_ascii=False, indent=2), encoding="utf8"
@@ -439,12 +492,41 @@ def build(config, output):
         if output.exists() or output.is_symlink():
             raise FileExistsError(output)
         folder.rename(output)
-    return {"figures": len(pages), "models": len(items), "output": str(output)}
+    return {
+        "figures": len(pages),
+        "renderer": renderer,
+        "models": len(items),
+        "reused_models": sum(p["reused"] for p in items),
+        "reused_pages": reused_pages,
+        "output": str(output),
+    }
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--reuse",
+        type=Path,
+        help="Previous local output with unchanged renderer and fonts",
+    )
+    parser.add_argument(
+        "--renderer",
+        choices=("powerpoint", "direct"),
+        default="powerpoint",
+        help="direct exports white plates and vector labels without Office",
+    )
+    parser.add_argument("--width-px", type=int, default=4200)
     args = parser.parse_args()
-    print(json.dumps(build(args.config, args.output)))
+    print(
+        json.dumps(
+            build(
+                args.config,
+                args.output,
+                reuse=args.reuse,
+                renderer=args.renderer,
+                width_px=args.width_px,
+            )
+        )
+    )
