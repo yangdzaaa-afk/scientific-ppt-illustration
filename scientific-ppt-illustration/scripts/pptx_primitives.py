@@ -136,24 +136,57 @@ class Canvas:
         parts=[self.path(name+' / side',p,side,stroke,.7)]
         if top is not None: parts.append(self.ellipse(name+' / cap',x,y-ry,w,ellipse_height,top,stroke,.7))
         return parts
-    def text(self,name,text,x,y,w,h,size=14,hex_color='333333',*,font_name=None,bold=False,italic=False,text_alpha=100,text_rotation=0,runs=None):
-        finite_numbers((x,y,w,h,size), '文字坐标、尺寸及字号')
-        if min(w,h,size)<=0 or not 0<=text_alpha<=100 or not -360<=text_rotation<=360: raise ValueError('文本框尺寸、字号或透明度无效')
-        sh=self.slide.shapes.add_textbox(*[round(v*U) for v in (x,y,w,h)]); sh.name=name
-        sh.rotation=text_rotation
-        sh.text_frame.clear(); p=sh.text_frame.paragraphs[0]
-        entries=runs or [{'text':text,'font_name':font_name or 'Arial','size':size,'color':hex_color,'bold':bold,'italic':italic,'alpha':text_alpha}]
+    def text(
+        self, name, text, x, y, w, h, size=14, hex_color='333333', *,
+        font_name=None, bold=None, italic=None, text_alpha=100,
+        text_rotation=0, text_alignment=None, runs=None,
+    ):
+        from pptx.enum.text import PP_ALIGN
+
+        finite_numbers((x, y, w, h, size, text_alpha, text_rotation), '文字参数')
+        if min(w, h, size) <= 0 or not 0 <= text_alpha <= 100:
+            raise ValueError('文本框尺寸、字号或透明度无效')
+        defaults = dict(font_name=font_name or 'Arial', size=size, color=hex_color,
+                        bold=bold, italic=italic, alpha=text_alpha)
+        entries = [defaults | entry for entry in (runs or [{'text': text}])]
+        colors = [RGBColor.from_string(entry['color'].lstrip('#')) for entry in entries]
         for entry in entries:
-            r=p.add_run(); r.text=entry['text']; r.font.name=entry.get('font_name') or font_name or 'Arial'; r.font.size=Pt(entry.get('size',size)); r.font.color.rgb=RGBColor.from_string(entry.get('color',hex_color).lstrip('#')); r.font.bold=bool(entry.get('bold',bold)); r.font.italic=bool(entry.get('italic',italic))
-            alpha=entry.get('alpha',text_alpha)
-            if alpha < 100:
-                color=r._r.get_or_add_rPr().find('{'+A+'}solidFill/{'+A+'}srgbClr')
-                if color is None:
-                    fill=el('solidFill'); color=el('srgbClr',val=entry.get('color',hex_color).lstrip('#')); fill.append(color); r._r.get_or_add_rPr().append(fill)
-                color.append(el('alpha',val=str(round(alpha*1000))))
-        if has_scripts(text) or "_{" in text or "^{" in text:
-            normalize_runs(sh._element, braced=True)
-        return self._finish_text(sh,font_name)
+            finite_numbers((entry['size'], entry['alpha']), '文字字号与透明度')
+            if entry['size'] <= 0 or not 0 <= entry['alpha'] <= 100:
+                raise ValueError('文字字号或透明度无效')
+        aligns = {'left': PP_ALIGN.LEFT, 'center': PP_ALIGN.CENTER, 'right': PP_ALIGN.RIGHT}
+        if text_alignment is not None and text_alignment not in aligns:
+            raise ValueError('无效的文字对齐方式')
+        shape = self.slide.shapes.add_textbox(*[round(v*U) for v in (x,y,w,h)])
+        shape.name = name
+        if text_rotation:
+            shape.rotation = text_rotation
+        frame = shape.text_frame
+        frame.clear()
+        paragraph = frame.paragraphs[0]
+        for entry, rgb in zip(entries, colors, strict=True):
+            run = paragraph.add_run()
+            run.text = entry['text']
+            run.font.name = entry['font_name']
+            run.font.size = Pt(entry['size'])
+            run.font.color.rgb = rgb
+            run.font.bold = entry['bold']
+            run.font.italic = entry['italic']
+            if entry['alpha'] < 100:
+                color = run._r.get_or_add_rPr().find(f'{{{A}}}solidFill/{{{A}}}srgbClr')
+                color.append(el('alpha', val=round(entry['alpha']*1000)))
+        if any(has_scripts(entry['text']) or '_{' in entry['text'] or '^{' in entry['text']
+               for entry in entries):
+            normalize_runs(shape._element, braced=True)
+        self._finish_text(shape, font_name or any(entry.get('font_name') for entry in runs or ()))
+        if text_alignment is not None:
+            from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE
+            frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
+            frame.auto_size = MSO_AUTO_SIZE.NONE
+            frame.word_wrap = False
+            frame.vertical_anchor = MSO_ANCHOR.BOTTOM
+            paragraph.alignment = aligns[text_alignment]
+        return shape
     def formula_text(self,name,formula,x,y,w,h,size=14,hex_color='333333',font_name=None,bold=False,auto_subscripts=True):
         finite_numbers((x,y,w,h,size), '化学式坐标、尺寸及字号')
         if min(w,h,size)<=0: raise ValueError('文本框尺寸及字号必须为正')

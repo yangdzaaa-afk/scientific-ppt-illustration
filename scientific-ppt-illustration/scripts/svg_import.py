@@ -9,7 +9,7 @@ Unsupported document semantics are rejected rather than silently discarded.
 from __future__ import annotations
 
 import hashlib
-from math import isfinite
+from math import atan2, degrees, hypot, isclose, isfinite
 import re
 
 from lxml import etree
@@ -99,7 +99,7 @@ def _color(text):
     return parse_color(text)[0]
 
 
-def _properties(node,inherited):
+def _properties(node,inherited,*,text=False):
     """Resolve inherited presentation attributes, with local inline style winning."""
     supplied={key:value for key,value in node.attrib.items() if key in _PAINT_PROPERTIES}
     inline=node.get('style','')
@@ -110,11 +110,13 @@ def _properties(node,inherited):
         key,value=(part.strip() for part in declaration.split(':',1))
         if key not in _PAINT_PROPERTIES or not value:raise ValueError('SVG unsupported inline style property: '+key)
         supplied[key]=value
-    if 'opacity' in supplied:
-        opacity=supplied.pop('opacity').strip()
+    opacity=supplied.pop('opacity','1').strip()
+    if not text:
         if opacity!='inherit' and _alpha(opacity,'opacity')!=1:
             raise ValueError('SVG object/group opacity compositing is unsupported; use paint opacity')
     result=dict(inherited)
+    result['opacity']=(inherited.get('opacity',1) if opacity=='inherit'
+                       else _alpha(opacity,'opacity'))
     # clip-path is not inherited. Explicit inherit is outside this subset.
     result['clip-path']='none'
     if supplied.get('clip-path','').strip()=='inherit':raise ValueError('SVG clip-path inherit is unsupported')
@@ -142,6 +144,78 @@ def _properties(node,inherited):
         raise ValueError('SVG font-family must be printable text')
     clip_reference(result['clip-path'])
     return result
+
+
+def _text_runs(node, properties):
+    fragments = [(node.text or '', properties)]
+    for child in node:
+        if isinstance(child.tag, str):
+            fragments.append((child.text or '', _properties(child, properties, text=True)))
+        fragments.append((child.tail or '', properties))
+    if len(node) and properties['opacity'] != 1:
+        raise ValueError('SVG opacity compositing on text with children is unsupported; use fill-opacity')
+    runs = []
+    pending_space = False
+    for value, style in fragments:
+        parts = re.findall(r'[^ \t\r\n]+|[ \t\r\n]+', value)
+        words = []
+        for part in parts:
+            if part[0] in ' \t\r\n':
+                pending_space = bool(runs or words)
+            else:
+                if pending_space:
+                    words.append(' ')
+                words.append(part)
+                pending_space = False
+        if not words:
+            continue
+        if (style['stroke'].lower() != 'none' and
+                _number(style['stroke-width'],'stroke-width',unit=True) > 0 and
+                _alpha(style['stroke-opacity'],'stroke-opacity') > 0):
+            raise ValueError('SVG stroked text is unsupported')
+        if paint_reference(style['fill']) is not None:
+            raise ValueError('SVG text gradients are unsupported')
+        paint = solid_paint(style['fill'], style['color'],
+                           _alpha(style['fill-opacity'], 'fill-opacity') * style['opacity'])
+        if paint is None:
+            paint = ['000000', 0]
+        color, alpha = (paint, 100) if isinstance(paint, str) else paint
+        family = style['font-family'].split(',')[0].strip().strip('"\'')
+        if not family:
+            raise ValueError('SVG font-family requires a concrete first font name')
+        runs.append(dict(text=''.join(words), font_name=family, color=color, alpha=alpha,
+                         size=_number(style['font-size'],'font-size',unit=True),
+                         bold=style['font-weight']=='bold', italic=style['font-style']=='italic'))
+    if not runs:
+        raise ValueError('SVG empty text is unsupported')
+    return runs
+
+
+def _text_geometry(node, properties, matrix):
+    runs = _text_runs(node, properties)
+    text = ''.join(run['text'] for run in runs)
+    font_size = max(run['size'] for run in runs)
+    x = _number(node.get('x','0'),'text x',unit=True)
+    y = _number(node.get('y','0'),'text y',unit=True)
+    width = _number(node.get('width',str(sum(len(r['text'])*r['size'] for r in runs))),
+                    'text width',unit=True)
+    height = _number(node.get('height',str(font_size*1.25)),'text height',unit=True)
+    a,b,c,d,e,f = matrix
+    sx,sy = hypot(a,b),hypot(c,d)
+    if a*d-b*c <= 0 or not isclose(a*c+b*d,0,abs_tol=sx*sy*1e-9):
+        raise ValueError('SVG text requires translation, rotation or positive orthogonal scale')
+    anchor = {'start':0, 'middle':.5, 'end':1}[properties['text-anchor']]
+    # Place the native box via its center. PowerPoint rotates around that point.
+    center_x,center_y = x + (.5-anchor)*width, y - height/2
+    left = a*center_x+c*center_y+e-width*sx/2
+    top = b*center_x+d*center_y+f-height*sy/2
+    for run in runs:
+        run['size'] *= sy * 72/90
+    return dict(type='text',
+                geometry=dict(x=left,y=top,width=width*sx,height=height*sy,text=text,runs=runs),
+                style=dict(font_size=font_size*sy*72/90,text_color=runs[0]['color'],
+                           text_rotation=degrees(atan2(b,a)),
+                           text_alignment={'start':'left','middle':'center','end':'right'}[properties['text-anchor']]))
 
 
 def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewport=None,gradient_mode='strict',
@@ -245,8 +319,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         raise ValueError('SVG processing instructions are unsupported')
     if _tag(root)!='svg':raise ValueError('SVG root must be svg')
     allowed_root=_COMMON|{'width','height','viewBox','preserveAspectRatio','version','x','y'}
-    elements=0;seen=set();ids={};commands=0;metadata_text=[];source_texts={};gradients=GradientRegistry()
-    def check(node,tag,allowed):
+    elements=0;seen=set();ids={};commands=0;metadata_text=[];gradients=GradientRegistry()
+    def check(node,tag,allowed,*,text_tail=False):
         nonlocal elements
         elements+=1
         if elements>max_elements:raise ValueError('SVG element budget exceeded')
@@ -257,7 +331,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if not identity.strip() or len(identity)>128:raise ValueError('SVG id must be bounded nonempty text')
             if identity in seen:raise ValueError('SVG duplicate id: '+identity)
             seen.add(identity);ids[identity]=node
-        if node.tail and node.tail.strip():raise ValueError('SVG nonwhitespace text is unsupported')
+        if not text_tail and node.tail and node.tail.strip():raise ValueError('SVG nonwhitespace text is unsupported')
     check(root,'svg',allowed_root)
     if any(_number(root.get(key,'0'),'root '+key,unit=True)!=0 for key in ('x','y')):
         raise ValueError('SVG nonzero root x/y are unsupported')
@@ -311,7 +385,6 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             allowed={'id'}
         elif tag in _GEOMETRY:allowed=_COMMON|_GEOMETRY[tag]
         elif tag=='text':allowed=_COMMON|{'x','y','width','height'}
-        elif tag=='tspan':allowed=_COMMON|{'x','y','dx','dy'}
         elif tag=='use':allowed=_COMMON|{'href','x','y',XLINK_HREF}
         else:allowed=None
         if allowed is None:raise ValueError('SVG unsupported element: '+tag)
@@ -337,7 +410,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         if tag!='text' and node.text and node.text.strip():raise ValueError('SVG nonwhitespace text is unsupported')
         if tag=='defs':properties=inherited
         elif tag in ('g','use','clipPath','text') or tag in _GEOMETRY:
-            properties=_properties(node,inherited)
+            properties=_properties(node,inherited,text=tag=='text')
             transforms[node]=parse_transform(node.get('transform',''))
         else:properties=inherited
         source_properties[node]=properties
@@ -352,15 +425,16 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             for axis in ('x','y'):_number(node.get(axis,'0'),'use '+axis,unit=True)
             if len(node):raise ValueError('SVG use elements cannot contain children')
         elif tag=='text':
-            if any(_tag(child)!='tspan' for child in node if isinstance(child.tag,str)):
-                raise ValueError('SVG text supports tspan children only')
-            if node.text and node.text.strip() and len(node):
-                raise ValueError('SVG mixed direct text and tspan is unsupported')
-            value=node.text or ''
-            if len(node): value=''.join(child.text or '' for child in node)
-            if not value.strip():raise ValueError('SVG empty text is unsupported')
-            if any(ord(c)<32 and c not in '\t\n\r' for c in value):raise ValueError('SVG text contains control characters')
-            source_texts[node]={'text':value,'children':tuple(node)}
+            for child in node:
+                if isinstance(child, etree._Comment):
+                    continue
+                if depth >= max_depth or not isinstance(child.tag,str) or _tag(child)!='tspan' or len(child):
+                    raise ValueError('SVG text supports direct tspan children only')
+                check(child,'tspan',(_COMMON-{'transform','clip-path','text-anchor'})|{'id'},text_tail=True)
+                span_style = _properties(child,properties,text=True)
+                if span_style['text-anchor'] != properties['text-anchor'] or span_style['clip-path'] != 'none':
+                    raise ValueError('SVG tspan cannot override clipping or anchoring')
+            _text_runs(node,properties)
         elif tag in _GEOMETRY:
             if len(node):raise ValueError('SVG geometry elements cannot contain children')
             data=_geometry(node,tag)
@@ -477,7 +551,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             next_id(scene_node=False)
             metadata_text.append({'tag':tag,'text':node.text or ''})
             return None
-        properties=_properties(node,inherited)
+        properties=_properties(node,inherited,text=tag=='text')
         clipped=clipped or clip_reference(properties['clip-path']) is not None
         if tag=='use':
             identity=next_id();target_id=references[node]
@@ -501,38 +575,9 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if not children:raise ValueError('SVG empty groups are unsupported')
             result.update(type='group',children=children)
         elif tag=='text':
-            source=source_texts[node]; value=source['text']
-            font_size=_number(properties['font-size'],'text font-size',unit=True)
-            x=_number(node.get('x','0'),'text x',unit=True); y=_number(node.get('y','0'),'text y',unit=True)
-            width=_number(node.get('width',str(len(value)*font_size*.6)),'text width',unit=True)
-            height=_number(node.get('height',str(font_size*1.25)),'text height',unit=True)
-            a,b,c,d,e,f=current; import math
-            sx=(a*a+b*b)**.5; sy=(c*c+d*d)**.5
-            if sx<=0 or sy<=0 or abs(a*c+b*d)>max(1e-8,sx*sy*1e-6):
-                raise ValueError('SVG text requires rotation or positive orthogonal scale')
-            angle=math.degrees(math.atan2(b,a)); tx,ty=a*x+c*y+e,b*x+d*y+f
-            if properties['text-anchor']=='middle':tx-=a*width/2;ty-=b*width/2
-            elif properties['text-anchor']=='end':tx-=a*width;ty-=b*width
-            corners=[(tx,ty),(tx+a*width,ty+b*width),(tx-c*height,ty-d*height),(tx+a*width-c*height,ty+b*width-d*height)]
-            left=min(point[0] for point in corners); top=min(point[1] for point in corners)
-            paint=properties['fill'].lower(); text_alpha=0 if paint=='none' else 100
-            if paint=='none': paint=properties['color']
-            if paint=='currentcolor': paint=properties['color']
-            if paint.startswith('url('): raise ValueError('SVG text gradients are unsupported')
-            text_color=_color(paint)
-            runs=[]
-            for child in source['children']:
-                child_props=_properties(child,properties); child_paint=child_props['fill'].lower(); child_alpha=0 if child_paint=='none' else 100
-                if child_paint=='none': child_paint=child_props['color']
-                if child_paint=='currentcolor': child_paint=child_props['color']
-                runs.append({'text':child.text or '', 'font_name':child_props['font-family'].split(',')[0].strip().strip('"\''),
-                    'size':_number(child_props['font-size'],'tspan font-size',unit=True)*sy, 'color':_color(child_paint),
-                    'bold':child_props['font-weight']=='bold','italic':child_props['font-style']=='italic','alpha':child_alpha})
-            if not runs:runs=[{'text':value,'font_name':properties['font-family'].split(',')[0].strip().strip('"\''),
-                'size':font_size*sy,'color':text_color,'bold':properties['font-weight']=='bold','italic':properties['font-style']=='italic','alpha':text_alpha}]
-            result.update(type='text',geometry={'x':left,'y':top,'width':width*sx,'height':height*sy,'text':value,'runs':runs},
-                style={'font_size':font_size*sy,'text_color':text_color,'font_name':properties['font-family'].split(',')[0].strip().strip('"\''),
-                'font_bold':properties['font-weight']=='bold','font_italic':properties['font-style']=='italic','text_alpha':text_alpha,'text_rotation':angle})
+            if clipped:
+                raise ValueError('SVG clipped text is unsupported')
+            result.update(_text_geometry(node,properties,current))
         else:
             data,parsed=source_paths[node]
             contexts[identity].update(commands=parsed,rule=properties['fill-rule'])

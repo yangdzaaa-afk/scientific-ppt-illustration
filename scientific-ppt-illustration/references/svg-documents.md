@@ -25,7 +25,7 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 
 未知元素、属性和样式字段均拒绝。空组、零尺寸几何和无可绘制路径也拒绝。SVG 内的 title/desc 保存为元数据，不会变成页面可见文字；非空白文本不会被静默丢弃。要加标注，使用已有原生文本对象。
 
-`text` 会编译为 Scene IR 的原生文本对象，保留 `font-size`、`font-family`、`font-weight`、`font-style`、`text-anchor`、直接 tspan 分段和实色文字。支持正交缩放、平移和旋转。斜切、嵌套 tspan、复杂字体级联和文字渐变需要单独处理。
+原生文字可使用直接 `tspan` 插入多段格式，并保留普通文字和片段间的尾部文字。输出逐段保存字体族、字级、粗斜体及实色，合成颜色内嵌透明度、`fill-opacity` 与允许的文字透明度。`fill="none"` 写入透明文字。文字沿旋转后的文本框对齐，逻辑像素按 90 px/in 换算为 pt。基线位置与字体回退受 PowerPoint 字体度量影响，需比较导出页。当前片段使用连续排版，独立 x/y/dx/dy、嵌套片段、裁剪文字、文字描边及渐变需要另外处理。
 
 仅在涉及组件复用时读取 [svg-local-references.md](svg-local-references.md)：根级 `defs` 保存定义，`use` 通过一个 `href="#id"` 或 `xlink:href="#id"` 引用同文档的 `g` 或基本几何，每次展开为独立原生实例。use 的 unitless/px x/y、变换和继承样式参与计算；`symbol`、其他 use 或 svg 不能作为引用目标。所有定义也先验证，未显示的循环或未知语义不会被跳过。
 
@@ -45,7 +45,7 @@ transform 列表按 SVG 属性矩阵顺序累计，包含嵌套组和旋转中�
 
 填充轮廓可用一般可逆仿射变换。未裁剪的可见描边保持原生线条，只接受旋转、反射和平移加均匀缩放，宽度按累计缩放映射到原生线宽；butt 对应 flat，miter 比例映射到 DrawingML 的 lim。被裁纯色描边则先在局部坐标展开面积，再应用完整可逆仿射矩阵和裁剪，支持所列非均匀缩放、剪切与反射子集，不使用平均线宽。容差由完整线性矩阵的保守范数换算；病态矩阵、预算不足、原生塌缩或近顶点失败均拒绝，部分合法平滑曲线也可能因此拒绝。圆盘扫掠与 sampled-polyline cap/join 的误差范围不同，详见 [描边裁剪边界](svg-stroke-clipping.md)。
 
-根、g 和 use 实例层级保留为原生组合，叶几何转为原生自由路径。生成 ID 为确定的 svg_N，原 ID 保存在 metadata.source_id；根为 svg_root。use 另记录 reference_source_id、instance_id，实例后代带 instance_path，以区分同一来源的多次展开。渐变叶节点还带 `metadata.paint_gradient` 数值证据；被裁叶节点另保留 clip chain、原始几何边界及量化记录，场景记录省略映射。带可见被裁描边的源对象以原 svg_N 作为语义组，其存活 paint 叶使用 svg_N_fill/svg_N_stroke，并记录 paint_role 与 semantic_source_scene_id；纯填充和未裁描边的旧叶身份保持。不要根据生成序号猜原对象身份，遍历元数据建立映射。输出裁剪和描边均为已展开静态轮廓，后续编辑不会重新执行 live clip 或重算线宽；文字仍需后续实现，不通过栅格化降级。
+根、g 和 use 实例层级保留为原生组合，叶几何转为原生自由路径。生成 ID 为确定的 svg_N，原 ID 保存在 metadata.source_id；根为 svg_root。use 另记录 reference_source_id、instance_id，实例后代带 instance_path，以区分同一来源的多次展开。渐变叶节点还带 `metadata.paint_gradient` 数值证据；被裁叶节点另保留 clip chain、原始几何边界及量化记录，场景记录省略映射。带可见被裁描边的源对象以原 svg_N 作为语义组，其存活 paint 叶使用 svg_N_fill/svg_N_stroke，并记录 paint_role 与 semantic_source_scene_id；纯填充和未裁描边的旧叶身份保持。不要根据生成序号猜原对象身份，遍历元数据建立映射。输出裁剪和描边均为已展开静态轮廓，后续编辑不会重新执行 live clip 或重算线宽。裁剪范围内的文字需要使用适用的独立处理流程。
 
 ## 输入边界与验证
 

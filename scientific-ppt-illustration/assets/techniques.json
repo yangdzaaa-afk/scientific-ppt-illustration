@@ -1068,6 +1068,83 @@
       "limitations": "Path d only; document subset uses separate svg_import entry. Cubic arcs are angular approximations, not guaranteed screen-error bounds. Geometry matrix does not transform style semantics."
     },
     {
+      "id": "scientific-template-profile",
+      "name": "提取科研 PPT 母版与角色字体",
+      "category": "workflow",
+      "tags": [
+        "PowerPoint",
+        "母版",
+        "主题",
+        "字体继承",
+        "样式",
+        "模板学习"
+      ],
+      "entry": "scripts/template_profile.py:learn",
+      "implementation": [
+        "scripts/figure_styles.py",
+        "references/template-learning.md"
+      ],
+      "parameters": {
+        "rules": "角色、页码、选择器及可选的字段范围",
+        "overrides": "按角色明确填写冲突字段"
+      },
+      "validation": "automated-tests-passed",
+      "example": "references/template-learning.md",
+      "limitations": "覆盖普通文本框和实际所在页的拉丁主题字体。复杂占位符链、字体回退和特殊颜色需复核。"
+    },
+    {
+      "id": "svg-editable-annotations",
+      "name": "SVG 科研文字与 tspan 转原生 PowerPoint",
+      "category": "import",
+      "tags": [
+        "SVG",
+        "tspan",
+        "粗斜体",
+        "透明度",
+        "旋转",
+        "可编辑文字",
+        "原生上下标"
+      ],
+      "entry": "scripts/svg_import.py:import_svg",
+      "parameters": {
+        "style": "font-family, font-size, font-weight, font-style, text-anchor, fill-opacity"
+      },
+      "editability": "原生文本框与原生文字片段",
+      "validation": "automated-tests-passed",
+      "example": "references/svg-documents.md",
+      "limitations": "连续文字和直接 tspan。字宽和基线依据目标 PowerPoint 的字体度量。独立字符定位、遮罩、裁剪文字和嵌套片段需另行处理。"
+    },
+    {
+      "id": "scientific-revision-audit",
+      "name": "科研稿件版本比较和综合审计",
+      "category": "workflow",
+      "tags": [
+        "Word",
+        "OMML",
+        "PowerPoint",
+        "Origin",
+        "版本比较",
+        "材质",
+        "一致性",
+        "SI",
+        "复核"
+      ],
+      "entry": "scripts/document_audit.py:audit",
+      "implementation": [
+        "scripts/manuscript_objects.py",
+        "scripts/presentation_compare.py",
+        "references/document-audit.md"
+      ],
+      "parameters": {
+        "series": "series.json 与绑定表",
+        "word": "DOCX before/after",
+        "ppt": "PPTX before/after"
+      },
+      "validation": "automated-tests-passed",
+      "example": "references/document-audit.md",
+      "limitations": "按已登记对象和主要文件结构核查。报告单独记录逐字节相同性和待作者确认的事项。"
+    },
+    {
       "id": "svg-document-native",
       "name": "SVG文档几何与继承样式原生导入",
       "category": "import",
@@ -1078,7 +1155,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/svg-document-macos-20261203.json", "cases": ["microchannel", "annular-sensor", "curved-interface"]},
       "example": "examples/build_svg_document_benchmark.py",
-      "limitations": "Strict geometry subset only; bounded local defs/use and clipPath contours have separate svg-local-components/svg-clipping/svg-stroke-clipping techniques. Gradients require the explicit native-approximation policy; clipped gradients remain refused. No CSS stylesheets/external references/text/images/nonunit group opacity; visible unclipped strokes require similarity transforms. Historical evidence here covers the listed unclipped solid fixtures; no fallback rasterization."
+      "limitations": "Strict geometry subset only; bounded local defs/use and clipPath contours have separate svg-local-components/svg-clipping/svg-stroke-clipping techniques. Gradients require the explicit native-approximation policy; clipped gradients remain refused. Text has a separate svg-editable-annotations technique. No CSS stylesheets/external references/images/nonunit group opacity; visible unclipped strokes require similarity transforms. Historical evidence here covers the listed unclipped solid fixtures; no fallback rasterization."
     },
     {
       "id": "svg-local-components",
@@ -1097,7 +1174,7 @@
       "validation": "powerpoint-case-passed",
       "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["svg-local-components"]},
       "example": "examples/build_svg_reference_benchmark.py",
-      "limitations": "Definitions are inert until local use expansion; source and expanded work share bounded budgets. Duplicate IDs, dangling/cyclic references, external references and unsupported targets are rejected. Instances are independent native geometry, without a live symbol link. Local solid fill and supported local-space solid stroke outlines use the separate svg-clipping/svg-stroke-clipping techniques; native gradient approximation uses its own explicit policy. CSS, symbol/svg viewport instances, clipped gradients, text, images and nonunit group opacity remain unsupported. Historical evidence here uses the unclipped local-components.svg fixture on macOS only."
+      "limitations": "Definitions are inert until local use expansion; source and expanded work share bounded budgets. Duplicate IDs, dangling/cyclic references, external references and unsupported targets are rejected. Instances are independent native geometry, without a live symbol link. Local solid fill and supported local-space solid stroke outlines use the separate svg-clipping/svg-stroke-clipping techniques; native gradient approximation uses its own explicit policy. The separate SVG text technique covers direct labels. CSS, symbol/svg viewport instances, clipped gradients, image elements and nonunit group opacity remain outside this geometry technique. Historical evidence here uses the unclipped local-components.svg fixture on macOS only."
     },
     {
       "id": "scene-mesh-explicit",

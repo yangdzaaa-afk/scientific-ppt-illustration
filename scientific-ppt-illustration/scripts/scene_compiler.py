@@ -196,13 +196,47 @@ def _prepare_path(geometry,context):
 def _prepare_text(geometry,context):
     _keys(geometry,('x','y','width','height','text','runs'),'text geometry',('x','y','width','height'))
     box=_prepare_rect({key:geometry[key] for key in ('x','y','width','height')},context)
-    runs=geometry.get('runs')
-    if runs is not None:
-        if not isinstance(runs,list) or not runs: raise ValueError('text runs must be a nonempty array')
-        text=''.join(_text(row.get('text',''),'text run',16000) for row in runs)
+    runs = geometry.get('runs')
+    if runs is None:
+        text = _text(geometry.get('text'), 'text', 16000)
     else:
-        text=_text(geometry.get('text',''),'text',16000); runs=None
-    return PreparedGeometry((*box.payload,text,runs),box.bounds)
+        if not isinstance(runs,list) or not runs:
+            raise ValueError('text runs must be a nonempty array')
+        prepared = []
+        for row in runs:
+            _keys(row, ('text','font_name','size','color','bold','italic','alpha'),
+                  'text run', ('text',))
+            entry = dict(row, text=_text(row['text'],'text run',16000))
+            if 'font_name' in row and not _text(row['font_name'],'font name',255).strip():
+                raise ValueError('text run font name must be nonempty')
+            if any(type(row[key]) is not bool for key in row.keys() & {'bold','italic'}):
+                raise ValueError('text run bold and italic must be booleans')
+            if 'size' in row:
+                entry['size'] = context.numeric(row['size'])*context.scale
+                if not 1 <= entry['size'] <= 400:
+                    raise ValueError('text run size must be in [1,400]')
+            if 'alpha' in row:
+                entry['alpha'] = context.numeric(row['alpha'])
+                if not 0 <= entry['alpha'] <= 100:
+                    raise ValueError('text run alpha must be in [0,100]')
+            if 'color' in row:
+                entry['color'] = _rgb(row['color'])
+            prepared.append(entry)
+        runs = prepared
+        text = _text(''.join(row['text'] for row in runs),'text',16000)
+        if 'text' in geometry and geometry['text'] != text:
+            raise ValueError('text must match the concatenated runs')
+    bounds = box.bounds
+    rotation = context.style.get('text_rotation',0) if context.style else 0
+    if rotation:
+        from math import cos, radians, sin
+        left,top,width,height = box.payload
+        angle = radians(rotation)
+        half_width = (abs(cos(angle))*width + abs(sin(angle))*height)/2
+        half_height = (abs(sin(angle))*width + abs(cos(angle))*height)/2
+        cx,cy = left+width/2,top+height/2
+        bounds = (cx-half_width,cy-half_height,cx+half_width,cy+half_height)
+    return PreparedGeometry((*box.payload,text,runs),bounds)
 
 
 def default_registry():
@@ -219,7 +253,8 @@ def default_registry():
                             size=style['font_size'],hex_color=style['text_color'],
                             font_name=style['font_name'],bold=style['font_bold'],
                             italic=style['font_italic'],text_alpha=style['text_alpha'],
-                            text_rotation=style['text_rotation'],runs=payload[5]))
+                            text_rotation=style['text_rotation'],
+                            text_alignment=style['text_alignment'],runs=payload[5]))
     # Registration is dependency-free; Shapely is loaded only by region prepare.
     from scene_regions import register_region
     register_region(registry,PreparedGeometry)
@@ -322,7 +357,8 @@ class SceneCompiler:
         if any(not 90<=value<=5040 for value in page):raise ValueError('page dimensions must be 90..5040 logical px')
         ids=set();path_count=0;shape_count=0
         base={'fill':'A8BBC6','stroke':None,'line_width':1,'font_size':14,'text_color':'333333',
-              'font_name':'Arial','font_bold':False,'font_italic':False,'text_alpha':100,'text_rotation':0,
+              'font_name':None,'font_bold':None,'font_italic':None,'text_alpha':100,
+              'text_rotation':0,'text_alignment':None,
               'line_cap':None,'line_join':None,'miter_limit':None}
         def style_for(raw,inherited):
             _keys(raw,base,'style')
@@ -331,10 +367,14 @@ class SceneCompiler:
             # A gradient outline is outside this initial adapter protocol.
             if isinstance(result['stroke'],dict):raise ValueError('scene gradient strokes are not supported')
             result['text_color']=_rgb(result['text_color'])
-            if not isinstance(result['font_name'],str) or not result['font_name'].strip() or any(ord(c)<32 for c in result['font_name']):
+            family = result['font_name']
+            if family is not None and not _text(family,'font name',255).strip():
                 raise ValueError('font_name must be printable text')
-            if type(result['font_bold']) is not bool or type(result['font_italic']) is not bool:
+            if any(result[key] is not None and type(result[key]) is not bool
+                   for key in ('font_bold','font_italic')):
                 raise ValueError('font_bold and font_italic must be booleans')
+            if result['text_alignment'] not in (None,'left','center','right'):
+                raise ValueError('unsupported text alignment')
             result['text_alpha']=parameters.numeric(result['text_alpha'])
             if not 0<=result['text_alpha']<=100:raise ValueError('text_alpha must be in [0,100]')
             result['text_rotation']=parameters.numeric(result['text_rotation'])

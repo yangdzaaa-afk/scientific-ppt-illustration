@@ -75,3 +75,29 @@ def test_compare_detects_fill_font_size_and_line_style_changes(tmp_path):
     assert change["before"]["style"] != change["after"]["style"]
     assert change["after"]["style"]["runs"][0]["size_pt"] == 18.0
     assert change["after"]["style"]["fill"]["rgb"] == "F0DC64"
+
+
+def test_compare_detects_gradient_material_and_line_changes_inside_a_group(tmp_path):
+    from pptx_primitives import Canvas, gradient, native3d
+    from edit_native import N, patch_pptx
+
+    canvas = Canvas()
+    atom = canvas.ellipse("Atom",100,100,90,90,gradient([(0,"CC6655",100),(100,"FFFFFF",100)]))
+    native3d(atom,depth=3,material="metal")
+    canvas.group("Molecule",[atom])
+    source, recolored, revised = (tmp_path / name for name in ("a.pptx","b.pptx","c.pptx"))
+    canvas.save(source)
+    patch_pptx(source,recolored,[{"slide":1,"name":"Atom","gradient_stops":[{"index":1,"rgb":"123456"}]}])
+    deck = Presentation(recolored)
+    cell = deck.slides[0].shapes[0].shapes[0]
+    cell.line.width = Pt(1.5)
+    cell._element.find("p:spPr/a:sp3d", N).set("prstMaterial","plastic")
+    deck.save(revised)
+    report = compare(source,revised)
+    change, = report["slide_changes"][0]["shapes"]
+    assert change["after"]["name"] == "Atom"
+    before,after = (change[key]["style"] for key in ("before","after"))
+    assert before["fill"]["sha256"] != after["fill"]["sha256"]
+    assert after["material"] == "plastic"
+    assert after["line"]["width_pt"] == 1.5
+    assert not report["byte_identical"]

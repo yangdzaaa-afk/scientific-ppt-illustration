@@ -119,6 +119,17 @@ def _structure(root):
     return nodes, order, fields, bookmarks
 
 
+def _math_structure(node):
+    """Qualified element names omit inherited namespace declarations and prefixes."""
+    return [
+        node.tag,
+        sorted((key,value) for key,value in node.attrib.items()
+               if not key.startswith(W+"rsid")),
+        node.text if node.tag in {W+"t", M+"t"} else None,
+        [_math_structure(child) for child in node if isinstance(child.tag,str)],
+    ]
+
+
 def _objects(root):
     nodes, order, fields, bookmarks = _structure(root)
     titles, refs, math = [], [], []
@@ -189,7 +200,13 @@ def _objects(root):
                         if start < position < end
                     ],
                     "text": _text(node),
-                    "structure_sha256": sha256(etree.tostring(node)).hexdigest(),
+                    "structure_sha256": sha256(json.dumps(
+                        _math_structure(node), ensure_ascii=False, separators=(",", ":")
+                    ).encode("utf-8")).hexdigest(),
+                    "operators": [part.tag.removeprefix(M) for part in node.iter()
+                                  if isinstance(part.tag, str) and part.tag.startswith(M)
+                                  and part.tag.removeprefix(M) in
+                                  {"f","sSub","sSup","sSubSup","sPre","m","eqArr","nary","rad","d"}],
                 }
             )
     return {
@@ -328,11 +345,12 @@ def compare(source, revised):
         _, data, archive = _archive(path)
         with archive:
             root = xml(archive.read(MAIN))
-            nodes, _, _, _ = _structure(root)
+            nodes, _, _, bookmarks = _structure(root)
+            objects_report = _objects(root)
             text = [_text(p) for p in nodes if p.tag == W + "p"]
             objects = {
                 name: {k: v for k, v in row.items() if k != "paragraph"}
-                for row in _objects(root)["objects"]
+                for row in objects_report["objects"]
                 for name in row["bookmarks"]
             }
             media = {
@@ -340,9 +358,7 @@ def compare(source, revised):
                 for name in archive.namelist()
                 if name.startswith("word/media/") and not name.endswith("/")
             }
-            objects_report = _objects(root)
             markup = _markup(root, archive)
-            _, _, _, bookmarks = _structure(root)
             tables = [
                 {
                     "index": index,
@@ -372,6 +388,7 @@ def compare(source, revised):
     return {
         "source_sha256": before["sha256"],
         "revised_sha256": after["sha256"],
+        "byte_identical": before["sha256"] == after["sha256"],
         "paragraph_changes": [
             {
                 "action": tag,
@@ -400,8 +417,7 @@ def compare(source, revised):
             if before["objects"].get(key) != after["objects"].get(key)
         ],
         "table_changes": _indexed_changes(before["tables"], after["tables"]),
-        "equation_changes": _keyed_changes(before["equations"], after["equations"],
-                                             lambda row: (row.get("paragraph"), row.get("ordinal"))),
+        "equation_changes": _equation_changes(before["equations"], after["equations"]),
         "reference_changes": _keyed_changes(before["references"], after["references"],
                                               lambda row: (row.get("paragraph"), row.get("field"), row.get("target"))),
         "bookmark_changes": _list_changes(before["bookmarks"], after["bookmarks"]),
@@ -409,6 +425,35 @@ def compare(source, revised):
         "comment_changes": _keyed_changes(before["comments"], after["comments"],
                                            lambda row: row.get("id")),
     }
+
+
+def _equation_changes(before, after):
+    def counts(rows):
+        return Counter(name.casefold() for row in rows for name in row["bookmarks"])
+
+    left,right = counts(before),counts(after)
+    stable = {name for name in left.keys() | right.keys()
+              if left[name] <= 1 and right[name] <= 1}
+
+    def identity(row):
+        for name in sorted(value.casefold() for value in row["bookmarks"]):
+            if name in stable:
+                return ("bookmark",name)
+        return ("position",row["paragraph"],row["ordinal"])
+
+    changes = _keyed_changes(before, after, identity)
+    for change in changes:
+        old,new = change["before"],change["after"]
+        if old is not None and new is not None:
+            if old["structure_sha256"] != new["structure_sha256"]:
+                change["change"] = "structure"
+            elif old["paragraph"] != new["paragraph"] or old["ordinal"] != new["ordinal"]:
+                change["change"] = "position"
+            else:
+                change["change"] = "bookmark"
+        else:
+            change["change"] = "inserted" if old is None else "removed"
+    return changes
 
 
 def _indexed_changes(before, after):

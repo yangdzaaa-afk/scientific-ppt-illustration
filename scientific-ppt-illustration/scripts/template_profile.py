@@ -12,12 +12,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from collections import Counter
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from edit_native import _load, patch_pptx, read_inventory
-from figure_styles import _matches, _sample, _style, template_inventory
+from edit_native import N, _load, _parse, _shapes, patch_pptx, read_inventory
+from figure_styles import _matches, _sample, _style, _text_runs, template_inventory
 
 FIELDS = ("font", "font_pt", "text_rgb", "line_pt", "line_rgb", "fill_rgb")
 
@@ -56,18 +56,58 @@ def _rules(rules):
         _fields(rule.get("fields", list(FIELDS)))
 
 
+def _run_fonts(node, fonts, master, defaults, *, theme_override):
+    """Read direct and inherited Latin faces for ordinary slide textboxes."""
+    theme_aliases = {"+mj-lt":"majorFont", "+mn-lt":"minorFont"}
+    values = []
+    for run in _text_runs(node):
+        paragraph = run.getparent()
+        paragraph_props = paragraph.find("a:pPr", N)
+        level = int(paragraph_props.get("lvl", "0")) + 1 if paragraph_props is not None else 1
+        level_path = f"a:lvl{level}pPr/a:defRPr/a:latin"
+        nodes = [
+            run.find("a:rPr/a:latin", N),
+            paragraph.find("a:pPr/a:defRPr/a:latin", N),
+            node.find("p:txBody/a:lstStyle/"+level_path, N),
+            node.find("p:txBody/a:lstStyle/a:defPPr/a:defRPr/a:latin", N),
+        ]
+        face = next((item.get("typeface") for item in nodes if item is not None), None)
+        if face is None:
+            if node.find("p:nvSpPr/p:nvPr/p:ph", N) is not None:
+                # Layout placeholders can supply additional inherited run properties.
+                return []
+            reference = node.find("p:style/a:fontRef", N)
+            token = reference.get("idx") if reference is not None else None
+            if token in {"major","minor"}:
+                face = "+mj-lt" if token == "major" else "+mn-lt"
+            else:
+                for parent in (master.find("p:txStyles/p:otherStyle", N), defaults):
+                    if parent is None:
+                        continue
+                    font = parent.find(level_path, N)
+                    if font is None:
+                        font = parent.find("a:defPPr/a:defRPr/a:latin", N)
+                    if font is not None:
+                        face = font.get("typeface")
+                        break
+                if face is None:
+                    face = "+mn-lt"
+        if face.startswith("+"):
+            face = None if theme_override else fonts.get(theme_aliases.get(face))
+        if not face:
+            return []
+        values.append(face)
+    return list(dict.fromkeys(values))
+
+
 def learn(source, rules):
     """Extract a reviewable profile from explicitly selected objects."""
     _rules(rules)
     source = Path(source).resolve(strict=True)
-    data, _, _, _, slides = _load(source)
-    inventory = {
-        index: list(_iter)
-        for index, _, root in slides
-        for _iter in [[(row, node) for row, node in _shape_rows(root)]]
-    }
-    # The comprehension above intentionally keeps the XML node beside its
-    # inventory row. It avoids selecting by a display name after the snapshot.
+    from pptx import Presentation
+
+    data, _, members, _, slides = _load(source)
+    inventory = {index: list(_shapes(root)) for index, _, root in slides}
     result = {
         "version": 1,
         "source": str(source),
@@ -75,8 +115,22 @@ def learn(source, rules):
         "masters": template_inventory(source),
         "roles": [],
     }
-    theme_fonts = result["masters"]["masters"][0].get("fonts", {}) if result["masters"]["masters"] else {}
-    inherited_font = theme_fonts.get("minorFont") or theme_fonts.get("majorFont")
+    if result["masters"]["source_sha256"] != result["source_sha256"]:
+        raise ValueError("Template source changed during learning")
+    presentation = Presentation(BytesIO(data))
+    themes = dict(zip(
+        (master.part.partname for master in presentation.slide_masters),
+        (row.get("fonts", {}) for row in result["masters"]["masters"]),
+        strict=True,
+    ))
+    defaults = _parse(members["ppt/presentation.xml"]).find("p:defaultTextStyle",N)
+    font_context = {}
+    for page, slide in enumerate(presentation.slides, 1):
+        layout = slide.slide_layout
+        master = layout.slide_master
+        override = any(rel.reltype.endswith("/themeOverride")
+                       for part in (slide.part,layout.part) for rel in part.rels.values())
+        font_context[page] = themes[master.part.partname],master._element,defaults,override
     for rule in rules:
         pages = rule.get("slides", list(inventory))
         if (
@@ -105,8 +159,10 @@ def learn(source, rules):
         }
         for page, row, node in matches:
             actual = _sample(row, node)
-            if "font" not in actual and inherited_font and row.get("text"):
-                actual["font"] = [inherited_font]
+            fonts,master,default,override = font_context[page]
+            resolved = _run_fonts(node, fonts, master, default, theme_override=override)
+            if resolved:
+                actual["font"] = resolved
             role["samples"].append(
                 {
                     "slide": page,
@@ -123,31 +179,21 @@ def learn(source, rules):
             values = [
                 tuple(sample["styles"].get(field, [])) for sample in role["samples"]
             ]
-            values = [value for value in values if value]
-            if not values:
-                role["conflicts"].append(
-                    {"field": field, "reason": "missing_or_inherited"}
-                )
+            if not any(values) and "fields" not in rule:
                 continue
-            counts = Counter(values)
-            if len(counts) != 1:
-                role["conflicts"].append(
-                    {"field": field, "values": [list(v) for v in counts]}
-                )
+            unique = {value for choices in values for value in choices}
+            if not all(values) or len(unique) != 1:
+                role["conflicts"].append({
+                    "field": field,
+                    "reason": "missing_or_inherited" if not all(values) else "mixed_values",
+                    "values": [list(v) for v in dict.fromkeys(values)],
+                })
                 continue
-            role["values"][field] = (
-                values[0][0] if len(values[0]) == 1 else list(values[0])
-            )
+            role["values"][field] = next(iter(unique))
         if role["conflicts"]:
             role["review"] = "conflicting_or_inherited_fields"
         result["roles"].append(role)
     return result
-
-
-def _shape_rows(root):
-    from edit_native import _shapes
-
-    return _shapes(root)
 
 
 def apply_profile(source, profile, output, *, overrides=None):
@@ -175,9 +221,10 @@ def apply_profile(source, profile, output, *, overrides=None):
         if conflict_fields - set(approved):
             review.append({"role": role["role"], "reason": "approval_required",
                            "fields": sorted(conflict_fields - set(approved))})
-        if not values:
-            continue
-        _style(values)
+        if role.get("review") == "no_match" and not approved:
+            review.append({"role":role["role"],"reason":"no_template_sample"})
+        if values:
+            _style(values)
     inventory = read_inventory(source)
     max_slide = len(inventory.get("slides", []))
     if review:
@@ -196,8 +243,11 @@ def apply_profile(source, profile, output, *, overrides=None):
         for role in profile.get("roles", [])
         if role.get("values") or overrides.get(role["role"])
     ]
+    if not rules:
+        return {"source_sha256": _hash(source), "operations": [], "review": [],
+                "no_style_fields": True}
     report = plan(source, {"roles": rules})
-    if report["review"]:
+    if report["review"] or not report["operations"]:
         return report
     report["revision"] = patch_pptx(
         source, output, report["operations"], report["source_sha256"]
@@ -241,12 +291,18 @@ def reuse_master(template, source, output):
         raise ValueError("Use a POTX template, a PPTX source and a new PPTX output")
     if output.exists() or output.is_symlink() or template == source:
         raise ValueError("Output must be new and template must differ from source")
-    before = _hash(source)
+    from office_output import write
+
+    source_data, template_data = source.read_bytes(), template.read_bytes()
+    before = hashlib.sha256(source_data).hexdigest()
+    template_pin = hashlib.sha256(template_data).hexdigest()
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".template-", dir=output.parent) as folder:
         staged = Path(folder) / "source.pptx"
         saved = Path(folder) / "styled.pptx"
-        staged.write_bytes(source.read_bytes())
+        staged.write_bytes(source_data)
+        template_copy = Path(folder) / template.name
+        template_copy.write_bytes(template_data)
         from office_session import powerpoint_session
 
         with powerpoint_session() as app:
@@ -254,22 +310,19 @@ def reuse_master(template, source, output):
             try:
                 if presentation.ReadOnly:
                     raise RuntimeError("PowerPoint opened the copied presentation read-only")
-                presentation.ApplyTemplate(str(template))
+                presentation.ApplyTemplate(str(template_copy))
                 presentation.SaveAs(str(saved))
             finally:
                 presentation.Close()
                 presentation = None
-        if _hash(source) != before or not saved.is_file():
-            raise RuntimeError("Source changed or PowerPoint did not produce a template copy")
-        # Re-open through python-pptx before publishing. It catches malformed
-        # package output while the private COM host is already closed.
-        from pptx import Presentation
-
-        Presentation(saved)
-        saved.replace(output)
-    return {"template_sha256": _hash(template), "source_sha256": before,
-            "output_sha256": _hash(output),
-            "masters": template_inventory(output)}
+        if not saved.is_file():
+            raise RuntimeError("PowerPoint did not produce a template copy")
+        masters = template_inventory(saved)
+        if _hash(source) != before or _hash(template) != template_pin:
+            raise RuntimeError("Source or template changed during PowerPoint processing")
+        write(saved.read_bytes(), output, edited=False)
+    return {"template_sha256": template_pin, "source_sha256": before,
+            "output_sha256": masters["source_sha256"], "masters": masters}
 
 
 def main():
@@ -294,9 +347,8 @@ def main():
     args = parser.parse_args()
     if args.action == "learn":
         result = learn(args.source, json.loads(args.rules.read_text("utf-8-sig")))
-        args.output.write_text(
-            json.dumps(result, ensure_ascii=False, indent=2) + "\n", "utf8"
-        )
+        with args.output.open("x", encoding="utf-8") as output:
+            output.write(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     elif args.action == "check":
         result = compare_masters(args.target, json.loads(args.profile.read_text("utf-8-sig")))
     elif args.action == "reuse-master":

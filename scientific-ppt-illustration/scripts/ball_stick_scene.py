@@ -8,7 +8,9 @@ measurement meaning. Shapely is an optional, lazy preparation dependency.
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
-from math import acos, ceil, cos, hypot, isfinite, pi, radians, sin, sqrt
+from itertools import islice
+from math import acos, ceil, cos, hypot, pi, radians, sin, sqrt
+from numbers import Real
 import re
 
 from sphere_material import SphereFrame, SphereMaterial, prepare_sphere, emit_sphere
@@ -19,15 +21,21 @@ def canonical(value):
 
 
 def number(value, label, low=-1e5, high=1e5):
-    if type(value) not in (int, float) or not isfinite(value) or not low <= value <= high:
+    if isinstance(value, bool) or not isinstance(value, Real) or not low <= value <= high:
         raise ValueError(label+' must be a finite bounded number')
     return float(value)
 
 
 def vector(value, length, label):
-    if not isinstance(value, (tuple, list)) or len(value) != length:
+    if isinstance(value, (dict, set, frozenset, str, bytes, bytearray)):
+        raise ValueError(label+' must be an ordered numeric sequence')
+    try:
+        coordinates = tuple(islice(iter(value), length+1))
+    except TypeError as error:
+        raise ValueError(label+' must be an ordered numeric sequence') from error
+    if len(coordinates) != length:
         raise ValueError(label+' has wrong dimension')
-    return tuple(number(v, label) for v in value)
+    return tuple(number(v, label) for v in coordinates)
 
 
 def dot(a, b): return sum(x*y for x, y in zip(a, b))
@@ -397,7 +405,7 @@ def emit_ball_stick(canvas,name,plan):
     if type(plan) is not BallStickPlan or prepare_ball_stick(plan.structure,plan.camera,plan.displays,options=plan.options,budget=plan.budget,chemistry=plan.chemistry)!=plan:
         raise ValueError('ball-stick frozen plan differs from source reprepare')
     if any(s.name==name for s in canvas.slide.shapes):raise ValueError('ball-stick group name exists')
-    tree=canvas.slide.shapes._spTree;slide=canvas.slide._element
+    slide=canvas.slide._element
     state=_snapshot(slide)
     try:
         shapes=[]
