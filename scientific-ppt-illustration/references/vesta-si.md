@@ -45,3 +45,30 @@ python scripts/vesta_si.py update.json final --reuse round2 --width-px 4200
 - 统一元素配色时在顶层设置 `"element_colors":{"Cu":"#BB6842","Ag":"#9FA8B2"}`。各元素至少要在本批的一张图中出现。面板内指定的位点优先。颜色为材质基色，明暗仍受光照影响。
 - 两种配色也可用于 POSCAR 输入。先用 VESTA 生成带标签的显示工程，再按需修改颜色并重新导出。已有工程无需这一步。不要把 POSCAR 的原子序号当作 VESTA 位点标签。
 - 同一批工程只改一个位点时沿用 `--reuse` 和相同视口设置。导出结果仍为可继续编辑的 VESTA 文件，PPT 中的该构型是单张图片。未指定改色的原生工程逐字节保留。此组图命令按给定模板重新生成文档，不保留上次输出文档内的手动修改。
+
+## 保留手改内容，局部更新 PPT、SI 与正文
+
+已有整批输出后，用 `vesta_revise.py` 对当前文档做局部更新。给出上轮目录、改稿请求和新目录。以后可直接以上一轮结果继续。无需原始结构 ZIP。
+
+```powershell
+python scripts/vesta_revise.py round1 edits.json round2
+```
+
+```json
+{
+  "vesta":"D:/path/to/VESTA.exe",
+  "edits":{"S31.a":{"site_colors":{"Cu1":"#FF9B00"}}},
+  "pptx":"author.pptx",
+  "si":"author-si.docx",
+  "links":{
+    "paper.docx":{"source":"draft.docx","images":[{"figure":"S31","bookmark":"mechanism"}]},
+    "talk.pptx":{"source":"seminar.pptx","images":[{"figure":"S31","slide":3,"name":"Adsorption"}]}
+  }
+}
+```
+
+- `pptx` 和 `si` 可省略，默认读取上轮的 SI_Figures.pptx 和 SI.docx。如有另存的手改稿，在此指定。脚本按幻灯片名称 Figure S31、构型名称 S31.a.model 和 Word 绘图名称 Figure S31 定位，支持换页，保留组图中的原生文字、其他页面与 Word 题注。不要重命名这些绑定对象。
+- 可一次指定多个面板，面板内可用 `element_colors` 或 `site_colors`。只加载选中构型的已保存工程重新着色，沿用原视口和裁切。仅需发布手改 PPT 页面时用 `{"refresh":["S31"]}`，不启动 VESTA。未选中的页沿用上轮整页图片。
+- 默认 auto 在原样白底 direct 页继续快速排版。幻灯片内容有变化或使用模板时由 PowerPoint 输出选中页面，保留手改内容。涉及母版、主题或特殊效果时指定 `--renderer powerpoint`。原生输出页只有 PNG，不沿用旧 PDF。强制 direct 无法重现编辑内容时会提示。
+- 可选 `links` 用于其他 Word、PPT 文件，路径相对改稿请求。仅向本轮绑定的位置同步整张图。默认要求旧图与上轮整图字节相同；若正文另有版本，可在对应位置显式给出旧图片的 `expected_sha256`。每轮明确列出需要联动的文件及位置，重复使用的图片单独换。正文论述和科学结论保持原样。
+- 新目录有更新的工程、独立图片、整图、Office 稿件、layout.json 与 revision.json。后者列出实改的包部件，含编辑者属性。layout.json 是原始布局和渲染记录，手改文字与位置以当前 PPT 为准。工程或旧图指纹不符、视口或裁切变化时不发布半成品。重排或改变视角时回到批量出图流程。

@@ -130,6 +130,29 @@ def record_view(folder, item):
     )
 
 
+def layout_key(page):
+    return key(
+        page["figure"],
+        page["page_mm"],
+        page["letter_pt"],
+        page["label_pt"],
+        [(p["label"], p["boxes_mm"]) for p in page["panels"]],
+    )
+
+
+def plate_key(page, renderer, faces, template, dimensions, width, slide):
+    return key(
+        "plate-3",
+        renderer,
+        faces,
+        template,
+        dimensions,
+        width,
+        sha256(slide).hexdigest(),
+        [p["png_sha256"] for p in page["panels"]],
+    )
+
+
 def export_plates(
     deck, folder, pages, previous, template, width_px, *, renderer="powerpoint"
 ):
@@ -157,17 +180,11 @@ def export_plates(
         for page in pages:
             number = page["slide"]
             part, _ = targets[slides[number - 1].get(R + "id")]
-            identity = key(
-                "plate-3",
-                renderer,
-                face_key,
-                base,
-                dimensions,
-                width_px,
-                sha256(z.read(part)).hexdigest(),
-                [p["png_sha256"] for p in page["panels"]],
+            identity = plate_key(
+                page, renderer, face_key, base, dimensions, width_px, z.read(part)
             )
             page["plate_key"] = identity
+            page["layout_key"] = layout_key(page)
             match = previous.get(identity)
             page["renderer"] = renderer
             page["width_px"] = width_px
