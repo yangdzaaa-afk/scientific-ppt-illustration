@@ -43,6 +43,10 @@ UNITS = {
     "mV": ("potential", "0.001", "0"),
     "V/s": ("scan_rate", "1", "0"),
     "mV/s": ("scan_rate", "0.001", "0"),
+    "A": ("current", "1", "0"),
+    "mA": ("current", "0.001", "0"),
+    "μA": ("current", "0.000001", "0"),
+    "nA": ("current", "0.000000001", "0"),
     "A/m2": ("current_density", "1", "0"),
     "A/cm2": ("current_density", "10000", "0"),
     "mA/cm2": ("current_density", "10", "0"),
@@ -287,6 +291,26 @@ def _compare(reference, observation, tolerance):
         converted=str(converted),
         difference=str(difference),
     )
+
+
+def compare_measured_value(value, unit, observations, *, root, documents, tolerance=0):
+    """Compare an explicitly selected measured value to bound Word locations."""
+    reference = _read_value({}, value, unit)
+    limit = _number(tolerance)
+    if reference["status"] != "read" or limit is None or limit < 0:
+        raise ValueError("Supply a supported reference unit and nonnegative tolerance")
+    cache = {}
+    results = [
+        _compare(reference, _observation(row, root, documents, cache), limit)
+        for row in observations
+    ]
+    return {
+        "reference": reference,
+        "observations": results,
+        "status": "found"
+        if all(item["status"] == "found" for item in results)
+        else "review",
+    }
 
 
 def _derived(spec, root, sources, books, stack):

@@ -1,0 +1,26 @@
+{
+  "origin_data": {
+    "oxygen": {
+      "project": "oxygen.opju",
+      "graph": "Graph1",
+      "book": "PanelData",
+      "sheet": "Sheet1",
+      "x": "A",
+      "y": "B",
+      "dataset": "PanelData_B",
+      "data": "oxygen-revision.csv",
+      "claims": [
+        {
+          "id": "oxygen-current",
+          "row": 140,
+          "unit": "mA",
+          "tolerance": 0.001,
+          "observations": [
+            {"document": "main.docx", "prefix": "Figure 3{mark:oxygen} shows a current of "},
+            {"document": "SI.docx", "prefix": "The recorded current was "}
+          ]
+        }
+      ]
+    }
+  }
+}

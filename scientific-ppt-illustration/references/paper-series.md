@@ -63,6 +63,15 @@ python scripts/paper_series.py step round-01/series.json 02.json round-02
 }}}}
 ~~~
 
+## 替换已有 Origin 工程中的一条测量曲线
+
+本轮请求用 `origin_data` 按稳定面板键选图。示例见 [定向更新和量值复核](../examples/origin_panel_update.json)。`project` 指向和当前嵌入图对应的独立 OPJU，`graph`、`book`、`sheet`、`x`、`y` 用 Origin 短名称定位，`dataset` 使用图层中的数据集名称。已有供图的 `donor` 和定向更新分轮提交。
+
+- `data` 为带表头的两列 CSV 或 TSV，沿用现有曲线的 X、Y 单位。X 值、行数和采集顺序必须与现有曲线完全匹配。每个面板指定一个可直接写入的测量 Y 列。源图和当前嵌入图的曲线及已核对样式必须一致。共享给其他图页的测量列、公式列、变动的 X 或行数需另行准备供图。
+- 图层、坐标范围、曲线绑定和已核对样式沿用原图。更新后的图放回原框。新目录的 `origin-projects/` 保存可再次编辑的 OPJU，`changes.json` 按面板键记录文件名、指纹和变动点数。登记的正文插图、汇报图片和原生 Origin 面板走已有同步流程。
+- 可用 `claims` 指定待核查的测量值。每项的 `row` 从首条数据起计为 1，`unit` 是 Y 的实际单位，`tolerance` 用该单位表示。Word 观察位置沿用[量值核查](manuscript-objects.md)的正文前后缀或顶层表格坐标，支持 `{mark:面板键}`。报告列出旧值、新值和每份文档的实际读数。超出容差、单位不匹配及定位歧义进入 `pending`。
+- 运行需要 Windows 桌面 Origin 和 PowerPoint。数据核验覆盖选定曲线、相邻曲线、保存重开和 OLE 回读。用导出页核对固定轴范围内的可见曲线。科学表述仍由作者审定。[Windows 实测记录](../assets/validation/origin-panel-data-windows-20261222.json)
+
 ## 核对正文、SI 和来源
 
 以[原有核查表](manuscript-objects.md)为基础，在 `bindings.json` 中把文档来源写成登记的输出名，`origin` 写实验键。量值观察位置的 `prefix` 和 `suffix` 可用 `{mark:cold}` 跟随当前面板字母。外部来源相对核查表定位。

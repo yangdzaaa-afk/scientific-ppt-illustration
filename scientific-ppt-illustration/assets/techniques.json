@@ -1164,6 +1164,24 @@
       "limitations": "按已登记对象和主要文件结构核查。报告单独记录逐字节相同性和待作者确认的事项。"
     },
     {
+      "id": "origin-panel-data-revision",
+      "name": "已有 Origin 曲线定向换数据与正文 SI 量值复核",
+      "category": "workflow",
+      "tags": ["origin_data", "OPJU", "OLE", "单子图", "多轮改稿", "正文", "SI"],
+      "entry": "scripts/paper_series.py:step",
+      "doc": "references/paper-series.md",
+      "example": "examples/origin_panel_update.json",
+      "parameters": {
+        "origin_data": "Existing OPJU graph, matching XY CSV or TSV and optional Word quantity observations"
+      },
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/origin-panel-data-windows-20261222.json",
+        "cases": ["rde-single-series-source-update"]
+      },
+      "limitations": "One measured Y series per panel with unchanged X values and row order. Fixed frame and declared Word observation sites."
+    },
+    {
       "id": "svg-document-native",
       "name": "SVG文档几何与继承样式原生导入",
       "category": "import",
