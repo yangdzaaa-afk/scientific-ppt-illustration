@@ -2392,14 +2392,34 @@
       "source_number": 57,
       "name": "沿路径文字",
       "category": "typography",
-      "description": "处理沿路径文字相关的科研插图任务。",
-      "trigger": "任务需要沿路径文字时按本条定位实现与限制。",
+      "description": "沿用户显式折线放置逐字符可编辑标签，用于流路、反应路线和曲线附近的科研标注。",
+      "trigger": "沿路径文字、曲线文字、弯曲标签、流路标签、path text、text on path 或 curved label 任务按本条定位实现与限制。",
+      "aliases": [
+        "沿路径标签",
+        "曲线文字",
+        "弯曲文字",
+        "流路标签",
+        "反应路线标签",
+        "path text",
+        "text on path",
+        "curved label"
+      ],
       "native_support": "native-or-format",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/path_text.py",
+        "references/path-text.md"
+      ],
+      "parameters": [
+        "page: [width, height]",
+        "labels[].id, text, points, size, spacing, color, font"
+      ],
+      "dependencies": [
+        "现有 python-pptx 与 pptx_primitives.py"
+      ],
+      "examples": [
+        "tests/test_path_text.py"
+      ],
       "compatibility": {
         "powerpoint_macos": "not-tested",
         "powerpoint_windows": "not-tested",
@@ -2407,10 +2427,10 @@
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
-      "validation": "not-qualified",
-      "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
+      "editability": "E4 每个字符为独立原生文本框",
+      "limitations": "仅支持用户显式提供的 2–64 点折线；字符逐个放置并按局部切线旋转。不是 PowerPoint 单对象 text-on-path，不自动推断路径、不求解碰撞、不弯曲字形轮廓，化学上下标需另用公式入口。",
+      "validation": "program-tested",
+      "fallback": "需要真正的单对象路径文字、复杂字形排版或碰撞处理时，使用目标软件手工调整或先用现有 SVG/原生路径入口，再进行局部标注。"
     },
     {
       "id": "C058",

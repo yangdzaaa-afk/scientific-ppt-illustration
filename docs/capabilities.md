@@ -30,7 +30,7 @@ Implementation and host validation are recorded independently. Techniques and co
 
 ## 能力登记 · Capability registry
 
-implemented **12** · partial **74** · planned **10** · workflow **26**
+implemented **12** · partial **75** · planned **9** · workflow **26**
 
 ### 3d-structures
 
@@ -216,7 +216,7 @@ implemented **12** · partial **74** · planned **10** · workflow **26**
 | ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
 | --- | --- | --- | --- | --- |
 | C016 | 科研文字与化学式 | partial | not-qualified | [scripts/chemistry.py](../scientific-ppt-illustration/scripts/chemistry.py) · [references/chemistry.md](../scientific-ppt-illustration/references/chemistry.md) |
-| C057 | 沿路径文字 | planned | not-qualified | — |
+| C057 | 沿路径文字 | partial | program-tested | [scripts/path_text.py](../scientific-ppt-illustration/scripts/path_text.py) · [references/path-text.md](../scientific-ppt-illustration/references/path-text.md) |
 | C063 | 文本边界与度量 | partial | powerpoint-case-passed | [scripts/font_metrics.py](../scientific-ppt-illustration/scripts/font_metrics.py) · [references/label-layout-routing.md](../scientific-ppt-illustration/references/label-layout-routing.md) |
 
 ## 技法 · Techniques
@@ -377,6 +377,7 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/paper_scope.py](../scientific-ppt-illustration/scripts/paper_scope.py)
 - [scripts/paper_series.py](../scientific-ppt-illustration/scripts/paper_series.py)
 - [scripts/paper_visual.py](../scientific-ppt-illustration/scripts/paper_visual.py)
+- [scripts/path_text.py](../scientific-ppt-illustration/scripts/path_text.py)
 - [scripts/powerpoint_motion.py](../scientific-ppt-illustration/scripts/powerpoint_motion.py)
 - [scripts/presentation_compare.py](../scientific-ppt-illustration/scripts/presentation_compare.py)
 - [scripts/query_capabilities.py](../scientific-ppt-illustration/scripts/query_capabilities.py)
