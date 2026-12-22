@@ -2,6 +2,9 @@
 from contextlib import contextmanager
 import sys
 from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+
+from lxml import etree as ET
 
 import pytest
 from pptx import Presentation
@@ -126,6 +129,38 @@ def test_apply_profile_requires_approval_for_conflicts(tmp_path):
     result = apply_profile(source, profile, target)
     assert result["review"][0]["reason"] == "approval_required"
     assert not target.exists()
+
+
+def test_learning_allows_omitted_fields_and_partial_conflict_approval_is_refused(tmp_path):
+    source = tmp_path / "source.pptx"
+    make_deck(source, fonts=("Arial", "Calibri"))
+    profile = learn(source, [{"role": "labels", "slides": [1],
+                              "select": {"suffix": "_label"}}])
+    assert any(item["field"] == "font" for item in profile["roles"][0]["conflicts"])
+    target = tmp_path / "target.pptx"
+    result = apply_profile(source, profile, target, overrides={"labels": {"font_pt": 9}})
+    assert result["review"]
+    assert not target.exists()
+
+
+def test_learning_resolves_theme_font_when_run_font_is_inherited(tmp_path):
+    source = tmp_path / "source.pptx"
+    make_deck(source)
+    rewritten = tmp_path / "inherited.pptx"
+    with ZipFile(source) as archive, ZipFile(rewritten, "w", ZIP_DEFLATED) as output:
+        for info in archive.infolist():
+            data = archive.read(info.filename)
+            if info.filename == "ppt/slides/slide1.xml":
+                root = ET.fromstring(data)
+                for props in root.xpath(".//a:rPr", namespaces={"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}):
+                    for child in list(props):
+                        if ET.QName(child).localname in {"latin", "solidFill"}:
+                            props.remove(child)
+                data = ET.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+            output.writestr(info, data)
+    profile = learn(rewritten, [{"role": "labels", "slides": [1],
+                                "select": {"suffix": "_label"}, "fields": ["font"]}])
+    assert profile["roles"][0]["values"]["font"] == "Calibri"
 
 
 def test_apply_profile_can_approve_conflict_and_preserves_other_shapes(tmp_path):

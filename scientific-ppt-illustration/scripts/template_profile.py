@@ -75,6 +75,8 @@ def learn(source, rules):
         "masters": template_inventory(source),
         "roles": [],
     }
+    theme_fonts = result["masters"]["masters"][0].get("fonts", {}) if result["masters"]["masters"] else {}
+    inherited_font = theme_fonts.get("minorFont") or theme_fonts.get("majorFont")
     for rule in rules:
         pages = rule.get("slides", list(inventory))
         if (
@@ -90,7 +92,7 @@ def learn(source, rules):
             for row, node in inventory[page]
             if _matches(row, rule["select"])
         ]
-        fields = rule["fields"]
+        fields = rule.get("fields", list(FIELDS))
         role = {
             "role": rule["role"],
             "slides": pages,
@@ -103,6 +105,8 @@ def learn(source, rules):
         }
         for page, row, node in matches:
             actual = _sample(row, node)
+            if "font" not in actual and inherited_font and row.get("text"):
+                actual["font"] = [inherited_font]
             role["samples"].append(
                 {
                     "slide": page,
@@ -167,14 +171,10 @@ def apply_profile(source, profile, output, *, overrides=None):
         if not isinstance(approved, dict):
             raise ValueError("Each role override must be a style map")
         values.update(approved)
-        if role.get("conflicts") and not approved:
-            review.append(
-                {
-                    "role": role["role"],
-                    "reason": "approval_required",
-                    "fields": role["conflicts"],
-                }
-            )
+        conflict_fields = {item.get("field") for item in role.get("conflicts", [])}
+        if conflict_fields - set(approved):
+            review.append({"role": role["role"], "reason": "approval_required",
+                           "fields": sorted(conflict_fields - set(approved))})
         if not values:
             continue
         _style(values)

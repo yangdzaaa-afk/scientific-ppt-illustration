@@ -311,6 +311,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             allowed={'id'}
         elif tag in _GEOMETRY:allowed=_COMMON|_GEOMETRY[tag]
         elif tag=='text':allowed=_COMMON|{'x','y','width','height'}
+        elif tag=='tspan':allowed=_COMMON|{'x','y','dx','dy'}
         elif tag=='use':allowed=_COMMON|{'href','x','y',XLINK_HREF}
         else:allowed=None
         if allowed is None:raise ValueError('SVG unsupported element: '+tag)
@@ -351,11 +352,15 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             for axis in ('x','y'):_number(node.get(axis,'0'),'use '+axis,unit=True)
             if len(node):raise ValueError('SVG use elements cannot contain children')
         elif tag=='text':
-            if len(node):raise ValueError('SVG text supports plain text only; tspan is unsupported')
+            if any(_tag(child)!='tspan' for child in node if isinstance(child.tag,str)):
+                raise ValueError('SVG text supports tspan children only')
+            if node.text and node.text.strip() and len(node):
+                raise ValueError('SVG mixed direct text and tspan is unsupported')
             value=node.text or ''
+            if len(node): value=''.join(child.text or '' for child in node)
             if not value.strip():raise ValueError('SVG empty text is unsupported')
             if any(ord(c)<32 and c not in '\t\n\r' for c in value):raise ValueError('SVG text contains control characters')
-            source_texts[node]=value
+            source_texts[node]={'text':value,'children':tuple(node)}
         elif tag in _GEOMETRY:
             if len(node):raise ValueError('SVG geometry elements cannot contain children')
             data=_geometry(node,tag)
@@ -496,25 +501,38 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if not children:raise ValueError('SVG empty groups are unsupported')
             result.update(type='group',children=children)
         elif tag=='text':
-            value=source_texts[node]
+            source=source_texts[node]; value=source['text']
             font_size=_number(properties['font-size'],'text font-size',unit=True)
-            x=_number(node.get('x','0'),'text x',unit=True)
-            y=_number(node.get('y','0'),'text y',unit=True)
+            x=_number(node.get('x','0'),'text x',unit=True); y=_number(node.get('y','0'),'text y',unit=True)
             width=_number(node.get('width',str(len(value)*font_size*.6)),'text width',unit=True)
             height=_number(node.get('height',str(font_size*1.25)),'text height',unit=True)
-            a,b,c,d,e,f=current
-            if b or c or a<=0 or d<=0:
-                raise ValueError('SVG text requires translation or positive axis-aligned scale')
-            tx,ty=a*x+c*y+e,b*x+d*y+f
-            paint=properties['fill'].lower()
+            a,b,c,d,e,f=current; import math
+            sx=(a*a+b*b)**.5; sy=(c*c+d*d)**.5
+            if sx<=0 or sy<=0 or abs(a*c+b*d)>max(1e-8,sx*sy*1e-6):
+                raise ValueError('SVG text requires rotation or positive orthogonal scale')
+            angle=math.degrees(math.atan2(b,a)); tx,ty=a*x+c*y+e,b*x+d*y+f
+            if properties['text-anchor']=='middle':tx-=a*width/2;ty-=b*width/2
+            elif properties['text-anchor']=='end':tx-=a*width;ty-=b*width
+            corners=[(tx,ty),(tx+a*width,ty+b*width),(tx-c*height,ty-d*height),(tx+a*width-c*height,ty+b*width-d*height)]
+            left=min(point[0] for point in corners); top=min(point[1] for point in corners)
+            paint=properties['fill'].lower(); text_alpha=0 if paint=='none' else 100
             if paint=='none': paint=properties['color']
             if paint=='currentcolor': paint=properties['color']
             if paint.startswith('url('): raise ValueError('SVG text gradients are unsupported')
             text_color=_color(paint)
-            if properties['text-anchor']=='middle':tx-=a*width/2
-            elif properties['text-anchor']=='end':tx-=a*width
-            result.update(type='text',geometry={'x':tx,'y':ty-height*d,'width':width*a,
-                'height':height*d,'text':value},style={'font_size':font_size*min(a,d),'text_color':text_color})
+            runs=[]
+            for child in source['children']:
+                child_props=_properties(child,properties); child_paint=child_props['fill'].lower(); child_alpha=0 if child_paint=='none' else 100
+                if child_paint=='none': child_paint=child_props['color']
+                if child_paint=='currentcolor': child_paint=child_props['color']
+                runs.append({'text':child.text or '', 'font_name':child_props['font-family'].split(',')[0].strip().strip('"\''),
+                    'size':_number(child_props['font-size'],'tspan font-size',unit=True)*sy, 'color':_color(child_paint),
+                    'bold':child_props['font-weight']=='bold','italic':child_props['font-style']=='italic','alpha':child_alpha})
+            if not runs:runs=[{'text':value,'font_name':properties['font-family'].split(',')[0].strip().strip('"\''),
+                'size':font_size*sy,'color':text_color,'bold':properties['font-weight']=='bold','italic':properties['font-style']=='italic','alpha':text_alpha}]
+            result.update(type='text',geometry={'x':left,'y':top,'width':width*sx,'height':height*sy,'text':value,'runs':runs},
+                style={'font_size':font_size*sy,'text_color':text_color,'font_name':properties['font-family'].split(',')[0].strip().strip('"\''),
+                'font_bold':properties['font-weight']=='bold','font_italic':properties['font-style']=='italic','text_alpha':text_alpha,'text_rotation':angle})
         else:
             data,parsed=source_paths[node]
             contexts[identity].update(commands=parsed,rule=properties['fill-rule'])

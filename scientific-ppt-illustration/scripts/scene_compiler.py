@@ -194,10 +194,15 @@ def _prepare_path(geometry,context):
 
 
 def _prepare_text(geometry,context):
-    _keys(geometry,('x','y','width','height','text'),'text geometry',('x','y','width','height','text'))
+    _keys(geometry,('x','y','width','height','text','runs'),'text geometry',('x','y','width','height'))
     box=_prepare_rect({key:geometry[key] for key in ('x','y','width','height')},context)
-    text=_text(geometry['text'],'text',16000)
-    return PreparedGeometry((*box.payload,text),box.bounds)
+    runs=geometry.get('runs')
+    if runs is not None:
+        if not isinstance(runs,list) or not runs: raise ValueError('text runs must be a nonempty array')
+        text=''.join(_text(row.get('text',''),'text run',16000) for row in runs)
+    else:
+        text=_text(geometry.get('text',''),'text',16000); runs=None
+    return PreparedGeometry((*box.payload,text,runs),box.bounds)
 
 
 def default_registry():
@@ -211,7 +216,10 @@ def default_registry():
         lambda canvas,name,payload,style:canvas.path(name,list(payload),style['fill'],style['stroke'],style['line_width']))
     registry.register('text',_prepare_text,
         lambda canvas,name,payload,style:canvas.text(name,payload[4],*payload[:4],
-                            size=style['font_size'],hex_color=style['text_color']))
+                            size=style['font_size'],hex_color=style['text_color'],
+                            font_name=style['font_name'],bold=style['font_bold'],
+                            italic=style['font_italic'],text_alpha=style['text_alpha'],
+                            text_rotation=style['text_rotation'],runs=payload[5]))
     # Registration is dependency-free; Shapely is loaded only by region prepare.
     from scene_regions import register_region
     register_region(registry,PreparedGeometry)
@@ -314,6 +322,7 @@ class SceneCompiler:
         if any(not 90<=value<=5040 for value in page):raise ValueError('page dimensions must be 90..5040 logical px')
         ids=set();path_count=0;shape_count=0
         base={'fill':'A8BBC6','stroke':None,'line_width':1,'font_size':14,'text_color':'333333',
+              'font_name':'Arial','font_bold':False,'font_italic':False,'text_alpha':100,'text_rotation':0,
               'line_cap':None,'line_join':None,'miter_limit':None}
         def style_for(raw,inherited):
             _keys(raw,base,'style')
@@ -322,6 +331,14 @@ class SceneCompiler:
             # A gradient outline is outside this initial adapter protocol.
             if isinstance(result['stroke'],dict):raise ValueError('scene gradient strokes are not supported')
             result['text_color']=_rgb(result['text_color'])
+            if not isinstance(result['font_name'],str) or not result['font_name'].strip() or any(ord(c)<32 for c in result['font_name']):
+                raise ValueError('font_name must be printable text')
+            if type(result['font_bold']) is not bool or type(result['font_italic']) is not bool:
+                raise ValueError('font_bold and font_italic must be booleans')
+            result['text_alpha']=parameters.numeric(result['text_alpha'])
+            if not 0<=result['text_alpha']<=100:raise ValueError('text_alpha must be in [0,100]')
+            result['text_rotation']=parameters.numeric(result['text_rotation'])
+            if not -360<=result['text_rotation']<=360:raise ValueError('text_rotation must be in [-360,360]')
             for key in ('line_width','font_size'):result[key]=parameters.numeric(result[key])
             if not 0<=result['line_width']<=100 or not 1<=result['font_size']<=400:
                 raise ValueError('scene line width or font size out of range')

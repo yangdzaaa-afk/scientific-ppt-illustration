@@ -173,18 +173,23 @@ def _objects(root):
                 if field.value != expected:
                     row.update(status="stale_cache", bookmark_text=expected)
             refs.append(row)
+    equation_index = defaultdict(int)
     for node in nodes:
         if node.tag == M + "oMath":
             position = order[node]
+            parent_number = paragraph(node)
+            equation_index[parent_number] += 1
             math.append(
                 {
-                    "paragraph": paragraph(node),
+                    "paragraph": parent_number,
+                    "ordinal": equation_index[parent_number],
                     "bookmarks": [
                         name
                         for name, start, end in bookmarks.values()
                         if start < position < end
                     ],
                     "text": _text(node),
+                    "structure_sha256": sha256(etree.tostring(node)).hexdigest(),
                 }
             )
     return {
@@ -396,7 +401,7 @@ def compare(source, revised):
         ],
         "table_changes": _indexed_changes(before["tables"], after["tables"]),
         "equation_changes": _keyed_changes(before["equations"], after["equations"],
-                                             lambda row: (row.get("paragraph"), tuple(row.get("bookmarks", [])))),
+                                             lambda row: (row.get("paragraph"), row.get("ordinal"))),
         "reference_changes": _keyed_changes(before["references"], after["references"],
                                               lambda row: (row.get("paragraph"), row.get("field"), row.get("target"))),
         "bookmark_changes": _list_changes(before["bookmarks"], after["bookmarks"]),

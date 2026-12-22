@@ -223,11 +223,24 @@ class SvgImportTests(unittest.TestCase):
         self.assertEqual(text['style']['text_color'],'123456')
         self.assertGreater(text['geometry']['width'],0)
 
+    def test_text_font_weight_style_and_none_fill_reach_native_runs(self):
+        source=document('<text id="styled" x="20" y="40" font-size="18" font-family="Times New Roman" font-weight="bold" font-style="italic" fill="#123456">Label</text>'
+                       '<text id="hidden" x="20" y="80" fill="none">Hidden</text>')
+        compiled=SceneCompiler().compile(import_svg(source))
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'text.pptx'; compiled.canvas.save(path)
+            presentation=Presentation(path)
+            runs=[shape.text_frame.paragraphs[0].runs[0] for shape in presentation.slides[0].shapes[0].shapes]
+            self.assertEqual(runs[0].font.name,'Times New Roman')
+            self.assertTrue(runs[0].font.bold and runs[0].font.italic)
+            hidden_xml=presentation.slides[0].shapes[0].shapes[1]._element.xml
+            self.assertIn('<a:alpha val="0"',hidden_xml)
+
     def test_text_requires_plain_content_and_axis_aligned_transform(self):
-        with self.assertRaisesRegex(ValueError,'tspan'):
-            import_svg(document('<text><tspan>Label</tspan></text>'))
-        with self.assertRaisesRegex(ValueError,'axis-aligned'):
-            import_svg(document('<text transform="rotate(10)">Label</text>'))
+        scene=import_svg(document('<text x="20" y="40"><tspan font-family="Times New Roman">A</tspan><tspan font-weight="bold" fill="red">B</tspan></text>'))
+        self.assertEqual(scene['objects'][0]['children'][0]['geometry']['text'],'AB')
+        compiled=SceneCompiler().compile(import_svg(document('<text transform="rotate(10)" x="20" y="40">Label</text>')))
+        self.assertAlmostEqual(compiled.source['objects'][0]['children'][0]['style']['text_rotation'],10,places=5)
 
     def test_xml_entities_processing_instructions_and_malformed_sources_fail(self):
         invalid=['<!DOCTYPE svg [<!ENTITY x "hello">]><svg><title>&x;</title><rect width="10" height="10"/></svg>',

@@ -27,6 +27,8 @@ python scripts/template_profile.py learn source.pptx roles.json profile.json
 
 输出会列出每个角色的匹配对象、统一值、缺失字段和冲突值。混合字体、主题继承或保护对象会进入 `conflicts`，不会被自动压平。
 
+当文字对象没有直接字体属性时，学习器读取母版主题的次要字体作为继承字体记录。目标对象的缺失文字属性可以由已批准的字体、字号或颜色补齐。混合角色仍要求逐字段批准，部分批准不会绕过剩余冲突。
+
 ## 应用
 
 ```powershell

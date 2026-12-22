@@ -136,11 +136,21 @@ class Canvas:
         parts=[self.path(name+' / side',p,side,stroke,.7)]
         if top is not None: parts.append(self.ellipse(name+' / cap',x,y-ry,w,ellipse_height,top,stroke,.7))
         return parts
-    def text(self,name,text,x,y,w,h,size=14,hex_color='333333',*,font_name=None):
+    def text(self,name,text,x,y,w,h,size=14,hex_color='333333',*,font_name=None,bold=False,italic=False,text_alpha=100,text_rotation=0,runs=None):
         finite_numbers((x,y,w,h,size), '文字坐标、尺寸及字号')
-        if min(w,h,size)<=0: raise ValueError('文本框尺寸及字号必须为正')
+        if min(w,h,size)<=0 or not 0<=text_alpha<=100 or not -360<=text_rotation<=360: raise ValueError('文本框尺寸、字号或透明度无效')
         sh=self.slide.shapes.add_textbox(*[round(v*U) for v in (x,y,w,h)]); sh.name=name
-        sh.text_frame.clear(); p=sh.text_frame.paragraphs[0]; r=p.add_run(); r.text=text; r.font.name=font_name or 'Arial';r.font.size=Pt(size);r.font.color.rgb=RGBColor.from_string(hex_color.lstrip('#'))
+        sh.rotation=text_rotation
+        sh.text_frame.clear(); p=sh.text_frame.paragraphs[0]
+        entries=runs or [{'text':text,'font_name':font_name or 'Arial','size':size,'color':hex_color,'bold':bold,'italic':italic,'alpha':text_alpha}]
+        for entry in entries:
+            r=p.add_run(); r.text=entry['text']; r.font.name=entry.get('font_name') or font_name or 'Arial'; r.font.size=Pt(entry.get('size',size)); r.font.color.rgb=RGBColor.from_string(entry.get('color',hex_color).lstrip('#')); r.font.bold=bool(entry.get('bold',bold)); r.font.italic=bool(entry.get('italic',italic))
+            alpha=entry.get('alpha',text_alpha)
+            if alpha < 100:
+                color=r._r.get_or_add_rPr().find('{'+A+'}solidFill/{'+A+'}srgbClr')
+                if color is None:
+                    fill=el('solidFill'); color=el('srgbClr',val=entry.get('color',hex_color).lstrip('#')); fill.append(color); r._r.get_or_add_rPr().append(fill)
+                color.append(el('alpha',val=str(round(alpha*1000))))
         if has_scripts(text) or "_{" in text or "^{" in text:
             normalize_runs(sh._element, braced=True)
         return self._finish_text(sh,font_name)

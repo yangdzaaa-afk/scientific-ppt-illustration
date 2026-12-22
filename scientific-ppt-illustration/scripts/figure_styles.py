@@ -6,6 +6,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from lxml import etree as E
+
 from edit_native import (
     N,
     _load,
@@ -96,16 +98,28 @@ def _sample(row, node):
 def apply_style(row, node, values):
     values = _style(values)
     original = _sample(row, node)
-    if values.keys() - original.keys():
+    missing = values.keys() - original.keys()
+    if missing - TEXT:
         raise ValueError("Cannot bulk-edit inherited, linked or protected properties")
     for run in _runs(node):
         props = run.find("a:rPr", N)
+        if props is None:
+            props = E.SubElement(run, "{" + N["a"] + "}rPr")
         if "font" in values:
-            props.find("a:latin", N).set("typeface", values["font"])
+            latin = props.find("a:latin", N)
+            if latin is None:
+                latin = E.SubElement(props, "{" + N["a"] + "}latin")
+            latin.set("typeface", values["font"])
         if "font_pt" in values:
             props.set("sz", str(round(values["font_pt"] * 100)))
         if "text_rgb" in values:
-            props.find("a:solidFill/a:srgbClr", N).set("val", values["text_rgb"])
+            color = props.find("a:solidFill/a:srgbClr", N)
+            if color is None:
+                fill = props.find("a:solidFill", N)
+                if fill is None:
+                    fill = E.SubElement(props, "{" + N["a"] + "}solidFill")
+                color = E.SubElement(fill, "{" + N["a"] + "}srgbClr")
+            color.set("val", values["text_rgb"])
     native = values.keys() - TEXT
     if native:
         _edit(node, row, {key: values[key] for key in native})
