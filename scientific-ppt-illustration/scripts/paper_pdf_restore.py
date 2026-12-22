@@ -2,17 +2,15 @@
 """Restore one downsampled PDF image from an explicitly identified Word figure."""
 
 import argparse
+import json
 from hashlib import sha256
 from io import BytesIO
-import json
 from pathlib import Path
 from zipfile import ZipFile
 
 import pymupdf
-from PIL import Image, ImageChops, ImageStat
-
-from manuscript_objects import media_part
 from paper_pdf_review import _image
+from PIL import Image, ImageChops, ImageStat
 
 
 def _digest(data):
@@ -39,8 +37,107 @@ def _pixels(doc, xref):
     return Image.open(BytesIO(data["image"])).convert("RGB")
 
 
+def placements(doc):
+    return [
+        (p.number, j, i)
+        for p in doc
+        for j, i in enumerate(p.get_image_info(xrefs=True))
+    ]
+
+
+def compare_image(doc, xref, image, *, local_check=False):
+    """Require the same opaque figure at higher resolution before substitution."""
+    if image.mode != "RGB" or image.format != "PNG" or "transparency" in image.info:
+        raise ValueError("Choose an opaque RGB PNG")
+    if any(
+        doc.xref_get_key(xref, k)[0] != "null"
+        for k in ["Mask", "SMask", "ImageMask", "OC"]
+    ):
+        raise ValueError("Image masks and optional layers require manual review")
+    old = _pixels(doc, xref)
+    if (
+        image.width <= old.width
+        or image.height <= old.height
+        or abs(image.height * old.width / image.width - old.height) > 2
+    ):
+        raise ValueError("Expected a higher resolution image of the same shape")
+    resized = image.resize(old.size, Image.Resampling.LANCZOS)
+    delta = ImageChops.difference(old, resized)
+    rms = max(ImageStat.Stat(delta).rms)
+    if local_check:
+        # Office JPEG chroma subsampling can dominate the full-size difference
+        # along atom edges. Check local means too so a small recolored atom
+        # cannot hide behind a modest whole-image RMS.
+        size = tuple(max(1, round(n / 5)) for n in old.size)
+        local = ImageStat.Stat(
+            ImageChops.difference(old.resize(size), resized.resize(size))
+        )
+        if max(local.rms) > 5 or max(v[1] for v in local.extrema) > 32:
+            raise ValueError("Local picture content differs from the selected figure")
+    if rms > (14 if local_check else 12):
+        raise ValueError("Image content differs from the selected figure")
+    return rms
+
+
+def replace_verified(doc, original, replacements):
+    """Verify all image pixels, text, paths and placements after a single write."""
+    from collections import Counter
+
+    counts = Counter(i["xref"] for n, j, i in original)
+    before = _structure(doc)
+    updated = set()
+    for n, j, prior in original:
+        if (n, j) not in replacements:
+            continue
+        xref = prior["xref"]
+        if not xref or counts[xref] != 1:
+            raise ValueError("Choose an image placed exactly once")
+        data, image = replacements[n, j]
+        # A standard Office RGB stream needs no new page XObjects. Keep the
+        # original reference, interpolation setting and content stream.
+        if (
+            doc.xref_get_key(xref, "ColorSpace") == ("name", "/DeviceRGB")
+            and doc.xref_get_key(xref, "BitsPerComponent") == ("int", "8")
+            and all(
+                doc.xref_get_key(xref, k)[0] == "null"
+                for k in ("Decode", "DecodeParms", "SMaskInData")
+            )
+            and not image.info.get("icc_profile")
+        ):
+            doc.xref_set_key(xref, "Width", str(image.width))
+            doc.xref_set_key(xref, "Height", str(image.height))
+            doc.update_stream(xref, image.tobytes())
+        else:
+            doc[n].replace_image(xref, stream=data)
+        updated.add((n, j))
+    if updated != replacements.keys():
+        raise ValueError("Missing image placement")
+    revised = doc.tobytes(garbage=4, deflate=True)
+    with pymupdf.open(stream=revised, filetype="pdf") as check:
+        post = placements(check)
+        if before != _structure(check) or len(post) != len(original):
+            raise ValueError("Page geometry, text, vectors or image placements changed")
+        final = {}
+        for (a, b, prev), (c, d, now) in zip(original, post, strict=True):
+            if (a, b) != (c, d):
+                raise ValueError("Image order changed")
+            if (a, b) in replacements:
+                _, image = replacements[a, b]
+                final[a, b] = now
+                if (
+                    image.size != (now["width"], now["height"])
+                    or _pixels(check, now["xref"]).tobytes() != image.tobytes()
+                ):
+                    raise ValueError("Original image pixels did not survive export")
+            elif prev["digest"] != now["digest"]:
+                raise ValueError("Neighbouring image changed")
+    return revised, final
+
+
 def restore(pdf, word, output, *, xref, bookmark, pdf_sha256, image_sha256):
     """Replace a uniquely placed raster only after checking both revision pins."""
+    from manuscript_objects import media_part
+
     output = Path(output)
     if output.suffix.lower() != ".pdf" or output.exists() or output.is_symlink():
         raise ValueError("Use a new PDF output")
@@ -54,8 +151,6 @@ def restore(pdf, word, output, *, xref, bookmark, pdf_sha256, image_sha256):
     if _digest(data) != image_sha256 or Path(word).read_bytes() != docx:
         raise ValueError("Word image fingerprint mismatch")
     image = Image.open(BytesIO(data))
-    if image.mode != "RGB" or image.format != "PNG" or "transparency" in image.info:
-        raise ValueError("Choose an opaque RGB PNG")
     with pymupdf.open(stream=raw, filetype="pdf") as doc:
         if (
             not doc.is_pdf
@@ -66,56 +161,14 @@ def restore(pdf, word, output, *, xref, bookmark, pdf_sha256, image_sha256):
             raise ValueError("Choose an unsigned PDF without forms or password")
         if type(xref) is not int or xref <= 0:
             raise ValueError("Choose an embedded image xref")
-        placements = [
-            (p.number, j, i)
-            for p in doc
-            for j, i in enumerate(p.get_image_info(xrefs=True))
-        ]
-        selected = [(n, j, i) for n, j, i in placements if i["xref"] == xref]
+        original = placements(doc)
+        selected = [(n, j, i) for n, j, i in original if i["xref"] == xref]
         if len(selected) != 1:
             raise ValueError("Choose an image placed exactly once")
         n, j, prior = selected[0]
-        if any(
-            doc.xref_get_key(xref, k)[0] != "null"
-            for k in ["Mask", "SMask", "ImageMask", "OC"]
-        ):
-            raise ValueError("Image masks and optional layers require manual review")
-        old = _pixels(doc, xref)
-        if (
-            image.width <= old.width
-            or image.height <= old.height
-            or abs(image.height * old.width / image.width - old.height) > 2
-        ):
-            raise ValueError("Expected a higher resolution image of the same shape")
-        delta = ImageChops.difference(
-            old, image.resize(old.size, Image.Resampling.LANCZOS)
-        )
-        rms = max(ImageStat.Stat(delta).rms)
-        if rms > 12:
-            raise ValueError("Image content differs from the selected figure")
-        before = _structure(doc)
-        doc[n].replace_image(xref, stream=data)
-        revised = doc.tobytes(garbage=4, deflate=True)
-    with pymupdf.open(stream=revised, filetype="pdf") as check:
-        post = [
-            (p.number, k, i)
-            for p in check
-            for k, i in enumerate(p.get_image_info(xrefs=True))
-        ]
-        if before != _structure(check) or len(post) != len(placements):
-            raise ValueError("Page geometry, text, vectors or image placements changed")
-        for (a, b, prev), (c, d, now) in zip(placements, post, strict=True):
-            if (a, b) != (c, d):
-                raise ValueError("Image order changed")
-            if (a, b) == (n, j):
-                final = now
-                if (
-                    image.size != (now["width"], now["height"])
-                    or _pixels(check, now["xref"]).tobytes() != image.tobytes()
-                ):
-                    raise ValueError("Original image pixels did not survive export")
-            elif prev["digest"] != now["digest"]:
-                raise ValueError("Neighbouring image changed")
+        rms = compare_image(doc, xref, image)
+        revised, after = replace_verified(doc, original, {(n, j): (data, image)})
+        final = after[n, j]
     if Path(pdf).read_bytes() != raw or Path(word).read_bytes() != docx:
         raise ValueError("A source changed during restoration")
     with output.open("xb") as stream:

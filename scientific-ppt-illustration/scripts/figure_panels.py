@@ -589,7 +589,13 @@ def _review_worker(source, destination, options):
         receipt = None
         try:
             with ExitStack() as sessions:
-                if options:
+                if options.pop("_print", False):
+                    from figure_print import print_figures
+
+                    report = print_figures(
+                        source, folder, _session_stack=sessions, **options
+                    )
+                elif options:
                     report = _preview(
                         source, folder, _session_stack=sessions, **options
                     )

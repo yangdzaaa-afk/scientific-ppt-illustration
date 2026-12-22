@@ -21,6 +21,7 @@ description: 将用户给定的数据与构型绘制为可编辑科研图稿，�
 | 按作者确认的规则统一正文、SI 和可编辑图版，必要时替换 Word 图稿并核对投稿 PDF | `scripts/office_documents.py text`、`scripts/figure_revision.py`；已有多轮绑定用 `scripts/paper_series.py` | `references/manuscript-workflow.md` |
 | Origin 多曲线配色、符号疏排、坐标范围、图例换序与出版字号 | `scripts/origin_figures.py build` | [原生科研曲线](references/origin-curves.md) |
 | Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py`，批量独立 OPJU 与导出用 `projects`，宽窄图混排用 `request.flow=balanced` | `references/origin-figures.md` |
+| 已有多面板 PPT 按印刷宽度导出 PDF、PNG、TIFF，保留原图像素或只重导修改页 | `scripts/origin_figures.py print`，重复导出加 `--reuse 上轮目录` | [整页投稿图](references/figure-print.md) |
 | Origin 专业谱学或定量分析 | `scripts/origin_figures.py` | `references/origin-research.md` |
 | Word/PPT 术语、图注、备注和 Word 插图更新 | `scripts/office_documents.py text` | `references/office-provenance.md` |
 | Word/Excel 字段更新、公式重算和宿主回读 | `scripts/office_documents.py word` / `excel` | `references/office-provenance.md` |
