@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: MIT
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.util import Mm
+
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from graphical_abstract import build  # noqa: E402
+
+
+class GraphicalAbstractTests(unittest.TestCase):
+    def test_builds_mixed_panels_with_native_text_and_arrow(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            Image.new("RGB", (800, 500), (220, 240, 245)).save(root / "source.png")
+
+            donor = Presentation()
+            donor.slide_width = Mm(100)
+            donor.slide_height = Mm(70)
+            slide = donor.slides.add_slide(donor.slide_layouts[6])
+            shape = slide.shapes.add_shape(
+                MSO_SHAPE.ROUNDED_RECTANGLE, Mm(20), Mm(15), Mm(60), Mm(35)
+            )
+            shape.name = "Native panel"
+            shape.fill.solid()
+            shape.fill.fore_color.rgb = RGBColor(30, 120, 150)
+            donor.save(root / "native.pptx")
+
+            config = {
+                "page_mm": [180, 100],
+                "title": "CO₂ reduction",
+                "subtitle": "Supplied panels only",
+                "panels": [
+                    {
+                        "id": "data",
+                        "source": "source.png",
+                        "kind": "image",
+                        "box_mm": [8, 28, 78, 55],
+                        "caption": "NO_{3}*",
+                    },
+                    {
+                        "id": "model",
+                        "source": "native.pptx",
+                        "kind": "native",
+                        "slide": 1,
+                        "box_mm": [94, 28, 78, 55],
+                        "caption": "Cu_{1} site",
+                    },
+                ],
+                "arrows": [
+                    {"from": "data", "to": "model", "label": "H^{+}", "width_pt": 1.2}
+                ],
+            }
+            (root / "config.json").write_text(
+                json.dumps(config, ensure_ascii=False), encoding="utf-8"
+            )
+            output = root / "abstract.pptx"
+            result = build(root / "config.json", output)
+
+            self.assertEqual(result["panels"], 2)
+            self.assertEqual(result["native_panels"], 1)
+            self.assertEqual(result["arrows"], 1)
+            self.assertTrue(output.exists())
+            deck = Presentation(output)
+            self.assertEqual(len(deck.slides), 1)
+            names = [shape.name for shape in deck.slides[0].shapes]
+            self.assertIn("data", names)
+            self.assertTrue(any(name.startswith("model") for name in names))
+            self.assertIn("Graphical abstract title", names)
+            self.assertIn("Graphical abstract subtitle", names)
+            self.assertIn("Graphical abstract arrow 1", names)
+            self.assertIn("data caption", names)
+            self.assertIn("model caption", names)
+
+    def test_rejects_panel_outside_request_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root.parent / "outside-ga.png"
+            Image.new("RGB", (10, 10)).save(outside)
+            try:
+                config = {
+                    "panels": [
+                        {"id": "x", "source": "../" + outside.name, "box_mm": [0, 0, 10, 10]}
+                    ]
+                }
+                (root / "config.json").write_text(json.dumps(config), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    build(root / "config.json", root / "out.pptx")
+            finally:
+                outside.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

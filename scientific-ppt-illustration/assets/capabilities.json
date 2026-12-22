@@ -4862,6 +4862,50 @@
       "editability": "按输出模式保留原生 Origin 工程或可编辑图稿对象。",
       "limitations": "不训练模型、不补造缺失结果、不替用户选择特征或解释因果关系。各模型图的输入列和统计语义必须由用户提供。",
       "validation": "python-regression-and-catalog-entry"
+    },
+    {
+      "id": "C122",
+      "source_number": 122,
+      "name": "Graphical Abstract 与已有科研面板组合",
+      "category": "publication",
+      "description": "把用户提供的图片面板和已有 PPTX 原生面板组合为一页 Graphical Abstract，保留原生标题、科学文字、箭头和说明。只组装用户提供的科研内容，不虚构机制或科学结论。",
+      "aliases": [
+        "Graphical Abstract",
+        "graphical abstract",
+        "图文摘要",
+        "TOC 图",
+        "TOC graphic",
+        "科研摘要图",
+        "已有面板组图"
+      ],
+      "command": "python scripts/graphical_abstract.py request.json output.pptx",
+      "trigger": "用户提供已有图稿或 PPT 面板，需要组合为一页可编辑 Graphical Abstract 时使用。",
+      "native_support": "native-or-format",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/graphical_abstract.py",
+        "scripts/figure_panels.py",
+        "references/graphical-abstract.md"
+      ],
+      "parameters": [
+        "page_mm、panels、box_mm、title、subtitle 和 arrows",
+        "native 面板的 source 与 one-based slide"
+      ],
+      "dependencies": [
+        "Python Pillow for image dimensions",
+        "python-pptx for native text and package assembly"
+      ],
+      "examples": [
+        "references/graphical-abstract.md"
+      ],
+      "compatibility": {
+        "powerpoint_windows": "not separately validated for every Office build",
+        "powerpoint_macos": "not-tested",
+        "powerpoint_web": "not-tested"
+      },
+      "editability": "图片面板为独立图片对象，原生 PPTX 面板复制为受支持边界内的原生对象组，标题、说明和箭头为原生对象。",
+      "limitations": "采用用户给定的显式页面位置，不自动推断期刊网格、科学主线或图注结论。不会修改源文件，也不自动导出投稿 PDF。",
+      "validation": "automated-tests-passed"
     }
   ]
 }
