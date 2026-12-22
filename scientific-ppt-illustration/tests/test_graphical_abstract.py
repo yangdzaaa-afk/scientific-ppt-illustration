@@ -99,6 +99,31 @@ class GraphicalAbstractTests(unittest.TestCase):
             finally:
                 outside.unlink(missing_ok=True)
 
+    def test_rejects_invalid_page_styles_and_caption_overflow(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            Image.new("RGB", (10, 10)).save(root / "source.png")
+            base = {
+                "page_mm": [100, 60],
+                "panels": [{"id": "x", "source": "source.png", "box_mm": [5, 5, 20, 20]}],
+            }
+            for key, value in (
+                ("title_box_mm", [90, 55, 20, 10]),
+                ("subtitle_box_mm", [-1, 2, 10, 5]),
+                ("title_pt", 0),
+                ("arrow", [{"from": "x", "to": "x", "width_pt": 0}]),
+                ("arrow_color", [{"from": "x", "to": "x", "color": "GGGGGG"}]),
+            ):
+                config = dict(base)
+                if key in {"title_box_mm", "subtitle_box_mm", "title_pt"}:
+                    config[key] = value
+                else:
+                    config["arrows"] = value
+                path = root / f"{key}.json"
+                path.write_text(json.dumps(config), encoding="utf-8")
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    build(path, root / f"{key}.pptx")
+
 
 if __name__ == "__main__":
     unittest.main()
