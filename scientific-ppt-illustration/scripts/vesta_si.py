@@ -121,9 +121,15 @@ def _trim(path, hide_axes):
                 raise ValueError("Model overlaps axis region. Increase width_angstrom.")
             patch = image.crop((l, y + t, r, y + b))
             colors = [c for _, c in patch.getcolors(patch.width * patch.height)]
-            if not all(
-                any(c[i] > 190 and sum(c) - c[i] < 100 for c in colors)
+            # An axis pointing at the viewer can be a dark dot behind its letter.
+            primaries = [
+                max((c[i] for c in colors if sum(c) - c[i] < 100), default=0)
                 for i in range(3)
+            ]
+            if not (
+                min(primaries) > 120
+                and sorted(primaries)[1] > 190
+                and any(max(c) < 35 for c in colors)
             ):
                 raise ValueError("Unrecognized axis key. Use hide_axes=false.")
             diff.paste(0, (0, y, x, h))
@@ -134,10 +140,36 @@ def _trim(path, hide_axes):
     return image, box
 
 
+def _export_views(exe, folder, items, width, scale):
+    """Queue each batch in one private VESTA window."""
+    for start in range(0, len(items), 32):
+        group = items[start : start + 32]
+        args = []
+        for item in group:
+            stem = item["stem"]
+            xyz = folder / f"{stem}.xyz"
+            model = folder / f"{stem}.vesta"
+            source = str(xyz if xyz.exists() else model)
+            args.extend(["-open", source])
+            if xyz.exists():
+                z, x = item["angles_zx"]
+                args.extend(["-rotate_z", str(z + item["flip"]), "-rotate_x", str(x)])
+            png = folder / f"{stem}.png"
+            args.extend(["-scale_width_to", str(width), "-flush"])
+            if xyz.exists():
+                args.extend(["-save", str(model)])
+            args.extend(["-export_img", f"scale={scale}", str(png)])
+            if item is not group[-1]:
+                args.extend(["-close", source])
+        _host(exe, folder, args, png)
+
+
 def render(config, root, folder, items, previous=None):
+    from contextlib import nullcontext
     from hashlib import sha256
 
     from vesta_cache import key, record_view, renderer, reuse_view
+    from vesta_native import palette, project
 
     exe = (root / config["vesta"]).resolve(strict=True)
     if exe.name.lower() != "vesta.exe":
@@ -147,12 +179,12 @@ def render(config, root, folder, items, previous=None):
     scale = config.get("scale", 3)
     if not 0 < width < 1e5 or type(scale) != int or not 1 <= scale <= 6:
         raise ValueError("Invalid width or scale")
-    from contextlib import nullcontext
-
     engine = renderer(exe)
     hide_axes = config.get("hide_axes", True)
     if type(hide_axes) is not bool:
         raise ValueError("hide_axes must be boolean")
+    colors = palette(config.get("element_colors", {}))
+    seen = set()
     changed = []
     with nullcontext(None) if source.is_dir() else ZipFile(source) as archive:
         for i, item in enumerate(items, 1):
@@ -165,68 +197,93 @@ def render(config, root, folder, items, previous=None):
             else:
                 path = (source / name).resolve(strict=True)
                 path.relative_to(source.resolve())
+                if path.stat().st_size > 2000000:
+                    raise ValueError("Oversized structure")
                 raw = path.read_bytes()
-            xyz, flip = display_xyz(
-                raw, config.get("focus_elements"), config.get("right_element")
-            )
             stem = f"vsi_{i:03}"
-            angles = item.get("rotate_zx", config.get("rotate_zx", [0, 0]))
-            z, x = map(float, angles)
-            if not all(map(math.isfinite, (z, x))):
-                raise ValueError("Invalid orientation")
-            item.update(
-                stem=stem,
-                flip=flip,
-                view_key=key(
+            item["stem"] = stem
+            item["view_settings"] = {
+                "width_angstrom": width,
+                "scale": scale,
+                "hide_axes": hide_axes,
+                "engine": engine,
+            }
+            sites = palette(item.get("site_colors", {}), sites=True)
+            if Path(name).suffix.lower() == ".vesta":
+                if any(
+                    config.get(k) for k in ("focus_elements", "right_element")
+                ) or any(
+                    map(float, item.get("rotate_zx", config.get("rotate_zx", [0, 0])))
+                ):
+                    raise ValueError(
+                        "VESTA projects use their saved orientation. Omit wrapping and rotation."
+                    )
+                data, present = project(raw, colors, sites)
+                path = folder / f"{stem}.vesta"
+                identity = key(
+                    "project-1",
                     engine,
-                    sha256(xyz.encode("ascii")).hexdigest(),
+                    sha256(data).hexdigest(),
+                    width,
+                    scale,
+                    hide_axes,
+                )
+            else:
+                xyz, flip = display_xyz(
+                    raw, config.get("focus_elements"), config.get("right_element")
+                )
+                z, x = map(
+                    float, item.get("rotate_zx", config.get("rotate_zx", [0, 0]))
+                )
+                if not all(map(math.isfinite, (z, x))):
+                    raise ValueError("Invalid orientation")
+                item.update(flip=flip, angles_zx=[z, x])
+                data = xyz.encode("ascii")
+                present = {line.split()[0] for line in xyz.splitlines()[2:]}
+                selected = {el: c for el, c in colors.items() if el in present}
+                path = folder / f"{stem}.xyz"
+                identity = key(
+                    engine,
+                    sha256(data).hexdigest(),
                     z + flip,
                     x,
                     width,
                     scale,
                     hide_axes,
-                ),
-            )
+                )
+                if selected or sites:
+                    identity = key("styled-1", identity, selected, sites)
+            seen.update(present)
+            item["view_key"] = identity
             item["reused"] = reuse_view(folder, item, previous or {})
             if not item["reused"]:
-                (folder / f"{stem}.xyz").write_text(xyz, encoding="ascii")
+                path.write_bytes(data)
                 changed.append(item)
-    for start in range(0, len(changed), 32):
-        group = changed[start : start + 32]
-        args = []
-        for item in group:
-            stem = item["stem"]
-            xyz = str(folder / f"{stem}.xyz")
-            args.extend(["-open", xyz])
-            angles = item.get("rotate_zx", config.get("rotate_zx", [0, 0]))
-            z, x = map(float, angles)
-            png = folder / f"{stem}.png"
-            args.extend(
-                [
-                    "-rotate_z",
-                    str(z + item["flip"]),
-                    "-rotate_x",
-                    str(x),
-                    "-scale_width_to",
-                    str(width),
-                    "-flush",
-                    "-save",
-                    str(folder / f"{stem}.vesta"),
-                    "-export_img",
-                    f"scale={scale}",
-                    str(png),
-                ]
-            )
-            if item is not group[-1]:
-                args.extend(["-close", xyz])
-        _host(exe, folder, args, png)
+    if colors.keys() - seen:
+        raise ValueError(
+            f"No matching element in batch: {sorted(colors.keys() - seen)}"
+        )
+    _export_views(exe, folder, changed, width, scale)
+    repaint = []
     for item in changed:
         stem = item["stem"]
-        if not (folder / f"{stem}.vesta").read_bytes().startswith(b"#VESTA_FORMAT"):
+        path = folder / f"{stem}.vesta"
+        model = path.read_bytes()
+        if not model.startswith(b"#VESTA_FORMAT"):
             raise ValueError("Incomplete VESTA project")
-        (folder / f"{stem}.xyz").unlink()
-        png = folder / f"{stem}.png"
-        im, box = _trim(png, config.get("hide_axes", True))
+        xyz = folder / f"{stem}.xyz"
+        if xyz.exists():
+            xyz.unlink()
+            if colors or item.get("site_colors"):
+                edited, _ = project(model, colors, item.get("site_colors"))
+                if edited != model:
+                    path.write_bytes(edited)
+                    (folder / f"{stem}.png").unlink()
+                    repaint.append(item)
+    _export_views(exe, folder, repaint, width, scale)
+    for item in changed:
+        png = folder / (item["stem"] + ".png")
+        im, box = _trim(png, hide_axes)
         item["viewport"] = im.size
         item["crop"] = box
         im.crop(box).save(png)
