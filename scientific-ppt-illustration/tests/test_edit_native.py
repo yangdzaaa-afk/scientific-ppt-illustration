@@ -42,6 +42,7 @@ class TargetedEditTests(unittest.TestCase):
         untouched.rotation = 17
         c.text("Editable label", "Original label", 50, 10, 300, 40)
         c.formula_text("Rich formula", "SO_4^2-", 500, 30, 240, 50)
+        c.text("Unicode formula", "O₂", 50, 60, 300, 40)
         c.slide.notes_slide.notes_text_frame.text = "User notes and unpublished explanation"
         children = [c.rect("Child A", 620, 240, 50, 70, "AABBCC"),
                     c.rect("Child B", 680, 240, 50, 70, "DDEEFF")]
@@ -75,6 +76,14 @@ class TargetedEditTests(unittest.TestCase):
         self.assertEqual(target._element.spPr.find("a:sp3d", N).get("extrusionH"), str(7 * 12700))
         self.assertEqual(next(s.text for s in restored if s.name == "Editable label"), "User requested label")
         self.assertFalse(audit(self.output)["errors"])
+
+    def test_existing_unicode_script_text_does_not_block_unrelated_edit(self):
+        self.create_source()
+        patch_pptx(self.source, self.output, [
+            {"slide": 1, "name": "Editable label", "text": "Updated label"}
+        ])
+        assert not audit(self.output)["errors"]
+
 
     def test_semantic_text_and_role_selectors_locate_without_shape_id(self):
         self.create_source()
@@ -545,6 +554,25 @@ class TargetedEditTests(unittest.TestCase):
         for expr in ("//a:stCxn", "//a:endCxn", "//a:tailEnd", "//a:gradFill/a:lin"):
             self.assertEqual([E.tostring(n) for n in orig.xpath(expr, namespaces=N)],
                              [E.tostring(n) for n in edited.xpath(expr, namespaces=N)])
+
+
+    def test_raw_unicode_script_in_existing_slide_does_not_block_targeted_edit(self):
+        self.create_source()
+        with ZipFile(self.source) as archive:
+            parts = {name: archive.read(name) for name in archive.namelist()}
+        root = E.fromstring(parts["ppt/slides/slide1.xml"])
+        node = root.find(".//a:t", N)
+        node.text = (node.text or "") + " O₂"
+        parts["ppt/slides/slide1.xml"] = E.tostring(root)
+        with ZipFile(self.source, "w") as archive:
+            for name, data in parts.items():
+                archive.writestr(name, data)
+        self.assertTrue(audit(self.source)["errors"])
+        report = patch_pptx(
+            self.source, self.output, [{"slide": 1, "name": "Editable label", "text": "Updated"}]
+        )
+        self.assertTrue(any("Unicode script characters" in row for row in report["validation"]["warnings"]))
+        self.assertFalse(audit(self.output)["errors"])
 
 
 if __name__ == "__main__":
