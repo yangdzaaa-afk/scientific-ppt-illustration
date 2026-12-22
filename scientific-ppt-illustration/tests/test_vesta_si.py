@@ -114,3 +114,89 @@ def test_si_batch(tmp_path, monkeypatch):
     assert slides[0].name == "Figure S31"
     assert slides[-1].name == "original"
     assert [p["slide"] for p in model_pages] == [1, 2, 3, 4]
+
+
+def test_reuse_invalidates_changed_artifacts_on_direct_plates(tmp_path, monkeypatch):
+    import pymupdf
+
+    (tmp_path / "VESTA.exe").touch()
+    source = tmp_path / "inputs"
+    source.mkdir()
+    names = ["A.vasp", "B.vasp", "C.vasp"]
+    for i, name in enumerate(names, 1):
+        (source / name).write_bytes(SLAB.replace(b".98", f"0.{i}".encode()))
+    job = tmp_path / "config.json"
+    cfg = {
+        "vesta": "VESTA.exe",
+        "source": "inputs",
+        "width_angstrom": 35,
+        "align": "bottom",
+        "pages": [
+            {
+                "figure": "S3",
+                "caption": "A",
+                "panels": [
+                    {"file": names[0], "label": "NO_{3}*"},
+                    {"file": names[1], "label": "H*"},
+                ],
+            },
+            {
+                "figure": "S4",
+                "caption": "B",
+                "panels": [{"file": names[2], "label": "CO*"}],
+            },
+        ],
+    }
+    launches = []
+
+    def host(exe, folder, commands, last):
+        launches.append(commands.count("-open"))
+        for xyz in folder.glob("*.xyz"):
+            xyz.with_suffix(".vesta").write_text("#VESTA_FORMAT")
+            im = Image.new("RGB", (140, 100), "white")
+            index = int(xyz.stem[-1])
+            im.paste((10 * index, 10, 20), (12, 20 + index, 120, 75))
+            im.save(xyz.with_suffix(".png"))
+
+    monkeypatch.setattr(v, "_host", host)
+
+    def no_ppt(*args, **kw):
+        raise AssertionError("direct export must not launch Office")
+
+    monkeypatch.setattr("figure_panels._windows_export", no_ppt)
+
+    def generate(name, old=None):
+        job.write_text(json.dumps(cfg))
+        result = v.build(
+            job,
+            tmp_path / name,
+            reuse=(tmp_path / old if old else None),
+            renderer="direct",
+            width_px=700,
+        )
+        return result["reused_models"], result["reused_pages"]
+
+    assert generate("first") == (0, 0)
+    old = tmp_path / "first"
+    with pymupdf.open(old / "page-1.pdf") as doc:
+        assert len(doc[0].get_images()) == 2
+        assert "NO" in doc[0].get_text()
+    first = json.loads((old / "layout.json").read_text())
+    a, b = [p["boxes_mm"]["model"] for p in first[0]["panels"]]
+    assert a[1] + a[3] == pytest.approx(b[1] + b[3])
+    cfg["pages"][0]["caption"] = "New caption"
+    assert generate("caption", "first") == (3, 2)
+    assert launches == [3]
+    cfg["pages"][0]["panels"][0]["label"] = "X*"
+    assert generate("label", "caption") == (3, 1)
+    cfg["pages"][1]["panels"][0]["rotate_zx"] = [10, -30]
+    assert generate("rotated", "label") == (2, 2)
+    assert launches == [3, 1]
+    (tmp_path / "rotated" / "vsi_001.png").write_bytes(b"invalid")
+    (tmp_path / "rotated" / "vsi_002.vesta").write_bytes(b"invalid")
+    (tmp_path / "rotated" / "page-1.pdf").write_bytes(b"invalid")
+    assert generate("fixed", "rotated") == (1, 1)
+    assert launches == [3, 1, 2]
+    cfg["scale"] = 2
+    assert generate("scale", "fixed")[0] == 0
+    assert launches[-1] == 3
