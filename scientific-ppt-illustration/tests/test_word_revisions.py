@@ -219,6 +219,36 @@ def test_responses_and_compare_cli(tmp_path, monkeypatch, capsys):
     assert json.loads(capsys.readouterr().out) == {"ok": True}
 
 
+def test_compare_reports_tables_equations_references_and_revision_layers(tmp_path):
+    source = tmp_path / "source.docx"
+    revised = tmp_path / "revised.docx"
+    source_doc(source)
+    document = Document(source)
+    document.add_paragraph("[[figure]]")
+    document.add_paragraph("[[see]]")
+    document.save(source)
+    modified = tmp_path / "modified.docx"
+    document = Document(source)
+    document.tables[0].cell(2, 2).text = "7200"
+    document.save(modified)
+    mo.apply(
+        modified,
+        {
+            "objects": [{"anchor": "[[figure]]", "kind": "Figure", "id": "figure"}],
+            "references": [{"anchor": "[[see]]", "target": "figure"}],
+            "equations": [{"anchor": "[[eq]]", "id": "rate", "expression": {"frac": ["I", "A"]}}],
+        },
+        revised,
+    )
+    report = mo.compare(source, revised)
+    assert report["table_changes"]
+    assert report["equation_changes"]
+    assert report["bookmark_changes"]
+    assert report["numbered_object_changes"]
+    assert "reference_changes" in report
+    assert "tracked_revision_changes" in report
+
+
 def test_template_style_reuse(tmp_path):
     src, out = tmp_path / "s.docx", tmp_path / "o.docx"
     source_doc(src)

@@ -317,7 +317,7 @@ def _paragraph_styles(archive):
 
 
 def compare(source, revised):
-    """Compare visible paragraphs and bookmark-bound objects across Word revisions."""
+    """Compare text, figures, tables, equations and review markup across Word versions."""
 
     def snapshot(path):
         _, data, archive = _archive(path)
@@ -335,13 +335,38 @@ def compare(source, revised):
                 for name in archive.namelist()
                 if name.startswith("word/media/") and not name.endswith("/")
             }
-            return sha256(data).hexdigest(), text, objects, media
+            objects_report = _objects(root)
+            markup = _markup(root, archive)
+            _, _, _, bookmarks = _structure(root)
+            tables = [
+                {
+                    "index": index,
+                    "headers": _headers(table),
+                    "rows": [
+                        [_text(cell) for cell in row.findall(W + "tc")]
+                        for row in table.findall(W + "tr")
+                    ],
+                }
+                for index, table in enumerate(root.find(W + "body").findall(W + "tbl"), 1)
+            ]
+            return {
+                "sha256": sha256(data).hexdigest(),
+                "text": text,
+                "objects": objects,
+                "media": media,
+                "equations": objects_report["equations"],
+                "tables": tables,
+                "references": objects_report["references"],
+                "bookmarks": sorted(bookmarks),
+                "revisions": markup["tracked_revisions"],
+                "comments": markup["comments"],
+            }
 
-    a_hash, prior, a, pictures = snapshot(source)
-    b_hash, final, b, revised_pictures = snapshot(revised)
+    before, after = snapshot(source), snapshot(revised)
+    prior, final = before["text"], after["text"]
     return {
-        "source_sha256": a_hash,
-        "revised_sha256": b_hash,
+        "source_sha256": before["sha256"],
+        "revised_sha256": after["sha256"],
         "paragraph_changes": [
             {
                 "action": tag,
@@ -358,18 +383,53 @@ def compare(source, revised):
         "media_part_changes": [
             {
                 "part": key,
-                "before": pictures.get(key),
-                "after": revised_pictures.get(key),
+                "before": before["media"].get(key),
+                "after": after["media"].get(key),
             }
-            for key in sorted(pictures.keys() | revised_pictures.keys())
-            if pictures.get(key) != revised_pictures.get(key)
+            for key in sorted(before["media"].keys() | after["media"].keys())
+            if before["media"].get(key) != after["media"].get(key)
         ],
         "numbered_object_changes": [
-            {"bookmark": key, "before": a.get(key), "after": b.get(key)}
-            for key in sorted(a.keys() | b.keys())
-            if a.get(key) != b.get(key)
+            {"bookmark": key, "before": before["objects"].get(key), "after": after["objects"].get(key)}
+            for key in sorted(before["objects"].keys() | after["objects"].keys())
+            if before["objects"].get(key) != after["objects"].get(key)
         ],
+        "table_changes": _indexed_changes(before["tables"], after["tables"]),
+        "equation_changes": _keyed_changes(before["equations"], after["equations"],
+                                             lambda row: (row.get("paragraph"), tuple(row.get("bookmarks", [])))),
+        "reference_changes": _keyed_changes(before["references"], after["references"],
+                                              lambda row: (row.get("paragraph"), row.get("field"), row.get("target"))),
+        "bookmark_changes": _list_changes(before["bookmarks"], after["bookmarks"]),
+        "tracked_revision_changes": _list_changes(before["revisions"], after["revisions"]),
+        "comment_changes": _keyed_changes(before["comments"], after["comments"],
+                                           lambda row: row.get("id")),
     }
+
+
+def _indexed_changes(before, after):
+    length = max(len(before), len(after))
+    return [
+        {"index": index + 1,
+         "before": before[index] if index < len(before) else None,
+         "after": after[index] if index < len(after) else None}
+        for index in range(length)
+        if (before[index] if index < len(before) else None)
+        != (after[index] if index < len(after) else None)
+    ]
+
+
+def _keyed_changes(before, after, key):
+    left = {key(row): row for row in before}
+    right = {key(row): row for row in after}
+    return [
+        {"key": item, "before": left.get(item), "after": right.get(item)}
+        for item in sorted(left.keys() | right.keys(), key=str)
+        if left.get(item) != right.get(item)
+    ]
+
+
+def _list_changes(before, after):
+    return _indexed_changes(before, after)
 
 
 def responses(source, revised, entries):
