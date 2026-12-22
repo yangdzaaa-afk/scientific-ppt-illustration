@@ -212,3 +212,29 @@ def test_track_decisions_and_visible_comparison(tmp_path):
     report = compare(original, revised)
     assert report["paragraph_changes"][0]["before"] == ["Temperature 25 °C"]
     assert report["paragraph_changes"][0]["after"] == ["Temperature 5 °C"]
+
+
+def test_compare_detects_omml_structure_changes_without_bookmarks(tmp_path):
+    from manuscript_objects import compare
+    from word_math import equation
+
+    original, revised = tmp_path / "equation-a.docx", tmp_path / "equation-b.docx"
+    doc = Document()
+    paragraph = doc.add_paragraph()
+    paragraph._p.append(equation({"frac": ["a", "b"]}))
+    paragraph._p.append(equation({"sub": ["c", "d"]}))
+    doc.save(original)
+    with ZipFile(original) as package:
+        parts = {name: package.read(name) for name in package.namelist()}
+    root = xml(parts[MAIN])
+    first = root.find(".//" + M + "oMath")
+    first.getparent().replace(first, equation({"sub": ["a", "b"]}))
+    parts[MAIN] = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+    with ZipFile(revised, "w") as package:
+        for name, value in parts.items():
+            package.writestr(name, value)
+    report = compare(original, revised)
+    assert len(report["equation_changes"]) == 1
+    assert report["equation_changes"][0]["change"] == "structure"
+    assert report["equation_changes"][0]["before"]["operators"] == ["f"]
+    assert report["equation_changes"][0]["after"]["operators"] == ["sSub"]
