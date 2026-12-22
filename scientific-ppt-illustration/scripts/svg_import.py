@@ -27,7 +27,7 @@ XLINK_HREF='{http://www.w3.org/1999/xlink}href'
 MAX_BYTES=1000000
 _PAINT_PROPERTIES=frozenset(('fill','stroke','fill-opacity','stroke-opacity','stroke-width',
     'stroke-linecap','stroke-linejoin','stroke-miterlimit','fill-rule','color','opacity',
-    'clip-path','clip-rule'))
+    'clip-path','clip-rule','font-size','font-family','font-weight','font-style','text-anchor'))
 _COMMON=frozenset(('id','transform','style'))|_PAINT_PROPERTIES
 _GEOMETRY={
     'path':frozenset(('d',)),
@@ -44,7 +44,8 @@ _COLORS={'black':'000000','silver':'C0C0C0','gray':'808080','white':'FFFFFF',
     'navy':'000080','blue':'0000FF','teal':'008080','aqua':'00FFFF','orange':'FFA500'}
 _DEFAULT_STYLE={'fill':'black','stroke':'none','fill-opacity':'1','stroke-opacity':'1',
     'stroke-width':'1','stroke-linecap':'butt','stroke-linejoin':'miter',
-    'stroke-miterlimit':'4','fill-rule':'nonzero','color':'black','clip-rule':'nonzero','clip-path':'none'}
+    'stroke-miterlimit':'4','fill-rule':'nonzero','color':'black','clip-rule':'nonzero','clip-path':'none',
+    'font-size':'14','font-family':'Arial','font-weight':'normal','font-style':'normal','text-anchor':'start'}
 
 
 def _tag(node):
@@ -133,6 +134,12 @@ def _properties(node,inherited):
     if _number(result['stroke-miterlimit'],'stroke-miterlimit')<1:raise ValueError('SVG stroke-miterlimit must be at least one')
     for key in ('fill-rule','clip-rule'):
         if result[key] not in ('nonzero','evenodd'):raise ValueError('SVG unsupported '+key)
+    if _number(result['font-size'],'font-size',unit=True)<=0:raise ValueError('SVG font-size must be positive')
+    if result['font-weight'] not in ('normal','bold'):raise ValueError('SVG unsupported font-weight')
+    if result['font-style'] not in ('normal','italic'):raise ValueError('SVG unsupported font-style')
+    if result['text-anchor'] not in ('start','middle','end'):raise ValueError('SVG unsupported text-anchor')
+    if not result['font-family'].strip() or any(ord(c)<32 for c in result['font-family']):
+        raise ValueError('SVG font-family must be printable text')
     clip_reference(result['clip-path'])
     return result
 
@@ -238,7 +245,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         raise ValueError('SVG processing instructions are unsupported')
     if _tag(root)!='svg':raise ValueError('SVG root must be svg')
     allowed_root=_COMMON|{'width','height','viewBox','preserveAspectRatio','version','x','y'}
-    elements=0;seen=set();ids={};commands=0;metadata_text=[];gradients=GradientRegistry()
+    elements=0;seen=set();ids={};commands=0;metadata_text=[];source_texts={};gradients=GradientRegistry()
     def check(node,tag,allowed):
         nonlocal elements
         elements+=1
@@ -303,6 +310,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if parent_tag not in ('svg','g'):raise ValueError('SVG title/desc are unsupported in definitions')
             allowed={'id'}
         elif tag in _GEOMETRY:allowed=_COMMON|_GEOMETRY[tag]
+        elif tag=='text':allowed=_COMMON|{'x','y','width','height'}
         elif tag=='use':allowed=_COMMON|{'href','x','y',XLINK_HREF}
         else:allowed=None
         if allowed is None:raise ValueError('SVG unsupported element: '+tag)
@@ -325,9 +333,9 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             gradients.add(node,tag,inherited.get('color','black'))
             return
         if tag=='stop':raise ValueError('SVG stop is unsupported outside gradients')
-        if node.text and node.text.strip():raise ValueError('SVG nonwhitespace text is unsupported')
+        if tag!='text' and node.text and node.text.strip():raise ValueError('SVG nonwhitespace text is unsupported')
         if tag=='defs':properties=inherited
-        elif tag in ('g','use','clipPath') or tag in _GEOMETRY:
+        elif tag in ('g','use','clipPath','text') or tag in _GEOMETRY:
             properties=_properties(node,inherited)
             transforms[node]=parse_transform(node.get('transform',''))
         else:properties=inherited
@@ -342,6 +350,12 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             references[node]=href[1:]
             for axis in ('x','y'):_number(node.get(axis,'0'),'use '+axis,unit=True)
             if len(node):raise ValueError('SVG use elements cannot contain children')
+        elif tag=='text':
+            if len(node):raise ValueError('SVG text supports plain text only; tspan is unsupported')
+            value=node.text or ''
+            if not value.strip():raise ValueError('SVG empty text is unsupported')
+            if any(ord(c)<32 and c not in '\t\n\r' for c in value):raise ValueError('SVG text contains control characters')
+            source_texts[node]=value
         elif tag in _GEOMETRY:
             if len(node):raise ValueError('SVG geometry elements cannot contain children')
             data=_geometry(node,tag)
@@ -353,7 +367,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         if tag=='g' and not any(isinstance(child.tag,str) and _tag(child) not in ('title','desc')
                                 for child in node):
             raise ValueError('SVG empty groups are unsupported')
-        if tag in _GEOMETRY or tag in ('use','title','desc','stop'):return
+        if tag in _GEOMETRY or tag in ('text','use','title','desc','stop'):return
         if tag=='defs':
             for child in node:index(child,'defs',depth+1,root_properties)
         else:
@@ -473,7 +487,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if child is None:raise ValueError('SVG use reference produced no drawable geometry')
             result['children']=[child]
             return result
-        current=multiply(parent_matrix,transforms[node]) if tag=='g' or tag in _GEOMETRY else parent_matrix
+        current=multiply(parent_matrix,transforms[node]) if tag=='g' or tag in _GEOMETRY or tag=='text' else parent_matrix
         identity=next_id()
         result={'id':identity,'metadata':source_metadata(node,tag,instance_path)}
         contexts[identity]={'matrix':current,'clip':clip_reference(properties['clip-path'])}
@@ -481,6 +495,26 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             children=[value for child in node if (value:=walk(child,current,properties,depth+1,instance_path,clipped)) is not None]
             if not children:raise ValueError('SVG empty groups are unsupported')
             result.update(type='group',children=children)
+        elif tag=='text':
+            value=source_texts[node]
+            font_size=_number(properties['font-size'],'text font-size',unit=True)
+            x=_number(node.get('x','0'),'text x',unit=True)
+            y=_number(node.get('y','0'),'text y',unit=True)
+            width=_number(node.get('width',str(len(value)*font_size*.6)),'text width',unit=True)
+            height=_number(node.get('height',str(font_size*1.25)),'text height',unit=True)
+            a,b,c,d,e,f=current
+            if b or c or a<=0 or d<=0:
+                raise ValueError('SVG text requires translation or positive axis-aligned scale')
+            tx,ty=a*x+c*y+e,b*x+d*y+f
+            paint=properties['fill'].lower()
+            if paint=='none': paint=properties['color']
+            if paint=='currentcolor': paint=properties['color']
+            if paint.startswith('url('): raise ValueError('SVG text gradients are unsupported')
+            text_color=_color(paint)
+            if properties['text-anchor']=='middle':tx-=a*width/2
+            elif properties['text-anchor']=='end':tx-=a*width
+            result.update(type='text',geometry={'x':tx,'y':ty-height*d,'width':width*a,
+                'height':height*d,'text':value},style={'font_size':font_size*min(a,d),'text_color':text_color})
         else:
             data,parsed=source_paths[node]
             contexts[identity].update(commands=parsed,rule=properties['fill-rule'])
