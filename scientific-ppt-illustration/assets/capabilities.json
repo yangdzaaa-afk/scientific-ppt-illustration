@@ -629,6 +629,19 @@
       "name": "科研文字与化学式",
       "category": "typography",
       "description": "处理科研文字与化学式相关的科研插图任务。",
+      "aliases": [
+        "化学式",
+        "上下标",
+        "上标",
+        "下标",
+        "科学符号",
+        "OMML",
+        "公式编辑",
+        "电荷",
+        "同位素",
+        "晶面",
+        "轨道"
+      ],
       "trigger": "任务需要科研文字与化学式时按本条定位实现与限制。",
       "native_support": "native-or-format",
       "implementation_status": "partial",
@@ -682,7 +695,29 @@
         "legend_policy",
         "series_styles",
         "axis_options",
-        "科研数据图表"
+        "科研数据图表",
+        "Tafel",
+        "Tafel slope",
+        "EIS",
+        "DRT",
+        "Cdl",
+        "ECSA",
+        "RRDE",
+        "GITT",
+        "Mott–Schottky",
+        "Mott-Schottky",
+        "FE",
+        "Faradaic efficiency",
+        "产率",
+        "选择性",
+        "XPS",
+        "COHP",
+        "DOS",
+        "PDOS",
+        "能带",
+        "谱图",
+        "电化学",
+        "光谱"
       ],
       "command": "python scripts/origin_figures.py projects curves.json output --formats pdf,png --width-mm 88",
       "trigger": "OriginPro、OPJU、Copy Page、正文 Figure、SI、双击编辑、数据回查、XY 轴框对齐。",
@@ -1311,6 +1346,16 @@
       "name": "科学场可视化",
       "category": "science",
       "description": "处理科学场可视化相关的科研插图任务。",
+      "aliases": [
+        "流线",
+        "矢量场",
+        "切片",
+        "场分布",
+        "vector field",
+        "streamline",
+        "slice",
+        "科学场"
+      ],
       "trigger": "任务需要科学场可视化时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -1353,6 +1398,17 @@
       "name": "等值面与体数据",
       "category": "science",
       "description": "处理等值面与体数据相关的科研插图任务。",
+      "aliases": [
+        "ELF",
+        "等值面",
+        "体数据",
+        "Gaussian Cube",
+        "Cube",
+        "差分电荷密度",
+        "电荷密度",
+        "isosurface",
+        "volume data"
+      ],
       "trigger": "任务需要等值面与体数据时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -2682,6 +2738,22 @@
       "name": "二维化学结构",
       "category": "science",
       "description": "复杂结构、公共骨架、定宽底物矩阵、折行路线与耦合双环。按形式电荷或孤对、单电子、化学键定位电子流，移动后局部重排。原生糖、肽和配位示意。",
+      "aliases": [
+        "HAT",
+        "夺氢机理",
+        "PCET",
+        "质子耦合电子转移",
+        "雷帕霉素",
+        "rapamycin",
+        "全合成",
+        "多步合成",
+        "底物拓展",
+        "糖类",
+        "多肽",
+        "大环分子",
+        "配位化合物",
+        "天然产物"
+      ],
       "trigger": "检查 SMILES、反应步骤、ChemDraw OLE、天然产物、构象或已有结构的局部修改。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -3613,6 +3685,16 @@
       "name": "液体液滴气泡",
       "category": "science",
       "description": "处理液体液滴气泡相关的科研插图任务。",
+      "aliases": [
+        "H型电解池",
+        "H-cell",
+        "流动池",
+        "MEA",
+        "电解池",
+        "实验装置",
+        "reactor",
+        "electrolyzer"
+      ],
       "trigger": "任务需要液体液滴气泡时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -3981,7 +4063,9 @@
         "字体继承",
         "template",
         "journal",
-        "原生样式采样"
+        "原生样式采样",
+        "journal style",
+        "目标期刊"
       ],
       "command": "python scripts/template_profile.py learn source.pptx roles.json profile.json",
       "trigger": "从目标 PDF 提取字号、线宽与配色线索，或从原生幻灯片提取主题和选定角色样式，审阅后应用。",
@@ -4415,7 +4499,11 @@
         "批量构型清单",
         "VESTA 分组分页",
         "adsorption",
-        "structures"
+        "structures",
+        "二十多个构型",
+        "多个构型",
+        "计算构型",
+        "SI 结构"
       ],
       "command": "python scripts/vesta_si.py job.json output --renderer direct",
       "trigger": "用 VESTA 渲染目录、ZIP 或已有 .vesta 工程中的吸附构型，统一视角、按组分页、生成可改标签及 Word SI。支持按站点改色、单图重绘与跨文档回填。",
@@ -4526,7 +4614,11 @@
         "semantic_id",
         "gradient_stops",
         "atom",
-        "recolor"
+        "recolor",
+        "第三页",
+        "对象精确修改",
+        "箭头颜色",
+        "标签字号"
       ],
       "command": "python scripts/edit_native.py inventory source.pptx --slide 1",
       "trigger": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽。",
@@ -4581,7 +4673,12 @@
         "更新插图",
         "共享图片",
         "revision",
-        "manuscript"
+        "manuscript",
+        "正文引用",
+        "Supporting Information",
+        "Supporting information",
+        "论文正文",
+        "图注同步"
       ],
       "command": "python scripts/paper_series.py register recipe.json baseline.json",
       "trigger": "给面板建立稳定绑定，定向换图、重排和同步正文、SI 与多份学术汇报。保留共用同一图片的其他位置。",
@@ -4630,7 +4727,16 @@
         "EDS",
         "mapping",
         "micrograph",
-        "scale_bar"
+        "scale_bar",
+        "FFT",
+        "SAED",
+        "EELS",
+        "EBSD",
+        "AFM",
+        "颗粒分割",
+        "定量显微",
+        "电子衍射",
+        "EDS mapping"
       ],
       "command": "python scripts/micrograph_scale.py inspect source.pptx",
       "trigger": "按用户提供的像素标定处理 TEM、SEM 与 EDS 图像，生成放大框并维护原生标尺。",
@@ -4705,6 +4811,56 @@
       "editability": "使用原生标题、正文与可复用的图稿。",
       "limitations": "需要给定汇报主线和来源。不自动推断结论。",
       "validation": "automated-tests-passed"
+    },
+    {
+      "id": "C121",
+      "source_number": 121,
+      "name": "科研数据筛选与模型结果图",
+      "category": "science",
+      "description": "从用户提供的表格或已计算结果绘制 PCA、UMAP、t-SNE、SHAP、SISSO、高通量筛选和模型诊断图，沿用已有数据图样式。只负责绘制和排版，不执行模型训练或替用户判断科学结论。",
+      "aliases": [
+        "PCA",
+        "UMAP",
+        "t-SNE",
+        "SHAP",
+        "SISSO",
+        "高通量筛选",
+        "模型诊断",
+        "特征重要性",
+        "降维",
+        "数据筛选",
+        "machine learning",
+        "model diagnostics"
+      ],
+      "command": "python scripts/origin_screening.py --help",
+      "trigger": "用户已有筛选结果、降维坐标或特征贡献表，需要制成科研图稿时使用。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/origin_screening.py",
+        "scripts/origin_figures.py",
+        "scripts/origin_publication.py",
+        "references/origin-figures.md"
+      ],
+      "parameters": [
+        "以已有表格列和脚本参数为准",
+        "PCA / UMAP / t-SNE 坐标、SHAP 或 SISSO 贡献表"
+      ],
+      "dependencies": [
+        "Python standard plotting path",
+        "optional OriginPro for native OPJU output"
+      ],
+      "examples": [
+        "examples/origin_figures_demo.py"
+      ],
+      "compatibility": {
+        "powerpoint_windows": "not separately validated for every model plot",
+        "powerpoint_macos": "not-tested",
+        "powerpoint_web": "not-tested"
+      },
+      "editability": "按输出模式保留原生 Origin 工程或可编辑图稿对象。",
+      "limitations": "不训练模型、不补造缺失结果、不替用户选择特征或解释因果关系。各模型图的输入列和统计语义必须由用户提供。",
+      "validation": "python-regression-and-catalog-entry"
     }
   ]
 }

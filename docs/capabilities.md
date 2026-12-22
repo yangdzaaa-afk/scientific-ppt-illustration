@@ -29,7 +29,7 @@ Implementation and host validation are recorded independently. Techniques and co
 
 ## 能力登记 · Capability registry
 
-implemented **12** · partial **70** · planned **12** · workflow **26**
+implemented **12** · partial **71** · planned **12** · workflow **26**
 
 ### 3d-structures
 
@@ -189,6 +189,7 @@ implemented **12** · partial **70** · planned **12** · workflow **26**
 | C097 | 真实尺度与显示尺度 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
 | C115 | VESTA 批量构型排版与 SI 插图 | implemented | windows-vesta-and-office-sample | [scripts/vesta_si.py](../scientific-ppt-illustration/scripts/vesta_si.py) · [references/vesta-si.md](../scientific-ppt-illustration/references/vesta-si.md) |
 | C119 | 显微图排版、局部放大与比例尺 | implemented | automated-tests-passed | [scripts/micrograph_scale.py](../scientific-ppt-illustration/scripts/micrograph_scale.py) · [references/micrograph-scale.md](../scientific-ppt-illustration/references/micrograph-scale.md) |
+| C121 | 科研数据筛选与模型结果图 | partial | python-regression-and-catalog-entry | [scripts/origin_screening.py](../scientific-ppt-illustration/scripts/origin_screening.py) · [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) |
 
 ### spatial
 

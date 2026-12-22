@@ -115,3 +115,28 @@ def test_repeated_proof_files_are_rechecked_on_the_next_request(tmp_path):
     proof.write_text(json.dumps({"cases": {}}))
     with pytest.raises(ValueError, match="Missing PowerPoint evidence case"):
         catalog.read_catalog(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "term,identity",
+    [
+        ("Tafel", "C017"),
+        ("H型电解池", "C091"),
+        ("XPS 分峰拟合", "C017"),
+        ("HAT 夺氢机理", "C069"),
+        ("雷帕霉素 全合成", "C069"),
+        ("ELF 等值面", "C031"),
+        ("COHP", "C017"),
+        ("SHAP", "C121"),
+        ("二十多个吸附构型 SI", "C115"),
+        ("Cu 原子颜色", "C117"),
+        ("第三页 Figure 重排", "C117"),
+        ("化学式 上下标", "C016"),
+        ("Origin 曲线 论文图稿", "C017"),
+    ],
+)
+def test_fine_grained_scientific_requests_route(term, identity):
+    rows = catalog.query(catalog.read_catalog(), text=term)
+    if not rows:
+        rows = catalog.suggest(catalog.read_catalog(), term)
+    assert rows and rows[0]["id"] == identity

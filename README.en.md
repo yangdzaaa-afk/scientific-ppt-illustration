@@ -10,7 +10,7 @@ An AI-ready toolchain for turning supplied research data and structures into pub
 
 <!-- counts:start -->
 
-**120** capability records · **93** indexed techniques · **233** Python script modules
+**121** capability records · **93** indexed techniques · **233** Python script modules
 
 <!-- counts:end -->
 

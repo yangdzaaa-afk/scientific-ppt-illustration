@@ -49,6 +49,9 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |
 | VTK 分子、晶体、吸附、Cube | `scripts/rendered_structure.py`、`scripts/rendered_structures.py`、`scripts/rendered_fields.py` | `references/rendered-3d.md` |
 | 其他几何或材料插图 | `scripts/query_capabilities.py --query "关键词"` | 只读查询结果指向的文档 |
+| 科研数据筛选、PCA、UMAP、t-SNE、SHAP、SISSO 与模型诊断图 | `scripts/origin_screening.py`，按用户提供的表格结果绘制，不训练模型 | `assets/capabilities.json` 中的 C121 |
+| 实验装置、H 型电解池、流动池、MEA 与反应器示意 | `scripts/apparatus_detail.py`、`scripts/visual_scenes.py` | 先查询 C091 对应入口和限制 |
+| Word 化学式、科学符号、上下标与 OMML 公式 | `scripts/office_documents.py`、`scripts/word_math.py` | 查询 C016 后按文件类型选择入口 |
 
 能力查询使用确定性脚本，避免把完整 `assets/techniques.json` 放入上下文。
 
