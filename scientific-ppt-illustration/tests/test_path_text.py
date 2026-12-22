@@ -34,6 +34,7 @@ def test_builds_editable_characters_along_polyline(tmp_path):
 @pytest.mark.parametrize("bad", [
     {"id": "x", "text": "label", "points": [[1, 1], [1, 1]]},
     {"id": "x", "text": "label", "points": [[1, 1], [2, 1]], "color": "GGGGGG"},
+    {"id": "x", "text": "label", "points": [[1, 1], [2, 1]], "font": ""},
 ])
 def test_rejects_degenerate_path_text(tmp_path, bad):
     config = tmp_path / "bad.json"
