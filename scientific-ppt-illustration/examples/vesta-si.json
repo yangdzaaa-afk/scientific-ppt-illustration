@@ -1,0 +1,20 @@
+{
+  "vesta": "D:/Software/VESTA-3.90.9a/VESTA.exe",
+  "source": "structures.zip",
+  "width_angstrom": 38,
+  "scale": 4,
+  "rotate_zx": [-6, -73],
+  "focus_elements": ["Cu", "Ag", "N", "C", "H"],
+  "right_element": "Cu",
+  "columns": 2,
+  "pages": [
+    {
+      "figure": "S31",
+      "caption": "Adsorption configurations at the Cu site.",
+      "panels": [
+        {"file": "Cu/NO3.vasp", "label": "NO_{3}*"},
+        {"file": "Cu/HNO3.vasp", "label": "HNO_{3}*"}
+      ]
+    }
+  ]
+}

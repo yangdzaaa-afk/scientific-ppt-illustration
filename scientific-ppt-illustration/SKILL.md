@@ -1,9 +1,11 @@
 ---
 name: scientific-ppt-illustration
-description: 科研论文格式一致性检查、投稿前改稿与可编辑科研绘图。用户给出论文目录、Word 正文、Supporting Information（SI）、图版或 PDF，要求检查全文符号、样品名称、缩写、空格、单位、上下标、图号和图注，或同步统一正文、SI 与图内文字时使用。也用于创建和局部修改科研 Figure、Scheme、谱图、显微图、计算结果、PowerPoint、Origin 和 ChemDraw，更新原生公式与交叉引用，核查数据和 PDF，编排学术汇报。
+description: 将用户给定的数据与构型绘制为可编辑科研图稿，支持 VESTA 批量导出吸附构型、PPT 组图、插入 SI，以及科研论文格式一致性检查与投稿前改稿。用户给出论文目录、Word 正文、Supporting Information（SI）、图版或 PDF，要求检查全文符号、样品名称、缩写、空格、单位、上下标、图号和图注，或同步统一正文、SI 与图内文字时使用。也用于创建和局部修改科研 Figure、Scheme、谱图、显微图、计算结果、PowerPoint、Origin 和 ChemDraw，更新原生公式与交叉引用，核查数据和 PDF，编排学术汇报。
 ---
 
 # Scientific PPT Illustration
+
+优先把用户提供的数据、坐标与图稿做成可发表的图。日常绘图只检查画面、标注、排版和交付文件能否正常使用，保留原始数据，不主动开展数据审查、实验合理性评判或归档清理。用户给出批量计算构型并要求加入 SI 时，先看 [VESTA 批量组图](references/vesta-si.md)。
 
 先确定用户要交付的对象、来源文件、不可修改范围和验证级别。保护原件，所有编辑在副本中进行。只加载当前任务需要的一个入口文档和一个技术文档，不预读 references、assets 或完整能力数据库。
 
@@ -42,6 +44,7 @@ description: 科研论文格式一致性检查、投稿前改稿与可编辑科�
 | PDF 图表定位、显示比对及可编辑科研汇报 | `scripts/paper_pdf_regions.py`、`scripts/academic_talk.py` | `references/manuscript-objects.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |
+| 批量 VASP/POSCAR 吸附构型、VESTA、SI 计算结构组图 | `scripts/vesta_si.py` | `references/vesta-si.md` |
 | VTK 分子、晶体、吸附、Cube | `scripts/rendered_structure.py`、`scripts/rendered_structures.py`、`scripts/rendered_fields.py` | `references/rendered-3d.md` |
 | 其他几何或材料插图 | `scripts/query_capabilities.py --query "关键词"` | 只读查询结果指向的文档 |
 

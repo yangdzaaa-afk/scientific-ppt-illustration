@@ -3,6 +3,19 @@
   "updated": "2026-12-20",
   "techniques": [
     {
+      "id": "vesta-si",
+      "name": "VESTA 批量吸附构型组图与 SI 插图",
+      "category": "science",
+      "tags": ["VESTA", "POSCAR", "VASP", "吸附构型", "批量", "双位点", "SI", "计算结构", "组图"],
+      "entry": "scripts/vesta_si.py:build",
+      "doc": "references/vesta-si.md",
+      "parameters": {"source":"ZIP or directory", "pages":"ordered figures and panel labels"},
+      "editability": "VESTA project per panel, separate pictures, native PowerPoint labels and Word captions",
+      "validation": "not-qualified",
+      "example": "examples/vesta-si.json",
+      "limitations": "Windows VESTA and PowerPoint. Display copies of explicit POSCAR coordinates. No inferred energy or automatic renumbering."
+    },
+    {
       "id": "organic-synthesis-layout",
       "name": "有机合成公共骨架、反应路线、机理与投影",
       "category": "science",
