@@ -2,7 +2,79 @@
 
 # 作品、来源与复现
 
-本页列出本轮由当前仓库实际生成的公开案例。PowerPoint 预览宽 2400 px，高度随画幅变化，PPTX 保留可编辑对象，Origin 面板提供独立 OPJU。公开数据、许可证和科学边界写在各研究目录中。
+本页收录项目实际生成的公开案例。多数 PowerPoint 预览宽 2400 像素，样例保留原始宽高比。PPTX 中的可编辑对象、独立 OPJU、源数据及复现方法见各案例。
+
+<!-- classification:start -->
+
+## 按科研任务浏览
+
+### Origin 科研绘图
+
+<a href="output/electro/figure.png"><img src="output/electro/figure.png" width="420" alt="Origin 科研绘图"></a>
+
+[下载工程](output/electro/figure.pptx) · [来源和复现](electro-study/README.md)
+
+### 电化学与光谱
+
+<a href="output/xas/figure.png"><img src="output/xas/figure.png" width="420" alt="电化学与光谱"></a>
+
+[下载工程](output/xas/figure.pptx) · [来源和复现](xas-study/README.md)
+
+### 有机化学与机理
+
+<a href="output/organic-rapamycin/page-1.png"><img src="output/organic-rapamycin/page-1.png" width="420" alt="有机化学与机理"></a>
+
+[下载工程](output/organic-rapamycin/figure.pptx) · [来源和复现](chemistry.md)
+
+### 分子、晶体与 VESTA
+
+<a href="publication-study/plate.png"><img src="publication-study/plate.png" width="420" alt="分子、晶体与 VESTA"></a>
+
+[下载工程](publication-study/SI_Figures.pptx) · [来源和复现](publication-study/README.md)
+
+### DFT 与多物理场
+
+<a href="output/df/figure.png"><img src="output/df/figure.png" width="420" alt="DFT 与多物理场"></a>
+
+[下载工程](output/df/figure.pptx) · [来源和复现](df-study/README.md)
+
+### 显微图与定量
+
+<a href="output/micro/figure.png"><img src="output/micro/figure.png" width="420" alt="显微图与定量"></a>
+
+[下载工程](output/micro/figure.pptx) · [来源和复现](micro-study/README.md)
+
+### 机器学习与筛选
+
+<a href="output/ml/figure.png"><img src="output/ml/figure.png" width="420" alt="机器学习与筛选"></a>
+
+[下载工程](output/ml/figure.pptx) · [来源和复现](ml-study/README.md)
+
+### 实验装置与材料
+
+<a href="output/flow-cell/figure.png"><img src="output/flow-cell/figure.png" width="420" alt="实验装置与材料"></a>
+
+[下载工程](output/flow-cell/figure.pptx) · [来源和复现](../README.md)
+
+### 原生绘图与矢量
+
+<a href="output/interface/figure.png"><img src="output/interface/figure.png" width="420" alt="原生绘图与矢量"></a>
+
+[下载工程](output/interface/figure.pptx) · [来源和复现](../README.md)
+
+### Word、Excel 与 PDF
+
+<a href="publication-study/equations.png"><img src="publication-study/equations.png" width="420" alt="Word、Excel 与 PDF"></a>
+
+[下载工程](publication-study/SI-with-equations.docx) · [来源和复现](publication-study/README.md)
+
+### 学术汇报与动画
+
+[示例和复现](adsorption-motion-study/README.md)
+
+<!-- classification:end -->
+
+## 工程下载索引
 
 | 作品 | 预览 | 可编辑文件 |
 | --- | --- | --- |

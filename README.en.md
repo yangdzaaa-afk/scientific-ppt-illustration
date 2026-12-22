@@ -1,101 +1,80 @@
-<p align="center">
-  <b>English</b> · <a href="README.md"><b>中文</b></a> ·
-  <a href="docs/index.en.md">Documentation</a> · <a href="docs/gallery/index.en.md">Gallery</a>
-</p>
+<p align="center"><img src="docs/brand/banner.svg" alt="Scientific PPT Illustration" width="100%"></p>
 
-<p align="center"><img src="docs/brand/mark.svg" width="92" alt="Scientific PPT Illustration logo"></p>
+# Scientific PPT Illustration
 
-<h1 align="center">Scientific PPT Illustration</h1>
+**Scientific Visualization & Publication Toolkit**
 
-<p align="center"><strong>Build publication-ready figures from real scientific data, results and editable illustrations.</strong><br>
-Native Origin plots · editable PowerPoint scenes · ChemDraw structures · microscopy and 3D fields</p>
+An AI-ready toolchain for turning supplied research data and structures into publication figures, editable PowerPoint artwork and research documents. Reuse the same inputs when a panel, caption or supporting figure changes.
 
-<p align="center"><img src="docs/brand/banner.svg" width="100%" alt="Scientific PPT Illustration banner"></p>
+[简体中文](README.md) · [Documentation](docs/index.en.md) · [Full capabilities](docs/capabilities.md) · [Gallery](docs/gallery/index.en.md) · [Publication workflow](docs/publication.md)
 
-<p align="center">
-  <a href="README.md">阅读中文</a> ·
-  <a href="docs/gallery/index.en.md">Browse the gallery and sources</a> ·
-  <a href="scientific-ppt-illustration/SKILL.md">Use the Skill</a>
-</p>
+<!-- overview:start -->
 
-## What it is
+**114** capability records · **84** indexed techniques · **227** Python script modules
 
-Scientific PPT Illustration is a research-figure toolkit for chemistry, materials, energy, computation and engineering. It reads user-supplied data, completed calculations, images and structures, then produces editable Origin projects, native PowerPoint compositions and high-resolution previews.
+## Core capabilities
 
-The workflow keeps scientific source and editing boundaries visible:
+- **Origin plots** · Native OPJU, multi-series plots, error bars, shared and dual axes, legends and Origin OLE. [Guide](scientific-ppt-illustration/references/origin-curves.md)
+- **Electrochemistry & spectroscopy** · Electrochemistry, XPS, XAS, operando spectra and configured peak fitting and DRT. [Guide](scientific-ppt-illustration/references/origin-research.md)
+- **Organic chemistry & mechanisms** · ChemDraw, natural products, synthesis routes, substrate scope, lone pairs and electron flow. [Guide](scientific-ppt-illustration/references/organic-synthesis.md)
+- **Molecules, crystals & VESTA** · Native ball-and-stick, VTK, periodic structures, coordination polyhedra, batch VESTA and site recoloring. [Guide](scientific-ppt-illustration/references/vesta-si.md)
+- **DFT & physical fields** · Supplied DFT/NEB results, electronic structure, Cube, slices, isosurfaces and device fields. [Guide](scientific-ppt-illustration/references/visual-fields.md)
+- **Microscopy & measurements** · Insets, scale bars, FFT, mapping, particle segmentation and statistics. [Guide](scientific-ppt-illustration/references/visual-micro.md)
+- **ML & screening** · PCA, UMAP, SHAP, SISSO, calibration and multi-model diagnostics. [Guide](scientific-ppt-illustration/references/origin-advanced.md)
+- **Apparatus & materials** · Reactors, flow paths, lattices, defects and catalytic-site diagrams. [Guide](scientific-ppt-illustration/references/visual-scenes.md)
+- **Native geometry & vectors** · 2D/3D geometry, lighting, materials, textures, occlusion, paths, labels, SVG and a subset of EMF. [Guide](scientific-ppt-illustration/references/geometry.md)
+- **Figure layout & local edits** · Figures and schemes, mixed-aspect layout, spanning panels, insets, style reuse and targeted edits. [Guide](scientific-ppt-illustration/references/local-editing.md)
+- **Word, Excel & PDF** · Native scripts, OMML, three-rule tables, cross-references and tracked changes; Excel values and host recalculation; PDF extraction, comparison and image recovery. [Guide](scientific-ppt-illustration/references/word-revisions.md)
+- **Cross-document revisions** · Targeted updates across manuscripts, SI, figures, Origin, ChemDraw, VESTA and talks, with comparison and selected-slide previews. [Guide](scientific-ppt-illustration/references/paper-series.md)
+- **Research talks & motion** · Paper presentations, lab meetings, defenses, template learning and native motion paths. [Guide](scientific-ppt-illustration/references/research-talk.md)
 
-- Origin retains worksheets, plots, axes and project files.
-- Apparatus, materials and mechanisms use semantic PowerPoint groups, paths, connectors and text.
-- Molecular drawings remain ChemDraw OLE or independent CDX resources where supported.
-- Microscopy keeps the original pixels while measurements, scales, outlines and insets remain separate.
-- DFT, spectroscopy and multiphysics modules consume completed results. They do not run external solvers.
-- 3D molecules and crystals use one named style registry with `vesta`, `jmol`, `cpk`, `chem3d`, `licorice`, `spacefill`, `soft_light`, and explicit-vertex `coordination_polyhedra`. Organic ball-and-stick scenes can enable a chemistry gate that checks explicit bonds, valence, formal charge, connectivity and RDKit readback before creating PowerPoint objects. After installing the optional `requirements-3d.txt`, PyVista/VTK can render true spheres, finite cylindrical bonds, depth occlusion and glossy materials to transparent PNG or a hybrid PPTX with editable surrounding annotations.
+<!-- overview:end -->
 
-## Representative work
+## Selected work
 
-Every preview below was generated by the current repository code at 2400 px width. Editable files, provenance and reproduction instructions are collected in the [gallery](docs/gallery/index.en.md).
+Generated by the project. Open each case for its data, configuration and editable deliverables.
 
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/gallery/output/electro/figure.png"><img src="docs/gallery/output/electro/figure.png" alt="Six-panel Pt rotating-disk oxygen reduction figure"></a><br><strong>Electrochemical data and formal routes</strong><br><a href="docs/gallery/output/electro/figure.pptx">PPTX</a> · <a href="docs/gallery/electro-study/README.md">Source and recipe</a></td>
-<td width="50%" valign="top"><a href="docs/gallery/output/xas/figure.png"><img src="docs/gallery/output/xas/figure.png" alt="Cu-CHA XANES, EXAFS and wavelet figure"></a><br><strong>Operando XAS and wavelet map</strong><br><a href="docs/gallery/output/xas/figure.pptx">PPTX</a> · <a href="docs/gallery/xas-study/README.md">Source and recipe</a></td>
-</tr>
-<tr>
-<td valign="top"><a href="docs/gallery/output/df/figure.png"><img src="docs/gallery/output/df/figure.png" alt="Fe31 vacancy migration configurations and observables"></a><br><strong>DFT structures, path and local projection</strong><br><a href="docs/gallery/output/df/figure.pptx">PPTX</a> · <a href="docs/gallery/df-study/README.md">Source and recipe</a></td>
-<td valign="top"><a href="docs/gallery/output/ml/figure.png"><img src="docs/gallery/output/ml/figure.png" alt="CHGNet and M3GNet screening diagnostics"></a><br><strong>Machine-learning screening diagnostics</strong><br><a href="docs/gallery/output/ml/figure.pptx">PPTX</a> · <a href="docs/gallery/ml-study/README.md">Source and recipe</a></td>
-</tr>
-<tr>
-<td valign="top"><a href="docs/gallery/output/micro/figure.png"><img src="docs/gallery/output/micro/figure.png" alt="Original microscopy image, scale bars and orthogonal profiles"></a><br><strong>Microscopy, scale bars and profiles</strong><br><a href="docs/gallery/output/micro/figure.pptx">PPTX</a> · <a href="docs/gallery/micro-study/README.md">Source and recipe</a></td>
-<td valign="top"><a href="docs/gallery/output/furfural/page-1.png"><img src="docs/gallery/output/furfural/page-1.png" alt="Native molecular mechanism figure for a furfural ketyl branch"></a><br><strong>Editable molecular mechanism</strong><br><a href="docs/gallery/output/furfural/figure.pptx">PPTX</a> · <a href="docs/gallery/furfural.json">Recipe</a></td>
-</tr>
-<tr>
-<td valign="top"><a href="docs/gallery/output/flow-cell/figure.png"><img src="docs/gallery/output/flow-cell/figure.png" alt="Seven-layer membrane electrode assembly with dual flow fields"></a><br><strong>MEA dual-flow apparatus</strong><br><a href="docs/gallery/output/flow-cell/figure.pptx">PPTX</a> · <a href="docs/gallery/flow-cell.json">Recipe</a></td>
-<td valign="top"><a href="docs/gallery/output/interface/figure.png"><img src="docs/gallery/output/interface/figure.png" alt="Shared lattice interface and defect close-up"></a><br><strong>Material interface and defect</strong><br><a href="docs/gallery/output/interface/figure.pptx">PPTX</a> · <a href="docs/gallery/interface.json">Recipe</a></td>
-</tr>
-</table>
+### Origin plots
 
-## From electron flow to synthesis routes
+<a href="docs/gallery/electro-study/README.md"><img src="docs/gallery/output/electro/figure.png" width="400" alt="Origin plots"></a>
 
-Select a figure to download the editable PPTX. Open individual molecules in ChemDraw and edit the arrows, conditions and yields in PowerPoint.
+[Case and reproduction](docs/gallery/electro-study/README.md) · [Download](docs/gallery/output/electro/figure.pptx)
 
-| Anionic and neutral oxygen donors | Caffeine synthesis in seven steps |
-| :---: | :---: |
-| [![Arrows from a circled minus or a lone pair](docs/gallery/output/organic-electrons/page-1.png)](docs/gallery/output/organic-electrons/figure.pptx) | [![Wrapped synthesis through theophylline](docs/gallery/output/organic-route/page-1.png)](docs/gallery/output/organic-route/figure.pptx) |
-| **Polycyclic natural products** | **Coupled photoredox and nickel cycles** |
-| [![Paclitaxel, vinblastine and other polycycles](docs/gallery/output/organic-pressure/page-1.png)](docs/gallery/output/organic-pressure/figure.pptx) | [![Two cycles with an intercycle SET](docs/gallery/output/organic-electrons/page-8.png)](docs/gallery/output/organic-electrons/figure.pptx) |
+### Organic chemistry & mechanisms
 
-**34 products on one 183 × 244 mm plate.** Each series shares a scaffold alignment and a 10.6 pt bond length. Blue marks substituents outside the core. Yield and ee have separate columns.
+<a href="docs/gallery/chemistry.md"><img src="docs/gallery/output/organic-rapamycin/page-1.png" width="400" alt="Organic chemistry & mechanisms"></a>
 
-[Full resolution](docs/gallery/output/organic-plate/page-1.png) · [PPTX](docs/gallery/output/organic-plate/figure.pptx) · [Data and SI](docs/gallery/organic-pressure-study/README.md) · [Sugars, peptides and metal geometries](docs/gallery/output/organic-bio/figure.pptx) · [All examples and sources](docs/gallery/chemistry.md)
+[Case and reproduction](docs/gallery/chemistry.md) · [Download](docs/gallery/output/organic-rapamycin/figure.pptx)
 
-**Mechanism drawing** checks elemental balance, charge, bond order, local sites and products for HAT, SET, PCET, ligand exchange and four metal elementary events. SN1/SN2, E1/E2, aromatic substitution, radical cascades and pericyclic steps accept explicit researcher-declared arrows. Fishhooks trace individual electrons. Dashed blue arrows track protons.
+### Molecules, crystals & VESTA
 
-[Abstraction and substitution](docs/gallery/output/organic-events/page-1.png) · [SET vs PCET](docs/gallery/output/organic-events/page-2.png) · [Cisplatin and TEMPO](docs/gallery/output/organic-events/page-3.png) · [Ir/Ni coupling](docs/gallery/output/organic-events/page-4.png) · [Recipe](scientific-ppt-illustration/examples/organic-events.json) · [Editable PPTX](docs/gallery/output/organic-events/figure.pptx)
+<a href="docs/gallery/publication-study/README.md"><img src="docs/gallery/publication-study/plate.png" width="400" alt="Molecules, crystals & VESTA"></a>
 
-**Public natural-product route**  A 45-step continuous Rapamycin segment generated from attributed Chemistry by Design data, with 46 ChemDraw structure nodes. Conditions, yields and step numbers remain editable PowerPoint text, while formulas such as `CH2Cl2`, `BF3·OEt2` and `H2O` use native baseline subscripts.
+[Case and reproduction](docs/gallery/publication-study/README.md) · [Download](docs/gallery/publication-study/SI_Figures.pptx)
 
-[Five-page route preview](docs/gallery/output/organic-rapamycin/page-1.png) · [Editable PPTX](docs/gallery/output/organic-rapamycin/figure.pptx) · [Recipe](scientific-ppt-illustration/examples/organic-rapamycin.json) · [Source and reproduction](docs/gallery/chemistry.md#真实天然产物长路线--public-natural-product-route)
+### Word, Excel & PDF
 
-```sh
-python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt
-python scientific-ppt-illustration/scripts/origin_figures.py organic scientific-ppt-illustration/examples/electrons.json work/electrons.pptx
+<a href="docs/gallery/publication-study/README.md"><img src="docs/gallery/publication-study/equations.png" width="400" alt="Word, Excel & PDF"></a>
+
+[Case and reproduction](docs/gallery/publication-study/README.md) · [Download](docs/gallery/publication-study/SI-with-equations.docx)
+
+[Gallery](docs/gallery/index.en.md)
+
+## Publication workflow
+
+```text
+Supplied tables, spectra, structures and images
+  ↓
+Origin plots · ChemDraw structures · VESTA/VTK views · native PowerPoint drawings
+  ↓
+Figure or Scheme → manuscript, SI and PDF → targeted revisions
 ```
 
-The arrow starts at a circled minus for a singly negative donor or at the participating lone pair for a neutral donor. After moving a molecule and saving the deck, run [`relink`](scientific-ppt-illustration/references/organic-electrons.md) to update linked arrows. [Configuration](scientific-ppt-illustration/references/organic-synthesis.md) · [Windows verification](scientific-ppt-illustration/assets/validation/organic-depth.json)
-
-## Capability status
-
-| Status | Scope |
-| --- | --- |
-| **Implemented** | XY and error plots, dual axes, distributions, ternary and clustered heat maps, operando spectra, Origin composition, local edits, microscopy quantification, ChemDraw structures and OLE generation, parameterized apparatus and materials, VESTA/Jmol/CPK/Chem3D/Licorice/Spacefill/Soft-light structure styles, 3D structure chemistry checks, VTK/PyVista result readers, PCA/UMAP/SHAP and screening diagnostics |
-| **Experimental** | PyVista/VTK high-quality ball-stick, Licorice and Spacefill PNG, hybrid PPTX, shared-bin multivariate count maps, one-radical CDX preview, furfural ketyl branch, formal ORR routes, isolated Windows PowerPoint preview and saved roundtrip |
-| **Not supported** | Running VASP, COMSOL, LAMMPS or cluster jobs, a universal cross-platform guarantee for ChemDraw GUI write-back, arbitrary unknown 3D editing and unverified host combinations |
-
-See the capability registry at scientific-ppt-illustration/assets/capabilities.json and the technique index at scientific-ppt-illustration/assets/techniques.json for details and evidence boundaries.
+Native artwork uses editable slide objects. Rendered views keep high-detail structure in an image. Hybrid plates combine rendered views with native labels. Origin and ChemDraw OLE open in their compatible desktop hosts. [Editability and compatibility](docs/editability.md)
 
 ## Quick start
 
-### Create a native PowerPoint scene
+Run the base Python example from a terminal. It writes an editable `../work/device/scenes.pptx`. Use a fresh output path on reruns.
 
 ```sh
 git clone --depth 1 https://github.com/yangdzaaa-afk/scientific-ppt-illustration.git
@@ -104,98 +83,14 @@ python -m pip install -r requirements.txt
 python scripts/origin_figures.py scenes assets/visual-scenes-example.json ../work/device
 ```
 
-Open the resulting scenes.pptx and edit shapes, paths, text and semantic groups independently. Use a new output directory for each build.
+Use the CLI directly or install the nested folder as a Codex Skill. Add the host and dependency set required by your task. [Documentation](docs/index.en.md)
 
-Ball-and-stick scenes can also select a registered structure style directly in
-the JSON Scene protocol. Provide a frozen `StructureData.record()` with an
-explicit bond table, then choose `vesta`, `jmol`, `cpk`, `chem3d`, `licorice`,
-`spacefill` or `soft_light`. Set `chemistry` to `organic`, `coordination` or
-`periodic` when the corresponding deterministic gate is wanted. Omitting
-`displays` lets the preset supply display parameters. Bonds and hydrogens are
-never inferred.
+## Platforms and formats
 
-```json
-{
-  "schema_version": 1,
-  "page": {"width": 900, "height": 600},
-  "objects": [{
-    "id": "molecule",
-    "type": "ball_stick",
-    "geometry": {
-      "structure": "<explicit StructureData.record()>",
-      "camera": {"origin": [450, 300], "scale": 100},
-      "style": "vesta",
-      "chemistry": "organic"
-    }
-  }]
-}
-```
-
-See the [structure style registry](scientific-ppt-illustration/references/structure-presets.md).
-
-### Render high-quality 3D structures
-
-PyVista/VTK is an optional backend. It does not affect native PowerPoint workflows when absent. It consumes the same validated `StructureData` and never infers bonds, adds hydrogens or changes scientific coordinates.
-
-```sh
-python -m pip install -r requirements-3d.txt
-python scripts/render_structure.py ../work/benzaldehyde-structure.json \
-  --out ../work/benzaldehyde-vesta.png --style vesta --model ball-stick
-python scripts/render_structure.py ../work/benzaldehyde-structure.json \
-  --out ../work/benzaldehyde-chem3d.png --style chem3d --model ball-stick \
-  --pptx ../work/benzaldehyde-hybrid.pptx --label 'Benzaldehyde · C7H6O'
-```
-
-`rendered` produces a high-quality white-background PNG. `hybrid` embeds the 3D structure as one image object while labels and surrounding objects remain natively editable. Add `--transparent` explicitly when a transparent background is needed. Use the `native` backend when individual atoms and bonds must remain separately editable. See the [3D rendering guide](scientific-ppt-illustration/references/rendered-3d.md) for the actual boundaries.
-
-Periodic crystals, coordination polyhedra, typed adsorption links, and mixed structure/Cube-field samples are collected in the [3D gallery](scientific-ppt-illustration/docs/gallery/3d-structures/README.md). VTK structure bodies remain image objects, while the Native benzaldehyde PPTX keeps atoms and bonds separately editable.
-
-### Build Origin projects and publication figures
-
-OriginPro is required for native OPJU generation on Windows. Desktop PowerPoint is required for native embedded panels.
-
-```sh
-python -m pip install -r requirements-origin-research.txt
-python scripts/origin_figures.py analyze ../docs/gallery/raincloud.json ../work/raincloud
-python scripts/origin_figures.py build ../work/raincloud/request.json ../work/raincloud-figure
-```
-
-### Reproduce public examples
-
-```sh
-python docs/gallery/rebuild.py ../work/public-gallery --only electro xas micro ml --preview
-```
-
-The Fe31 DFT example uses an environment with PyVista and VTK. All gallery inputs come from attributed public data or explicit schematic recipes.
-
-## Platforms and dependencies
-
-| Platform | Verified scope |
-| --- | --- |
-| Windows | Python CLI, native PowerPoint scenes, OriginPro projects and embedded panels were exercised with the public gallery |
-| macOS | Python CLI, PowerPoint preview workflow and selected native scenes have records. Native OriginPro was not tested in this round |
-| Linux | Python CLI, data preparation and non-Office result processing can run. Office/OLE needs a compatible host and separate verification |
-
-Install dependencies by task through the dependency table in docs/index.en.md. The CLI and Skill use the same scripts. MCP registration is not required.
-
-## Typical workflow
-
-1. Keep original data, units, sample order and provenance.
-2. Choose the target figure size and inherit type and line settings for paper, SI or presentation use.
-3. Build Origin plots, native PowerPoint illustrations or ChemDraw structures.
-4. Compose panels with the build command and export an isolated high-resolution preview with the preview command.
-5. Apply the patch or molecule command only to the named object that needs changing.
-6. Continue editing the OPJU, PPTX, CDX or public source data in its native tool.
+Local Python workflows write PPTX and process supported DOCX, XLSX and PDF features. Windows supports the Origin/Office/VESTA automation paths listed in the guide. macOS has selected desktop PowerPoint workflows. Linux supports compatible Python-only paths and optional rendering backends. [Editability and compatibility](docs/editability.md)
 
 ## Documentation
 
-- User documentation in docs/index.en.md and the gallery in docs/gallery/index.en.md
-- Research pipeline and native composition under scientific-ppt-illustration/references
-- Local editing and fonts under scientific-ppt-illustration/references
-- Development history in docs/history.md and the capability registry in scientific-ppt-illustration/assets/capabilities.json
+[Documentation](docs/index.en.md) · [Full capabilities](docs/capabilities.md) · [Gallery](docs/gallery/index.en.md) · [Publication workflow](docs/publication.md) · [Editability and compatibility](docs/editability.md)
 
-## License
-
-The source code is MIT licensed. Third-party data and software in the public gallery retain the licenses stated in their source documents. Schematic figures are marked as schematic or not to scale.
-
-- [Rapamycin 45-step public synthesis route](docs/gallery/chemistry.md#真实天然产物长路线--public-natural-product-route)
+[Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks/README.md) · [Roadmap](docs/roadmap.md) · [Changelog](docs/history.md) · [MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

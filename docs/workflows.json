@@ -1,0 +1,79 @@
+[
+  {
+    "entry": "scripts/origin_figures.py",
+    "guide": "references/origin-figures.md",
+    "zh": "表格或 OPJU → 原生 Origin 项目、组图 PPTX 与 OLE，可复用现有嵌入面板",
+    "en": "Tables or OPJU → Origin projects, figure PPTX and OLE, with reuse of embedded panels",
+    "platform": "Windows OriginPro + PowerPoint for OLE; OOXML reuse for supported assets"
+  },
+  {
+    "entry": "scripts/vesta_si.py",
+    "guide": "references/vesta-si.md",
+    "zh": "POSCAR、CONTCAR、VASP 或支持的 VESTA 工程 → 批量组图、工程、PPTX 和 Word SI",
+    "en": "POSCAR, CONTCAR, VASP or compatible VESTA projects → batch plates, source projects, PPTX and Word SI",
+    "platform": "Windows VESTA; PowerPoint or direct plate export"
+  },
+  {
+    "entry": "scripts/vesta_revise.py",
+    "guide": "references/vesta-si.md",
+    "zh": "局部重画单个构型并回填已绑定的正文、SI 与汇报",
+    "en": "Redraw individual views and update bound manuscript, SI and talk assets",
+    "platform": "Windows VESTA"
+  },
+  {
+    "entry": "scripts/manuscript_objects.py",
+    "guide": "references/word-revisions.md",
+    "zh": "DOCX → 原生 OMML、科学上下标、表格、题注、交叉引用、批注和版本比较",
+    "en": "DOCX → native OMML, scripts, tables, captions, cross-references, comments and comparison",
+    "platform": "Python OOXML subset; Word for visual verification"
+  },
+  {
+    "entry": "scripts/manuscript_review.py",
+    "guide": "references/scientific-review.md",
+    "zh": "按给定规则比较正文、SI、公式及引用",
+    "en": "Compare manuscript, SI, formulas and citations against supplied rules",
+    "platform": "Read-only Python checks; author confirms findings"
+  },
+  {
+    "entry": "scripts/office_documents.py",
+    "guide": "references/office-provenance.md",
+    "zh": "DOCX、PPTX、XLSX 定向修改；Excel 宿主重算",
+    "en": "Targeted DOCX, PPTX and XLSX edits, with Excel host recalculation",
+    "platform": "OOXML and Windows desktop Office paths"
+  },
+  {
+    "entry": "scripts/paper_pdf_review.py",
+    "guide": "references/pdf-review.md",
+    "zh": "PDF 与源稿显示对照、字体与图像质量检查、关联图表提取",
+    "en": "PDF and source comparison, font and image checks, linked figure extraction",
+    "platform": "PyMuPDF; available text/graphics and supported layouts"
+  },
+  {
+    "entry": "scripts/paper_pdf_restore.py",
+    "guide": "references/pdf-review.md",
+    "zh": "从稿件或 PDF 中恢复可访问图像资源",
+    "en": "Recover accessible image assets from manuscripts or PDFs",
+    "platform": "Python; embedded assets only"
+  },
+  {
+    "entry": "scripts/edit_native.py",
+    "guide": "references/local-editing.md",
+    "zh": "已有 PPTX → 精确局部修改、图层、路径、连接线与图稿重排",
+    "en": "PPTX → targeted edits, layers, paths, connectors and layout",
+    "platform": "Python OOXML subset; see supported connector topology"
+  },
+  {
+    "entry": "scripts/paper_series.py",
+    "guide": "references/paper-series.md",
+    "zh": "按身份维护原生图、PPT、正文、SI 与汇报多轮修订",
+    "en": "Maintain native figures, PPT, manuscript, SI and talks across revisions",
+    "platform": "Python and task-specific hosts"
+  },
+  {
+    "entry": "scripts/powerpoint_motion.py",
+    "guide": "references/powerpoint-motion.md",
+    "zh": "PPTX 原生运动路径和动画",
+    "en": "Native PPTX motion paths and animation",
+    "platform": "Native PowerPoint subset"
+  }
+]

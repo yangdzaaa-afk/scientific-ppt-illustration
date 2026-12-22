@@ -9,10 +9,11 @@
     <circle cx="101" cy="28" r="9" fill="#FFB169" stroke="#0B2437" stroke-width="3"/>
   </g>
   </g>
-  <g font-family="Arial, Helvetica, sans-serif" font-size="75" letter-spacing="-2.5">
-    <text x="245" y="122" font-weight="700" fill="#F5FBFA">Scientific PPT</text>
-    <text x="245" y="201" fill="#80E1D2">Illustration</text>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="65" letter-spacing="-2.5">
+    <text x="245" y="108" font-weight="700" fill="#F5FBFA">Scientific PPT</text>
+    <text x="245" y="176" fill="#80E1D2">Illustration</text>
   </g>
+  <text x="249" y="218" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#D5EFF0">Scientific Visualization &amp; Publication Toolkit</text>
   <g transform="translate(781 17) scale(1.0)">
     <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <g stroke="#41687A" stroke-width="1.6">
