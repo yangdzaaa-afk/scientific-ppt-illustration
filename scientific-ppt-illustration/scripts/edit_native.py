@@ -540,6 +540,29 @@ def _edit_layer(shape, fields, operation):
             siblings[-1].addnext(shape)
 
 
+def _group_scale(shape):
+    """Return page-to-local scale for unrotated nested group coordinates."""
+    sx = sy = 1.0
+    for group in (ancestor for ancestor in shape.iterancestors()
+                   if _local(ancestor) == "grpSp"):
+        transform = group.find("p:grpSpPr/a:xfrm", N)
+        if transform is None or transform.get("rot", "0") not in {"0", "0.0"}:
+            raise ValueError("Nested move requires unrotated group transforms")
+        if transform.get("flipH", "0") not in {"0", "false"} or transform.get("flipV", "0") not in {"0", "false"}:
+            raise ValueError("Nested move does not support flipped group transforms")
+        extent = transform.find("a:ext", N)
+        child_extent = transform.find("a:chExt", N)
+        if extent is None or child_extent is None:
+            raise ValueError("Nested move requires explicit group child extents")
+        ex, ey = (int(extent.get(key)) for key in ("cx", "cy"))
+        cx, cy = (int(child_extent.get(key)) for key in ("cx", "cy"))
+        if min(ex, ey, cx, cy) <= 0:
+            raise ValueError("Nested move requires positive group extents")
+        sx *= ex / cx
+        sy *= ey / cy
+    return sx, sy
+
+
 def _edit(shape, row, operation):
     fields = set(operation) - SELECTORS
     if not fields or fields - {"fill_rgb", "opacity", "gradient_stops", "line_pt", "line_rgb",
@@ -574,8 +597,8 @@ def _edit(shape, row, operation):
             if opacity != 100:
                 E.SubElement(color, "{" + N["a"] + "}alpha", val=str(round(opacity * 1000)))
     if "move_mm" in fields:
-        if row["parent_path"]:
-            raise ValueError("move_mm supports top-level shapes only; nested coordinates need a scene transform")
+        if _local(shape) == "cxnSp":
+            raise ValueError("Move connected endpoints explicitly; connector routing is not handled here")
         if _local(shape) == "cxnSp":
             raise ValueError("Move connected endpoints explicitly; connector routing is not handled here")
         references = shape.getroottree().xpath("//a:stCxn | //a:endCxn", namespaces=N)
@@ -585,14 +608,15 @@ def _edit(shape, row, operation):
         if not isinstance(move, (tuple, list)) or len(move) != 2:
             raise ValueError("move_mm must contain dx and dy")
         dx, dy = (_number(value, "move_mm") for value in move)
+        scale_x, scale_y = _group_scale(shape)
         transform = shape.find("p:grpSpPr/a:xfrm", N) if row["group"] else shape.find("p:spPr/a:xfrm", N)
         if transform is None:
             raise ValueError("Shape has no explicit native transform")
         offset = transform.find("a:off", N)
         if offset is None:
             raise ValueError("Shape has no explicit position")
-        offset.set("x", str(int(offset.get("x")) + round(dx * EMU_PER_MM)))
-        offset.set("y", str(int(offset.get("y")) + round(dy * EMU_PER_MM)))
+        offset.set("x", str(int(offset.get("x")) + round(dx * EMU_PER_MM / scale_x)))
+        offset.set("y", str(int(offset.get("y")) + round(dy * EMU_PER_MM / scale_y)))
     if fields & {"text","run","formula"}:
         _replace_runs(shape,operation)
 
