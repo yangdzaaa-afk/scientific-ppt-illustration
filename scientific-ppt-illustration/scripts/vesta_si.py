@@ -7,6 +7,7 @@ import math
 import re
 import subprocess
 import time
+from time import perf_counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -497,6 +498,7 @@ def insert_si(pages, folder, si=None, before=None):
 def build(config, output, *, reuse=None, renderer="powerpoint", width_px=4200):
     from vesta_cache import export_plates, sources
 
+    started = perf_counter()
     config = Path(config).resolve()
     root = config.parent
     cfg = json.loads(config.read_text(encoding="utf-8-sig"))
@@ -529,10 +531,12 @@ def build(config, output, *, reuse=None, renderer="powerpoint", width_px=4200):
     deck = root / cfg["pptx"] if cfg.get("pptx") else None
     si = root / cfg["si"] if cfg.get("si") else None
     output.parent.mkdir(parents=True, exist_ok=True)
+    validated = perf_counter()
     with TemporaryDirectory(dir=output.parent) as tmp:
         folder = Path(tmp) / "plates"
         folder.mkdir()
         render(cfg, root, folder, items, views)
+        rendered = perf_counter()
         path = layout(
             pages,
             folder,
@@ -541,16 +545,20 @@ def build(config, output, *, reuse=None, renderer="powerpoint", width_px=4200):
             cfg.get("after_slide"),
             align=cfg.get("align", "center"),
         )
+        laid_out = perf_counter()
         reused_pages = export_plates(
             path, folder, pages, plates, deck, width_px, renderer=renderer
         )
+        exported = perf_counter()
         insert_si(pages, folder, si, cfg.get("before"))
+        inserted = perf_counter()
         (folder / "layout.json").write_text(
             json.dumps(pages, ensure_ascii=False, indent=2), encoding="utf8"
         )
         if output.exists() or output.is_symlink():
             raise FileExistsError(output)
         folder.rename(output)
+    published = perf_counter()
     return {
         "figures": len(pages),
         "renderer": renderer,
@@ -558,6 +566,15 @@ def build(config, output, *, reuse=None, renderer="powerpoint", width_px=4200):
         "reused_models": sum(p["reused"] for p in items),
         "reused_pages": reused_pages,
         "output": str(output),
+        "timing_ms": {
+            "validate": round((validated - started) * 1000, 3),
+            "render": round((rendered - validated) * 1000, 3),
+            "layout": round((laid_out - rendered) * 1000, 3),
+            "export": round((exported - laid_out) * 1000, 3),
+            "si": round((inserted - exported) * 1000, 3),
+            "publish": round((published - inserted) * 1000, 3),
+            "total": round((published - started) * 1000, 3),
+        },
     }
 
 

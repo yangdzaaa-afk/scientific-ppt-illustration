@@ -88,7 +88,10 @@ def test_si_batch(tmp_path, monkeypatch):
     monkeypatch.setattr(v, "_host", host)
     monkeypatch.setattr("figure_panels._windows_export", export)
     out = tmp_path / "out"
-    assert v.build(job, out)["models"] == 26
+    result = v.build(job, out)
+    assert result["models"] == 26
+    assert result["timing_ms"]["total"] >= 0
+    assert set(result["timing_ms"]) == {"validate", "render", "layout", "export", "si", "publish", "total"}
     deck = Presentation(out / "SI_Figures.pptx")
     assert deck.slides[0].name == "original"
     assert [len(s.shapes) for s in deck.slides] == [0, 24, 24, 15, 15]
