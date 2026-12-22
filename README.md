@@ -1,7 +1,5 @@
 <p align="center"><img src="docs/brand/banner.svg" alt="Scientific PPT Illustration" width="100%"></p>
 
-# Scientific PPT Illustration
-
 **Scientific Visualization & Publication Toolkit**
 
 面向科研数据可视化、化学结构绘制、论文图稿制作与科研文档编辑的 AI 工具链。用给定的数据与构型制作论文级图稿，并持续维护可编辑的 PowerPoint、正文与 Supporting Information。
