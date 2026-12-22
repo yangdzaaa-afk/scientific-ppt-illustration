@@ -29,6 +29,7 @@ import query_capabilities as catalog
         ("学术汇报", "C120"),
         ("科研动画", "C092"),
         ("期刊风格 学习", "C102"),
+        ("SHAP 模型诊断", "C121"),
     ],
 )
 def test_practical_queries_rank_real_entry_first(term, identity, capsys):

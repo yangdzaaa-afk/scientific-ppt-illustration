@@ -4832,7 +4832,7 @@
         "machine learning",
         "model diagnostics"
       ],
-      "command": "python scripts/origin_screening.py --help",
+      "command": "python scripts/origin_figures.py analyze jobs.json prepared",
       "trigger": "用户已有筛选结果、降维坐标或特征贡献表，需要制成科研图稿时使用。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
@@ -4840,7 +4840,8 @@
         "scripts/origin_screening.py",
         "scripts/origin_figures.py",
         "scripts/origin_publication.py",
-        "references/origin-figures.md"
+        "references/origin-figures.md",
+        "references/general-scientific-visualization.md"
       ],
       "parameters": [
         "以已有表格列和脚本参数为准",
