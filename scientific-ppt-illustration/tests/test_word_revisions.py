@@ -262,6 +262,28 @@ def test_compare_detects_omml_structure_change_with_same_visible_text(tmp_path):
     assert report["equation_changes"][0]["before"]["structure_sha256"] != report["equation_changes"][0]["after"]["structure_sha256"]
 
 
+def test_compare_retains_both_math_nodes_and_follows_a_moved_bookmark(tmp_path):
+    before, after = tmp_path / "before.docx", tmp_path / "after.docx"
+    document = Document()
+    paragraph = document.add_paragraph()
+    paragraph._p.append(mo.equation({"frac":["a","b"]}))
+    paragraph._p.append(mo.equation({"sup":["x","2"]}))
+    stable = document.add_paragraph()
+    etree.SubElement(stable._p,W+"bookmarkStart",{W+"name":"stable",W+"id":"60"})
+    stable._p.append(mo.equation({"frac":["m","n"]}))
+    etree.SubElement(stable._p,W+"bookmarkEnd",{W+"id":"60"})
+    document.save(before)
+    math = paragraph._p.findall(M+"oMath")
+    paragraph._p.replace(math[0],mo.equation({"sub":["a","b"]}))
+    stable.insert_paragraph_before("New heading")
+    document.save(after)
+    changes = mo.compare(before,after)["equation_changes"]
+    assert [row["change"] for row in changes] == ["position","structure"]
+    assert changes[0]["key"] == ("bookmark","stable")
+    assert changes[1]["before"]["ordinal"] == 1
+    assert changes[1]["after"]["operators"] == ["sSub"]
+
+
 def test_template_style_reuse(tmp_path):
     src, out = tmp_path / "s.docx", tmp_path / "o.docx"
     source_doc(src)

@@ -242,6 +242,36 @@ class SvgImportTests(unittest.TestCase):
         compiled=SceneCompiler().compile(import_svg(document('<text transform="rotate(10)" x="20" y="40">Label</text>')))
         self.assertAlmostEqual(compiled.source['objects'][0]['children'][0]['style']['text_rotation'],10,places=5)
 
+    def test_inline_spans_preserve_tails_fonts_and_actual_fill_opacity(self):
+        scene = import_svg(document(
+            '<text id="assay" x="170" y="80" text-anchor="middle" font-size="20" '
+            'transform="rotate(30 170 80)">O<tspan fill="rgba(255,0,0,.5)" '
+            'fill-opacity="50%" font-family="Times New Roman" font-weight="bold">'
+            '₂</tspan> yield</text>'
+        ))
+        source = scene['objects'][0]['children'][0]
+        shape = SceneCompiler().compile(scene).objects[source['id']]
+        self.assertEqual(shape.text, 'O2 yield')
+        self.assertAlmostEqual(shape.rotation, 30)
+        paragraph = shape.text_frame.paragraphs[0]
+        self.assertEqual(paragraph.alignment, 2)
+        runs = paragraph.runs
+        self.assertEqual(runs[1].font.name, 'Times New Roman')
+        self.assertEqual(runs[1].font.size.pt, 16)
+        self.assertTrue(runs[1].font.bold)
+        self.assertEqual(runs[1]._r.xpath('.//a:alpha')[0].get('val'), '25000')
+        self.assertEqual(runs[1]._r.xpath('./a:rPr')[0].get('baseline'), '-25000')
+
+    def test_spans_reject_unhandled_positioning_and_keep_input_budget(self):
+        with self.assertRaisesRegex(ValueError, 'unsupported attribute dx'):
+            import_svg(document('<text><tspan dx="2">Label</tspan></text>'))
+        with self.assertRaisesRegex(ValueError, 'element budget'):
+            import_svg(document('<text>A<tspan>B</tspan></text>'), max_elements=2)
+        with self.assertRaisesRegex(ValueError, 'duplicate id'):
+            import_svg(document('<text id="x">A<tspan id="x">B</tspan></text>'))
+        with self.assertRaisesRegex(ValueError, 'positive orthogonal'):
+            import_svg(document('<text transform="scale(-1 1)">A</text>'))
+
     def test_xml_entities_processing_instructions_and_malformed_sources_fail(self):
         invalid=['<!DOCTYPE svg [<!ENTITY x "hello">]><svg><title>&x;</title><rect width="10" height="10"/></svg>',
             '<?xml-stylesheet href="style.css"?><svg><rect width="10" height="10"/></svg>',

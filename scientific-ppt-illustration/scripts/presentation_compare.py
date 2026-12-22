@@ -11,7 +11,7 @@ from zipfile import ZipFile
 
 from lxml import etree as ET
 
-from edit_native import N, read_inventory
+from edit_native import FILL_TAGS, N, _load, _local, _shapes
 from office_output import xml
 from origin_package import scan
 
@@ -20,90 +20,106 @@ def _digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _media(path):
-    with ZipFile(path) as archive:
-        return {
-            name: _digest(archive.read(name))
-            for name in archive.namelist()
-            if name.startswith("ppt/media/")
-        }
+def _xml_digest(node):
+    if node is None:
+        return None
+    return _digest(
+        ET.tostring(node, method="c14n", exclusive=True, with_comments=False)
+    )
 
 
-def _timing(path):
-    rows = {}
-    with ZipFile(path) as archive:
-        for name in archive.namelist():
-            if not name.startswith("ppt/slides/slide") or not name.endswith(".xml"):
-                continue
-            root = xml(archive.read(name))
-            timing = root.find("p:timing", N)
-            rows[name] = _digest(ET.tostring(timing)) if timing is not None else None
-    return rows
-
-
-def _shape_snapshot(row):
-    return {
-        key: row.get(key)
-        for key in ("shape_id", "name", "type", "parent_path", "text", "metadata", "bounds_emu")
+def _shape_snapshot(row, node, layer):
+    """Preserve direct style and geometry across native objects, including nested ones."""
+    properties = node.find("p:spPr", N)
+    if properties is None:
+        properties = node.find("p:grpSpPr", N)
+    fill = line = None
+    if properties is not None:
+        fill_node = next(
+            (item for item in properties if _local(item) in FILL_TAGS), None
+        )
+        if fill_node is not None:
+            solid = fill_node.find("a:srgbClr", N)
+            fill = {
+                "type": _local(fill_node),
+                "rgb": solid.get("val") if solid is not None else None,
+                "sha256": _xml_digest(fill_node),
+            }
+        line_node = properties.find("a:ln", N)
+        if line_node is not None:
+            rgb = line_node.find("a:solidFill/a:srgbClr", N)
+            line = {
+                "width_pt": int(line_node.get("w")) / 12700
+                if line_node.get("w")
+                else None,
+                "rgb": rgb.get("val") if rgb is not None else None,
+                "sha256": _xml_digest(line_node),
+            }
+    runs = []
+    for run in node.findall("p:txBody/a:p/a:r", N):
+        rpr = run.find("a:rPr", N)
+        font = run.find("a:rPr/a:latin", N)
+        color = run.find("a:rPr/a:solidFill/a:srgbClr", N)
+        runs.append(
+            {
+                "text": run.findtext("a:t", namespaces=N),
+                "font": font.get("typeface") if font is not None else None,
+                "size_pt": int(rpr.get("sz")) / 100
+                if rpr is not None and rpr.get("sz")
+                else None,
+                "bold": rpr.get("b") if rpr is not None else None,
+                "italic": rpr.get("i") if rpr is not None else None,
+                "rgb": color.get("val") if color is not None else None,
+                "sha256": _xml_digest(rpr),
+            }
+        )
+    material = node.find("p:spPr/a:sp3d", N)
+    style = {
+        "fill": fill,
+        "line": line,
+        "runs": runs,
+        "material": material.get("prstMaterial") if material is not None else None,
+        "shape_properties_sha256": _xml_digest(properties),
+        "text_body_sha256": _xml_digest(node.find("p:txBody", N)),
+        "scene_3d_sha256": _xml_digest(node.find("p:spPr/a:scene3d", N)),
+        "theme_reference_sha256": _xml_digest(node.find("p:style", N)),
     }
-
-
-def _shape_styles(path):
-    styles = {}
-    with ZipFile(path) as archive:
-        for name in archive.namelist():
-            if not name.startswith("ppt/slides/slide") or not name.endswith(".xml"):
-                continue
-            root = xml(archive.read(name))
-            for shape in root.xpath(".//p:sp|.//p:cxnSp|.//p:pic|.//p:graphicFrame", namespaces=N):
-                identity = shape.find(".//p:cNvPr", N)
-                if identity is None:
-                    continue
-                shape_id = identity.get("id")
-                properties = shape.find("p:spPr", N)
-                fill = None
-                line = None
-                if properties is not None:
-                    fill_node = next((node for node in properties if ET.QName(node).localname.endswith("Fill")), None)
-                    if fill_node is not None:
-                        color = fill_node.find("a:srgbClr", N)
-                        fill = {"type": ET.QName(fill_node).localname,
-                                "rgb": color.get("val") if color is not None else None}
-                    line_node = properties.find("a:ln", N)
-                    if line_node is not None:
-                        color = line_node.find("a:solidFill/a:srgbClr", N)
-                        line = {"width_pt": round(int(line_node.get("w")) / 12700, 4) if line_node.get("w") else None,
-                                "rgb": color.get("val") if color is not None else None}
-                runs = []
-                for run in shape.xpath(".//a:r", namespaces=N):
-                    props = run.find("a:rPr", N)
-                    latin = props.find("a:latin", N) if props is not None else None
-                    color = props.find("a:solidFill/a:srgbClr", N) if props is not None else None
-                    runs.append({"text": "".join(run.xpath(".//a:t/text()", namespaces=N)),
-                                 "font": latin.get("typeface") if latin is not None else None,
-                                 "size_pt": round(int(props.get("sz")) / 100, 4) if props is not None and props.get("sz") else None,
-                                 "bold": props.get("b") if props is not None else None,
-                                 "italic": props.get("i") if props is not None else None,
-                                 "rgb": color.get("val") if color is not None else None})
-                styles[(name, int(shape_id))] = {"fill": fill, "line": line, "runs": runs}
-    return styles
+    return dict(row, layer=layer, style=style)
 
 
 def _snapshot(path):
-    inventory = read_inventory(path)
-    styles = _shape_styles(path)
-    slides = {
-        row["slide"]: [dict(_shape_snapshot(shape), style=styles.get((row["part"], shape["shape_id"])))
-                        for shape in row["shapes"]]
-        for row in inventory["slides"]
+    data, _, members, _, slides = _load(path)
+    result = {"sha256": _digest(data), "slides": {}, "timing": {}, "slide_order": []}
+    ids = xml(members["ppt/presentation.xml"]).findall("p:sldIdLst/p:sldId", N)
+    for sid, (number, part, root) in zip(ids, slides, strict=True):
+        slide_id = int(sid.get("id"))
+        if slide_id in result["slides"]:
+            raise ValueError("Duplicate slide ID")
+        result["slide_order"].append(slide_id)
+        # Compare siblings by relative order so reordered layers are detected.
+        layer = {}
+        shapes = []
+        for row, node in _shapes(root):
+            parent = node.getparent()
+            index = layer.get(parent, 0)
+            shapes.append(_shape_snapshot(row, node, index))
+            layer[parent] = index + 1
+        result["slides"][slide_id] = {"number": number, "shapes": shapes}
+        result["timing"][part] = _xml_digest(root.find("p:timing", N))
+    result["origin"] = {key: dict(row, panel=key) for key, row in _origin(path).items()}
+    result["media"] = {
+        name: _digest(value)
+        for name, value in members.items()
+        if name.startswith("ppt/media/") and not name.endswith("/")
     }
-    return {
-        "sha256": inventory["source_sha256"],
-        "slides": slides,
-        "origin": _origin(path),
-        "media": _media(path),
-        "timing": _timing(path),
+    result["theme_parts"] = {
+        name: _digest(value)
+        for name, value in members.items()
+        if name.startswith(("ppt/theme/", "ppt/slideMasters/", "ppt/slideLayouts/"))
     }
+    if _digest(path.read_bytes()) != result["sha256"]:
+        raise ValueError("Source changed during presentation comparison")
+    return result
 
 
 def _origin(path):
@@ -117,6 +133,8 @@ def _origin(path):
 def _changes(before, after, key):
     left = {key(row): row for row in before}
     right = {key(row): row for row in after}
+    if len(left) != len(before) or len(right) != len(after):
+        raise ValueError("Duplicate object identity in slide comparison")
     return [
         {"key": item, "before": left.get(item), "after": right.get(item)}
         for item in sorted(left.keys() | right.keys(), key=str)
@@ -125,31 +143,71 @@ def _changes(before, after, key):
 
 
 def compare(source, revised):
-    source, revised = Path(source).resolve(strict=True), Path(revised).resolve(strict=True)
+    source, revised = (
+        Path(source).resolve(strict=True),
+        Path(revised).resolve(strict=True),
+    )
     if source.suffix.lower() != ".pptx" or revised.suffix.lower() != ".pptx":
         raise ValueError("Supply two PPTX files")
     before, after = _snapshot(source), _snapshot(revised)
-    slide_numbers = sorted(set(before["slides"]) | set(after["slides"]))
+    slide_ids = list(dict.fromkeys(before["slide_order"] + after["slide_order"]))
     slide_changes = []
-    for number in slide_numbers:
-        rows = _changes(before["slides"].get(number, []), after["slides"].get(number, []),
-                        lambda row: (row["shape_id"], tuple(p["shape_id"] for p in row["parent_path"])))
-        if rows:
-            slide_changes.append({"slide": number, "shapes": rows})
+    empty = {"number": None, "shapes": []}
+    for slide_id in slide_ids:
+        left = before["slides"].get(slide_id, empty)
+        right = after["slides"].get(slide_id, empty)
+        rows = _changes(left["shapes"], right["shapes"], lambda row: row["shape_id"])
+        if rows or left["number"] != right["number"]:
+            slide_changes.append(
+                {
+                    "slide": right["number"] or left["number"],
+                    "slide_id": slide_id,
+                    "before_slide": left["number"],
+                    "after_slide": right["number"],
+                    "shapes": rows,
+                }
+            )
     return {
         "source_sha256": before["sha256"],
         "revised_sha256": after["sha256"],
+        "byte_identical": before["sha256"] == after["sha256"],
         "slide_count": {"before": len(before["slides"]), "after": len(after["slides"])},
         "slide_changes": slide_changes,
-        "origin_changes": _changes(before["origin"].values(), after["origin"].values(),
-                                    lambda row: (row["slide_part"], row["ole"])),
+        "origin_changes": [
+            {
+                "key": key,
+                "before": before["origin"].get(key),
+                "after": after["origin"].get(key),
+            }
+            for key in sorted(before["origin"].keys() | after["origin"].keys())
+            if before["origin"].get(key) != after["origin"].get(key)
+        ],
+        "theme_part_changes": [
+            {
+                "part": name,
+                "before": before["theme_parts"].get(name),
+                "after": after["theme_parts"].get(name),
+            }
+            for name in sorted(
+                before["theme_parts"].keys() | after["theme_parts"].keys()
+            )
+            if before["theme_parts"].get(name) != after["theme_parts"].get(name)
+        ],
         "media_changes": [
-            {"part": name, "before": before["media"].get(name), "after": after["media"].get(name)}
+            {
+                "part": name,
+                "before": before["media"].get(name),
+                "after": after["media"].get(name),
+            }
             for name in sorted(set(before["media"]) | set(after["media"]))
             if before["media"].get(name) != after["media"].get(name)
         ],
         "animation_changes": [
-            {"part": name, "before": before["timing"].get(name), "after": after["timing"].get(name)}
+            {
+                "part": name,
+                "before": before["timing"].get(name),
+                "after": after["timing"].get(name),
+            }
             for name in sorted(set(before["timing"]) | set(after["timing"]))
             if before["timing"].get(name) != after["timing"].get(name)
         ],
@@ -164,7 +222,8 @@ def main():
     args = parser.parse_args()
     report = compare(args.source, args.revised)
     if args.output:
-        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", "utf8")
+        with args.output.open("x", encoding="utf-8") as output:
+            output.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

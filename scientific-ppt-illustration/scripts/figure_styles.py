@@ -61,14 +61,34 @@ def _runs(node):
     return node.findall("p:txBody/a:p/a:r", N)
 
 
-def _sample(row, node):
-    """Only explicit, unambiguous properties are eligible for bulk styling."""
-    values = {}
-    runs = _runs(node)
-    if runs and not node.xpath(
+def _text_runs(node):
+    if node.xpath(
         "./p:txBody//a:fld|./p:txBody//a:hlinkClick|./p:txBody//a:hlinkMouseOver",
         namespaces=N,
     ):
+        return []
+    return _runs(node)
+
+
+def _editable_fields(row, node, original):
+    fields = set(original)
+    runs = _text_runs(node)
+    if runs:
+        fields.update(("font","font_pt"))
+        fill_nodes = [item for run in runs for props in run.findall("a:rPr",N)
+                      for item in props if _local(item) in
+                      {"noFill","solidFill","gradFill","blipFill","pattFill","grpFill"}]
+        if all(_local(item) == "solidFill" and len(item) == 1
+               and item.find("a:srgbClr", N) is not None for item in fill_nodes):
+            fields.add("text_rgb")
+    return fields
+
+
+def _sample(row, node):
+    """Only explicit, unambiguous properties are eligible for bulk styling."""
+    values = {}
+    runs = _text_runs(node)
+    if runs:
         props = [r.find("a:rPr", N) for r in runs]
         if all(p is not None for p in props):
             fonts = [p.find("a:latin", N) for p in props]
@@ -95,35 +115,42 @@ def _sample(row, node):
     return {k: list(dict.fromkeys(v)) for k, v in values.items()}
 
 
+def _add_property(parent, tag, successors=()):
+    existing = parent.find("a:"+tag, N)
+    if existing is not None:
+        return existing
+    node = E.Element("{"+N["a"]+"}"+tag)
+    following = next((item for item in parent if _local(item) in successors), None)
+    if following is None:
+        parent.append(node)
+    else:
+        following.addprevious(node)
+    return node
+
+
 def apply_style(row, node, values):
     values = _style(values)
     original = _sample(row, node)
-    missing = values.keys() - original.keys()
-    if missing - TEXT:
+    if values.keys() - _editable_fields(row,node,original):
         raise ValueError("Cannot bulk-edit inherited, linked or protected properties")
-    for run in _runs(node):
-        props = run.find("a:rPr", N)
-        if props is None:
-            props = E.SubElement(run, "{" + N["a"] + "}rPr")
-        if "font" in values:
-            latin = props.find("a:latin", N)
-            if latin is None:
-                latin = E.SubElement(props, "{" + N["a"] + "}latin")
-            latin.set("typeface", values["font"])
-        if "font_pt" in values:
-            props.set("sz", str(round(values["font_pt"] * 100)))
-        if "text_rgb" in values:
-            color = props.find("a:solidFill/a:srgbClr", N)
-            if color is None:
-                fill = props.find("a:solidFill", N)
-                if fill is None:
-                    fill = E.SubElement(props, "{" + N["a"] + "}solidFill")
-                color = E.SubElement(fill, "{" + N["a"] + "}srgbClr")
-            color.set("val", values["text_rgb"])
+    if values.keys() & TEXT:
+        for run in _text_runs(node):
+            props = _add_property(run, "rPr", ("t",))
+            font_successors = ("ea","cs","sym","hlinkClick","hlinkMouseOver","rtl","extLst")
+            if "font" in values:
+                latin = _add_property(props, "latin", font_successors)
+                latin.set("typeface", values["font"])
+            if "font_pt" in values:
+                props.set("sz", str(round(values["font_pt"] * 100)))
+            if "text_rgb" in values:
+                fill = _add_property(props, "solidFill", font_successors + (
+                    "effectLst","effectDag","highlight","uLnTx","uLn","uFillTx","uFill","latin",
+                ))
+                _add_property(fill, "srgbClr").set("val", values["text_rgb"])
     native = values.keys() - TEXT
     if native:
         _edit(node, row, {key: values[key] for key in native})
-    return {"previous": {k: original[k] for k in values}, "applied": values}
+    return {"previous": {k: original.get(k) for k in values}, "applied": values}
 
 
 def stack(root, slide, selectors):
@@ -339,6 +366,7 @@ def plan(source, config, *, reference=None):
             target = _style(target)
         for page, row, node in matches:
             actual = _sample(row, node)
+            editable = _editable_fields(row, node, actual)
             identity = {
                 "role": rule["role"],
                 "slide": page,
@@ -347,7 +375,7 @@ def plan(source, config, *, reference=None):
             }
             changes = {}
             for key, value in target.items():
-                if key not in actual:
+                if key not in editable:
                     review.append(
                         dict(identity, field=key, reason="inherited_or_protected")
                     )
@@ -358,7 +386,7 @@ def plan(source, config, *, reference=None):
                             "Conflicting role definitions for the same property"
                         )
                     values[key] = value
-                    if actual[key] != [value]:
+                    if actual.get(key) != [value]:
                         changes[key] = value
             sizes = (
                 [changes["font_pt"]]

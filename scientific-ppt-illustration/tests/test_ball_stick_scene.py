@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from structure_data import (StructureAtom, StructureBond, StructureData,
+from structure_data import (StructureBond, StructureData,
                             parse_xyz, read_xyz, parse_mol_v2000,
                             transform_structure)
 
@@ -275,6 +275,20 @@ class BallStickTests(unittest.TestCase):
         self.assertEqual(p.camera.origin,(210,420));self.assertEqual(p.camera.scale,160)
         self.assertEqual(p.structure,s);self.assertEqual(annotation_geometry(p)['atoms'][0]['world'],p.atoms[0].world)
         self.assertEqual(prepared.shape_count,p.cost[0])
+
+    def test_numpy_coordinate_vectors_match_builtin_numeric_tuples(self):
+        import numpy as np
+        from ball_stick_scene import BallStickCamera, BallStickOptions
+
+        origin = np.array([200,100],dtype=np.int64)
+        position = np.array([1.2,-0.5,2.0],dtype=np.float32)
+        light = np.array([-.65,-.55,1.],dtype=np.float64)
+        camera = BallStickCamera(origin=origin)
+        self.assertEqual(camera.project(position),
+                         BallStickCamera(origin=(200,100)).project(tuple(map(float,position))))
+        self.assertEqual(BallStickOptions(light=light).light,tuple(light.tolist()))
+        with self.assertRaises(ValueError):
+            camera.project(np.array([[1],[2],[3]]))
 
     def test_default_scene_registry_accepts_named_style_and_chemistry_gate(self):
         from scene_compiler import SceneCompiler

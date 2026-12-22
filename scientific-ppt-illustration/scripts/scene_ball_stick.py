@@ -57,7 +57,10 @@ def register_ball_stick_scene(registry, PreparedGeometry, *, budget=_DEFAULT_SCE
             parsed['azimuth'],parsed['elevation']=automatic_view(structure)
         for key in ('azimuth','elevation'):
             if key in parsed:parsed[key]=context.numeric(parsed[key])
-        parsed['origin']=context.point(*camera.get('origin',(0,0)))
+        origin = camera.get('origin',(0,0))
+        if not isinstance(origin,(list,tuple)) or len(origin)!=2:
+            raise ValueError('camera.origin must contain two scene coordinates')
+        parsed['origin']=context.point(*origin)
         parsed['scale']=context.numeric(camera.get('scale',80))*context.scale
         if 'displays' in geometry:
             if type(geometry['displays']) is not list or len(geometry['displays'])>budget.max_atoms:raise ValueError('display list budget')

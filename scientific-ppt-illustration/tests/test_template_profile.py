@@ -82,6 +82,9 @@ def test_reuse_master_isolated_copy_and_validates_output(tmp_path, monkeypatch):
         ReadOnly = False
 
         def ApplyTemplate(self, path):
+            assert Path(path) != template
+            assert Path(path).parent == staged.parent
+            assert Path(path).read_bytes() == template.read_bytes()
             events.append(("template", path))
 
         def SaveAs(self, path):
@@ -109,6 +112,8 @@ def test_reuse_master_isolated_copy_and_validates_output(tmp_path, monkeypatch):
     assert output.is_file() and source.read_bytes() == source_bytes
     assert report["source_sha256"]
     assert [event[0] for event in events] == ["template", "save", "close"]
+    with pytest.raises(ValueError, match="Output must be new"):
+        reuse_master(template, source, output)
 
 
 def test_apply_profile_requires_approval_for_conflicts(tmp_path):
@@ -161,6 +166,34 @@ def test_learning_resolves_theme_font_when_run_font_is_inherited(tmp_path):
     profile = learn(rewritten, [{"role": "labels", "slides": [1],
                                 "select": {"suffix": "_label"}, "fields": ["font"]}])
     assert profile["roles"][0]["values"]["font"] == "Calibri"
+
+
+def test_mixed_runs_keep_inherited_and_explicit_fonts_until_overridden(tmp_path):
+    from pptx.oxml.xmlchemy import OxmlElement
+
+    source, target, output = (tmp_path / name for name in ("source.pptx","target.pptx","out.pptx"))
+    make_deck(source)
+    deck = Presentation(source)
+    paragraph = deck.slides[0].shapes[0].text_frame.paragraphs[0]
+    ppr = paragraph._p.get_or_add_pPr()
+    default = OxmlElement("a:defRPr")
+    latin = OxmlElement("a:latin")
+    latin.set("typeface","Georgia")
+    default.append(latin)
+    ppr.append(default)
+    paragraph.add_run().text = " inherited"
+    deck.save(source)
+    profile = learn(source,[{"role":"label","select":{"names":["panel_0_label"]},"fields":["font"]}])
+    conflict, = profile["roles"][0]["conflicts"]
+    assert conflict["values"] == [["Arial","Georgia"]]
+    deck.save(target)
+    report = apply_profile(target,profile,output,overrides={"label":{"font":"Times New Roman","text_rgb":"334455"}})
+    assert not report["review"]
+    runs = Presentation(output).slides[0].shapes[0].text_frame.paragraphs[0].runs
+    for run in runs:
+        assert run.font.name == "Times New Roman"
+        assert str(run.font.color.rgb) == "334455"
+        assert run._r[0].tag.endswith("}rPr")
 
 
 def test_apply_profile_can_approve_conflict_and_preserves_other_shapes(tmp_path):

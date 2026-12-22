@@ -13,7 +13,7 @@ python scripts/manuscript_objects.py compare manuscript.docx numbered.docx
 
 `compare` 输出段落、嵌入图片、题注对象、表格单元格、OMML 公式、REF/PAGEREF、书签、修订和批注的差异。它会保留每项的前后内容和位置，适合在多轮改稿中定位数据、图号、公式或审稿意见是否发生了变化。
 
-OMML 比较同时记录每个公式的结构指纹和段落内序号，因此分式、上下标、矩阵或张量发生结构变化时，即使可见文本相同也会进入 `equation_changes`。
+OMML 比较记录公式的结构指纹、主要运算符和段落内序号。唯一书签用于跨段落识别同一公式。没有唯一书签时按段落与段内顺序匹配。即使可见文本相同，分式变为下标也会以 `structure` 标出，书签公式移动则以 `position` 标出。
 
 ```json
 {
