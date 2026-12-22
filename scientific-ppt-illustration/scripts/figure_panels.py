@@ -334,8 +334,9 @@ def assemble(path, sheets, *, fresh):
     save(prs, path, new=fresh, overwrite=not fresh)
 
 
-def _windows_export(path, folder, width, roundtrip=False, slides=None):
+def _windows_export(path, folder, width, roundtrip=False, slides=None, *, app=None):
     """Open a private task copy. Never activate, edit, or close an author's deck."""
+    from contextlib import nullcontext
     from shutil import copyfile
     from tempfile import TemporaryDirectory
 
@@ -347,9 +348,10 @@ def _windows_export(path, folder, width, roundtrip=False, slides=None):
     with TemporaryDirectory(dir=folder.parent) as tmp:
         staged = Path(tmp) / "preview.pptx"
         copyfile(path, staged)
-        with powerpoint_session() as app:
-            version = app.Version
-            deck = app.Presentations.Open(str(staged), True, False, False)
+        session = powerpoint_session() if app is None else nullcontext(app)
+        with session as host:
+            version = host.Version
+            deck = host.Presentations.Open(str(staged), True, False, False)
             try:
                 # PowerPoint rounds the two axes independently if ScaleHeight
                 # is omitted, even for nominally identical 16:9 documents.
@@ -386,6 +388,10 @@ def _windows_export(path, folder, width, roundtrip=False, slides=None):
 
 def preview(path, destination, *, width=2400, roundtrip=False, slides=None):
     """Export editable originals on the host, with no fallback or desktop activation."""
+    return _preview(path, destination, width=width, roundtrip=roundtrip, slides=slides)
+
+
+def _preview(path, destination, *, width, roundtrip, slides, app=None):
     import sys
     from tempfile import TemporaryDirectory
     from zipfile import ZipFile
@@ -431,15 +437,84 @@ def preview(path, destination, *, width=2400, roundtrip=False, slides=None):
     with TemporaryDirectory(dir=destination.parent) as tmp:
         out = Path(tmp) / "rendered"
         out.mkdir()
-        report = (
-            _windows_export(path, out, width, roundtrip)
-            if slides is None
-            else _windows_export(path, out, width, roundtrip, slides=slides)
-        )
+        options = {"slides": slides} if slides is not None else {}
+        if app is not None:
+            options["app"] = app
+        report = _windows_export(path, out, width, roundtrip, **options)
         if signature != digest(path.read_bytes()):
             raise ValueError("PPTX changed during export")
         report["source_sha256"] = signature
         _publish(out, destination)
+    return report
+
+
+def preview_batch(config, destination):
+    """Export selected pages of related decks in one private PowerPoint session."""
+    import json
+    import sys
+    from tempfile import TemporaryDirectory
+
+    from office_session import powerpoint_session
+    from origin_package import digest
+
+    if sys.platform != "win32":
+        raise RuntimeError("Batch preview requires desktop PowerPoint on Windows")
+    config = Path(config).resolve(strict=True)
+    destination = Path(destination).absolute()
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(destination)
+    spec = json.loads(config.read_text(encoding="utf-8-sig"))
+    if not isinstance(spec, dict) or spec.keys() != {"decks"}:
+        raise ValueError("Supply a decks list")
+    decks = spec["decks"]
+    if not isinstance(decks, list) or not decks:
+        raise ValueError("Supply one or more decks")
+    sources = []
+    for item in decks:
+        if (
+            not isinstance(item, dict)
+            or item.keys() - {"source", "slides", "width_px", "roundtrip"}
+            or not isinstance(item.get("source"), str)
+            or not item["source"].strip()
+            or ("slides" in item and not isinstance(item["slides"], list))
+            or type(item.get("roundtrip", False)) is not bool
+        ):
+            raise ValueError(
+                "Each deck needs a source and optional slides, width_px and roundtrip"
+            )
+        source = (config.parent / item["source"]).resolve(strict=True)
+        if not source.is_file() or source.suffix.lower() != ".pptx":
+            raise ValueError("Each source must be an existing PPTX file")
+        sources.append(source)
+    pins = {source: digest(source.read_bytes()) for source in sources}
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    items = []
+    with TemporaryDirectory(prefix=".pptx-batch-", dir=destination.parent) as folder:
+        stage = Path(folder) / "result"
+        stage.mkdir()
+        with powerpoint_session() as app:
+            for i, (source, item) in enumerate(zip(sources, decks, strict=True), 1):
+                directory = f"deck-{i:02d}"
+                details = _preview(
+                    source,
+                    stage / directory,
+                    width=item.get("width_px", 2400),
+                    roundtrip=item.get("roundtrip", False),
+                    slides=item.get("slides"),
+                    app=app,
+                )
+                if details["source_sha256"] != pins[source]:
+                    raise ValueError(f"{source.name} changed during batch export")
+                items.append(dict(details, directory=directory, source=str(source)))
+        if any(digest(source.read_bytes()) != pin for source, pin in pins.items()):
+            raise ValueError("A source changed during batch export")
+        report = {"decks": items}
+        (stage / "preview.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
+        )
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(destination)
+        stage.rename(destination)
     return report
 
 

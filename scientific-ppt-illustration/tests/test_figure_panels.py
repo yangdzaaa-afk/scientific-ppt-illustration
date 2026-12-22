@@ -409,3 +409,73 @@ def test_windows_preview_can_export_only_a_selected_slide(tmp_path, monkeypatch)
     result = panels.preview(pptx, tmp_path / "selected", slides=[2])
     assert result["pages"] == ["page-2.png"]
     assert [p.name for p in (tmp_path / "selected").iterdir()] == ["page-2.png"]
+
+
+@pytest.mark.parametrize("failure", [None, "second-deck", "source-changed"])
+def test_batch_preview_reuses_host_and_publishes_complete_results(
+    tmp_path, monkeypatch, failure
+):
+    from contextlib import contextmanager
+    import figure_panels as panels
+
+    base, _ = artwork(tmp_path)
+    other = tmp_path / "SI.pptx"
+    other.write_bytes(base.read_bytes())
+    config = tmp_path / "preview.json"
+    config.write_text(
+        json.dumps(
+            {
+                "decks": [
+                    {"source": base.name, "slides": [2], "width_px": 1200},
+                    {"source": other.name, "slides": [1], "roundtrip": True},
+                ]
+            }
+        ),
+        encoding="utf8",
+    )
+    monkeypatch.setattr(sys, "platform", "win32")
+    calls = []
+    owned = object()
+
+    @contextmanager
+    def session():
+        calls.append("open")
+        try:
+            yield owned
+        finally:
+            calls.append("close")
+
+    def export(source, folder, width, save, *, slides, app):
+        assert app is owned
+        calls.append((source.name, width, save, slides))
+        if source == other and failure == "second-deck":
+            raise RuntimeError("Export failed")
+        name = f"page-{slides[0]}.png"
+        (folder / name).write_bytes(b"preview")
+        if source == other and failure == "source-changed":
+            base.write_bytes(base.read_bytes() + b"external change")
+        return {"pages": [name], "page_count": 1}
+
+    monkeypatch.setattr("office_session.powerpoint_session", session)
+    monkeypatch.setattr(panels, "_windows_export", export)
+    output = tmp_path / "batch"
+    if failure:
+        with pytest.raises(
+            (ValueError, RuntimeError), match="during batch|Export failed"
+        ):
+            panels.preview_batch(config, output)
+        assert not output.exists()
+    else:
+        report = panels.preview_batch(config, output)
+        assert [d["directory"] for d in report["decks"]] == ["deck-01", "deck-02"]
+        assert (output / "deck-01/page-2.png").read_bytes() == b"preview"
+        assert (output / "deck-02/page-1.png").read_bytes() == b"preview"
+        assert (
+            json.loads((output / "preview.json").read_text(encoding="utf8")) == report
+        )
+    assert calls == [
+        "open",
+        (base.name, 1200, False, (2,)),
+        (other.name, 2400, True, (1,)),
+        "close",
+    ]
