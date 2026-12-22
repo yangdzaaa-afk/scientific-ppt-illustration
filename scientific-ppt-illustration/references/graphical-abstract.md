@@ -35,4 +35,6 @@ The script only uses supplied files and labels. It does not invent scientific co
 
 The current layout is explicit. It does not automatically infer a publication grid, resolve caption collisions, or export a journal-specific PDF. Use `figure_panels.py`, `origin_figures.py print`, or the relevant quality gate after the abstract is approved.
 
+The JSON result includes measured `timing_ms` values for validation, panel assembly, decoration, saving and the total build. These are local wall-clock measurements for the supplied request and are useful for regression comparisons. They are not fixed performance guarantees and do not include a later Office rendering or PDF export.
+
 Validation currently covers mixed image/native assembly, native text labels and arrows, output shape identities, and path containment. PowerPoint desktop rendering has not been separately qualified for every Office build.

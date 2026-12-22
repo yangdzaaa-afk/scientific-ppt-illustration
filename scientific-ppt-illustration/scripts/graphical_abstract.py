@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from time import perf_counter
 from pathlib import Path
 
 
@@ -224,12 +225,14 @@ def _arrow(slide, arrow, boxes, index):
 
 def build(config, output):
     """Build a new one-slide abstract without modifying supplied panel files."""
+    started = perf_counter()
     config = Path(config).resolve(strict=True)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     spec = json.loads(config.read_text(encoding="utf-8-sig"))
     page, panels, arrows = _validate(spec, config.parent)
+    validated = perf_counter()
     output.parent.mkdir(parents=True, exist_ok=True)
     from figure_panels import assemble
 
@@ -255,6 +258,7 @@ def build(config, output):
             row["slide"] = item["slide"]
         sheet["panels"].append(row)
     assemble(output, [sheet], fresh=True)
+    assembled = perf_counter()
     from pptx import Presentation
 
     deck = Presentation(output)
@@ -305,7 +309,9 @@ def build(config, output):
             )
     deck.core_properties.title = spec.get("title", "Graphical abstract")
     deck.core_properties.subject = "Scientific PPT Illustration"
+    decorated = perf_counter()
     deck.save(output)
+    saved = perf_counter()
     return {
         "output": str(output),
         "slide": 1,
@@ -313,6 +319,13 @@ def build(config, output):
         "native_panels": sum(item["kind"] == "native" for item in panels),
         "arrows": len(arrows),
         "captions": sum(bool(item["caption"]) for item in panels),
+        "timing_ms": {
+            "validate": round((validated - started) * 1000, 3),
+            "assemble": round((assembled - validated) * 1000, 3),
+            "decorate": round((decorated - assembled) * 1000, 3),
+            "save": round((saved - decorated) * 1000, 3),
+            "total": round((saved - started) * 1000, 3),
+        },
     }
 
 
