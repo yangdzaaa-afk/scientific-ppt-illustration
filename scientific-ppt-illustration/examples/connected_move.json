@@ -1,0 +1,9 @@
+[
+  {
+    "slide": 1,
+    "move_connected": [
+      {"select": {"semantic_id": "electrolyte-feed"}, "delta_mm": [2, -4]},
+      {"select": {"name": "Flow cell", "within": "Flow assembly"}, "delta_mm": [0, 3]}
+    ]
+  }
+]

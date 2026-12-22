@@ -10,6 +10,18 @@
 
 当前只处理二维目标；含原生 `scene3d/sp3d` 的形状需要另外的投影计算，明确拒绝。刷新也拒绝连接符自身旋转、曲线或未知几何和三维属性，避免把轴对齐端点误当作实际显示端点。目标的二维旋转与连接符自身旋转是不同的操作。
 
-局部编辑工具仍拒绝移动带附着连接的对象；不能把更新端点理解为已协调标签、其他约束和外部场景参数。需要联合变更时使用场景源生成或专门的原生接口验证。
+## 移动已有图稿中的连接对象
+
+在 `edit_native.py patch` 的操作数组中，用 `move_connected` 一次提交同页组件的位移。将[示例](../examples/connected_move.json)中的选择器改为清单中对应的形状，再执行。
+
+```powershell
+python scripts/edit_native.py patch source.pptx edited.pptx --operations moves.json
+```
+
+位移沿幻灯片坐标，向右和向下为正。支持顶层和已有二维组中的原生形状，按各级组的缩放、旋转和镜像换算位移。受影响连接符和它的所有已附着端点须同属一个直接父容器。末端未附着时保留原坐标。
+
+每条操作以全部组件移动后的坐标更新受影响的直线或三段肘形连接符。保留端点引用、连接点编号、线宽、箭头、路由调整值和组变换。输出记录组件移动前后的局部坐标和受影响的端点。独立标签需另行指定，复杂布线仍需查看渲染效果。
+
+跨容器连接、三维、连接符自身旋转、曲线、未知连接点及受影响对象的运动路径需单独处理。遇到这些情况，操作不发布副本。
 
 官方与实现依据：[python-pptx Connector](https://python-pptx.readthedocs.io/en/latest/_modules/pptx/shapes/connector.html)、[PowerPoint ConnectorFormat](https://learn.microsoft.com/en-us/office/vba/api/powerpoint.connectorformat)。库的连接位置实现主要覆盖矩形，当前模块自行计算限定目标的旋转/连接点，不将其推广为所有形状均支持。

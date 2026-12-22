@@ -861,6 +861,25 @@
       "limitations": "Native zero-based sites differ: rect/roundRect four, ellipse eight. Default site 1 is upper-left on ellipse; left cardinal is 2. Root 2D shapes only; no group/3D/obstacle routing."
     },
     {
+      "id": "native-connected-shape-move",
+      "name": "已有装置图组件与连接线联合移动",
+      "category": "scene",
+      "tags": ["move_connected", "connector", "flow cell", "局部移动", "原生连接线", "实验装置"],
+      "entry": "scripts/edit_native.py:patch_pptx",
+      "doc": "references/native-connections.md",
+      "example": "examples/connected_move.json",
+      "parameters": {
+        "move_connected": "Same-slide list of shape selectors and slide-space delta_mm pairs"
+      },
+      "editability": "Existing shape IDs, connectors, attachment sites and native stroke remain editable",
+      "validation": "powerpoint-case-passed",
+      "evidence": {
+        "path": "assets/validation/connected-move-windows-20261222.json",
+        "cases": ["flow-cell-connected-move"]
+      },
+      "limitations": "Straight and three-segment elbow connectors with supported 2D sites in the same immediate container. No cross-group routing, curved or 3D connectors, motion-path updates, or obstacle avoidance."
+    },
+    {
       "id": "native-scalar-field",
       "name": "原生二维热图与等值线",
       "category": "science",

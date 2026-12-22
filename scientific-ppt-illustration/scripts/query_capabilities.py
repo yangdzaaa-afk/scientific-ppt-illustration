@@ -91,6 +91,11 @@ def read_techniques(root=ROOT):
     root = Path(root)
     records = json.loads((root/'assets/techniques.json').read_text(encoding='utf-8'))['techniques']
     for record in records:
+        doc = record.get('doc')
+        if doc is not None:
+            path = (root / doc).resolve()
+            if not path.is_relative_to(root.resolve()) or path.suffix != '.md' or not path.is_file():
+                raise ValueError('Invalid technique documentation: '+record['id'])
         if record.get('validation') == 'powerpoint-case-passed':
             _validate_powerpoint_evidence(record, root)
     return records
@@ -139,7 +144,7 @@ def _summary(row, terms):
         result['implementation'] = [p for p in paths if p.endswith('.py')][:2] or paths[:1]
         if examples:
             result['example'] = next((p for p in examples if p.endswith(('.py', '.json'))), examples[0])
-    document = next((p for p in paths + examples if p.endswith('.md')), None)
+    document = row.get('doc') or next((p for p in paths + examples if p.endswith('.md')), None)
     if not document and row.get('entry'):
         entry = Path(row['entry'].split(':')[0])
         stem = entry.stem.replace('_', '-')

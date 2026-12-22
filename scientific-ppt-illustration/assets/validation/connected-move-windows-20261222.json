@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "platform": "Windows",
+  "powerpoint_version": "16.0 (build 20625)",
+  "cases": {
+    "flow-cell-connected-move": {
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "scope": "One synthetic flow-cell slide with a top-level elbow, a straight connector in a rotated group, and an independent one-ended connector.",
+      "initial_edit": "edit_native.py patch move_connected with two top-level components and one member of a five-degree rotated group.",
+      "reopen_check": "PowerPoint reported unchanged attachment shape names, connection site indices, stroke colors and 1.7 pt stroke widths. The one-ended branch remained attached at only one end.",
+      "native_follow": "Additional position edits to the feed and reference electrode through the PowerPoint object model changed their connected arrow bounds and preserved attachment sites.",
+      "visual_scope": "The two affected arrows reached their intended components after movement. The independent branch kept its position and crossed the moved label because routing does not avoid obstacles."
+    }
+  }
+}

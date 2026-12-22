@@ -33,7 +33,7 @@
 | 对等径真实空腔的内外壁生成连续法向颜色场 | [hollow-surfaces.md](hollow-surfaces.md)，同源闭合网格、角色合并及共享原生边界；仅恒定内外径，不能替代任意变径轮廓 |
 | 对单方向真实平面投影阴影作有限原生柔边 | [shadow-feather.md](shadow-feather.md)，page-px 半径与逐分量核心保护；为艺术羽化，不是面积光源或 AO |
 | 矩形/交错/径向/沿路径阵列，或具有种子与最小间隙的概念颗粒 | [arrays.md](arrays.md) |
-| 真实附着连接符、连接点次序或二维对象移动后的端点刷新 | [native-connections.md](native-connections.md) |
+| 原生附着连接符、连接点次序、已有装置图组件和附着连接线联合移动 | [native-connections.md](native-connections.md) |
 | 已知二维网格的热图、等值线、数值色标与坐标轴 | [scalar-fields.md](scalar-fields.md) |
 | 读取本机字体文件、测量 FreeType/RAQM 字形范围，或给标签在真实轮廓/孔洞周围寻找候选位置 | [label-layout-routing.md](label-layout-routing.md)；度量是布局估算，不是 PowerPoint 字形边界，需分别检验文本渲染 |
 | 为标注引线、流程图箭头或科研网络规划带端口和净空的避障折线路径 | [label-layout-routing.md](label-layout-routing.md)，需可选几何环境；显式预算失败时返回未安放/路由失败，不暗中使用直线替代 |
