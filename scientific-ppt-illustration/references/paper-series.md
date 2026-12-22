@@ -1,0 +1,89 @@
+# 按实验身份维护多轮论文改稿
+
+同一张 Figure 在正文、SI 和多份报告中反复改动时，给每个面板分配稳定的实验键。首次从原始数据核对样品、条件、运行编号与图内文字，尤其检查历史对象名与实际内容是否一致。图内标签字母和选择窗格里的名字都可能改变。
+
+## 登记当前版本
+
+下例的 `cold` 和 `warm` 各指一张顶层 Origin 原生图。图题是独立文本框，以字母开头。常规形状、组或图片也可用作面板。附属对象填 `also` 名称列表，跨栏和另起一行分别使用 `span` 和 `break_before`。在 `recipe.json` 同目录解析素材路径。
+
+~~~json
+{
+  "base":"figure.pptx", "slide":1,
+  "panels":{
+    "cold":{"name":"Run26","label":"Title26"},
+    "warm":{"name":"Run58","label":"Title58"}
+  },
+  "layout":{"columns":2},
+  "documents":{
+    "main.docx":{
+      "source":"article.docx","image":{"bookmark":"plot3"},
+      "links":[{"bookmark":"fig3","reorder":true,
+        "mentions":{"cold":"({mark}) O2 at 5 °C.","warm":"({mark}) O2 at 25 °C."}}]
+    },
+    "SI.docx":{"source":"SI.docx",
+      "links":[{"mentions":{"cold":"Run 26 (Figure 3{mark})","warm":"Run 58 (Figure 3{mark})"}}]},
+    "talk.pptx":{"source":"meeting.pptx",
+      "image":{"slide":1,"name":"Overview","fit":"contain"},
+      "origin":{"2/Cold data":"cold","2/Warm data":"warm"}}
+  }
+}
+~~~
+
+`image` 指向一张已有整图。Word 用包围图片的书签，PPT 用页号和图片名称。`origin` 指向需要跟随主图的原生图表，首次同步也会替换绑定位置内容不同的图。登记前先确认该对应关系。每份文件可有多组 `links`。
+
+~~~powershell
+python scripts/paper_series.py register recipe.json baseline.json
+python scripts/paper_series.py inspect baseline.json
+python scripts/paper_series.py step baseline.json 01.json round-01
+python scripts/paper_series.py step round-01/series.json 02.json round-02
+~~~
+
+## 逐轮改动
+
+`01.json` 给出改名、新顺序和一个 Origin 供图位置。只换一张图时仅保留 `donor` 和 `panels`。参照[供图流程](manuscript-workflow.md)从原始数据准备原生图，供图文件相对本轮请求定位。长宽比变化时等比放入原框，另行检查绘图区、字号和边距。
+
+~~~json
+{
+  "rename":{"cold":"Oxygen_0026"},
+  "rename_labels":{"cold":"Oxygen_0026_title"},
+  "order":["warm","cold"],
+  "donor":"updated.pptx","panels":{"cold":"1/Oxygen"}
+}
+~~~
+
+- `order` 须列全本页登记的键。它或 `layout` 会触发重排与重新标号。局部改色、标签或线宽用[原生编辑](local-editing.md)的 `native_edits`，位置选择按改名和重排后的状态填写。ChemDraw 沿用单轮流程的 `chemdraw`。图稿更改时需要可用的渲染宿主。
+- 每个匹配模板写一个 `{mark}` 和足够唯一的上下文。Word 用正文和表格的可编辑片段，书签限制到所在段落。PPT 只查幻灯片。普通引用仅改字母，Word 图注的 `reorder` 仅在同一书签所在段落内、各片段间只有空白时按完整短句重排。域、修订和受保护片段可能无法匹配。找不到或多处命中时保留该组内容与上次标号，在 `changes.json` 查看提示，核实后修正绑定或文字。
+- 允许已有对象改名和普通文稿编辑。脚本按幻灯片及形状 ID 跟踪，核对类型、标题、字母、Origin 内容及指定插图指纹。对象重建、手工换图、重命名汇报中的目标框等应重新核实并登记。重新登记前单独保留未决复核项。ID 被复用时仍需看图确认。
+
+`02.json` 只修改稿件。图稿和渲染图的指纹一致时直接复用。对文字的直接替换用 `replacements`，需要保留痕迹的修改按[Word 修订](tracked-edits.md)填写。
+
+~~~json
+{"documents":{"main.docx":{"manuscript_edits":{
+  "tracked_edits":[{"anchor":"The comparison in","replace":"The comparison shown in"}]
+}}}}
+~~~
+
+## 核对正文、SI 和来源
+
+以[原有核查表](manuscript-objects.md)为基础，在 `bindings.json` 中把文档来源写成登记的输出名，`origin` 写实验键。量值观察位置的 `prefix` 和 `suffix` 可用 `{mark:cold}` 跟随当前面板字母。外部来源相对核查表定位。
+
+~~~json
+{
+  "sources":{"conditions":"conditions.xlsx"},
+  "objects":{"oxygen":{"inputs":["conditions"],"origin":"cold",
+    "word":{"document":"article","bookmark":"fig3"}}},
+  "documents":{"article":{"source":"main.docx"},"supplement":{"source":"SI.docx"}},
+  "quantities":[{"id":"temperature",
+    "reference":{"source":"conditions","sheet":"Runs","cell":"B2","unit_cell":"B1"},
+    "observations":[{"document":"supplement","prefix":"Run 26 at ","suffix":" (Figure 3{mark:cold})"}]}]
+}
+~~~
+
+这里的量值例句另有温度记录。按实稿调整上下文。核查会复查登记的引用组，文件和图稿均保持原样。
+
+~~~powershell
+python scripts/paper_series.py audit round-01/series.json bindings.json --output check1.json
+python scripts/paper_series.py audit round-02/series.json bindings.json --previous check1.json --output check2.json
+~~~
+
+各轮使用新目录。`series.json` 用于续改，`revision.json` 记录主图操作，`changes.json` 记录各文件的实际改动、来源指纹和本轮提示。Origin 内容或 ChemDraw 更换后，`pending` 跨轮保留科学复核项。仅在作者明确确认后，才在下一份请求的 `resolved` 中按编号填写确认说明。普通核查提示可独立处理，脚本不推断或改写结论。交付前按[PDF 核对](pdf-review.md)检查版位、清晰度和公式。

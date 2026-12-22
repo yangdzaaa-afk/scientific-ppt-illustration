@@ -27,6 +27,7 @@ def _image(info):
     return {
         "xref": info["xref"],
         "box_pt": info["bbox"],
+        "transform": info["transform"],
         "pixels": dims,
         "ppi": [
             round(n * 72 / size, 1) if size else None for n, size in zip(dims, lengths)
@@ -55,6 +56,7 @@ def _runs(page):
                     position = "superscript" if shift > 0 else "subscript"
                 yield dict(
                     text=span["text"],
+                    origin=span["origin"],
                     box_pt=span["bbox"],
                     font=span["font"],
                     family=family,
@@ -65,14 +67,120 @@ def _runs(page):
                 )
 
 
-def _compare(word, text, hints):
+def _limits(page, runs):
+    """Look for detached limit spans relative to the integral glyph itself."""
+    operators = []
+    if not any(any(c in run["text"] for c in "∫∬∭∮") for run in runs):
+        return operators
+    raw = page.get_text("rawdict", flags=pymupdf.TEXTFLAGS_TEXT)
+    for block in raw["blocks"]:
+        for line in block["lines"]:
+            if line["dir"] != (1, 0):
+                continue
+            for span in line["spans"]:
+                for char in span["chars"]:
+                    if char["c"] in "∫∬∭∮":
+                        operators.append(
+                            dict(
+                                symbol=char["c"],
+                                page=page.number + 1,
+                                origin=char["origin"],
+                                size=span["size"],
+                                limits={},
+                            )
+                        )
+    for run in runs:
+        x, y = run["origin"]
+        candidates = []
+        for j, operator in enumerate(operators):
+            size = operator["size"]
+            if not 0 < run["size_pt"] < 0.95 * size:
+                continue
+            a, b = operator["origin"]
+            dx, dy = (x - a) / size, (y - b) / size
+            if -0.3 <= dx <= 1.25 and 0.15 <= abs(dy) <= 1.55:
+                candidates.append(
+                    (math.hypot(dx, dy), j, "subscript" if dy > 0 else "superscript")
+                )
+        if candidates:
+            _, idx, level = min(candidates)
+            operators[idx]["limits"].setdefault(level, []).append(_normal(run["text"]))
+            run["position_hint"] = None
+    return operators
+
+
+def _integral_checks(body, operators):
+    from manuscript_objects import _visible, _text
+    from native_scripts import M, W
+
+    handled = set()
+    checks = []
+    for number, p in enumerate(body.iter(W + "p"), 1):
+        if any(n.tag in {W + "del", W + "moveFrom"} for n in p.iterancestors()):
+            continue
+        for n in _visible(p):
+            if n.tag != M + "nary" or next(n.iterancestors(W + "p"), None) is not p:
+                continue
+            char = n.find(M + "naryPr/" + M + "chr")
+            symbol = char.get(M + "val") if char is not None else "∫"
+            if symbol not in {"∫", "∬", "∭", "∮"}:
+                continue
+            op = next(
+                (
+                    row
+                    for row in operators
+                    if row["symbol"] == symbol and not row.get("used")
+                ),
+                None,
+            )
+            if op:
+                op["used"] = True
+            for tag, level in [("sub", "subscript"), ("sup", "superscript")]:
+                arg = n.find(M + tag)
+                if arg is None:
+                    continue
+                handled.update(arg.iter(M + "t"))
+                token = _normal(_text(arg))
+                hidden = n.find(M + "naryPr/" + M + tag + "Hide")
+                if not token or (
+                    hidden is not None
+                    and hidden.get(M + "val", "1") in {"1", "true", "on"}
+                ):
+                    continue
+                observed = op["limits"].get(level, []) if op else []
+                checks.append(
+                    dict(
+                        paragraph=number,
+                        position=level,
+                        text=token,
+                        symbol=symbol,
+                        page=op["page"] if op else None,
+                        observed_text=observed,
+                        matched=observed == [token],
+                    )
+                )
+    return handled, checks
+
+
+def _compare(word, text, hints, operators, doc, report, figures):
     from manuscript_objects import _archive, _visible, MAIN
     from native_scripts import M, W
     from office_output import xml
 
     _, raw, archive = _archive(word)
     with archive:
-        body = xml(archive.read(MAIN)).find(W + "body")
+        root = xml(archive.read(MAIN))
+        body = root.find(W + "body")
+        if figures is not None:
+            from paper_pdf_figures import check_figures
+
+            report["figures"] = check_figures(archive, root, doc, report, figures)
+            report["review"].extend(
+                dict(issue="figure_check", bookmark=f["bookmark"], details=f["issues"])
+                for f in report["figures"]
+                if f["issues"]
+            )
+    handled, checks = _integral_checks(body, operators)
     rows = []
     scripts = Counter()
     symbols = Counter()
@@ -115,7 +223,7 @@ def _compare(word, text, hints):
                     ),
                     None,
                 )
-            if level in {"subscript", "superscript"}:
+            if n not in handled and level in {"subscript", "superscript"}:
                 scripts[level, token] += 1
         value = "".join(plain)
         if value:
@@ -145,12 +253,34 @@ def _compare(word, text, hints):
             dict(position=k, text=s, expected=n, observed=hints[k, s])
             for (k, s), n in scripts.items()
             if hints[k, s] < n
+        ]
+        + [
+            dict(
+                position=c["position"],
+                text=c["text"],
+                expected=1,
+                observed=0,
+                paragraph=c["paragraph"],
+                symbol=c["symbol"],
+            )
+            for c in checks
+            if not c["matched"]
         ],
-        "script_instances_checked": sum(scripts.values()),
+        "integral_limits": checks,
+        "script_instances_checked": sum(scripts.values()) + len(checks),
     }
 
 
-def review(path, *, word=None, min_pt=None, min_ppi=None, extract=None, pages=None):
+def review(
+    path,
+    *,
+    word=None,
+    min_pt=None,
+    min_ppi=None,
+    extract=None,
+    pages=None,
+    figures=None,
+):
     """Summarize the entire paper. Optional page selection affects extraction only."""
     for limit in [min_pt, min_ppi]:
         if limit is not None and (
@@ -168,6 +298,9 @@ def review(path, *, word=None, min_pt=None, min_ppi=None, extract=None, pages=No
         "pages": [],
         "review": [],
     }
+    if figures is not None and not word:
+        raise ValueError("Figure review requires a Word manuscript")
+    operators = []
     text = []
     hints = Counter()
     with (
@@ -186,6 +319,8 @@ def review(path, *, word=None, min_pt=None, min_ppi=None, extract=None, pages=No
             )
         for number, page in enumerate(doc, 1):
             runs = list(_runs(page))
+            if word:
+                operators.extend(_limits(page, runs))
             drawings = page.get_cdrawings()
             counts = Counter((s["family"], s["size_pt"]) for s in runs)
             fonts = [
@@ -255,7 +390,9 @@ def review(path, *, word=None, min_pt=None, min_ppi=None, extract=None, pages=No
                             dict(page=number, issue="image_unavailable", xref=xref)
                         )
         if word:
-            result = report["word"] = _compare(word, "".join(text), hints)
+            result = report["word"] = _compare(
+                word, "".join(text), hints, operators, doc, report, figures
+            )
             for key in ["unmatched_text", "symbol_deficits", "script_deficits"]:
                 if result[key]:
                     report["review"].append(dict(issue=key, count=len(result[key])))
@@ -270,6 +407,7 @@ def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("pdf", type=Path)
     args.add_argument("--word", type=Path)
+    args.add_argument("--figures", type=Path)
     args.add_argument("--min-pt", type=float)
     args.add_argument("--min-ppi", type=float)
     args.add_argument("--extract", type=Path)
@@ -281,6 +419,7 @@ def main():
     result = review(
         cfg.pdf,
         word=cfg.word,
+        figures=json.loads(cfg.figures.read_text("utf-8-sig")) if cfg.figures else None,
         min_pt=cfg.min_pt,
         min_ppi=cfg.min_ppi,
         extract=cfg.extract,

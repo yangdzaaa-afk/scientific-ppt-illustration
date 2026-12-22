@@ -111,3 +111,118 @@ def test_decline_unknown_or_mismatched_image(tmp_path, case):
     with pytest.raises(ValueError):
         restore(**data)
     assert not data["output"].exists()
+
+
+@pytest.mark.parametrize(
+    "variant,missing",
+    [
+        ("complete", []),
+        ("no_lower", ["0"]),
+        ("wrong_upper", ["t"]),
+        ("swapped", ["0", "t"]),
+        ("wrong_page", ["0", "t"]),
+        ("distant", ["0", "t"]),
+        ("no_operator", ["0", "t"]),
+    ],
+)
+def test_native_integral_needs_the_right_neighbouring_glyph(tmp_path, variant, missing):
+    from word_math import equation
+
+    src = tmp_path / "integral.docx"
+    pdf = tmp_path / "integral.pdf"
+    word = Document()
+    p = word.add_paragraph()
+    p._p.append(equation({"nary": ["∫", "0", "t", "I dt"]}))
+    word.save(src)
+    with pymupdf.open() as d:
+        page = d.new_page()
+        if variant != "no_operator":
+            page.insert_text((60, 100), "∫", fontsize=12, fontname="china-s")
+        if variant == "wrong_page":
+            page = d.new_page()
+        if variant != "no_lower":
+            page.insert_text(
+                (250 if variant == "distant" else 66, 110),
+                "t" if variant == "swapped" else "0",
+                fontsize=8,
+            )
+        page.insert_text(
+            (250 if variant == "distant" else 69, 89),
+            "0" if variant == "swapped" else "x" if variant == "wrong_upper" else "t",
+            fontsize=8,
+        )
+        # Same characters elsewhere must not hide missing limits.
+        page.insert_text((70, 200), "t 0", fontsize=8)
+        d.save(pdf)
+    result = review(pdf, word=src)["word"]
+    assert [item["text"] for item in result["script_deficits"]] == missing
+    assert [
+        item["text"] for item in result["integral_limits"] if not item["matched"]
+    ] == missing
+
+
+def test_placement_reports_downsampling_and_resolution(tmp_path):
+    files = source(tmp_path)
+    report = review(
+        files["pdf"],
+        word=files["word"],
+        min_ppi=300,
+        figures={"fig": {"page": 1, "box_pt": [60, 50, 96, 122]}},
+    )
+    match = report["figures"][0]
+    assert match["content"] == "similar"
+    assert {
+        "physical_size_changed",
+        "downsampled",
+        "image_resolution",
+        "transformed",
+    } <= set(match["issues"])
+    assert match["placement"]["ppi"] == [100, 100]
+    assert "position_changed" not in match["issues"]
+    assert match["image_sha256"] == files["image_sha256"]
+
+
+def test_swapped_figure_and_correct_alternative(tmp_path):
+    files = source(tmp_path, wrong=True)
+    pdf = tmp_path / "swapped.pdf"
+    with pymupdf.open(files["pdf"]) as doc:
+        doc[0].insert_image((60, 200, 460, 400), filename=str(tmp_path / "src.png"))
+        doc.save(pdf)
+
+    def check(**rule):
+        return review(pdf, word=files["word"], figures={"fig": rule})["figures"][0]
+
+    mismatch = check(page=1, box_pt=[60, 50, 96, 122])
+    assert mismatch["content"] == "different"
+    assert "content_mismatch" in mismatch["issues"]
+    assert mismatch["alternate_placements"][0]["box_pt"] == (60, 200, 460, 400)
+    shifted = check(page=1, box_pt=[60, 180, 460, 380])
+    assert shifted["issues"] == ["position_changed"]
+    good = check(page=1, box_pt=[60, 200.2, 460, 400])
+    assert not good["issues"]
+    assert good["content"] == "identical_rgb"
+    assert check()["placement"] == good["placement"]
+
+
+def test_no_guess_when_bookmark_or_placement_is_ambiguous(tmp_path):
+    files = source(tmp_path, shared=True)
+    report = review(files["pdf"], word=files["word"], figures={"fig": {}, "other": {}})
+    assert report["figures"][0]["issues"] == ["ambiguous_placement"]
+    assert report["figures"][1]["issues"] == ["missing_or_ambiguous_bookmark"]
+    assert len([r for r in report["review"] if r["issue"] == "figure_check"]) == 2
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        {"page": 0},
+        {"box_pt": [1, 2, 3, 4]},
+        {"page": 1, "box_pt": [3, 5, 1, 2]},
+        {"page": 1, "box_pt": [1, 2, 3, 4], "tolerance_pt": -1},
+        {"name": "x"},
+    ],
+)
+def test_invalid_figure_rule(tmp_path, rule):
+    files = source(tmp_path)
+    with pytest.raises(ValueError):
+        review(files["pdf"], word=files["word"], figures={"fig": rule})

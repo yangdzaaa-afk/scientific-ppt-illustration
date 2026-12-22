@@ -486,6 +486,7 @@ def _specs(request):
         "equations",
         "tables",
         "revisions",
+        "tracked_edits",
     }:
         raise ValueError("Provide objects, references, equations, or tables")
     specs = {}
@@ -660,6 +661,7 @@ def _equations(root, request):
 def _revision_edits(root, rows):
     if not isinstance(rows, list):
         raise ValueError("revisions must be a list")
+    protected = _field_runs(root) if rows else set()
     seen = set()
     # Limit decisions to simple inline text. A move or structural revision
     # has other anchors or properties that must be resolved by Word itself.
@@ -688,6 +690,7 @@ def _revision_edits(root, rows):
             or any(p.tag in WORD_PROTECTED | IGNORED for p in parent.iterancestors())
             or any(
                 run.tag != W + "r"
+                or run in protected
                 or any(
                     child.tag
                     not in {
@@ -719,13 +722,22 @@ def _revision_edits(root, rows):
 def _edit(root, request, archive):
     if not isinstance(request, dict):
         raise ValueError("Supply an object edit request")
-    _revision_edits(root, request.get("revisions", []))
+    decisions = request.get("revisions", [])
+    _revision_edits(root, decisions)
+    tracked = []
+    if "tracked_edits" in request:
+        from word_tracked_edits import track
+
+        floor = max((int(item["id"]) for item in decisions), default=-1)
+        tracked = track(root, archive, request["tracked_edits"], floor)
     specs = _specs(_equations(root, request))
     _tables(root, request.get("tables", []))
     if not specs:
-        if not any(request.get(key) for key in ("equations", "tables", "revisions")):
+        if not tracked and not any(
+            request.get(key) for key in ("equations", "tables", "revisions")
+        ):
             raise ValueError("Supply at least one manuscript object edit")
-        return
+        return tracked
     nodes, order, fields, bookmarks = _structure(root)
     anchors = _anchors(root, specs)
     styles = None
@@ -828,6 +840,7 @@ def _edit(root, request, archive):
     for (paragraph, runs), matches in groups.items():
         strings = [run.findtext(W + "t") for run in runs]
         replace_run_ranges(paragraph, runs, W, strings, sorted(matches), payload)
+    return tracked
 
 
 def apply(source, request, output):
@@ -846,8 +859,10 @@ def apply(source, request, output):
                 "Use a DOCX package with unique parts and no digital signature"
             )
         root = xml(archive.read(MAIN))
-        _edit(root, request, archive)
+        tracked = _edit(root, request, archive)
         result = _objects(root)
+        if tracked:
+            result["tracked_edits"] = tracked
         replacements = {MAIN: serialize(root)}
         if "docProps/core.xml" in names:
             core = core_properties(archive)
