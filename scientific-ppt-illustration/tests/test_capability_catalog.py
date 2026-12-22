@@ -9,7 +9,7 @@ from unittest import mock
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
-from query_capabilities import read_catalog,query,native_enumerations
+from query_capabilities import read_catalog,query,suggest,native_enumerations
 import query_capabilities as catalog
 
 
@@ -137,6 +137,15 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(all(r['category']=='editing' for r in query(records,category='editing')))
         self.assertTrue(all(r['validation']=='powerpoint-case-passed' for r in query(records,verified=True)))
         self.assertEqual(query(records,identity='unknown'),[])
+
+    def test_natural_language_suggestions_route_cross_document_and_analysis_tasks(self):
+        records = read_catalog()
+        linked = suggest(records, '修改指定 Origin 曲线，同时同步更新论文图稿')
+        assert any(row['id'] == 'C118' for row in linked)
+        xps = suggest(records, '对 XPS 进行分峰拟合')
+        assert any(row['id'] == 'C017' for row in xps)
+        reflow = suggest(records, '重新排列第三页 Figure')
+        assert any(row['id'] == 'C117' for row in reflow)
 
     def test_duplicate_and_unqualified_evidence_are_rejected(self):
         minimal={'id':'C001','implementation_status':'planned','validation':'not-qualified',
