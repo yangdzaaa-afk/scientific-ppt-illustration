@@ -45,6 +45,14 @@ def figure_settings(config, sheet):
     }
 
 
+def _balanced(config, sheet):
+    flow = "grid"
+    for settings in figure_settings(config, sheet).values():
+        if settings.get("flow") is not None:
+            flow = settings["flow"]
+    return flow == "balanced"
+
+
 def apply_template(config, preset):
     """Infer the fallback from input type and intended use, never a filename or figure ID."""
     from copy import deepcopy
@@ -107,7 +115,10 @@ def apply_template(config, preset):
             and math.isclose(canvas[0] / canvas[1], 16 / 9, rel_tol=0.002)
         )
         layout = {}
-        if any("box_mm" in p for p in panels):
+        if _balanced(cfg, sheet):
+            if raw and not settings["publication_defaults"]:
+                layout.update(metrics)
+        elif any("box_mm" in p for p in panels):
             if not canvas:
                 raise ValueError("Set an explicit page in mm for box_mm panels")
         elif purpose == "presentation" or wide:
@@ -563,8 +574,13 @@ def _publish_with_app(op, folder, sheets, app):
                                 start, length
                             ).Font.BaselineOffset = level / 100000
                         start += length
-                    if "box_mm" in item:
-                        lx, ly, lw, _ = item["box_mm"]
+                    label_box = (
+                        sheet["layout"]
+                        .get("label_boxes_mm", {})
+                        .get(key, item.get("box_mm"))
+                    )
+                    if label_box:
+                        lx, ly, lw, _ = label_box
                         tag.Left, tag.Top, tag.Width = lx * PT, ly * PT, lw * PT
                         w = lw
                     elif "label_offset" in opts:
@@ -810,7 +826,10 @@ def build(config, folder, purpose=None):
     # Explicit whole-page placements can reuse existing embedded OLE and
     # vector preview pairs without opening Origin or touching the clipboard.
     portable = all(
-        artwork(p) or ("embedded_panel" in p and "box_mm" in p) for p in panels
+        artwork(p)
+        or ("embedded_panel" in p and ("box_mm" in p or _balanced(cfg, sheet)))
+        for sheet in sheets
+        for p in sheet["panels"]
     )
     if portable and style_project:
         raise ValueError("OPJU style learning needs a new Origin panel")
@@ -1052,7 +1071,10 @@ def build(config, folder, purpose=None):
             )
             for sheet in sheets:
                 o = sheet["options"]
-                if not {"frame_width", "frame_height"}.intersection(o):
+                if o.get("flow") != "balanced" and not {
+                    "frame_width",
+                    "frame_height",
+                }.intersection(o):
                     o["frame_height"] = height
                     sheet["decision_sources"]["frame_height"] = "common measured height"
         for sheet in sheets:
@@ -1062,7 +1084,7 @@ def build(config, folder, purpose=None):
                 ticks = [
                     item["tick_pt"]
                     * item["layer_factor"]
-                    * preliminary["layer_height"]
+                    * preliminary["frames"][item["id"]][3]
                     / item["layer_mm"][1]
                     for item in sheet["panels"]
                     if item.get("tick_pt", 0) > 0

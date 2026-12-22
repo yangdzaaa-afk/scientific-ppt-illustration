@@ -7,6 +7,7 @@ from statistics import median
 FIELDS = {
     "page",
     "page_width_mm",
+    "flow",
     "width",
     "height",
     "columns",
@@ -71,6 +72,7 @@ def resolve(config, inferred=None):
             raise ValueError(f"Invalid {k}")
     for k in values.keys() - {
         "page",
+        "flow",
         "labels",
         "compact",
         "font",
@@ -86,6 +88,8 @@ def resolve(config, inferred=None):
             or (not v and k not in ("margin", "gap", "min_gap", "row_gap", "clearance"))
         ):
             raise ValueError(f"Invalid {k}")
+    if values.get("flow", "grid") not in ("grid", "balanced"):
+        raise ValueError("Choose grid or balanced flow")
     if "labels" in values and not isinstance(values["labels"], bool):
         raise ValueError("labels must be boolean")
     if "columns" in values and type(values["columns"]) is not int:
@@ -188,6 +192,56 @@ def _boxed(items, opts, page):
     }
 
 
+def _balanced(items, opts, region):
+    from panel_flow import balanced
+
+    if {
+        "aspect",
+        "frame_width",
+        "frame_height",
+        "column_gaps",
+        "label_offset",
+        "row_pitch",
+    } & opts.keys():
+        raise ValueError(
+            "Balanced flow uses natural panel aspects and row heights. Omit fixed grid settings."
+        )
+    gap = opts.get("gap", opts.get("min_gap", opts.get("clearance", 2)))
+    row_gap = opts.get("row_gap", gap)
+    header = (
+        opts.get("label_pt", 9) * 1.4 * 25.4 / 72 if opts.get("labels", True) else 0
+    )
+    counts, slots = balanced(
+        [dict(item, aspect=item["size"][0] / item["size"][1]) for item in items],
+        region,
+        gap,
+        row_gap,
+        header,
+        opts.get("columns"),
+    )
+    frames = {}
+    labels = {}
+    for item, (body, label) in zip(items, slots, strict=True):
+        geometry(item)
+        l, t, r, b = item["frame"]
+        scale = body[3] / item["size"][1]
+        frames[item["id"]] = [
+            body[0] + l * scale,
+            body[1] + t * scale,
+            (r - l) * scale,
+            (b - t) * scale,
+        ]
+        labels[item["id"]] = label
+    return {
+        "mode": "balanced",
+        "columns": max(counts),
+        "row_counts": counts,
+        "frames": frames,
+        "label_boxes_mm": labels,
+        "layer_height": min(f[3] for f in frames.values()),
+    }
+
+
 def plan(items, opts):
     """Try viable column counts, maximizing layer height subject to visible bounds."""
     if not items or len({i["id"] for i in items}) != len(items):
@@ -199,12 +253,18 @@ def plan(items, opts):
     if not all(isfinite(x) and x > 0 for x in page):
         raise ValueError("Invalid page")
     if any("box_mm" in item for item in items):
+        if opts.get("flow") == "balanced":
+            raise ValueError("Choose box_mm placement or balanced flow")
         return _boxed(items, opts, page)
     margin = opts.get("margin", 0)
     width = opts.get("width", pw - 2 * margin)
     height = opts.get("height", ph - 2 * margin)
     if not (0 < width <= pw - 2 * margin and 0 < height <= ph - 2 * margin):
         raise ValueError("Figure exceeds page. Resolve conflicting constraints.")
+    if opts.get("flow") == "balanced":
+        return _balanced(
+            items, opts, [(pw - width) / 2, (ph - height) / 2, width, height]
+        )
     aspects = [geometry(i)[0] for i in items if i.get("span", 1) == 1]
     ratio = opts.get(
         "aspect", median(aspects or [geometry(i)[0] / i.get("span", 1) for i in items])

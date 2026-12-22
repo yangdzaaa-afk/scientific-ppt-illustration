@@ -115,3 +115,22 @@ python scripts/figure_styles.py figures.pptx roles.json --reference lab.pptx --o
 - `merge` 对两个无文字、无绑定的顶层普通矩形应用 `union`、`difference`、`intersection` 或 `xor`。复用现有几何后端。结果继承第一个对象的 ID 和样式，第二个对象从新副本中移除。原件保留。路径和点号从 1 开始，按原生路径内所有点的顺序计数，包括控制点。`from` 和 `to` 使用路径局部整数坐标，需核对旧值。
 - `inset` 从未裁剪、未旋转的顶层嵌入图片生成独立裁剪框，`roi` 按左、上、宽、高给出原图比例。两框共用同一图片资源，因此后续单独换图需先检查共享关系。显微图需用原始标定重算放大区比例尺。复制裁剪框本身不增加分辨率。
 - 重排时可把一个面板换成 `{"nested":[{"name":"gas"},{"name":"background"}],"columns":1,"span":2}`。一个外层格内可再分一层，支持列权重与换行，按展开顺序编号。共用图例可放在重排区以外，或用独立的 `fit_mm` 安排。检查 `possible_overlaps` 中与固定对象相交的外框，透明留白和前景标注可能产生合理的相交。
+
+## 混合宽窄子图按内容分行
+
+已有幻灯片要换顺序、宽图搭配竖图、末行居中时，可在 reflow 里选 `flow: "balanced"`。使用现有面板和随附标尺的外接框，沿阅读顺序自动选择分行和行高，不拉伸图稿。同宽高比、同 span 的子图保持等尺寸。省略 flow 仍按原来的 grid 规则。
+
+```json
+[{"slide":1,"reflow":{
+  "flow":"balanced","region_mm":[3,3,174,126],
+  "columns":3,"gap_mm":2,"row_gap_mm":3,
+  "panels":[
+    {"name":"scheme","span":2,"label":"scheme_label"},
+    {"name":"cell","label":"cell_label"},
+    {"name":"micrograph","also":["scale_bar"],"break_before":true},
+    {"name":"curve"}
+  ]
+}}]
+```
+
+columns 在此模式是每行允许的最大列数。span 占用相应列数并为宽图分配更大的面积权重。break_before 强制另起一行。可放入嵌套网格并单独指定内部列权重。外层宽度由图的宽高比决定，若需固定列权重则用 grid。重排结果中的 row_counts 记录每行外层块数。新增图稿时 [Origin 组图](origin-figures.md) 的 request.flow 使用同一规则。

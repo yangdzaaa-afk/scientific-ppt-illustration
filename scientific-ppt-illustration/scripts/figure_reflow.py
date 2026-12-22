@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: MIT
 """Repack selected scientific panels in place on an existing slide XML tree."""
 
-from math import isfinite
 import re
-
-from lxml import etree
+from math import isfinite
 
 from edit_native import N, _select, _shapes
 from figure_panels import EMU, _scale_text_and_strokes, _set_box, contain, position_ole
+from lxml import etree
 from origin_layout import pack
 from origin_package import A, P, R
 
@@ -189,6 +188,59 @@ def _grid(items, columns, weights, region, gap, label_height):
     return (min(scales), sum(scales)), columns, slots
 
 
+def _flow(items, region, gap, label_height, spec):
+    from statistics import median
+
+    from panel_flow import balanced
+
+    if spec.get("column_weights") is not None:
+        raise ValueError(
+            "Use column_weights with grid flow, or let balanced flow set widths"
+        )
+    ratios = []
+    for item in items:
+        if "nested" not in item:
+            ratios.append(item["box"][2] / item["box"][3])
+            continue
+        # Estimate the block's aspect, then use the existing nested grid inside it.
+        rows = pack(item["nested"], item["columns"])
+        weights = item["weights"]
+        unit = median(
+            child["box"][2] / child["box"][3] / sum(weights[col : col + span])
+            for row in rows
+            for col, span, child in row
+        )
+        ratios.append(sum(weights) * unit / len(rows))
+    row_gap = (
+        _number(spec["row_gap_mm"], "row_gap_mm") * EMU if "row_gap_mm" in spec else gap
+    )
+    counts, boxes = balanced(
+        [dict(item, aspect=aspect) for item, aspect in zip(items, ratios, strict=True)],
+        region,
+        gap,
+        row_gap,
+        label_height,
+        spec.get("columns"),
+    )
+    slots = []
+    for item, (body, label) in zip(items, boxes, strict=True):
+        if "nested" not in item:
+            slots.append((body, label))
+            continue
+        nested = _grid(
+            item["nested"],
+            item["columns"],
+            item["weights"],
+            [body[0], label[1], body[2], body[3] + label[3]],
+            gap,
+            label_height if item["label"] else 0,
+        )
+        if not nested:
+            raise ValueError("No room for labels inside the nested block")
+        slots.extend(nested[2])
+    return max(counts), slots, counts
+
+
 def _layout(items, size, spec):
     region = spec.get("region_mm", [0, 0, size[0] / EMU, size[1] / EMU])
     if not isinstance(region, list) or len(region) != 4:
@@ -201,6 +253,12 @@ def _layout(items, size, spec):
     if any(item["label"] for item in items):
         label_height = (
             _number(spec.get("label_height_mm", 4.5), "label_height_mm", 0.1) * EMU
+        )
+    if spec.get("flow") == "balanced":
+        return _flow(items, region, gap, label_height, spec)
+    if spec.get("flow", "grid") != "grid" or "row_gap_mm" in spec:
+        raise ValueError(
+            "Use grid or balanced flow. row_gap_mm requires balanced flow."
         )
     weights = spec.get("column_weights")
     count = spec.get("columns")
@@ -219,7 +277,7 @@ def _layout(items, size, spec):
     best = max((plan for plan in plans if plan), key=lambda p: p[0], default=None)
     if not best:
         raise ValueError("No space for the specified gaps and labels")
-    return best[1:]
+    return best[1], best[2], None
 
 
 def _position(row, node, box, placed):
@@ -305,6 +363,8 @@ def reflow(root, slide, size, spec):
         "panels",
         "region_mm",
         "gap_mm",
+        "flow",
+        "row_gap_mm",
         "columns",
         "column_weights",
         "relabel",
@@ -345,7 +405,7 @@ def reflow(root, slide, size, spec):
             ref.get("id")
         ):
             raise ValueError("Connector crosses a reflow boundary")
-    columns, slots = _layout(blocks, size, spec)
+    columns, slots, counts = _layout(blocks, size, spec)
     results = []
     for index, (item, (placed, slot)) in enumerate(zip(items, slots, strict=True)):
         changes = [_position(r, n, item["box"], placed) for r, n in item["members"]]
@@ -379,6 +439,8 @@ def reflow(root, slide, size, spec):
         "columns": columns,
         "panels": results,
     }
+    if counts:
+        result.update(flow="balanced", row_counts=counts)
     if collisions:
         result["possible_overlaps"] = collisions
     return result
