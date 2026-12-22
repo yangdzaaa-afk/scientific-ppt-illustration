@@ -1,6 +1,14 @@
 # 正文、SI 与源数据的一致性核查
 
-沿用 [论文对象与数据来源](manuscript-objects.md) 的配置。下例数据名和参数仅用于演示。程序只读原件，核查发现写入 `review`，不修改科学结论或启动 Office。
+## 从投稿目录开始
+
+1. 根据内容确认正文 DOCX、SI、源图版和对应 PDF。用 `manuscript_objects.py inspect` 盘点题注、引用、公式和表格。根据请求范围核对样品名、缩写的首次定义、化学式原生上下标、单位和数值之间的空格、连字符与负号、图号和子图编号。分别记录正文、SI 和图内标注的原写法与位置。
+2. 助手根据实际写法准备核查规则。已识别的样品异名和科学上下标用 `manuscript_review.py`，已识别的术语、符号、空格和编号变体用 `office_documents.py text` 省略 `--output`，查看各部件命中数。缩写含义、有效数字、空白歧义以及栅格化文字结合原页判断。
+3. 用户要求修改时，复用同一份术语表和图号映射写入副本。可编辑图版和已有 Word 插图一起变更时，用[科研图稿与论文联动](manuscript-workflow.md)。检查导出显示时走[论文 PDF 核查](pdf-review.md)。
+
+## 按已识别的规则核查
+
+沿用 [论文对象与数据来源](manuscript-objects.md) 的配置。只核对正文与 SI 时，可把两份 DOCX 本身登记为 `sources`，在 `objects` 中用一条记录绑定这两份稿件。本文的工作簿和公式示例用于检查实际提供的数据来源。核查只读原件，发现项写入 `review`。
 
 ~~~powershell
 python scripts/manuscript_review.py checks.json --output first.json

@@ -1134,6 +1134,21 @@
       "limitations": "连续文字和直接 tspan。字宽和基线依据目标 PowerPoint 的字体度量。独立字符定位、遮罩、裁剪文字和嵌套片段需另行处理。"
     },
     {
+      "id": "scientific-paper-format-review",
+      "name": "检查文章格式一致性",
+      "category": "workflow",
+      "tags": ["科研论文", "检查文章格式一致性", "全文格式统一", "符号", "名称", "缩写", "空格", "单位", "图注", "Supporting Information", "SI"],
+      "entry": "scripts/manuscript_review.py:evaluate",
+      "doc": "references/scientific-review.md",
+      "example": "references/scientific-review.md",
+      "parameters": {
+        "documents": "Word 正文和 SI 按名称登记",
+        "samples": "已识别的样品名、异名及科学上下标"
+      },
+      "validation": "automated-tests-passed",
+      "limitations": "自动核查明确识别的变体与绑定位置。缩写含义、有效数字、图内栅格文字结合原稿复核。"
+    },
+    {
       "id": "scientific-revision-audit",
       "name": "科研稿件版本比较和综合审计",
       "category": "workflow",
