@@ -77,3 +77,21 @@ def test_motion_refuses_bad_offsets_and_nested_targets_before_office(tmp_path):
             out,
         )
     assert not out.exists()
+
+
+@pytest.mark.parametrize("selector", [
+    {"text_equals": "Motion label"},
+    {"text_contains": "Motion"},
+    {"role": "moving_component"},
+])
+def test_motion_supports_semantic_text_and_role_selectors(tmp_path, selector):
+    canvas = Canvas()
+    label = canvas.text("Label", "Motion label", 10, 10, 60, 12)
+    set_semantic_metadata(label, {"role": "moving_component"})
+    source = tmp_path / "source.pptx"
+    canvas.save(source)
+    package = motion._load(source)
+    rows = {index: list(motion._shapes(root)) for index, _, root in package[-1]}
+    operation = {"slide": 1, **selector, "points_mm": [[0, 0], [10, 5]]}
+    result = motion._operations([operation], rows, 180, 100)
+    assert result[0]["name"] == "Label"
