@@ -33,6 +33,14 @@ python scripts/template_profile.py learn source.pptx roles.json profile.json
 python scripts/template_profile.py apply target.pptx profile.json styled.pptx
 ```
 
+在应用样式前可以检查目标文件的母版和主题是否兼容。
+
+```powershell
+python scripts/template_profile.py check target.pptx profile.json
+```
+
+检查覆盖母版数量、母版名称、版式名称、主题字体和主题颜色。它不会把两个不兼容的母版强行合并。
+
 目标 PPT 只会修改与角色选择器匹配的对象。模板文件的指纹会被核对，目标文件保持独立。存在冲突时需要显式批准对应角色的值。
 
 ```json

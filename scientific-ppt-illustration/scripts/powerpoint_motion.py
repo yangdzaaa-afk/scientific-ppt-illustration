@@ -20,7 +20,7 @@ from office_output import serialize, write
 P = "{" + N["p"] + "}"
 R = "{" + N["r"] + "}"
 TRIGGERS = {"on_click": 1, "with_previous": 2, "after_previous": 3}
-SELECTORS = {"name", "shape_id", "semantic_id"}
+SELECTORS = {"name", "shape_id", "semantic_id", "text_equals", "text_contains", "role"}
 
 
 def _number(value, name, *, allow_zero=False):
@@ -82,14 +82,23 @@ def _operations(operations, slide_rows, width, height):
             )
         key = next(iter(selector))
         value = row[key]
-        if type(value) is not (int if key == "shape_id" else str):
-            raise ValueError("Use a numeric shape_id or a text name or semantic_id")
+        if type(value) is not (int if key == "shape_id" else str) or not value:
+            raise ValueError("Use a numeric shape_id or a nonempty semantic selector")
         matches = [
             (item, node)
             for item, node in slide_rows[slide]
             if not item["parent_path"]
-            and (item["metadata"].get("id") if key == "semantic_id" else item[key])
-            == value
+            and (
+                (item["metadata"].get("id") if key == "semantic_id" else item[key]) == value
+                if key in {"shape_id", "name", "semantic_id"}
+                else (
+                    item.get("text") == value
+                    if key == "text_equals"
+                    else value in (item.get("text") or "")
+                    if key == "text_contains"
+                    else item["metadata"].get("role") == value
+                )
+            )
         ]
         if len(matches) != 1:
             raise ValueError(f"Slide {slide}: select one unambiguous top-level shape")

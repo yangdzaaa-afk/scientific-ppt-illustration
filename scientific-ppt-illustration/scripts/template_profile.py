@@ -204,6 +204,33 @@ def apply_profile(source, profile, output, *, overrides=None):
     return report
 
 
+def compare_masters(target, profile):
+    """Compare target master metadata with a learned profile."""
+    if not isinstance(profile, dict) or profile.get("version") != 1:
+        raise ValueError("Unsupported template profile")
+    expected = profile.get("masters", {}).get("masters")
+    if not isinstance(expected, list) or not expected:
+        raise ValueError("Profile has no master inventory")
+    actual = template_inventory(Path(target).resolve(strict=True))
+    found = actual.get("masters", [])
+    review = []
+    if len(found) != len(expected):
+        review.append({"field": "master_count", "expected": len(expected), "actual": len(found)})
+    for index, (want, got) in enumerate(zip(expected, found, strict=False)):
+        for field in ("name", "theme", "fonts", "colors"):
+            if want.get(field) != got.get(field):
+                review.append({"master": index, "field": field,
+                               "expected": want.get(field), "actual": got.get(field)})
+        want_layouts = [row.get("name") for row in want.get("layouts", [])]
+        got_layouts = [row.get("name") for row in got.get("layouts", [])]
+        if want_layouts != got_layouts:
+            review.append({"master": index, "field": "layouts",
+                           "expected": want_layouts, "actual": got_layouts})
+    return {"compatible": not review, "review": review,
+            "profile_source_sha256": profile.get("source_sha256"),
+            "target_sha256": _hash(target)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
@@ -216,12 +243,17 @@ def main():
     apply_parser.add_argument("profile", type=Path)
     apply_parser.add_argument("output", type=Path)
     apply_parser.add_argument("--overrides", type=Path)
+    check_parser = sub.add_parser("check")
+    check_parser.add_argument("target", type=Path)
+    check_parser.add_argument("profile", type=Path)
     args = parser.parse_args()
     if args.action == "learn":
         result = learn(args.source, json.loads(args.rules.read_text("utf-8-sig")))
         args.output.write_text(
             json.dumps(result, ensure_ascii=False, indent=2) + "\n", "utf8"
         )
+    elif args.action == "check":
+        result = compare_masters(args.target, json.loads(args.profile.read_text("utf-8-sig")))
     else:
         result = apply_profile(
             args.source,

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from edit_native import read_inventory
-from template_profile import apply_profile, learn
+from template_profile import apply_profile, compare_masters, learn
 
 
 def make_deck(path, *, fonts=("Arial", "Arial"), sizes=(10, 10)):
@@ -47,6 +47,21 @@ def test_learn_profile_records_uniform_role_and_masters(tmp_path):
     assert role["values"] == {"font": "Arial", "font_pt": 10.0, "text_rgb": "007F87"}
     assert not role["conflicts"]
     assert profile["masters"]["masters"]
+    assert compare_masters(source, profile)["compatible"]
+
+
+def test_master_check_reports_layout_mismatch(tmp_path):
+    source = tmp_path / "source.pptx"
+    target = tmp_path / "target.pptx"
+    make_deck(source)
+    make_deck(target)
+    profile = learn(source, [{"role": "labels", "slides": [1],
+                              "select": {"suffix": "_label"},
+                              "fields": ["font"]}])
+    profile["masters"]["masters"][0]["layouts"].append({"name": "Missing layout"})
+    report = compare_masters(target, profile)
+    assert not report["compatible"]
+    assert any(row["field"] == "layouts" for row in report["review"])
 
 
 def test_apply_profile_requires_approval_for_conflicts(tmp_path):
