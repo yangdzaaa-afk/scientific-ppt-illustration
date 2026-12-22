@@ -206,3 +206,10 @@ Windows PowerPoint 可用 `python scripts/origin_figures.py preview revised.pptx
 columns 是每行最多容纳的列数，省略时自动选择。span 影响每行占位与最小面积权重。每排保留统一标签区，按原始整图比例放置，剩余空间两侧均分。index.json 的 row_counts 与 label_boxes_mm 记录实际分行和题标位置。固定坐标、固定绘图区、固定列间距数组和标签偏移请使用原网格或 box_mm。
 
 所有图都来自已有 embedded_panel、图片或原生图稿时，可直接把 Origin 嵌入对象和 EMF 矢量预览复制到新 PPT，逐项核对指纹，无需打开 Origin 或使用剪贴板。需要 PowerPoint 实机预览时另开 render。未指定 flow 时保留原有默认布局。
+
+### 复用原生图时按印刷字号分行
+
+已有 Origin 图用 `"flow":"balanced"` 时，可在 request 中给出 `"min_tick_pt":7` 这样的最终刻度字号下限。单位为当前幻灯片原尺寸的 pt。按最终栏宽设置 page。若 Word 还要缩放，按缩放比例反推。需要多页时在顶层或 figure 中加 `"paginate":true`，也能用 max_panels 限制每页张数。按顺序先试放，尽量均衡相邻页的数量。没有设置下限时只记录字号。
+
+- 以 Origin 的 EMF 预览里重复出现的数字文字作为刻度估计。仅统计独立数字或百分数，同一字体、字重和字号至少出现三次。印刷尺寸换算依据 [Microsoft 的 ENHMETAHEADER 说明](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-enhmetaheader)，设备坐标范围包括底边。版面允许时对最低高度留 0.2% 的导出余量。
+- index.json 中的 preview_tick 给出估算依据，estimated_tick_pt 为当前版面的估值。估不出时记录 null，复杂多轴、叠加标注或曲线中重复数字可能影响结果。需要核对时查看最终 PDF 的实际字号。该估计不会改写 OLE 工程、刻度值或数据源。

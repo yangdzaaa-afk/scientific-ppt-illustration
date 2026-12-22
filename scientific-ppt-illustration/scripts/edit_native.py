@@ -726,7 +726,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
 
             page = _parse(members["ppt/presentation.xml"]).find("p:sldSz", N)
             size = [int(page.get(axis)) for axis in ("cx", "cy")]
-            changes.append(reflow(root, slide, size, operation["reflow"]))
+            changes.append(reflow(root, slide, size, operation["reflow"], package=(part, members)))
             changed.add(part)
             continue
         if operation.keys() == {"slide", "group"}:

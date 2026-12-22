@@ -189,6 +189,62 @@ def prepare_profiles(cfg, preset):
     return registry
 
 
+def _ranges(items, opts, cap):
+    from functools import lru_cache
+    from itertools import pairwise
+
+    @lru_cache(None)
+    def fits(start, end):
+        chunk = items[start:end]
+        try:
+            layout = plan(chunk, opts)
+        except ValueError as e:
+            if not str(e).startswith("No fit."):
+                raise
+            return False
+        return not any(
+            not artwork(p)
+            and "tick_pt" in p
+            and p["tick_pt"]
+            * p.get("layer_factor", 1)
+            * layout["frames"][p["id"]][3]
+            / p["layer_mm"][1]
+            + 1e-7
+            < opts.get("min_tick_pt", 0)
+            for p in chunk
+        )
+
+    bounds = [0]
+    while bounds[-1] < len(items):
+        start = end = bounds[-1]
+        for stop in range(start + 1, min(start + cap, len(items)) + 1):
+            if not fits(start, stop):
+                break
+            end = stop
+        if start == end:
+            raise ValueError(
+                f"{items[start]['id']}: cannot fit one panel at requested minimum tick size"
+            )
+        bounds.append(end)
+    if opts.get("flow") == "balanced":
+        # Move trailing panels to sparse following pages without adding pages
+        # or crossing an explicit row break at the current boundary.
+        for _ in range(len(bounds) - 2):
+            moved = False
+            for index in range(len(bounds) - 2, 0, -1):
+                left, cut, right = bounds[index - 1 : index + 2]
+                if items[cut].get("break_before"):
+                    continue
+                for j in range((left + right + 1) // 2, cut):
+                    if fits(left, j) and fits(j, right):
+                        bounds[index] = j
+                        moved = True
+                        break
+            if not moved:
+                break
+    return pairwise(bounds)
+
+
 def paging(cfg, sheets):
     pages = []
     for index, s in enumerate(sheets, 1):
@@ -206,33 +262,7 @@ def paging(cfg, sheets):
             pages.append(s)
             continue
         items = s["panels"]
-        start = 0
-        while start < len(items):
-            end = start
-            for stop in range(start + 1, min(start + cap, len(items)) + 1):
-                chunk = items[start:stop]
-                try:
-                    layout = plan(chunk, opts)
-                except ValueError as e:
-                    if not str(e).startswith("No fit."):
-                        raise
-                    break
-                if any(
-                    not artwork(p)
-                    and "tick_pt" in p
-                    and p["tick_pt"]
-                    * p.get("layer_factor", 1)
-                    * layout["frames"][p["id"]][3]
-                    / p["layer_mm"][1]
-                    < opts.get("min_tick_pt", 0)
-                    for p in chunk
-                ):
-                    break
-                end = stop
-            if start == end:
-                raise ValueError(
-                    f"{items[start]['id']}: cannot fit one panel at requested minimum tick size"
-                )
+        for start, end in _ranges(items, opts, cap):
             page = dict(
                 s,
                 panels=items[start:end],
@@ -244,7 +274,6 @@ def paging(cfg, sheets):
             for j, p in enumerate(page["panels"], start):
                 p.setdefault("label", chr(97 + j) if j < 26 else str(j + 1))
             pages.append(page)
-            start = end
     return pages
 
 

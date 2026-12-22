@@ -1017,6 +1017,13 @@ def build(config, folder, purpose=None):
                     ):
                         raise ValueError(f"{key}: authoritative graph changed")
                     if portable:
+                        from origin_emf import tick_scale
+
+                        token = source_row["emf_sha256"]
+                        if token not in measured:
+                            with ZipFile(src) as z:
+                                measured[token] = tick_scale(z.read(source_row["emf"]))
+                        item["preview_tick"] = measured[token]
                         w, h = source_row["box_mm"][2:]
                         item.update(
                             size=[w, h],
@@ -1100,9 +1107,21 @@ def build(config, folder, purpose=None):
                 else redraw(op, sheet["panels"], opts)
             )
             for item in sheet["panels"]:
-                if artwork(item) or portable:
+                if artwork(item):
                     continue
                 height = sheet["layout"]["frames"][item["id"]][3]
+                if portable:
+                    metric = item.get("preview_tick")
+                    if metric:
+                        tick = metric["pt_per_mm"] * height
+                        item["estimated_tick_pt"] = round(tick, 2)
+                        if tick + 1e-7 < opts.get("min_tick_pt", 0):
+                            raise ValueError(
+                                f"{item['id']}: estimated final tick {tick:.2f} pt below minimum"
+                            )
+                    else:
+                        item["estimated_tick_pt"] = None
+                    continue
                 if item.get("source_points"):
                     from origin_publication import record
 
