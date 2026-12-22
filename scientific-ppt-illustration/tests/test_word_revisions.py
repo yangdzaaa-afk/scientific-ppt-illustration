@@ -101,6 +101,41 @@ def test_merge_multiline_and_edit(tmp_path):
         )
 
 
+def test_tensor_and_explicit_reaction_omml(tmp_path):
+    src, out = tmp_path / "s.docx", tmp_path / "o.docx"
+    source_doc(src)
+    request = {
+        "equations": [
+            {
+                "anchor": "[[eq]]",
+                "id": "tensor",
+                "expression": {
+                    "tensor": {
+                        "base": "T",
+                        "left_sub": "i",
+                        "left_sup": "j",
+                        "right_sub": "k",
+                        "right_sup": "l",
+                    }
+                },
+            }
+        ]
+    }
+    mo.apply(src, request, out)
+    with ZipFile(out) as archive:
+        root = etree.fromstring(archive.read(mo.MAIN))
+        assert root.find(".//" + M + "sPre") is not None
+        assert root.find(".//" + M + "sSubSup") is not None
+    final = tmp_path / "reaction.docx"
+    mo.apply(out, {"equations": [{"bookmark": "tensor", "expression": {
+        "reaction": {"reactants": {"chem": "CO_{2}"},
+                      "conditions": "2e−, H+", "products": {"chem": "CH_{4}"}}
+    }}]}, final)
+    with ZipFile(final) as archive:
+        text = "".join(etree.fromstring(archive.read(mo.MAIN)).itertext())
+        assert "CO" in text and "CH" in text and "2e" in text
+
+
 @pytest.mark.parametrize(
     "ranges",
     [

@@ -20,6 +20,25 @@ def _arg(parent, name, value, depth):
     node.extend(_expression(value, depth + 1))
 
 
+def _scripted(base, sub, sup, depth):
+    """Build right-hand scripts without changing the supplied base expression."""
+    if sub is None and sup is None:
+        return _expression(base, depth)
+    if sub is not None and sup is not None:
+        tag = "sSubSup"
+    elif sub is not None:
+        tag = "sSub"
+    else:
+        tag = "sSup"
+    node = etree.Element(M + tag)
+    _arg(node, "e", base, depth)
+    if sub is not None:
+        _arg(node, "sub", sub, depth)
+    if sup is not None:
+        _arg(node, "sup", sup, depth)
+    return [node]
+
+
 def _upright(text):
     run = etree.Element(M + "r")
     props = etree.SubElement(run, M + "rPr")
@@ -81,6 +100,41 @@ def _expression(value, depth):
     op, args = next(iter(value.items()))
     if op == "chem":
         return _chemistry(args)
+    if op == "tensor":
+        if (
+            not isinstance(args, dict)
+            or set(args) - {"base", "left_sub", "left_sup", "right_sub", "right_sup"}
+            or "base" not in args
+            or all(args.get(key) is None for key in ("left_sub", "left_sup", "right_sub", "right_sup"))
+        ):
+            raise ValueError("tensor requires base and at least one explicit index")
+        right = _scripted(args["base"], args.get("right_sub"), args.get("right_sup"), depth)
+        if args.get("left_sub") is None and args.get("left_sup") is None:
+            return right
+        node = etree.Element(M + "sPre")
+        for slot, value in (("sub", args.get("left_sub")), ("sup", args.get("left_sup"))):
+            if value is None:
+                etree.SubElement(node, M + slot)
+            else:
+                _arg(node, slot, value, depth)
+        e = etree.SubElement(node, M + "e")
+        e.extend(right)
+        return [node]
+    if op == "reaction":
+        if (
+            not isinstance(args, dict)
+            or set(args) - {"reactants", "products", "conditions", "arrow"}
+            or "reactants" not in args
+            or "products" not in args
+            or not args["reactants"]
+            or not args["products"]
+        ):
+            raise ValueError("reaction requires explicit reactants and products")
+        arrow = args.get("arrow", "→")
+        if not isinstance(arrow, str) or not arrow.strip() or any(ord(c) < 32 for c in arrow):
+            raise ValueError("reaction arrow must be printable text")
+        middle = arrow if args.get("conditions") is None else f"[{args['conditions']}] {arrow}"
+        return _expression([args["reactants"], f" {middle} ", args["products"]], depth)
     if op == "prescript":
         if not isinstance(args, list) or len(args) != 3 or args[1:] == [None, None]:
             raise ValueError(
