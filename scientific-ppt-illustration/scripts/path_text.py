@@ -65,6 +65,9 @@ def _validate(spec):
         spacing = _number(row.get("spacing", 2), f"{identity}.spacing")
         if not 1 <= size <= 144 or spacing < 0:
             raise ValueError(f"{identity}.size or spacing is out of range")
+        font = row.get("font", "Arial")
+        if not isinstance(font, str) or not font.strip() or any(ord(char) < 32 for char in font):
+            raise ValueError(f"{identity}.font must be printable text")
         prepared.append({
             "id": identity,
             "text": text,
@@ -72,7 +75,7 @@ def _validate(spec):
             "size": size,
             "spacing": spacing,
             "color": _color(row.get("color", "354F66"), f"{identity}.color"),
-            "font": row.get("font", "Arial"),
+            "font": font.strip(),
         })
     return page, prepared
 
