@@ -6,7 +6,7 @@
 {
   "series": "final/series.json",
   "bindings": "bindings.json",
-  "previous": "run-3/series.json",
+  "previous": "run-3/consistency.json",
   "word": {"before": "run-3/manuscript.docx", "after": "final/manuscript.docx"},
   "ppt": {"before": "run-3/figure.pptx", "after": "final/figure.pptx"}
 }
