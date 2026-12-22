@@ -14,6 +14,13 @@
     "platform": "Windows OriginPro · PDF, SVG, EMF, TIFF, PNG, XLSX"
   },
   {
+    "entry": "scripts/figure_print.py",
+    "guide": "references/figure-print.md",
+    "zh": "按页导出印刷 PDF、PNG 和 TIFF，保留匹配的原图像素并复用未改页",
+    "en": "Print individual figures at a physical width, restore matched source pixels and reuse unchanged pages",
+    "platform": "Windows PowerPoint for new exports · PyMuPDF and pypdf"
+  },
+  {
     "entry": "scripts/vesta_si.py",
     "guide": "references/vesta-si.md",
     "zh": "POSCAR、CONTCAR、VASP 或支持的 VESTA 工程 → 批量组图、工程、PPTX 和 Word SI",

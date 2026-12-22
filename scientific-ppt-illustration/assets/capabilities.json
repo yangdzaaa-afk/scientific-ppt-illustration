@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-20",
-  "scope": "110项需求映射；数量不是已实现或已验证功能数。状态分开记录实现、实机显示和编辑。",
+  "updated": "2026-12-23",
+  "scope": "科研绘图需求与已登记工作流。分别记录实现范围、实机显示和编辑验证。",
   "recently_validated": {
     "date": "2026-12-20",
     "public_gallery": [
@@ -658,28 +658,61 @@
     {
       "id": "C017",
       "source_number": 17,
-      "name": "科研数据图表",
+      "name": "Origin 科研曲线、坐标轴与图例",
       "category": "science",
-      "description": "论文正文与 SI 组图。读取已有 Origin 工程，在 OriginPro 中绘制 XY 和矩阵图，将图页作为可见 OLE 嵌入 PowerPoint，检查数据与局部替换。",
+      "description": "把用户表格或 OPJU 绘成可编辑单图及图版。统一颜色、线型、符号间距、图例顺序和出版字号，批量复用工程与导出文件。",
+      "aliases": [
+        "Origin",
+        "OriginPro",
+        "OPJU",
+        "曲线",
+        "配色",
+        "图例",
+        "坐标轴",
+        "折线图",
+        "散点图",
+        "科研曲线",
+        "多曲线",
+        "误差棒",
+        "出版质量",
+        "期刊级",
+        "LSV",
+        "CV",
+        "marker_every",
+        "legend_policy",
+        "series_styles",
+        "axis_options",
+        "科研数据图表"
+      ],
+      "command": "python scripts/origin_figures.py projects curves.json output --formats pdf,png --width-mm 88",
       "trigger": "OriginPro、OPJU、Copy Page、正文 Figure、SI、双击编辑、数据回查、XY 轴框对齐。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
-        "references/origin-figures.md",
         "scripts/origin_figures.py",
+        "references/origin-figures.md",
+        "scripts/origin_batch.py",
+        "scripts/origin_series.py",
+        "scripts/origin_legend.py",
+        "scripts/origin_pdf.py",
+        "scripts/origin_publication.py",
         "scripts/origin_layout.py",
         "scripts/origin_native.py",
-        "scripts/origin_package.py"
+        "scripts/origin_package.py",
+        "references/origin-curves.md"
       ],
       "parameters": [
         "project / profile / journal / request",
-        "graphs, data, panel spans, measured layer and ink bounds"
+        "graphs, data, panel spans, measured layer and ink bounds",
+        "series_styles, axis_options, legend_policy, publication_pt, --reuse"
       ],
       "dependencies": [
+        "Windows OriginPro",
         "requirements-origin.txt",
-        "Windows desktop OriginPro and PowerPoint for native builds"
+        "Windows PowerPoint for native OLE builds"
       ],
       "examples": [
+        "examples/origin_curves_demo.py",
         "examples/origin_figures_demo.py"
       ],
       "compatibility": {
@@ -689,9 +722,9 @@
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "Embedded Origin OLE + EMF and independent OPJU copies",
-      "limitations": "仅合成小样验证原生编辑器激活和数据回查。未验证任意工程的交互编辑回写、多层重构、完整原始实验数据恢复或跨平台编辑。",
-      "validation": "not-qualified",
+      "editability": "原生 OPJU。按需导出 PDF、SVG、EMF、PNG 或 TIFF，组图可保留 OLE。",
+      "limitations": "以提供的数据和缺口作图，默认不拟合、不平滑。不同图类和已有模板支持范围见手册。仅合成小样验证原生编辑器激活和数据回查。未验证任意工程的交互编辑回写、多层重构、完整原始实验数据恢复或跨平台编辑。",
+      "validation": "windows-origin-sample-and-regression",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -2923,33 +2956,57 @@
     {
       "id": "C075",
       "source_number": 75,
-      "name": "出版导出检查",
+      "name": "PowerPoint 整页投稿图导出与分辨率检查",
       "category": "publication",
-      "description": "处理出版导出检查相关的科研插图任务。",
-      "trigger": "任务需要出版导出检查时按本条定位实现与限制。",
+      "description": "从 PPTX 选择正文或 SI 页，导出指定印刷宽度的 PDF、PNG 与 TIFF。复用未改页并恢复可确认的原始 PNG 像素。",
+      "aliases": [
+        "PPT",
+        "印刷宽度",
+        "出版导出",
+        "PDF",
+        "导出投稿图",
+        "投稿图",
+        "高清导出",
+        "DPI",
+        "分辨率",
+        "压缩",
+        "TIFF",
+        "按页导出",
+        "原图像素",
+        "print",
+        "出版导出检查"
+      ],
+      "command": "python scripts/origin_figures.py print figures.pptx output --formats pdf,png --width-mm 180",
+      "trigger": "从 PPTX 选择正文或 SI 页，导出指定印刷宽度的 PDF、PNG 与 TIFF。复用未改页并恢复可确认的原始 PNG 像素。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "workflow",
+      "implementation_status": "partial",
       "implementation": [
+        "scripts/figure_print.py",
+        "references/figure-print.md",
+        "scripts/figure_pdf.py",
+        "scripts/origin_figures.py",
         "scripts/render_powerpoint.py",
         "references/export-policy.md"
       ],
       "parameters": [
-        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+        "references/figure-print.md"
       ],
       "dependencies": [
-        "按需使用现有依赖；不自动安装提案中的候选库"
+        "Windows PowerPoint, PyMuPDF, pypdf, Pillow"
       ],
-      "examples": [],
+      "examples": [
+        "references/figure-print.md"
+      ],
       "compatibility": {
         "powerpoint_macos": "not-tested",
-        "powerpoint_windows": "not-tested",
+        "powerpoint_windows": "windows-powerpoint-pdf-pixel-readback",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "task-dependent",
-      "limitations": "PowerPoint PDF/PNG与PPTX往返；不保证所有效果PDF纯矢量或SVG/TIFF/EPS导出。",
-      "validation": "not-qualified",
+      "editability": "母稿保持独立，按页交付，矢量与图片边界按 PDF 实测。",
+      "limitations": "保留宿主对复杂效果、旋转、透明、裁切和不确定图片的渲染。不能保证全部文字均可检索。",
+      "validation": "windows-powerpoint-pdf-pixel-readback",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -3591,16 +3648,37 @@
     {
       "id": "C092",
       "source_number": 92,
-      "name": "轨迹与时序",
+      "name": "PowerPoint 科研动画与运动路径",
       "category": "science",
-      "description": "处理轨迹与时序相关的科研插图任务。",
-      "trigger": "任务需要轨迹与时序时按本条定位实现与限制。",
+      "description": "给指定顶层形状、组和图片添加分段直线运动路径，控制启动时间、持续时间和触发。",
+      "aliases": [
+        "PPT",
+        "运动路径",
+        "科研动画",
+        "电子转移",
+        "分子运动",
+        "路点",
+        "motion",
+        "animation",
+        "轨迹与时序"
+      ],
+      "command": "python scripts/powerpoint_motion.py source.pptx motion.json animated.pptx",
+      "trigger": "给指定顶层形状、组和图片添加分段直线运动路径，控制启动时间、持续时间和触发。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "planned",
-      "implementation": [],
-      "parameters": [],
-      "dependencies": [],
-      "examples": [],
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/powerpoint_motion.py",
+        "references/powerpoint-motion.md"
+      ],
+      "parameters": [
+        "references/powerpoint-motion.md"
+      ],
+      "dependencies": [
+        "Windows PowerPoint"
+      ],
+      "examples": [
+        "references/powerpoint-motion.md"
+      ],
       "compatibility": {
         "powerpoint_macos": "not-tested",
         "powerpoint_windows": "not-tested",
@@ -3608,9 +3686,9 @@
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "unspecified",
-      "limitations": "尚未实现专用模块；需要在隔离副本中验证后才能列为支持。",
-      "validation": "not-qualified",
+      "editability": "原生 PPT 时间线和运动路径。",
+      "limitations": "每个目标一条路径。路径由作者提供，播放效果须实机确认。",
+      "validation": "automated-tests-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -3888,23 +3966,45 @@
     {
       "id": "C102",
       "source_number": 102,
-      "name": "原生样式采样",
+      "name": "学习期刊风格、PPT 母版与课题组样式",
       "category": "quality",
-      "description": "处理原生样式采样相关的科研插图任务。",
-      "trigger": "任务需要原生样式采样时按本条定位实现与限制。",
+      "description": "从目标 PDF 提取字号、线宽与配色线索，或从原生幻灯片提取主题和选定角色样式，审阅后应用。",
+      "aliases": [
+        "期刊风格",
+        "样式采样",
+        "风格学习",
+        "期刊模板",
+        "母版",
+        "模板学习",
+        "学习模板",
+        "课题组风格",
+        "字体继承",
+        "template",
+        "journal",
+        "原生样式采样"
+      ],
+      "command": "python scripts/template_profile.py learn source.pptx roles.json profile.json",
+      "trigger": "从目标 PDF 提取字号、线宽与配色线索，或从原生幻灯片提取主题和选定角色样式，审阅后应用。",
       "native_support": "native-or-format",
       "implementation_status": "partial",
       "implementation": [
+        "scripts/template_profile.py",
+        "references/template-learning.md",
+        "scripts/paper_pdf_style.py",
+        "scripts/publication_styles.py",
+        "scripts/figure_styles.py",
         "examples/build_3d_learning_atlas.py",
         "examples/build_capability_benchmark.py"
       ],
       "parameters": [
-        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+        "references/template-learning.md"
       ],
       "dependencies": [
-        "按需使用现有依赖；不自动安装提案中的候选库"
+        "Python OOXML, optional PyMuPDF"
       ],
-      "examples": [],
+      "examples": [
+        "references/template-learning.md"
+      ],
       "compatibility": {
         "powerpoint_macos": "not-tested",
         "powerpoint_windows": "not-tested",
@@ -3912,9 +4012,9 @@
         "wps": "not-tested",
         "libreoffice": "not-qualified-for-powerpoint"
       },
-      "editability": "E3-E4 depending on grouping",
-      "limitations": "仅覆盖列出的helper子集；标题包含的其他子功能不能推定已实现。",
-      "validation": "not-qualified",
+      "editability": "现有 PPTX 的原生主题、样式和角色。",
+      "limitations": "模板继承有范围限制。PDF 提供风格线索，不能代替作者或期刊的明确规范。",
+      "validation": "automated-tests-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -4289,6 +4389,318 @@
         "editability": "Manifest records per-file boundary",
         "limitations": "样本用于回归和展示，不宣称真实实验或计算结果。",
         "validation": "generated-and-audited"
+    },
+    {
+      "id": "C115",
+      "source_number": 115,
+      "name": "VESTA 批量构型排版与 SI 插图",
+      "category": "science",
+      "description": "用 VESTA 渲染目录、ZIP 或已有 .vesta 工程中的吸附构型，统一视角、按组分页、生成可改标签及 Word SI。支持按站点改色、单图重绘与跨文档回填。",
+      "aliases": [
+        "VESTA",
+        "POSCAR",
+        "CONTCAR",
+        "VASP",
+        "吸附构型",
+        "构型",
+        "计算结构",
+        "批量构型",
+        "双位点",
+        "放入SI",
+        "加入SI",
+        "插入SI",
+        "排版",
+        "site_colors",
+        "站点改色",
+        "adsorption",
+        "structures"
+      ],
+      "command": "python scripts/vesta_si.py job.json output --renderer direct",
+      "trigger": "用 VESTA 渲染目录、ZIP 或已有 .vesta 工程中的吸附构型，统一视角、按组分页、生成可改标签及 Word SI。支持按站点改色、单图重绘与跨文档回填。",
+      "native_support": "native-and-rendered",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/vesta_si.py",
+        "references/vesta-si.md",
+        "scripts/vesta_revise.py",
+        "scripts/vesta_plate.py",
+        "scripts/vesta_cache.py"
+      ],
+      "parameters": [
+        "references/vesta-si.md"
+      ],
+      "dependencies": [
+        "Windows VESTA, optional PowerPoint"
+      ],
+      "examples": [
+        "examples/vesta-si.json"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "windows-vesta-and-office-sample",
+        "powerpoint_web": "not-tested"
+      },
+      "editability": "各构型保留 VESTA 工程和独立图片，PPT 标签与 Word 图注原生可改。",
+      "limitations": "复杂 VESTA 工程受支持范围限制。结构图内部的原子回到对应工程修改，仅作显示处理。",
+      "validation": "windows-vesta-and-office-sample"
+    },
+    {
+      "id": "C116",
+      "source_number": 116,
+      "name": "多面板 Figure 智能组图与已有图稿重排",
+      "category": "publication",
+      "description": "按面板宽高比、跨栏、嵌套块和最小刻度字号规划布局，保留已有 Origin OLE、独立图片与标签。",
+      "aliases": [
+        "多面板",
+        "智能组图",
+        "组图",
+        "图稿重排",
+        "子图重排",
+        "跨栏",
+        "嵌套",
+        "不等宽",
+        "分栏",
+        "分行",
+        "重新排版",
+        "balanced",
+        "reflow",
+        "min_tick_pt",
+        "multi-panel"
+      ],
+      "command": "python scripts/origin_figures.py build layout.json output",
+      "trigger": "按面板宽高比、跨栏、嵌套块和最小刻度字号规划布局，保留已有 Origin OLE、独立图片与标签。",
+      "native_support": "native-and-rendered",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/origin_figures.py",
+        "references/origin-figures.md",
+        "scripts/figure_reflow.py",
+        "scripts/panel_flow.py",
+        "scripts/origin_layout.py"
+      ],
+      "parameters": [
+        "references/origin-figures.md"
+      ],
+      "dependencies": [
+        "Python OOXML, Windows hosts for native builds"
+      ],
+      "examples": [
+        "examples/build_publication_figure.py"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "windows-powerpoint-sample-and-regression",
+        "powerpoint_web": "not-tested"
+      },
+      "editability": "顶层原生对象、图片和 Origin OLE 按各自编辑边界保留。",
+      "limitations": "印刷刻度取可读 EMF 的估计值。复杂遮挡、图中图和最终字号需看导出结果。",
+      "validation": "windows-powerpoint-sample-and-regression"
+    },
+    {
+      "id": "C117",
+      "source_number": 117,
+      "name": "已有 PPT 精确局部修改与单原子改色",
+      "category": "editing",
+      "description": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽。",
+      "aliases": [
+        "PPT",
+        "PPTX",
+        "局部编辑",
+        "局部修改",
+        "局部改色",
+        "单原子",
+        "原子颜色",
+        "原子改色",
+        "原子",
+        "颜色",
+        "改色",
+        "渐变色标",
+        "箭头",
+        "线宽",
+        "标签",
+        "语义定位",
+        "semantic_id",
+        "gradient_stops",
+        "atom",
+        "recolor"
+      ],
+      "command": "python scripts/edit_native.py inventory source.pptx --slide 1",
+      "trigger": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽。",
+      "native_support": "native-or-format",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/edit_native.py",
+        "references/local-editing.md",
+        "scripts/figure_styles.py",
+        "scripts/native_connections.py"
+      ],
+      "parameters": [
+        "references/local-editing.md"
+      ],
+      "dependencies": [
+        "Python OOXML"
+      ],
+      "examples": [
+        "references/local-editing.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested"
+      },
+      "editability": "定点修改原生 DrawingML 和选定样式，原件不重存。",
+      "limitations": "对象必须唯一命中。位图内的原子要修改源工程。普通填充改色不展开继承色或渐变。",
+      "validation": "automated-tests-passed"
+    },
+    {
+      "id": "C118",
+      "source_number": 118,
+      "name": "PPT、Word 正文、SI 与汇报图稿联动",
+      "category": "editing",
+      "description": "给面板建立稳定绑定，定向换图、重排和同步正文、SI 与多份学术汇报。保留共用同一图片的其他位置。",
+      "aliases": [
+        "Word",
+        "PPT",
+        "SI",
+        "OLE",
+        "正文",
+        "汇报",
+        "图稿联动",
+        "跨文档",
+        "同步换图",
+        "联动",
+        "多轮改稿",
+        "插图更新",
+        "回填",
+        "定向换数据",
+        "替换子图",
+        "更新插图",
+        "共享图片",
+        "revision",
+        "manuscript"
+      ],
+      "command": "python scripts/paper_series.py register recipe.json baseline.json",
+      "trigger": "给面板建立稳定绑定，定向换图、重排和同步正文、SI 与多份学术汇报。保留共用同一图片的其他位置。",
+      "native_support": "native-and-rendered",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/paper_series.py",
+        "references/paper-series.md",
+        "scripts/figure_revision.py",
+        "scripts/office_pictures.py",
+        "scripts/office_text.py"
+      ],
+      "parameters": [
+        "references/paper-series.md"
+      ],
+      "dependencies": [
+        "Python OOXML, optional OriginPro and PowerPoint"
+      ],
+      "examples": [
+        "examples/origin_panel_update.json"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested"
+      },
+      "editability": "保留可编辑母稿，Word 正文与 SI 对已指定位置局部换图。",
+      "limitations": "先明确面板与插图位置。不会从图号推断实验身份或自动改写科学结论。",
+      "validation": "automated-tests-passed"
+    },
+    {
+      "id": "C119",
+      "source_number": 119,
+      "name": "显微图排版、局部放大与比例尺",
+      "category": "science",
+      "description": "按用户提供的像素标定处理 TEM、SEM 与 EDS 图像，生成放大框并维护原生标尺。",
+      "aliases": [
+        "显微图",
+        "比例尺",
+        "标尺",
+        "局部放大",
+        "晶格条纹",
+        "TEM",
+        "HRTEM",
+        "SEM",
+        "EDS",
+        "mapping",
+        "micrograph",
+        "scale_bar"
+      ],
+      "command": "python scripts/micrograph_scale.py inspect source.pptx",
+      "trigger": "按用户提供的像素标定处理 TEM、SEM 与 EDS 图像，生成放大框并维护原生标尺。",
+      "native_support": "native-and-rendered",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/micrograph_scale.py",
+        "references/micrograph-scale.md",
+        "scripts/visual_micro.py",
+        "scripts/origin_figures.py",
+        "references/visual-micro.md"
+      ],
+      "parameters": [
+        "references/micrograph-scale.md"
+      ],
+      "dependencies": [
+        "Python OOXML, Pillow"
+      ],
+      "examples": [
+        "references/visual-micro.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested"
+      },
+      "editability": "显微原图保留像素，外部标尺和文字可编辑。",
+      "limitations": "必须由用户或仪器提供标定。放大不会增加真实分辨率。",
+      "validation": "automated-tests-passed"
+    },
+    {
+      "id": "C120",
+      "source_number": 120,
+      "name": "从科研图稿编排学术汇报",
+      "category": "publication",
+      "description": "按照作者给出的顺序组装文献汇报、组会、开题或毕业答辩，关联正文段落和现有图稿，保留来源记录。",
+      "aliases": [
+        "学术汇报",
+        "组会",
+        "答辩",
+        "毕业答辩",
+        "开题",
+        "文献汇报",
+        "组会报告",
+        "论文汇报",
+        "research_talk",
+        "presentation"
+      ],
+      "command": "python scripts/research_talk.py request.json output",
+      "trigger": "按照作者给出的顺序组装文献汇报、组会、开题或毕业答辩，关联正文段落和现有图稿，保留来源记录。",
+      "native_support": "native-or-format",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/research_talk.py",
+        "references/research-talk.md",
+        "scripts/academic_talk.py"
+      ],
+      "parameters": [
+        "references/research-talk.md"
+      ],
+      "dependencies": [
+        "Python OOXML, optional OriginPro"
+      ],
+      "examples": [
+        "references/research-talk.md"
+      ],
+      "compatibility": {
+        "powerpoint_macos": "not-tested",
+        "powerpoint_windows": "not-tested",
+        "powerpoint_web": "not-tested"
+      },
+      "editability": "使用原生标题、正文与可复用的图稿。",
+      "limitations": "需要给定汇报主线和来源。不自动推断结论。",
+      "validation": "automated-tests-passed"
     }
   ]
 }
