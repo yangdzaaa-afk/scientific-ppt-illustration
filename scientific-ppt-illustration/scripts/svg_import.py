@@ -316,7 +316,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         else:allowed=None
         if allowed is None:raise ValueError('SVG unsupported element: '+tag)
         if parent_tag=='clipPath' and tag not in _GEOMETRY and tag!='use':
-            raise ValueError('SVG clipPath children must be basic geometry or direct use')
+            raise ValueError('SVG unsupported clipPath children; use basic geometry or direct use')
         check(node,tag,allowed)
         if tag in ('title','desc'):
             if len(node):raise ValueError('SVG title/desc must contain text only')
