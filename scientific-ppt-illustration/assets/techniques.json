@@ -1,19 +1,40 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-20",
+  "updated": "2026-12-23",
   "techniques": [
     {
       "id": "vesta-si",
       "name": "VESTA 批量吸附构型组图与 SI 插图",
       "category": "science",
-      "tags": ["VESTA", "POSCAR", "VASP", "吸附构型", "批量", "双位点", "SI", "计算结构", "组图"],
+      "tags": [
+        "VESTA",
+        "POSCAR",
+        "VASP",
+        "吸附构型",
+        "批量",
+        "双位点",
+        "SI",
+        "计算结构",
+        "组图",
+        "CONTCAR",
+        ".vesta",
+        "site_colors",
+        "构型排版",
+        "构型改色",
+        "--reuse",
+        "direct"
+      ],
       "entry": "scripts/vesta_si.py:build",
       "doc": "references/vesta-si.md",
-      "parameters": {"source":"ZIP or directory", "pages":"ordered figures and panel labels"},
+      "parameters": {
+        "source": "ZIP, directory or supported VESTA 3 projects",
+        "pages": "ordered figures and panels",
+        "renderer": "powerpoint | direct"
+      },
       "editability": "VESTA project per panel, separate pictures, native PowerPoint labels and Word captions",
-      "validation": "not-qualified",
+      "validation": "windows-vesta-and-office-sample",
       "example": "examples/vesta-si.json",
-      "limitations": "Windows VESTA and PowerPoint. Display copies of explicit POSCAR coordinates. No inferred energy or automatic renumbering."
+      "limitations": "Windows VESTA. PowerPoint optional with direct page rendering. Uses supplied coordinates only."
     },
     {
       "id": "organic-synthesis-layout",
@@ -737,7 +758,8 @@
         "cases": [
           "targeted_editing"
         ]
-      }
+      },
+      "doc": "references/local-editing.md"
     },
     {
       "id": "explicit-molecule",
@@ -1650,6 +1672,192 @@
         ],
         "scope": "Only explicit authored graph cases; native geometry planning does not prove chemistry or material balance."
       }
+    },
+    {
+      "id": "origin-series-style",
+      "name": "Origin 科研曲线、坐标轴与图例",
+      "category": "science",
+      "tags": [
+        "Origin",
+        "曲线",
+        "图例",
+        "配色",
+        "坐标轴",
+        "误差棒",
+        "符号疏排",
+        "axis_options",
+        "publication_pt"
+      ],
+      "entry": "scripts/origin_figures.py:build",
+      "doc": "references/origin-curves.md",
+      "editability": "原生 OPJU。按需导出 PDF、SVG、EMF、PNG 或 TIFF，组图可保留 OLE。",
+      "example": "examples/origin_curves_demo.py",
+      "validation": "windows-origin-sample-and-regression",
+      "limitations": "以提供的数据和缺口作图，默认不拟合、不平滑。不同图类和已有模板支持范围见手册。仅合成小样验证原生编辑器激活和数据回查。未验证任意工程的交互编辑回写、多层重构、完整原始实验数据恢复或跨平台编辑。"
+    },
+    {
+      "id": "origin-projects-batch",
+      "name": "多张独立 OPJU 和出版文件批量生成与复用",
+      "category": "science",
+      "tags": [
+        "Origin",
+        "OPJU",
+        "批量",
+        "projects",
+        "reuse",
+        "publication",
+        "导出",
+        "速度"
+      ],
+      "entry": "scripts/origin_batch.py:projects",
+      "doc": "references/origin-figures.md",
+      "editability": "原生 OPJU。按需导出 PDF、SVG、EMF、PNG 或 TIFF，组图可保留 OLE。",
+      "example": "references/origin-figures.md",
+      "validation": "windows-origin-sample-and-regression",
+      "limitations": "以提供的数据和缺口作图，默认不拟合、不平滑。不同图类和已有模板支持范围见手册。仅合成小样验证原生编辑器激活和数据回查。未验证任意工程的交互编辑回写、多层重构、完整原始实验数据恢复或跨平台编辑。"
+    },
+    {
+      "id": "vesta-site-revision",
+      "name": "VESTA 原子改色与绑定文档局部更新",
+      "category": "science",
+      "tags": [
+        "VESTA",
+        "局部",
+        "单原子",
+        "站点改色",
+        "SI",
+        "回填",
+        "site_colors"
+      ],
+      "entry": "scripts/vesta_revise.py:revise",
+      "doc": "references/vesta-si.md",
+      "editability": "各构型保留 VESTA 工程和独立图片，PPT 标签与 Word 图注原生可改。",
+      "example": "references/vesta-si.md",
+      "validation": "windows-vesta-and-office-sample",
+      "limitations": "复杂 VESTA 工程受支持范围限制。结构图内部的原子回到对应工程修改，仅作显示处理。"
+    },
+    {
+      "id": "balanced-figure-reflow",
+      "name": "多面板 Figure 智能组图与已有图稿重排",
+      "category": "publication",
+      "tags": [
+        "多面板",
+        "智能组图",
+        "Figure",
+        "重排",
+        "不等宽",
+        "跨栏",
+        "嵌套",
+        "min_tick_pt",
+        "balanced"
+      ],
+      "entry": "scripts/figure_reflow.py:reflow",
+      "doc": "references/local-editing.md",
+      "editability": "顶层原生对象、图片和 Origin OLE 按各自编辑边界保留。",
+      "example": "references/local-editing.md",
+      "validation": "windows-powerpoint-sample-and-regression",
+      "limitations": "印刷刻度取可读 EMF 的估计值。复杂遮挡、图中图和最终字号需看导出结果。"
+    },
+    {
+      "id": "powerpoint-print-pages",
+      "name": "PowerPoint 整页投稿图导出与分辨率检查",
+      "category": "publication",
+      "tags": [
+        "投稿图",
+        "PPT",
+        "按页导出",
+        "PDF",
+        "TIFF",
+        "原始像素",
+        "印刷",
+        "分辨率",
+        "reuse"
+      ],
+      "entry": "scripts/figure_print.py:print_figures",
+      "doc": "references/figure-print.md",
+      "editability": "母稿保持独立，按页交付，矢量与图片边界按 PDF 实测。",
+      "example": "references/figure-print.md",
+      "validation": "windows-powerpoint-pdf-pixel-readback",
+      "limitations": "保留宿主对复杂效果、旋转、透明、裁切和不确定图片的渲染。不能保证全部文字均可检索。"
+    },
+    {
+      "id": "paper-series-revision",
+      "name": "PPT、Word 正文、SI 与汇报图稿联动",
+      "category": "editing",
+      "tags": [
+        "Word",
+        "PPT",
+        "SI",
+        "联动",
+        "改稿",
+        "局部换图",
+        "保留手改",
+        "原生对象"
+      ],
+      "entry": "scripts/paper_series.py:step",
+      "doc": "references/paper-series.md",
+      "editability": "保留可编辑母稿，Word 正文与 SI 对已指定位置局部换图。",
+      "example": "examples/origin_panel_update.json",
+      "validation": "automated-tests-passed",
+      "limitations": "先明确面板与插图位置。不会从图号推断实验身份或自动改写科学结论。"
+    },
+    {
+      "id": "micrograph-inset",
+      "name": "显微图排版、局部放大与比例尺",
+      "category": "science",
+      "tags": [
+        "显微图",
+        "局部放大",
+        "比例尺",
+        "TEM",
+        "SEM",
+        "EDS",
+        "mapping"
+      ],
+      "entry": "scripts/visual_micro.py:run",
+      "doc": "references/visual-micro.md",
+      "editability": "显微原图保留像素，外部标尺和文字可编辑。",
+      "example": "references/visual-micro.md",
+      "validation": "automated-tests-passed",
+      "limitations": "必须由用户或仪器提供标定。放大不会增加真实分辨率。"
+    },
+    {
+      "id": "research-talk",
+      "name": "从科研图稿编排学术汇报",
+      "category": "publication",
+      "tags": [
+        "汇报",
+        "学术汇报",
+        "组会",
+        "开题",
+        "答辩",
+        "talk"
+      ],
+      "entry": "scripts/research_talk.py:build",
+      "doc": "references/research-talk.md",
+      "editability": "使用原生标题、正文与可复用的图稿。",
+      "example": "references/research-talk.md",
+      "validation": "automated-tests-passed",
+      "limitations": "需要给定汇报主线和来源。不自动推断结论。"
+    },
+    {
+      "id": "scientific-motion",
+      "name": "PowerPoint 科研动画与运动路径",
+      "category": "science",
+      "tags": [
+        "PPT",
+        "动画",
+        "路径",
+        "分子",
+        "电子转移",
+        "motion"
+      ],
+      "entry": "scripts/powerpoint_motion.py:apply",
+      "doc": "references/powerpoint-motion.md",
+      "editability": "原生 PPT 时间线和运动路径。",
+      "example": "references/powerpoint-motion.md",
+      "validation": "automated-tests-passed",
+      "limitations": "每个目标一条路径。路径由作者提供，播放效果须实机确认。"
     }
   ]
 }

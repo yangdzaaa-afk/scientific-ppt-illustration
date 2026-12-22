@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 import json
+import re
+import unicodedata
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {'implemented', 'partial', 'workflow', 'planned', 'experimental'}
 
 
-def _validate_powerpoint_evidence(record, root):
+def _validate_powerpoint_evidence(record, root, proofs):
     """A passed claim must point to selected, bounded in-package case results."""
     identity = record['id']
     evidence = record.get('evidence')
@@ -23,15 +25,17 @@ def _validate_powerpoint_evidence(record, root):
             any(not isinstance(case, str) or not case.strip() for case in selected)):
         raise ValueError('PowerPoint evidence requires a path and nonempty case IDs: '+identity)
     reference = Path(relative)
-    candidate = (root/reference).resolve()
-    if (reference.is_absolute() or reference.suffix.lower() != '.json' or
-            not candidate.is_relative_to(root.resolve()) or not candidate.is_file()):
-        raise ValueError('Missing or out-of-package PowerPoint evidence JSON: '+identity)
-    try:
-        proof = json.loads(candidate.read_text(encoding='utf-8'))
-    except (OSError, UnicodeError, json.JSONDecodeError) as error:
-        raise ValueError('Invalid PowerPoint evidence JSON: '+identity) from error
-    cases = proof.get('cases') if isinstance(proof, dict) else None
+    if relative not in proofs:
+        candidate = (root/reference).resolve()
+        if (reference.is_absolute() or reference.suffix.lower() != '.json' or
+                not candidate.is_relative_to(root) or not candidate.is_file()):
+            raise ValueError('Missing or out-of-package PowerPoint evidence JSON: '+identity)
+        try:
+            proof = json.loads(candidate.read_text(encoding='utf-8'))
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise ValueError('Invalid PowerPoint evidence JSON: '+identity) from error
+        proofs[relative] = proof.get('cases') if isinstance(proof, dict) else None
+    cases = proofs[relative]
     if not isinstance(cases, dict):
         raise ValueError('PowerPoint evidence must contain a cases mapping: '+identity)
     for case_id in selected:
@@ -44,7 +48,8 @@ def _validate_powerpoint_evidence(record, root):
 
 
 def read_catalog(root=ROOT):
-    root = Path(root)
+    root = Path(root).resolve()
+    checked, proofs = set(), {}
     data = json.loads((root/'assets/capabilities.json').read_text(encoding='utf-8'))
     records = data['capabilities']
     seen = set()
@@ -58,13 +63,13 @@ def read_catalog(root=ROOT):
         if record['implementation_status']=='planned' and record['validation']=='powerpoint-case-passed':
             raise ValueError('Planned capability cannot claim a passed case: '+identity)
         if record['validation']=='powerpoint-case-passed':
-            _validate_powerpoint_evidence(record, root)
+            _validate_powerpoint_evidence(record, root, proofs)
         additional = record.get('additional_evidence', [])
         if not isinstance(additional, list):
             raise ValueError('Additional PowerPoint evidence must be a list: '+identity)
         for index, evidence in enumerate(additional):
             _validate_powerpoint_evidence(
-                {'id':f'{identity} additional_evidence[{index}]', 'evidence':evidence}, root)
+                {'id':f'{identity} additional_evidence[{index}]', 'evidence':evidence}, root, proofs)
         slices = record.get('subcapabilities', [])
         if not isinstance(slices, list):
             raise ValueError('Subcapabilities must be a list: '+identity)
@@ -79,25 +84,28 @@ def read_catalog(root=ROOT):
             if 'evidence' in part:
                 if part['status'] == 'planned':
                     raise ValueError('Planned subcapability cannot claim passed evidence: '+part['id'])
-                _validate_powerpoint_evidence(part, root)
+                _validate_powerpoint_evidence(part, root, proofs)
         for relative in record['implementation']+record['examples']:
-            candidate = (root/relative).resolve()
-            if not candidate.is_relative_to(root.resolve()) or not candidate.is_file():
-                raise ValueError('Missing or out-of-package reference: '+relative)
+            if relative not in checked:
+                candidate = (root/relative).resolve()
+                if not candidate.is_relative_to(root) or not candidate.is_file():
+                    raise ValueError('Missing or out-of-package reference: '+relative)
+                checked.add(relative)
     return records
 
 
 def read_techniques(root=ROOT):
-    root = Path(root)
+    root = Path(root).resolve()
+    proofs = {}
     records = json.loads((root/'assets/techniques.json').read_text(encoding='utf-8'))['techniques']
     for record in records:
         doc = record.get('doc')
         if doc is not None:
             path = (root / doc).resolve()
-            if not path.is_relative_to(root.resolve()) or path.suffix != '.md' or not path.is_file():
+            if not path.is_relative_to(root) or path.suffix != '.md' or not path.is_file():
                 raise ValueError('Invalid technique documentation: '+record['id'])
         if record.get('validation') == 'powerpoint-case-passed':
-            _validate_powerpoint_evidence(record, root)
+            _validate_powerpoint_evidence(record, root, proofs)
     return records
 
 
@@ -121,7 +129,8 @@ def _relevance(row, terms):
     matches = sum(max((w for w, value in fields if t in value), default=0) for t in terms)
     status = {'implemented': 12, 'partial': 5, 'planned': -10}.get(row.get('implementation_status'), 0)
     verified = row.get('validation') == 'powerpoint-case-passed'
-    return (phrase == name, phrase == identity, matches, status + 10 * verified, verified)
+    alias = any(phrase == word.casefold() for word in row.get("aliases", []))
+    return (phrase == name, phrase == identity, alias, matches, status + 10 * verified, verified)
 
 
 def _rank(rows, terms):
@@ -133,7 +142,7 @@ def _rank(rows, terms):
 
 def _summary(row, terms):
     """Return bounded pointers. Full limitations and evidence stay in --full."""
-    fields = ('id', 'name', 'implementation_status', 'entry', 'validation', 'example')
+    fields = ('id', 'name', 'implementation_status', 'entry', 'validation', 'example', 'command', 'matched_terms')
     result = {k: row[k] for k in fields if k in row}
     def hits(path):
         return sum(t in path.casefold() for t in terms)
@@ -165,7 +174,7 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
     result=[]
     for row in records:
         parent_text=' '.join(str(row.get(key,'')) for key in
-                             ('id','name','category','description','aliases','implementation','limitations','examples','trigger')).casefold()
+                             ('id','name','category','description','aliases','entry','command','implementation','limitations','examples','trigger')).casefold()
         parts=row.get('subcapabilities',[])
         searchable=parent_text+' '+str(parts).casefold()
         if terms and not all(term in searchable for term in terms):
@@ -190,9 +199,49 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
     return _rank(result, terms)
 
 
+def suggest(records, text):
+    """Offer bounded workflow hints only when a complete keyword query misses."""
+    source = unicodedata.normalize("NFKC", text).casefold()
+    if not source:
+        return []
+    result = []
+    for row in records:
+        terms = row.get("aliases", [])
+        found = []
+        for alias in terms:
+            key = alias.casefold()
+            if len(key) < 2 or key not in source:
+                continue
+            if key.isascii() and not re.search(
+                r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", source
+            ):
+                continue
+            found.append(alias)
+        words = [
+            s
+            for s in found
+            if not any(
+                s.casefold() in other.casefold() and len(other) > len(s)
+                for other in found
+            )
+        ]
+        if not words or (
+            len(words) == 1
+            and (
+                len(words[0]) < 3
+                or words[0].casefold() in {"ppt", "pptx", "word", "pdf", "ole", "si"}
+            )
+        ):
+            continue
+        score = sum(min(8, len(s)) for s in words)
+        result.append((score, row["id"], dict(row, matched_terms=words[:6])))
+    result.sort(key=lambda item: (-item[0], item[1]))
+    return [item[2] for item in result[:3] if item[0]*2 >= result[0][0]]
+
+
 def native_enumerations():
     """Enumerate installed helpers, not an assertion about every Office build."""
-    from drawingml import BEVEL_PRESETS,CAMERA_PRESETS,LIGHT_RIGS,MATERIAL_PRESETS
+    from drawingml import BEVEL_PRESETS, CAMERA_PRESETS, LIGHT_RIGS, MATERIAL_PRESETS
     from pptx.enum.shapes import MSO_AUTO_SHAPE_TYPE
     return {'scope':'Installed python-pptx enum and package DrawingML allowlists; not exhaustive Office schema or rendering proof',
             'shapes':[{'name':item.name,'value':item.value} for item in MSO_AUTO_SHAPE_TYPE],
@@ -207,6 +256,8 @@ def main(argv=None):
     parser.add_argument('--status',choices=sorted(STATUSES))
     parser.add_argument('--id')
     parser.add_argument('--verified',action='store_true')
+    parser.add_argument('--exact', action='store_true',
+                        help='Require all words, without workflow suggestions on a miss')
     parser.add_argument('--full',action='store_true')
     parser.add_argument('--techniques',action='store_true')
     parser.add_argument('--enumerate-native',action='store_true')
@@ -239,6 +290,12 @@ def main(argv=None):
         else:
             output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,verified=args.verified)
     if isinstance(output, list) and not args.full:
+        if not output and args.query and not (args.verified or args.id or args.exact):
+            eligible = [row for row in rows
+                        if (not args.category or row.get('category') == args.category)
+                        and (not args.status or row.get('implementation_status') == args.status)
+                        and row.get('implementation_status') != 'planned']
+            output = suggest(eligible, args.query)
         terms = args.query.casefold().split()
         output = [_summary(row, terms) for row in output[:args.limit]]
     print(json.dumps(output, ensure_ascii=False, indent=2 if args.full else None))

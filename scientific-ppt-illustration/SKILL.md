@@ -1,6 +1,6 @@
 ---
 name: scientific-ppt-illustration
-description: 将用户给定的数据与构型绘制为可编辑科研图稿，支持 VESTA 批量导出吸附构型、PPT 组图、插入 SI，以及科研论文格式一致性检查与投稿前改稿。用户给出论文目录、Word 正文、Supporting Information（SI）、图版或 PDF，要求检查全文符号、样品名称、缩写、空格、单位、上下标、图号和图注，或同步统一正文、SI 与图内文字时使用。也用于创建和局部修改科研 Figure、Scheme、谱图、显微图、计算结果、PowerPoint、Origin 和 ChemDraw，更新原生公式与交叉引用，核查数据和 PDF，编排学术汇报。
+description: 根据用户给定的表格、构型和现有图稿绘制与精修论文 Figure、Scheme 和科研 PPT。用于 Origin 科研曲线、配色、坐标轴和图例，VESTA 批量渲染 POSCAR、CONTCAR 或 .vesta 吸附构型并分组插入 SI，多面板智能组图，已有 PPT 单个原子、箭头、标签和线宽的精确局部修改，以及联动 Word 正文、Supporting Information、学术汇报的多轮换图和印刷 PDF 导出。也用于 ChemDraw、分子、催化机理、实验装置、显微图与学术动画，按需检查论文格式一致性、符号、图号、图注及交叉引用。
 ---
 
 # Scientific PPT Illustration
@@ -17,15 +17,17 @@ description: 将用户给定的数据与构型绘制为可编辑科研图稿，�
 
 | 任务 | 入口脚本 | 首选文档 |
 | --- | --- | --- |
+| Origin 多曲线配色、符号疏排、坐标范围、图例换序与出版字号 | `scripts/origin_figures.py build` | [原生科研曲线](references/origin-curves.md) |
+| 批量 VASP/POSCAR 吸附构型、VESTA 工程与单原子改色、SI 计算结构组图 | `scripts/vesta_si.py`，白底组图用 `--renderer direct`，重复排版用 `--reuse 上轮目录`，保留手改稿并跨文档换图用 `scripts/vesta_revise.py` | `references/vesta-si.md` |
+| Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py`，批量独立 OPJU 与导出用 `projects`，宽窄图混排用 `request.flow=balanced` | `references/origin-figures.md` |
+| PPTX 局部编辑、单原子改色、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/quality-gates.md` |
+| 多轮改稿、已有 Origin 曲线定向换数据、面板换序及正文、SI、汇报联动 | `scripts/paper_series.py` | `references/paper-series.md` |
+| 已有多面板 PPT 按印刷宽度导出 PDF、PNG、TIFF，保留原图像素或只重导修改页 | `scripts/origin_figures.py print`，重复导出加 `--reuse 上轮目录` | [整页投稿图](references/figure-print.md) |
 | 检查科研论文格式一致性，核对正文、SI、图注和图内的名称、缩写、符号、单位与空格 | 先用 `scripts/manuscript_objects.py inspect` 盘点 DOCX，再用 `scripts/manuscript_review.py` 和 `scripts/office_documents.py text` 核对已识别规则 | `references/scientific-review.md` |
 | 按作者确认的规则统一正文、SI 和可编辑图版，必要时替换 Word 图稿并核对投稿 PDF | `scripts/office_documents.py text`、`scripts/figure_revision.py`；已有多轮绑定用 `scripts/paper_series.py` | `references/manuscript-workflow.md` |
-| Origin 多曲线配色、符号疏排、坐标范围、图例换序与出版字号 | `scripts/origin_figures.py build` | [原生科研曲线](references/origin-curves.md) |
-| Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py`，批量独立 OPJU 与导出用 `projects`，宽窄图混排用 `request.flow=balanced` | `references/origin-figures.md` |
-| 已有多面板 PPT 按印刷宽度导出 PDF、PNG、TIFF，保留原图像素或只重导修改页 | `scripts/origin_figures.py print`，重复导出加 `--reuse 上轮目录` | [整页投稿图](references/figure-print.md) |
 | Origin 专业谱学或定量分析 | `scripts/origin_figures.py` | `references/origin-research.md` |
 | Word/PPT 术语、图注、备注和 Word 插图更新 | `scripts/office_documents.py text` | `references/office-provenance.md` |
 | Word/Excel 字段更新、公式重算和宿主回读 | `scripts/office_documents.py word` / `excel` | `references/office-provenance.md` |
-| PPTX 局部编辑、单原子改色、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/quality-gates.md` |
 | 跨页样式、层位、主题、路径、连接线与图中图 | `scripts/figure_styles.py`、`scripts/edit_native.py` | `references/local-editing.md` |
 | 保留已有科研装置图和机理图的连接关系，局部移动附着组件 | `scripts/edit_native.py patch` 的 `move_connected` | `references/native-connections.md` |
 | 低清示意重建、限定 EMF 转换 | `scripts/figure_reconstruction.py`、`scripts/emf_native.py` | `references/figure-reconstruction.md`、`references/emf-native.md` |
@@ -33,7 +35,6 @@ description: 将用户给定的数据与构型绘制为可编辑科研图稿，�
 | PPTX 分子、原生形状或对象组的运动路径 | `scripts/powerpoint_motion.py` | `references/powerpoint-motion.md` |
 | 从已有 PPT 学习母版、主题和角色样式并审阅后应用 | `scripts/template_profile.py` | `references/template-learning.md` |
 | 显微图标定、局部放大图比例尺和裁切复核 | `scripts/micrograph_scale.py` | `references/micrograph-scale.md` |
-| 多轮改稿、已有 Origin 曲线定向换数据、面板换序及正文、SI、汇报联动 | `scripts/paper_series.py` | `references/paper-series.md` |
 | PPT 与 Word 版本比较、Origin 内容指纹和动画时间线差异 | `scripts/presentation_compare.py`、`scripts/manuscript_objects.py compare` | `references/presentation-compare.md`、`references/manuscript-objects.md` |
 | 合并系列绑定、Word 版本和 PPT 版本的论文级审计 | `scripts/document_audit.py` | `references/document-audit.md` |
 | 按批注或文字生成 Word 修订、逐条接受或拒绝 | `scripts/manuscript_objects.py` | `references/tracked-edits.md` |
@@ -46,7 +47,6 @@ description: 将用户给定的数据与构型绘制为可编辑科研图稿，�
 | PDF 图表定位、显示比对及可编辑科研汇报 | `scripts/paper_pdf_regions.py`、`scripts/academic_talk.py` | `references/manuscript-objects.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |
-| 批量 VASP/POSCAR 吸附构型、VESTA 工程与单原子改色、SI 计算结构组图 | `scripts/vesta_si.py`，白底组图用 `--renderer direct`，重复排版用 `--reuse 上轮目录`，保留手改稿并跨文档换图用 `scripts/vesta_revise.py` | `references/vesta-si.md` |
 | VTK 分子、晶体、吸附、Cube | `scripts/rendered_structure.py`、`scripts/rendered_structures.py`、`scripts/rendered_fields.py` | `references/rendered-3d.md` |
 | 其他几何或材料插图 | `scripts/query_capabilities.py --query "关键词"` | 只读查询结果指向的文档 |
 
@@ -57,7 +57,7 @@ python scripts/query_capabilities.py --query "关键词"
 python scripts/query_capabilities.py --techniques --query "关键词"
 ```
 
-查询按相关性排序，默认最多 8 条。用 `--limit 3` 精简，按 `doc` 和 `example` 定位。查完整限制用 `--id 编号 --full`。
+可直接搜索“VESTA 批量构型 SI”“Origin 图例 配色”“PPT 单原子改色”“多面板”“Word SI 联动”。默认最多 8 条。若返回 matched_terms，先确认匹配关键词与用户任务相符。用 `--limit 3` 精简，按 `doc` 和 `example` 定位。查完整限制用 `--id 编号 --full`。
 
 Origin 与混合 Figure 可在请求顶层设置 `publication_style` 为 `nature`、`jacs`、`angew` 或 `compact`，并用 `publication_column` 选择 `single` 或 `double`。预设提供物理宽度、字体、轴线和面板间距起点，显式 `request`、`journal`、`profile` 和测量结果会覆盖预设。预设是可审查的起始配置，需要结合目标期刊或用户提供的论文核对。
 
