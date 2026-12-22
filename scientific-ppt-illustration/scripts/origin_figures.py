@@ -1442,6 +1442,7 @@ def main():
         ("restyle", "config report folder"),
         ("inspect", "pptx"),
         ("preview", "pptx folder"),
+        ("preview-batch", "config folder"),
         ("patch", "pptx config output"),
         ("molecule", "pptx output"),
         ("replace", "base donor pairs output"),
@@ -1546,6 +1547,10 @@ def main():
         from organic_synthesis import build as build_organic
 
         print(json.dumps(build_organic(read(a.config), a.output)))
+    elif a.action == "preview-batch":
+        from figure_panels import preview_batch
+
+        print(json.dumps(preview_batch(a.config, a.folder), ensure_ascii=False))
     elif a.action == "preview":
         from figure_panels import preview
 

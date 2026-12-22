@@ -37,6 +37,8 @@ python scripts/office_documents.py text source.docx edits.json --output revised.
 
 PID 必须为新进程，进程句柄和宿主程序名必须一致。退出前再次核对绑定、可见性和文档数。归属不明时拒绝 Quit，确认后仅正常退出该实例并等待最多 30 秒。调用方须先关闭任务文档并释放 COM 子对象，禁止强制结束进程。
 
+自写批处理时，离开私有会话前在 `finally` 关闭文档并清空 Python 持有的 Document、Presentation、Slide、Shape 或 Range 引用。`Close()` 后，仍被 Python 变量持有的 COM 引用可能让宿主留到退出超时。PowerPoint 检查受影响页时可使用[原生预览入口](quality-gates.md#在改稿中检查受影响的页)，由现有代码管理会话和引用释放。
+
 ## Word 和 Excel 的实际编辑入口
 
 需要宿主实际重算、更新字段或确认保存后显示内容时，使用 `scripts/office_documents.py`。它只接受新输出路径，先复制源文件到任务临时目录，再通过 `word_session()` 或 `excel_session()` 的私有实例编辑、保存、重新打开和回读。最终文件经过 `office_output.write(..., source=...)`，保留原作者和创建日期。源文件、用户已打开的文档和用户的 Office 进程不会被修改或关闭。

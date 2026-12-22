@@ -18,6 +18,27 @@
 
 符合多个等级时按最高相关等级执行。只检查本次使用的能力。提示和警告优先作为修正线索，不因未运行无关的检查阻止普通交付。
 
+## 在改稿中检查受影响的页
+
+文字、上下标、术语命中数和文件部件差异先用文件级工具核对。遇到图例、换行、字号或裁切问题，Windows 上调用已有原生预览入口。多个待查页在同一次调用中给出，以复用一个私有 PowerPoint 会话。
+
+```powershell
+python scripts/origin_figures.py preview figure.pptx review-preview --slide 2 --slide 9 --width-px 1200
+```
+
+按所查细节选择分辨率。检查相同文件指纹、页码、宽度和宿主的已有预览时可直接复用。需要检查保存重开时加 `--roundtrip`。最终投稿整图、全册 PDF 或指定的印刷分辨率按交付要求导出。Word 正文和 SI 的 PDF 可在一个私有 Word 会话中依次导出最终副本。
+
+主图和 SI 分在不同 PPTX 时，用 `python scripts/origin_figures.py preview-batch preview.json selected-pages`，在同一个私有 PowerPoint 会话中依次打开两份副本。以下配置只导出相关页，输出目录按输入顺序编号，`preview.json` 记录对应的源文件、指纹和页码。
+
+```json
+{
+  "decks": [
+    {"source": "main-figures.pptx", "slides": [3], "width_px": 1200},
+    {"source": "si-figures.pptx", "slides": [8, 9], "width_px": 1200}
+  ]
+}
+```
+
 ## 按创作模式验收
 
 对任务相关的项目执行通用检查，再按 [creation-modes.md](creation-modes.md) 对照用户选定的目标，不能将一个模式的通过标准套到另一个模式。
