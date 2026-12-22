@@ -5,7 +5,7 @@ import argparse
 import getpass
 import os
 import re
-from copy import copy, deepcopy
+from copy import deepcopy
 from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -307,16 +307,10 @@ def package(data, *, new=False, original=None, edited=True):
         changes = metadata(z, new=new, original=original, edited=edited)
         if not changes:
             return data
+        from office_zip import rewrite
+
         buffer = BytesIO()
-        with ZipFile(buffer, "w") as out:
-            out.comment = z.comment
-            for info in z.infolist():
-                name = info.filename
-                out.writestr(
-                    copy(info), changes.pop(name) if name in changes else z.read(info)
-                )
-            for name, value in changes.items():
-                out.writestr(name, value)
+        rewrite(z, buffer, changes)
         return buffer.getvalue()
 
 

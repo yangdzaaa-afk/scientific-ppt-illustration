@@ -27,7 +27,7 @@ from scene_diff import _digest, _file_hash, _json, _unique_pairs, compare_pptx, 
 SCHEMA_VERSION = 1
 POLICY = 'explicit-pptx-save-acceptance-v1'
 CLASSIFIER_VERSION = 'pptx-save-classifier-v1'
-RUNTIME_FILES = ('scene_versions.py', 'scene_diff.py', 'edit_native.py', 'audit_pptx.py')
+RUNTIME_FILES = ('scene_versions.py', 'scene_diff.py', 'edit_native.py', 'office_zip.py', 'audit_pptx.py')
 SHA = re.compile(r'[0-9a-f]{64}')
 CONTENT_NS = 'http://schemas.openxmlformats.org/package/2006/content-types'
 MAX_XML_DIFFERENCES = 5000
