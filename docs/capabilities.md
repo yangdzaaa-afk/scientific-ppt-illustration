@@ -23,13 +23,14 @@ Implementation and host validation are recorded independently. Techniques and co
 | 实验装置与材料 · Apparatus & materials | 反应器、流路、晶格、缺陷与催化位点示意<br>Reactors, flow paths, lattices, defects and catalytic-site diagrams | [references/visual-scenes.md](../scientific-ppt-illustration/references/visual-scenes.md) |
 | 原生绘图与矢量 · Native geometry & vectors | 二维与三维几何、光照、材质、纹理、遮挡、路径、箭头、标签、SVG 与限定 EMF<br>2D/3D geometry, lighting, materials, textures, occlusion, paths, labels, SVG and a subset of EMF | [references/geometry.md](../scientific-ppt-illustration/references/geometry.md) |
 | 论文组图与局部编辑 · Figure layout & local edits | Figure 和 Scheme、宽窄混排、跨栏、局部放大、样式复用、语义定位与局部修改<br>Figures and schemes, mixed-aspect layout, spanning panels, insets, style reuse and targeted edits | [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
+| Graphical Abstract 与图文摘要 · Graphical abstracts | 用用户提供的图片或已有 PPT 原生面板组装一页可编辑摘要图，支持科学标签与箭头<br>Compose a one-page editable abstract from supplied images or native PPT panels, with scientific labels and arrows | [references/graphical-abstract.md](../scientific-ppt-illustration/references/graphical-abstract.md) |
 | Word、Excel 与 PDF · Word, Excel & PDF | 原生上下标、OMML、三线表、交叉引用与修订；Excel 读取与宿主重算；PDF 提取、比较和图像恢复<br>Native scripts, OMML, three-rule tables, cross-references and tracked changes; Excel values and host recalculation; PDF extraction, comparison and image recovery | [references/word-revisions.md](../scientific-ppt-illustration/references/word-revisions.md) |
 | 跨文档多轮改稿 · Cross-document revisions | 图稿、正文、SI、Origin、ChemDraw、VESTA 及汇报按目标绑定与更新，提供版本差异及选页预览<br>Targeted updates across manuscripts, SI, figures, Origin, ChemDraw, VESTA and talks, with comparison and selected-slide previews | [references/paper-series.md](../scientific-ppt-illustration/references/paper-series.md) |
 | 学术汇报与动画 · Research talks & motion | 文献汇报、组会、答辩、模板学习、原生对象运动路径<br>Paper presentations, lab meetings, defenses, template learning and native motion paths | [references/research-talk.md](../scientific-ppt-illustration/references/research-talk.md) |
 
 ## 能力登记 · Capability registry
 
-implemented **12** · partial **71** · planned **12** · workflow **26**
+implemented **12** · partial **72** · planned **12** · workflow **26**
 
 ### 3d-structures
 
@@ -136,6 +137,7 @@ implemented **12** · partial **71** · planned **12** · workflow **26**
 | C075 | PowerPoint 整页投稿图导出与分辨率检查 | partial | windows-powerpoint-pdf-pixel-readback | [scripts/figure_print.py](../scientific-ppt-illustration/scripts/figure_print.py) · [references/figure-print.md](../scientific-ppt-illustration/references/figure-print.md) |
 | C116 | 多面板 Figure 智能组图与已有图稿重排 | implemented | windows-powerpoint-sample-and-regression | [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) · [references/origin-figures.md](../scientific-ppt-illustration/references/origin-figures.md) |
 | C120 | 从科研图稿编排学术汇报 | implemented | automated-tests-passed | [scripts/research_talk.py](../scientific-ppt-illustration/scripts/research_talk.py) · [references/research-talk.md](../scientific-ppt-illustration/references/research-talk.md) |
+| C122 | Graphical Abstract 与已有科研面板组合 | partial | automated-tests-passed | [scripts/graphical_abstract.py](../scientific-ppt-illustration/scripts/graphical_abstract.py) · [scripts/figure_panels.py](../scientific-ppt-illustration/scripts/figure_panels.py) |
 
 ### quality
 
@@ -358,6 +360,7 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/figure_revision.py](../scientific-ppt-illustration/scripts/figure_revision.py)
 - [scripts/figure_styles.py](../scientific-ppt-illustration/scripts/figure_styles.py)
 - [scripts/font_pack.py](../scientific-ppt-illustration/scripts/font_pack.py)
+- [scripts/graphical_abstract.py](../scientific-ppt-illustration/scripts/graphical_abstract.py)
 - [scripts/manuscript_objects.py](../scientific-ppt-illustration/scripts/manuscript_objects.py)
 - [scripts/manuscript_review.py](../scientific-ppt-illustration/scripts/manuscript_review.py)
 - [scripts/micrograph_scale.py](../scientific-ppt-illustration/scripts/micrograph_scale.py)

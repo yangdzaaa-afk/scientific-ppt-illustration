@@ -107,6 +107,14 @@
     "guide": "local-editing.md"
   },
   {
+    "id": "abstract",
+    "zh": "Graphical Abstract 与图文摘要",
+    "en": "Graphical abstracts",
+    "description_zh": "用用户提供的图片或已有 PPT 原生面板组装一页可编辑摘要图，支持科学标签与箭头",
+    "description_en": "Compose a one-page editable abstract from supplied images or native PPT panels, with scientific labels and arrows",
+    "guide": "graphical-abstract.md"
+  },
+  {
     "id": "docs",
     "zh": "Word、Excel 与 PDF",
     "en": "Word, Excel & PDF",
