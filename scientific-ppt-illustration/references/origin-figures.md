@@ -228,3 +228,9 @@ python scripts/origin_figures.py projects revised.json print --formats pdf,png,t
 - --formats 支持 pdf、svg、emf、png、tif、xlsx。指定导出时给出整页宽度 --width-mm，位图选 300 或 600 dpi。若同时使用 publication_pt，按导出页宽实测绘图区高度换算物理字号，frame_width 与 frame_height 用于绘图区比例。XLSX 包含工作表中非空数据列，按需选择。
 - 查看 projects 下的独立 OPJU、exports 下逐图命名的目录和 index.json。每轮输出到新目录。--reuse 仅传入可信的上轮目录，按输入文件、绘制配置、工程和导出文件指纹复用。只变更位图 DPI 时复用工程与不受影响的矢量图。已有模板或外部调色板不复用工程。更换 Origin、系统模板或字体后省略 --reuse。若从 OPJU 学习样式，仍须打开样式来源。
 - 需要修改作者已有 OPJU 请用 edit。需要把图以 OLE 交付到 PPT 请用 build 或局部替换流程。旧工程里的手工修改不会由 projects 自动合并进新工程。
+
+### Origin 导出 PDF 的刻度与轴标题
+
+新导出 PDF 会在 report.json 的 text_mapping 中记录补全的字体及字符数。Origin 有时把负号和数字写成独立的 Type 3 字形。仅当整套编码都有明确的十进制字符名和字形时，补入 [ToUnicode 映射](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.3.pdf#page=359)。不覆盖已有映射。
+
+仅在文字逐字独立定位的图页，才按 [Type 3 字形自身的横向步长](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.3.pdf#page=319)校正字宽。若本机已有 fontTools 和完全匹配的 Arial、Calibri 或 Times New Roman 字体，还可补全 WinAnsi 标题缺失的字宽。只取度量，不嵌入字体文件。原图矢量路径和文字位置不变。其他编码、文字轮廓、未知字体以及不同阅读器的断词方式仍可能影响搜索。旧批次首次复用时会重导对应 PDF。
