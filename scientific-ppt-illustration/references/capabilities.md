@@ -8,6 +8,10 @@
 
 `C034` 现有受限实现 `scripts/dimension_annotations.py`。它根据用户给定的两个水平或垂直端点绘制延长线、双向三角箭头和原生科学标签，适合流动池、MEA、H 型池、晶体界面和材料装置示意。端点、数值和单位必须由用户提供，入口不会从图片测量尺寸或推断比例。详细格式和限制见 [工程尺寸标注](dimension-annotations.md)。
 
+## C055 显微区域轮廓追踪
+
+`C055` 现记录 `scripts/micro_profiles.py` 的受限轮廓提取流程。它接受用户给定的阈值、二值掩膜和前景种子，提取种子所在的四连通区域，保留孔洞并把轮廓叠加到显微图组图。该能力不自动决定阈值，也不把二维轮廓解释成三维真实形貌。完整参数见 [显微组图、频域与定量](visual-micro.md)。
+
 C017 已提供 [Origin 原生图页与论文组图](origin-figures.md)的 Windows 部分实现。C020 的 Origin 排版单独标记范围，不能继承旧版原生图形的验收。以下历史统计保留当轮口径，当前结果以查询脚本为准。
 
 原始编号保留，新增的科研工作流与历史能力分别标注适用范围。目录数量按每次查询生成。先用 `scripts/query_capabilities.py` 查当前任务，再只读命中的参考和必要函数。完整数据在 `assets/capabilities.json`，可复用技法在 `assets/techniques.json`；无需把整个 JSON 读进上下文。
