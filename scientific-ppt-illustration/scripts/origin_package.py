@@ -341,13 +341,10 @@ def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
                 if uses[target] != 1 or private[role][target] != 1:
                     raise ValueError(f"{k}: shared {role}, isolate before replacing")
                 changes[target] = fresh.read(nxt[role])
+        from office_zip import rewrite
+
         out = BytesIO()
-        with ZipFile(out, "w") as dest:
-            for info in z.infolist():
-                data = (
-                    changes[info.filename] if info.filename in changes else z.read(info)
-                )
-                dest.writestr(info, data)
+        rewrite(z, out, changes)
         result = scan(out)
         if result.keys() != source.keys():
             raise ValueError("Origin object identities changed")

@@ -61,8 +61,14 @@ def _load(path):
             raise ValueError("Duplicate ZIP members are not supported")
         members = {info.filename: package.read(info.filename) for info in infos}
         comment = package.comment
-    root = _parse(members["ppt/presentation.xml"])
-    relations = _parse(members["ppt/_rels/presentation.xml.rels"])
+    slides = [(index, part, _parse(members[part]))
+              for index, part in _slide_order(members, members.__getitem__)]
+    return data, infos, members, comment, slides
+
+
+def _slide_order(members, read):
+    root = _parse(read("ppt/presentation.xml"))
+    relations = _parse(read("ppt/_rels/presentation.xml.rels"))
     by_id = {node.get("Id"): node for node in relations}
     slides = []
     for index, entry in enumerate(root.findall("p:sldIdLst/p:sldId", N), 1):
@@ -74,8 +80,8 @@ def _load(path):
                 posixpath.normpath(posixpath.join("ppt", target)))
         if part not in members:
             raise ValueError("Missing slide part: " + part)
-        slides.append((index, part, _parse(members[part])))
-    return data, infos, members, comment, slides
+        slides.append((index, part))
+    return slides
 
 
 def _identity(shape):
@@ -169,7 +175,7 @@ def _fill_summary(shape):
     return summary
 
 
-def _shapes(slide):
+def _entries(slide):
     tree = slide.find("p:cSld/p:spTree", N)
     if tree is None:
         return
@@ -183,39 +189,100 @@ def _shapes(slide):
                 continue
             shape_id = int(identity.get("id"))
             name = identity.get("name", "")
-            transform = (node.find("p:grpSpPr/a:xfrm", N) if _local(node) == "grpSp"
-                         else node.find("p:spPr/a:xfrm", N))
-            if transform is None:
-                transform = node.find("p:xfrm", N)
-            bounds = None
-            if transform is not None:
-                offset, extent = transform.find("a:off", N), transform.find("a:ext", N)
-                if offset is not None and extent is not None:
-                    bounds = [int(offset.get("x")), int(offset.get("y")),
-                              int(extent.get("cx")), int(extent.get("cy"))]
-            row = {"shape_id": shape_id, "name": name, "type": _local(node),
-                   "parent_path": deepcopy(parents), "group": _local(node) == "grpSp",
-                   "bounds_emu": bounds,
-                   "text": None,
-                   "fill": _fill_summary(node),
-                   "metadata": _metadata(identity),
-                   "alt_text": identity.get("descr", "")}
-            line = node.find("p:spPr/a:ln", N)
-            if line is not None:
-                row["line"] = {
-                    "width_pt": int(line.get("w")) / 12700 if line.get("w") else None,
-                    "rgb": line.find("a:solidFill/a:srgbClr", N).get("val")
-                    if line.find("a:solidFill/a:srgbClr", N) is not None else None,
-                }
-            body = node.find("p:txBody", N)
-            row["text"] = ("\n".join("".join(p.xpath(".//a:t/text()", namespaces=N))
-                                     for p in body.findall("a:p", N))
-                           if body is not None else None)
-            yield row, node
+            yield node, parents
             if _local(node) == "grpSp":
                 yield from visit(node, parents + [{"shape_id": shape_id, "name": name}])
 
     yield from visit(tree, [])
+
+
+def _shape_text(node):
+    body = node.find("p:txBody", N)
+    if body is None:
+        return None
+    return "\n".join("".join(p.xpath(".//a:t/text()", namespaces=N))
+                     for p in body.findall("a:p", N))
+
+
+def _shape_row(node, parents):
+    identity = _identity(node)
+    shape_id = int(identity.get("id"))
+    name = identity.get("name", "")
+    transform = (node.find("p:grpSpPr/a:xfrm", N) if _local(node) == "grpSp"
+                 else node.find("p:spPr/a:xfrm", N))
+    if transform is None:
+        transform = node.find("p:xfrm", N)
+    bounds = None
+    if transform is not None:
+        offset, extent = transform.find("a:off", N), transform.find("a:ext", N)
+        if offset is not None and extent is not None:
+            bounds = [int(offset.get("x")), int(offset.get("y")),
+                      int(extent.get("cx")), int(extent.get("cy"))]
+    row = {"shape_id": shape_id, "name": name, "type": _local(node),
+           "parent_path": deepcopy(parents), "group": _local(node) == "grpSp",
+           "bounds_emu": bounds,
+           "text": _shape_text(node),
+           "fill": _fill_summary(node),
+           "metadata": _metadata(identity),
+           "alt_text": identity.get("descr", "")}
+    line = node.find("p:spPr/a:ln", N)
+    if line is not None:
+        row["line"] = {
+            "width_pt": int(line.get("w")) / 12700 if line.get("w") else None,
+            "rgb": line.find("a:solidFill/a:srgbClr", N).get("val")
+            if line.find("a:solidFill/a:srgbClr", N) is not None else None,
+        }
+    return row, node
+
+
+def _shapes(slide):
+    for node, parents in _entries(slide):
+        yield _shape_row(node, parents)
+
+
+class _SlideIndex:
+    """Filter by identity and labels before inspecting shape styles."""
+
+    def __init__(self, root):
+        self.entries = list(_entries(root))
+        self.names, self.ids = {}, {}
+        self.metadata = {}
+        self.texts = {}
+        for entry in self.entries:
+            identity = _identity(entry[0])
+            self.names.setdefault(identity.get("name", ""), []).append(entry)
+            self.ids.setdefault(int(identity.get("id")), []).append(entry)
+
+    def candidates(self, op):
+        items = self.entries
+        if type(op.get("shape_id")) is int:
+            items = self.ids.get(op["shape_id"], ())
+        elif isinstance(op.get("name"), str):
+            items = self.names.get(op["name"], ())
+        else:
+            wanted = {}
+            if "semantic_id" in op:
+                wanted["id"] = op["semantic_id"]
+            if "role" in op:
+                wanted["role"] = op["role"]
+            if "metadata" in op:
+                wanted.update(_metadata_filter(op["metadata"]))
+            if wanted:
+                if not self.metadata:
+                    self.metadata = {node: _metadata(_identity(node)) for node, _ in items}
+                items = [(node, parents) for node, parents in items if all(
+                    self.metadata[node].get(k) == value for k, value in wanted.items()
+                )]
+        for node, parents in items:
+            if "text_equals" in op or "text_contains" in op:
+                if node not in self.texts:
+                    self.texts[node] = _shape_text(node)
+                text = self.texts[node]
+                if "text_equals" in op and text != op["text_equals"]:
+                    continue
+                if "text_contains" in op and op["text_contains"] not in (text or ""):
+                    continue
+            yield _shape_row(node, parents)
 
 
 def _metadata_filter(value):
@@ -236,16 +303,27 @@ def _metadata_matches(row, selector):
 
 def read_inventory(pptx, *, slide=None, metadata=None):
     """Inventory slides in presentation order, including nested shape identities."""
-    data, _, _, _, slides = _load(pptx)
-    if slide is not None and (type(slide) is not int or slide not in range(1, len(slides) + 1)):
-        raise ValueError("slide must be an existing 1-based slide number")
+    data = Path(pptx).read_bytes()
     criterion = _metadata_filter(metadata) if metadata is not None else {}
+    with ZipFile(io.BytesIO(data)) as package:
+        names = set(package.namelist())
+        if len(names) != len(package.infolist()):
+            raise ValueError("Duplicate ZIP members are not supported")
+        order = _slide_order(names, package.read)
+        if slide is not None and (type(slide) is not int or not 1 <= slide <= len(order)):
+            raise ValueError("slide must be an existing 1-based slide number")
+        slides = [(index, part, _parse(package.read(part))) for index, part in order
+                  if slide is None or slide == index]
+    def records(root):
+        for node, parents in _entries(root):
+            if criterion and not _metadata_matches({"metadata": _metadata(_identity(node))}, criterion):
+                continue
+            yield _shape_row(node, parents)[0]
     return {"source_sha256": hashlib.sha256(data).hexdigest(),
             "bounds_coordinates": "parent-local EMU; inherited transforms are not resolved",
             "slides": [{"slide": index, "part": part,
-                        "shapes": [row for row, _ in _shapes(root)
-                                   if _metadata_matches(row, criterion)]}
-                       for index, part, root in slides if slide is None or index == slide]}
+                        "shapes": list(records(root))}
+                       for index, part, root in slides]}
 
 
 def _number(value, label):
@@ -676,6 +754,34 @@ def _fit_group(root, shape, row, box):
     return {"before_emu": before, "after_emu": [left, top, cx, cy]}
 
 
+def _patch_input(data, operations):
+    """Parse selected pages. Reflow alone needs access to EMF preview metrics."""
+    selected = set()
+    for op in operations:
+        if not isinstance(op, dict):
+            raise ValueError("Each operation must be an object")
+        if type(op.get("slide")) is not int:
+            raise ValueError("slide must be an existing 1-based slide number")
+        selected.add(op["slide"])
+    with ZipFile(io.BytesIO(data)) as package:
+        names = set(package.namelist())
+        if len(names) != len(package.infolist()):
+            raise ValueError("Duplicate ZIP members are not supported")
+        if any(n.lower().startswith("_xmlsignatures/") for n in names):
+            raise ValueError("Signed presentation requires an unsigned working copy")
+        order = _slide_order(names, package.read)
+        if not selected <= set(range(1, len(order) + 1)):
+            raise ValueError("slide must be an existing 1-based slide number")
+        if len({part for _, part in order}) != len(order):
+            raise ValueError("Multiple slides share one drawing part")
+        pages = [(number, part, _parse(package.read(part)))
+                 for number, part in order if number in selected]
+        required = {"ppt/presentation.xml", "docProps/core.xml"} & names
+        if any("reflow" in op for op in operations):
+            required.update(name for name in names if name.lower().endswith((".rels", ".emf")))
+        return {name: package.read(name) for name in required}, pages
+
+
 def patch_pptx(source, destination, operations, expected_sha256=None):
     """Apply validated targeted edits to a new file; return a traceable report.
 
@@ -696,25 +802,24 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         raise FileExistsError(destination)
     if not isinstance(operations, list) or not operations:
         raise ValueError("operations must be a nonempty list")
-    data, infos, members, comment, slides = _load(source)
-    if any(name.lower().startswith("_xmlsignatures/") for name in members):
-        raise ValueError("Signed presentation requires an unsigned working copy")
+    data = source.read_bytes()
     source_hash = hashlib.sha256(data).hexdigest()
     if expected_sha256 is not None and expected_sha256 != source_hash:
         raise ValueError("Source SHA256 conflict: inspect the user's latest edits before patching")
-    input_audit = audit(source)
+    members, slides = _patch_input(data, operations)
+    input_audit = audit(io.BytesIO(data))
     if input_audit["errors"]:
         raise ValueError("Source failed structural audit: " + repr(input_audit["errors"]))
     by_index = {index: (part, root) for index, part, root in slides}
     changed = set()
     changes = []
+    indexes = {}
     for operation in operations:
-        if not isinstance(operation, dict):
-            raise ValueError("Each operation must be an object")
-        slide = operation.get("slide")
-        if isinstance(slide, bool) or not isinstance(slide, int) or slide not in by_index:
-            raise ValueError("slide must be an existing 1-based slide number")
+        slide = operation["slide"]
         part, root = by_index[slide]
+        fields = set(operation) - SELECTORS
+        if fields & {"reflow", "group", "stack"}:
+            indexes.pop(part, None)
         if operation.keys() == {"slide", "stack"}:
             from figure_styles import stack
 
@@ -739,8 +844,15 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             changes.append(move_connected(root, slide, operation["move_connected"]))
             changed.add(part)
             continue
-        row, shape = _select(_shapes(root), operation, slide)
-        fields = set(operation) - SELECTORS
+        if part not in indexes:
+            indexes[part] = _SlideIndex(root)
+        row, shape = _select(indexes[part].candidates(operation), operation, slide)
+        if fields & {"ungroup", "rename", "merge", "inset"}:
+            indexes.pop(part)
+        elif fields == {"atom_rgb"}:
+            indexes[part].metadata.clear()
+        elif fields & {"text", "run", "formula", "style"}:
+            indexes[part].texts.pop(shape, None)
         change = {"slide": slide, "shape_id": row["shape_id"], "name": row["name"],
                   "fields": sorted(fields)}
         if len(fields) == 1 and fields <= {"inset", "path_point", "merge", "reconnect"}:
@@ -782,10 +894,10 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".native-patch-", dir=destination.parent) as folder:
         candidate = Path(folder) / "candidate.pptx"
-        with ZipFile(candidate, "w") as output:
-            output.comment = comment
-            for info in infos:
-                output.writestr(info, replacements.get(info.filename, members[info.filename]))
+        from office_zip import rewrite
+
+        with ZipFile(io.BytesIO(data)) as original:
+            rewrite(original, candidate, replacements, verified=True)
         check = audit(candidate)
         if check["errors"]:
             raise RuntimeError("Patched output failed structural audit: " + repr(check["errors"]))

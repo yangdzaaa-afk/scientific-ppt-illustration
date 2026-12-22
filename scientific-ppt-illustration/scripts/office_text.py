@@ -4,7 +4,7 @@
 import re
 from bisect import bisect_right
 from collections import Counter
-from copy import copy, deepcopy
+from copy import deepcopy
 from hashlib import sha256
 from io import BytesIO
 from itertools import accumulate, groupby
@@ -411,7 +411,8 @@ def edit_text(source, request, output=None, *, base=None):
         raise ValueError("Provide replacements or images")
     updated, parts = {}, {}
     totals = Counter({old: 0 for old, _, _ in rules.values()})
-    with ZipFile(source) as archive:
+    snapshot = source.read_bytes() if output is not None else None
+    with ZipFile(BytesIO(snapshot) if snapshot is not None else source) as archive:
         names = archive.namelist()
         if len(set(names)) != len(names):
             raise ValueError("Duplicate Office package parts")
@@ -461,26 +462,21 @@ def edit_text(source, request, output=None, *, base=None):
                     for name, data in metadata(archive).items()
                     if name in {core, "_rels/.rels", "[Content_Types].xml"}
                 )
+            from office_zip import rewrite
+
             buffer = BytesIO()
-            with ZipFile(buffer, "w") as dest:
-                dest.comment = archive.comment
-                for info in archive.infolist():
-                    name = info.filename
-                    data = updated[name] if name in updated else archive.read(info)
-                    dest.writestr(copy(info), data)
-                for name in sorted(updated.keys() - set(names)):
-                    dest.writestr(name, updated[name])
+            rewrite(archive, buffer, updated)
             # Read the changed members back before publishing.
             with ZipFile(buffer) as check:
                 for name, expected in updated.items():
                     if check.read(name) != expected:
                         raise ValueError(f"{name}: package verification failed")
-            write(buffer.getvalue(), output, edited=False)
-        elif output is not None:
-            changed_parts = []
-            write(source.read_bytes(), output, edited=False)
         else:
             changed_parts = []
+        if output is not None:
+            if source.read_bytes() != snapshot:
+                raise ValueError("Office source changed during revision")
+            write(buffer.getvalue() if updated else snapshot, output, edited=False)
     return {
         "replacements": dict(totals),
         "parts": parts,
