@@ -15,7 +15,7 @@ from pathlib import Path
 
 from figure_reconstruction import describe, reconstruct, compare_regions, visual_risks, expand_objects
 from audit_pptx import audit
-from reference_scene import decompose, prepare_scene, label_risks
+from reference_scene import decompose, label_risks
 
 MODES = {"Native", "Hybrid", "Rendered"}
 
@@ -100,7 +100,9 @@ def _plan(request, spec, destination=None):
             not isinstance(item[k], str) or not item[k].strip()
             for item in result["objects"] for k in ("id", "kind")):
         raise ValueError("Every planned object needs a non-empty id and kind")
-    prepared, scene = prepare_scene(spec, source, info["size_px"])
+    from reference_composition import compose
+    prepared, scene = compose(spec, source, info["size_px"])
+    spec.pop("composition", None)
     result["scene_candidates"] = info["scene_candidates"]
     result["scene"] = scene
     if spec.get("review_regions", {}) == {} and "region_px" not in spec:

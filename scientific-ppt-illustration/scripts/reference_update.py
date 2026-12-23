@@ -89,7 +89,7 @@ def _index(root, report, region, scale, original):
     return rows, manual, extras
 
 
-def _refresh(root, report, changes):
+def _refresh(root, report, changes, *, ink=None, redraw_edges=(), replace_labels=()):
     scene, region = report["scene"], report["region_px"]
     scale = report["width_mm"]*EMU_PER_MM/U/region[2]
     original = {r["annotation"]["id"]: deepcopy(r["annotation"]) for r in report["objects"]}
@@ -110,6 +110,7 @@ def _refresh(root, report, changes):
         _box(rect, region)
     edges = {e["id"]: {k: v for k, v in e.items() if k != "path_px"} for e in scene["relations"]}
     reroute = {key for key, e in edges.items() if {e["source"], e["target"]} & (set(moves) | manual)}
+    reroute.update(redraw_edges)
     for key, delta in updates.items():
         if key not in edges or not isinstance(delta, dict) or not delta or set(delta)-{
                 "source", "target", "condition", "species", "step", "bend"}:
@@ -133,7 +134,7 @@ def _refresh(root, report, changes):
                 if _shaft(items[name]["path_px"]).distance(geometry) < clearance:
                     reroute.add(name)
     # Respect manual moves of both nodes and auto-placed labels on a reviewed deck.
-    if not moves and not reroute and not updates:
+    if not moves and not reroute and not updates and not replace_labels:
         raise ValueError("No explicit changes or moved endpoints to refresh")
     # Reroute all lanes that share ports, never unrelated branches.
     pairs = {frozenset((e["source"], e["target"])) for e in [*edges.values(), *scene["relations"]]
@@ -145,6 +146,7 @@ def _refresh(root, report, changes):
     auto = set(scene.get("auto_labels", [])) - manual - set(moves)
     anchors = scene.get("anchors", {})
     reflow = {k for k, v in anchors.items() if k in auto and v in (reroute | set(moves) | manual)}
+    reflow.update(auto.intersection(replace_labels))
     for key, field in scene.get("linked_labels", {}).items():
         edge = anchors[key]
         if field in updates.get(edge, {}):
@@ -162,6 +164,8 @@ def _refresh(root, report, changes):
             line = _shaft(items[key]["path_px"])
             geometry[key] = line.buffer(max(trail_width(edge)/2, 1.25*items[key]["width_pt"]/scale), quad_segs=3)
     geometry.update(extras)
+    if ink is not None:
+        geometry["<preview-ink>"] = ink
     plan = {"relations": [], "risks": []}
     _connect([e for k, e in edges.items() if k in reroute], available, bounds, geometry, scale, region, plan)
     for key in regenerated:

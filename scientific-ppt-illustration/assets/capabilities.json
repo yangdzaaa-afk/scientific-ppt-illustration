@@ -5178,7 +5178,7 @@
       "category": "workflow",
       "description": "从用户提供的参考图和审阅对象计划重建 Native 或 Hybrid PPT，分解候选区域、选择球体材质、按已知关系连线、避让标签、比较视觉重心与细节，检测整页图片、记录对象级编辑边界，并提供 PowerPoint 重开与导出验收入口。",
       "aliases": [
-        "传质尾迹", "扩散和流动轨迹", "机理箭头关联更新", "活性位点移动", "transport trail", "图例色块匹配", "粒子自然分布", "统一光源", "水滴材质", "预览对比度修正", "复杂场景自动分解", "机理箭头避障", "参考图材质选择", "标注自动避让", "视觉重心", "参考图重建", "投影球阵列", "参考图视觉对照", "pptskill 做一个这个图",
+        "多候选构图择优", "预览遮挡修复", "箭头绕过底图", "传质尾迹", "扩散和流动轨迹", "机理箭头关联更新", "活性位点移动", "transport trail", "图例色块匹配", "粒子自然分布", "统一光源", "水滴材质", "预览对比度修正", "复杂场景自动分解", "机理箭头避障", "参考图材质选择", "标注自动避让", "视觉重心", "参考图重建", "投影球阵列", "参考图视觉对照", "pptskill 做一个这个图",
         "科研图复刻",
         "可拆分编辑",
         "可编辑科研图",
@@ -5197,6 +5197,8 @@
         "scripts/reference_feedback.py",
         "scripts/reference_relations.py",
         "scripts/reference_update.py",
+        "scripts/reference_composition.py",
+        "scripts/preview_layout.py",
         "scripts/task_router.py",
         "scripts/projected_illustration.py",
         "scripts/figure_reconstruction.py",
@@ -5218,6 +5220,7 @@
       "examples": [
         "tests/test_reference_workflow.py",
         "tests/test_reference_relations.py",
+        "tests/test_reference_composition.py",
         "tests/test_powerpoint_visual_review.py"
       ],
       "compatibility": {
@@ -5229,7 +5232,7 @@
       },
       "editability": "Native objects remain individually editable; Hybrid rendered components are reported separately. A reference image is never evidence of object-level reconstruction.",
       "limitations": "Complex 3D materials, gradients, glow, texture, image semantics and scientific meaning require an explicit reviewed object plan and visual review. Structural pass does not prove resemblance.",
-      "validation": "Python tests and Windows PowerPoint 16.0 native surface, routed transfer and selective transport probes"
+      "validation": "Python tests and Windows PowerPoint 16.0 native transport and Hybrid preview repair probes"
     }
   ]
 }
