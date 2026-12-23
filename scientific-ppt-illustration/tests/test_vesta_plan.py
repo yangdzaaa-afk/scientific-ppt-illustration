@@ -234,3 +234,24 @@ def test_one_command_passes_all_drawing_options(tmp_path, monkeypatch, capsys):
             },
         )
     ]
+
+
+def test_vesta_palette_plan_and_conflicting_colors(tmp_path):
+    from vesta_native import bound_colors
+
+    src = tmp_path / "input"
+    src.mkdir()
+    (src / "POSCAR").write_text("placeholder")
+    palette = tmp_path / "palette.json"
+    palette.write_text(json.dumps({
+        "schema": "scientific-ppt-semantic-palette-v1", "colors": {"Copper": "#C77E29"}
+    }))
+    job = tmp_path / "sub" / "job.json"
+    v.plan(src, job, semantic_palette=palette, palette_element=["Cu=Copper"])
+    cfg = read(job)
+    assert bound_colors(cfg, job.parent) == {"Cu": "#C77E29"}
+    with pytest.raises(ValueError, match="Conflicting"):
+        bound_colors(dict(cfg, element_colors={"Cu": "#AABBCC"}), job.parent)
+    with pytest.raises(ValueError, match="Unknown palette"):
+        v.plan(src, tmp_path / "bad.json", semantic_palette=palette, palette_element=["Cu=Silver"])
+    assert not (tmp_path / "bad.json").exists()

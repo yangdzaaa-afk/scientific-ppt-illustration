@@ -360,8 +360,19 @@ def build(config, output):
         # deliverable behind when assembly or decoration fails.
         output.unlink(missing_ok=True)
         raise
+    has_media = bool(slide._element.xpath(".//p:pic | .//a:blipFill | .//p:graphicFrame"))
+    has_native = bool(slide._element.xpath(".//p:sp[not(p:spPr/a:blipFill)] | .//p:cxnSp"))
     return {
         "output": str(output),
+        "delivery_mode": ("Hybrid" if has_native else "Rendered") if has_media else "Native",
+        "native_editability": {
+            "title": "editable" if spec.get("title") else "not_present",
+            "arrows": "editable" if arrows else "not_present",
+            "captions": "editable" if any(item["caption"] for item in panels) else "not_present",
+            "panels": "source_native_only" if all(item["kind"] == "native" for item in panels) else "image_objects",
+        },
+        "rendered_components": [item["id"] for item in panels if item["kind"] == "image"],
+        "visual_validation": "not_run",
         "slide": 1,
         "panels": len(panels),
         "native_panels": sum(item["kind"] == "native" for item in panels),

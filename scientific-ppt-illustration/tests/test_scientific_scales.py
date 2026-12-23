@@ -1,36 +1,28 @@
 # SPDX-License-Identifier: MIT
-import sys
 from pathlib import Path
-
+import sys
 import pytest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from scientific_scales import plan_scales, scale_groups
+from scalar_fields import ScalarGrid2D, heatmap_scales
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from scientific_scales import levels_and_colors, origin_binding, scale
+def test_shared_centered_scale_and_explicit_levels():
+    plans = plan_scales({'a': ('rho', 'e/Å³', -2, 3), 'b': ('rho', 'e/Å³', -1, 2)}, domain=(-3, 3), center=0)
+    assert plans['a'].record()['shared_input_mapping']
+    assert plans['a'].levels(4) == [-3.0, -1.5, 0.0, 1.5, 3.0]
 
+def test_independent_panel_max_records_divisors():
+    plans = plan_scales({'a': ('I', 'a.u.', 0, 4), 'b': ('I', 'a.u.', 0, 8)}, mode='independent', normalization='panel_max')
+    assert plans['a'].record()['display_unit'] == '1'
+    assert plans['a'].divisor == 4
+    assert plans['b'].divisor == 8
 
-def test_linear_scale_uses_declared_numeric_domain_and_interpolates_stops():
-    spec = scale({
-        "quantity": "charge density",
-        "unit": "e Å-3",
-        "domain": [-1, 1],
-        "normalization": "two_slope",
-        "center": 0,
-        "colors": ["#0000FF", "#FFFFFF", "#FF0000"],
-        "bands": 5,
-        "source": "user data",
-    })
-    edges, colors = levels_and_colors(spec)
-    assert edges == pytest.approx([-1.0, -0.6, -0.2, 0.2, 0.6, 1.0])
-    assert len(colors) == 5
-    assert colors[0].startswith("#") and colors[-1].startswith("#")
+def test_heatmap_scales_reject_mismatched_shared_units():
+    a = ScalarGrid2D((0, 1), (0, 1), ((-1, 1), (-2, 2)), units='e', quantity='charge')
+    b = ScalarGrid2D((0, 1), (0, 1), ((0, 1), (0, 2)), units='V', quantity='potential')
+    with pytest.raises(ValueError, match='identical quantity and unit'):
+        heatmap_scales({'a': a, 'b': b})
 
-
-def test_origin_binding_rejects_hidden_palette_overrides():
-    spec = scale({
-        "quantity": "intensity", "unit": "a.u.", "domain": [0, 10],
-        "colors": ["#FFFFFF", "#000000"],
-    })
-    bound = origin_binding({"kind": "contour", "x": [0, 1]}, spec)
-    assert bound["visual_scale"]["quantity"] == "intensity"
-    with pytest.raises(ValueError, match="palette overrides"):
-        origin_binding({"kind": "contour", "palette": ["red"]}, spec)
+def test_scale_groups_reject_duplicate_panel():
+    with pytest.raises(ValueError, match='only one scale group'):
+        list(scale_groups([{'panels': ['a']}, {'panels': ['a']}]))

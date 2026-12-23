@@ -60,9 +60,22 @@ def _file_pid(path):
 
 
 def _require_idle(app, progid):
+    """Require a fresh hidden host before it is bound to this task."""
     if (app.Visible or getattr(app, _COLLECTION[progid]).Count
             or app.ProtectedViewWindows.Count):
         raise RuntimeError(f"{progid} is visible or has open documents. Refusing ownership")
+
+
+def _require_documents_closed(app, progid):
+    """Check the owned host is empty without requiring PowerPoint to hide.
+
+    PowerPoint can become visible when a presentation is created and may reject
+    ``Application.Visible = False``. The host is already PID-bound at this
+    point, so visibility is not an ownership signal during its own teardown.
+    """
+    if (getattr(app, _COLLECTION[progid]).Count
+            or app.ProtectedViewWindows.Count):
+        raise RuntimeError(f"{progid} still has open documents")
 
 
 def _bound_pid(app, progid):
@@ -138,10 +151,26 @@ def _private_host(progid, executables):
             # A caller's 'as app' binding otherwise keeps Excel alive during wait.
             yield proxy(app)
         finally:
-            if _bound_pid(app, progid) != pid:
+            # Re-verify the bound host without requiring the application to be
+            # hidden. PowerPoint may reject Visible=False after Add(), while a
+            # changed HWND still identifies a different host.
+            observed_pid = _application_pid(app)
+            if observed_pid and observed_pid != pid:
                 raise RuntimeError(f"{progid} PID changed or became unavailable. Refusing Quit")
+            if app.Visible:
+                try:
+                    app.Visible = False
+                except Exception:
+                    if progid != "PowerPoint.Application":
+                        raise RuntimeError(f"{progid} became visible. Refusing Quit")
+                    # PowerPoint's own window can be non-hideable after a
+                    # presentation was created. It is still our PID-bound host.
+                else:
+                    # A mock or a host that can hide was made visible during
+                    # the task, which remains a re-verification failure.
+                    raise RuntimeError(f"{progid} became visible. Refusing Quit")
+            _require_documents_closed(app, progid)
             _check_handle(pid, handle, win32process, executables)
-            _require_idle(app, progid)
             app.Quit()
             del app
             if win32event.WaitForSingleObject(handle, 30000) != 0:

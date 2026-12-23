@@ -4,9 +4,10 @@
 import re
 from math import isfinite
 
+from lxml import etree
+
 from edit_native import N, _select, _shapes
 from figure_panels import EMU, _scale_text_and_strokes, _set_box, contain, position_ole
-from lxml import etree
 from origin_layout import pack
 from origin_package import A, P, R
 
@@ -77,11 +78,13 @@ def _panel(spec, rows, slide, root, used):
         "also",
         "span",
         "break_before",
+        "compact_native",
     }
     if (
         not isinstance(spec, dict)
         or spec.keys() - allowed
         or type(spec.get("break_before", False)) is not bool
+        or type(spec.get("compact_native", False)) is not bool
     ):
         raise ValueError(
             "Each panel needs a selector and optional label, also, span or break_before"
@@ -103,6 +106,18 @@ def _panel(spec, rows, slide, root, used):
     label = select({"name": spec["label"]}) if "label" in spec else None
     if label and (label[1].tag != P + "sp" or not label[0]["text"]):
         raise ValueError("Choose a native text shape as the panel label")
+    if spec.get("compact_native"):
+        from publication_layout import compact_group
+
+        if len(members) != 1 or not members[0][0]["group"]:
+            raise ValueError("compact_native requires one standalone native group")
+        row, group = members[0]
+        box = compact_group(group, row["bounds_emu"])
+        if box is not None:
+            members[0] = (
+                dict(row, original_bounds=row["bounds_emu"], bounds_emu=box),
+                group,
+            )
     boxes = [row["bounds_emu"] for row, _ in members]
     x, y = min(b[0] for b in boxes), min(b[1] for b in boxes)
     width = max(b[0] + b[2] for b in boxes) - x
@@ -149,7 +164,9 @@ def _block(spec, rows, slide, root, used):
 
 
 def _grid(items, columns, weights, region, gap, label_height):
-    rows = pack(items, columns)
+    from publication_layout import grid_items
+
+    rows = pack(grid_items(items, columns), columns)
     x, y, width, height = region
     unit = (width - (columns - 1) * gap) / sum(weights)
     row_height = (height - (len(rows) - 1) * gap) / len(rows)
@@ -304,6 +321,11 @@ def _position(row, node, box, placed):
     factor = placed[2] / box[2]
     bounds = [round(placed[i] + (source[i] - box[i]) * factor) for i in (0, 1)]
     bounds.extend(round(n * factor) for n in source[2:])
+    # Repeating a layout can flip a half-EMU tie after rounding the first size.
+    if all(
+        abs(before - after) <= 1 for before, after in zip(source, bounds, strict=True)
+    ):
+        bounds, factor = list(source), 1
     if min(bounds[2:]) <= 0:
         raise ValueError("Panel member collapsed at native precision")
     if node.tag == P + "graphicFrame":
@@ -316,7 +338,8 @@ def _position(row, node, box, placed):
         "name": row["name"],
         "shape_id": row["shape_id"],
         "type": row["type"],
-        "before_emu": source,
+        "before_emu": row.get("original_bounds", source),
+        **({"compact_bounds_emu": source} if "original_bounds" in row else {}),
         "after_emu": bounds,
     }
 
@@ -433,6 +456,9 @@ def reflow(root, slide, size, spec, *, package=None):
         "font",
         "label_height_mm",
         "min_tick_pt",
+        "min_native_pt",
+        "print_width_mm",
+        "evidence_layout",
     }
     if (
         not isinstance(spec, dict)
@@ -448,13 +474,56 @@ def reflow(root, slide, size, spec, *, package=None):
         not isinstance(spec["font"], str) or not spec["font"].strip()
     ):
         raise ValueError("Specify a label font family")
+    working = dict(spec)
+    evidence_report = None
+    if "evidence_layout" in spec:
+        from evidence_layout import plan as plan_evidence
+
+        evidence = spec["evidence_layout"]
+        if not isinstance(evidence, dict) or evidence.keys() - {
+            "panels",
+            "columns",
+            "primary",
+            "preserve_order",
+        }:
+            raise ValueError("evidence_layout must be an object")
+        descriptors = evidence.get("panels")
+        if not isinstance(descriptors, list) or not descriptors:
+            raise ValueError("evidence_layout.panels must list panel IDs and roles")
+        evidence_report = plan_evidence(
+            descriptors,
+            columns=evidence.get("columns", spec.get("columns", 2)),
+            primary=evidence.get("primary", ()),
+            preserve_order=evidence.get("preserve_order", False),
+        )
+        direct = {
+            panel.get("name"): panel
+            for panel in spec["panels"]
+            if isinstance(panel, dict) and isinstance(panel.get("name"), str)
+        }
+        if len(direct) != len(spec["panels"]) or set(direct) != {
+            row["id"] for row in evidence_report["panels"]
+        }:
+            raise ValueError("evidence_layout IDs must match direct panel names")
+        working["panels"] = [direct[row["id"]] for row in evidence_report["panels"]]
+        working["columns"] = evidence_report["columns"]
+        if working.get("flow", "grid") == "grid":
+            working.setdefault("column_weights", evidence_report["column_weights"])
     rows = [(r, n) for r, n in _shapes(root) if not r["parent_path"]]
     used = set()
-    blocks = [_block(panel, rows, slide, root, used) for panel in spec["panels"]]
+    blocks = [_block(panel, rows, slide, root, used) for panel in working["panels"]]
     items = [item for block in blocks for item in block.get("nested", [block])]
     if spec.get("relabel") and any(not item["label"] for item in items):
         raise ValueError("Every renumbered panel needs its own label")
-    threshold = _number(spec.get("min_tick_pt", 0), "min_tick_pt")
+    from publication_layout import bind_evidence, choose, measure, projected
+
+    if evidence_report is not None:
+        bind_evidence(items, evidence_report)
+    paper = _number(spec.get("print_width_mm", size[0] / EMU), "print_width_mm", 0.001)
+    print_scale = paper * EMU / size[0]
+    minimum = _number(spec.get("min_native_pt", 0), "min_native_pt")
+    measure(items, print_scale, minimum, spec.get("label_pt"))
+    threshold = _number(spec.get("min_tick_pt", 0), "min_tick_pt") / print_scale
     if package and any(
         node.tag == P + "graphicFrame" for item in items for _, node in item["members"]
     ):
@@ -472,7 +541,15 @@ def reflow(root, slide, size, spec, *, package=None):
             ref.get("id")
         ):
             raise ValueError("Connector crosses a reflow boundary")
-    columns, slots, counts = _layout(blocks, size, spec)
+    fixed_boxes = []
+    for row, obj in rows:
+        if obj not in used and row["bounds_emu"]:
+            x, y, w, h = row["bounds_emu"]
+            if not (x <= 0 and y <= 0 and x + w >= size[0] and y + h >= size[1]):
+                fixed_boxes.append(row["bounds_emu"])
+    columns, slots, counts, ranking = choose(
+        blocks, items, size, working, fixed_boxes, print_scale, _layout
+    )
     results = []
     for index, (item, (placed, slot)) in enumerate(zip(items, slots, strict=True)):
         changes = [_position(r, n, item["box"], placed) for r, n in item["members"]]
@@ -480,11 +557,17 @@ def reflow(root, slide, size, spec, *, package=None):
             if change["shape_id"] in item.get("ticks", {}):
                 scale = item["ticks"][change["shape_id"]]
                 change["estimated_tick_pt"] = (
-                    round(scale["pt_per_mm"] * change["after_emu"][3] / EMU, 2)
+                    round(
+                        scale["pt_per_mm"] * change["after_emu"][3] / EMU * print_scale,
+                        2,
+                    )
                     if scale
                     else None
                 )
         result = {"name": changes[0]["name"], "members": changes, "span": item["span"]}
+        estimate = projected(item, placed, print_scale)
+        if estimate:
+            result["print_estimate"] = estimate
         if item["label"]:
             result["label"] = _label(*item["label"], slot, index, spec)
         results.append(result)
@@ -516,6 +599,19 @@ def reflow(root, slide, size, spec, *, package=None):
     }
     if counts:
         result.update(flow="balanced", row_counts=counts)
+    if ranking:
+        result.update(flow="publication", publication=ranking)
+    if evidence_report is not None:
+        # Report actual row/column assignments after spans and row breaks.
+        row_number, col, last_top = 0, 0, None
+        for descriptor, item, (_, header) in zip(
+            evidence_report["panels"], items, slots, strict=True
+        ):
+            if round(header[1]) != last_top:
+                row_number, col, last_top = row_number + 1, 0, round(header[1])
+            descriptor.update(row=row_number, column=col + 1)
+            col += item["span"]
+        result["evidence_layout"] = evidence_report
     if collisions:
         result["possible_overlaps"] = collisions
     return result

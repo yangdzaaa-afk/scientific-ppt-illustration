@@ -8,7 +8,7 @@ Chemical identities, step directions and experimental annotations are supplied.
 import json
 import re
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache, lru_cache
 from math import cos, isfinite, pi, sin, tan
 from unicodedata import east_asian_width
@@ -139,6 +139,18 @@ class _Plan:
     labels: list = field(default_factory=list)
 
 
+def highlight_scheme(item, page, scheme):
+    if "highlight_entity" not in item:
+        return scheme
+    entity = item["highlight_entity"]
+    colors = page.get("_palette_colors", {})
+    if not isinstance(entity, str) or entity not in colors:
+        raise ValueError(f"Unknown highlight_entity {entity}")
+    if not item.get("smiles") or not item.get("highlight"):
+        raise ValueError("highlight_entity needs SMILES and explicit highlight atoms")
+    return replace(scheme, accent=colors[entity][1:])
+
+
 def _prepare(page, scheme):
     nodes = {}
     default_core = page.get("core")
@@ -158,7 +170,7 @@ def _prepare(page, scheme):
             raise ValueError("Provide unique nonempty node ids")
         smiles = _value(item, "smiles")
         core = item.get("core", default_core)
-        kwargs = {"scheme": scheme}
+        kwargs = {"scheme": highlight_scheme(item, page, scheme)}
         if core is not None:
             kwargs["core"] = core
         kwargs.update(
