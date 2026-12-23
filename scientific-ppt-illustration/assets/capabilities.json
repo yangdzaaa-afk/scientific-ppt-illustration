@@ -5167,6 +5167,58 @@
       "editability": "只生成基准 JSON，不改科研文件。",
       "limitations": "模型账单 Token 不由本地脚本提供。桌面软件启动和视觉验收需要单独实测。",
       "validation": "local-regression-and-wall-clock-run"
+    },
+    {
+      "id": "C128",
+      "source_number": 128,
+      "name": "参考图可拆分重建与交付边界验收",
+      "category": "workflow",
+      "description": "从用户提供的参考图和审阅对象计划重建 Native 或 Hybrid PPT，检测整页图片、记录对象级编辑边界，并提供 PowerPoint 重开与导出验收入口。",
+      "aliases": [
+        "参考图重建",
+        "科研图复刻",
+        "可拆分编辑",
+        "可编辑科研图",
+        "原生 PPT 对象",
+        "整图转可编辑",
+        "reference figure reconstruction",
+        "split editable PPT"
+      ],
+      "command": "python scripts/reference_reconstruction.py build request.json output",
+      "trigger": "用户说按参考图做 PPT、要求可拆分编辑、不要只放图片或要求原生 PPT 对象时，先走主入口路由和对象计划。",
+      "native_support": "native-or-hybrid",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/task_router.py",
+        "scripts/reference_reconstruction.py",
+        "scripts/figure_reconstruction.py",
+        "scripts/audit_pptx.py",
+        "scripts/powerpoint_visual_review.py",
+        "references/figure-reconstruction.md"
+      ],
+      "parameters": [
+        "source、sha256、objects[].id/kind/source box",
+        "delivery_mode=Native|Hybrid、require_split、visual_review"
+      ],
+      "dependencies": [
+        "Python standard library",
+        "Pillow、python-pptx、lxml",
+        "Windows PowerPoint only for host reopen/export review"
+      ],
+      "examples": [
+        "tests/test_reference_workflow.py",
+        "tests/test_powerpoint_visual_review.py"
+      ],
+      "compatibility": {
+        "powerpoint_windows": "structure gate plus optional isolated COM reopen/export; visual inspection remains explicit",
+        "powerpoint_macos": "structure gate only, host review not tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-qualified-for-powerpoint",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "Native objects remain individually editable; Hybrid rendered components are reported separately. A reference image is never evidence of object-level reconstruction.",
+      "limitations": "Complex 3D materials, gradients, glow, texture, image semantics and scientific meaning require an explicit reviewed object plan and visual review. Structural pass does not prove resemblance.",
+      "validation": "python-regression-passed; PowerPoint host review is case-specific"
     }
   ]
 }

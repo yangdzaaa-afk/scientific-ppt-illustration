@@ -362,6 +362,15 @@ def build(config, output):
         raise
     return {
         "output": str(output),
+        "delivery_mode": "Hybrid" if any(item["kind"] == "image" for item in panels) else "Native",
+        "native_editability": {
+            "title": "editable" if spec.get("title") else "not_present",
+            "arrows": "editable",
+            "captions": "editable",
+            "panels": "source_native_only" if all(item["kind"] == "native" for item in panels) else "image_objects",
+        },
+        "rendered_components": [item["id"] for item in panels if item["kind"] == "image"],
+        "visual_validation": "not_run",
         "slide": 1,
         "panels": len(panels),
         "native_panels": sum(item["kind"] == "native" for item in panels),

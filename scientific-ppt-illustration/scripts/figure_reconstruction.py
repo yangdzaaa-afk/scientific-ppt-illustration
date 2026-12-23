@@ -8,7 +8,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from audit_pptx import audit
+from audit_pptx import audit, validate_delivery_mode
 from drawingml import finite_numbers
 from edit_native import EMU_PER_MM, _rgb, read_inventory, set_semantic_metadata
 from native_scripts import scientific_segments
@@ -167,7 +167,8 @@ def reconstruct(config, output):
     if (
         not isinstance(spec, dict)
         or set(spec)
-        - {"source", "sha256", "width_mm", "objects", "region_px", "embed_reference"}
+        - {"source", "sha256", "width_mm", "objects", "region_px", "embed_reference",
+           "delivery_mode", "require_split", "visual_review"}
         or not isinstance(spec.get("source"), str)
         or not isinstance(spec.get("objects"), list)
         or not spec["objects"]
@@ -176,6 +177,13 @@ def reconstruct(config, output):
         raise ValueError(
             "Provide a source image, its sha256, width_mm and approved schematic objects"
         )
+    requested_mode = spec.get("delivery_mode")
+    if requested_mode is not None and requested_mode not in {"Native", "Hybrid", "Rendered"}:
+        raise ValueError("delivery_mode must be Native, Hybrid or Rendered")
+    if type(spec.get("require_split", False)) is not bool:
+        raise ValueError("require_split must be boolean")
+    if type(spec.get("visual_review", False)) is not bool:
+        raise ValueError("visual_review must be boolean")
     path = config.parent / spec["source"]
     data = path.read_bytes()
     info = describe(data)
@@ -215,7 +223,9 @@ def reconstruct(config, output):
         stage.mkdir()
         target = stage / "figure.pptx"
         canvas.save(target)
-        errors = audit(target)["errors"]
+        mode = requested_mode or ("Hybrid" if spec.get("embed_reference") else "Native")
+        errors = validate_delivery_mode(target, mode,
+                                        require_split=spec.get("require_split", False))["errors"]
         if errors:
             raise ValueError(f"Invalid reconstruction: {errors}")
         index = read_inventory(target, slide=1)
@@ -226,6 +236,10 @@ def reconstruct(config, output):
             ):
                 raise ValueError("Lost shape identity")
             record["bounds_emu"] = row["bounds_emu"]
+        host_review = None
+        if spec.get("visual_review"):
+            from powerpoint_visual_review import review as review_powerpoint
+            host_review = review_powerpoint(target)
         report = {
             "source": spec["source"],
             **info,
@@ -233,6 +247,32 @@ def reconstruct(config, output):
             "width_mm": width,
             "figure_sha256": index["source_sha256"],
             "reference_slide": 2 if spec.get("embed_reference") else None,
+            "delivery_mode": mode,
+            "native_editability": {
+                "text": "editable",
+                "paths": "editable",
+                "arrows": "editable",
+                "reference_image": "embedded" if spec.get("embed_reference") else "none",
+            },
+            "rendered_components": ["reference_image"] if spec.get("embed_reference") else [],
+            "reference_image_used": bool(spec.get("embed_reference")),
+            "split_editable": not bool(spec.get("embed_reference")),
+            "powerpoint_validation": (
+                host_review.get("powerpoint_reopen", "not_run") if host_review else "not_run"
+            ),
+            "powerpoint_review": host_review,
+            "review_required": (["Human visual inspection of exported PowerPoint/PDF"]
+                                 if spec.get("visual_review") else []),
+            "quality_gate": {
+                "semantic_decomposition": "explicit_object_plan",
+                "reference_visual_comparison": "not_run",
+                "scientific_fidelity": "requires_human_review",
+                "unsupported_features": [
+                    "automatic 3D/material reconstruction",
+                    "automatic gradient, transparency, glow and texture recovery",
+                    "pixel-level similarity validation",
+                ],
+            },
             "objects": records,
         }
         (stage / "reconstruction.json").write_text(

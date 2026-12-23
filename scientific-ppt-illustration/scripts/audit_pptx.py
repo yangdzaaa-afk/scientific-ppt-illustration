@@ -43,6 +43,8 @@ THREE_D_TAGS = ('scene3d','sp3d','camera','lightRig','bevelT','bevelB',
 LIMITATIONS = (
     'ZIP/XML, relationship references, selected DrawingML rules and unrotated '
     'top-level transform bounds only; not full OOXML schema validation. '
+    'Picture coverage is an axis-aligned top-level estimate; rotated or malformed '
+    'picture transforms are reported as unknown. '
     'Group-local coordinates, rendered 3D extents, text overflow, appearance, '
     'scientific accuracy and actual editability require separate inspection. '
     'External relationship targets are counted but are not accessed.'
@@ -226,10 +228,85 @@ def _bounds(name, root, slide_size, out):
             out['warnings'].append(f'{name}: top-level transform bounds outside slide: {label}')
 
 
-def audit(path, *, require_native=False):
+def _picture_geometry(shape, slide_size):
+    """Return an unrotated top-level picture's coverage details."""
+    if _local(shape) != 'pic':
+        return None
+    nv = shape.find('p:nvPicPr/p:cNvPr', N)
+    identity = nv.get('name') if nv is not None else 'Picture'
+    if slide_size is None:
+        return {'name': identity, 'bounds_emu': None, 'coverage_ratio': None,
+                'covers_slide': False, 'coverage_unknown': True}
+    xf = shape.find('p:spPr/a:xfrm', N)
+    if xf is None:
+        return {'name': identity, 'bounds_emu': None, 'coverage_ratio': None,
+                'covers_slide': False, 'coverage_unknown': True}
+    rotation = _number(xf.get('rot', '0'))
+    off, ext = xf.find('a:off', N), xf.find('a:ext', N)
+    if rotation not in (None, 0) or off is None or ext is None:
+        return {'name': identity, 'bounds_emu': None, 'coverage_ratio': None,
+                'covers_slide': False, 'coverage_unknown': True}
+    values = [_number(off.get('x')), _number(off.get('y')),
+              _number(ext.get('cx')), _number(ext.get('cy'))]
+    if any(value is None for value in values):
+        return {'name': identity, 'bounds_emu': None, 'coverage_ratio': None,
+                'covers_slide': False, 'coverage_unknown': True}
+    x, y, width, height = values
+    if width <= 0 or height <= 0:
+        return {'name': identity, 'bounds_emu': [x, y, width, height],
+                'coverage_ratio': None, 'covers_slide': False, 'coverage_unknown': True}
+    slide_width, slide_height = slide_size
+    overlap_width = max(0.0, min(x + width, slide_width) - max(x, 0.0))
+    overlap_height = max(0.0, min(y + height, slide_height) - max(y, 0.0))
+    coverage = overlap_width * overlap_height / (slide_width * slide_height)
+    return {
+        'name': identity,
+        'bounds_emu': [x, y, width, height],
+        'coverage_ratio': coverage,
+        'covers_slide': coverage >= 0.999999 and x <= 0 and y <= 0 and
+                        x + width >= slide_width and y + height >= slide_height,
+        'coverage_unknown': False,
+    }
+
+
+def _delivery_summary(out, slide_pictures, *, mode=None, require_split=False):
+    pictures = [picture for pictures in slide_pictures for picture in pictures]
+    full_slide = [picture for picture in pictures if picture['covers_slide']]
+    maximum = max((picture['coverage_ratio'] for picture in pictures
+                   if picture['coverage_ratio'] is not None), default=0.0)
+    unknown = [picture for picture in pictures if picture['coverage_unknown']]
+    out['full_slide_pictures'] = full_slide
+    out['picture_coverage_ratio'] = maximum
+    out['top_level_picture_count'] = len(pictures)
+    out['rendered_only_candidate'] = bool(full_slide and len(pictures) == 1)
+    out['picture_coverage_unknown'] = unknown
+    if mode is None:
+        return
+    if mode not in {'Native', 'Hybrid', 'Rendered'}:
+        raise ValueError('delivery mode must be Native, Hybrid or Rendered')
+    out['delivery_mode'] = mode
+    if mode == 'Rendered':
+        return
+    if mode == 'Native' and any(pictures):
+        out['errors'].append('Native delivery contains picture objects')
+    if require_split and full_slide:
+        out['errors'].append(
+            'Split-editable delivery rejected: full-slide picture covers the slide')
+    if require_split and unknown:
+        out['errors'].append(
+            'Split-editable delivery rejected: picture coverage could not be verified')
+    if require_split and out.get('background_picture_fills'):
+        out['errors'].append(
+            'Split-editable delivery rejected: slide background contains a picture fill')
+
+
+def audit(path, *, require_native=False, delivery_mode=None, require_split=False):
     out = {'file': str(path), 'slides': [], 'warnings': [], 'errors': [],
            'external_relationships': [], 'media_files': [], 'limitations': LIMITATIONS,
-           'native_only_required':require_native}
+           'native_only_required':require_native, 'delivery_mode': delivery_mode,
+           'full_slide_pictures': [], 'picture_coverage_ratio': 0.0,
+           'top_level_picture_count': 0, 'rendered_only_candidate': False,
+           'picture_coverage_unknown': [], 'background_picture_fills': []}
     try:
         with ZipFile(path) as archive:
             bad = archive.testzip()
@@ -263,6 +340,7 @@ def audit(path, *, require_native=False):
                 slide_size = None
             names = sorted((name for name in xml if re.fullmatch(r'ppt/slides/slide\d+\.xml', name)),
                            key=lambda name: int(re.search(r'(\d+)\.xml', name)[1]))
+            slide_pictures = []
             for name in names:
                 root = xml[name]
                 counts = {tag: len(root.xpath('//' + tag, namespaces=N)) for tag in TAGS}
@@ -299,13 +377,38 @@ def audit(path, *, require_native=False):
                     out['warnings'].append(message)
                     out['errors'].append(message)
                 _bounds(name, root, slide_size, out)
-                out['slides'].append({'xml': name, 'counts': counts, 'shapes': shapes})
+                tree = root.find('p:cSld/p:spTree', N)
+                pictures = [] if tree is None else [
+                    details for shape in tree if (details := _picture_geometry(shape, slide_size))
+                ]
+                background = root.find('p:cSld/p:bg/p:bgPr/a:blipFill', N)
+                if background is not None:
+                    out['background_picture_fills'].append({'part': name, 'scope': 'slide'})
+                slide_pictures.append(pictures)
+                out['slides'].append({
+                    'xml': name,
+                    'counts': counts,
+                    'shapes': shapes,
+                    'top_level_pictures': pictures,
+                    'picture_coverage_ratio': max(
+                        (picture['coverage_ratio'] for picture in pictures
+                         if picture['coverage_ratio'] is not None), default=0.0
+                    ),
+                    'full_slide_picture': any(picture['covers_slide'] for picture in pictures),
+                })
             out['media_files'] = sorted(name for name in members if name.startswith('ppt/media/') and not name.endswith('/'))
             out['package_image_usage']={
                 'pictures':sum(len(root.findall('.//p:pic',N)) for root in xml.values()),
                 'picture_fills':sum(len(root.findall('.//a:blipFill',N)) for root in xml.values()),
                 'blips':sum(len(root.findall('.//a:blip',N)) for root in xml.values()),
             }
+            for name, root in xml.items():
+                if name.startswith(('ppt/slideLayouts/', 'ppt/slideMasters/')):
+                    background = root.find('p:cSld/p:bg/p:bgPr/a:blipFill', N)
+                    if background is not None:
+                        out['background_picture_fills'].append({'part': name, 'scope': 'inherited'})
+            _delivery_summary(out, slide_pictures, mode=delivery_mode,
+                              require_split=require_split)
             out['3d_mechanism_counts']={
                 'package_xml':{tag:sum(len(root.findall('.//a:'+tag,N)) for root in xml.values()) for tag in THREE_D_TAGS},
                 'slides':{tag:sum(len(xml[name].findall('.//a:'+tag,N)) for name in names) for tag in THREE_D_TAGS},
@@ -332,12 +435,28 @@ def audit(path, *, require_native=False):
     return out
 
 
+def validate_delivery_mode(path, mode, *, require_split=False):
+    """Audit a PPTX against an explicit Native, Hybrid or Rendered contract.
+
+    The returned report is authoritative only for package-level structure. A
+    successful report does not prove visual appearance or scientific meaning.
+    """
+    if mode not in {'Native', 'Hybrid', 'Rendered'}:
+        raise ValueError('delivery mode must be Native, Hybrid or Rendered')
+    return audit(path, delivery_mode=mode, require_split=require_split,
+                 require_native=(mode == 'Native'))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pptx')
     parser.add_argument('--out')
     parser.add_argument('--strict', action='store_true', help='return nonzero when structural errors are found')
     parser.add_argument('--native-only', action='store_true', help='reject picture objects/fills/blips and presentation media, including layout/master usage')
+    parser.add_argument('--delivery-mode', choices=('Native', 'Hybrid', 'Rendered'),
+                        help='declare the output contract and report picture coverage')
+    parser.add_argument('--require-split', action='store_true',
+                        help='reject a full-slide picture when objects must remain split-editable')
     args = parser.parse_args()
     if args.out:
         source, destination = Path(args.pptx), Path(args.out)
@@ -346,7 +465,8 @@ def main():
             same_file = same_file or source.samefile(destination)
         if same_file:
             parser.error('--out must not overwrite the input PPTX')
-    result = audit(args.pptx,require_native=args.native_only)
+    result = audit(args.pptx, require_native=args.native_only,
+                   delivery_mode=args.delivery_mode, require_split=args.require_split)
     serialized = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False)
     if args.out:
         Path(args.out).write_text(serialized, encoding='utf-8')

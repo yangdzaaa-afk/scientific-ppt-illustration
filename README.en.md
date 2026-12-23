@@ -10,7 +10,7 @@ An AI-ready toolchain for turning supplied research data and structures into pub
 
 <!-- counts:start -->
 
-**127** capability records · **93** indexed techniques · **245** Python script modules
+**128** capability records · **93** indexed techniques · **248** Python script modules
 
 <!-- counts:end -->
 
@@ -148,6 +148,7 @@ Select a preview to open the full-size image. Case pages document sources, repro
 - **Apparatus & materials** · Reactors, flow paths, lattices, defects and catalytic-site diagrams. [Guide](scientific-ppt-illustration/references/visual-scenes.md)
 - **Native geometry & vectors** · 2D/3D geometry, lighting, materials, textures, occlusion, paths, labels, SVG and a subset of EMF. [Guide](scientific-ppt-illustration/references/geometry.md)
 - **Figure layout & local edits** · Figures and schemes, mixed-aspect layout, spanning panels, insets, style reuse and targeted edits. [Guide](scientific-ppt-illustration/references/local-editing.md)
+- **Reference reconstruction & delivery review** · Rebuild a reviewed object plan as Native/Hybrid PPT, detect full-slide pictures and split-editability violations, and record isolated Windows PowerPoint reopen/export plus explicit visual review. [Guide](scientific-ppt-illustration/references/figure-reconstruction.md)
 - **Manuscript visual design** · Semantic palettes, redundant visual encodings, quantitative scales, accessibility previews, cross-figure bindings and journal-size profiles. [Guide](scientific-ppt-illustration/references/semantic-palette.md)
 - **Graphical abstracts** · Compose a one-page editable abstract from supplied images or native PPT panels, with scientific labels and arrows. [Guide](scientific-ppt-illustration/references/graphical-abstract.md)
 - **Word, Excel & PDF** · Native scripts, OMML, three-rule tables, cross-references and tracked changes; Excel values and host recalculation; PDF extraction, comparison and image recovery. [Guide](scientific-ppt-illustration/references/word-revisions.md)
