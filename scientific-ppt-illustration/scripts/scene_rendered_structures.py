@@ -118,13 +118,16 @@ def register_rendered_scientific_scenes(registry, PreparedGeometry):
         if not isinstance(layers, (list, tuple)) or not layers:
             raise ValueError("rendered_scientific_3d layers must be nonempty")
         def render(path, width, height):
-            render_scientific_3d_png(layers, path, width=width, height=height,
+            report = render_scientific_3d_png(layers, path, width=width, height=height,
                 background=geometry.get("background", "FFFFFF"),
-                transparent=bool(geometry.get("transparent", False)), camera=geometry.get("camera"))
+                transparent=bool(geometry.get("transparent", False)), camera=geometry.get("camera"),
+                lighting=geometry.get("lighting"))
+            source["lighting"] = report["lighting"]
+        source = {"layers": layers, "camera": geometry.get("camera")}
         return _render(geometry, context, "rendered_scientific_3d", render,
-                       {"layers": layers, "camera": geometry.get("camera")}, PreparedGeometry)
+                       source, PreparedGeometry)
 
     register("rendered_periodic_structure", common | {"structure", "counts", "start", "style", "show_cell", "bonds", "labels", "show_axes", "axis_labels", "axis_color"}, {"structure", "x", "y", "width", "height"}, periodic)
     register("rendered_coordination_polyhedra", common | {"polyhedra", "atoms"}, {"polyhedra", "x", "y", "width", "height"}, coordination)
     register("rendered_adsorption", common | {"atoms", "connections"}, {"atoms", "x", "y", "width", "height"}, adsorption)
-    register("rendered_scientific_3d", common | {"layers", "camera"}, {"layers", "x", "y", "width", "height"}, scientific_3d)
+    register("rendered_scientific_3d", common | {"layers", "camera", "lighting"}, {"layers", "x", "y", "width", "height"}, scientific_3d)

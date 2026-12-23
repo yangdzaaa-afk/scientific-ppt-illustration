@@ -51,6 +51,7 @@ python scripts/reference_reconstruction.py build request.json output_folder
 
 | 任务 | 入口脚本 | 首选文档 |
 | --- | --- | --- |
+| 三维材料与吸附构型、PBR 材质、环境光照、遮挡、透明等值面 | `rendered_scientific_3d.py` 的 `render_scientific_3d_png` 或 Scene IR 同名节点 | [光照与深度](references/rendered-3d.md) |
 | Origin 多曲线配色、符号疏排、坐标范围、图例换序与出版字号 | `scripts/origin_figures.py build`，可在请求中用 `semantic_palette` 复用实体色板 | [原生科研曲线](references/origin-curves.md) |
 | 按明确科学实体规划语义配色、点型、线型并检查灰度/色觉辨识度 | `scripts/semantic_palette.py request.json palette.json` | [语义配色与视觉编码](references/semantic-palette.md) |
 | 生成可供 Origin、Adobe、SVG、PowerPoint 和论文预览复用的色板与样式资产 | scripts/semantic_palette.py --export-dir assets --formats ...、scripts/palette_assets.py | [语义配色与视觉编码](references/semantic-palette.md) |

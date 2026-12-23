@@ -23,6 +23,9 @@ from rendered_structures import (
 )
 
 
+_CORNERS = tuple((x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1))
+
+
 def _cube(value):
     if isinstance(value, CubeData):
         return value
@@ -51,6 +54,8 @@ def _atom_rows(layer):
 def _connection_rows(layer, atoms):
     by_key = {row.get("key"): _vec(row.get("xyz", row.get("position")), "atom position")
               for row in atoms if isinstance(row, dict) and row.get("key")}
+    if len(by_key) != sum(bool(row.get("key")) for row in atoms):
+        raise ValueError("Connection atom keys must be unique across the scene")
     connections = layer.get("connections", ())
     if not isinstance(connections, (list, tuple)):
         raise TypeError("connection layer requires a sequence")
@@ -58,11 +63,15 @@ def _connection_rows(layer, atoms):
     for row in connections:
         if not isinstance(row, dict) or set(row) - {"a", "b", "order", "color", "radius"} or "a" not in row or "b" not in row:
             raise ValueError("connection layer records require a and b")
-        a = by_key.get(row["a"], row["a"] if isinstance(row["a"], (list, tuple)) else None)
-        b = by_key.get(row["b"], row["b"] if isinstance(row["b"], (list, tuple)) else None)
+        a, b = (_vec(v, "endpoint") if isinstance(v, (list, tuple)) else by_key.get(v)
+                for v in (row["a"], row["b"]))
         if a is None or b is None:
             raise ValueError("connection endpoint must be an atom key or coordinate")
-        result.append((a, b, int(row.get("order", 1)), _hex(row.get("color", "718594")), float(row.get("radius", .04))))
+        radius, order = row.get("radius", .04), row.get("order", 1)
+        if (type(radius) not in (int, float) or not isfinite(radius) or radius <= 0
+                or type(order) is not int or order not in (1, 2, 3)):
+            raise ValueError("Connection needs positive radius and integer order 1, 2 or 3")
+        result.append((a, b, order, _hex(row.get("color", "718594")), radius))
     return result
 
 
@@ -89,7 +98,7 @@ def _fixed_view(plotter, camera):
 
 def render_scientific_3d_png(layers, output, *, width=1600, height=1200,
                              background="FFFFFF", transparent=False,
-                             max_faces=None, camera=None):
+                             max_faces=None, camera=None, lighting=None):
     """Render explicit structure and scalar layers in one depth-aware scene.
 
     Supported layer kinds are ``atoms``, ``connections``, ``isosurface``,
@@ -99,21 +108,32 @@ def render_scientific_3d_png(layers, output, *, width=1600, height=1200,
     if not isinstance(layers, (list, tuple)) or not layers:
         raise ValueError("layers must be a nonempty sequence")
     pv = _pyvista(); plotter, _ = _plotter(pv, width, height, background, transparent)
+    from scientific_lighting import albedo, finish, illuminate
     points = []; metadata = []; atom_records = []
+    translucent = False
+    if lighting is None and any(isinstance(layer, dict) and "material" in layer for layer in layers):
+        lighting = {}
     try:
         for index, layer in enumerate(layers):
             if not isinstance(layer, dict) or "kind" not in layer:
                 raise ValueError("each scientific 3-D layer requires kind")
             kind = layer["kind"]
+            material = finish(layer.get("material", "ceramic")) if lighting is not None else {}
             if kind == "atoms":
                 rows = _atom_rows(layer); atom_records.extend(layer["atoms"])
-                _add_glyphs(plotter, pv, rows, name=f"scientific-atoms-{index}")
-                points.extend(row[0] for row in rows); metadata.append({"kind": kind, "count": len(rows)})
+                if material:
+                    rows = [(xyz, radius, albedo(color), opacity) for xyz, radius, color, opacity in rows]
+                _add_glyphs(plotter, pv, rows, name=f"scientific-atoms-{index}", material=material)
+                translucent |= any(row[3] < 1 for row in rows)
+                for xyz, radius, _, _ in rows:
+                    points.extend(tuple(value+sign*radius for value, sign in zip(xyz, signs))
+                                  for signs in _CORNERS)
+                metadata.append({"kind": kind, "count": len(rows)})
             elif kind == "connections":
                 rows = _connection_rows(layer, atom_records)
                 for j, (a, b, order, color, radius) in enumerate(rows):
-                    _add_bond_bundle(plotter, pv, a, b, radius, color,
-                                     f"scientific-connection-{index}-{j}", order=order)
+                    _add_bond_bundle(plotter, pv, a, b, radius, albedo(color) if material else color,
+                                     f"scientific-connection-{index}-{j}", order=order, material=material)
                     points.extend((a, b))
                 metadata.append({"kind": kind, "count": len(rows)})
             elif kind in {"isosurface", "scalar_field", "orbital"}:
@@ -128,9 +148,14 @@ def render_scientific_3d_png(layers, output, *, width=1600, height=1200,
                                          scalars=secondary, scalar_name=str(layer.get("scalar_name", "secondary")),
                                          max_faces=max_faces)
                 for mesh, kwargs in surfaces:
+                    # Independent Cube layers may have equal contour levels.
+                    kwargs["name"] = f"field-{index}-" + kwargs["name"]
+                    if material and "color" in kwargs:
+                        kwargs["color"] = albedo(pv.Color(kwargs["color"]).hex_rgb)
                     plotter.add_mesh(mesh, smooth_shading=True, lighting=True,
                                      ambient=.28, diffuse=.78, specular=.30,
-                                     specular_power=28, **kwargs)
+                                     specular_power=28, **material, **kwargs)
+                    translucent |= kwargs.get("opacity", 1) < 1
                     points.extend(tuple(p) for p in mesh.points)
                 metadata.append({"kind": kind, "levels": list(levels),
                                  "source_sha256": field.source_sha256,
@@ -140,12 +165,15 @@ def render_scientific_3d_png(layers, output, *, width=1600, height=1200,
                                  "field_role": layer.get("field_role")})
             else:
                 raise ValueError(f"unsupported scientific 3-D layer kind {kind!r}")
+            if material:
+                metadata[-1]["material"] = material
         if camera is None:
             _camera(plotter, points, padding=1.45)
         else:
             camera = _fixed_view(plotter, camera)
+        setup = illuminate(plotter, pv, lighting, translucent) if lighting is not None else None
         return _save_scientific(plotter, output, width, height, transparent,
-                                {"layers": metadata, "camera": camera,
+                                {"layers": metadata, "camera": camera, "lighting": setup,
                                  "limits": ["caller-declared layers", "no scalar or orbital interpretation"]})
     finally:
         plotter.close()
@@ -154,6 +182,10 @@ def render_scientific_3d_png(layers, output, *, width=1600, height=1200,
 def _save_scientific(plotter, output, width, height, transparent, metadata):
     output = Path(output); output.parent.mkdir(parents=True, exist_ok=True)
     plotter.show(auto_close=False, interactive=False)
+    setup = metadata.get("lighting")
+    if setup and setup["depth_peeling"] and not plotter.renderer.GetLastRenderingUsedDepthPeeling():
+        setup["depth_peeling"] = False
+        setup["notes"].append("Driver did not use depth peeling during render.")
     plotter.screenshot(str(output), transparent_background=transparent,
                        window_size=(width, height))
     return {"path": str(output), "width": width, "height": height,

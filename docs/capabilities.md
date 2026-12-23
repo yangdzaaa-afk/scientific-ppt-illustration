@@ -40,7 +40,7 @@ implemented **16** · partial **76** · planned **9** · workflow **27**
 | --- | --- | --- | --- | --- | --- |
 | C111 | VTK 周期晶体与 VESTA 风格标注 | — | implemented | python-regression-and-png-generated | [scripts/rendered_structures.py](../scientific-ppt-illustration/scripts/rendered_structures.py) · [scripts/scene_rendered_structures.py](../scientific-ppt-illustration/scripts/scene_rendered_structures.py) |
 | C112 | 催化剂吸附差异化成键 | — | implemented | python-regression-and-png-generated | [scripts/rendered_structures.py](../scientific-ppt-illustration/scripts/rendered_structures.py) · [scripts/adsorption_scene.py](../scientific-ppt-illustration/scripts/adsorption_scene.py) |
-| C113 | 结构与标量场统一混合渲染 | — | implemented | non-cubic-cube-regression-and-png-generated | [scripts/rendered_scientific_3d.py](../scientific-ppt-illustration/scripts/rendered_scientific_3d.py) · [scripts/scene_rendered_structures.py](../scientific-ppt-illustration/scripts/scene_rendered_structures.py) |
+| C113 | 结构与标量场统一混合渲染 | 环境光照, PBR 材质, 三维遮挡, 透明深度剥离, 环境遮蔽, SSAO, depth peeling, image-based lighting | implemented | VTK PNG render, opaque occlusion, translucent layer and equal-level Cube regression | [scripts/rendered_scientific_3d.py](../scientific-ppt-illustration/scripts/rendered_scientific_3d.py) · [scripts/scientific_lighting.py](../scientific-ppt-illustration/scripts/scientific_lighting.py) |
 | C114 | Native 与 Rendered 三维作品库 | — | implemented | generated-and-audited | [docs/gallery/3d-structures/README.md](../scientific-ppt-illustration/docs/gallery/3d-structures/README.md) · [docs/gallery/3d-structures/manifest.json](../scientific-ppt-illustration/docs/gallery/3d-structures/manifest.json) |
 
 ### design

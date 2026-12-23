@@ -58,7 +58,7 @@ def _plotter(pv, width, height, background, transparent):
     return plotter, background
 
 
-def _add_glyphs(plotter, pv, rows, *, smooth=True, opacity=1.0, name="atoms"):
+def _add_glyphs(plotter, pv, rows, *, smooth=True, opacity=1.0, name="atoms", material=None):
     """Add rows of (position, radius, color, opacity) using batched glyphs."""
     groups = defaultdict(list)
     for position, radius, color, row_opacity in rows:
@@ -69,16 +69,17 @@ def _add_glyphs(plotter, pv, rows, *, smooth=True, opacity=1.0, name="atoms"):
         groups[(round(radius, 12), color, round(row_opacity * opacity, 6))].append(position)
     for index, ((radius, color, row_opacity), points) in enumerate(groups.items()):
         cloud = pv.PolyData(points)
-        sphere = pv.Sphere(radius=radius, theta_resolution=32, phi_resolution=32)
+        res = 48 if material and len(points) <= 300 else 32
+        sphere = pv.Sphere(radius=radius, theta_resolution=res, phi_resolution=res)
         mesh = cloud.glyph(geom=sphere, orient=False, scale=False)
         plotter.add_mesh(mesh, color=color, opacity=row_opacity,
                          smooth_shading=smooth, lighting=True,
                          ambient=.30, diffuse=.74, specular=.34,
-                         specular_power=28, name=f"{name}-{index}")
+                         specular_power=28, name=f"{name}-{index}", **(material or {}))
     return len(groups)
 
 
-def _add_cylinder(plotter, pv, a, b, radius, color, name, *, opacity=1.0):
+def _add_cylinder(plotter, pv, a, b, radius, color, name, *, opacity=1.0, material=None):
     direction = tuple(b[i] - a[i] for i in range(3))
     length = sqrt(sum(v * v for v in direction))
     if length <= 1e-12:
@@ -89,7 +90,7 @@ def _add_cylinder(plotter, pv, a, b, radius, color, name, *, opacity=1.0):
                        height=length, resolution=24, capping=True)
     plotter.add_mesh(mesh, color=color, opacity=opacity, smooth_shading=True,
                      ambient=.28, diffuse=.76, specular=.24,
-                     specular_power=24, name=name)
+                     specular_power=24, name=name, **(material or {}))
 
 
 def _unit_perpendicular(a, b):
@@ -108,7 +109,7 @@ def _unit_perpendicular(a, b):
 
 
 def _add_bond_bundle(plotter, pv, a, b, radius, color, name, *, order=1,
-                     opacity=1.0, spacing=1.8):
+                     opacity=1.0, spacing=1.8, material=None):
     """Draw one, two or three explicit parallel rods for a declared bond order."""
     if type(order) is not int or order not in (1, 2, 3):
         raise ValueError("bond order must be 1, 2 or 3")
@@ -120,7 +121,7 @@ def _add_bond_bundle(plotter, pv, a, b, radius, color, name, *, order=1,
         start = tuple(a[i] + side[i] * offset for i in range(3))
         end = tuple(b[i] + side[i] * offset for i in range(3))
         _add_cylinder(plotter, pv, start, end, radius, color,
-                      f"{name}-{index}", opacity=opacity)
+                      f"{name}-{index}", opacity=opacity, material=material)
 
 
 def _endpoint_spec(value, default_shift):
