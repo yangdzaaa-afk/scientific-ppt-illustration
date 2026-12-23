@@ -355,7 +355,7 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
         not isinstance(spec, dict)
         or set(spec)
         - {"source", "sha256", "width_mm", "objects", "region_px", "embed_reference",
-           "delivery_mode", "require_split", "visual_review", "review_regions"}
+           "delivery_mode", "require_split", "visual_review", "review_regions", "preview_layout"}
         or not isinstance(spec.get("source"), str)
         or not isinstance(spec.get("objects"), list)
         or not spec["objects"]
@@ -371,6 +371,8 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
         raise ValueError("require_split must be boolean")
     if type(spec.get("visual_review", False)) is not bool:
         raise ValueError("visual_review must be boolean")
+    if "preview_layout" in spec and type(spec["preview_layout"]) is not bool:
+        raise ValueError("preview_layout must be boolean")
     if requested_mode == "Rendered":
         raise ValueError("Rendered-only delivery is not a reconstruction")
     path = config.parent / spec["source"]
@@ -460,11 +462,24 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
             from powerpoint_visual_review import review as review_powerpoint
             from reference_feedback import refine_labels
 
+            from preview_layout import managed, repair_layout
+            pending = {}
+            context = any(o.get("role") in ("decoration", "background") and
+                          (o["kind"] != "rect" or isinstance(o.get("fill"), dict)) for o in items)
+            isolate = managed(scene) if spec.get("preview_layout", context) else []
+
             def refine(source, first, candidate, render):
+                if isolate:
+                    outcome = repair_layout(source, first, candidate, render,
+                                            {"region_px": region, "width_mm": width, "scene": scene,
+                                             "objects": records, "sha256": info["sha256"]},
+                                            feedback, pending)
+                    if outcome is not None:
+                        return outcome
                 return refine_labels(source, first, candidate, render, items, region, feedback)
 
-            if any(obj["kind"] == "label" for obj in items):
-                host_review = review_powerpoint(target, stage / "review", refinement=refine)
+            if isolate or any(obj["kind"] == "label" for obj in items):
+                host_review = review_powerpoint(target, stage / "review", refinement=refine, isolate=isolate)
             else:
                 host_review = review_powerpoint(target, stage / "review")
             host_review["file"] = target.name
@@ -478,6 +493,16 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
                     revised.replace(target)  # Only the unpublished temporary build.
                     host_review["initial_sha256"] = host_review["source_sha256"]
                     host_review["source_sha256"] = index["source_sha256"]
+                    if pending:
+                        scene = pending["scene"]
+                        records = pending["objects"]
+                        items = [row["annotation"] for row in records]
+                        for record, row in zip(records, index["slides"][0]["shapes"], strict=True):
+                            if row["metadata"].get("id") != record["annotation"]["id"]:
+                                raise ValueError("Lost shape identity after preview patch")
+                            record["bounds_emu"] = row["bounds_emu"]
+                        feedback["layout"]["status"] = "applied"
+                        risks = visual_risks(items)+scene["risks"]
                     for item in items:
                         if item["id"] in feedback["updates"]:
                             item["color"] = feedback["updates"][item["id"]]
@@ -485,6 +510,10 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
                 comparison = compare_regions(BytesIO(data), stage / "review/page-1.png", region, regions)
         if feedback.get("status") == "verified":
             feedback["status"] = "retained_original"
+        layout = feedback.get("layout", {})
+        if layout.get("before") and layout.get("status") != "applied":
+            layout["status"] = "review"
+            risks.append({"risk": "preview_occlusion", "objects": layout["before"]})
         sampled = feedback.get("candidate" if feedback["status"] == "applied" else "before", [])
         risks.extend(local_risks(items, sampled))
         for row in comparison or []:

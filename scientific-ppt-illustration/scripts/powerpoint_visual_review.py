@@ -61,12 +61,28 @@ def _roundtrip(app, source, saved, folder, result):
         if not payload.startswith(b"%PDF-") or b"%%EOF" not in payload[-1024:]:
             raise ValueError("Invalid PowerPoint PDF export")
         result["pdf_export"] = "pass"
+        # Hide only managed overlays on the private, already saved review copy.
+        # Neither the caller's file nor a user-owned PowerPoint instance is edited.
+        isolate = result.pop("_isolate", ())
+        if isolate:
+            slide = None
+            try:
+                slide = deck.Slides(1)
+                for name in isolate:
+                    slide.Shapes.Item(name).Visible = 0
+                slide.Export(str(folder.parent / "underlay.png"), "PNG", width, height)
+                result["underlay_export"] = "pass"
+            except Exception as error:
+                result["underlay_error"] = str(error)
+            finally:
+                deck.Saved = True
+                del slide
     finally:
         deck.Close()
         del deck
 
 
-def review(path, output_dir=None, *, refinement=None):
+def review(path, output_dir=None, *, refinement=None, isolate=()):
     from office_session import powerpoint_session
     from render_pptx import _publish, _require_empty
 
@@ -87,11 +103,14 @@ def review(path, output_dir=None, *, refinement=None):
             stage = Path(tmp) / "exports"
             stage.mkdir()
             selected = None
+            if isolate:
+                result["_isolate"] = tuple(isolate)
             with powerpoint_session() as app:
                 try:
                     _roundtrip(app, source, Path(tmp) / "saved.pptx", stage, result)
                 except Exception as error:
                     result["error"] = str(error)
+                result.pop("_isolate", None)
                 if refinement and result["pdf_export"] == "pass":
                     # The optional second pass uses the same isolated host and a new file.
                     candidate = Path(tmp) / "candidate.pptx"

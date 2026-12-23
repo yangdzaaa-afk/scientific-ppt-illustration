@@ -125,3 +125,13 @@ python scripts/reference_reconstruction.py refresh old/figure.pptx old/reconstru
 
 - 位置是相对当前对象的源图像素增量。可修改边的 source、target、condition、species、step 或 bend。局部更新沿用现有对象 ID、笔画和媒体，重算受影响的连线、尾迹与自动标签。只改关系文字时无需重新绘制轨迹。
 - 支持本工具生成的独立对象首页。若在 PowerPoint 中做过手工修改，先核对副本及其语义 ID，再将当前文件 SHA256 写入 changes 的 expected_sha256。手工移动的标签固定，相关路径控制点冲突、身份丢失或新增分组需复核。每轮使用最新输出文件和同目录报告。局部更新默认不启动 Office。
+
+## 候选构图和 PowerPoint 底图避障
+
+对允许重新构图的示意图，在请求顶层写 `"composition":{"movable":["feed","site","product"]}`。只列可以平移的球、矩形、椭圆或独立图片。不要列受实际测量坐标、分子拓扑、对照视角或精确复刻约束的对象。其他主体和手工标签保持原位。各候选重新计算连线、自动标注和示意粒子，先比较碰撞、间距、重心、留白和偏移，再只生成选中的一份 PPT。plan 的 scene.composition 记录指标、候选位置及无法放置的原因。可通过 select 明确选中候选名称，例如 original。几何代价用于排序，不能判定科学权重或出版质量。
+
+在 `visual_review` 开启时，带复杂 background 或 decoration 的场景默认检查自动标签和自动连线。也可用布尔参数 `preview_layout` 单独控制。为允许箭头经过一张局部图片内部的空白区，把它的 role 指定为 background。保留整个边框作为障碍时请用其他角色。
+
+1. 在隔离的 PowerPoint 副本中导出原预览，然后临时隐藏自动标签、未指定 bend 的箭头及对应尾迹，提取底图的实际前景。
+2. 检查标注和轨迹覆盖范围，局部重排受影响的对象。复用同一会话再导出一次，验证目标可见、遮挡消失且影响区域外像素相同。
+3. 核对 `quality_gate.label_feedback.layout` 的 before、after、changed 及 status。无法验证时保留原稿并提示检查。手工固定的标签、明确曲率及方向不应由自动修复改变。全幅纹理、渐变、低对比度或有意遮挡仍需人工判断。
