@@ -4719,7 +4719,8 @@
       "id": "C118",
       "workflow_cues": [
         {"all": [["替换", "换掉", "换一", "只换", "换第", "换图", "更换", "重绘", "同步", "更新", "replace", "refresh", "sync", "update"], ["面板", "子图", "图版", "图稿", "原生组", "原生机理组", "panel", "figure", "manuscript", "正文", "汇报插图"]]},
-        {"all": [["局部重绘", "增量重绘", "原生组替换", "单面板换图", "incremental redraw"]]}
+        {"all": [["局部重绘", "增量重绘", "原生组替换", "单面板换图", "incremental redraw"]]},
+        {"all": [["重绘", "重画", "重建", "重组", "整理", "redraw", "rebuild", "reorganize"], ["文章图稿", "文章图表", "论文图", "图表", "figure", "figure artwork", "publication figure"]], "entry": "scripts/paper_series.py"}
       ],
       "source_number": 118,
       "name": "PPT、Word 正文、SI 与汇报图稿联动",
@@ -4765,7 +4766,11 @@
         "图 3 替换",
         "图3替换",
         "最新版图稿",
-        "图片替换"
+        "图片替换",
+        "重绘文章图稿",
+        "重绘文章图表",
+        "整理图表",
+        "重新组织图表"
       ],
       "command": "python scripts/paper_series.py register recipe.json baseline.json",
       "trigger": "给面板建立稳定绑定，定向换图、重排和同步正文、SI 与多份学术汇报。保留共用同一图片的其他位置。",
@@ -5225,6 +5230,8 @@
       "description": "从用户提供的参考图和审阅对象计划重建 Native 或 Hybrid PPT，分解候选区域、选择球体材质、按已知关系连线、避让标签、比较视觉重心与细节，检测整页图片、记录对象级编辑边界，并提供 PowerPoint 重开与导出验收入口。",
       "aliases": [
         "多候选构图择优", "实机预览择优", "rank PowerPoint previews", "预览遮挡修复", "箭头绕过底图", "传质尾迹", "扩散和流动轨迹", "机理箭头关联更新", "活性位点移动", "transport trail", "图例色块匹配", "粒子自然分布", "统一光源", "水滴材质", "预览对比度修正", "复杂场景自动分解", "机理箭头避障", "参考图材质选择", "标注自动避让", "视觉重心", "参考图重建", "投影球阵列", "参考图视觉对照", "pptskill 做一个这个图",
+        "根据附件PPT重绘",
+        "参考附件PPT重建",
         "科研图复刻",
         "可拆分编辑",
         "可编辑科研图",
