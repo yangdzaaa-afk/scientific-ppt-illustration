@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from PIL import Image
@@ -84,6 +85,26 @@ class GraphicalAbstractTests(unittest.TestCase):
             self.assertIn("Graphical abstract arrow 1", names)
             self.assertIn("data caption", names)
             self.assertIn("model caption", names)
+            title = next(shape for shape in deck.slides[0].shapes if shape.name == "Graphical abstract title")
+            title_runs = title.text_frame.paragraphs[0].runs
+            self.assertEqual([run.text for run in title_runs], ["CO", "2", " reduction"])
+            self.assertEqual(title_runs[1]._r.get_or_add_rPr().get("baseline"), "-25000")
+            self.assertTrue(title_runs[0].font.bold)
+
+    def test_removes_partial_output_when_decoration_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            Image.new("RGB", (20, 20), (220, 240, 245)).save(root / "source.png")
+            config = {
+                "panels": [{"id": "x", "source": "source.png", "box_mm": [5, 5, 20, 20]}],
+                "title": "CO₂",
+            }
+            (root / "config.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+            output = root / "partial.pptx"
+            with patch("graphical_abstract._scientific_text", side_effect=RuntimeError("decoration")):
+                with self.assertRaisesRegex(RuntimeError, "decoration"):
+                    build(root / "config.json", output)
+            self.assertFalse(output.exists())
 
     def test_rejects_panel_outside_request_root(self):
         with tempfile.TemporaryDirectory() as tmp:

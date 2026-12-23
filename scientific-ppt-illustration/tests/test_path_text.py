@@ -31,6 +31,19 @@ def test_builds_editable_characters_along_polyline(tmp_path):
     assert any(shape.rotation for shape in deck.slides[0].shapes)
 
 
+def test_reverses_right_to_left_path_for_readable_character_order(tmp_path):
+    config = tmp_path / "reverse-path-text.json"
+    config.write_text(json.dumps({
+        "page": [600, 400],
+        "labels": [{"id": "reverse", "text": "ABC", "points": [[500, 200], [100, 200]], "size": 16}],
+    }), encoding="utf-8")
+    output = tmp_path / "reverse-path-text.pptx"
+    build(config, output)
+    shapes = list(Presentation(output).slides[0].shapes)
+    assert [shape.text for shape in shapes] == ["A", "B", "C"]
+    assert [shape.left for shape in shapes] == sorted(shape.left for shape in shapes)
+
+
 @pytest.mark.parametrize("bad", [
     {"id": "x", "text": "label", "points": [[1, 1], [1, 1]]},
     {"id": "x", "text": "label", "points": [[1, 1], [2, 1]], "color": "GGGGGG"},

@@ -97,11 +97,49 @@ def _path_position(points, lengths, distance):
     raise ValueError("Path position is outside the polyline")
 
 
+def _oriented_points(points):
+    """Orient a path in its overall reading direction.
+
+    The weighted horizontal displacement handles multi-segment paths without
+    letting a short first segment decide the direction of a long route.
+    """
+    displacement = 0.0
+    for start, end in zip(points, points[1:]):
+        length = math.hypot(end[0] - start[0], end[1] - start[1])
+        displacement += (end[0] - start[0]) * length
+    return list(reversed(points)) if displacement < 0 else points
+
+
+def _character_widths(row):
+    """Use measured FreeType advances when an explicit local font is available."""
+    try:
+        from font_metrics import measure_text, resolve_font
+
+        face = resolve_font(
+            row["font"], fallback_families=("Arial", "Liberation Sans", "DejaVu Sans")
+        )
+        measured = []
+        for char in row["text"]:
+            metrics = measure_text(
+                char,
+                face,
+                size=row["size"],
+                padding=(0, 0, 0, 0),
+                layout_margin=0.01,
+            )
+            measured.append(max(2.0, float(metrics.line_advances[0])))
+        return measured
+    except (ImportError, OSError, ValueError):
+        # Font measurement is an enhancement. Keep the existing deterministic
+        # fallback when the requested font is unavailable in the host.
+        return [row["size"] * (0.35 if char.isspace() else 0.6) for char in row["text"]]
+
+
 def _draw(canvas, row):
-    points = row["points"]
+    points = _oriented_points(row["points"])
     lengths = [math.hypot(points[index + 1][0] - points[index][0], points[index + 1][1] - points[index][1]) for index in range(len(points) - 1)]
     total = sum(lengths)
-    widths = [row["size"] * (0.35 if char.isspace() else 0.6) for char in row["text"]]
+    widths = _character_widths(row)
     needed = sum(widths) + row["spacing"] * max(0, len(widths) - 1)
     if needed > total:
         raise ValueError(f"{row['id']} text does not fit the supplied path")
