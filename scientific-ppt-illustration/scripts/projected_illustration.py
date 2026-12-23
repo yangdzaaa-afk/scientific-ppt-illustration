@@ -59,11 +59,15 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
         specular=appearance.specular;edge_mix=appearance.edge_mix
     if not 0<=opacity<=100 or not 0<=specular<=1 or not 0<=edge_mix<=1:
         raise ValueError('sphere appearance parameters must be in range')
-    light=blend(base,'FFFFFF',.70)
+    # Keep the highlight inside the native sphere when there is no overlay.
+    integrated = appearance is not None and not gloss
+    peak = blend(base,'FFFFFF',specular) if integrated else 'FFFFFF'
+    light = blend(base,'FFFFFF',.70*specular if integrated else .70)
+    shoulder = .34*specular if integrated else .34
     edge=blend(base,'1B1728',edge_mix)
     body=canvas.ellipse(name+' / sphere',x-r,y-r,2*r,2*r,
-                   radial_gradient([(0,'FFFFFF',opacity),(8,light,opacity),
-                                    (23,blend(base,'FFFFFF',.34),opacity),
+                   radial_gradient([(0,peak,opacity),(8,light,opacity),
+                                    (23,blend(base,'FFFFFF',shoulder),opacity),
                                     (47,base,opacity),(75,blend(base,'372936',.12),opacity),
                                     (100,edge,opacity)],(.30,.20)))
     if shadow:

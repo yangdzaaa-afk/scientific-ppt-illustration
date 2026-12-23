@@ -15,6 +15,7 @@ from pathlib import Path
 
 from figure_reconstruction import describe, reconstruct, compare_regions, visual_risks, expand_objects
 from audit_pptx import audit
+from reference_scene import decompose, prepare_scene, label_risks
 
 MODES = {"Native", "Hybrid", "Rendered"}
 
@@ -25,6 +26,7 @@ def inspect_reference(path: Path) -> dict:
     return {
         "source": path.name,
         **info,
+        "scene_candidates": decompose(path),
         "workflow": "reference_figure_reconstruction",
         "requires_explicit_objects": True,
         "supported_delivery_modes": ["Native", "Hybrid"],
@@ -94,13 +96,24 @@ def _plan(request, spec, destination=None):
         ],
         "review_required": ["Confirm object semantics and source boxes before build"],
     }
-    if len(result["objects"]) != len(objects) or any(not item["id"] or not item["kind"] for item in result["objects"]):
+    if len(result["objects"]) != len(objects) or any(
+            not isinstance(item[k], str) or not item[k].strip()
+            for item in result["objects"] for k in ("id", "kind")):
         raise ValueError("Every planned object needs a non-empty id and kind")
-    expanded = list(expand_objects(objects))
+    prepared, scene = prepare_scene(spec, source, info["size_px"])
+    result["scene_candidates"] = info["scene_candidates"]
+    result["scene"] = scene
+    if spec.get("review_regions", {}) == {} and "region_px" not in spec:
+        regions = info["scene_candidates"]["review_regions"]
+        if len(regions) > 1:
+            spec["review_regions"] = regions
+    spec["objects"] = prepared
+    spec.pop("relations", None)
+    expanded = list(expand_objects(prepared))
     if len({item["id"] for item in expanded}) != len(expanded):
         raise ValueError("Duplicate object IDs")
     result["expanded_object_count"] = len(expanded)
-    result["visual_risks"] = visual_risks(expanded)
+    result["visual_risks"] = visual_risks(expanded) + scene["risks"] + label_risks(expanded)
     if destination is not None:
         destination = Path(destination)
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -112,8 +125,9 @@ def _plan(request, spec, destination=None):
 def build(request: Path, output: Path) -> dict:
     request = Path(request)
     spec = _load_request(request)
-    _plan(request, spec)
-    return reconstruct(request, output, spec=spec)
+    planned = _plan(request, spec)
+    return reconstruct(request, output, spec=spec, scene=planned["scene"],
+                       candidates=planned["scene_candidates"])
 
 
 def assess(pptx: Path, report_path: Path | None = None, *, reference=None, preview=None) -> dict:
@@ -158,11 +172,17 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
     if reference or preview:
         if not reference or not preview or sha256(Path(reference).read_bytes()).hexdigest() != stored.get("sha256"):
             raise ValueError("Supply the original reference and exported preview")
-        result["region_differences"] = compare_regions(reference, preview, stored["region_px"],
-                                                       stored.get("review_regions"))
+        regions = stored.get("review_regions")
+        if not regions and stored["region_px"] == [0, 0, *stored.get("size_px", [])]:
+            candidates = decompose(reference)["review_regions"]
+            if len(candidates) > 1:
+                regions = candidates
+        result["region_differences"] = compare_regions(reference, preview, stored["region_px"], regions)
         result["comparison_source"] = "caller_supplied_preview"
     objects = stored.get("objects", [])
     result["visual_risks"] = visual_risks([o["annotation"] for o in objects if "annotation" in o])
+    result["visual_risks"] += stored.get("scene", {}).get("risks", [])
+    result["visual_risks"] += label_risks([o["annotation"] for o in objects if "annotation" in o])
     kinds = {item.get("annotation", {}).get("kind") for item in objects if isinstance(item, dict)}
     if kinds and kinds <= {"rect", "ellipse", "path", "label"}:
         result["quality_findings"].append(

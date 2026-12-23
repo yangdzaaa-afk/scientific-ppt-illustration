@@ -1,0 +1,447 @@
+# SPDX-License-Identifier: MIT
+"""Visual hypotheses in source pixels and geometry for reviewed scientific relations."""
+from __future__ import annotations
+
+from itertools import groupby
+from math import hypot
+from statistics import median
+
+from PIL import Image, ImageChops, ImageStat
+
+
+def _rgb(image):
+    rgba = image.convert("RGBA")
+    return Image.alpha_composite(Image.new("RGBA", image.size, "white"), rgba).convert("RGB")
+
+
+def _foreground(image):
+    # Compare against a robust border estimate even on dark backgrounds.
+    w, h = image.size
+    samples = [image.getpixel(p) for i in range(32) for p in
+               ((i*w//32, 0), (i*w//32, h-1), (0, i*h//32), (w-1, i*h//32))]
+    background = tuple(round(median(c)) for c in zip(*samples))
+    diff = ImageChops.difference(image, Image.new("RGB", image.size, background))
+    r, g, b = diff.split()
+    return ImageChops.lighter(ImageChops.lighter(r, g), b)
+
+
+def _runs(values, predicate):
+    for valid, group in groupby(range(len(values)), lambda i: predicate(values[i])):
+        if valid:
+            indices = list(group)
+            yield indices[0], indices[-1]+1
+
+
+def _cuts(mask):
+    """Project columns. Require ink on both sides of a narrow rule or whitespace."""
+    w, h = mask.size
+    if min(w, h) < 12:
+        return []
+    density = list(mask.resize((w, 1), Image.Resampling.BOX).tobytes())
+    cuts = []
+    for kind, predicate in (("divider", lambda v: v > 185), ("gutter", lambda v: v < 1)):
+        for a, b in _runs(density, predicate):
+            middle = (a+b)//2
+            if not .14*w < middle < .86*w or min(a, w-b) < 2:
+                continue
+            if min(sum(density[:a]), sum(density[b:])) < w*4:
+                continue
+            if kind == "divider":
+                if b-a > max(3, w*.02):
+                    continue
+            elif b-a < max(3, w*.04):
+                continue
+            cuts.append((kind, middle))
+    chosen = []
+    for kind, mid in cuts:
+        if len(chosen) < 3 and all(abs(mid-p) > w*.16 for _, p in chosen):
+            chosen.append((kind, mid))
+    return sorted(chosen, key=lambda pair: pair[1])
+
+
+def _components(mask):
+    # Connected occupied tiles merge nearby glyphs without flood filling a full image.
+    w, h = mask.size
+    grid = mask.resize((min(w, 96), min(h, 80)), Image.Resampling.BOX)
+    cells = {(i % grid.width, i // grid.width) for i, v in enumerate(grid.tobytes()) if v >= 30}
+    blocks = []
+    while cells:
+        queue = [cells.pop()]
+        for x, y in queue:
+            for p in ((x-1, y), (x+1, y), (x, y-1), (x, y+1)):
+                if p in cells:
+                    cells.remove(p)
+                    queue.append(p)
+        if len(queue) < 3:
+            continue
+        xs, ys = zip(*queue)
+        l, t, r, b = (round(min(xs)*w/grid.width), round(min(ys)*h/grid.height),
+                      round((max(xs)+1)*w/grid.width), round((max(ys)+1)*h/grid.height))
+        blocks.append((-len(queue), t, l, r, b))
+    for _, t, l, r, b in sorted(blocks)[:8]:
+        yield ("annotation_candidate" if b-t < .11*h else "subject_candidate", l, t, r, b)
+
+
+def decompose(source):
+    with Image.open(source) as raw:
+        width, height = raw.size
+        raw.thumbnail((768, 768))
+        image = _rgb(raw)
+    w, h = image.size
+    mask = _foreground(image).point(lambda v: 255 if v > 52 else 0)
+    # A full-width rule near the foot often belongs to a shared legend.
+    rows = mask.resize((1, h), Image.Resampling.BOX).tobytes()
+    end = next((i for i, v in enumerate(rows) if .78*h < i < .955*h and v > 145
+                and min(rows[max(0, i-5):i]) < 65 and max(rows[i+2:], default=0) > 20), h)
+    body = mask.crop((0, 0, w, end))
+    cols = _cuts(body)
+    bands = _cuts(body.transpose(Image.Transpose.TRANSPOSE))
+    regions = {}
+    blocks = []
+
+    def box(l, t, r, b):
+        x, y = round(l*width/w), round(t*height/h)
+        return [x, y, round(r*width/w)-x, round(b*height/h)-y]
+
+    if end < h:
+        regions["shared-band-candidate"] = box(0, end, w, h)
+    xs, ys = [0, *(v for _, v in cols), w], [0, *(v for _, v in bands), end]
+    for j, (t, b) in enumerate(zip(ys, ys[1:])):
+        for i, (l, r) in enumerate(zip(xs, xs[1:])):
+            name = f"panel-{j+1}-{i+1}"
+            regions[name] = box(l, t, r, b)
+            for kind, x0, y0, x1, y1 in _components(body.crop((l, t, r, b))):
+                blocks.append({"region": name, "kind": kind, "box_px": box(l+x0, t+y0, l+x1, t+y1)})
+    return {"review_regions": regions, "blocks": blocks, "requires_review": True,
+            "cuts": [{"axis": axis, "at_px": round(pos*ratio), "evidence": kind}
+                     for axis, ratio, cuts in (("x", width/w, cols), ("y", height/h, bands))
+                     for kind, pos in cuts]}
+
+
+def composition(image):
+    """Measure visual weight, whitespace and local edge activity on an aligned crop."""
+    image = image.copy()
+    image.thumbnail((256, 256))
+    weight = _foreground(image).point(lambda x: max(0, x-24))
+    w, h = weight.size
+    center = []
+    for size in ((w, 1), (1, h)):
+        projection = weight.resize(size, Image.Resampling.BOX).tobytes()
+        center.append(round(sum((i+.5)*v for i, v in enumerate(projection)) /
+                            (len(projection)*sum(projection)), 3) if sum(projection) else None)
+    edges = []
+    for dx, dy in ((1, 0), (0, 1)):
+        if w > dx and h > dy:
+            a = image.crop((0, 0, w-dx, h-dy))
+            b = image.crop((dx, dy, w, h))
+            edges.append(sum(ImageStat.Stat(ImageChops.difference(a, b)).mean)/3)
+    return {"center_xy": center, "ink_fraction": round(sum(weight.histogram()[20:])/(w*h), 3),
+            "edge_activity": round(sum(edges)/max(1, len(edges)), 2)}
+
+
+def compare_composition(a, b):
+    before, after = composition(a), composition(b)
+    risks = []
+    if before["ink_fraction"] >= .04 and after["ink_fraction"] < .5*before["ink_fraction"]:
+        risks.append("inspect missing foreground or excess whitespace")
+    if after["ink_fraction"] > .20+before["ink_fraction"]:
+        risks.append("check crowding or lost whitespace")
+    if before["edge_activity"] > 3 and after["edge_activity"] < .55*before["edge_activity"]:
+        risks.append("check texture, linework and small labels")
+    if all(x is not None for x in before["center_xy"]+after["center_xy"]):
+        if hypot(*(x-y for x, y in zip(before["center_xy"], after["center_xy"]))) > .16:
+            risks.append("check displaced visual weight")
+    return {"source": before, "preview": after, "review": risks}
+
+
+def select_material(item, image):
+    """A visual finish never determines chemical identity or replaces authored RGB."""
+    from figure_reconstruction import _box
+    role = item.get("role", "")
+    if item["kind"] == "sphere":
+        x, y, w, h = _box(item["box_px"], [0, 0, *image.size])
+    else:
+        xs, ys = zip(*item["corners_px"])
+        x, y, w, h = _box([min(xs), min(ys), max(xs)-min(xs), max(ys)-min(ys)], [0, 0, *image.size])
+    # Exclude silhouette and background from the highlight estimate.
+    patch = image.crop((int(x+.2*w), int(y+.2*h), int(x+.8*w)+1, int(y+.8*h)+1))
+    patch.thumbnail((96, 96))
+    luma = sorted(_rgb(patch).convert("L").tobytes())
+    span = luma[int(.95*len(luma))]-luma[int(.05*len(luma))]
+    if role in ("metal", "metal_site", "reflective"):
+        profile = "polished_surface"
+    elif role in ("oxide", "ceramic", "polymer", "matte"):
+        profile = "satin_surface"
+    elif role in ("atom", "ion", "adsorbate"):
+        profile = "atom"
+    else:
+        profile = "polished_surface" if span >= 90 else "satin_surface"
+    return {"id": item["id"], "role": role, "appearance": profile, "luma_span": span}
+
+
+def _bounds(item, region):
+    from figure_reconstruction import _box, _points
+    if item["kind"] == "path":
+        return _points(item["path_px"], region)
+    if item["kind"] == "surface":
+        xs, ys = zip(*item["corners_px"])
+        pad = max(item["diameters_px"])/2
+        return [min(xs)-pad, min(ys)-pad, max(xs)-min(xs)+2*pad, max(ys)-min(ys)+2*pad]
+    return _box(item.get("box_px"), region)
+
+
+def _geometry(item, bounds, scale):
+    from shapely.geometry import box, Point, LineString, Polygon
+    from shapely.affinity import scale as stretch, rotate
+    x, y, w, h = bounds
+    if item["kind"] in ("sphere", "ellipse"):
+        return stretch(Point(x+w/2, y+h/2).buffer(1, quad_segs=8), w/2, h/2)
+    if item["kind"] == "surface":
+        return Polygon(item["corners_px"]).buffer(max(item["diameters_px"])/2)
+    if item["kind"] == "path":
+        path = item["path_px"]
+        if all(cmd[0] == "L" for cmd in path[1:]):
+            line = LineString([cmd[1:] for cmd in path])
+            return line.buffer(1.25*item.get("width_pt", 1)/scale, quad_segs=3)
+        # Conservative hull for a curved or filled illustration path.
+        from shapely.geometry import MultiPoint
+        return MultiPoint([pt for _, *values in path for pt in zip(values[::2], values[1::2])]
+                          ).convex_hull.buffer(1.25*item.get("width_pt", 1)/scale)
+    return rotate(box(x, y, x+w, y+h), item.get("rotation", 0))
+
+
+def _center(bounds):
+    x, y, w, h = bounds
+    return x+w/2, y+h/2
+
+
+def _route(edge, bounds, geometry, previous, scale, region, lane):
+    from shapely.geometry import LineString, box, Point
+    from planar_geometry import PolygonRegion
+    from route_paths import NamedObstacle, route_connector
+    first, last = edge["source"], edge["target"]
+    a, b = _center(bounds[first]), _center(bounds[last])
+    margin = max(3, 2.5*edge.get("width_pt", 1.5))/scale
+    axis = LineString([a, b])
+    if axis.length <= margin*2 or geometry[first].intersects(geometry[last]):
+        raise ValueError(f"{edge['id']}: endpoints too close or overlapping")
+    if lane:
+        # Orient offsets in canonical ID order so opposing directions use distinct lanes.
+        offset = lane*(1 if first < last else -1)*2.4*margin/axis.length
+        dx, dy = (a[1]-b[1])*offset, (b[0]-a[0])*offset
+        if not all(geometry[k].covers(Point(p[0]+dx, p[1]+dy)) for k, p in ((first, a), (last, b))):
+            raise ValueError(f"{edge['id']}: insufficient port space for parallel relations")
+        axis = LineString([(p[0]+dx, p[1]+dy) for p in (a, b)])
+    # Clip both ends to the actual contour along the authored direction.
+    def port(node, start):
+        hit = axis.intersection(geometry[node].buffer(margin*1.4))
+        if hit.geom_type != "LineString" or hit.is_empty:
+            raise ValueError(f"{node}: use a single solid endpoint")
+        return hit.coords[-1 if start else 0]
+    start, end = port(first, True), port(last, False)
+    if axis.project(Point(start)) >= axis.project(Point(end)):
+        raise ValueError(f"{edge['id']}: no shaft space between endpoints")
+    shaft = LineString([start, end])
+    control = None
+    x, y, w, h = region
+    canvas = box(x+margin, y+margin, x+w-margin, y+h-margin)
+    if all(shaft.distance(shape) > margin for shape in geometry.values()):
+        points = (start, end)
+    else:
+        # Prefer a single gentle native quadratic over many tangent segments.
+        # Its chord approximation error is bounded by half the control offset / n².
+        dx, dy = (end[i]-start[i] for i in (0, 1))
+        n = 48
+        for step in range(1, 17):
+            for side in (1, -1):
+                offset = side*step*.05
+                ctrl = ((start[0]+end[0])/2-dy*offset, (start[1]+end[1])/2+dx*offset)
+                if not box(x, y, x+w, y+h).covers(Point(ctrl)):
+                    continue
+                samples = tuple(tuple((1-t)**2*s + 2*t*(1-t)*c + t*t*e
+                                      for s, c, e in zip(start, ctrl, end))
+                                for t in (i/n for i in range(n+1)))
+                curve = LineString(samples)
+                safe = margin+abs(offset)*shaft.length/(2*n*n)
+                if canvas.covers(curve) and all(curve.distance(g) > safe for g in geometry.values()):
+                    return samples, ctrl
+        obstacles = [NamedObstacle(key, PolygonRegion.from_geometry(box(*g.bounds)))
+                     for key, g in geometry.items()]
+        route = route_connector([start], [end], obstacles=obstacles, clearance=margin,
+                                existing_routes=previous)[0]
+        if route.status != "placed":
+            raise ValueError(f"{edge['id']}: {route.reason}. Supply a reviewed path or move obstacles")
+        points = route.points
+    if not canvas.covers(LineString(points)):
+        raise ValueError(f"{edge['id']}: route leaves canvas")
+    return points, control
+
+
+_RELATIONS = {"transport", "authored_conversion", "reagent_entry", "product_branch",
+              "recycle", "association", "electron_transfer", "proton_transfer"}
+
+
+def _connect(edges, objects, bounds, geometry, scale, region, report):
+    from shapely.geometry import LineString
+    from collections import Counter
+    from drawingml import finite_numbers
+    previous = []
+    signatures = set()
+    totals = Counter()
+    lanes = Counter()
+    for edge in edges:
+        if (not isinstance(edge, dict) or set(edge)-{"id", "source", "target", "type", "condition",
+                                                     "stroke", "width_pt", "dash"}
+                or any(not isinstance(edge.get(k), str) or not edge[k].strip()
+                       for k in ("id", "source", "target", "type"))
+                or edge["type"] not in _RELATIONS):
+            raise ValueError("Supply reviewed relation id, source, target and supported type")
+        totals[tuple(sorted((edge["source"], edge["target"])))] += 1
+    for edge in edges:
+        key, first, last = edge["id"], edge["source"], edge["target"]
+        finite_numbers([edge.get("width_pt", 1.5)], "width_pt")
+        if edge.get("width_pt", 1.5) <= 0:
+            raise ValueError("Expected positive relation width")
+        if key in objects or first == last or any(
+                p not in geometry or objects[p]["kind"] in ("path", "surface") for p in (first, last)):
+            raise ValueError(f"{key}: use unique relation ID and distinct solid endpoints")
+        condition = edge.get("condition", "")
+        if not isinstance(condition, str):
+            raise ValueError("condition must be text")
+        if edge["type"] in ("electron_transfer", "proton_transfer"):
+            species = edge["type"].split("_")[0]
+            if (objects[first].get("role") == species+"_acceptor" or
+                    objects[last].get("role") == species+"_donor"):
+                report["risks"].append({"risk": "check_transfer_direction", "id": key,
+                                        "check": "Check donor and acceptor roles against arrow direction"})
+        signature = (first, last, edge["type"], condition)
+        if signature in signatures:
+            raise ValueError(f"{key}: duplicate directed relation")
+        signatures.add(signature)
+        pair = tuple(sorted((first, last)))
+        lane = lanes[pair] - (totals[pair]-1)/2
+        lanes[pair] += 1
+        points, control = _route(edge, bounds, geometry, previous, scale, region, lane)
+        path = [["M" if i == 0 else "L", *p] for i, p in enumerate(points)]
+        if control:
+            path = [path[0], ["Q", *control, *points[-1]]]
+        item = dict(id=key, kind="path", role=edge["type"], path_px=path,
+                    arrow=edge["type"] != "association", stroke=edge.get("stroke", "255468"),
+                    width_pt=edge.get("width_pt", 1.5))
+        if "dash" in edge:
+            item["dash"] = edge["dash"]
+        objects[key] = item
+        line = LineString(points)
+        mid = line.interpolate(.5, normalized=True)
+        bounds[key] = [mid.x, mid.y, 0, 0]
+        geometry[key] = line.buffer(1.25*item["width_pt"]/scale, quad_segs=3)
+        previous.append((key, points))
+        report["relations"].append({**edge, "path_px": path})
+    # A scientific identity and a transport assertion come from the author.
+    # Flag opposing arrows, never collapse a potential reversible process.
+    for a, b, typ, condition in sorted(signatures):
+        if a < b and (b, a, typ, condition) in signatures:
+            report["risks"].append({"risk": "confirm_reverse_process", "endpoints": [a, b]})
+
+
+def _place(labels, bounds, geometry, region, scale):
+    from shapely.affinity import translate
+    from planar_geometry import PolygonRegion
+    from label_layout import LabelSpec, layout_labels
+    from font_metrics import resolve_font, measure_text, TextRun
+    from native_scripts import scientific_segments
+    from dataclasses import replace
+
+    x, y, w, h = region
+    obstacles = [(name, PolygonRegion.from_geometry(translate(shape, -x, -y)))
+                 for name, shape in geometry.items()]
+    specs = []
+    for key, item in labels.items():
+        node = item["anchor_id"]
+        if not isinstance(node, str) or node not in bounds or item.get("rotation", 0):
+            raise ValueError(f"{key}: use a known anchor and horizontal text, or pin box_px")
+        face = resolve_font("Arial", fallback_families=("Liberation Sans", "DejaVu Sans"))
+        runs = [TextRun(s, .8 if level else 1, -(level or 0)/100000)
+                for s, level in scientific_segments(item["text"])]
+        metrics = measure_text(runs, face, size=item["size_pt"])
+        # Native text sizes are points, layout coordinates are source pixels.
+        width, height = metrics.box_size
+        metrics = replace(metrics, box_size=(width*(1.13 if item.get("bold") else 1.04)/scale, height/scale))
+        cx, cy = _center(bounds[node])
+        gap = min(bounds[node][2:])/2 + 5/scale
+        specs.append(LabelSpec(key, node, metrics, (cx-x, cy-y), min_gap=gap,
+                               preferred=("N", "S", "E", "W", "NE", "NW", "SE", "SW"), max_candidates=32))
+    layout = layout_labels(specs, obstacles=obstacles, canvas=(w, h), label_clearance=2/scale)
+    if layout.unplaced:
+        raise ValueError(f"Unplaced labels {layout.unplaced}. Review layout or pin box_px")
+    for placement in layout.placements:
+        l, t, r, b = placement.frame
+        labels[placement.label_id]["box_px"] = [x+l, y+t, r-l, b-t]
+
+
+def prepare_scene(spec, source, size):
+    """Resolve opt-in layout once, without mutating the caller's authored plan."""
+    from figure_reconstruction import _box, EMU_PER_MM, U
+    from drawingml import finite_numbers
+
+    full = [0, 0, *size]
+    region = _box(spec.get("region_px", full), full)
+    report = {"materials": [], "anchors": {}, "relations": [], "risks": []}
+    objects = {item["id"]: dict(item) for item in spec["objects"]}
+    if len(objects) != len(spec["objects"]):
+        raise ValueError("Duplicate object IDs")
+    auto = [o for o in objects.values() if o["kind"] in ("sphere", "surface") and o.get("appearance") == "auto"]
+    if auto:
+        with Image.open(source) as image:
+            for item in auto:
+                decision = select_material(item, image)
+                item["appearance"] = decision["appearance"]
+                report["materials"].append(decision)
+    labels = {}
+    for key, item in objects.items():
+        if item["kind"] == "label" and "anchor_id" in item:
+            report["anchors"][key] = item.pop("anchor_id")
+            if "box_px" not in item:
+                labels[key] = dict(item, anchor_id=report["anchors"][key])
+    edges = spec.get("relations", [])
+    if not isinstance(edges, list):
+        raise ValueError("relations must be a list")
+    if edges or labels:
+        finite_numbers([spec.get("width_mm")], "width_mm")
+        scale = spec["width_mm"]*EMU_PER_MM/U/region[2]
+        if scale <= 0:
+            raise ValueError("width_mm must be positive")
+        bounds = {key: _bounds(item, region) for key, item in objects.items() if key not in labels}
+        geometry = {key: _geometry(objects[key], box, scale) for key, box in bounds.items()
+                    if objects[key].get("role") not in ("background", "decoration")}
+        _connect(edges, objects, bounds, geometry, scale, region, report)
+        if labels:
+            _place(labels, bounds, geometry, region, scale)
+            for key, item in labels.items():
+                objects[key]["box_px"] = item["box_px"]
+    for key, node in report["anchors"].items():
+        if not isinstance(node, str) or node not in objects or key == node:
+            raise ValueError(f"{key}: unknown anchor")
+    report["label_boxes"] = {key: objects[key]["box_px"] for key in report["anchors"]}
+    return list(objects.values()), report
+
+
+def label_risks(items):
+    labels = []
+    risks = []
+    for item in items:
+        if item.get("kind") != "label" or not item.get("box_px"):
+            continue
+        x, y, w, h = item["box_px"]
+        for other, (l, t, a, b) in labels:
+            overlap = max(0, min(x+w, l+a)-max(x, l))*max(0, min(y+h, t+b)-max(y, t))
+            if overlap > .15*min(w*h, a*b):
+                risks.append({"risk": "possible_label_overlap", "ids": [other, item["id"]]})
+        labels.append((item["id"], item["box_px"]))
+        from semantic_palette import contrast_ratio
+        color = item.get("color", "203946")
+        ratio = contrast_ratio("#"+color.lstrip("#"), "#FFFFFF")
+        if ratio < 4.5:
+            risks.append({"risk": "check_label_on_white", "id": item["id"], "ratio": round(ratio, 2),
+                          "check": "Verify against actual local background and final print size"})
+    return risks

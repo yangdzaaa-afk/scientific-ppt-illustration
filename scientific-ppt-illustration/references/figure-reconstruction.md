@@ -55,3 +55,27 @@ Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review �
 可设置 review_regions 为 {"surface":[15,30,150,130],"legend":[15,155,370,30]}，框使用原图像素。默认按 4 × 4 区域定位差异。逐区对照原图和实际预览，特别检查对照组是否丢失差异、坐标轴和波形是否完整、箭头与标签是否遮挡、图例是否拥挤。RGB 平均绝对差和亮度标准差只用于安排检查顺序，不能当作质量评分。外部 preview 应由同一版 PPTX 导出。
 
 名称约定可帮助复查旧图。例如 A_plane 与 A_ball_0 用于判断直线多边形和球心的关系，A_label_0 与 B_label_0 等编号标签用于提醒检查重复布局。这些提示不会改写结构或判断化学结论。
+
+## 场景编排与复核
+
+专用入口 `reference_reconstruction.py inspect` 以有限分辨率检测分隔线、空白带、底部共享区和相连的前景块。返回的 `scene_candidates` 使用原图像素。先看原图，逐区核对主体、支撑、前景粒子、方向、条件和标签。密集区域可能粘连，色带和坐标轴可能造成误分。候选框只辅助分析，科学身份和投影仍需明确。整图有多个候选分区时默认用它们对照导出结果，单区或裁切视图回退到 4 × 4 网格。手工 `review_regions` 优先。
+
+下例为宽 800、高 360 像素、宽度 160 mm 的独立测试片段。将两个字段合并进含源文件及指纹的请求。仅有自动标签或机理连线时才需要 Shapely 2。
+
+~~~json
+{
+  "objects": [
+    {"id":"a","kind":"sphere","box_px":[72,148,84,84],"role":"metal","fill":"C77945","appearance":"auto"},
+    {"id":"b","kind":"sphere","box_px":[644,148,84,84],"role":"oxide","fill":"168080","appearance":"auto"},
+    {"id":"e","kind":"label","anchor_id":"transfer","text":"e⁻","size_pt":13}
+  ],
+  "relations": [
+    {"id":"transfer","type":"electron_transfer","source":"a","target":"b","condition":"schematic"}
+  ]
+}
+~~~
+
+- 只有显式 `appearance=auto` 才为 sphere 或 surface 选择材质。优先使用 metal、oxide、atom、ion 等角色，缺少相应角色时以局部亮度分布选择光泽。保留原有 RGB。亮度跨度无法证明成分或恢复真实反射率。
+- 关系支持 transport、authored_conversion、reagent_entry、product_branch、recycle、association、electron_transfer 和 proton_transfer。association 无箭头。使用独立实体作为端点。条件进入元数据，想在图上显示需另设标签。检查相反方向、电子与质子供受体角色（如 electron_donor 和 electron_acceptor）。明确给出的多个方向保留独立通道。有机化学电子对、单电子鱼钩及键级变化交给专用机理模块。
+- 路径优先选择直线，然后尝试平滑二次曲线，再尝试避障折线。主体不可穿越，背景和装饰可指定 role 为 background 或 decoration。标签可绑定实体、表面或连线，提供 box_px 时保留位置。自动放置适用于水平单行标签，使用字体度量与八方向候选。空间不足时调整主体或明确路径与位置。在 PowerPoint 手工移动对象后不会自动重算连线。
+- 从 plan 和 reconstruction.json 的 scene 查看选择、标签框与连线。先看缩略图判断主次，再按印刷尺寸核对信息密度和辨识度。composition 提供区域前景占比、相对重心与边缘变化，阈值仅用于提示。白底对比度提醒应结合实际局部背景复核。不得凭统计差异修改科学含义或宣称审美通过。

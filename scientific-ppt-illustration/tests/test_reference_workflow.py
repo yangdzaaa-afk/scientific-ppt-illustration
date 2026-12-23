@@ -243,3 +243,107 @@ def test_split_without_mode_rejects_overlays_and_near_full_picture(tmp_path):
     assert audit(path)["delivery_mode"] == "Hybrid"
     assert any("near-full" in e for e in audit(path, require_split=True)["errors"])
     assert validate_delivery_mode(path, "Native")["errors"]
+
+
+def test_scene_candidates_keep_shared_band_and_panel_coordinates(tmp_path):
+    image = Image.new("RGB", (400, 240), "white")
+    for box in ((199, 0, 201, 210), (20, 12, 156, 195), (230, 12, 380, 195),
+                (5, 210, 395, 212), (30, 218, 370, 225)):
+        image.paste("black", box)
+    image.save(tmp_path/"ref.png")
+    candidates = inspect_reference(tmp_path/"ref.png")["scene_candidates"]
+    assert candidates["review_regions"] == {"panel-1-1": [0, 0, 200, 210],
+                                            "panel-1-2": [200, 0, 200, 210],
+                                            "shared-band-candidate": [0, 210, 400, 30]}
+    assert candidates["blocks"] and candidates["requires_review"]
+
+
+def transfer_request(folder):
+    src = folder/"ref.png"
+    Image.new("RGB", (800, 360), "white").save(src)
+    spec = dict(source=src.name, sha256=describe(src.read_bytes())["sha256"], width_mm=160,
+                visual_review=False, objects=[
+                    dict(id="a", kind="sphere", box_px=[72, 148, 84, 84], role="metal",
+                         fill="C77945", appearance="auto"),
+                    dict(id="b", kind="sphere", box_px=[644, 148, 84, 84], role="oxide",
+                         fill="C77945", appearance="auto"),
+                    dict(id="wall", kind="rect", box_px=[360, 134, 80, 114], fill="8090AA"),
+                    dict(id="fixed", kind="label", anchor_id="a", text="Donor", size_pt=10,
+                         box_px=[55, 92, 120, 40]),
+                    dict(id="moving", kind="label", anchor_id="flow", text="e⁻", size_pt=12)],
+                relations=[dict(id="flow", type="electron_transfer", source="a", target="b",
+                                condition="schematic")])
+    path = folder/"request.json"
+    path.write_text(json.dumps(spec))
+    return path
+
+
+def test_scene_composes_native_geometry_persists_links_and_pins(tmp_path):
+    from edit_native import read_inventory
+    path = transfer_request(tmp_path)
+    scene = plan(path)["scene"]
+    assert scene["label_boxes"]["fixed"] == [55, 92, 120, 40]
+    assert [m["appearance"] for m in scene["materials"]] == ["polished_surface", "satin_surface"]
+    assert scene["relations"][0]["path_px"][1][0] == "Q"
+    _, y, _, h = scene["label_boxes"]["moving"]
+    # Either side can be shorter. Require clearance from the actual curve and wall.
+    midpoint_y = (190 + scene["relations"][0]["path_px"][1][2])/2
+    assert (y+h < midpoint_y < 134) or (y > midpoint_y > 248)
+    assert build(path, tmp_path/"out")["scene"] == scene
+    pptx = tmp_path/"out/figure.pptx"
+    shapes = Presentation(pptx).slides[0].shapes
+    assert len(shapes) == 6 and shapes[5]._element.xpath(".//a:tailEnd")
+    assert shapes[0]._element.xpath(".//a:gs/a:srgbClr/@val")[0] != shapes[1]._element.xpath(
+        ".//a:gs/a:srgbClr/@val")[0]
+    rows = read_inventory(pptx, slide=1)["slides"][0]["shapes"]
+    assert rows[4]["metadata"]["anchor_id"] == "flow"
+    assert rows[5]["metadata"]["relation"] == dict(type="electron_transfer", source="a",
+                                                  target="b", condition="schematic")
+
+
+@pytest.mark.parametrize("change", [dict(source="missing"), dict(target="a"), dict(id="a"),
+                                    dict(type="guessed"), dict(width_pt=-1)])
+def test_invalid_relations_leave_no_partial_deck(tmp_path, change):
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec["relations"][0].update(change)
+    path.write_text(json.dumps(spec))
+    with pytest.raises(ValueError):
+        build(path, tmp_path/"out")
+    assert not (tmp_path/"out").exists()
+
+
+def test_direction_warning_preserves_author_decision(tmp_path):
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec["objects"][0].update(role="electron_acceptor", appearance="atom")
+    path.write_text(json.dumps(spec))
+    scene = plan(path)["scene"]
+    assert scene["risks"][0]["risk"] == "check_transfer_direction"
+    assert scene["relations"][0]["source"] == "a"
+    assert len(scene["materials"]) == 1
+
+
+def test_composition_detects_displacement_and_label_risks():
+    from reference_scene import compare_composition, label_risks
+    a = Image.new("RGB", (100, 60), "white")
+    a.paste("black", (5, 10, 36, 50))
+    b = a.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    assert not compare_composition(a, a)["review"]
+    assert "check displaced visual weight" in compare_composition(a, b)["review"]
+    labels = [dict(id=str(i), box_px=[10+i, 20, 30, 30], kind="label", color="BBBBBB")
+              for i in range(2)]
+    assert {r["risk"] for r in label_risks(labels)} == {"possible_label_overlap", "check_label_on_white"}
+
+
+def test_reciprocal_transfers_use_separate_lanes(tmp_path):
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec["objects"] = spec["objects"][:2]
+    spec["relations"].append(dict(spec["relations"][0], id="reverse", source="b", target="a"))
+    path.write_text(json.dumps(spec))
+    scene = plan(path)["scene"]
+    assert scene["risks"][0]["risk"] == "confirm_reverse_process"
+    forward, reverse = (edge["path_px"] for edge in scene["relations"])
+    assert forward[0][2] != reverse[0][2]
+    assert forward[0][1] < forward[-1][1] and reverse[0][1] > reverse[-1][1]
