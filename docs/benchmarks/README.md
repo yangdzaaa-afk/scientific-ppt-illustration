@@ -12,6 +12,34 @@ The latest local run used the public electrochemical figure and two Origin panel
 
 These values describe one Windows workstation and subprocess execution. Token counts are source-text counts, not model billing. A fresh run is recommended after changing dependencies or Office/Origin versions.
 
+## Workflow baseline · 工作流基准
+
+[`workflow_measure.py`](workflow_measure.py) records cold subprocess and warm
+in-process timings for capability lookup, Graphical Abstract assembly, native
+dimension annotations, path text and VESTA SI planning. The VESTA case only
+indexes a ZIP and creates a pagination plan. It does not launch VESTA.
+
+The run stored in [`workflow_latest.json`](workflow_latest.json) used Python
+3.13.17 on the same Windows workstation at commit `f79d7d2`:
+
+| Workflow | Cold median | Warm median |
+| --- | ---: | ---: |
+| Capability lookup | 0.0879 s | 0.0395 s |
+| Graphical Abstract assembly | 0.2684 s | 0.0490 s |
+| Dimension annotation | 0.2461 s | 0.0115 s |
+| Path text | 0.2496 s | 0.0137 s |
+| VESTA ZIP planning | 0.0599 s | 0.0011 s |
+
+These are bounded file and planning probes. They do not represent Office,
+Origin or VESTA desktop startup, visual rendering, model-token billing or every
+possible document size. Warm calls still create a new output file, so they do
+not claim a persistent host-session speedup.
+
+`workflow_measure.py` 记录能力检索、图文摘要、原生尺寸标注、路径文字和
+VESTA SI 分页规划的冷启动子进程与热调用耗时。VESTA 项目只做 ZIP 文件发现和
+分页计划，不启动 VESTA 桌面软件。结果受限于本机和探针规模，不能外推为 Office、
+Origin 或 VESTA 实机渲染时间，也不能作为模型 Token 账单。
+
 
 ## Windows PowerPoint quick preview · Windows 快速预览
 
