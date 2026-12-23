@@ -72,14 +72,14 @@ used Python 3.13.17 on the same Windows workstation.
 
 | Operation | Median |
 | --- | ---: |
-| Unified entry cold subprocess | 0.149980 s |
-| Unified entry warm call | 0.096221 s |
-| Semantic index build | 0.001348 s |
+| Unified entry cold subprocess | 0.140773 s |
+| Unified entry warm call | 0.090988 s |
+| Semantic index build | 0.001379 s |
 | Persisted semantic lookup | 0.000002 s |
-| One 24-object batch edit | 0.033321 s |
-| 24 sequential single-object edits | 0.681951 s |
+| One 24-object batch edit | 0.033657 s |
+| 24 sequential single-object edits | 0.662729 s |
 
-The disposable 24-object edit cycle was 20.47 times shorter when sent as one
+The disposable 24-object edit cycle was 19.69 times shorter when sent as one
 atomic batch call. This is a file-editing comparison on a small native deck. It
 does not include model reasoning, Office startup, desktop rendering, visual
 inspection or a full manuscript workflow. No model-token invoice was available,
