@@ -86,11 +86,7 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [
-        "examples/build_svg_path_benchmark.py",
-        "examples/scenes/svg-path-geometry.json",
-        "examples/build_curve_geometry_benchmark.py"
-      ],
+      "examples": ["examples/build_svg_path_benchmark.py", "examples/scenes/svg-path-geometry.json", "examples/build_curve_geometry_benchmark.py"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: bounded SVG-path and curve-geometry cases only",
         "powerpoint_windows": "not-tested",
@@ -102,13 +98,7 @@
       "limitations": "SVG path d全部命令及相对/平滑形式转原生M/L/C/Q/Z；弧线使用固定角度三次近似。另有独立绝对M/L/C/Q/Z解析边界与展平helper：先变换到最终页坐标，展平给出逐段几何误差界，预算或浮点精度不足时拒绝。误差界不含SVG弧线近似、描边/效果或PPT量化，未自动替换Scene布局边界；不做曲线布尔。文档导入范围见C018。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {
-        "path": "assets/validation/parallel-integration-macos-20261203.json",
-        "cases": [
-          "curve-geometry"
-        ],
-        "scope": "Native cubic reference and fixed-t/two adaptive approximations with display and save/reopen; analytic/error-bound checks are programmatic, not a generic PowerPoint screen-error guarantee. Earlier SVG-path evidence remains in the svg-path-native technique."
-      }
+      "evidence": {"path": "assets/validation/parallel-integration-macos-20261203.json", "cases": ["curve-geometry"], "scope": "Native cubic reference and fixed-t/two adaptive approximations with display and save/reopen; analytic/error-bound checks are programmatic, not a generic PowerPoint screen-error guarantee. Earlier SVG-path evidence remains in the svg-path-native technique."}
     },
     {
       "id": "C003",
@@ -383,13 +373,7 @@
       "editability": "E3-E4 depending on grouping",
       "limitations": "新矢量材质编译器按显式解析平面、圆柱侧带和球面生成静态分层渐变；方向光照是艺术近似，不是PBR、光线追踪或原生PowerPoint光照场。",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round6-material-compiler-macos-20261203.json",
-        "cases": [
-          "cross-geometry-native-vector-material-compiler"
-        ],
-        "scope": "Seven listed conceptual pages rendered/inspected in PowerPoint 16.115.2; one semantic root group and one base-role path were edited and independently reopened."
-      },
+      "evidence": {"path": "assets/validation/round6-material-compiler-macos-20261203.json", "cases": ["cross-geometry-native-vector-material-compiler"], "scope": "Seven listed conceptual pages rendered/inspected in PowerPoint 16.115.2; one semantic root group and one base-role path were edited and independently reopened."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -411,24 +395,7 @@
         "scripts/scene_shadow_feather.py",
         "references/shadow-feather.md"
       ],
-      "subcapabilities": [
-        {
-          "id": "C010.native-feather",
-          "status": "partial",
-          "scope": "Single hard-shadow direction plus explicit page-space native softEdge; per-component valid unsplit >=50% eroded core. Listed 1.2px artistic cases only, not area-light or AO.",
-          "evidence": {
-            "path": "assets/validation/round12-shadow.json",
-            "cases": [
-              "supported-particles-1",
-              "supported-particles-2",
-              "suspended-bridge-1",
-              "suspended-bridge-2",
-              "perforated-receiver-1",
-              "perforated-receiver-2"
-            ]
-          }
-        }
-      ],
+      "subcapabilities": [{"id":"C010.native-feather","status":"partial","scope":"Single hard-shadow direction plus explicit page-space native softEdge; per-component valid unsplit >=50% eroded core. Listed 1.2px artistic cases only, not area-light or AO.","evidence":{"path":"assets/validation/round12-shadow.json","cases":["supported-particles-1","supported-particles-2","suspended-bridge-1","suspended-bridge-2","perforated-receiver-1","perforated-receiver-2"]}}],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
       ],
@@ -457,20 +424,7 @@
         ],
         "scope": "只覆盖所列案例和参数；编辑动作见证据，不扩展到同标题全部子功能。"
       },
-      "additional_evidence": [
-        {
-          "path": "assets/validation/round11-shadows.json",
-          "cases": [
-            "supported-particles-1",
-            "supported-particles-2",
-            "suspended-bridge-1",
-            "suspended-bridge-2",
-            "perforated-receiver-1",
-            "perforated-receiver-2"
-          ],
-          "scope": "Same-world native receiver shadows in six finite three-direction cases; two edit probes. Stepped penumbrae remain, with no physical continuous-soft-shadow qualification."
-        }
-      ]
+      "additional_evidence": [{"path": "assets/validation/round11-shadows.json", "cases": ["supported-particles-1", "supported-particles-2", "suspended-bridge-1", "suspended-bridge-2", "perforated-receiver-1", "perforated-receiver-2"], "scope": "Same-world native receiver shadows in six finite three-direction cases; two edit probes. Stepped penumbrae remain, with no physical continuous-soft-shadow qualification."}]
     },
     {
       "id": "C011",
@@ -578,37 +532,14 @@
         "scripts/scene_variable_arrows.py",
         "references/variable-arrows.md"
       ],
-      "subcapabilities": [
-        {
-          "id": "C013.arc-width-band",
-          "status": "partial",
-          "scope": "One closed native shaft+head, Bernstein width over shaft arc length, one affine RGB field. Explicit regular C1 domain; finite route retries protect labels, true holes, complete leaders and previous bands. No C2/G2, branches or electron semantics.",
-          "evidence": {
-            "path": "assets/validation/round12-variable.json",
-            "cases": [
-              "variable-arrows-ab:1",
-              "variable-arrows-ab:2",
-              "variable-arrows-ab:3",
-              "variable-arrows-ab:4",
-              "variable-arrows-ab:5",
-              "variable-arrows-ab:6",
-              "mechanism"
-            ]
-          }
-        }
-      ],
+      "subcapabilities": [{"id":"C013.arc-width-band","status":"partial","scope":"One closed native shaft+head, Bernstein width over shaft arc length, one affine RGB field. Explicit regular C1 domain; finite route retries protect labels, true holes, complete leaders and previous bands. No C2/G2, branches or electron semantics.","evidence":{"path":"assets/validation/round12-variable.json","cases":["variable-arrows-ab:1","variable-arrows-ab:2","variable-arrows-ab:3","variable-arrows-ab:4","variable-arrows-ab:5","variable-arrows-ab:6","mechanism"]}}],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
       ],
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [
-        "examples/build_labels_routing_benchmark.py",
-        "examples/build_curve_arrow_benchmark.py",
-        "examples/build_curve_scene_ab_benchmark.py",
-        "examples/build_integrated_scientific_figure.py"
-      ],
+      "examples": ["examples/build_labels_routing_benchmark.py", "examples/build_curve_arrow_benchmark.py", "examples/build_curve_scene_ab_benchmark.py", "examples/build_integrated_scientific_figure.py"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed conceptual helper routes and explicit Scene IR adapter pages only",
         "powerpoint_windows": "not-tested",
@@ -620,28 +551,10 @@
       "limitations": "显式注册 curve_arrow_scene 可从共同真实轮廓/孔洞、保守字体框、完整宽引线及既有箭头实体规划有限路线并重试平滑，使用序列式自然性评分；支持外部实体轮廓而不重复绘制。只保证所列输入与预算下的有限检查，不是全局美学最优、PowerPoint字形校准、C2/G2、动态重排、分支/合流或反应语义推断。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {
-        "path": "assets/validation/round6-label-scene-macos-20261203.json",
-        "cases": [
-          "scene-label-layout-adapter"
-        ],
-        "scope": "Six explicit-Scene-IR pages include eight routed conceptual links; no adapter route-leaf native-edit claim. Earlier helper-route rendering/edit evidence remains in round3-label-layout."
-      },
+      "evidence": {"path": "assets/validation/round6-label-scene-macos-20261203.json", "cases": ["scene-label-layout-adapter"], "scope": "Six explicit-Scene-IR pages include eight routed conceptual links; no adapter route-leaf native-edit claim. Earlier helper-route rendering/edit evidence remains in round3-label-layout."},
       "additional_evidence": [
-        {
-          "path": "assets/validation/round7-curve-arrows-macos-20261204.json",
-          "cases": [
-            "smooth-scientific-arrow-clearance"
-          ],
-          "scope": "Three listed single-source/single-target C1 arrows were visually checked and saved/reopened in PowerPoint 16.115.2; one standalone triangle head was moved/recolored in a disposable copy. No semantic inference, branching or C2 guarantee."
-        },
-        {
-          "path": "assets/validation/round9-curve-scene-macos.json",
-          "cases": [
-            "unified-label-route-c1-planning"
-          ],
-          "scope": "Three strict A/B pairs plus external composition; actual PowerPoint parameter protection and root/head edits; finite naturalness scores."
-        }
+        {"path": "assets/validation/round7-curve-arrows-macos-20261204.json", "cases": ["smooth-scientific-arrow-clearance"], "scope": "Three listed single-source/single-target C1 arrows were visually checked and saved/reopened in PowerPoint 16.115.2; one standalone triangle head was moved/recolored in a disposable copy. No semantic inference, branching or C2 guarantee."},
+        {"path": "assets/validation/round9-curve-scene-macos.json", "cases": ["unified-label-route-c1-planning"], "scope": "Three strict A/B pairs plus external composition; actual PowerPoint parameter protection and root/head edits; finite naturalness scores."}
       ]
     },
     {
@@ -898,24 +811,7 @@
         "references/periodic-structures.md",
         "references/structure-presets.md"
       ],
-      "subcapabilities": [
-        {
-          "id": "C018.periodic-source",
-          "status": "partial",
-          "scope": "Positions-only POSCAR/CONTCAR with scalar/negative-volume/axis scaling and Selective dynamics. One-block P1 CIF via optional Pymatgen. Preserve source bytes, lattice, frac/cart, occupancy, full PBC, scalar SU, direct-axis flags and provenance; no general symmetry expansion, dynamics tail or bond inference.",
-          "evidence": {
-            "path": "assets/validation/round12-periodic.json",
-            "cases": [
-              "cod-nacl-1",
-              "cod-nacl-2",
-              "skew-selective-1",
-              "skew-selective-2",
-              "partial-p1-1",
-              "partial-p1-2"
-            ]
-          }
-        }
-      ],
+      "subcapabilities": [{"id":"C018.periodic-source","status":"partial","scope":"Positions-only POSCAR/CONTCAR with scalar/negative-volume/axis scaling and Selective dynamics. One-block P1 CIF via optional Pymatgen. Preserve source bytes, lattice, frac/cart, occupancy, full PBC, scalar SU, direct-axis flags and provenance; no general symmetry expansion, dynamics tail or bond inference.","evidence":{"path":"assets/validation/round12-periodic.json","cases":["cod-nacl-1","cod-nacl-2","skew-selective-1","skew-selective-2","partial-p1-1","partial-p1-2"]}}],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API",
         "VESTA preset: load_vesta_palette(), element_preset(), colors(), style(), atom_displays(), periodic_colors()",
@@ -924,18 +820,7 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [
-        "examples/build_svg_path_benchmark.py",
-        "examples/build_svg_document_benchmark.py",
-        "examples/build_svg_reference_benchmark.py",
-        "examples/svg/local-components.svg",
-        "examples/build_svg_clip_benchmark.py",
-        "examples/svg/clip-science.svg",
-        "examples/build_svg_stroke_benchmark.py",
-        "examples/svg/stroke-clip-science.svg",
-        "examples/build_ball_stick_benchmark.py",
-        "examples/data/r11-water-source.json"
-      ],
+      "examples": ["examples/build_svg_path_benchmark.py", "examples/build_svg_document_benchmark.py", "examples/build_svg_reference_benchmark.py", "examples/svg/local-components.svg", "examples/build_svg_clip_benchmark.py", "examples/svg/clip-science.svg", "examples/build_svg_stroke_benchmark.py", "examples/svg/stroke-clip-science.svg", "examples/build_ball_stick_benchmark.py", "examples/data/r11-water-source.json"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed strict SVG geometry and explicit 3D structure-source ball-stick cases only",
         "powerpoint_windows": "not-tested",
@@ -947,27 +832,8 @@
       "limitations": "SVG有限几何、viewBox、继承纯色/RGB/RGBA/透明度、defs/use及本地clipPath已接入；实例独立且保留来源。裁剪需可选几何环境：纯色填充与有限纯色描边子集输出可编辑轮廓、孔岛，原描边在局部空间展开实体后经完整仿射变换再裁剪。仅支持受限nonzero/evenodd与userSpaceOnUse/objectBoundingBox；dash/marker/vector-effect/paint-order/context paint、零长点帽及被裁渐变仍拒绝。展平容限不包含较早SVG弧转cubic误差；曲线/圆头误差不证明Boolean理想拓扑或显示精度。默认strict拒绝使用渐变；显式native-approximation映射受限渐变但PowerPoint插值不等价于SVG sRGB，显示误差未校准。外部/循环引用、CSS样式表、symbol视口、文字、图片及非1组opacity等仍拒绝。不是完整SVG转换器。另有structure_data严格3D V2000单记录及单帧XYZ+显式键sidecar和单位输入：保留原始坐标/单位/键级/源字节和sidecar哈希与变换记录，sidecar可选source_sha256提供时须匹配；不推断键/氢/构象，不支持CIF/POSCAR、V3000、一般SDF、芳香/立体查询语义。理想数据库坐标和作者概念结构分别标注；哈希不验证实验归属。结构输入与球棍显示的资格另见独立技法证据。",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {
-        "path": "assets/validation/round4-svg-stroke-macos-20261203.json",
-        "cases": [
-          "svg-clipped-strokes"
-        ],
-        "scope": "Three conceptual classes × two SVG variants; clipped local-space stroke outlines and independent native paint leaves rendered, edited and saved in PowerPoint. This selected case supplements, and does not replace or broaden, earlier document/path/local-reference evidence; not a complete SVG renderer claim."
-      },
-      "additional_evidence": [
-        {
-          "path": "assets/validation/round11-ball-stick.json",
-          "cases": [
-            "water-1",
-            "water-2",
-            "coordination-1",
-            "coordination-2",
-            "lattice-1",
-            "lattice-2"
-          ],
-          "scope": "Six explicit-source native structure scenes and three edit probes. Coordinate/topology sources, declared units and byte hashes are preserved; this does not certify experimental provenance, inferred bonds, arbitrary MOL/SDF or periodic structure import."
-        }
-      ]
+      "evidence": {"path": "assets/validation/round4-svg-stroke-macos-20261203.json", "cases": ["svg-clipped-strokes"], "scope": "Three conceptual classes × two SVG variants; clipped local-space stroke outlines and independent native paint leaves rendered, edited and saved in PowerPoint. This selected case supplements, and does not replace or broaden, earlier document/path/local-reference evidence; not a complete SVG renderer claim."},
+      "additional_evidence": [{"path": "assets/validation/round11-ball-stick.json", "cases": ["water-1", "water-2", "coordination-1", "coordination-2", "lattice-1", "lattice-2"], "scope": "Six explicit-source native structure scenes and three edit probes. Coordinate/topology sources, declared units and byte hashes are preserved; this does not certify experimental provenance, inferred bonds, arbitrary MOL/SDF or periodic structure import."}]
     },
     {
       "id": "C019",
@@ -1009,30 +875,7 @@
         "references/rendered-3d.md",
         "requirements-3d.txt"
       ],
-      "subcapabilities": [
-        {
-          "id": "C019.finite-cylinders",
-          "status": "partial",
-          "scope": "Real finite circular bond solids, cross-section normals and transverse quadratic front depth. Source coordinates/topology unchanged; strict separated display solids and full-width endpoint trim. No inferred chemistry, intersecting display balls, perspective or transparency.",
-          "evidence": {
-            "path": "assets/validation/round12-cylinder.json",
-            "cases": [
-              "water-1",
-              "water-2",
-              "coordination-1",
-              "coordination-2",
-              "network-1",
-              "network-2",
-              "explicit-structure-composition"
-            ]
-          }
-        },
-        {
-          "id": "C019.rendered-3d",
-          "status": "experimental",
-          "scope": "Optional PyVista/VTK backend renders validated explicit structures with real sphere and finite-cylinder surfaces, depth buffering, smooth shading, optional SSAO, transparent PNG and hybrid PPTX insertion. Native backend remains available."
-        }
-      ],
+      "subcapabilities": [{"id":"C019.finite-cylinders","status":"partial","scope":"Real finite circular bond solids, cross-section normals and transverse quadratic front depth. Source coordinates/topology unchanged; strict separated display solids and full-width endpoint trim. No inferred chemistry, intersecting display balls, perspective or transparency.","evidence":{"path":"assets/validation/round12-cylinder.json","cases":["water-1","water-2","coordination-1","coordination-2","network-1","network-2","explicit-structure-composition"]}}, {"id":"C019.rendered-3d","status":"experimental","scope":"Optional PyVista/VTK backend renders validated explicit structures with real sphere and finite-cylinder surfaces, depth buffering, smooth shading, optional SSAO, transparent PNG and hybrid PPTX insertion. Native backend remains available."}],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API",
         "VESTA preset: complete bundled element table with explicit color and radius values",
@@ -1058,18 +901,7 @@
       "editability": "E3-E4 depending on grouping",
       "limitations": "有限原创组件；没有穷举所有仪器、晶体和细胞。ball_stick_scene 保留原有限宽三维平面 ribbon；VESTA 颜色/半径是派生显示参数，不宣称物理半径。structure_chemistry 在 organic/coordination 模式下先检查显式拓扑、元素、形式电荷、连通分量、主族过价和 RDKit sanitization，失败即拒绝绘制；它不推断键、补氢、预测反应或认证实验结构。独立 cylinder_bonds 另提供真实圆柱键杆、横向法向材质及全宽球/杆局部深度，严格分离条件见子范围。显示半径/宽度不是实测原子半径，不改科学坐标或显式拓扑。periodic_structure 的有限选择必须保留周期父记录，不以非周期 XYZ 静默丢弃 occupancy/PBC。离散轮廓、浮点布尔与原生量化不是全域可见性证明；无透视、透明、相交显示球、自动键推断、构象生成或二维化学结构解析。手工原生编辑不自动重算 PyVista/VTK rendered output is experimental and raster-based. The molecular image is one PPT picture object in hybrid mode. Rendering does not validate geometry beyond the existing StructureData gate, does not infer bonds or experimental provenance, and host-specific off-screen support depends on the installed VTK build.",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round11-ball-stick.json",
-        "cases": [
-          "water-1",
-          "water-2",
-          "coordination-1",
-          "coordination-2",
-          "lattice-1",
-          "lattice-2"
-        ],
-        "scope": "Six fixed orthographic explicit-source sphere/finite-ribbon scenes and three native edit probes. Legacy A retains different fixed lighting. No cylinder-volume, intersecting-display-sphere, arbitrary molecular or other historical-component qualification."
-      },
+      "evidence": {"path": "assets/validation/round11-ball-stick.json", "cases": ["water-1", "water-2", "coordination-1", "coordination-2", "lattice-1", "lattice-2"], "scope": "Six fixed orthographic explicit-source sphere/finite-ribbon scenes and three native edit probes. Legacy A retains different fixed lighting. No cylinder-volume, intersecting-display-sphere, arbitrary molecular or other historical-component qualification."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -1213,39 +1045,8 @@
         "references/curved-color-fields.md"
       ],
       "subcapabilities": [
-        {
-          "id": "C022.continuous-hollow-cylinder",
-          "status": "partial",
-          "scope": "Constant outer/inner opaque world-Y profiles, orthographic abs elevation5..80deg. Same closed source mesh and real holes/floor; role unions and one shared10EMU partition, analytic cylinder normal fields. Source polygonal silhouette remains; general tapered field not implemented.",
-          "evidence": {
-            "path": "assets/validation/round12-hollow.json",
-            "cases": [
-              "conduit-1",
-              "conduit-2",
-              "collar-1",
-              "collar-2",
-              "vessel-1",
-              "vessel-2",
-              "integrated-continuous-cavity"
-            ]
-          }
-        },
-        {
-          "id": "C022.curved-interior-cover",
-          "status": "partial",
-          "scope": "Opt-in opaque undercoats clipped to original adjacent patch union/interior contour, same normal field/ramp and original surface partitions. Extra native paths/cost, bright seams reduced with small dark residuals; no universal seamless or nonplanar sweep claim.",
-          "evidence": {
-            "path": "assets/validation/round12-curved.json",
-            "cases": [
-              "transport-1-ab",
-              "transport-2-ab",
-              "wire-1-ab",
-              "wire-2-ab",
-              "fiber-1-ab",
-              "fiber-2-ab"
-            ]
-          }
-        }
+        {"id":"C022.continuous-hollow-cylinder","status":"partial","scope":"Constant outer/inner opaque world-Y profiles, orthographic abs elevation5..80deg. Same closed source mesh and real holes/floor; role unions and one shared10EMU partition, analytic cylinder normal fields. Source polygonal silhouette remains; general tapered field not implemented.","evidence":{"path":"assets/validation/round12-hollow.json","cases":["conduit-1","conduit-2","collar-1","collar-2","vessel-1","vessel-2","integrated-continuous-cavity"]}},
+        {"id":"C022.curved-interior-cover","status":"partial","scope":"Opt-in opaque undercoats clipped to original adjacent patch union/interior contour, same normal field/ramp and original surface partitions. Extra native paths/cost, bright seams reduced with small dark residuals; no universal seamless or nonplanar sweep claim.","evidence":{"path":"assets/validation/round12-curved.json","cases":["transport-1-ab","transport-2-ab","wire-1-ab","wire-2-ab","fiber-1-ab","fiber-2-ab"]}}
       ],
       "parameters": [
         "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
@@ -1278,30 +1079,8 @@
         "scope": "仅覆盖本证据文件列明的案例，不推及全部算法选项、其他平台或同标题全部能力。"
       },
       "additional_evidence": [
-        {
-          "path": "assets/validation/round11-curved.json",
-          "cases": [
-            "transport-1",
-            "transport-2",
-            "wire-1",
-            "wire-2",
-            "fiber-1",
-            "fiber-2"
-          ],
-          "scope": "Six fixed-view planar C1 constant-radius sweeps; fine lower patch seams remain. Two native edit probes do not establish general self-visibility or seamless shading."
-        },
-        {
-          "path": "assets/validation/round11-hollow.json",
-          "cases": [
-            "conduit-1",
-            "conduit-2",
-            "sleeve-1",
-            "sleeve-2",
-            "cavity-1",
-            "cavity-2"
-          ],
-          "scope": "Six source-derived real-aperture/inner-wall/floor cases with false-hole controls and two native edit probes; PL/radial, faceting, private visibility bridge and native topology limits remain."
-        }
+        {"path": "assets/validation/round11-curved.json", "cases": ["transport-1", "transport-2", "wire-1", "wire-2", "fiber-1", "fiber-2"], "scope": "Six fixed-view planar C1 constant-radius sweeps; fine lower patch seams remain. Two native edit probes do not establish general self-visibility or seamless shading."},
+        {"path": "assets/validation/round11-hollow.json", "cases": ["conduit-1", "conduit-2", "sleeve-1", "sleeve-2", "cavity-1", "cavity-2"], "scope": "Six source-derived real-aperture/inner-wall/floor cases with false-hole controls and two native edit probes; PL/radial, faceting, private visibility bridge and native topology limits remain."}
       ]
     },
     {
@@ -1352,9 +1131,7 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [
-        "examples/build_surface_texture_benchmark.py"
-      ],
+      "examples": ["examples/build_surface_texture_benchmark.py"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed bounded opaque side-chart pigment cases",
         "powerpoint_windows": "not-tested",
@@ -1365,13 +1142,7 @@
       "editability": "E3-E4 depending on grouping",
       "limitations": "二维拉丝/纤维与有限 Voronoi 晶界依赖可选 Shapely/GEOS。曲面区域映射限正交不透明 ObliqueTube 圆柱/线性锥台侧面；显式 guard/inset 排除端盖及剪影。纹理是低 alpha 概念色素，不代表实测粗糙度、各向异性反射或织物微结构；不支持任意 mesh unwrap、透明遮挡或动态重算。",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round10-texture-macos.json",
-        "cases": [
-          "opaque-frustum-native-uv-area-texture"
-        ],
-        "scope": "24 A/B pairs plus three combined figures; actual native render/save/reopen and six root/pigment edits. Qualification is limited to the declared opaque side-chart cases."
-      },
+      "evidence": {"path": "assets/validation/round10-texture-macos.json", "cases": ["opaque-frustum-native-uv-area-texture"], "scope": "24 A/B pairs plus three combined figures; actual native render/save/reopen and six root/pigment edits. Qualification is limited to the declared opaque side-chart cases."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -1513,42 +1284,12 @@
       "editability": "E3-E4 depending on grouping",
       "limitations": "光学层限固定前视圆柱/平板；矢量材质编译器限显式 plane/cylinder_side/sphere。visual_region 从同一区域协调平面材质、高光、纹理/晶界及真实内缘。surface_texture 复用不透明正交 ObliqueTube 侧面/相机/材质，映射有限 UV 色素区域，需可选 Shapely/GEOS。没有任意曲面纹理或物理材质；逐层 alpha 不等于组透射率，渐变像素插值未校准，原生 stop 改色须重验 alpha。",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round6-optical-layers-macos-20261203.json",
-        "cases": [
-          "editable-glass-liquid-optical-layers"
-        ],
-        "scope": "Three listed full conceptual figures and a native solid wall-role edit passed; gradient RGB ForeColor alpha loss remains documented as a negative compatibility probe, not a passing alpha-preservation edit."
-      },
+      "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Three listed full conceptual figures and a native solid wall-role edit passed; gradient RGB ForeColor alpha loss remains documented as a negative compatibility probe, not a passing alpha-preservation edit."},
       "additional_evidence": [
-        {
-          "path": "assets/validation/round7-procedural-texture-macos-20261204.json",
-          "cases": [
-            "native-procedural-texture-clipping"
-          ],
-          "scope": "Three listed texture domains were visually checked and saved/reopened in PowerPoint 16.115.2; one texture group and one strand path were moved/recolored in copies. Marks are conceptual, not measured microstructure; brushing density is visually strong."
-        },
-        {
-          "path": "assets/validation/round9-visual-region-macos.json",
-          "cases": [
-            "coordinated-region-material-texture"
-          ],
-          "scope": "One transformed region coordinates plane material, clipped texture/grain, highlights and true inner edge; six strict native A/B pairs."
-        },
-        {
-          "path": "assets/validation/round10-texture-macos.json",
-          "cases": [
-            "opaque-frustum-native-uv-area-texture"
-          ],
-          "scope": "The same analytic tube source, camera and existing material are reused for finite UV pigment areas; per-layer alpha is not group transmittance or a physical roughness model."
-        },
-        {
-          "path": "assets/validation/round10-sphere-macos.json",
-          "cases": [
-            "sphere-normal-domain-alpha-support"
-          ],
-          "scope": "Common sphere normals/view/light with explicit empirical .70 alpha-support parameter; default 1.0 retains the known cap boundary. See references/sphere-material.md."
-        }
+        {"path": "assets/validation/round7-procedural-texture-macos-20261204.json", "cases": ["native-procedural-texture-clipping"], "scope": "Three listed texture domains were visually checked and saved/reopened in PowerPoint 16.115.2; one texture group and one strand path were moved/recolored in copies. Marks are conceptual, not measured microstructure; brushing density is visually strong."},
+        {"path": "assets/validation/round9-visual-region-macos.json", "cases": ["coordinated-region-material-texture"], "scope": "One transformed region coordinates plane material, clipped texture/grain, highlights and true inner edge; six strict native A/B pairs."},
+        {"path": "assets/validation/round10-texture-macos.json", "cases": ["opaque-frustum-native-uv-area-texture"], "scope": "The same analytic tube source, camera and existing material are reused for finite UV pigment areas; per-layer alpha is not group transmittance or a physical roughness model."},
+        {"path": "assets/validation/round10-sphere-macos.json", "cases": ["sphere-normal-domain-alpha-support"], "scope": "Common sphere normals/view/light with explicit empirical .70 alpha-support parameter; default 1.0 retains the known cap boundary. See references/sphere-material.md."}
       ],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
@@ -1592,12 +1333,7 @@
       "trigger": "任务需要透明介质光学近似时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": [
-        "references/glassware.md",
-        "scripts/optical_layers.py",
-        "scripts/scene_optical.py",
-        "references/optical-layers.md"
-      ],
+      "implementation": ["references/glassware.md", "scripts/optical_layers.py", "scripts/scene_optical.py", "references/optical-layers.md"],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
       ],
@@ -1617,13 +1353,7 @@
       "editability": "E3-E4 depending on grouping",
       "limitations": "固定前视轴对称开口圆柱/平板窗口中提供静态玻璃、液体、液面、厚度和显式插入槽原生层计划；不支持任意透明mesh、精确多体透明可见性、折射或光线追踪。Fresnel/depth/meniscus仅为视觉proxy；PowerPoint渐变插值未校准，通用ForeColor编辑可能清除渐变首色stop的显式alpha。液位为轴高比例非体积，遮挡槽需作者明确选择。",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round6-optical-layers-macos-20261203.json",
-        "cases": [
-          "editable-glass-liquid-optical-layers"
-        ],
-        "scope": "Three conceptual families × two variants were rendered/saved/reopened in PowerPoint 16.115.2. Root and solid role edits passed; gradient alpha ForeColor probe is separately reported as failed opacity preservation."
-      },
+      "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Three conceptual families × two variants were rendered/saved/reopened in PowerPoint 16.115.2. Root and solid role edits passed; gradient alpha ForeColor probe is separately reported as failed opacity preservation."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -1821,33 +1551,15 @@
       "name": "工程尺寸标注",
       "category": "information",
       "description": "根据用户提供的水平或垂直端点，为实验装置、材料结构和晶体界面示意添加原生延长线、双向箭头和可编辑尺寸标签。",
-      "aliases": [
-        "工程尺寸",
-        "尺寸标注",
-        "装置尺寸",
-        "带尺寸标注的反应器图",
-        "反应器尺寸",
-        "channel width",
-        "cell height",
-        "dimension annotation"
-      ],
+      "aliases": ["工程尺寸", "尺寸标注", "装置尺寸", "带尺寸标注的反应器图", "反应器尺寸", "channel width", "cell height", "dimension annotation"],
       "command": "python scripts/dimension_annotations.py request.json output.pptx",
       "trigger": "用户已给出装置或结构的端点、数值和单位，需要添加出版级尺寸标注时使用。",
       "native_support": "native-or-format",
       "implementation_status": "partial",
-      "implementation": [
-        "scripts/dimension_annotations.py",
-        "references/dimension-annotations.md"
-      ],
-      "parameters": [
-        "page、dimensions、axis、start、end、offset、label、color、line_width、arrow_size"
-      ],
-      "dependencies": [
-        "python-pptx"
-      ],
-      "examples": [
-        "references/dimension-annotations.md"
-      ],
+      "implementation": ["scripts/dimension_annotations.py", "references/dimension-annotations.md"],
+      "parameters": ["page、dimensions、axis、start、end、offset、label、color、line_width、arrow_size"],
+      "dependencies": ["python-pptx"],
+      "examples": ["references/dimension-annotations.md"],
       "compatibility": {
         "powerpoint_windows": "structural-native-audit-passed",
         "powerpoint_macos": "not-tested",
@@ -2408,9 +2120,7 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [
-        "examples/build_mesh_processing_benchmark.py"
-      ],
+      "examples": ["examples/build_mesh_processing_benchmark.py"],
       "compatibility": {
         "powerpoint_macos": "not-tested",
         "powerpoint_windows": "not-tested",
@@ -2511,25 +2221,10 @@
       "trigger": "任务需要渐变网格近似时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": [
-        "scripts/native_color_field.py",
-        "scripts/oblique_tube_surface.py",
-        "references/shared-color-fields.md",
-        "scripts/curved_color_field.py",
-        "scripts/hollow_surface.py",
-        "references/curved-color-fields.md",
-        "references/hollow-surfaces.md"
-      ],
-      "parameters": [
-        "Explicit shared color mode, lowerable SharedTubeOptions, shared-grid-cover geometry mode, native color/patch/stop budgets"
-      ],
-      "dependencies": [
-        "python-pptx/lxml; optional Shapely only for independent measurement examples"
-      ],
-      "examples": [
-        "examples/build_shared_color_benchmark.py",
-        "examples/measure_shared_color_pixels.py"
-      ],
+      "implementation": ["scripts/native_color_field.py", "scripts/oblique_tube_surface.py", "references/shared-color-fields.md", "scripts/curved_color_field.py", "scripts/hollow_surface.py", "references/curved-color-fields.md", "references/hollow-surfaces.md"],
+      "parameters": ["Explicit shared color mode, lowerable SharedTubeOptions, shared-grid-cover geometry mode, native color/patch/stop budgets"],
+      "dependencies": ["python-pptx/lxml; optional Shapely only for independent measurement examples"],
+      "examples": ["examples/build_shared_color_benchmark.py", "examples/measure_shared_color_pixels.py"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint16.115.2: five named families, two scales and two backgrounds with strict A/B",
         "powerpoint_windows": "not-tested",
@@ -2540,13 +2235,7 @@
       "editability": "E3 static native curved paths and independent gradient stops",
       "limitations": "有限仿射标量场/共享源停靠点，不是完整二维任意颜色场或PowerPoint mesh shader；内部cover仅用于不透明邻接区域。渐变像素插值未校准；存在P3原生微尾瓣，有限采样不证明连续曲线绝对简单；无透明、透视或任意曲面保证。",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round9-shared-color-macos.json",
-        "cases": [
-          "shared-color-and-native-seam-cover"
-        ],
-        "scope": "Forty actual PowerPoint pages, finite boundary-pixel regression and representative root/gradient-stop edits; bounded native coverage, no global seamlessness guarantee."
-      },
+      "evidence": {"path": "assets/validation/round9-shared-color-macos.json", "cases": ["shared-color-and-native-seam-cover"], "scope": "Forty actual PowerPoint pages, finite boundary-pixel regression and representative root/gradient-stop edits; bounded native coverage, no global seamlessness guarantee."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -2651,34 +2340,15 @@
       "name": "显微区域轮廓追踪",
       "category": "import",
       "description": "从用户给定的显微图阈值、二值掩膜和前景种子提取四连通区域轮廓，并将轮廓、分区和定量结果放入可编辑显微组图。",
-      "aliases": [
-        "自动轮廓追踪",
-        "显微轮廓",
-        "区域轮廓",
-        "find contours",
-        "contour tracing",
-        "二值分割",
-        "颗粒轮廓"
-      ],
+      "aliases": ["自动轮廓追踪", "显微轮廓", "区域轮廓", "find contours", "contour tracing", "二值分割", "颗粒轮廓"],
       "command": "python scripts/origin_figures.py micro job.json prepared",
       "trigger": "用户已经给出显微图和阈值、掩膜或前景种子，需要提取区域轮廓并排版时使用。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": [
-        "scripts/micro_profiles.py",
-        "scripts/visual_micro.py",
-        "scripts/origin_figures.py",
-        "references/visual-micro.md"
-      ],
-      "parameters": [
-        "source、roi、threshold 或 mask、seed、dark、step、unit"
-      ],
-      "dependencies": [
-        "Pillow、NumPy、SciPy；按需使用 scikit-image"
-      ],
-      "examples": [
-        "references/visual-micro.md"
-      ],
+      "implementation": ["scripts/micro_profiles.py", "scripts/visual_micro.py", "scripts/origin_figures.py", "references/visual-micro.md"],
+      "parameters": ["source、roi、threshold 或 mask、seed、dark、step、unit"],
+      "dependencies": ["Pillow、NumPy、SciPy；按需使用 scikit-image"],
+      "examples": ["references/visual-micro.md"],
       "compatibility": {
         "powerpoint_macos": "not-tested",
         "powerpoint_windows": "not-tested",
@@ -2980,27 +2650,10 @@
       "trigger": "任务需要精确隐线与遮挡时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": [
-        "scripts/mesh_visibility.py",
-        "scripts/scene_mesh.py",
-        "scripts/scene_diff_mesh.py",
-        "references/mesh-visibility.md",
-        "references/mesh-visibility-index.md",
-        "references/scene-mesh.md",
-        "references/scene-diff-mesh.md"
-      ],
-      "parameters": [
-        "Orthographic Camera; opaque convex planar MeshLayer faces; edge_mode, depth_clip, VisibilityBudget and VisibilityTolerance; explicit Scene IR opaque_visibility.mode=local_depth; lower-level indexed default / brute_force reference and lower-only VisibilityIndexBudget."
-      ],
-      "dependencies": [
-        "Optional Shapely geometry environment; float64 depth/overlay predicates and native quantization checks."
-      ],
-      "examples": [
-        "examples/build_mesh_visibility_benchmark.py",
-        "examples/build_scene_mesh_visibility.py",
-        "examples/build_mesh_index_benchmark.py",
-        "examples/scenes/mesh-opaque-visibility.json"
-      ],
+      "implementation": ["scripts/mesh_visibility.py", "scripts/scene_mesh.py", "scripts/scene_diff_mesh.py", "references/mesh-visibility.md", "references/mesh-visibility-index.md", "references/scene-mesh.md", "references/scene-diff-mesh.md"],
+      "parameters": ["Orthographic Camera; opaque convex planar MeshLayer faces; edge_mode, depth_clip, VisibilityBudget and VisibilityTolerance; explicit Scene IR opaque_visibility.mode=local_depth; lower-level indexed default / brute_force reference and lower-only VisibilityIndexBudget."],
+      "dependencies": ["Optional Shapely geometry environment; float64 depth/overlay predicates and native quantization checks."],
+      "examples": ["examples/build_mesh_visibility_benchmark.py", "examples/build_scene_mesh_visibility.py", "examples/build_mesh_index_benchmark.py", "examples/scenes/mesh-opaque-visibility.json"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed standalone orthographic opaque cases only; new Scene IR qualification tracked separately",
         "powerpoint_windows": "not-tested",
@@ -3012,13 +2665,7 @@
       "limitations": "Numeric local-depth visibility is implemented only for validated orthographic opaque convex planar faces. It is not an exact-predicate, arbitrary-scene or BSP visibility solver. Perspective, transparency, same-layer self-intersection and ambiguous coplanar ownership refuse. Hidden intervals concern zero-width geometric centerlines; finite-width stroke-envelope occlusion is not solved. Scene IR opt-in preserves processing maps and compares visible output separately from provenance; mesh reconstruction remains refused. Third-round evidence below qualifies the standalone fixtures and representative disposable-copy edits only; new Scene IR evidence is tracked by its separate technique.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {
-        "path": "assets/validation/round3-geometry-macos-20261203.json",
-        "cases": [
-          "opaque-visibility"
-        ],
-        "scope": "Six listed standalone orthographic opaque conceptual pairs and representative scene/leaf edits; not all visibility options, finite-width strokes or the new Scene IR adapter."
-      }
+      "evidence": {"path": "assets/validation/round3-geometry-macos-20261203.json", "cases": ["opaque-visibility"], "scope": "Six listed standalone orthographic opaque conceptual pairs and representative scene/leaf edits; not all visibility options, finite-width strokes or the new Scene IR adapter."}
     },
     {
       "id": "C065",
@@ -3029,25 +2676,10 @@
       "trigger": "任务需要轮廓边界提取时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": [
-        "scripts/mesh_visibility.py",
-        "scripts/scene_mesh.py",
-        "scripts/scene_diff_mesh.py",
-        "references/mesh-visibility.md",
-        "references/scene-mesh.md",
-        "references/scene-diff-mesh.md"
-      ],
-      "parameters": [
-        "edge_mode=none/features/all; sharp_angle_degrees; source-edge categories; generated boundary kind/role; effective outline polygons and explicit numeric/output budgets."
-      ],
-      "dependencies": [
-        "Optional Shapely geometry environment; validated opaque local-depth input."
-      ],
-      "examples": [
-        "examples/build_mesh_visibility_benchmark.py",
-        "examples/build_scene_mesh_visibility.py",
-        "examples/scenes/mesh-opaque-visibility.json"
-      ],
+      "implementation": ["scripts/mesh_visibility.py", "scripts/scene_mesh.py", "scripts/scene_diff_mesh.py", "references/mesh-visibility.md", "references/scene-mesh.md", "references/scene-diff-mesh.md"],
+      "parameters": ["edge_mode=none/features/all; sharp_angle_degrees; source-edge categories; generated boundary kind/role; effective outline polygons and explicit numeric/output budgets."],
+      "dependencies": ["Optional Shapely geometry environment; validated opaque local-depth input."],
+      "examples": ["examples/build_mesh_visibility_benchmark.py", "examples/build_scene_mesh_visibility.py", "examples/scenes/mesh-opaque-visibility.json"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed standalone orthographic opaque cases only; new Scene IR qualification tracked separately",
         "powerpoint_windows": "not-tested",
@@ -3059,13 +2691,7 @@
       "limitations": "Effective outline and source-edge extraction apply to the numeric orthographic opaque visibility result, not arbitrary photographs, smooth mathematical silhouettes or perspective/transparent meshes. Generated depth cuts and slab boundaries remain distinct from true source geometry edges. Independent native face viewports can retain microseams; sampled boundary checks are not a global Hausdorff certificate. Scene IR compares these emitted paths and styles while retaining raw/processed/depth evidence separately; no automatic mesh replacement or general CSG. Third-round evidence below covers the standalone fixtures, not the new Scene IR integration.",
       "validation": "powerpoint-case-passed",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。",
-      "evidence": {
-        "path": "assets/validation/round3-geometry-macos-20261203.json",
-        "cases": [
-          "opaque-visibility"
-        ],
-        "scope": "Effective outlines, source-edge paths and generated boundary roles in six standalone conceptual pairs; representative native edits only, no global curve/visibility error certification."
-      }
+      "evidence": {"path": "assets/validation/round3-geometry-macos-20261203.json", "cases": ["opaque-visibility"], "scope": "Effective outlines, source-edge paths and generated boundary roles in six standalone conceptual pairs; representative native edits only, no global curve/visibility error certification."}
     },
     {
       "id": "C066",
@@ -3076,22 +2702,10 @@
       "trigger": "任务需要曲面UV映射时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": [
-        "scripts/surface_coordinates.py",
-        "references/surface-coordinates.md",
-        "scripts/surface_texture.py",
-        "references/surface-texture.md"
-      ],
-      "parameters": [
-        "SurfaceMap source/Camera, CoordinatePose, normalized u/v, explicit periodic wrap, CoordinateBudget"
-      ],
-      "dependencies": [
-        "Point attachment API uses existing analytic helpers without Shapely; finite-area mapping requires optional Shapely/GEOS."
-      ],
-      "examples": [
-        "examples/build_surface_coordinate_benchmark.py",
-        "examples/build_surface_texture_benchmark.py"
-      ],
+      "implementation": ["scripts/surface_coordinates.py", "references/surface-coordinates.md", "scripts/surface_texture.py", "references/surface-texture.md"],
+      "parameters": ["SurfaceMap source/Camera, CoordinatePose, normalized u/v, explicit periodic wrap, CoordinateBudget"],
+      "dependencies": ["Point attachment API uses existing analytic helpers without Shapely; finite-area mapping requires optional Shapely/GEOS."],
+      "examples": ["examples/build_surface_coordinate_benchmark.py", "examples/build_surface_texture_benchmark.py"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: six analytic attachment concepts plus 24 side-chart texture A/B pairs and three combined figures",
         "powerpoint_windows": "not-tested",
@@ -3102,22 +2716,8 @@
       "editability": "E3-E4 static native surfaces, point glyphs and editable labels",
       "limitations": "六种点坐标 chart 有各自约定，facing 只分类法线朝向。有限宽、孔洞与周期区域的 UV 映射限 ObliqueTube 正交不透明圆柱/线性锥台侧面，保留共享材质；guard/inset 排除端盖和剪影。其他 chart 区域映射、任意 Mesh unwrap、透明/外部遮挡证明、透视、最近点与手工编辑后动态附着仍不支持。原生渐变插值未校准。",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round8-surface-coordinates-macos.json",
-        "cases": [
-          "analytic-surface-attachments"
-        ],
-        "scope": "Six native concepts spanning six declared charts, 36 authored sites; all rendered/saved/reopened, with three root and three point move/recolor probes. No texture or visibility claim."
-      },
-      "additional_evidence": [
-        {
-          "path": "assets/validation/round10-texture-macos.json",
-          "cases": [
-            "opaque-frustum-native-uv-area-texture"
-          ],
-          "scope": "Bounded finite-area side-chart mapping with material/geometry/camera identity, true holes, actual A/B renders and static native pigment edits."
-        }
-      ],
+      "evidence": {"path": "assets/validation/round8-surface-coordinates-macos.json", "cases": ["analytic-surface-attachments"], "scope": "Six native concepts spanning six declared charts, 36 authored sites; all rendered/saved/reopened, with three root and three point move/recolor probes. No texture or visibility claim."},
+      "additional_evidence": [{"path": "assets/validation/round10-texture-macos.json", "cases": ["opaque-frustum-native-uv-area-texture"], "scope": "Bounded finite-area side-chart mapping with material/geometry/camera identity, true holes, actual A/B renders and static native pigment edits."}],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -3129,24 +2729,10 @@
       "trigger": "任务需要程序化形态时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": [
-        "scripts/grain_texture.py",
-        "scripts/procedural_texture.py",
-        "scripts/visual_region.py",
-        "scripts/scene_visual.py",
-        "references/grain-texture.md",
-        "references/procedural-textures.md",
-        "references/visual-region.md"
-      ],
-      "parameters": [
-        "Explicit PolygonRegion/PathRegion, GrainSpec spacing/width/seed/angle/color, reducible GrainBudget"
-      ],
-      "dependencies": [
-        "Optional Shapely/GEOS for finite-width region clipping"
-      ],
-      "examples": [
-        "examples/build_grain_texture_benchmark.py"
-      ],
+      "implementation": ["scripts/grain_texture.py", "scripts/procedural_texture.py", "scripts/visual_region.py", "scripts/scene_visual.py", "references/grain-texture.md", "references/procedural-textures.md", "references/visual-region.md"],
+      "parameters": ["Explicit PolygonRegion/PathRegion, GrainSpec spacing/width/seed/angle/color, reducible GrainBudget"],
+      "dependencies": ["Optional Shapely/GEOS for finite-width region clipping"],
+      "examples": ["examples/build_grain_texture_benchmark.py"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: six listed concept grain-boundary domains only",
         "powerpoint_windows": "not-tested",
@@ -3157,22 +2743,8 @@
       "editability": "E3 independent native compound paths for each nonempty grain boundary",
       "limitations": "有限抖动格点和欧氏Voronoi晶界墨迹，支持孔、凹边、多岛。参数是概念排布，不代表实测晶向/粒径或物理微结构；没有彩色晶粒单元、各向异性度量、孔隙生长、编织结构或曲面映射。原生量化的微小越界和接点重叠按案例记录，非全域误差界。",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round8-grain-texture-macos.json",
-        "cases": [
-          "concept-grain-boundaries"
-        ],
-        "scope": "Six clipped material concepts rendered/inspected/saved/reopened; three root moves and three independent boundary move/RGB edits in disposable copies."
-      },
-      "additional_evidence": [
-        {
-          "path": "assets/validation/round9-visual-region-macos.json",
-          "cases": [
-            "coordinated-region-material-texture"
-          ],
-          "scope": "Common region/parameters coordinate grain ink, material and inner edge. No physical microstructure inference."
-        }
-      ],
+      "evidence": {"path": "assets/validation/round8-grain-texture-macos.json", "cases": ["concept-grain-boundaries"], "scope": "Six clipped material concepts rendered/inspected/saved/reopened; three root moves and three independent boundary move/RGB edits in disposable copies."},
+      "additional_evidence": [{"path": "assets/validation/round9-visual-region-macos.json", "cases": ["coordinated-region-material-texture"], "scope": "Common region/parameters coordinate grain ink, material and inner edge. No physical microstructure inference."}],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -3328,47 +2900,11 @@
       "trigger": "任务需要晶体学表达时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
-      "implementation": [
-        "scripts/crystal_geometry.py",
-        "references/crystal-geometry.md",
-        "scripts/crystal_annotations.py",
-        "references/crystal-annotations.md",
-        "scripts/periodic_structure.py",
-        "scripts/scene_periodic_structure.py",
-        "scripts/vesta_palette.py",
-        "scripts/structure_chemistry.py",
-        "references/periodic-structures.md",
-        "references/structure-presets.md"
-      ],
-      "subcapabilities": [
-        {
-          "id": "C070.imported-periodic-crystal",
-          "status": "partial",
-          "scope": "Full scientific periodic parent feeds half-open source replicas, native point-glyph X-ray cell/Miller sections and finite explicit StructureData selections. Occupancy retained as metadata/text, never converted to an invented atomic realization. COD NaCl P1 full-cell encoding preserves original Fm-3m provenance.",
-          "evidence": {
-            "path": "assets/validation/round12-periodic.json",
-            "cases": [
-              "cod-nacl-1",
-              "cod-nacl-2",
-              "skew-selective-1",
-              "skew-selective-2",
-              "partial-p1-1",
-              "partial-p1-2"
-            ]
-          }
-        }
-      ],
-      "parameters": [
-        "Lattice direct vectors/unit/origin, BasisSite, integer Supercell, MillerPlane/MillerSlice, explicit reciprocal two_pi, Camera, DefectMarker",
-        "VESTA preset colors are generated from the bundled element table"
-      ],
-      "dependencies": [
-        "Scientific crystal geometry uses existing Canvas/Camera without optional geometry; coordinated labels require Shapely and identified local font files."
-      ],
-      "examples": [
-        "examples/build_crystal_geometry_benchmark.py",
-        "examples/build_crystal_annotation_benchmark.py"
-      ],
+      "implementation": ["scripts/crystal_geometry.py", "references/crystal-geometry.md", "scripts/crystal_annotations.py", "references/crystal-annotations.md", "scripts/periodic_structure.py", "scripts/scene_periodic_structure.py", "scripts/vesta_palette.py", "scripts/structure_chemistry.py", "references/periodic-structures.md", "references/structure-presets.md"],
+      "subcapabilities": [{"id":"C070.imported-periodic-crystal","status":"partial","scope":"Full scientific periodic parent feeds half-open source replicas, native point-glyph X-ray cell/Miller sections and finite explicit StructureData selections. Occupancy retained as metadata/text, never converted to an invented atomic realization. COD NaCl P1 full-cell encoding preserves original Fm-3m provenance.","evidence":{"path":"assets/validation/round12-periodic.json","cases":["cod-nacl-1","cod-nacl-2","skew-selective-1","skew-selective-2","partial-p1-1","partial-p1-2"]}}],
+      "parameters": ["Lattice direct vectors/unit/origin, BasisSite, integer Supercell, MillerPlane/MillerSlice, explicit reciprocal two_pi, Camera, DefectMarker", "VESTA preset colors are generated from the bundled element table"],
+      "dependencies": ["Scientific crystal geometry uses existing Canvas/Camera without optional geometry; coordinated labels require Shapely and identified local font files."],
+      "examples": ["examples/build_crystal_geometry_benchmark.py", "examples/build_crystal_annotation_benchmark.py"],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: cubic/hexagonal/monoclinic geometry and six fixed-geometry annotation A/B pairs",
         "powerpoint_windows": "not-tested",
@@ -3379,22 +2915,8 @@
       "editability": "E3-E4 native grid/section paths, point glyphs and editable site labels",
       "limitations": "crystal_geometry 接受显式晶格/基元/截面；VESTA 预设只影响元素显示颜色和半径，不改变晶格、占位率或拓扑。独立 periodic_structure 可读位置 POSCAR/CONTCAR 和严格 P1 CIF，保留完整周期父记录，不推断相、一般空间群、键或缺陷。固定正交 X-ray 层序无隐藏线/原子遮挡，glyph 不是物理半径。科学标注适配器保持站点/Miller 几何不动，协调真实线宽、glyph、固定文字和整条引线；文字框不得压线，允许并报告引线跨 X-ray 网格。有限候选非全局最优，字体度量不是 PowerPoint 字形校准，手改不重排。",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round8-crystal-geometry-macos.json",
-        "cases": [
-          "explicit-lattice-miller-sections"
-        ],
-        "scope": "Three two-variant metric pages rendered/inspected/saved/reopened; representative cubic/hexagonal/monoclinic group and point/section edits. Synthetic Si/O labels are author input, not an asserted real compound."
-      },
-      "additional_evidence": [
-        {
-          "path": "assets/validation/round10-crystal-macos.json",
-          "cases": [
-            "fixed-scientific-geometry-crystal-label-coordination"
-          ],
-          "scope": "Six fixed-source A/B pairs; actual final-source render/save/reopen, font-style probe and six root/text/leader edits. Fixed text cannot become an attachment exemption; font identity/style is verified."
-        }
-      ],
+      "evidence": {"path": "assets/validation/round8-crystal-geometry-macos.json", "cases": ["explicit-lattice-miller-sections"], "scope": "Three two-variant metric pages rendered/inspected/saved/reopened; representative cubic/hexagonal/monoclinic group and point/section edits. Synthetic Si/O labels are author input, not an asserted real compound."},
+      "additional_evidence": [{"path": "assets/validation/round10-crystal-macos.json", "cases": ["fixed-scientific-geometry-crystal-label-coordination"], "scope": "Six fixed-source A/B pairs; actual final-source render/save/reopen, font-style probe and six root/text/leader edits. Fixed text cannot become an attachment exemption; font identity/style is verified."}],
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -4139,23 +3661,10 @@
       "additional_evidence": [
         {
           "path": "assets/validation/round7-oblique-tubes-macos-20261203.json",
-          "cases": [
-            "oblique-analytic-tube-surfaces"
-          ],
+          "cases": ["oblique-analytic-tube-surfaces"],
           "scope": "Three listed convex opaque circular-frustum concepts rendered/visually inspected/saved/reopened in PowerPoint 16.115.2; one semantic root and one lateral-gradient path were moved and reopened. No recoloring or UI point editing was performed."
         },
-        {
-          "path": "assets/validation/round11-curved.json",
-          "cases": [
-            "transport-1",
-            "transport-2",
-            "wire-1",
-            "wire-2",
-            "fiber-1",
-            "fiber-2"
-          ],
-          "scope": "Six restricted planar C1 continuous-silhouette sweeps and two native edit probes; finite geometry/color measurements and visible lower bright seams are separate from display qualification."
-        }
+        {"path": "assets/validation/round11-curved.json", "cases": ["transport-1", "transport-2", "wire-1", "wire-2", "fiber-1", "fiber-2"], "scope": "Six restricted planar C1 continuous-silhouette sweeps and two native edit probes; finite geometry/color measurements and visible lower bright seams are separate from display qualification."}
       ]
     },
     {
@@ -4261,13 +3770,7 @@
       "editability": "E3-E4 depending on grouping",
       "limitations": "固定截面中液位/液面和插入件可控，但液位是轴高比例而非体积，窗内meniscus不模拟接触角。任意液滴、气泡脱附、曲面流场和可见性重算仍需专门模型。",
       "validation": "powerpoint-case-passed",
-      "evidence": {
-        "path": "assets/validation/round6-optical-layers-macos-20261203.json",
-        "cases": [
-          "editable-glass-liquid-optical-layers"
-        ],
-        "scope": "Listed static container/liquid/interfaces and assembly figures only; no volume, contact-angle or bubble-physics qualification."
-      },
+      "evidence": {"path": "assets/validation/round6-optical-layers-macos-20261203.json", "cases": ["editable-glass-liquid-optical-layers"], "scope": "Listed static container/liquid/interfaces and assembly figures only; no volume, contact-angle or bubble-physics qualification."},
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
@@ -4859,11 +4362,7 @@
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [
-        "examples/build_mesh_scene_benchmark.py",
-        "examples/build_curve_geometry_benchmark.py",
-        "examples/build_scene_mesh_visibility.py"
-      ],
+      "examples": ["examples/build_mesh_scene_benchmark.py", "examples/build_curve_geometry_benchmark.py", "examples/build_scene_mesh_visibility.py"],
       "compatibility": {
         "powerpoint_macos": "not-tested",
         "powerpoint_windows": "not-tested",
@@ -4908,118 +4407,118 @@
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
     {
-      "id": "C111",
-      "source_number": 111,
-      "name": "VTK 周期晶体与 VESTA 风格标注",
-      "category": "3d-structures",
-      "description": "显式周期位点、超胞、晶胞边框、晶格轴、标签和调用者声明的周期连接。",
-      "trigger": "周期晶体需要 VTK 高质量渲染时使用 rendered_periodic_png 或 rendered_periodic_structure。",
-      "native_support": "rendered-optional",
-      "implementation_status": "implemented",
-      "implementation": [
-        "scripts/rendered_structures.py",
-        "scripts/scene_rendered_structures.py",
-        "references/rendered-structures.md"
-      ],
-      "dependencies": [
-        "PyVista/VTK optional requirements-3d.txt"
-      ],
-      "examples": [
-        "docs/gallery/3d-structures/periodic-crystal-vesta.png"
-      ],
-      "compatibility": {
-        "powerpoint_macos": "not-tested",
-        "powerpoint_windows": "not-tested",
-        "powerpoint_web": "not-tested"
-      },
-      "editability": "E1 rendered PNG in PPT; native crystal scene remains E3-E4",
-      "limitations": "不推断对称性、化学键或占位率物种。",
-      "validation": "python-regression-and-png-generated"
+        "id": "C111",
+        "source_number": 111,
+        "name": "VTK 周期晶体与 VESTA 风格标注",
+        "category": "3d-structures",
+        "description": "显式周期位点、超胞、晶胞边框、晶格轴、标签和调用者声明的周期连接。",
+        "trigger": "周期晶体需要 VTK 高质量渲染时使用 rendered_periodic_png 或 rendered_periodic_structure。",
+        "native_support": "rendered-optional",
+        "implementation_status": "implemented",
+        "implementation": [
+            "scripts/rendered_structures.py",
+            "scripts/scene_rendered_structures.py",
+            "references/rendered-structures.md"
+        ],
+        "dependencies": [
+            "PyVista/VTK optional requirements-3d.txt"
+        ],
+        "examples": [
+            "docs/gallery/3d-structures/periodic-crystal-vesta.png"
+        ],
+        "compatibility": {
+            "powerpoint_macos": "not-tested",
+            "powerpoint_windows": "not-tested",
+            "powerpoint_web": "not-tested"
+        },
+        "editability": "E1 rendered PNG in PPT; native crystal scene remains E3-E4",
+        "limitations": "不推断对称性、化学键或占位率物种。",
+        "validation": "python-regression-and-png-generated"
     },
     {
-      "id": "C112",
-      "source_number": 112,
-      "name": "催化剂吸附差异化成键",
-      "category": "3d-structures",
-      "description": "支持 surface_bond、coordination、weak_contact、interaction 及兼容的 bond/contact 显示类型。",
-      "trigger": "催化剂与吸附构型需要区分实体连接、配位和弱相互作用时使用 rendered_adsorption 或 native adsorption_scene。",
-      "native_support": "native-and-rendered",
-      "implementation_status": "implemented",
-      "implementation": [
-        "scripts/rendered_structures.py",
-        "scripts/adsorption_scene.py",
-        "references/rendered-structures.md"
-      ],
-      "dependencies": [
-        "PyVista/VTK optional for rendered backend"
-      ],
-      "examples": [
-        "docs/gallery/3d-structures/adsorption-typed-vtk.png"
-      ],
-      "compatibility": {
-        "powerpoint_macos": "not-tested",
-        "powerpoint_windows": "not-tested",
-        "powerpoint_web": "not-tested"
-      },
-      "editability": "Native typed paths editable; VTK body is one PNG",
-      "limitations": "连接类型必须由调用者显式声明，不根据距离推断。",
-      "validation": "python-regression-and-png-generated"
+        "id": "C112",
+        "source_number": 112,
+        "name": "催化剂吸附差异化成键",
+        "category": "3d-structures",
+        "description": "支持 surface_bond、coordination、weak_contact、interaction 及兼容的 bond/contact 显示类型。",
+        "trigger": "催化剂与吸附构型需要区分实体连接、配位和弱相互作用时使用 rendered_adsorption 或 native adsorption_scene。",
+        "native_support": "native-and-rendered",
+        "implementation_status": "implemented",
+        "implementation": [
+            "scripts/rendered_structures.py",
+            "scripts/adsorption_scene.py",
+            "references/rendered-structures.md"
+        ],
+        "dependencies": [
+            "PyVista/VTK optional for rendered backend"
+        ],
+        "examples": [
+            "docs/gallery/3d-structures/adsorption-typed-vtk.png"
+        ],
+        "compatibility": {
+            "powerpoint_macos": "not-tested",
+            "powerpoint_windows": "not-tested",
+            "powerpoint_web": "not-tested"
+        },
+        "editability": "Native typed paths editable; VTK body is one PNG",
+        "limitations": "连接类型必须由调用者显式声明，不根据距离推断。",
+        "validation": "python-regression-and-png-generated"
     },
     {
-      "id": "C113",
-      "source_number": 113,
-      "name": "结构与标量场统一混合渲染",
-      "category": "3d-structures",
-      "description": "在一个深度缓冲场景中组合原子、连接、Cube 等值面、第二标量场和 caller-declared orbital layer。",
-      "trigger": "需要将结构和 Cube 场放入同一 VTK 图像时使用 rendered_scientific_3d。",
-      "native_support": "rendered-optional",
-      "implementation_status": "implemented",
-      "implementation": [
-        "scripts/rendered_scientific_3d.py",
-        "scripts/scene_rendered_structures.py",
-        "scripts/rendered_fields.py"
-      ],
-      "dependencies": [
-        "PyVista/VTK optional requirements-3d.txt"
-      ],
-      "examples": [
-        "docs/gallery/3d-structures/mixed-structure-scalar-field.png"
-      ],
-      "compatibility": {
-        "powerpoint_macos": "not-tested",
-        "powerpoint_windows": "not-tested",
-        "powerpoint_web": "not-tested"
-      },
-      "editability": "E1 rendered PNG in PPT; surrounding Scene IR objects remain native",
-      "limitations": "不自动解释 HOMO/LUMO、电子密度或静电势。Cube 网格轴序按非立方回归规则重排。",
-      "validation": "non-cubic-cube-regression-and-png-generated"
+        "id": "C113",
+        "source_number": 113,
+        "name": "结构与标量场统一混合渲染",
+        "category": "3d-structures",
+        "description": "在一个深度缓冲场景中组合原子、连接、Cube 等值面、第二标量场和 caller-declared orbital layer。",
+        "trigger": "需要将结构和 Cube 场放入同一 VTK 图像时使用 rendered_scientific_3d。",
+        "native_support": "rendered-optional",
+        "implementation_status": "implemented",
+        "implementation": [
+            "scripts/rendered_scientific_3d.py",
+            "scripts/scene_rendered_structures.py",
+            "scripts/rendered_fields.py"
+        ],
+        "dependencies": [
+            "PyVista/VTK optional requirements-3d.txt"
+        ],
+        "examples": [
+            "docs/gallery/3d-structures/mixed-structure-scalar-field.png"
+        ],
+        "compatibility": {
+            "powerpoint_macos": "not-tested",
+            "powerpoint_windows": "not-tested",
+            "powerpoint_web": "not-tested"
+        },
+        "editability": "E1 rendered PNG in PPT; surrounding Scene IR objects remain native",
+        "limitations": "不自动解释 HOMO/LUMO、电子密度或静电势。Cube 网格轴序按非立方回归规则重排。",
+        "validation": "non-cubic-cube-regression-and-png-generated"
     },
     {
-      "id": "C114",
-      "source_number": 114,
-      "name": "Native 与 Rendered 三维作品库",
-      "category": "3d-structures",
-      "description": "保存周期晶体、配位多面体、Typed adsorption、混合场、苯甲醛 Native 与 VTK 的代表性成品和来源边界。",
-      "trigger": "交付三维科研绘图时查阅作品库并区分 PNG 与原生 PPT 编辑边界。",
-      "native_support": "native-and-rendered",
-      "implementation_status": "implemented",
-      "implementation": [
-        "docs/gallery/3d-structures/README.md",
-        "docs/gallery/3d-structures/manifest.json"
-      ],
-      "dependencies": [],
-      "examples": [
-        "docs/gallery/3d-structures/benzaldehyde-native.pptx",
-        "docs/gallery/3d-structures/benzaldehyde-rendered-vtk.png"
-      ],
-      "compatibility": {
-        "powerpoint_macos": "not-tested",
-        "powerpoint_windows": "PPTX structure audit only",
-        "powerpoint_web": "not-tested"
-      },
-      "editability": "Manifest records per-file boundary",
-      "limitations": "样本用于回归和展示，不宣称真实实验或计算结果。",
-      "validation": "generated-and-audited"
+        "id": "C114",
+        "source_number": 114,
+        "name": "Native 与 Rendered 三维作品库",
+        "category": "3d-structures",
+        "description": "保存周期晶体、配位多面体、Typed adsorption、混合场、苯甲醛 Native 与 VTK 的代表性成品和来源边界。",
+        "trigger": "交付三维科研绘图时查阅作品库并区分 PNG 与原生 PPT 编辑边界。",
+        "native_support": "native-and-rendered",
+        "implementation_status": "implemented",
+        "implementation": [
+            "docs/gallery/3d-structures/README.md",
+            "docs/gallery/3d-structures/manifest.json"
+        ],
+        "dependencies": [],
+        "examples": [
+            "docs/gallery/3d-structures/benzaldehyde-native.pptx",
+            "docs/gallery/3d-structures/benzaldehyde-rendered-vtk.png"
+        ],
+        "compatibility": {
+            "powerpoint_macos": "not-tested",
+            "powerpoint_windows": "PPTX structure audit only",
+            "powerpoint_web": "not-tested"
+        },
+        "editability": "Manifest records per-file boundary",
+        "limitations": "样本用于回归和展示，不宣称真实实验或计算结果。",
+        "validation": "generated-and-audited"
     },
     {
       "id": "C115",
@@ -5475,71 +4974,21 @@
       "name": "论文级语义配色与视觉编码",
       "category": "design",
       "description": "根据用户明确登记的科学实体、角色和变量类型，确定性规划颜色、点型、线型、连续尺度及可访问性筛选，并将同一映射接入 Origin、PowerPoint、VESTA、ChemDraw/SVG、Word/SI 和投稿输出。",
-      "aliases": [
-        "语义配色",
-        "论文配色",
-        "科学色板",
-        "视觉编码",
-        "semantic palette",
-        "visual encoding",
-        "CIEDE2000",
-        "OKLab",
-        "OKLCH",
-        "Machado",
-        "色觉障碍",
-        "灰度检查",
-        "跨 Figure 颜色同步",
-        "全文颜色一致"
-      ],
+      "aliases": ["语义配色", "论文配色", "科学色板", "视觉编码", "semantic palette", "visual encoding", "CIEDE2000", "OKLab", "OKLCH", "Machado", "色觉障碍", "灰度检查", "跨 Figure 颜色同步", "全文颜色一致"],
       "command": "python scripts/semantic_palette.py request.json palette.json",
       "trigger": "用户需要按科学实体和变量含义规划颜色、点型、线型、连续尺度或检查色觉/灰度辨识度时使用。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "workflow",
-      "implementation": [
-        "scripts/semantic_palette.py",
-        "scripts/palette_assets.py",
-        "scripts/scientific_scales.py",
-        "scripts/origin_figures.py",
-        "scripts/origin_palette.py",
-        "scripts/figure_styles.py",
-        "scripts/vesta_plan.py",
-        "scripts/vesta_si.py",
-        "scripts/vesta_revise.py",
-        "scripts/vector_palette.py",
-        "scripts/compile_svg.py",
-        "scripts/organic_synthesis.py",
-        "scripts/paper_series.py",
-        "scripts/figure_revision.py",
-        "references/semantic-palette.md"
-      ],
-      "parameters": [
-        "background、palette 或 mode、entities[].id、role、meaning、scale_type、domain、unit、center、confidence、source、color_policy、existing",
-        "palette_bindings、palette_elements、SVG/CDXML 对象 ID、Origin series_colors、VESTA element=entity",
-        "连续变量的 vmin、vmax、unit、center、normalization、clip、scale_groups 需由调用者在图表请求中明确记录",
-        "--export-dir 可选择 json、csv、css、ase、pal、png、pdf、pptx、style"
-      ],
-      "dependencies": [
-        "Python standard library",
-        "可选复用现有 Origin、PPT、VESTA、ChemDraw/SVG 和 PDF 模块；不新增强制运行时大依赖"
-      ],
-      "examples": [
-        "examples/semantic_palette_request.json",
-        "tests/test_semantic_palette.py",
-        "tests/test_palette_assets.py",
-        "tests/test_vector_palette.py"
-      ],
-      "compatibility": {
-        "powerpoint_windows": "未进行该模块的宿主实机视觉校准",
-        "powerpoint_macos": "not-tested",
-        "powerpoint_web": "not-tested",
-        "wps": "not-tested",
-        "libreoffice": "not-qualified-for-powerpoint"
-      },
+      "implementation": ["scripts/semantic_palette.py", "scripts/palette_assets.py", "scripts/scientific_scales.py", "scripts/origin_figures.py", "scripts/origin_palette.py", "scripts/figure_styles.py", "scripts/vesta_plan.py", "scripts/vesta_si.py", "scripts/vesta_revise.py", "scripts/vector_palette.py", "scripts/compile_svg.py", "scripts/organic_synthesis.py", "scripts/paper_series.py", "scripts/figure_revision.py", "references/semantic-palette.md"],
+      "parameters": ["background、palette 或 mode、entities[].id、role、meaning、scale_type、domain、unit、center、confidence、source、color_policy、existing", "palette_bindings、palette_elements、SVG/CDXML 对象 ID、Origin series_colors、VESTA element=entity", "连续变量的 vmin、vmax、unit、center、normalization、clip、scale_groups 需由调用者在图表请求中明确记录", "--export-dir 可选择 json、csv、css、ase、pal、png、pdf、pptx、style"],
+      "dependencies": ["Python standard library", "可选复用现有 Origin、PPT、VESTA、ChemDraw/SVG 和 PDF 模块；不新增强制运行时大依赖"],
+      "examples": ["examples/semantic_palette_request.json", "tests/test_semantic_palette.py", "tests/test_palette_assets.py", "tests/test_vector_palette.py"],
+      "compatibility": {"powerpoint_windows": "未进行该模块的宿主实机视觉校准", "powerpoint_macos": "not-tested", "powerpoint_web": "not-tested", "wps": "not-tested", "libreoffice": "not-qualified-for-powerpoint"},
       "editability": "输出颜色、点型、线型、连续尺度和实体身份映射，供 Origin、PPT、Word、VESTA、ChemDraw/SVG 或其他现有绘图入口消费；只改用户显式绑定的对象。",
       "limitations": "语义角色、科学含义、连续范围和归一化方式必须由用户或上游明确提供，不从 RGB 反推身份，不自动判断结论。Origin 消费经过校验的系列颜色并拒绝冲突，PPT 通过显式 palette_bindings 生成原生局部样式操作，VESTA 只覆盖明确登记的元素并保留预设半径与材质，SVG/CDXML 只改显式对象 ID，paper_series 只改登记 Figure、Word/SI 和打印页。CIEDE2000、OKLab、对比度和 Machado 结果是确定性筛选，不是印刷、ICC 或色觉医学认证。复杂三维主体仍遵循 Rendered/Hybrid 可编辑边界。",
       "validation": "python-regression-and-cross-format-workflow"
-    },
-    {
+    }
+    ,{
       "id": "C124",
       "source_number": 124,
       "name": "科学证据感知 Figure 排版",
