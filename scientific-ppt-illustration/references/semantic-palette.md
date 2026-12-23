@@ -50,6 +50,24 @@ registry in `origin_palette.py`. A future document-level manifest can reuse the
 same entity IDs for PPT, Word, VESTA, ChemDraw, SI and PDF checks. Never infer a
 scientific identity by comparing an existing RGB value alone.
 
+## Existing-entry integration
+
+An Origin request may point to the generated result with
+`"semantic_palette":"palette.json"`. The build resolves the path relative to
+the request, seeds `series_colors`, and rejects a conflicting explicit color
+for the same series. Supported marker and line encodings seed `series_styles`
+only where the request has not already supplied a style. The complete mapping
+remains in `index.json` for review.
+VESTA structure helpers accept the same result through `semantic_palette=` and
+override only named element symbols. Element radii, materials and all
+unmentioned elements keep the selected VESTA preset.
+
+`paper_series.py register` accepts the optional `semantic_palette` field and
+pins its source in `series.json`. A later `step` can replace the mapping and
+records the before/after palette in `changes.json`. This currently updates the
+versioned mapping metadata only. It does not recolor existing PPT, Word or OLE
+objects without an explicit figure edit.
+
 ## Scope and limitations
 
 The built-in palettes are small project-owned seed palettes. They are starting

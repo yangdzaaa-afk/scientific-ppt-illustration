@@ -49,6 +49,30 @@ def test_project_palette():
     assert colors == prepare_profiles(cfg, {})
 
 
+def test_semantic_palette_seeds_origin_series_and_rejects_conflict():
+    a = panel("Cu", "Ag")
+    palette = {
+        "schema": "scientific-ppt-semantic-palette-v1",
+        "colors": {"Cu": "#00585B", "Ag": "#607A9C"},
+        "encodings": {
+            "Cu": {"marker": "square", "line_style": "solid"},
+            "Ag": {"marker": "circle", "line_style": "dash"},
+        },
+        "entities": [{"id": "Cu"}, {"id": "Ag"}],
+    }
+    cfg = {"semantic_palette": palette, "figures": [{"panels": [a]}]}
+    colors = prepare_profiles(cfg, {})
+    assert a["colors"] == ["#00585B", "#607A9C"]
+    assert colors["Cu"] == "#00585B"
+    assert cfg["series_styles"]["Cu"]["marker"] == "square"
+    cfg["series_styles"]["Cu"] = {"marker": "triangle"}
+    assert prepare_profiles(cfg, {})["Cu"] == "#00585B"
+    assert cfg["series_styles"]["Cu"] == {"marker": "triangle"}
+    cfg["series_colors"] = {"Cu": "#FFFFFF"}
+    with pytest.raises(ValueError, match="Conflicting semantic palette color"):
+        prepare_profiles(cfg, {})
+
+
 def test_project_seed_respects_requested_colors():
     def run(seed):
         a, b = panel("A", "B"), panel("B", "C")

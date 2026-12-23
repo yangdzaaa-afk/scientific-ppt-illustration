@@ -765,6 +765,13 @@ def _request(config, purpose=None):
         cfg = {"figures": [{"panels": [{"id": "panel1", "source": config.name}]}]}
     else:
         cfg = read(config)
+    if "semantic_palette" in cfg:
+        from semantic_palette import apply_palette_to_config
+
+        source = cfg["semantic_palette"]
+        if isinstance(source, str):
+            source = (config.parent / source).resolve(strict=True)
+        cfg = apply_palette_to_config(cfg, source)
     if purpose:
         cfg["purpose"] = purpose
     if isinstance(cfg.get("journal"), str):
@@ -1225,21 +1232,21 @@ def build(config, folder, purpose=None):
                 devices,
                 origin=any(not artwork(p) for p in panels),
             )
-        dump(
-            folder / "index.json",
-            dict(
-                figures=sheets,
-                series_colors=registry,
-                **font_check,
-                activation="not tested",
-                edit_writeback="not tested",
-                source_base=(
-                    os.path.relpath(config.parent, folder)
-                    if config.drive == folder.drive
-                    else str(config.parent)
-                ),
+        index = dict(
+            figures=sheets,
+            series_colors=registry,
+            **font_check,
+            activation="not tested",
+            edit_writeback="not tested",
+            source_base=(
+                os.path.relpath(config.parent, folder)
+                if config.drive == folder.drive
+                else str(config.parent)
             ),
         )
+        if "semantic_palette" in cfg:
+            index["semantic_palette"] = cfg["semantic_palette"]
+        dump(folder / "index.json", index)
 
 
 def inventory(project, *, session=None, summary=False):

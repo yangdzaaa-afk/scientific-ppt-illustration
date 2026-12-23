@@ -79,6 +79,9 @@ _ROLE_FAMILIES = {
 _MARKERS = ("circle", "square", "triangle", "diamond", "plus", "cross", "hexagon", "star")
 _LINES = ("solid", "dash", "dot", "dashdot")
 _MODES = tuple(_MACHADO)
+_SCHEMA = "scientific-ppt-semantic-palette-v1"
+_ORIGIN_MARKERS = {"circle": "circle", "square": "square", "triangle": "triangle"}
+_ORIGIN_LINES = {"solid": 1, "dash": 2, "dot": 3, "dashdot": 4}
 
 
 def _rgb(value, label="color"):
@@ -340,6 +343,130 @@ def evaluate_palette(colors, background="#FFFFFF"):
     }
 
 
+def load_palette(source):
+    """Load and validate a semantic palette result for downstream consumers.
+
+    ``source`` may be a result mapping or a JSON path.  This intentionally
+    accepts the result produced by :func:`plan_semantic_palette` instead of a
+    loose color dictionary so downstream files keep the entity provenance and
+    can reject incompatible mappings before changing a figure.
+    """
+    if isinstance(source, (str, Path)):
+        path = Path(source).resolve(strict=True)
+        try:
+            result = json.loads(path.read_text(encoding="utf-8-sig"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid semantic palette JSON: {path}") from exc
+    elif isinstance(source, dict):
+        result = source
+    else:
+        raise ValueError("semantic palette must be a mapping or JSON path")
+    if not isinstance(result, dict):
+        raise ValueError("semantic palette JSON must contain an object")
+    if result.get("schema") != _SCHEMA:
+        raise ValueError(f"Unsupported semantic palette schema {result.get('schema')!r}")
+    colors = result.get("colors")
+    if not isinstance(colors, dict) or not colors:
+        raise ValueError("semantic palette needs a nonempty colors mapping")
+    normalized = {}
+    for identity, color in colors.items():
+        if not isinstance(identity, str) or not identity.strip():
+            raise ValueError("semantic palette entity IDs must be nonempty text")
+        value = str(color).upper()
+        _rgb(value, identity)
+        normalized[identity.strip()] = value
+    entities = result.get("entities", [])
+    if entities:
+        if not isinstance(entities, list):
+            raise ValueError("semantic palette entities must be a list")
+        entity_ids = {
+            item.get("id")
+            for item in entities
+            if isinstance(item, dict) and isinstance(item.get("id"), str)
+        }
+        if entity_ids != set(normalized):
+            raise ValueError("semantic palette entities and colors must have the same IDs")
+    return dict(result, colors=normalized)
+
+
+def palette_colors(source):
+    """Return a normalized entity-to-hex mapping from a semantic palette."""
+    return dict(load_palette(source)["colors"])
+
+
+def merge_palette_colors(existing, source):
+    """Merge semantic colors with explicit colors and reject conflicts.
+
+    Explicit mappings are retained when they match.  A different color for
+    the same scientific entity is rejected because silently choosing one would
+    break cross-figure identity.
+    """
+    if existing is None:
+        existing = {}
+    if not isinstance(existing, dict):
+        raise ValueError("series_colors must be a mapping")
+    semantic = palette_colors(source)
+    merged = {str(key): str(value).upper() for key, value in semantic.items()}
+    for identity, color in existing.items():
+        if not isinstance(identity, str) or not identity.strip():
+            raise ValueError("series color identities must be nonempty text")
+        value = str(color).upper()
+        _rgb(value, identity)
+        key = identity.strip()
+        if key in merged and merged[key] != value:
+            raise ValueError(
+                f"Conflicting semantic palette color for {key}: {merged[key]} vs {value}"
+            )
+        merged[key] = value
+    return merged
+
+
+def apply_palette_to_config(config, source):
+    """Attach a validated semantic palette to an Origin-style request.
+
+    The full palette metadata remains available for audit and future document
+    consumers.  Existing explicit ``series_colors`` must agree with it.
+    """
+    if not isinstance(config, dict):
+        raise ValueError("Origin configuration must be a mapping")
+    result = load_palette(source)
+    config["series_colors"] = merge_palette_colors(config.get("series_colors"), result)
+    config["semantic_palette"] = {
+        "schema": result["schema"],
+        "colors": result["colors"],
+        "encodings": result.get("encodings", {}),
+        "entities": result.get("entities", []),
+        "metrics": result.get("metrics", {}),
+        "provenance": result.get("provenance", {}),
+    }
+    return config
+
+
+def origin_series_styles(source):
+    """Translate supported redundant encodings to Origin series styles.
+
+    The semantic planner intentionally has a larger marker vocabulary than
+    Origin's portable native API. Unsupported marker names are omitted while
+    a compatible line style is retained, so the caller still gets a valid
+    request and can choose a richer style explicitly.
+    """
+    result = load_palette(source)
+    styles = {}
+    for identity, encoding in result.get("encodings", {}).items():
+        if not isinstance(encoding, dict):
+            continue
+        style = {}
+        marker = _ORIGIN_MARKERS.get(encoding.get("marker"))
+        line_style = _ORIGIN_LINES.get(encoding.get("line_style"))
+        if marker:
+            style["marker"] = marker
+        if line_style:
+            style["line_style"] = line_style
+        if style:
+            styles[identity] = style
+    return styles
+
+
 def plan_semantic_palette(spec):
     """Plan colors and redundant encodings from explicit entity semantics."""
     if not isinstance(spec, dict):
@@ -390,7 +517,7 @@ def plan_semantic_palette(spec):
         if item["minimum"] < metrics["screening_thresholds"]["minimum_pair_ciede2000"]:
             warnings.append(f"pair {item['pair']} needs marker or line redundancy")
     return {
-        "schema": "scientific-ppt-semantic-palette-v1",
+        "schema": _SCHEMA,
         "background": background,
         "palette_family": family,
         "colors": colors,
