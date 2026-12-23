@@ -4723,6 +4723,11 @@
         "回填",
         "定向换数据",
         "替换子图",
+        "增量重绘",
+        "只换一个面板",
+        "只替换原生组",
+        "单面板换图",
+        "incremental panel refresh",
         "更新插图",
         "共享图片",
         "revision",
@@ -4752,6 +4757,7 @@
         "scripts/paper_series.py",
         "references/paper-series.md",
         "scripts/figure_revision.py",
+        "scripts/panel_refresh.py",
         "scripts/office_pictures.py",
         "scripts/office_text.py"
       ],
@@ -4762,11 +4768,12 @@
         "Python OOXML, optional OriginPro and PowerPoint"
       ],
       "examples": [
-        "examples/origin_panel_update.json"
+        "examples/origin_panel_update.json",
+        "tests/test_panel_refresh.py"
       ],
       "compatibility": {
         "powerpoint_macos": "not-tested",
-        "powerpoint_windows": "not-tested",
+        "powerpoint_windows": "PowerPoint 16.0 定向导出测试，正文和 SI 仅核对 OOXML",
         "powerpoint_web": "not-tested"
       },
       "editability": "保留可编辑母稿，Word 正文与 SI 对已指定位置局部换图。",

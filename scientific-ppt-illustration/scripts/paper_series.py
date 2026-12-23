@@ -151,16 +151,53 @@ def _identify(rows, selector):
     return matches[0]
 
 
+def _series_layout(layout, panels, order, *, explicit):
+    """Translate stable experiment keys to current PowerPoint selection names."""
+    if "evidence_layout" not in layout:
+        return layout, order
+    from evidence_layout import plan
+
+    evidence = layout["evidence_layout"]
+    _fields(evidence, ("panels",), ("columns", "primary", "preserve_order"))
+    info = plan(evidence["panels"], columns=evidence.get("columns", layout.get("columns", 2)),
+                primary=evidence.get("primary", ()), preserve_order=evidence.get("preserve_order", False))
+    if {row["id"] for row in info["panels"]} != panels.keys():
+        raise ValueError("Use all registered experiment keys as evidence panel IDs")
+    if not explicit:
+        order = [row["id"] for row in info["panels"]]
+    entries = {entry["id"]: entry for entry in evidence["panels"]}
+    resolved = {row["id"]: row for row in info["panels"]}
+    translated = dict(evidence, preserve_order=True,
+                      primary=[panels[k]["name"] for k in evidence.get("primary", [])],
+                      panels=[dict(entries[k], id=panels[k]["name"],
+                                   paired_with=[panels[other]["name"] for other in resolved[k]["paired_with"]])
+                              for k in order])
+    return dict(layout, evidence_layout=translated), order
+
+
 def _snapshot(deck, page, panels, *, initial=False):
     rows = _rows(deck, page)
     graphs = scan(deck)
+    wanted = set()
+    for entry in panels.values():
+        if initial:
+            _fields(entry, ("name", "label"), ("also", "span", "break_before", "compact_native"))
+            if not isinstance(entry.get("name"), str) or type(entry.get("compact_native", False)) is not bool:
+                raise ValueError("Supply a panel name and optional compact_native boolean")
+        wanted.add(entry["name"] if initial else entry["ids"][0])
+    selected = {row["shape_id"] for row in rows if row["type"] in {"grpSp", "pic"}
+                and row["name" if initial else "shape_id"] in wanted}
+    artwork = {}
+    if selected:
+        from panel_refresh import inventory
+
+        artwork = inventory(deck, page, selected=selected)
     used = set()
     output = {}
     for key, entry in panels.items():
         if not key or not isinstance(key, str):
             raise ValueError("Name each scientific panel")
         if initial:
-            _fields(entry, ("name", "label"), ("also", "span", "break_before"))
             if not isinstance(entry.get("also", []), list):
                 raise ValueError("List additional objects in also")
             selectors = [entry["name"], entry["label"], *entry.get("also", [])]
@@ -187,7 +224,9 @@ def _snapshot(deck, page, panels, *, initial=False):
             "types": [n["type"] for n in (main, label, *also)],
             "title": label["text"].replace(mark, "", 1),
         }
-        for field in ("span", "break_before"):
+        if ids[0] in artwork:
+            panel["artwork_sha256"] = artwork[ids[0]]["expected_sha256"]
+        for field in ("span", "break_before", "compact_native"):
             if field in entry:
                 panel[field] = entry[field]
         graph = graphs.get(f"{page}/{main['name']}")
@@ -331,6 +370,9 @@ def _inspect(state, folder):
         findings.append({"document": "figure.pptx", "field": "manual_edits"})
     for key, old in state["panels"].items():
         now = panels[key]
+        if old.get("artwork_sha256") and now.get("artwork_sha256") != old["artwork_sha256"]:
+            findings.append({"panel": key, "field": "manual_artwork",
+                             "old": old["artwork_sha256"], "current": now.get("artwork_sha256")})
         for field in ("types", "name", "label", "also", "title", "mark", "origin"):
             if now.get(field) != old.get(field):
                 findings.append(
@@ -573,6 +615,8 @@ def step(manifest, changes, output):
             "donor",
             "panels",
             "origin_data",
+            "artwork",
+            "auto_bind_semantics",
             "native_edits",
             "documents",
             "chemdraw",
@@ -600,6 +644,19 @@ def step(manifest, changes, output):
         (folder / item["source"]).resolve(strict=True)
         for item in state["documents"].values()
     )
+    replacements = request.get("artwork", {})
+    if not isinstance(replacements, dict) or replacements.keys() - state["panels"].keys():
+        raise ValueError("Select artwork by registered panel key")
+    for key, row in replacements.items():
+        if isinstance(row, dict) and "image" in row:
+            _fields(row, ("image",), ("source_sha256", "fit"))
+            field = "image"
+        else:
+            _fields(row, ("native",), ("source_sha256", "source_slide", "compact_native"))
+            field = "native"
+        path = (changes.parent / row[field]).resolve(strict=True)
+        row[field] = str(path)
+        sources.add(path)
     if ("donor" in request) != bool(request.get("panels")):
         raise ValueError("Specify donor with an explicit map of changed panels")
     palette_update = None
@@ -650,10 +707,12 @@ def step(manifest, changes, output):
         raise ValueError("palette_bindings must be a list")
     deck, page, panels, docs, findings = _inspect(state, folder)
     original_deck = deck
+    if state["sha256"] != pins[original_deck]:
+        state.pop("artwork_sources", None)
     unsafe = [
         f
         for f in findings
-        if f["field"] not in {"name", "label", "also", "manual_edits"}
+        if f["field"] not in {"name", "label", "also", "manual_edits", "manual_artwork"}
     ]
     if unsafe:
         raise ValueError(
@@ -704,11 +763,13 @@ def step(manifest, changes, output):
             layout = request.get("layout", state["layout"])
             if not isinstance(layout, dict) or layout.keys() & {"panels", "relabel"}:
                 raise ValueError("Supply layout options without panel definitions")
+            state["layout"] = layout
+            layout, order = _series_layout(layout, panels, order, explicit="order" in request)
             members = [
                 {
                     field: v
                     for field, v in panels[k].items()
-                    if field in {"name", "label", "also", "span", "break_before"}
+                    if field in {"name", "label", "also", "span", "break_before", "compact_native"}
                 }
                 for k in order
             ]
@@ -716,7 +777,6 @@ def step(manifest, changes, output):
                 {"slide": page, "reflow": dict(layout, panels=members, relabel=True)},
                 *edits,
             ]
-            state["layout"] = layout
         palette_plan = None
         if bindings or request.get("auto_bind_semantics"):
             palette_plan = _palette_plan(deck, page, active_palette, bindings,
@@ -729,6 +789,39 @@ def step(manifest, changes, output):
             "width_px": state["width_px"],
             "chemdraw": request.get("chemdraw", {}),
         }
+        artwork = {}
+        native_sources = {}
+        for key, row in replacements.items():
+            target = panels[key]
+            expected = state["panels"][key].get("artwork_sha256")
+            if not expected or target.get("artwork_sha256") != expected or key in state.get("manual_artwork", []):
+                raise ValueError(f"{key}: panel content changed or needs registration")
+            is_image = "image" in row
+            if target["types"][0] != ("pic" if is_image else "grpSp"):
+                raise ValueError(f"{key}: keep the registered artwork type")
+            path = Path(row["image" if is_image else "native"])
+            if row.get("source_sha256", pins[path]) != pins[path]:
+                raise ValueError(f"{key}: artwork source fingerprint changed")
+            if is_image and pins[path] == expected and "fit" not in row:
+                continue
+            if not is_image:
+                row.setdefault("compact_native", target.get("compact_native", False))
+                row.setdefault("source_slide", 1)
+                if (type(row["compact_native"]) is not bool or type(row["source_slide"]) is not int
+                        or row["source_slide"] < 1):
+                    raise ValueError("Use a positive source_slide and boolean compact_native")
+                native_sources[key] = {
+                    "source_sha256": pins[path], "source_slide": row["source_slide"],
+                    "compact_native": row["compact_native"],
+                }
+                if (state["sha256"] == pins[original_deck]
+                        and state.get("artwork_sources", {}).get(key) == native_sources[key]):
+                    continue
+            artwork[f"{page}/{target['name']}"] = dict(
+                row, expected_sha256=expected, source_sha256=pins[path]
+            )
+        if artwork:
+            spec["artwork"] = artwork
         if "print_figure" in request:
             spec["print_figure"] = request["print_figure"]
         data_records = {}
@@ -761,6 +854,7 @@ def step(manifest, changes, output):
         prior_png = folder / "figure.png"
         if (
             not edits
+            and not artwork
             and "print_figure" not in spec
             and not rename_ops
             and not spec["chemdraw"]
@@ -800,6 +894,12 @@ def step(manifest, changes, output):
         if sorted(order, key=lambda k: new[k]["mark"].lower()) != order:
             raise ValueError("Resulting labels do not agree with the declared order")
         previous = state["panels"]
+        # Keep a manual edit unapproved across unrelated rounds. A later donor
+        # cannot claim the user's hand-edited children as its own baseline.
+        pending_artwork = set(state.get("manual_artwork", []))
+        pending_artwork.update(f["panel"] for f in findings if f["field"] == "manual_artwork")
+        if pending_artwork:
+            state["manual_artwork"] = sorted(pending_artwork)
         previous_palette = state.get("semantic_palette")
         report = {
             "round": state["round"] + 1,
@@ -909,6 +1009,12 @@ def step(manifest, changes, output):
             report["print_figure"] = result["print_figure"]
         if word_pdfs:
             report["word_pdfs"] = _word_pdfs(stage, word_pdfs)
+        if native_sources and not edits:
+            state["artwork_sources"] = native_sources
+        elif state.get("artwork_sources") and state["sha256"] != pins[original_deck]:
+            state.pop("artwork_sources")
+        if artwork:
+            report["artwork"] = result["artwork"]
         report["reused_render"] = result["preview"].get("reused", False)
         _save(stage / "series.json", state)
         _save(stage / "changes.json", report)

@@ -28,7 +28,7 @@ def _read_request(path):
     _fields(
         request,
         ("base",),
-        ("donor", "origin_build", "panels", "pins", "chemdraw", "native_edits", "preview_slide", "width_px", "documents", "print_figure"),
+        ("donor", "origin_build", "panels", "pins", "chemdraw", "artwork", "native_edits", "preview_slide", "width_px", "documents", "print_figure"),
     )
     if "print_figure" in request:
         _fields(request["print_figure"], (), ("width_mm", "restore"))
@@ -50,11 +50,22 @@ def _read_request(path):
         raise ValueError("Map distinct ChemDraw and Origin frames")
     for item in chemical.values():
         _fields(item, ("donor", "drawing", "expected"), ("expected_ole_sha256", "bond_pt"))
+    artwork = request.get("artwork", {})
+    if not isinstance(artwork, dict) or artwork.keys() & (panels.keys() | chemical.keys()):
+        raise ValueError("Use distinct artwork and OLE panel names")
+    for key, row in artwork.items():
+        page, _, name = key.partition("/")
+        if not page.isascii() or not page.isdecimal() or page.startswith("0") or not name.strip():
+            raise ValueError("Select a panel by slide number and name, e.g. 1/mechanism")
+        if isinstance(row, dict) and "image" in row:
+            _fields(row, ("image", "expected_sha256"), ("source_sha256", "fit"))
+        else:
+            _fields(row, ("native", "expected_sha256"), ("source_sha256", "source_slide", "compact_native"))
     slide = request.get("preview_slide")
     if slide is not None and (
         type(slide) is not int
         or slide < 1
-        or any(key.partition("/")[0] != str(slide) for key in panels.keys() | chemical.keys())
+        or any(key.partition("/")[0] != str(slide) for key in panels.keys() | chemical.keys() | artwork.keys())
     ):
         raise ValueError("All updated panels must be on preview_slide")
     edits = request.get("native_edits", [])
@@ -244,6 +255,12 @@ def revise(config, output):
         key: (config.parent / row["donor"]).resolve(strict=True)
         for key, row in chemical.items()
     }
+    artwork = request.get("artwork", {})
+    artwork_paths = {
+        key: (config.parent / (row["native"] if "native" in row else row["image"])).resolve(strict=True)
+        for key, row in artwork.items()
+    }
+    declared.update(artwork_paths.values())
     docs = {
         name: (config.parent / item["source"]).resolve(strict=True)
         for name, item in request.get("documents", {}).items()
@@ -255,6 +272,21 @@ def revise(config, output):
     sources = {
         path: digest(path.read_bytes()) for path in {base, donor, *declared, *chemical_donors.values(), *docs.values()}
     }
+    native_panels, pictures = [], []
+    for key, row in artwork.items():
+        number, _, name = key.partition("/")
+        path = artwork_paths[key]
+        if row.get("source_sha256", sources[path]) != sources[path]:
+            raise ValueError(f"{key}: donor fingerprint changed")
+        if "native" in row:
+            spec = dict(row, native=str(path), source_sha256=sources[path])
+            native_panels.append({"slide": int(number), "name": name, "replace_panel": spec})
+        else:
+            spec = {"slide": int(number), "name": name, "source": str(path),
+                    "expected_sha256": row["expected_sha256"], "isolate": True}
+            if "fit" in row:
+                spec["fit"] = row["fit"]
+            pictures.append(spec)
     before = scan(base)
     for key, expected in request.get("pins", {}).items():
         if key not in before or before[key]["contents_sha256"] != expected:
@@ -264,7 +296,7 @@ def revise(config, output):
         stage = Path(temp) / "result"
         stage.mkdir()
         figure = stage / "figure.pptx"
-        native_edits = request.get("native_edits", [])
+        native_edits = [*native_panels, *request.get("native_edits", [])]
         projects = []
         if build_config:
             from origin_figures import build
@@ -302,14 +334,19 @@ def revise(config, output):
                 ))
                 chemical_report[key] = {"before": start, "after": embedding(candidate, key)}
                 combined = candidate
+        picture_report = None
+        if pictures:
+            candidate = Path(temp) / "pictures.pptx" if native_edits else figure
+            picture_report = edit_text(combined, {"images": pictures}, candidate)
+            combined = candidate
         changes = []
         if native_edits:
             from edit_native import patch_pptx
 
             changes = patch_pptx(combined, figure, native_edits)["changes"]
-        else:
-            figure.write_bytes(combined.read_bytes())
-        if native_edits or chemical:
+        elif combined != figure:
+            copy2(combined, figure)
+        if native_edits or chemical or pictures:
             _check_origin_positions(after, scan(figure), changes)
         report = {
             "source_sha256": {
@@ -328,6 +365,14 @@ def revise(config, output):
         }
         if native_edits:
             report["native_edits"] = changes
+        if artwork:
+            report["artwork"] = {
+                key: {"kind": "image" if "image" in row else "native",
+                      "before": row["expected_sha256"], "source_sha256": sources[artwork_paths[key]]}
+                for key, row in artwork.items()
+            }
+            if picture_report is not None:
+                report["image_parts"] = picture_report["images"]
         if chemical:
             report["chemdraw"] = chemical_report
         if build_config:
@@ -418,7 +463,7 @@ def main():
     print(
         json.dumps(
             {
-                "panels": len(result["panels"]),
+                "panels": len(result["panels"]) + len(result.get("artwork", {})),
                 "documents": len(result["documents"]),
                 "review_findings": sum(
                     len(item["review"]) for item in result["documents"].values()

@@ -878,7 +878,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         if part not in indexes:
             indexes[part] = _SlideIndex(root)
         row, shape = _select(indexes[part].candidates(operation), operation, slide)
-        if fields & {"ungroup", "rename", "merge", "inset"}:
+        if fields & {"ungroup", "rename", "merge", "inset", "replace_panel"}:
             indexes.pop(part)
         elif fields == {"atom_rgb"}:
             indexes[part].metadata.clear()
@@ -899,6 +899,10 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             change.update(apply_style(row, shape, operation["style"]))
         elif fields == {"atom_rgb"}:
             change.update(_recolor_atom(shape, row, operation["atom_rgb"]))
+        elif fields == {"replace_panel"}:
+            from panel_refresh import replace_group
+
+            change.update(replace_group(root, row, shape, operation["replace_panel"]))
         elif fields == {"fit_mm"}:
             change.update(_fit_group(root, shape, row, operation["fit_mm"]))
         elif fields == {"ungroup"} and operation["ungroup"] is True:
@@ -958,6 +962,7 @@ def main(argv=None):
     inventory.add_argument("pptx")
     inventory.add_argument("--slide", type=int)
     inventory.add_argument("--metadata", type=json.loads)
+    inventory.add_argument("--panel-hashes", action="store_true", help="Fingerprint raster pictures and native group content")
     patch = commands.add_parser("patch")
     patch.add_argument("source")
     patch.add_argument("destination")
@@ -966,6 +971,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "inventory":
         value = read_inventory(args.pptx, slide=args.slide, metadata=args.metadata)
+        if args.panel_hashes:
+            from panel_refresh import inventory as panels
+            for item in value["slides"]:
+                selected = {r["shape_id"] for r in item["shapes"] if not r["parent_path"]}
+                item["artwork"] = list(panels(args.pptx, item["slide"], selected=selected).values())
     else:
         value = patch_pptx(args.source, args.destination,
                            json.loads(args.operations.read_text(encoding="utf-8")), args.expected_sha256)
