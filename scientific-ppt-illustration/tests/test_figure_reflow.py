@@ -323,3 +323,33 @@ def test_origin_reflow_only_changes_declared_geometry(tmp_path, monkeypatch):
     new["1/plot"]["contents_sha256"] = "different"
     with pytest.raises(ValueError, match="Origin"):
         _check_origin_positions(old, new, changes)
+
+
+def test_evidence_layout_reorders_named_panels_and_reports_roles(tmp_path):
+    src, dst = tmp_path / "source.pptx", tmp_path / "evidence.pptx"
+    deck(src)
+    op = {
+        "slide": 1,
+        "reflow": {
+            "region_mm": [0, 40, 120, 90],
+            "gap_mm": 3,
+            "panels": [
+                {"name": "cold"}, {"name": "hot"}, {"name": "cell"}
+            ],
+            "evidence_layout": {
+                "columns": 2,
+                "primary": ["cell"],
+                "panels": [
+                    {"id": "cold", "role": "characterization"},
+                    {"id": "hot", "role": "performance"},
+                    {"id": "cell", "role": "mechanism", "paired_with": ["hot"]},
+                ],
+            },
+        },
+    }
+    report = patch_pptx(src, dst, [op])["changes"][0]
+    assert [panel["name"] for panel in report["panels"]] == ["cell", "hot", "cold"]
+    assert report["evidence_layout"]["preserves_all_panels"]
+    assert report["evidence_layout"]["relations"] == [
+        {"source": "cell", "target": "hot", "kind": "paired"}
+    ]

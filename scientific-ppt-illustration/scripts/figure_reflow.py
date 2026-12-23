@@ -433,6 +433,7 @@ def reflow(root, slide, size, spec, *, package=None):
         "font",
         "label_height_mm",
         "min_tick_pt",
+        "evidence_layout",
     }
     if (
         not isinstance(spec, dict)
@@ -448,9 +449,36 @@ def reflow(root, slide, size, spec, *, package=None):
         not isinstance(spec["font"], str) or not spec["font"].strip()
     ):
         raise ValueError("Specify a label font family")
+    working = dict(spec)
+    evidence_report = None
+    if "evidence_layout" in spec:
+        from evidence_layout import plan as plan_evidence
+
+        evidence = spec["evidence_layout"]
+        if not isinstance(evidence, dict):
+            raise ValueError("evidence_layout must be an object")
+        descriptors = evidence.get("panels")
+        if not isinstance(descriptors, list) or not descriptors:
+            raise ValueError("evidence_layout.panels must list panel IDs and roles")
+        evidence_report = plan_evidence(
+            descriptors,
+            columns=evidence.get("columns", spec.get("columns", 2)),
+            primary=evidence.get("primary", ()),
+            preserve_order=evidence.get("preserve_order", False),
+        )
+        direct = {
+            panel.get("name"): panel
+            for panel in spec["panels"]
+            if isinstance(panel, dict) and isinstance(panel.get("name"), str)
+        }
+        if set(direct) != {row["id"] for row in evidence_report["panels"]}:
+            raise ValueError("evidence_layout IDs must match direct panel names")
+        working["panels"] = [direct[row["id"]] for row in evidence_report["panels"]]
+        working["columns"] = evidence_report["columns"]
+        working["column_weights"] = evidence_report["column_weights"]
     rows = [(r, n) for r, n in _shapes(root) if not r["parent_path"]]
     used = set()
-    blocks = [_block(panel, rows, slide, root, used) for panel in spec["panels"]]
+    blocks = [_block(panel, rows, slide, root, used) for panel in working["panels"]]
     items = [item for block in blocks for item in block.get("nested", [block])]
     if spec.get("relabel") and any(not item["label"] for item in items):
         raise ValueError("Every renumbered panel needs its own label")
@@ -472,7 +500,7 @@ def reflow(root, slide, size, spec, *, package=None):
             ref.get("id")
         ):
             raise ValueError("Connector crosses a reflow boundary")
-    columns, slots, counts = _layout(blocks, size, spec)
+    columns, slots, counts = _layout(blocks, size, working)
     results = []
     for index, (item, (placed, slot)) in enumerate(zip(items, slots, strict=True)):
         changes = [_position(r, n, item["box"], placed) for r, n in item["members"]]
@@ -516,6 +544,8 @@ def reflow(root, slide, size, spec, *, package=None):
     }
     if counts:
         result.update(flow="balanced", row_counts=counts)
+    if evidence_report is not None:
+        result["evidence_layout"] = evidence_report
     if collisions:
         result["possible_overlaps"] = collisions
     return result
