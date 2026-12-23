@@ -227,7 +227,7 @@ def _check_origin_positions(expected, actual, edits):
         raise ValueError("A neighbouring Origin panel changed")
 
 
-def revise(config, output):
+def revise(config, output, *, _session_stack=None):
     """Create a new revision directory from a request and an authored donor."""
     config, output = Path(config).resolve(strict=True), Path(output).absolute()
     if output.exists() or output.is_symlink():
@@ -389,7 +389,8 @@ def revise(config, output):
                 from figure_print import print_figures
 
                 report["print_figure"] = print_figures(
-                    figure, stage / "print", slides=[number], **request["print_figure"]
+                    figure, stage / "print", slides=[number], **request["print_figure"],
+                    **({"_session_stack": _session_stack} if _session_stack is not None else {}),
                 )
                 with pymupdf.open(stage / "print" / f"page-{number}.pdf") as doc:
                     if len(doc) != 1 or type(width) is not int or not 1 <= width <= 24000:
@@ -402,6 +403,7 @@ def revise(config, output):
             else:
                 render = preview(
                     figure, Path(temp) / "render", slides=[number], width=width,
+                    **({"_session_stack": _session_stack} if _session_stack is not None else {}),
                 )
                 (Path(temp) / "render" / f"page-{number}.png").rename(png)
             report["preview"] = {
@@ -458,7 +460,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("request", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--quick", action="store_true", help="Windows: publish before owned PowerPoint cleanup finishes")
     args = parser.parse_args()
+    if args.quick:
+        from figure_panels import quick_preview
+
+        print(json.dumps(quick_preview(args.request, args.output, _revision=True)))
+        return
     result = revise(args.request, args.output)
     print(
         json.dumps(

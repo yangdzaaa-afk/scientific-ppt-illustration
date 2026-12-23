@@ -593,7 +593,7 @@ def _word_pdfs(stage, names):
     return records
 
 
-def step(manifest, changes, output):
+def step(manifest, changes, output, *, _session_stack=None):
     manifest, changes = (
         Path(manifest).resolve(strict=True),
         Path(changes).resolve(strict=True),
@@ -875,7 +875,8 @@ def step(manifest, changes, output):
             }
             _save(stage / "revision.json", result)
         else:
-            result = revise(temp / "request.json", stage)
+            options = {"_session_stack": _session_stack} if _session_stack is not None else {}
+            result = revise(temp / "request.json", stage, **options)
         figure = stage / "figure.pptx"
         if palette_plan is not None and edits:
             # Also catch mutations from other operations affecting the bindings.
@@ -1124,6 +1125,7 @@ def main():
     run.add_argument("manifest", type=Path)
     run.add_argument("changes", type=Path)
     run.add_argument("output", type=Path)
+    run.add_argument("--quick", action="store_true", help="Windows: publish after all document checks, keep a cleanup receipt")
     args = parser.parse_args()
     if args.action == "register":
         data = register(args.recipe, args.manifest)
@@ -1141,6 +1143,10 @@ def main():
             "review": findings,
             "pending": _load(args.manifest).get("pending", {}),
         }
+    elif args.quick:
+        from figure_panels import quick_preview
+
+        data = quick_preview(args.manifest, args.output, _series=str(args.changes))
     else:
         data = step(args.manifest, args.changes, args.output)
     print(json.dumps(data, ensure_ascii=False, indent=2))

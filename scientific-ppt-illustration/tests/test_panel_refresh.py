@@ -284,3 +284,78 @@ def test_evidence_keys_survive_renames_and_order_is_authoritative(
         json.loads((tmp_path / "two/series.json").read_text("utf8"))["order"] == order
     )
     assert exports == [[1], [1]]
+
+
+@pytest.mark.parametrize("kind", ["series", "revision"])
+@pytest.mark.parametrize("error", [None, "export", "cleanup"])
+def test_quick_receipt_only_after_revision_publication(
+    plate, tmp_path, monkeypatch, capsys, kind, error
+):
+    from contextlib import contextmanager
+    import figure_panels
+
+    original, manifest = plate
+    output = tmp_path / "quick"
+    receipt = output / "cleanup.json"
+    app = object()
+    closed = []
+
+    @contextmanager
+    def session():
+        try:
+            yield app
+        finally:
+            closed.append(True)
+            if error != "export":
+                line = capsys.readouterr().out
+                assert line.startswith("READY ")
+                status = json.loads(line[6:])
+                assert Path(status["report"]).is_file()
+                assert Path(status["cleanup_file"]) == receipt
+                assert (output / "figure.png").is_file() and (
+                    output / "figure.pptx"
+                ).is_file()
+                assert receipt.read_bytes() == b""
+                if error == "cleanup":
+                    raise RuntimeError("cleanup")
+
+    def export(source, out, width, save, *, app, slides):
+        assert slides == (1,) and not save
+        if error == "export":
+            raise RuntimeError("export")
+        Image.new("RGB", (500, 320), "navy").save(out / "page-1.png")
+        return {"renderer": "fixture", "pages": ["page-1.png"]}
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr("office_session.powerpoint_session", session)
+    monkeypatch.setattr(figure_panels, "_windows_export", export)
+    if kind == "series":
+        changes = _config(
+            tmp_path / "changes.json", artwork={"K1": {"image": "new.png"}}
+        )
+        args = (manifest, output, {"_series": str(changes)})
+    else:
+        update = _config(
+            tmp_path / "revision.json",
+            base=original.name,
+            preview_slide=1,
+            artwork={
+                "1/second": {
+                    "image": "new.png",
+                    "expected_sha256": _pins(original)["second"],
+                }
+            },
+        )
+        args = (update, output, {"_revision": True})
+    if error:
+        with pytest.raises(RuntimeError, match=error):
+            figure_panels._review_worker(*args)
+    else:
+        figure_panels._review_worker(*args)
+    assert closed == [True]
+    if error == "export":
+        assert not output.exists() and not capsys.readouterr().out
+    else:
+        assert json.loads(receipt.read_text())["cleanup"] == (
+            "failed" if error else "complete"
+        )
