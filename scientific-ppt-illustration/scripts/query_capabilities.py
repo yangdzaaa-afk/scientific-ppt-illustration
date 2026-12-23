@@ -7,6 +7,8 @@ import json
 import re
 import unicodedata
 from collections import Counter
+
+from scientific_entities import REGISTRY
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -175,9 +177,28 @@ def _summary(row, terms):
     return result
 
 
+def _expanded_terms(text):
+    """Return residual natural-language terms after recognizing entity aliases."""
+    source = unicodedata.normalize("NFKC", text).casefold()
+    residual = source
+    found = []
+    for alias in sorted(REGISTRY["aliases"], key=len, reverse=True):
+        if not alias:
+            continue
+        if alias.isascii():
+            match = re.search(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", residual)
+            if not match:
+                continue
+        elif alias not in residual:
+            continue
+        residual = residual.replace(alias, " ")
+        found.append(REGISTRY["aliases"][alias].casefold())
+    return list(dict.fromkeys(residual.split())), found
+
+
 def query(records, *, text='', category=None, status=None, identity=None, verified=False):
     """Keep parent qualification and a matching child's evidence independent."""
-    terms = text.casefold().split()
+    terms, entity_context = _expanded_terms(text)
     result=[]
     for row in records:
         parent_text=' '.join(str(row.get(key,'')) for key in
