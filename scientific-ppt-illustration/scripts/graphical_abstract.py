@@ -161,7 +161,7 @@ def _text(slide, value, box, *, size, bold=False, color="18212B", name=None):
     return shape
 
 
-def _scientific_text(slide, value, box, *, size, name):
+def _scientific_text(slide, value, box, *, size, name, bold=False, color="18212B"):
     from native_scripts import scientific_segments
     from pptx.dml.color import RGBColor
     from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -181,7 +181,8 @@ def _scientific_text(slide, value, box, *, size, name):
         run.text = text
         run.font.name = "Arial"
         run.font.size = Pt(size * (0.72 if baseline else 1))
-        run.font.color.rgb = RGBColor(24, 33, 43)
+        run.font.bold = bold
+        run.font.color.rgb = RGBColor.from_string(color)
         if baseline:
             run._r.get_or_add_rPr().set("baseline", str(baseline))
     return shape
@@ -257,61 +258,67 @@ def build(config, output):
         if item["kind"] == "native":
             row["slide"] = item["slide"]
         sheet["panels"].append(row)
-    assemble(output, [sheet], fresh=True)
-    assembled = perf_counter()
-    from pptx import Presentation
+    try:
+        assemble(output, [sheet], fresh=True)
+        assembled = perf_counter()
+        from pptx import Presentation
 
-    deck = Presentation(output)
-    slide = deck.slides[0]
-    title = spec.get("title")
-    if title:
-        title_box = _page_box(
-            spec.get("title_box_mm", [8, 2, page[0] - 16, 9]),
-            "title_box_mm",
-            page,
-        )
-        _text(
-            slide,
-            title,
-            title_box,
-            size=_number(spec.get("title_pt", 18), "title_pt"),
-            bold=True,
-            name="Graphical abstract title",
-        )
-    subtitle = spec.get("subtitle")
-    if subtitle:
-        subtitle_box = _page_box(
-            spec.get("subtitle_box_mm", [8, 11, page[0] - 16, 6]),
-            "subtitle_box_mm",
-            page,
-        )
-        _text(
-            slide,
-            subtitle,
-            subtitle_box,
-            size=_number(spec.get("subtitle_pt", 9), "subtitle_pt"),
-            name="Graphical abstract subtitle",
-        )
-    boxes = {item["id"]: item["box_mm"] for item in panels}
-    for index, arrow in enumerate(arrows, 1):
-        _arrow(slide, arrow, boxes, index)
-    for item in panels:
-        if item["caption"]:
-            box = item["caption_box_mm"] or [
-                item["box_mm"][0],
-                item["box_mm"][1] + item["box_mm"][3] + 1,
-                item["box_mm"][2],
-                7,
-            ]
-            box = _page_box(box, f"{item['id']}.caption_box_mm", page)
-            _scientific_text(
-                slide, item["caption"], box, size=8, name=f"{item['id']} caption"
+        deck = Presentation(output)
+        slide = deck.slides[0]
+        title = spec.get("title")
+        if title:
+            title_box = _page_box(
+                spec.get("title_box_mm", [8, 2, page[0] - 16, 9]),
+                "title_box_mm",
+                page,
             )
-    deck.core_properties.title = spec.get("title", "Graphical abstract")
-    deck.core_properties.subject = "Scientific PPT Illustration"
-    decorated = perf_counter()
-    deck.save(output)
-    saved = perf_counter()
+            _scientific_text(
+                slide,
+                title,
+                title_box,
+                size=_number(spec.get("title_pt", 18), "title_pt"),
+                bold=True,
+                name="Graphical abstract title",
+            )
+        subtitle = spec.get("subtitle")
+        if subtitle:
+            subtitle_box = _page_box(
+                spec.get("subtitle_box_mm", [8, 11, page[0] - 16, 6]),
+                "subtitle_box_mm",
+                page,
+            )
+            _scientific_text(
+                slide,
+                subtitle,
+                subtitle_box,
+                size=_number(spec.get("subtitle_pt", 9), "subtitle_pt"),
+                name="Graphical abstract subtitle",
+            )
+        boxes = {item["id"]: item["box_mm"] for item in panels}
+        for index, arrow in enumerate(arrows, 1):
+            _arrow(slide, arrow, boxes, index)
+        for item in panels:
+            if item["caption"]:
+                box = item["caption_box_mm"] or [
+                    item["box_mm"][0],
+                    item["box_mm"][1] + item["box_mm"][3] + 1,
+                    item["box_mm"][2],
+                    7,
+                ]
+                box = _page_box(box, f"{item['id']}.caption_box_mm", page)
+                _scientific_text(
+                    slide, item["caption"], box, size=8, name=f"{item['id']} caption"
+                )
+        deck.core_properties.title = spec.get("title", "Graphical abstract")
+        deck.core_properties.subject = "Scientific PPT Illustration"
+        decorated = perf_counter()
+        deck.save(output)
+        saved = perf_counter()
+    except Exception:
+        # The caller owns this newly requested path. Never leave a half-built
+        # deliverable behind when assembly or decoration fails.
+        output.unlink(missing_ok=True)
+        raise
     return {
         "output": str(output),
         "slide": 1,

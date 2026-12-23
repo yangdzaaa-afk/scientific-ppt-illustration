@@ -80,16 +80,17 @@ def inventory(topics, capabilities, techniques, scripts):
         lines += [
             f"### {category}",
             "",
-            "| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |",
-            "| --- | --- | --- | --- | --- |",
+            "| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |",
+            "| --- | --- | --- | --- | --- | --- |",
         ]
         for item in capabilities:
             if item["category"] != category:
                 continue
             entries = " · ".join(map(link, item["implementation"][:2])) or "—"
+            terms = ", ".join(cell(term) for term in item.get("aliases", [])) or "—"
             lines.append(
-                f"| {item['id']} | {cell(item['name'])} | {item['implementation_status']} "
-                f"| {cell(item['validation'])} | {entries} |"
+                f"| {item['id']} | {cell(item['name'])} | {terms} | "
+                f"{item['implementation_status']} | {cell(item['validation'])} | {entries} |"
             )
         lines.append("")
     lines += [

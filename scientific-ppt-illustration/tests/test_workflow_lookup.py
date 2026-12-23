@@ -122,9 +122,16 @@ def test_repeated_proof_files_are_rechecked_on_the_next_request(tmp_path):
     "term,identity",
     [
         ("Tafel", "C017"),
+        ("BET 吸脱附等温线", "C017"),
+        ("EXAFS 小波变换图", "C017"),
+        ("DFT 自由能图", "C017"),
+        ("XRD 图", "C017"),
         ("H型电解池", "C091"),
+        ("带尺寸标注的反应器图", "C034"),
         ("XPS 分峰拟合", "C017"),
         ("HAT 夺氢机理", "C069"),
+        ("SMILES 分子绘制", "C069"),
+        ("沿曲线路径排布文字", "C057"),
         ("雷帕霉素 全合成", "C069"),
         ("ELF 等值面", "C031"),
         ("COHP", "C017"),
@@ -134,6 +141,8 @@ def test_repeated_proof_files_are_rechecked_on_the_next_request(tmp_path):
         ("第三页 Figure 重排", "C117"),
         ("化学式 上下标", "C016"),
         ("Origin 曲线 论文图稿", "C017"),
+        ("把正文的图 3 替换为最新版", "C118"),
+        ("修正分子的电子箭头起点", "C069"),
     ],
 )
 def test_fine_grained_scientific_requests_route(term, identity):

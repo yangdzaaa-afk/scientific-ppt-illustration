@@ -34,190 +34,190 @@ implemented **12** · partial **75** · planned **9** · workflow **26**
 
 ### 3d-structures
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C111 | VTK 周期晶体与 VESTA 风格标注 | implemented | python-regression-and-png-generated | [scripts/rendered_structures.py](../scientific-ppt-illustration/scripts/rendered_structures.py) · [scripts/scene_rendered_structures.py](../scientific-ppt-illustration/scripts/scene_rendered_structures.py) |
-| C112 | 催化剂吸附差异化成键 | implemented | python-regression-and-png-generated | [scripts/rendered_structures.py](../scientific-ppt-illustration/scripts/rendered_structures.py) · [scripts/adsorption_scene.py](../scientific-ppt-illustration/scripts/adsorption_scene.py) |
-| C113 | 结构与标量场统一混合渲染 | implemented | non-cubic-cube-regression-and-png-generated | [scripts/rendered_scientific_3d.py](../scientific-ppt-illustration/scripts/rendered_scientific_3d.py) · [scripts/scene_rendered_structures.py](../scientific-ppt-illustration/scripts/scene_rendered_structures.py) |
-| C114 | Native 与 Rendered 三维作品库 | implemented | generated-and-audited | [docs/gallery/3d-structures/README.md](../scientific-ppt-illustration/docs/gallery/3d-structures/README.md) · [docs/gallery/3d-structures/manifest.json](../scientific-ppt-illustration/docs/gallery/3d-structures/manifest.json) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C111 | VTK 周期晶体与 VESTA 风格标注 | — | implemented | python-regression-and-png-generated | [scripts/rendered_structures.py](../scientific-ppt-illustration/scripts/rendered_structures.py) · [scripts/scene_rendered_structures.py](../scientific-ppt-illustration/scripts/scene_rendered_structures.py) |
+| C112 | 催化剂吸附差异化成键 | — | implemented | python-regression-and-png-generated | [scripts/rendered_structures.py](../scientific-ppt-illustration/scripts/rendered_structures.py) · [scripts/adsorption_scene.py](../scientific-ppt-illustration/scripts/adsorption_scene.py) |
+| C113 | 结构与标量场统一混合渲染 | — | implemented | non-cubic-cube-regression-and-png-generated | [scripts/rendered_scientific_3d.py](../scientific-ppt-illustration/scripts/rendered_scientific_3d.py) · [scripts/scene_rendered_structures.py](../scientific-ppt-illustration/scripts/scene_rendered_structures.py) |
+| C114 | Native 与 Rendered 三维作品库 | — | implemented | generated-and-audited | [docs/gallery/3d-structures/README.md](../scientific-ppt-illustration/docs/gallery/3d-structures/README.md) · [docs/gallery/3d-structures/manifest.json](../scientific-ppt-illustration/docs/gallery/3d-structures/manifest.json) |
 
 ### design
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C041 | 参考图解析与重建 | workflow | not-qualified | [scripts/catalog_native3d.py](../scientific-ppt-illustration/scripts/catalog_native3d.py) · [references/reference-reproduction.md](../scientific-ppt-illustration/references/reference-reproduction.md) |
-| C042 | 多方案构图 | workflow | not-qualified | [references/composition.md](../scientific-ppt-illustration/references/composition.md) |
-| C045 | 按科学内容设计 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C084 | 视觉深度提示 | partial | not-qualified | [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
-| C096 | 文章级视觉一致性 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C098 | 光学对齐 | workflow | not-qualified | [references/composition.md](../scientific-ppt-illustration/references/composition.md) |
-| C099 | 视觉细节预算 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C100 | 多种表现方式协调 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C041 | 参考图解析与重建 | — | workflow | not-qualified | [scripts/catalog_native3d.py](../scientific-ppt-illustration/scripts/catalog_native3d.py) · [references/reference-reproduction.md](../scientific-ppt-illustration/references/reference-reproduction.md) |
+| C042 | 多方案构图 | — | workflow | not-qualified | [references/composition.md](../scientific-ppt-illustration/references/composition.md) |
+| C045 | 按科学内容设计 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C084 | 视觉深度提示 | — | partial | not-qualified | [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
+| C096 | 文章级视觉一致性 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C098 | 光学对齐 | — | workflow | not-qualified | [references/composition.md](../scientific-ppt-illustration/references/composition.md) |
+| C099 | 视觉细节预算 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C100 | 多种表现方式协调 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
 
 ### editing
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C047 | 保留人工修改的往返编辑 | partial | powerpoint-case-passed | [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) · [examples/verify_native_scenes.py](../scientific-ppt-illustration/examples/verify_native_scenes.py) |
-| C079 | 语义选择与局部重绘 | partial | powerpoint-case-passed | [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) · [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
-| C104 | 原生组件移植 | workflow | not-qualified | [references/drawingml.md](../scientific-ppt-illustration/references/drawingml.md) |
-| C105 | 人工编辑辅助 | workflow | not-qualified | [references/components.md](../scientific-ppt-illustration/references/components.md) · [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) |
-| C117 | 已有 PPT 精确局部修改与单原子改色 | implemented | automated-tests-passed | [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) · [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
-| C118 | PPT、Word 正文、SI 与汇报图稿联动 | implemented | automated-tests-passed | [scripts/paper_series.py](../scientific-ppt-illustration/scripts/paper_series.py) · [references/paper-series.md](../scientific-ppt-illustration/references/paper-series.md) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C047 | 保留人工修改的往返编辑 | — | partial | powerpoint-case-passed | [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) · [examples/verify_native_scenes.py](../scientific-ppt-illustration/examples/verify_native_scenes.py) |
+| C079 | 语义选择与局部重绘 | — | partial | powerpoint-case-passed | [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) · [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
+| C104 | 原生组件移植 | — | workflow | not-qualified | [references/drawingml.md](../scientific-ppt-illustration/references/drawingml.md) |
+| C105 | 人工编辑辅助 | — | workflow | not-qualified | [references/components.md](../scientific-ppt-illustration/references/components.md) · [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) |
+| C117 | 已有 PPT 精确局部修改与单原子改色 | PPT, PPTX, 局部编辑, 局部修改, 局部改色, 单原子, 原子颜色, 原子改色, 原子, 颜色, 改色, 渐变色标, 箭头, 线宽, 标签, 语义定位, semantic_id, gradient_stops, atom, recolor, 第三页, 重排, 重排 Figure, 页面重排, Figure 重排, 对象精确修改, 箭头颜色, 标签字号 | implemented | automated-tests-passed | [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) · [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
+| C118 | PPT、Word 正文、SI 与汇报图稿联动 | Word, PPT, SI, OLE, 正文, 汇报, 图稿联动, 跨文档, 同步换图, 联动, 多轮改稿, 插图更新, 回填, 定向换数据, 替换子图, 更新插图, 共享图片, revision, manuscript, 正文引用, Supporting Information, Supporting information, 论文正文, 图注同步, 曲线更新, 数据更新, 同步更新论文图稿, 同步论文图稿, Figure 联动, 论文图稿, 正文的图替换, 图 3 替换, 图3替换, 最新版图稿, 图片替换 | implemented | automated-tests-passed | [scripts/paper_series.py](../scientific-ppt-illustration/scripts/paper_series.py) · [references/paper-series.md](../scientific-ppt-illustration/references/paper-series.md) |
 
 ### geometry
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C001 | 原生形状建模 | partial | not-qualified | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/geometry.md](../scientific-ppt-illustration/references/geometry.md) |
-| C002 | 自由路径与贝塞尔曲线 | partial | powerpoint-case-passed | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [scripts/contour_geometry.py](../scientific-ppt-illustration/scripts/contour_geometry.py) |
-| C003 | 二维布尔几何 | partial | powerpoint-case-passed | [scripts/planar_geometry.py](../scientific-ppt-illustration/scripts/planar_geometry.py) · [references/planar-geometry.md](../scientific-ppt-illustration/references/planar-geometry.md) |
-| C012 | 描边与端点 | partial | powerpoint-case-passed | [scripts/advanced_drawingml.py](../scientific-ppt-illustration/scripts/advanced_drawingml.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
-| C015 | 裁剪与遮挡 | partial | not-qualified | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [references/geometry.md](../scientific-ppt-illustration/references/geometry.md) |
-| C021 | 参数化几何与动态控制柄 | partial | powerpoint-case-passed | [scripts/advanced_drawingml.py](../scientific-ppt-illustration/scripts/advanced_drawingml.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
-| C025 | 阵列与实例化 | partial | powerpoint-case-passed | [scripts/instance_arrays.py](../scientific-ppt-illustration/scripts/instance_arrays.py) · [references/arrays.md](../scientific-ppt-illustration/references/arrays.md) |
-| C026 | 高级路径操作 | partial | powerpoint-case-passed | [scripts/path_algorithms.py](../scientific-ppt-illustration/scripts/path_algorithms.py) · [scripts/path_geometry.py](../scientific-ppt-illustration/scripts/path_geometry.py) |
-| C052 | 矢量混合与形态插值 | planned | not-qualified | — |
-| C053 | 可变宽度路径 | partial | powerpoint-case-passed | [scripts/path_algorithms.py](../scientific-ppt-illustration/scripts/path_algorithms.py) |
-| C054 | 曲线连续性 | partial | not-qualified | [references/glassware.md](../scientific-ppt-illustration/references/glassware.md) |
-| C056 | 多路径填充与拓扑 | partial | powerpoint-case-passed | [scripts/planar_geometry.py](../scientific-ppt-illustration/scripts/planar_geometry.py) · [references/planar-geometry.md](../scientific-ppt-illustration/references/planar-geometry.md) |
-| C086 | 面片接缝处理 | partial | powerpoint-case-passed | [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
-| C087 | 内外与多重描边 | partial | powerpoint-case-passed | [scripts/planar_geometry.py](../scientific-ppt-illustration/scripts/planar_geometry.py) · [references/planar-geometry.md](../scientific-ppt-illustration/references/planar-geometry.md) |
-| C109 | 开放绘图接口 | partial | not-qualified | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C001 | 原生形状建模 | — | partial | not-qualified | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/geometry.md](../scientific-ppt-illustration/references/geometry.md) |
+| C002 | 自由路径与贝塞尔曲线 | — | partial | powerpoint-case-passed | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [scripts/contour_geometry.py](../scientific-ppt-illustration/scripts/contour_geometry.py) |
+| C003 | 二维布尔几何 | — | partial | powerpoint-case-passed | [scripts/planar_geometry.py](../scientific-ppt-illustration/scripts/planar_geometry.py) · [references/planar-geometry.md](../scientific-ppt-illustration/references/planar-geometry.md) |
+| C012 | 描边与端点 | — | partial | powerpoint-case-passed | [scripts/advanced_drawingml.py](../scientific-ppt-illustration/scripts/advanced_drawingml.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
+| C015 | 裁剪与遮挡 | — | partial | not-qualified | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [references/geometry.md](../scientific-ppt-illustration/references/geometry.md) |
+| C021 | 参数化几何与动态控制柄 | — | partial | powerpoint-case-passed | [scripts/advanced_drawingml.py](../scientific-ppt-illustration/scripts/advanced_drawingml.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
+| C025 | 阵列与实例化 | — | partial | powerpoint-case-passed | [scripts/instance_arrays.py](../scientific-ppt-illustration/scripts/instance_arrays.py) · [references/arrays.md](../scientific-ppt-illustration/references/arrays.md) |
+| C026 | 高级路径操作 | — | partial | powerpoint-case-passed | [scripts/path_algorithms.py](../scientific-ppt-illustration/scripts/path_algorithms.py) · [scripts/path_geometry.py](../scientific-ppt-illustration/scripts/path_geometry.py) |
+| C052 | 矢量混合与形态插值 | — | planned | not-qualified | — |
+| C053 | 可变宽度路径 | — | partial | powerpoint-case-passed | [scripts/path_algorithms.py](../scientific-ppt-illustration/scripts/path_algorithms.py) |
+| C054 | 曲线连续性 | — | partial | not-qualified | [references/glassware.md](../scientific-ppt-illustration/references/glassware.md) |
+| C056 | 多路径填充与拓扑 | — | partial | powerpoint-case-passed | [scripts/planar_geometry.py](../scientific-ppt-illustration/scripts/planar_geometry.py) · [references/planar-geometry.md](../scientific-ppt-illustration/references/planar-geometry.md) |
+| C086 | 面片接缝处理 | — | partial | powerpoint-case-passed | [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
+| C087 | 内外与多重描边 | — | partial | powerpoint-case-passed | [scripts/planar_geometry.py](../scientific-ppt-illustration/scripts/planar_geometry.py) · [references/planar-geometry.md](../scientific-ppt-illustration/references/planar-geometry.md) |
+| C109 | 开放绘图接口 | — | partial | not-qualified | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) |
 
 ### import
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C018 | 外部资源导入 | partial | powerpoint-case-passed | [references/export-policy.md](../scientific-ppt-illustration/references/export-policy.md) · [scripts/svg_paths.py](../scientific-ppt-illustration/scripts/svg_paths.py) |
-| C040 | SmartArt与其他原生对象 | planned | not-qualified | — |
-| C055 | 显微区域轮廓追踪 | partial | python-regression-and-catalog-entry | [scripts/micro_profiles.py](../scientific-ppt-illustration/scripts/micro_profiles.py) · [scripts/visual_micro.py](../scientific-ppt-illustration/scripts/visual_micro.py) |
-| C059 | 图片填充变换 | planned | not-qualified | — |
-| C060 | 非破坏性图片处理 | planned | not-qualified | — |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C018 | 外部资源导入 | — | partial | powerpoint-case-passed | [references/export-policy.md](../scientific-ppt-illustration/references/export-policy.md) · [scripts/svg_paths.py](../scientific-ppt-illustration/scripts/svg_paths.py) |
+| C040 | SmartArt与其他原生对象 | — | planned | not-qualified | — |
+| C055 | 显微区域轮廓追踪 | 自动轮廓追踪, 显微轮廓, 区域轮廓, find contours, contour tracing, 二值分割, 颗粒轮廓 | partial | python-regression-and-catalog-entry | [scripts/micro_profiles.py](../scientific-ppt-illustration/scripts/micro_profiles.py) · [scripts/visual_micro.py](../scientific-ppt-illustration/scripts/visual_micro.py) |
+| C059 | 图片填充变换 | — | planned | not-qualified | — |
+| C060 | 非破坏性图片处理 | — | planned | not-qualified | — |
 
 ### information
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C013 | 科研箭头 | partial | powerpoint-case-passed | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) |
-| C020 | 布局与排版 | partial | powerpoint-case-passed | [references/composition.md](../scientific-ppt-illustration/references/composition.md) · [scripts/font_metrics.py](../scientific-ppt-illustration/scripts/font_metrics.py) |
-| C034 | 工程尺寸标注 | partial | automated-tests-and-native-audit | [scripts/dimension_annotations.py](../scientific-ppt-illustration/scripts/dimension_annotations.py) · [references/dimension-annotations.md](../scientific-ppt-illustration/references/dimension-annotations.md) |
-| C035 | 多尺度放大 | partial | powerpoint-case-passed | [scripts/source_region_views.py](../scientific-ppt-illustration/scripts/source_region_views.py) · [references/source-region-views.md](../scientific-ppt-illustration/references/source-region-views.md) |
-| C071 | 科研网络布局 | partial | powerpoint-case-passed | [scripts/label_layout.py](../scientific-ppt-illustration/scripts/label_layout.py) · [scripts/route_paths.py](../scientific-ppt-illustration/scripts/route_paths.py) |
-| C093 | 科学视觉语法 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C094 | 图例同步 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C013 | 科研箭头 | — | partial | powerpoint-case-passed | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) |
+| C020 | 布局与排版 | — | partial | powerpoint-case-passed | [references/composition.md](../scientific-ppt-illustration/references/composition.md) · [scripts/font_metrics.py](../scientific-ppt-illustration/scripts/font_metrics.py) |
+| C034 | 工程尺寸标注 | 工程尺寸, 尺寸标注, 装置尺寸, 带尺寸标注的反应器图, 反应器尺寸, channel width, cell height, dimension annotation | partial | automated-tests-and-native-audit | [scripts/dimension_annotations.py](../scientific-ppt-illustration/scripts/dimension_annotations.py) · [references/dimension-annotations.md](../scientific-ppt-illustration/references/dimension-annotations.md) |
+| C035 | 多尺度放大 | — | partial | powerpoint-case-passed | [scripts/source_region_views.py](../scientific-ppt-illustration/scripts/source_region_views.py) · [references/source-region-views.md](../scientific-ppt-illustration/references/source-region-views.md) |
+| C071 | 科研网络布局 | — | partial | powerpoint-case-passed | [scripts/label_layout.py](../scientific-ppt-illustration/scripts/label_layout.py) · [scripts/route_paths.py](../scientific-ppt-illustration/scripts/route_paths.py) |
+| C093 | 科学视觉语法 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C094 | 图例同步 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
 
 ### material
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C007 | 填充与渐变 | partial | historical-case-only | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
-| C008 | 原生三维材质 | partial | historical-case-only | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
-| C009 | 光照 | partial | powerpoint-case-passed | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
-| C010 | 阴影 | partial | powerpoint-case-passed | [scripts/advanced_drawingml.py](../scientific-ppt-illustration/scripts/advanced_drawingml.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
-| C011 | 高级视觉效果 | partial | powerpoint-case-passed | [scripts/advanced_drawingml.py](../scientific-ppt-illustration/scripts/advanced_drawingml.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
-| C024 | 程序化纹理 | partial | powerpoint-case-passed | [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
-| C027 | 多层材质 | partial | powerpoint-case-passed | [references/materials.md](../scientific-ppt-illustration/references/materials.md) · [scripts/optical_layers.py](../scientific-ppt-illustration/scripts/optical_layers.py) |
-| C028 | 环境遮蔽近似 | partial | not-qualified | [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) |
-| C029 | 透明介质光学近似 | partial | powerpoint-case-passed | [references/glassware.md](../scientific-ppt-illustration/references/glassware.md) · [scripts/optical_layers.py](../scientific-ppt-illustration/scripts/optical_layers.py) |
-| C037 | 颜色变换 | partial | not-qualified | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/drawingml.md](../scientific-ppt-illustration/references/drawingml.md) |
-| C038 | 样式与主题 | partial | not-qualified | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
-| C051 | 渐变网格近似 | partial | powerpoint-case-passed | [scripts/native_color_field.py](../scientific-ppt-illustration/scripts/native_color_field.py) · [scripts/oblique_tube_surface.py](../scientific-ppt-illustration/scripts/oblique_tube_surface.py) |
-| C058 | 高级效果树 | planned | not-qualified | — |
-| C081 | 混合模式近似 | planned | not-qualified | — |
-| C082 | 高光形状建模 | partial | not-qualified | [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
-| C085 | 渐变坐标空间 | partial | not-qualified | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C007 | 填充与渐变 | — | partial | historical-case-only | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
+| C008 | 原生三维材质 | — | partial | historical-case-only | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
+| C009 | 光照 | — | partial | powerpoint-case-passed | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
+| C010 | 阴影 | — | partial | powerpoint-case-passed | [scripts/advanced_drawingml.py](../scientific-ppt-illustration/scripts/advanced_drawingml.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
+| C011 | 高级视觉效果 | — | partial | powerpoint-case-passed | [scripts/advanced_drawingml.py](../scientific-ppt-illustration/scripts/advanced_drawingml.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
+| C024 | 程序化纹理 | — | partial | powerpoint-case-passed | [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
+| C027 | 多层材质 | — | partial | powerpoint-case-passed | [references/materials.md](../scientific-ppt-illustration/references/materials.md) · [scripts/optical_layers.py](../scientific-ppt-illustration/scripts/optical_layers.py) |
+| C028 | 环境遮蔽近似 | — | partial | not-qualified | [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) |
+| C029 | 透明介质光学近似 | — | partial | powerpoint-case-passed | [references/glassware.md](../scientific-ppt-illustration/references/glassware.md) · [scripts/optical_layers.py](../scientific-ppt-illustration/scripts/optical_layers.py) |
+| C037 | 颜色变换 | — | partial | not-qualified | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/drawingml.md](../scientific-ppt-illustration/references/drawingml.md) |
+| C038 | 样式与主题 | — | partial | not-qualified | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
+| C051 | 渐变网格近似 | — | partial | powerpoint-case-passed | [scripts/native_color_field.py](../scientific-ppt-illustration/scripts/native_color_field.py) · [scripts/oblique_tube_surface.py](../scientific-ppt-illustration/scripts/oblique_tube_surface.py) |
+| C058 | 高级效果树 | — | planned | not-qualified | — |
+| C081 | 混合模式近似 | — | planned | not-qualified | — |
+| C082 | 高光形状建模 | — | partial | not-qualified | [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
+| C085 | 渐变坐标空间 | — | partial | not-qualified | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/materials.md](../scientific-ppt-illustration/references/materials.md) |
 
 ### publication
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C073 | 最终尺寸可读性 | workflow | not-qualified | [references/composition.md](../scientific-ppt-illustration/references/composition.md) · [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C074 | 出版色彩管理 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C075 | PowerPoint 整页投稿图导出与分辨率检查 | partial | windows-powerpoint-pdf-pixel-readback | [scripts/figure_print.py](../scientific-ppt-illustration/scripts/figure_print.py) · [references/figure-print.md](../scientific-ppt-illustration/references/figure-print.md) |
-| C116 | 多面板 Figure 智能组图与已有图稿重排 | implemented | windows-powerpoint-sample-and-regression | [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) · [references/origin-figures.md](../scientific-ppt-illustration/references/origin-figures.md) |
-| C120 | 从科研图稿编排学术汇报 | implemented | automated-tests-passed | [scripts/research_talk.py](../scientific-ppt-illustration/scripts/research_talk.py) · [references/research-talk.md](../scientific-ppt-illustration/references/research-talk.md) |
-| C122 | Graphical Abstract 与已有科研面板组合 | partial | automated-tests-passed | [scripts/graphical_abstract.py](../scientific-ppt-illustration/scripts/graphical_abstract.py) · [scripts/figure_panels.py](../scientific-ppt-illustration/scripts/figure_panels.py) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C073 | 最终尺寸可读性 | — | workflow | not-qualified | [references/composition.md](../scientific-ppt-illustration/references/composition.md) · [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C074 | 出版色彩管理 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C075 | PowerPoint 整页投稿图导出与分辨率检查 | PPT, 印刷宽度, 出版导出, PDF, 导出投稿图, 投稿图, 高清导出, DPI, 分辨率, 压缩, TIFF, 按页导出, 原图像素, print, 出版导出检查 | partial | windows-powerpoint-pdf-pixel-readback | [scripts/figure_print.py](../scientific-ppt-illustration/scripts/figure_print.py) · [references/figure-print.md](../scientific-ppt-illustration/references/figure-print.md) |
+| C116 | 多面板 Figure 智能组图与已有图稿重排 | 多面板, 智能组图, 组图, 图稿重排, 子图重排, 跨栏, 嵌套, 不等宽, 分栏, 分行, 重新排版, balanced, reflow, min_tick_pt, multi-panel | implemented | windows-powerpoint-sample-and-regression | [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) · [references/origin-figures.md](../scientific-ppt-illustration/references/origin-figures.md) |
+| C120 | 从科研图稿编排学术汇报 | 学术汇报, 组会, 答辩, 毕业答辩, 开题, 文献汇报, 组会报告, 论文汇报, research_talk, presentation | implemented | automated-tests-passed | [scripts/research_talk.py](../scientific-ppt-illustration/scripts/research_talk.py) · [references/research-talk.md](../scientific-ppt-illustration/references/research-talk.md) |
+| C122 | Graphical Abstract 与已有科研面板组合 | Graphical Abstract, graphical abstract, 图文摘要, TOC 图, TOC graphic, 科研摘要图, 已有面板组图 | partial | automated-tests-passed | [scripts/graphical_abstract.py](../scientific-ppt-illustration/scripts/graphical_abstract.py) · [scripts/figure_panels.py](../scientific-ppt-illustration/scripts/figure_panels.py) |
 
 ### quality
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C044 | 审美评价与迭代 | workflow | not-qualified | [references/quality-gates.md](../scientific-ppt-illustration/references/quality-gates.md) |
-| C046 | 可编辑性等级 | workflow | not-qualified | [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
-| C048 | 文件体积与性能 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) · [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) |
-| C049 | 跨平台兼容性 | workflow | not-qualified | [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
-| C050 | 绘图能力基准 | partial | powerpoint-case-passed | [examples/build_capability_benchmark.py](../scientific-ppt-illustration/examples/build_capability_benchmark.py) · [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
-| C078 | 技法探索 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C080 | 渐进加载与调度 | workflow | not-qualified | [SKILL.md](../scientific-ppt-illustration/SKILL.md) · [scripts/query_capabilities.py](../scientific-ppt-illustration/scripts/query_capabilities.py) |
-| C101 | 原生属性枚举 | partial | not-qualified | [scripts/drawingml.py](../scientific-ppt-illustration/scripts/drawingml.py) · [scripts/query_capabilities.py](../scientific-ppt-illustration/scripts/query_capabilities.py) |
-| C102 | 学习期刊风格、PPT 母版与课题组样式 | partial | automated-tests-passed | [scripts/template_profile.py](../scientific-ppt-illustration/scripts/template_profile.py) · [references/template-learning.md](../scientific-ppt-illustration/references/template-learning.md) |
-| C103 | 属性差分学习 | workflow | not-qualified | [scripts/catalog_native3d.py](../scientific-ppt-illustration/scripts/catalog_native3d.py) · [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
-| C106 | 单对象调试 | workflow | not-qualified | [examples/build_native_probes.py](../scientific-ppt-illustration/examples/build_native_probes.py) · [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
-| C107 | 渲染能力与替代策略 | workflow | not-qualified | [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) · [references/export-policy.md](../scientific-ppt-illustration/references/export-policy.md) |
-| C108 | 技法检索 | partial | automated-tests-passed | [scripts/query_capabilities.py](../scientific-ppt-illustration/scripts/query_capabilities.py) · [assets/techniques.json](../scientific-ppt-illustration/assets/techniques.json) |
-| C110 | 技法版本管理 | workflow | not-qualified | [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C044 | 审美评价与迭代 | — | workflow | not-qualified | [references/quality-gates.md](../scientific-ppt-illustration/references/quality-gates.md) |
+| C046 | 可编辑性等级 | — | workflow | not-qualified | [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
+| C048 | 文件体积与性能 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) · [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) |
+| C049 | 跨平台兼容性 | — | workflow | not-qualified | [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
+| C050 | 绘图能力基准 | — | partial | powerpoint-case-passed | [examples/build_capability_benchmark.py](../scientific-ppt-illustration/examples/build_capability_benchmark.py) · [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
+| C078 | 技法探索 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C080 | 渐进加载与调度 | — | workflow | not-qualified | [SKILL.md](../scientific-ppt-illustration/SKILL.md) · [scripts/query_capabilities.py](../scientific-ppt-illustration/scripts/query_capabilities.py) |
+| C101 | 原生属性枚举 | — | partial | not-qualified | [scripts/drawingml.py](../scientific-ppt-illustration/scripts/drawingml.py) · [scripts/query_capabilities.py](../scientific-ppt-illustration/scripts/query_capabilities.py) |
+| C102 | 学习期刊风格、PPT 母版与课题组样式 | 期刊风格, 样式采样, 风格学习, 期刊模板, 母版, 模板学习, 学习模板, 课题组风格, 字体继承, template, journal, 原生样式采样, journal style, 目标期刊 | partial | automated-tests-passed | [scripts/template_profile.py](../scientific-ppt-illustration/scripts/template_profile.py) · [references/template-learning.md](../scientific-ppt-illustration/references/template-learning.md) |
+| C103 | 属性差分学习 | — | workflow | not-qualified | [scripts/catalog_native3d.py](../scientific-ppt-illustration/scripts/catalog_native3d.py) · [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
+| C106 | 单对象调试 | — | workflow | not-qualified | [examples/build_native_probes.py](../scientific-ppt-illustration/examples/build_native_probes.py) · [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
+| C107 | 渲染能力与替代策略 | — | workflow | not-qualified | [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) · [references/export-policy.md](../scientific-ppt-illustration/references/export-policy.md) |
+| C108 | 技法检索 | — | partial | automated-tests-passed | [scripts/query_capabilities.py](../scientific-ppt-illustration/scripts/query_capabilities.py) · [assets/techniques.json](../scientific-ppt-illustration/assets/techniques.json) |
+| C110 | 技法版本管理 | — | workflow | not-qualified | [references/capabilities.md](../scientific-ppt-illustration/references/capabilities.md) |
 
 ### scene
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C014 | 对象树与分组 | partial | historical-case-only | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/components.md](../scientific-ppt-illustration/references/components.md) |
-| C032 | 智能组件 | partial | historical-case-only | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [references/components.md](../scientific-ppt-illustration/references/components.md) |
-| C033 | 装配约束 | partial | powerpoint-case-passed | [scripts/scene_layout.py](../scientific-ppt-illustration/scripts/scene_layout.py) · [scripts/scene_compiler.py](../scientific-ppt-illustration/scripts/scene_compiler.py) |
-| C036 | 原生连接与动态跟随 | partial | powerpoint-case-passed | [scripts/native_connections.py](../scientific-ppt-illustration/scripts/native_connections.py) · [references/native-connections.md](../scientific-ppt-illustration/references/native-connections.md) |
-| C039 | 语义元数据与编辑保护 | partial | powerpoint-case-passed | [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) · [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
-| C061 | 组合坐标系 | partial | historical-case-only | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) |
-| C077 | 通用图形DSL | partial | powerpoint-case-passed | [scripts/scene_compiler.py](../scientific-ppt-illustration/scripts/scene_compiler.py) · [references/scene-compiler.md](../scientific-ppt-illustration/references/scene-compiler.md) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C014 | 对象树与分组 | — | partial | historical-case-only | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [references/components.md](../scientific-ppt-illustration/references/components.md) |
+| C032 | 智能组件 | — | partial | historical-case-only | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [references/components.md](../scientific-ppt-illustration/references/components.md) |
+| C033 | 装配约束 | — | partial | powerpoint-case-passed | [scripts/scene_layout.py](../scientific-ppt-illustration/scripts/scene_layout.py) · [scripts/scene_compiler.py](../scientific-ppt-illustration/scripts/scene_compiler.py) |
+| C036 | 原生连接与动态跟随 | — | partial | powerpoint-case-passed | [scripts/native_connections.py](../scientific-ppt-illustration/scripts/native_connections.py) · [references/native-connections.md](../scientific-ppt-illustration/references/native-connections.md) |
+| C039 | 语义元数据与编辑保护 | — | partial | powerpoint-case-passed | [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py) · [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
+| C061 | 组合坐标系 | — | partial | historical-case-only | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) |
+| C077 | 通用图形DSL | — | partial | powerpoint-case-passed | [scripts/scene_compiler.py](../scientific-ppt-illustration/scripts/scene_compiler.py) · [references/scene-compiler.md](../scientific-ppt-illustration/references/scene-compiler.md) |
 
 ### science
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C017 | Origin 科研曲线、坐标轴与图例 | partial | windows-origin-sample-and-regression | [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) · [references/origin-figures.md](../scientific-ppt-illustration/references/origin-figures.md) |
-| C019 | 科研参数化对象 | partial | powerpoint-case-passed | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [scripts/material_architectures.py](../scientific-ppt-illustration/scripts/material_architectures.py) |
-| C030 | 科学场可视化 | partial | powerpoint-case-passed | [scripts/scalar_fields.py](../scientific-ppt-illustration/scripts/scalar_fields.py) · [references/scalar-fields.md](../scientific-ppt-illustration/references/scalar-fields.md) |
-| C031 | 等值面与体数据 | partial | powerpoint-case-passed | [scripts/cube_data.py](../scientific-ppt-illustration/scripts/cube_data.py) · [scripts/volume_geometry.py](../scientific-ppt-illustration/scripts/volume_geometry.py) |
-| C043 | 科研语义关系 | partial | powerpoint-case-passed | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) · [scripts/scientific_process_graph.py](../scientific-ppt-illustration/scripts/scientific_process_graph.py) |
-| C067 | 程序化形态 | partial | powerpoint-case-passed | [scripts/grain_texture.py](../scientific-ppt-illustration/scripts/grain_texture.py) · [scripts/procedural_texture.py](../scientific-ppt-illustration/scripts/procedural_texture.py) |
-| C069 | 二维化学结构 | partial | powerpoint-case-passed | [scripts/chemdraw_ole.py](../scientific-ppt-illustration/scripts/chemdraw_ole.py) · [scripts/chemdraw_storage.py](../scientific-ppt-illustration/scripts/chemdraw_storage.py) |
-| C070 | 晶体学表达 | partial | powerpoint-case-passed | [scripts/crystal_geometry.py](../scientific-ppt-illustration/scripts/crystal_geometry.py) · [references/crystal-geometry.md](../scientific-ppt-illustration/references/crystal-geometry.md) |
-| C072 | 数据到视觉映射 | partial | powerpoint-case-passed | [scripts/scalar_fields.py](../scientific-ppt-illustration/scripts/scalar_fields.py) · [scripts/cube_data.py](../scientific-ppt-illustration/scripts/cube_data.py) |
-| C076 | 科学来源追踪 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C090 | 多相界面 | partial | historical-case-only | [scripts/material_architectures.py](../scientific-ppt-illustration/scripts/material_architectures.py) |
-| C091 | 液体液滴气泡 | partial | powerpoint-case-passed | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [references/glassware.md](../scientific-ppt-illustration/references/glassware.md) |
-| C092 | PowerPoint 科研动画与运动路径 | partial | automated-tests-passed | [scripts/powerpoint_motion.py](../scientific-ppt-illustration/scripts/powerpoint_motion.py) · [references/powerpoint-motion.md](../scientific-ppt-illustration/references/powerpoint-motion.md) |
-| C095 | 跨学科科学符号 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C097 | 真实尺度与显示尺度 | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C115 | VESTA 批量构型排版与 SI 插图 | implemented | windows-vesta-and-office-sample | [scripts/vesta_si.py](../scientific-ppt-illustration/scripts/vesta_si.py) · [references/vesta-si.md](../scientific-ppt-illustration/references/vesta-si.md) |
-| C119 | 显微图排版、局部放大与比例尺 | implemented | automated-tests-passed | [scripts/micrograph_scale.py](../scientific-ppt-illustration/scripts/micrograph_scale.py) · [references/micrograph-scale.md](../scientific-ppt-illustration/references/micrograph-scale.md) |
-| C121 | 科研数据筛选与模型结果图 | partial | python-regression-and-catalog-entry | [scripts/origin_screening.py](../scientific-ppt-illustration/scripts/origin_screening.py) · [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C017 | Origin 科研曲线、坐标轴与图例 | Origin, OriginPro, OPJU, 曲线, 配色, 图例, 坐标轴, 折线图, 散点图, 科研曲线, 多曲线, 误差棒, 出版质量, 期刊级, LSV, CV, marker_every, legend_policy, series_styles, axis_options, 科研数据图表, Tafel, Tafel slope, EIS, DRT, Cdl, ECSA, RRDE, GITT, Mott–Schottky, Mott-Schottky, FE, Faradaic efficiency, 产率, 选择性, BET, BET 吸脱附等温线, 吸脱附等温线, adsorption isotherm, XRD, XRD 图, EXAFS, EXAFS 小波变换, 小波变换图, DFT, DFT 自由能图, 自由能图, XPS, 分峰拟合, 峰拟合, 峰分离, 论文图稿, COHP, DOS, PDOS, 能带, 谱图, 电化学, 光谱 | partial | windows-origin-sample-and-regression | [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) · [references/origin-figures.md](../scientific-ppt-illustration/references/origin-figures.md) |
+| C019 | 科研参数化对象 | — | partial | powerpoint-case-passed | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [scripts/material_architectures.py](../scientific-ppt-illustration/scripts/material_architectures.py) |
+| C030 | 科学场可视化 | 流线, 矢量场, 切片, 场分布, vector field, streamline, slice, 科学场 | partial | powerpoint-case-passed | [scripts/scalar_fields.py](../scientific-ppt-illustration/scripts/scalar_fields.py) · [references/scalar-fields.md](../scientific-ppt-illustration/references/scalar-fields.md) |
+| C031 | 等值面与体数据 | ELF, 等值面, 体数据, Gaussian Cube, Cube, 差分电荷密度, 电荷密度, isosurface, volume data | partial | powerpoint-case-passed | [scripts/cube_data.py](../scientific-ppt-illustration/scripts/cube_data.py) · [scripts/volume_geometry.py](../scientific-ppt-illustration/scripts/volume_geometry.py) |
+| C043 | 科研语义关系 | — | partial | powerpoint-case-passed | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) · [scripts/scientific_process_graph.py](../scientific-ppt-illustration/scripts/scientific_process_graph.py) |
+| C067 | 程序化形态 | — | partial | powerpoint-case-passed | [scripts/grain_texture.py](../scientific-ppt-illustration/scripts/grain_texture.py) · [scripts/procedural_texture.py](../scientific-ppt-illustration/scripts/procedural_texture.py) |
+| C069 | 二维化学结构 | HAT, 夺氢机理, PCET, 质子耦合电子转移, SMILES, SMILES 分子绘制, 分子绘制, 电子箭头, 电子箭头起点, 电子流, 雷帕霉素, rapamycin, 全合成, 多步合成, 底物拓展, 糖类, 多肽, 大环分子, 配位化合物, 天然产物 | partial | powerpoint-case-passed | [scripts/chemdraw_ole.py](../scientific-ppt-illustration/scripts/chemdraw_ole.py) · [scripts/chemdraw_storage.py](../scientific-ppt-illustration/scripts/chemdraw_storage.py) |
+| C070 | 晶体学表达 | — | partial | powerpoint-case-passed | [scripts/crystal_geometry.py](../scientific-ppt-illustration/scripts/crystal_geometry.py) · [references/crystal-geometry.md](../scientific-ppt-illustration/references/crystal-geometry.md) |
+| C072 | 数据到视觉映射 | — | partial | powerpoint-case-passed | [scripts/scalar_fields.py](../scientific-ppt-illustration/scripts/scalar_fields.py) · [scripts/cube_data.py](../scientific-ppt-illustration/scripts/cube_data.py) |
+| C076 | 科学来源追踪 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C090 | 多相界面 | — | partial | historical-case-only | [scripts/material_architectures.py](../scientific-ppt-illustration/scripts/material_architectures.py) |
+| C091 | 液体液滴气泡 | H型电解池, H-cell, 流动池, MEA, 电解池, 实验装置, reactor, electrolyzer | partial | powerpoint-case-passed | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [references/glassware.md](../scientific-ppt-illustration/references/glassware.md) |
+| C092 | PowerPoint 科研动画与运动路径 | PPT, 运动路径, 科研动画, 电子转移, 分子运动, 路点, motion, animation, 轨迹与时序 | partial | automated-tests-passed | [scripts/powerpoint_motion.py](../scientific-ppt-illustration/scripts/powerpoint_motion.py) · [references/powerpoint-motion.md](../scientific-ppt-illustration/references/powerpoint-motion.md) |
+| C095 | 跨学科科学符号 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C097 | 真实尺度与显示尺度 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C115 | VESTA 批量构型排版与 SI 插图 | VESTA, POSCAR, CONTCAR, VASP, 吸附构型, 构型, 计算结构, 批量构型, 双位点, 放入SI, 加入SI, 插入SI, 排版, site_colors, 站点改色, 批量构型清单, VESTA 分组分页, adsorption, structures, 二十多个构型, 多个构型, 计算构型, SI 结构 | implemented | windows-vesta-and-office-sample | [scripts/vesta_si.py](../scientific-ppt-illustration/scripts/vesta_si.py) · [references/vesta-si.md](../scientific-ppt-illustration/references/vesta-si.md) |
+| C119 | 显微图排版、局部放大与比例尺 | 显微图, 比例尺, 标尺, 局部放大, 晶格条纹, TEM, HRTEM, SEM, EDS, mapping, micrograph, scale_bar, FFT, SAED, EELS, EBSD, AFM, 颗粒分割, 定量显微, 电子衍射, EDS mapping | implemented | automated-tests-passed | [scripts/micrograph_scale.py](../scientific-ppt-illustration/scripts/micrograph_scale.py) · [references/micrograph-scale.md](../scientific-ppt-illustration/references/micrograph-scale.md) |
+| C121 | 科研数据筛选与模型结果图 | PCA, UMAP, t-SNE, SHAP, SISSO, 高通量筛选, 模型诊断, 特征重要性, 降维, 数据筛选, machine learning, model diagnostics | partial | python-regression-and-catalog-entry | [scripts/origin_screening.py](../scientific-ppt-illustration/scripts/origin_screening.py) · [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) |
 
 ### spatial
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C004 | 原生三维旋转 | implemented | historical-case-only | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/native-3d.md](../scientific-ppt-illustration/references/native-3d.md) |
-| C005 | 三维拉伸与独立倒角 | implemented | historical-case-only | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/native-3d.md](../scientific-ppt-illustration/references/native-3d.md) |
-| C006 | 统一空间投影 | partial | powerpoint-case-passed | [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
-| C022 | 曲面放样与旋转体扫掠 | partial | powerpoint-case-passed | [scripts/sweep_geometry.py](../scientific-ppt-illustration/scripts/sweep_geometry.py) · [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) |
-| C023 | 非线性形变 | planned | not-qualified | — |
-| C062 | 旋转中心与基准 | partial | powerpoint-case-passed | [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) |
-| C064 | 精确隐线与遮挡 | partial | powerpoint-case-passed | [scripts/mesh_visibility.py](../scientific-ppt-illustration/scripts/mesh_visibility.py) · [scripts/scene_mesh.py](../scientific-ppt-illustration/scripts/scene_mesh.py) |
-| C065 | 轮廓边界提取 | partial | powerpoint-case-passed | [scripts/mesh_visibility.py](../scientific-ppt-illustration/scripts/mesh_visibility.py) · [scripts/scene_mesh.py](../scientific-ppt-illustration/scripts/scene_mesh.py) |
-| C066 | 曲面UV映射 | partial | powerpoint-case-passed | [scripts/surface_coordinates.py](../scientific-ppt-illustration/scripts/surface_coordinates.py) · [references/surface-coordinates.md](../scientific-ppt-illustration/references/surface-coordinates.md) |
-| C068 | 自适应曲面细分 | planned | not-qualified | — |
-| C083 | 接触面与相交边界 | partial | not-qualified | [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) · [references/geometry.md](../scientific-ppt-illustration/references/geometry.md) |
-| C088 | 解析曲面 | partial | powerpoint-case-passed | [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) · [scripts/oblique_tube_surface.py](../scientific-ppt-illustration/scripts/oblique_tube_surface.py) |
-| C089 | 三维实体布尔 | planned | not-qualified | — |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C004 | 原生三维旋转 | — | implemented | historical-case-only | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/native-3d.md](../scientific-ppt-illustration/references/native-3d.md) |
+| C005 | 三维拉伸与独立倒角 | — | implemented | historical-case-only | [scripts/native3d.py](../scientific-ppt-illustration/scripts/native3d.py) · [references/native-3d.md](../scientific-ppt-illustration/references/native-3d.md) |
+| C006 | 统一空间投影 | — | partial | powerpoint-case-passed | [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
+| C022 | 曲面放样与旋转体扫掠 | — | partial | powerpoint-case-passed | [scripts/sweep_geometry.py](../scientific-ppt-illustration/scripts/sweep_geometry.py) · [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) |
+| C023 | 非线性形变 | — | planned | not-qualified | — |
+| C062 | 旋转中心与基准 | — | partial | powerpoint-case-passed | [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) |
+| C064 | 精确隐线与遮挡 | — | partial | powerpoint-case-passed | [scripts/mesh_visibility.py](../scientific-ppt-illustration/scripts/mesh_visibility.py) · [scripts/scene_mesh.py](../scientific-ppt-illustration/scripts/scene_mesh.py) |
+| C065 | 轮廓边界提取 | — | partial | powerpoint-case-passed | [scripts/mesh_visibility.py](../scientific-ppt-illustration/scripts/mesh_visibility.py) · [scripts/scene_mesh.py](../scientific-ppt-illustration/scripts/scene_mesh.py) |
+| C066 | 曲面UV映射 | — | partial | powerpoint-case-passed | [scripts/surface_coordinates.py](../scientific-ppt-illustration/scripts/surface_coordinates.py) · [references/surface-coordinates.md](../scientific-ppt-illustration/references/surface-coordinates.md) |
+| C068 | 自适应曲面细分 | — | planned | not-qualified | — |
+| C083 | 接触面与相交边界 | — | partial | not-qualified | [scripts/projected_illustration.py](../scientific-ppt-illustration/scripts/projected_illustration.py) · [references/geometry.md](../scientific-ppt-illustration/references/geometry.md) |
+| C088 | 解析曲面 | — | partial | powerpoint-case-passed | [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) · [scripts/oblique_tube_surface.py](../scientific-ppt-illustration/scripts/oblique_tube_surface.py) |
+| C089 | 三维实体布尔 | — | planned | not-qualified | — |
 
 ### typography
 
-| ID | 能力 · Capability | 状态 · Status | 验证 · Validation | 入口 · Entry |
-| --- | --- | --- | --- | --- |
-| C016 | 科研文字与化学式 | partial | not-qualified | [scripts/chemistry.py](../scientific-ppt-illustration/scripts/chemistry.py) · [references/chemistry.md](../scientific-ppt-illustration/references/chemistry.md) |
-| C057 | 沿路径文字 | partial | program-tested | [scripts/path_text.py](../scientific-ppt-illustration/scripts/path_text.py) · [references/path-text.md](../scientific-ppt-illustration/references/path-text.md) |
-| C063 | 文本边界与度量 | partial | powerpoint-case-passed | [scripts/font_metrics.py](../scientific-ppt-illustration/scripts/font_metrics.py) · [references/label-layout-routing.md](../scientific-ppt-illustration/references/label-layout-routing.md) |
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C016 | 科研文字与化学式 | 化学式, 上下标, 上标, 下标, 科学符号, OMML, 公式编辑, 电荷, 同位素, 晶面, 轨道 | partial | not-qualified | [scripts/chemistry.py](../scientific-ppt-illustration/scripts/chemistry.py) · [references/chemistry.md](../scientific-ppt-illustration/references/chemistry.md) |
+| C057 | 沿路径文字 | 沿路径标签, 曲线文字, 弯曲文字, 流路标签, 反应路线标签, 沿曲线路径排布文字, 曲线路径文字, 文字沿路径, path text, text on path, curved label | partial | program-tested | [scripts/path_text.py](../scientific-ppt-illustration/scripts/path_text.py) · [references/path-text.md](../scientific-ppt-illustration/references/path-text.md) |
+| C063 | 文本边界与度量 | — | partial | powerpoint-case-passed | [scripts/font_metrics.py](../scientific-ppt-illustration/scripts/font_metrics.py) · [references/label-layout-routing.md](../scientific-ppt-illustration/references/label-layout-routing.md) |
 
 ## 技法 · Techniques
 

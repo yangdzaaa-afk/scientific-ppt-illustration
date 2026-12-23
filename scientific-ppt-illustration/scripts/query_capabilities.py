@@ -209,6 +209,7 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
 def suggest(records, text):
     """Offer bounded workflow hints only when a complete keyword query misses."""
     source = unicodedata.normalize("NFKC", text).casefold()
+    compact = "".join(source.split())
     if not source:
         return []
     result = []
@@ -218,8 +219,18 @@ def suggest(records, text):
         for alias in terms:
             key = alias.casefold()
             if len(key) < 2 or key not in source:
-                continue
-            if key.isascii() and not re.search(
+                compact_key = "".join(key.split())
+                if len(compact_key) < 2 or compact_key not in compact:
+                    continue
+                # Compact matching is intended for Chinese natural-language
+                # requests such as “H 型电解池” or “图 3 替换”. Keep ASCII
+                # aliases subject to word boundaries to avoid matching a
+                # short abbreviation inside an unrelated identifier.
+                if key.isascii() and not re.search(
+                    r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", source
+                ):
+                    continue
+            elif key.isascii() and not re.search(
                 r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", source
             ):
                 continue

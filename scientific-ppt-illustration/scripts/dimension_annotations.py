@@ -91,6 +91,7 @@ def _validate(spec):
             "color": color,
             "text_rotation": _number(row.get("text_rotation", 270 if axis == "y" else 0), f"{identity}.text_rotation"),
         })
+        _validate_geometry(page, prepared[-1])
     return page, prepared
 
 
@@ -102,30 +103,104 @@ def _triangle(canvas, name, tip, base_a, base_b, color):
     return canvas.path(name, [("M", *tip), ("L", *base_a), ("L", *base_b), ("Z",)], color, None, 0)
 
 
+def _label_box(row, axis, first, second, offset):
+    """Return the same text box used for drawing, before rotation."""
+    if axis == "x":
+        length = second - first
+        return [
+            first + length / 2 - max(24, len(row["label"]) * row["text_size"] * 0.35),
+            offset - row["text_size"] * 1.4,
+            max(48, len(row["label"]) * row["text_size"] * 0.7),
+            row["text_size"] * 1.4,
+        ]
+    length = second - first
+    return [
+        offset - row["text_size"] * 0.8,
+        first + length / 2 - max(24, len(row["label"]) * row["text_size"] * 0.35),
+        row["text_size"] * 1.6,
+        max(48, len(row["label"]) * row["text_size"] * 0.7),
+    ]
+
+
+def _rotated_bounds(box, angle):
+    cx, cy = box[0] + box[2] / 2, box[1] + box[3] / 2
+    radians = math.radians(angle)
+    cosine, sine = abs(math.cos(radians)), abs(math.sin(radians))
+    width = box[2] * cosine + box[3] * sine
+    height = box[2] * sine + box[3] * cosine
+    return [cx - width / 2, cy - height / 2, width, height]
+
+
+def _inside_box(box, page, margin=0.0):
+    return (
+        box[0] >= margin
+        and box[1] >= margin
+        and box[0] + box[2] <= page[0] - margin
+        and box[1] + box[3] <= page[1] - margin
+    )
+
+
+def _validate_geometry(page, row):
+    """Reject offset, arrow, line and rotated-label geometry outside the page."""
+    start, end = row["start"], row["end"]
+    size, margin = row["arrow_size"], row["line_width"] / 2
+    if row["axis"] == "x":
+        first, second = sorted((start[0], end[0]))
+        offset_line = start[1] + row["offset"]
+        points = [
+            (start[0], start[1]), (start[0], offset_line),
+            (end[0], end[1]), (end[0], offset_line),
+            (first, offset_line), (second, offset_line),
+            (first + size, offset_line - size / 2),
+            (first + size, offset_line + size / 2),
+            (second - size, offset_line - size / 2),
+            (second - size, offset_line + size / 2),
+        ]
+        label = _label_box(row, "x", first, second, offset_line)
+    else:
+        first, second = sorted((start[1], end[1]))
+        offset_line = start[0] + row["offset"]
+        points = [
+            (start[0], start[1]), (offset_line, start[1]),
+            (end[0], end[1]), (offset_line, end[1]),
+            (offset_line, first), (offset_line, second),
+            (offset_line - size / 2, first + size),
+            (offset_line + size / 2, first + size),
+            (offset_line - size / 2, second - size),
+            (offset_line + size / 2, second - size),
+        ]
+        label = _label_box(row, "y", first, second, offset_line)
+    if any(
+        x < margin or y < margin or x > page[0] - margin or y > page[1] - margin
+        for x, y in points
+    ):
+        raise ValueError(f"{row['id']} dimension geometry exceeds page")
+    if not _inside_box(_rotated_bounds(label, row["text_rotation"]), page):
+        raise ValueError(f"{row['id']} label exceeds page")
+
+
 def _draw_dimension(canvas, row):
     start, end = row["start"], row["end"]
     offset, size = row["offset"], row["arrow_size"]
     color, width = row["color"], row["line_width"]
     if row["axis"] == "x":
-        direction = 1 if end[0] > start[0] else -1
         y = start[1] + offset
         left, right = sorted((start[0], end[0]))
         _line(canvas, row["id"] + " / extension 1", [(start[0], start[1]), (start[0], y)], color, width)
         _line(canvas, row["id"] + " / extension 2", [(end[0], end[1]), (end[0], y)], color, width)
         _line(canvas, row["id"] + " / dimension line", [(left, y), (right, y)], color, width)
-        _triangle(canvas, row["id"] + " / arrow 1", [left, y], [left + direction * size, y - size / 2], [left + direction * size, y + size / 2], color)
-        _triangle(canvas, row["id"] + " / arrow 2", [right, y], [right - direction * size, y - size / 2], [right - direction * size, y + size / 2], color)
-        box = [left + (right - left) / 2 - max(24, len(row["label"]) * row["text_size"] * 0.35), y - row["text_size"] * 1.4, max(48, len(row["label"]) * row["text_size"] * 0.7), row["text_size"] * 1.4]
+        _triangle(canvas, row["id"] + " / arrow 1", [left, y], [left + size, y - size / 2], [left + size, y + size / 2], color)
+        _triangle(canvas, row["id"] + " / arrow 2", [right, y], [right - size, y - size / 2], [right - size, y + size / 2], color)
+        box = _label_box(row, "x", left, right, y)
     else:
-        direction = 1 if end[1] > start[1] else -1
         x = start[0] + offset
         top, bottom = sorted((start[1], end[1]))
         _line(canvas, row["id"] + " / extension 1", [(start[0], start[1]), (x, start[1])], color, width)
         _line(canvas, row["id"] + " / extension 2", [(end[0], end[1]), (x, end[1])], color, width)
         _line(canvas, row["id"] + " / dimension line", [(x, top), (x, bottom)], color, width)
-        _triangle(canvas, row["id"] + " / arrow 1", [x, top], [x - size / 2, top + direction * size], [x + size / 2, top + direction * size], color)
-        _triangle(canvas, row["id"] + " / arrow 2", [x, bottom], [x - size / 2, bottom - direction * size], [x + size / 2, bottom - direction * size], color)
-        box = [x - row["text_size"] * 0.8, top + (bottom - top) / 2 - max(24, len(row["label"]) * row["text_size"] * 0.35), row["text_size"] * 1.6, max(48, len(row["label"]) * row["text_size"] * 0.7)]
+        _triangle(canvas, row["id"] + " / arrow 1", [x, top], [x - size / 2, top + size], [x + size / 2, top + size], color)
+        _triangle(canvas, row["id"] + " / arrow 2", [x, bottom], [x - size / 2, bottom - size], [x + size / 2, bottom - size], color)
+        box = _label_box(row, "y", top, bottom, x)
     canvas.text(row["id"] + " / label", row["label"], *box, size=row["text_size"], hex_color=color, text_rotation=row["text_rotation"], text_alignment="center")
 
 
