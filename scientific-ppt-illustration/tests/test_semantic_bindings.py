@@ -43,3 +43,15 @@ def test_explicit_semantic_identity_is_used_without_stringifying_metadata():
     ]}
     result = plan_bindings(inventory, palette, slide=1)
     assert result['bindings'][0]['entity'] == 'Cu'
+
+
+def test_palette_specific_aliases_are_available_to_automatic_binding():
+    palette = {
+        'colors': {'sample_alpha': '#123456'},
+        'entities': [{'id': 'sample_alpha', 'aliases': ['Alpha-17']}],
+    }
+    inventory = {1: [
+        {'shape_id': 5, 'name': 'Alpha-17 catalyst', 'text': '', 'metadata': {}},
+    ]}
+    result = plan_bindings(inventory, palette, slide=1)
+    assert result['bindings'][0]['entity'] == 'sample_alpha'
