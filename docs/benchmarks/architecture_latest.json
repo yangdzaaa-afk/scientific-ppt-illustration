@@ -1,7 +1,7 @@
 {
   "schema": "scientific-ppt-architecture-benchmark-v1",
   "scope": "same machine, disposable native PPTX, subprocess cold starts and in-process warm calls",
-  "git_commit": "3145f15cbd5a5bd5b4a45e8b0b6dbb42d74c44c2",
+  "git_commit": "b849d6b16de40368b8464f829170df955ea3160d",
   "python": "3.13.17",
   "repeats": 3,
   "input": {
@@ -10,51 +10,51 @@
   },
   "measurements": {
     "unified_entry_cold": {
-      "median_seconds": 0.195907,
+      "median_seconds": 0.187746,
       "runs": [
-        0.205503,
-        0.195907,
-        0.186566
+        0.187746,
+        0.182379,
+        0.187828
       ]
     },
     "unified_entry_warm": {
-      "median_seconds": 0.133748,
+      "median_seconds": 0.13408,
       "runs": [
-        0.140226,
-        0.133748,
-        0.131546
+        0.134973,
+        0.13408,
+        0.131837
       ]
     },
     "semantic_index_build_warm": {
-      "median_seconds": 0.001635,
+      "median_seconds": 0.001354,
       "runs": [
-        0.0019,
-        0.001635,
-        0.001418
+        0.001612,
+        0.001354,
+        0.001322
       ]
     },
     "semantic_index_lookup_warm": {
-      "median_seconds": 3e-06,
+      "median_seconds": 2e-06,
       "runs": [
-        5e-06,
-        3e-06,
+        4e-06,
+        2e-06,
         1e-06
       ]
     },
     "batch_edit_24_warm": {
-      "median_seconds": 0.03381,
+      "median_seconds": 0.033352,
       "runs": [
-        0.041156,
-        0.032862,
-        0.03381
+        0.040021,
+        0.031264,
+        0.033352
       ]
     },
     "single_edit_24x_warm": {
-      "median_seconds": 0.703218,
+      "median_seconds": 0.683559,
       "runs": [
-        0.703218,
-        0.709872,
-        0.703014
+        0.683559,
+        0.678028,
+        0.690264
       ]
     }
   },
@@ -74,7 +74,7 @@
     "The 24-object example measures the editing path, not a full scientific figure or visual quality."
   ],
   "ratios": {
-    "single_cycle_divided_by_batch": 20.8,
+    "single_cycle_divided_by_batch": 20.5,
     "description": "The ratio compares one 24-object patch call with 24 sequential source-to-destination patches on the same disposable deck."
   }
 }
