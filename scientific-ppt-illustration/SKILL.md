@@ -68,7 +68,7 @@ python scripts/reference_reconstruction.py build request.json output_folder
 | Word/PPT 术语、图注、备注和 Word 插图更新 | `scripts/office_documents.py text` | `references/office-provenance.md` |
 | Word/Excel 字段更新、公式重算和宿主回读 | `scripts/office_documents.py word` / `excel` | `references/office-provenance.md` |
 | 跨页样式、层位、主题、路径、连接线与图中图 | `scripts/figure_styles.py`、`scripts/edit_native.py` | `references/local-editing.md` |
-| 已有 PPTX 的科学证据感知组图与阅读顺序 | `scripts/evidence_layout.py`，接入 `scripts/figure_reflow.py` 的 `evidence_layout` | `references/evidence-layout.md` |
+| 已有 PPTX 的论文组图、对照并排、共享轴对齐、跨栏与最终印刷字号 | `scripts/edit_native.py patch` 的 `reflow.flow=publication`，结合 `evidence_layout`，可选 `compact_native` | `references/evidence-layout.md` |
 | 保留已有科研装置图和机理图的连接关系，局部移动附着组件 | `scripts/edit_native.py patch` 的 `move_connected` | `references/native-connections.md` |
 | 低清示意重建、限定 EMF 转换 | `scripts/reference_reconstruction.py`、`scripts/emf_native.py` | `references/figure-reconstruction.md`、`references/emf-native.md` |
 | SVG 转原生路径、可编辑文字及科学标注 | `scripts/compile_svg.py` | `references/svg-documents.md` |
