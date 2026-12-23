@@ -1,6 +1,6 @@
 ---
 name: scientific-ppt-illustration
-description: 根据用户给定的表格、构型和现有图稿绘制与精修论文 Figure、Scheme 和科研 PPT。用于 Origin 科研曲线、语义配色、视觉编码、坐标轴和图例，VESTA 批量渲染 POSCAR、CONTCAR 或 .vesta 吸附构型并分组插入 SI，多面板智能组图，已有 PPT 单个原子、箭头、标签和线宽的精确局部修改，以及联动 Word 正文、Supporting Information、学术汇报的多轮换图和印刷 PDF 导出。也用于 ChemDraw、分子、催化机理、实验装置、显微图与学术动画，按需检查论文格式一致性、符号、图号、图注及交叉引用。
+description: pptskill。用户说“用pptskill做一个这个图”、照参考图复刻、拆成可编辑 PPT、参考图重建与视觉验收时使用。根据用户给定的表格、构型和现有图稿绘制与精修论文 Figure、Scheme 和科研 PPT。用于 Origin 科研曲线、语义配色、视觉编码、坐标轴和图例，VESTA 批量渲染 POSCAR、CONTCAR 或 .vesta 吸附构型并分组插入 SI，多面板智能组图，已有 PPT 单个原子、箭头、标签和线宽的精确局部修改，以及联动 Word 正文、Supporting Information、学术汇报的多轮换图和印刷 PDF 导出。也用于 ChemDraw、分子、催化机理、实验装置、显微图与学术动画，按需检查论文格式一致性、符号、图号、图注及交叉引用。
 ---
 
 # Scientific PPT Illustration
@@ -27,7 +27,9 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 | `按参考图做 PPT`、`参考图重建`、`科研图复刻` | `scripts/reference_reconstruction.py` | Native 或 Hybrid，禁止整页图片冒充重建 |
 | `可拆分编辑`、`可编辑科研图`、`原生 PPT 对象` | `scripts/reference_reconstruction.py` 或 `scripts/edit_native.py` | 运行 split-editable 交付门禁 |
 | `整图转可编辑`、`不要只放图片`、`拆分成文字、箭头、线条` | `scripts/reference_reconstruction.py` | 必须声明对象级编辑边界 |
-| `把图片放到 PPT`、`插入图片` | `scripts/office_pictures.py` | 可以 Rendered，但报告仍需声明边界 |
+| `把图片放到 PPT`、`插入图片` | `scripts/graphical_abstract.py` | 可以 Rendered，但报告仍需声明边界 |
+
+用户给图说“做一个这个图”时，先读[参考图重建](references/figure-reconstruction.md)。在安装目录运行脚本，避免复制单个脚本到任务目录。逐个面板列出主体轮廓、遮挡、光照、波形、箭头起止、图例与差异。球阵列用同一投影面的 surface，粒子用 sphere，避免用等大平涂圆点替代具有明暗的曲面。对照组的物种、数量、迁移路径需分别查图，不能整组平移复制。
 
 参考图重建的专用入口如下。先 `inspect` 获取源图哈希，再由用户或审阅后的
 计划列出对象，最后 `build`。复杂三维主体可以交付 Hybrid，不能把整张参考图
@@ -43,7 +45,7 @@ python scripts/reference_reconstruction.py build request.json output_folder
 `Native`、`Hybrid` 或 `Rendered`。要求可拆分时运行
 `python scripts/audit_pptx.py file.pptx --require-split --strict`。该门禁会
 检测整页图片覆盖，区分图片主体与原生对象。通过结构门禁不等于 PowerPoint
-视觉正确。
+视觉正确。重建后打开实际导出的 review/page-1.png 与源图逐区对照。发现空白图框、悬空阵列、箭头错连、图例挤压或复制了本应不同的机理，就修正对应对象再查图。未完成对照只能报告草稿，最终声明编辑范围、实机状态、实看结果和未还原处。禁止用对象数量代替质量判断。
 
 | 任务 | 入口脚本 | 首选文档 |
 | --- | --- | --- |
@@ -65,7 +67,7 @@ python scripts/reference_reconstruction.py build request.json output_folder
 | 跨页样式、层位、主题、路径、连接线与图中图 | `scripts/figure_styles.py`、`scripts/edit_native.py` | `references/local-editing.md` |
 | 已有 PPTX 的科学证据感知组图与阅读顺序 | `scripts/evidence_layout.py`，接入 `scripts/figure_reflow.py` 的 `evidence_layout` | `references/evidence-layout.md` |
 | 保留已有科研装置图和机理图的连接关系，局部移动附着组件 | `scripts/edit_native.py patch` 的 `move_connected` | `references/native-connections.md` |
-| 低清示意重建、限定 EMF 转换 | `scripts/figure_reconstruction.py`、`scripts/emf_native.py` | `references/figure-reconstruction.md`、`references/emf-native.md` |
+| 低清示意重建、限定 EMF 转换 | `scripts/reference_reconstruction.py`、`scripts/emf_native.py` | `references/figure-reconstruction.md`、`references/emf-native.md` |
 | SVG 转原生路径、可编辑文字及科学标注 | `scripts/compile_svg.py` | `references/svg-documents.md` |
 | SVG 与 ChemDraw CDXML 显式对象局部改色并保留未选对象与化学属性 | scripts/vector_palette.py、scripts/compile_svg.py | 
 eferences/semantic-palette.md |

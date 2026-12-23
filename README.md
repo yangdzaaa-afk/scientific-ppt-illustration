@@ -146,7 +146,7 @@
 - **实验装置与材料** · 反应器、流路、晶格、缺陷与催化位点示意。 [使用说明](scientific-ppt-illustration/references/visual-scenes.md)
 - **原生绘图与矢量** · 二维与三维几何、光照、材质、纹理、遮挡、路径、箭头、标签、SVG 与限定 EMF。 [使用说明](scientific-ppt-illustration/references/geometry.md)
 - **论文组图与局部编辑** · Figure 和 Scheme、宽窄混排、跨栏、局部放大、样式复用、语义定位与局部修改。 [使用说明](scientific-ppt-illustration/references/local-editing.md)
-- **参考图重建与交付验收** · 按审阅对象计划重建 Native/Hybrid PPT，检测整页图片和可拆分边界，并提供 Windows PowerPoint 重开、导出和人工视觉验收记录。 [使用说明](scientific-ppt-illustration/references/figure-reconstruction.md)
+- **参考图重建与交付验收** · 按标注重建原生球阵列、渐变与箭头，支持局部渲染图、整页图片检测和 PowerPoint 重开后分区对照。 [使用说明](scientific-ppt-illustration/references/figure-reconstruction.md)
 - **论文级视觉设计** · 语义配色、视觉编码、连续色标、色觉障碍预览、跨 Figure 同源绑定与期刊尺寸配置。 [使用说明](scientific-ppt-illustration/references/semantic-palette.md)
 - **Graphical Abstract 与图文摘要** · 用用户提供的图片或已有 PPT 原生面板组装一页可编辑摘要图，支持科学标签与箭头。 [使用说明](scientific-ppt-illustration/references/graphical-abstract.md)
 - **Word、Excel 与 PDF** · 原生上下标、OMML、三线表、交叉引用与修订；Excel 读取与宿主重算；PDF 提取、比较和图像恢复。 [使用说明](scientific-ppt-illustration/references/word-revisions.md)

@@ -23,6 +23,7 @@ Implementation and host validation are recorded independently. Techniques and co
 | 实验装置与材料 · Apparatus & materials | 反应器、流路、晶格、缺陷与催化位点示意<br>Reactors, flow paths, lattices, defects and catalytic-site diagrams | [references/visual-scenes.md](../scientific-ppt-illustration/references/visual-scenes.md) |
 | 原生绘图与矢量 · Native geometry & vectors | 二维与三维几何、光照、材质、纹理、遮挡、路径、箭头、标签、SVG 与限定 EMF<br>2D/3D geometry, lighting, materials, textures, occlusion, paths, labels, SVG and a subset of EMF | [references/geometry.md](../scientific-ppt-illustration/references/geometry.md) |
 | 论文组图与局部编辑 · Figure layout & local edits | Figure 和 Scheme、宽窄混排、跨栏、局部放大、样式复用、语义定位与局部修改<br>Figures and schemes, mixed-aspect layout, spanning panels, insets, style reuse and targeted edits | [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
+| 参考图重建与交付验收 · Reference reconstruction & delivery review | 按标注重建原生球阵列、渐变与箭头，支持局部渲染图、整页图片检测和 PowerPoint 重开后分区对照<br>Rebuild annotated sphere arrays, gradients and arrows, place local renders, detect full-slide pictures and compare regions after a PowerPoint roundtrip | [references/figure-reconstruction.md](../scientific-ppt-illustration/references/figure-reconstruction.md) |
 | 论文级视觉设计 · Manuscript visual design | 语义配色、视觉编码、连续色标、色觉障碍预览、跨 Figure 同源绑定与期刊尺寸配置<br>Semantic palettes, redundant visual encodings, quantitative scales, accessibility previews, cross-figure bindings and journal-size profiles | [references/semantic-palette.md](../scientific-ppt-illustration/references/semantic-palette.md) |
 | Graphical Abstract 与图文摘要 · Graphical abstracts | 用用户提供的图片或已有 PPT 原生面板组装一页可编辑摘要图，支持科学标签与箭头<br>Compose a one-page editable abstract from supplied images or native PPT panels, with scientific labels and arrows | [references/graphical-abstract.md](../scientific-ppt-illustration/references/graphical-abstract.md) |
 | Word、Excel 与 PDF · Word, Excel & PDF | 原生上下标、OMML、三线表、交叉引用与修订；Excel 读取与宿主重算；PDF 提取、比较和图像恢复<br>Native scripts, OMML, three-rule tables, cross-references and tracked changes; Excel values and host recalculation; PDF extraction, comparison and image recovery | [references/word-revisions.md](../scientific-ppt-illustration/references/word-revisions.md) |
@@ -31,7 +32,7 @@ Implementation and host validation are recorded independently. Techniques and co
 
 ## 能力登记 · Capability registry
 
-implemented **16** · partial **75** · planned **9** · workflow **27**
+implemented **16** · partial **76** · planned **9** · workflow **27**
 
 ### 3d-structures
 
@@ -229,6 +230,7 @@ implemented **16** · partial **75** · planned **9** · workflow **27**
 | C125 | 科研实体统一身份与别名注册 | 实体注册表, 科研实体别名, 统一样品身份, entity registry, scientific entity aliases, canonical identity | implemented | python-regression-passed | [scripts/scientific_entities.py](../scientific-ppt-illustration/scripts/scientific_entities.py) · [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py) |
 | C126 | 正文、图注、SI 与 PPT 联合语义分析 | 联合语义分析, 论文语义索引, 正文图注联动, manuscript visual semantics, caption figure linking | implemented | python-regression-passed | [scripts/manuscript_visual_semantics.py](../scientific-ppt-illustration/scripts/manuscript_visual_semantics.py) · [scripts/paper_series.py](../scientific-ppt-illustration/scripts/paper_series.py) |
 | C127 | 科研工作流端到端性能与源 Token 基准 | 端到端耗时, 性能基准, Token 基准, workflow benchmark, source token benchmark | implemented | local-regression-and-wall-clock-run | [scripts/workflow_benchmark.py](../scientific-ppt-illustration/scripts/workflow_benchmark.py) · [references/performance-benchmark.md](../scientific-ppt-illustration/references/performance-benchmark.md) |
+| C128 | 参考图可拆分重建与交付边界验收 | 参考图重建, 投影球阵列, 参考图视觉对照, pptskill 做一个这个图, 科研图复刻, 可拆分编辑, 可编辑科研图, 原生 PPT 对象, 整图转可编辑, reference figure reconstruction, split editable PPT | partial | Python tests and Windows PowerPoint 16.0 native surface probe only | [scripts/reference_reconstruction.py](../scientific-ppt-illustration/scripts/reference_reconstruction.py) · [scripts/task_router.py](../scientific-ppt-illustration/scripts/task_router.py) |
 
 ## 技法 · Techniques
 
@@ -391,8 +393,10 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/paper_visual.py](../scientific-ppt-illustration/scripts/paper_visual.py)
 - [scripts/path_text.py](../scientific-ppt-illustration/scripts/path_text.py)
 - [scripts/powerpoint_motion.py](../scientific-ppt-illustration/scripts/powerpoint_motion.py)
+- [scripts/powerpoint_visual_review.py](../scientific-ppt-illustration/scripts/powerpoint_visual_review.py)
 - [scripts/presentation_compare.py](../scientific-ppt-illustration/scripts/presentation_compare.py)
 - [scripts/query_capabilities.py](../scientific-ppt-illustration/scripts/query_capabilities.py)
+- [scripts/reference_reconstruction.py](../scientific-ppt-illustration/scripts/reference_reconstruction.py)
 - [scripts/render_powerpoint.py](../scientific-ppt-illustration/scripts/render_powerpoint.py)
 - [scripts/render_pptx.py](../scientific-ppt-illustration/scripts/render_pptx.py)
 - [scripts/render_structure.py](../scientific-ppt-illustration/scripts/render_structure.py)
@@ -404,6 +408,7 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/scene_update.py](../scientific-ppt-illustration/scripts/scene_update.py)
 - [scripts/scene_versions.py](../scientific-ppt-illustration/scripts/scene_versions.py)
 - [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py)
+- [scripts/task_router.py](../scientific-ppt-illustration/scripts/task_router.py)
 - [scripts/template_profile.py](../scientific-ppt-illustration/scripts/template_profile.py)
 - [scripts/vector_palette.py](../scientific-ppt-illustration/scripts/vector_palette.py)
 - [scripts/vesta_plan.py](../scientific-ppt-illustration/scripts/vesta_plan.py)

@@ -5175,7 +5175,7 @@
       "category": "workflow",
       "description": "从用户提供的参考图和审阅对象计划重建 Native 或 Hybrid PPT，检测整页图片、记录对象级编辑边界，并提供 PowerPoint 重开与导出验收入口。",
       "aliases": [
-        "参考图重建",
+        "参考图重建", "投影球阵列", "参考图视觉对照", "pptskill 做一个这个图",
         "科研图复刻",
         "可拆分编辑",
         "可编辑科研图",
@@ -5187,10 +5187,11 @@
       "command": "python scripts/reference_reconstruction.py build request.json output",
       "trigger": "用户说按参考图做 PPT、要求可拆分编辑、不要只放图片或要求原生 PPT 对象时，先走主入口路由和对象计划。",
       "native_support": "native-or-hybrid",
-      "implementation_status": "implemented",
+      "implementation_status": "partial",
       "implementation": [
-        "scripts/task_router.py",
         "scripts/reference_reconstruction.py",
+        "scripts/task_router.py",
+        "scripts/projected_illustration.py",
         "scripts/figure_reconstruction.py",
         "scripts/audit_pptx.py",
         "scripts/powerpoint_visual_review.py",
@@ -5218,7 +5219,7 @@
       },
       "editability": "Native objects remain individually editable; Hybrid rendered components are reported separately. A reference image is never evidence of object-level reconstruction.",
       "limitations": "Complex 3D materials, gradients, glow, texture, image semantics and scientific meaning require an explicit reviewed object plan and visual review. Structural pass does not prove resemblance.",
-      "validation": "python-regression-passed; PowerPoint host review is case-specific"
+      "validation": "Python tests and Windows PowerPoint 16.0 native surface probe only"
     }
   ]
 }

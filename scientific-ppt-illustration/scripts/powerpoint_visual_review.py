@@ -1,116 +1,105 @@
 # SPDX-License-Identifier: MIT
-"""PowerPoint-hosted reopen and export review.
-
-The review uses the project's isolated COM session. It never attaches to or
-closes a user's existing PowerPoint instance. PDF export proves host export,
-while visual inspection remains explicitly manual unless a reviewer confirms
-it through the command line.
-"""
+"""Review a private PowerPoint roundtrip and retain reopened slide previews."""
 from __future__ import annotations
 
 import argparse
 import json
-import os
+from hashlib import sha256
+from shutil import copyfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-def _shape_count(presentation):
-    return sum(int(slide.Shapes.Count) for slide in presentation.Slides)
+def _snapshot(deck):
+    # Keep COM references inside this frame, away from private-host teardown.
+    rows = []
+    for slide in deck.Slides:
+        shapes = slide.Shapes
+        types = [int(shapes(i).Type) for i in range(1, shapes.Count + 1)]
+        rows.append({"shape_count": len(types), "shape_types": types})
+    return rows
 
 
-def _slide_snapshot(presentation):
-    result = []
-    for slide in presentation.Slides:
-        types = []
-        for index in range(1, int(slide.Shapes.Count) + 1):
-            try:
-                shape = slide.Shapes(index)
-                types.append(str(shape.Type))
-            except Exception:
-                types.append('unreadable')
-        result.append({'shape_count': len(types), 'shape_types': types})
-    return result
-
-
-def review(path, output_dir=None, *, confirm_visual=False):
-    path = Path(path).resolve()
-    result = {
-        'file': str(path),
-        'host': 'Windows PowerPoint',
-        'powerpoint_reopen': 'not_run',
-        'native_reopen': 'not_run',
-        'visual_export': 'not_run',
-        'visual_inspection': 'confirmed' if confirm_visual else 'manual_required',
-        'limitations': [
-            'COM reopen and PDF export do not prove scientific correctness',
-            'Visual inspection is manual unless explicitly confirmed',
-            'Windows PowerPoint results are not generalized to macOS, Linux or WPS',
-        ],
-    }
-    if not path.is_file():
-        result['error'] = f'PPTX not found: {path}'
-        return result
+def _roundtrip(app, source, saved, folder, result):
+    from PIL import Image
+    result["powerpoint_version"] = str(app.Version)
+    result["powerpoint_reopen"] = result["native_reopen"] = "fail"
+    deck = app.Presentations.Open(str(source), True, False, False)
     try:
-        from office_session import powerpoint_session
-    except Exception as error:
-        result['error'] = f'PowerPoint session unavailable: {error}'
-        return result
-    temporary = output_dir is None
-    folder_context = TemporaryDirectory() if temporary else None
-    try:
-        folder = Path(folder_context.name) if folder_context else Path(output_dir)
-        folder.mkdir(parents=True, exist_ok=True)
-        copy_path = folder / 'reopened-copy.pptx'
-        pdf_path = folder / 'visual-export.pdf'
-        with powerpoint_session() as app:
-            original = app.Presentations.Open(str(path), True, False, False)
-            try:
-                before_pages = int(original.Slides.Count)
-                before_objects = _shape_count(original)
-                before_snapshot = _slide_snapshot(original)
-                original.SaveCopyAs(str(copy_path))
-            finally:
-                original.Close()
-            reopened = app.Presentations.Open(str(copy_path), True, False, False)
-            try:
-                after_pages = int(reopened.Slides.Count)
-                after_objects = _shape_count(reopened)
-                after_snapshot = _slide_snapshot(reopened)
-                result.update({
-                    'page_count_before': before_pages,
-                    'page_count_after': after_pages,
-                    'object_count_before': before_objects,
-                    'object_count_after': after_objects,
-                    'slides_before': before_snapshot,
-                    'slides_after': after_snapshot,
-                })
-                if (before_pages != after_pages or before_objects != after_objects or
-                        before_snapshot != after_snapshot):
-                    result['error'] = 'PowerPoint reopen changed page or object inventory'
-                else:
-                    result['powerpoint_reopen'] = 'pass'
-                    result['native_reopen'] = 'pass'
-                try:
-                    # ppFixedFormatTypePDF = 2. Exporting the reopened copy
-                    # exercises the host's actual layout and font resolution.
-                    reopened.ExportAsFixedFormat(str(pdf_path), 2)
-                    if pdf_path.is_file() and pdf_path.stat().st_size > 0:
-                        result['visual_export'] = 'pass'
-                    else:
-                        result['visual_export'] = 'fail'
-                except Exception as error:
-                    result['visual_export'] = 'fail'
-                    result['export_error'] = str(error)
-            finally:
-                reopened.Close()
-    except Exception as error:
-        result['error'] = str(error)
-        # Preserve a completed reopen result when only export or host cleanup
-        # failed. The caller must be able to distinguish those stages.
+        before = _snapshot(deck)
+        deck.SaveCopyAs(str(saved), 24)
     finally:
-        if folder_context:
-            folder_context.cleanup()
+        deck.Close()
+        del deck
+    deck = app.Presentations.Open(str(saved), True, False, False)
+    try:
+        after = _snapshot(deck)
+        for stage, rows in (("before", before), ("after", after)):
+            result["slides_" + stage] = rows
+            result["page_count_" + stage] = len(rows)
+            result["object_count_" + stage] = sum(row["shape_count"] for row in rows)
+        if not before or before != after:
+            raise ValueError("PowerPoint reopen changed slide or object inventory")
+        result["powerpoint_reopen"] = result["native_reopen"] = "pass"
+        result["visual_export"] = "fail"
+        width = 1800
+        height = max(1, round(width * deck.PageSetup.SlideHeight / deck.PageSetup.SlideWidth))
+        for i in range(1, len(after) + 1):
+            png = folder / f"page-{i}.png"
+            deck.Slides(i).Export(str(png), "PNG", width, height)
+            with Image.open(png) as image:
+                image.load()
+                if image.size != (width, height):
+                    raise ValueError("Unexpected slide export dimensions")
+            result["pages"].append(png.name)
+        result["visual_export"] = "pass"
+        # ppSaveAsPDF avoids optional PrintRange marshalling in pywin32.
+        pdf = folder / "visual-export.pdf"
+        result["pdf_export"] = "fail"
+        deck.SaveCopyAs(str(pdf), 32)
+        payload = pdf.read_bytes()
+        if not payload.startswith(b"%PDF-") or b"%%EOF" not in payload[-1024:]:
+            raise ValueError("Invalid PowerPoint PDF export")
+        result["pdf_export"] = "pass"
+    finally:
+        deck.Close()
+        del deck
+
+
+def review(path, output_dir=None):
+    from office_session import powerpoint_session
+    from render_pptx import _publish, _require_empty
+
+    path = Path(path).resolve()
+    folder = Path(output_dir).resolve() if output_dir else path.with_name(path.stem + "-review")
+    result = dict(file=str(path), host="Windows PowerPoint", powerpoint_reopen="not_run",
+                  native_reopen="not_run", visual_export="not_run", pdf_export="not_run",
+                  visual_inspection="manual_required", pages=[], cleanup="not_run")
+    try:
+        if not path.is_file() or path.suffix.lower() != ".pptx":
+            raise ValueError("Supply an existing PPTX")
+        _require_empty(folder)
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=folder.parent) as tmp:
+            source = Path(tmp) / "source.pptx"
+            copyfile(path, source)
+            result["source_sha256"] = sha256(source.read_bytes()).hexdigest()
+            stage = Path(tmp) / "exports"
+            stage.mkdir()
+            with powerpoint_session() as app:
+                try:
+                    _roundtrip(app, source, Path(tmp) / "saved.pptx", stage, result)
+                except Exception as error:
+                    result["error"] = str(error)
+                result["cleanup"] = "fail"
+            result["cleanup"] = "pass"
+            if result["source_sha256"] != sha256(path.read_bytes()).hexdigest():
+                raise ValueError("Deck changed during review")
+            if result["visual_export"] == "pass":
+                _publish(stage, folder)
+                result["output_dir"] = str(folder)
+    except Exception as error:
+        result["error"] = str(error)
     return result
 
 
@@ -118,16 +107,17 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pptx', type=Path)
     parser.add_argument('--output-dir', type=Path)
-    parser.add_argument('--confirm-visual', action='store_true',
-                        help='record that a human reviewed the exported appearance')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args(argv)
-    result = review(args.pptx, args.output_dir, confirm_visual=args.confirm_visual)
+    if args.out and args.out.exists():
+        parser.error("Choose a new report file")
+    result = review(args.pptx, args.output_dir)
     text = json.dumps(result, ensure_ascii=False, indent=2)
     if args.out:
-        args.out.write_text(text + '\n', encoding='utf-8')
+        with args.out.open('x', encoding='utf-8') as stream:
+            stream.write(text + '\n')
     print(text)
-    return 0 if result.get('powerpoint_reopen') == 'pass' else 1
+    return int('error' in result or result['pdf_export'] != 'pass')
 
 
 if __name__ == '__main__':

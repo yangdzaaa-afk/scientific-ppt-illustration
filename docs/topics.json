@@ -107,6 +107,14 @@
     "guide": "local-editing.md"
   },
   {
+    "id": "reconstruction",
+    "zh": "参考图重建与交付验收",
+    "en": "Reference reconstruction & delivery review",
+    "description_zh": "按标注重建原生球阵列、渐变与箭头，支持局部渲染图、整页图片检测和 PowerPoint 重开后分区对照",
+    "description_en": "Rebuild annotated sphere arrays, gradients and arrows, place local renders, detect full-slide pictures and compare regions after a PowerPoint roundtrip",
+    "guide": "figure-reconstruction.md"
+  },
+  {
     "id": "visual-design",
     "zh": "论文级视觉设计",
     "en": "Manuscript visual design",
