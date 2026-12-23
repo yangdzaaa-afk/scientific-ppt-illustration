@@ -397,9 +397,10 @@ def _windows_export(path, folder, width, roundtrip=False, slides=None, *, app=No
     }
 
 
-def preview(path, destination, *, width=2400, roundtrip=False, slides=None):
+def preview(path, destination, *, width=2400, roundtrip=False, slides=None, _session_stack=None):
     """Export editable originals on the host, with no fallback or desktop activation."""
-    return _preview(path, destination, width=width, roundtrip=roundtrip, slides=slides)
+    return _preview(path, destination, width=width, roundtrip=roundtrip, slides=slides,
+                    _session_stack=_session_stack)
 
 
 def _preview(
@@ -587,6 +588,9 @@ def _review_worker(source, destination, options):
     import os
     from contextlib import ExitStack
 
+    from time import perf_counter
+
+    started = perf_counter()
     folder = Path(destination).absolute()
     if folder.exists() or folder.is_symlink():
         raise FileExistsError(folder)
@@ -597,7 +601,26 @@ def _review_worker(source, destination, options):
         receipt = None
         try:
             with ExitStack() as sessions:
-                if options.pop("_print", False):
+                if "_series" in options:
+                    from paper_series import step
+
+                    changes = step(source, options["_series"], folder, _session_stack=sessions)
+                    report = {
+                        "report": str(folder / "changes.json"),
+                        "round": changes["round"],
+                        "reused_render": changes["reused_render"],
+                        "review_findings": len(changes["review"]),
+                    }
+                elif options.pop("_revision", False):
+                    from figure_revision import revise
+
+                    changes = revise(source, folder, _session_stack=sessions)
+                    report = {
+                        "report": str(folder / "revision.json"),
+                        "documents": len(changes["documents"]),
+                        "review_findings": sum(len(item["review"]) for item in changes["documents"].values()),
+                    }
+                elif options.pop("_print", False):
                     from figure_print import print_figures
 
                     report = print_figures(
@@ -610,7 +633,8 @@ def _review_worker(source, destination, options):
                 else:
                     report = preview_batch(source, folder, _session_stack=sessions)
                 receipt = files.enter_context(status.open("x", encoding="utf8"))
-                report.update(cleanup_file=str(status), worker_pid=os.getpid())
+                report.update(cleanup_file=str(status), worker_pid=os.getpid(),
+                              ready_seconds=round(perf_counter() - started, 4))
                 print("READY " + json.dumps(report), flush=True)
         except BaseException as exc:
             if receipt is None:

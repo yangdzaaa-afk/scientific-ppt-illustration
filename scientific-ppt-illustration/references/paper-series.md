@@ -28,6 +28,17 @@ Use registered experiment keys for `paper_series.py step`. Replace just the spec
 
 Optionally pin `source_sha256`. Register the approved version again after manual changes to target content. Unrelated revisions remain possible. Evidence descriptors in a series refer to stable experiment keys and explicit order takes precedence. For a PPTX-only edit, use the inventory command above, then supply `base` and `artwork` keyed by `slide/name` with `expected_sha256` in each entry to `figure_revision.py`. Omitting `preview_slide` avoids Office startup.
 
+### Windows 快速交付
+
+```shell
+python scripts/paper_series.py step baseline.json changes.json revised --quick
+python scripts/figure_revision.py request.json revised-single --quick
+```
+
+Windows 下，`--quick` 会等到预览、文档联动、原件复核和整轮文件发布完成才返回。独立工作进程继续关闭自有 PowerPoint，返回值中的 `report` 指向本轮详情。`ready_seconds` 只计工作进程内的就绪时间，不包含启动该进程的耗时。下一次启动 Office 前核对 `cleanup_file`。空文件表示清理尚未确认，`cleanup=complete` 表示完成，`failed` 需要查看错误。普通同步命令会等待清理结束。
+
+On Windows the optional `--quick` flag returns after publishing the complete revision. The worker keeps ownership of PowerPoint through shutdown. Read `report` for the full result. The worker's `ready_seconds` excludes process launch. Check `cleanup_file` before another Office job. An empty receipt is pending, `complete` confirms cleanup and `failed` carries the error. The default command waits for shutdown.
+
 ## 登记当前版本
 
 下例的 `cold` 和 `warm` 各指一张顶层 Origin 原生图。图题是独立文本框，以字母开头。常规形状、组或图片也可用作面板。附属对象填 `also` 名称列表，跨栏和另起一行分别使用 `span` 和 `break_before`。在 `recipe.json` 同目录解析素材路径。
