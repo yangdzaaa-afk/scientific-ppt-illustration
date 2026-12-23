@@ -18,3 +18,28 @@ def test_unique_alias_binding_and_ambiguous_review():
     assert result['bindings'][0]['entity'] == 'Cu'
     assert result['review'][0]['reason'] == 'ambiguous_entity_match'
     assert result['pending'][0]['reason'] == 'no_entity_alias_match'
+
+
+def test_short_element_alias_does_not_match_inside_unrelated_words():
+    palette = {
+        'colors': {'Cu': '#123456', 'Ag': '#654321'},
+        'entities': [{'id': 'Cu'}, {'id': 'Ag'}],
+    }
+    inventory = {1: [
+        {'shape_id': 1, 'name': 'cushion material', 'text': '', 'metadata': {}},
+        {'shape_id': 2, 'name': 'silver catalyst', 'text': '', 'metadata': {}},
+    ]}
+    result = plan_bindings(inventory, palette, slide=1)
+    assert result['bindings'][0]['entity'] == 'Ag'
+    assert result['bindings'][0]['select'] == {'shape_id': 2}
+    assert result['pending'][0]['shape_id'] == 1
+
+
+def test_explicit_semantic_identity_is_used_without_stringifying_metadata():
+    palette = {'colors': {'Cu': '#123456'}, 'entities': [{'id': 'Cu'}]}
+    inventory = {1: [
+        {'shape_id': 4, 'name': 'site marker', 'text': '',
+         'metadata': {'id': 'copper'}},
+    ]}
+    result = plan_bindings(inventory, palette, slide=1)
+    assert result['bindings'][0]['entity'] == 'Cu'

@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Conservative automatic bindings between authored PPT objects and entities."""
-from scientific_entities import aliases_for, canonicalize
+from scientific_entities import canonicalize, find_entities
 
 
 def _candidate_text(row):
-    return " ".join(str(row.get(key, "")) for key in ("name", "text", "semantic_id", "metadata")).casefold()
+    return " ".join(
+        value for key in ("name", "text", "alt_text")
+        if isinstance((value := row.get(key)), str)
+    )
 
 
 def plan_bindings(inventory, palette, *, slide=None):
@@ -25,13 +28,17 @@ def plan_bindings(inventory, palette, *, slide=None):
             if not isinstance(row, dict):
                 continue
             text = _candidate_text(row)
+            found = set(find_entities(text))
+            metadata = row.get("metadata")
+            explicit_id = metadata.get("id") if isinstance(metadata, dict) else None
+            if isinstance(explicit_id, str) and explicit_id.strip():
+                found.add(canonicalize(explicit_id))
             matches = []
             for entity in entities:
                 identity = entity.get("id") if isinstance(entity, dict) else None
                 if not identity or identity not in colors:
                     continue
-                aliases = aliases_for(identity)
-                if any(alias.casefold() in text for alias in aliases):
+                if canonicalize(identity) in found:
                     matches.append(identity)
             if len(matches) == 1:
                 bindings.append({
