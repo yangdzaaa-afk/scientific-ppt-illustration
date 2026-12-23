@@ -32,7 +32,7 @@ Implementation and host validation are recorded independently. Techniques and co
 
 ## 能力登记 · Capability registry
 
-implemented **17** · partial **76** · planned **9** · workflow **27**
+implemented **18** · partial **76** · planned **9** · workflow **27**
 
 ### 3d-structures
 
@@ -232,6 +232,7 @@ implemented **17** · partial **76** · planned **9** · workflow **27**
 | C127 | 科研工作流端到端性能与源 Token 基准 | 端到端耗时, 性能基准, Token 基准, workflow benchmark, source token benchmark | implemented | local-regression-and-wall-clock-run | [scripts/workflow_benchmark.py](../scientific-ppt-illustration/scripts/workflow_benchmark.py) · [references/performance-benchmark.md](../scientific-ppt-illustration/references/performance-benchmark.md) |
 | C128 | 参考图可拆分重建与交付边界验收 | 多候选构图择优, 实机预览择优, rank PowerPoint previews, 预览遮挡修复, 箭头绕过底图, 传质尾迹, 扩散和流动轨迹, 机理箭头关联更新, 活性位点移动, transport trail, 图例色块匹配, 粒子自然分布, 统一光源, 水滴材质, 预览对比度修正, 复杂场景自动分解, 机理箭头避障, 参考图材质选择, 标注自动避让, 视觉重心, 参考图重建, 投影球阵列, 参考图视觉对照, pptskill 做一个这个图, 根据附件PPT重绘, 参考附件PPT重建, 科研图复刻, 可拆分编辑, 可编辑科研图, 原生 PPT 对象, 整图转可编辑, reference figure reconstruction, split editable PPT | partial | Python tests and Windows PowerPoint 16.0 native transport and three-candidate Hybrid preview ranking with isolated overlay repair | [scripts/reference_reconstruction.py](../scientific-ppt-illustration/scripts/reference_reconstruction.py) · [scripts/reference_scene.py](../scientific-ppt-illustration/scripts/reference_scene.py) |
 | C129 | 科研图稿迭代预览缓存与批量软件会话复用 | 迭代预览, 批量预览, 预览缓存, 图稿缓存, 快速改稿, 快速预览, preview cache, iteration preview, batch preview, session reuse, PowerPoint session reuse | implemented | automated-tests-and-windows-powerpoint-preview | [scripts/iteration_preview.py](../scientific-ppt-illustration/scripts/iteration_preview.py) · [scripts/figure_panels.py](../scientific-ppt-illustration/scripts/figure_panels.py) |
+| C130 | 科研图稿任务契约与三维材质边界 | 任务契约, 范围锁定, 视觉约束锁定, 来源哈希锁定, 三维材质边界, 填充模型边界, CPK workflow, Jmol workflow, space-fill workflow, figure task contract, visual constraint freeze | implemented | ['source SHA-256 change rejection', 'required output existence', 'review gate completeness', 'delivery mode declaration'] | [scripts/figure_task_contract.py](../scientific-ppt-illustration/scripts/figure_task_contract.py) · [scripts/semantic_registry.py](../scientific-ppt-illustration/scripts/semantic_registry.py) |
 
 ## 技法 · Techniques
 
@@ -376,6 +377,7 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/figure_styles.py](../scientific-ppt-illustration/scripts/figure_styles.py)
 - [scripts/font_pack.py](../scientific-ppt-illustration/scripts/font_pack.py)
 - [scripts/graphical_abstract.py](../scientific-ppt-illustration/scripts/graphical_abstract.py)
+- [scripts/iteration_preview.py](../scientific-ppt-illustration/scripts/iteration_preview.py)
 - [scripts/manuscript_objects.py](../scientific-ppt-illustration/scripts/manuscript_objects.py)
 - [scripts/manuscript_review.py](../scientific-ppt-illustration/scripts/manuscript_review.py)
 - [scripts/manuscript_visual_semantics.py](../scientific-ppt-illustration/scripts/manuscript_visual_semantics.py)

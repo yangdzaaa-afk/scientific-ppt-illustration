@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "scope": "科研绘图需求与已登记工作流。分别记录实现范围、实机显示和编辑验证。",
   "recently_validated": {
     "date": "2026-12-20",
@@ -6275,6 +6275,115 @@
       "editability": "只生成预览副本，不修改源 PPTX。源文件内容指纹变化会自动失效缓存。",
       "limitations": "缓存只覆盖预览导出，不替代最终 PowerPoint 重开、PDF 导出和人工视觉验收。",
       "validation": "automated-tests-and-windows-powerpoint-preview"
+    },
+    {
+      "id": "C130",
+      "workflow_cues": [
+        {
+          "all": [
+            [
+              "任务契约",
+              "范围锁定",
+              "不可变约束",
+              "source hash",
+              "task contract"
+            ],
+            [
+              "参考图",
+              "已有PPT",
+              "论文组图",
+              "三维机理",
+              "reference figure",
+              "existing PPT"
+            ]
+          ],
+          "command": "python scripts/figure_task_contract.py prepare figure_request.json figure_contract.json"
+        },
+        {
+          "all": [
+            [
+              "填充模型",
+              "CPK",
+              "Jmol",
+              "space-fill",
+              "球棍材质",
+              "oxide surface"
+            ],
+            [
+              "深度",
+              "遮挡",
+              "材质",
+              "局部配位",
+              "depth",
+              "occlusion",
+              "material",
+              "coordination"
+            ]
+          ]
+        }
+      ],
+      "source_number": 130,
+      "name": "科研图稿任务契约与三维材质边界",
+      "category": "workflow",
+      "description": "在参考图、已有论文组图和三维机理图编辑前冻结来源、范围、面板语义、视觉约束与验收门禁，区分结构检查、宿主视觉检查和印刷尺寸检查，避免把批量改色误报为三维重建。",
+      "aliases": [
+        "任务契约",
+        "范围锁定",
+        "视觉约束锁定",
+        "来源哈希锁定",
+        "三维材质边界",
+        "填充模型边界",
+        "CPK workflow",
+        "Jmol workflow",
+        "space-fill workflow",
+        "figure task contract",
+        "visual constraint freeze"
+      ],
+      "command": "python scripts/figure_task_contract.py prepare figure_request.json figure_contract.json",
+      "trigger": "复杂参考图、已有论文组图、填充模型、CPK/Jmol/space-fill、氧化物表面和多轮三维图稿修改在正式编辑前使用。",
+      "native_support": "native-or-hybrid",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/figure_task_contract.py",
+        "scripts/semantic_registry.py",
+        "scripts/edit_native.py",
+        "scripts/reference_reconstruction.py",
+        "scripts/audit_pptx.py",
+        "scripts/powerpoint_visual_review.py",
+        "references/figure-reconstruction.md"
+      ],
+      "parameters": [
+        "sources[]",
+        "outputs[]",
+        "scope.include[]",
+        "scope.exclude[]",
+        "constraints[]",
+        "panels[].role/editability",
+        "delivery_mode",
+        "verification",
+        "review.required[]"
+      ],
+      "dependencies": [
+        "Python standard library",
+        "hashlib/json/pathlib",
+        "existing PowerPoint and reference reconstruction modules"
+      ],
+      "examples": [
+        "tests/test_figure_task_contract.py",
+        "tests/test_reference_workflow.py"
+      ],
+      "compatibility": {
+        "windows": "contract and structure checks plus optional PowerPoint host review",
+        "macos": "contract and structure checks, host review depends on available PowerPoint",
+        "linux": "contract and structure checks only"
+      },
+      "editability": "The contract records editability boundaries and does not claim that a gradient-only native edit reconstructs a 3D structure.",
+      "validation": [
+        "source SHA-256 change rejection",
+        "required output existence",
+        "review gate completeness",
+        "delivery mode declaration"
+      ]
     }
   ]
 }

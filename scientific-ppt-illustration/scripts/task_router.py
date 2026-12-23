@@ -210,6 +210,12 @@ def _route_summary(item, hits, score):
         "iteration_entry": "scripts/iteration_preview.py",
         "performance_mode": "cached_batch_preview",
         "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
+        "contract_entry": "scripts/figure_task_contract.py",
+        "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
+        "contract_required": item["route"] in {
+            "reference_figure_reconstruction", "localized_style_edit", "figure_reflow",
+            "article_figure_workflow", "scientific_ppt_illustration",
+        },
     }
 
 
@@ -300,6 +306,9 @@ def _catalog_fallback(query_text, constraints):
         "iteration_entry": "scripts/iteration_preview.py",
         "performance_mode": "cached_batch_preview",
         "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
+        "contract_entry": "scripts/figure_task_contract.py",
+        "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
+        "contract_required": primary["route"] in {"reference_figure_reconstruction", "localized_style_edit", "figure_reflow", "article_figure_workflow", "scientific_ppt_illustration"},
         "constraints": sorted(set(constraints)),
         "suggestions": suggestions,
         "matches": _catalog_matches(query_text),
@@ -345,6 +354,9 @@ def _local_route(query_text):
         "iteration_entry": "scripts/iteration_preview.py",
         "performance_mode": "cached_batch_preview",
         "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
+        "contract_entry": "scripts/figure_task_contract.py",
+        "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
+        "contract_required": primary["route"] in {"reference_figure_reconstruction", "localized_style_edit", "figure_reflow", "article_figure_workflow", "scientific_ppt_illustration"},
         "load_order": ["task_router.py", "query_capabilities.py", primary["primary"], *primary["documents"]],
         "instruction": "这是组合工作流建议，不是能力限制。先查询完整能力目录，再按所有相关建议组合已有入口。未完成查询前不要手写替代脚本。",
     }
@@ -398,6 +410,9 @@ def route(text: str) -> dict:
         result["iteration_entry"] = "scripts/iteration_preview.py"
         result["performance_mode"] = "cached_batch_preview"
         result["performance_policy"] = "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收"
+        result["contract_entry"] = "scripts/figure_task_contract.py"
+        result["contract_policy"] = "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑"
+        result["contract_required"] = True
         result["instruction"] = "这是高风险任务的主入口建议，不是能力限制。继续查看 matches 后组合其他已有入口。"
         return result
 
@@ -420,6 +435,9 @@ def route(text: str) -> dict:
         "iteration_entry": "scripts/iteration_preview.py",
         "performance_mode": "cached_batch_preview",
         "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
+        "contract_entry": "scripts/figure_task_contract.py",
+        "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
+        "contract_required": False,
         "instruction": "路由未给出高置信建议时继续查询完整能力目录，不要据此判断项目不支持该任务。",
     }
 

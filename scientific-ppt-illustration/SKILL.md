@@ -23,6 +23,12 @@ python scripts/scientific_ppt.py --request "用户原话"
 
 统一入口会返回强触发任务路由、完整能力目录候选、组合工作流、所需文档和 Native、Hybrid、Rendered 交付边界。路由结果是建议，遇到复合任务、否定条件或首次未命中的自然语言，应继续查看 `capabilities`、`matches` 和相关分类，不得据此判断项目不支持。只有在目录、入口脚本和参考文档均未提供可复用路径时，才考虑写新的小脚本。
 
+实际使用时必须区分 Skill 入口和临时脚本。只有命令真正调用本目录的
+`scientific_ppt.py`、`task_router.py` 或对应 `scripts/*.py`，才能把结果记为
+Skill 工作流。读取参考文档、查看资产或直接运行 `python-pptx`、XML、COM
+脚本都不算 Skill 已完成调用。最终报告应列出实际调用的 Skill 入口，避免把
+临时脚本的结果宣传成 Skill 能力。
+
 `assets/capabilities.json` 是持续维护的细粒度能力数据库。它同时记录科研领域、术语和别名、输入输出、调用入口、依赖、平台要求、实现状态、验证证据和可编辑边界。`query_capabilities.py` 的严格查询用于精确或验证场景，`discover()` 用于首次自然语言规划。详细参数、算法约束和示例按需读取对应 `references/*.md`，功能本身保持在能力地图中可见。
 
 持久对象身份使用 `scripts/semantic_registry.py` 建立。样品、元素、分子、反应位点、数据系列和子图可通过 `semantic_id`、`role`、`element`、`metadata` 绑定到源文件对象。源文件 SHA-256 变化时旧索引会拒绝复用，避免把上一版对象误用于新图稿。
@@ -46,6 +52,42 @@ python scripts/iteration_preview.py iteration.json preview --cache-dir .preview-
 
 每一轮预览应先汇总碰撞、遮挡、越界、字号和科学语义问题，再一次性提交修复。不要把“生成候选、导出、查看、只改一个对象”串成几十个独立回合。路由结果中的 `performance_mode=cached_batch_preview` 和 `iteration_entry` 是所有复杂图稿任务的默认执行提示。
 
+### 复杂图稿任务契约
+
+参考图、已有论文组图和三维机理图在编辑前先冻结任务契约。契约用于保存来源哈希、任务范围、排除范围、不可变视觉约束、面板科研角色、交付边界和验收门禁。它解决了多轮修改中反复丢失用户要求、误把局部修补当成整体重建以及把结构检查当成视觉验收的问题。
+
+```powershell
+python scripts/figure_task_contract.py prepare figure_request.json figure_contract.json
+python scripts/figure_task_contract.py validate figure_contract.json --require-outputs
+```
+
+`figure_request.json` 至少列出 `sources`、`outputs`、`scope.include`、
+`scope.exclude`、`constraints`、`panels`、`delivery_mode` 和
+`verification`。复杂三维面板的约束必须写明是否保留材质、光照、前后深度、
+空间连续性、局部配位和参考图的视觉重心。契约中的源文件哈希变化或必需门禁
+缺失时，编辑结果不得发布。
+
+契约不能推断化学结构，也不能替代人工确认。它的作用是锁定已经确认的决定，
+并让后续脚本能够拒绝越界修改。`review.status=pass` 只有在
+`reference_comparison`、`print_scale`、`semantic_objects` 和
+`delivery_boundary` 等实际完成项都被记录后才有效。
+
+### 现有 PPT 的三维与材质修改边界
+
+`edit_native.py` 的批量渐变修改只改变已有原生形状的外观。它不能把一组没有
+语义和深度信息的渐变球自动变成真实的填充模型、氧化物结构或连续三维表面。
+对已有 PPT 进行 CPK、Jmol、space-fill 或氧化物区域修改时，先建立
+`semantic_registry.py` 索引和 `semantic_bind`，再决定使用
+`edit_native.py batch_edit` 还是 `reference_reconstruction.py refresh`。
+没有结构坐标、键连接、深度层或局部配位定义时，只能报告“颜色和材质已修改”，
+不能报告“结构已重建”。
+
+当参考图包含球体光照、遮挡、表面厚度、连续颗粒或材料界面时，必须把这些
+内容列为视觉验收项。`audit_pptx.py` 通过只代表 OOXML 结构通过，不能代表
+三维效果、科学语义或印刷尺寸下的审美通过。应在同一轮保存结构报告、实际
+PowerPoint 预览和目标物理尺寸预览，并分别标记 `structural`、`host_visual`
+和 `print_scale` 状态。
+
 ## 任务路由
 
 ### 主入口与强触发词
@@ -60,6 +102,7 @@ python scripts/iteration_preview.py iteration.json preview --cache-dir .preview-
 | `按参考图做 PPT`、`参考图重建`、`科研图复刻` | `scripts/reference_reconstruction.py` | Native 或 Hybrid，禁止整页图片冒充重建 |
 | `可拆分编辑`、`可编辑科研图`、`原生 PPT 对象` | `scripts/reference_reconstruction.py` 或 `scripts/edit_native.py` | 运行 split-editable 交付门禁 |
 | `整图转可编辑`、`不要只放图片`、`拆分成文字、箭头、线条` | `scripts/reference_reconstruction.py` | 必须声明对象级编辑边界 |
+| `填充模型`、`CPK`、`Jmol`、`space-fill`、`球棍材质`、`氧化物表面` | `scripts/scientific_ppt.py` → `semantic_registry.py` → `edit_native.py` 或 `reference_reconstruction.py refresh` | 先确认结构坐标、局部配位、深度和材质边界，禁止只改渐变后声称完成三维重建 |
 | `把图片放到 PPT`、`插入图片` | `scripts/graphical_abstract.py` | 可以 Rendered，但报告仍需声明边界 |
 
 用户给图说“做一个这个图”时，先读[参考图重建](references/figure-reconstruction.md)。在安装目录运行脚本，避免复制单个脚本到任务目录。逐个面板列出主体轮廓、遮挡、光照、波形、箭头起止、图例与差异。球阵列用同一投影面的 surface，粒子用 sphere，避免用等大平涂圆点替代具有明暗的曲面。对照组的物种、数量、迁移路径需分别查图，不能整组平移复制。
