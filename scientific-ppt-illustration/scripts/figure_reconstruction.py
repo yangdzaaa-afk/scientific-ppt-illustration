@@ -459,57 +459,21 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
         comparison = None
         host_review = None
         if spec.get("visual_review"):
-            from powerpoint_visual_review import review as review_powerpoint
-            from reference_feedback import refine_labels
-
-            from preview_layout import managed, repair_layout
-            pending = {}
+            from preview_layout import review_drawing
             context = any(o.get("role") in ("decoration", "background") and
                           (o["kind"] != "rect" or isinstance(o.get("fill"), dict)) for o in items)
-            isolate = managed(scene) if spec.get("preview_layout", context) else []
-
-            def refine(source, first, candidate, render):
-                if isolate:
-                    outcome = repair_layout(source, first, candidate, render,
-                                            {"region_px": region, "width_mm": width, "scene": scene,
-                                             "objects": records, "sha256": info["sha256"]},
-                                            feedback, pending)
-                    if outcome is not None:
-                        return outcome
-                return refine_labels(source, first, candidate, render, items, region, feedback)
-
-            options = {"_owned_app": _get_review_app()} if _get_review_app else {}
-            if isolate or any(obj["kind"] == "label" for obj in items):
-                options.update(refinement=refine, isolate=isolate)
-            host_review = review_powerpoint(target, stage / "review", **options)
-            host_review["file"] = target.name
+            drawing = {"region_px": region, "width_mm": width, "scene": scene,
+                       "objects": records, "sha256": info["sha256"]}
+            host_review = review_drawing(target, drawing, feedback,
+                                         check_layout=spec.get("preview_layout", context),
+                                         get_app=_get_review_app)
+            if feedback["status"] == "applied":
+                scene, records = drawing["scene"], drawing["objects"]
+                items = [row["annotation"] for row in records]
+                index["source_sha256"] = host_review["source_sha256"]
+                risks = visual_risks(items) + scene.get("risks", [])
             if host_review.get("output_dir"):
-                host_review["output_dir"] = "review"
-                if host_review.get("refined_sha256"):
-                    revised = stage / "review/refined.pptx"
-                    index = read_inventory(revised, slide=1)
-                    if index["source_sha256"] != host_review["refined_sha256"]:
-                        raise ValueError("Revised deck differs from reviewed copy")
-                    revised.replace(target)  # Only the unpublished temporary build.
-                    host_review["initial_sha256"] = host_review["source_sha256"]
-                    host_review["source_sha256"] = index["source_sha256"]
-                    if pending:
-                        scene = pending["scene"]
-                        records = pending["objects"]
-                        items = [row["annotation"] for row in records]
-                        for record, row in zip(records, index["slides"][0]["shapes"], strict=True):
-                            if row["metadata"].get("id") != record["annotation"]["id"]:
-                                raise ValueError("Lost shape identity after preview patch")
-                            record["bounds_emu"] = row["bounds_emu"]
-                        feedback["layout"]["status"] = "applied"
-                        risks = visual_risks(items)+scene["risks"]
-                    for item in items:
-                        if item["id"] in feedback["updates"]:
-                            item["color"] = feedback["updates"][item["id"]]
-                    feedback["status"] = "applied"
                 comparison = compare_regions(BytesIO(data), stage / "review/page-1.png", region, regions)
-        if feedback.get("status") == "verified":
-            feedback["status"] = "retained_original"
         layout = feedback.get("layout", {})
         if layout.get("before") and layout.get("status") != "applied":
             layout["status"] = "review"

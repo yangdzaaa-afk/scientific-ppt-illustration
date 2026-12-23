@@ -125,6 +125,7 @@ python scripts/reference_reconstruction.py refresh old/figure.pptx old/reconstru
 
 - 位置是相对当前对象的源图像素增量。可修改边的 source、target、condition、species、step 或 bend。局部更新沿用现有对象 ID、笔画和媒体，重算受影响的连线、尾迹与自动标签。只改关系文字时无需重新绘制轨迹。
 - 支持本工具生成的独立对象首页。若在 PowerPoint 中做过手工修改，先核对副本及其语义 ID，再将当前文件 SHA256 写入 changes 的 expected_sha256。手工移动的标签固定，相关路径控制点冲突、身份丢失或新增分组需复核。每轮使用最新输出文件和同目录报告。局部更新默认不启动 Office。
+- 设 `visual_review=true` 后，同一私有 PowerPoint 会话负责重开、导出和针对本轮变动的底图避障。只有受影响的自动连线、尾迹和标签能被重排，未改对象留在底图中。保留手动位置、明确指定的曲率和已有文字颜色。用 `preview_layout=false` 仅导出。核对 `quality_gate.label_feedback.scope` 与 `layout.status`，`unconfirmed` 表示未取得可用的底图。修复复核失败时保留本轮主动修改，撤销自动修复。原构图比较保留为历史记录，改稿后不采用旧预览作本轮验收依据。
 
 ## 候选构图和 PowerPoint 底图避障
 

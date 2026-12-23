@@ -226,7 +226,10 @@ def select_previews(request, output, spec, planned, shortlist):
                 )
                 host = result["powerpoint_review"]
                 error = host.get("error") or host.get("underlay_error")
-                if host.get("refinement_error") and not result["quality_gate"]["label_feedback"].get("layout"):
+                layout = result["quality_gate"]["label_feedback"].get("layout", {})
+                if layout.get("status") == "unconfirmed":
+                    error = error or layout["reason"]
+                elif host.get("refinement_error") and not layout:
                     error = error or host["refinement_error"]
                 if (not host.get("output_dir") or error
                         or any(host.get(k) != "pass" for k in ("powerpoint_reopen", "visual_export", "pdf_export"))):

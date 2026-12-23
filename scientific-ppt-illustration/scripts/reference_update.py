@@ -98,7 +98,7 @@ def _refresh(root, report, changes, *, ink=None, redraw_edges=(), replace_labels
     moves = changes.get("move_px", {})
     updates = changes.get("relations", {})
     if (not isinstance(moves, dict) or not isinstance(updates, dict)
-            or set(changes) - {"move_px", "relations", "expected_sha256", "visual_review"}):
+            or set(changes) - {"move_px", "relations", "expected_sha256", "visual_review", "preview_layout"}):
         raise ValueError("Provide move_px and/or declared relation changes")
     for key, delta in moves.items():
         if key not in items or items[key]["kind"] == "path" or not isinstance(delta, list) or len(delta) != 2:
@@ -235,7 +235,8 @@ def refresh(pptx, report, changes, output):
     if isinstance(changes, (str, Path)):
         changes = json.loads(Path(changes).read_text("utf-8-sig"))
     if (not isinstance(report, dict) or report.get("workflow") != "reference_figure_reconstruction"
-            or not isinstance(changes, dict) or type(changes.get("visual_review", False)) is not bool):
+            or not isinstance(changes, dict) or type(changes.get("visual_review", False)) is not bool
+            or type(changes.get("preview_layout", True)) is not bool):
         raise ValueError("Supply a reconstruction report and target changes")
     report = deepcopy(report)
     data = pptx.read_bytes()
@@ -267,20 +268,35 @@ def refresh(pptx, report, changes, output):
         if gate["errors"]:
             raise ValueError(f"Refreshed slide failed validation: {gate['errors']}")
         review = None
+        feedback = {"status": "not_run"}
         if changes.get("visual_review"):
-            from powerpoint_visual_review import review as verify
-            review = verify(target, stage/"review")
-            review["file"] = target.name
-            if review.get("output_dir"):
-                review["output_dir"] = "review"
+            from preview_layout import review_drawing
+            affected = set(update["changed"]) | set(update["routed"])
+            review = review_drawing(target, report, feedback, affected=affected,
+                                    check_layout=changes.get("preview_layout", True))
+            if feedback["status"] == "applied":
+                extra = set(feedback["layout"]["changed"])
+                update["changed"] = sorted(extra | set(update["changed"]))
+                update["routed"] = sorted(set(update["routed"]) | {
+                    e["id"] for e in report["scene"]["relations"] if e["id"] in extra})
+                checked = validate_delivery_mode(target, report["delivery_mode"], require_split=True)
+                if checked["errors"]:
+                    raise ValueError(f"Preview repair failed validation: {checked['errors']}")
+        composition = report["scene"].get("composition")
+        if composition and "previews" in composition:
+            composition.setdefault("ranked_figure_sha256", report["figure_sha256"])
+            composition["selection_basis"] = "prior_build_before_refresh"
         report.update(figure_sha256=sha256(target.read_bytes()).hexdigest(),
                       refresh={**update, "source_sha256": digest, "slide_part": part},
                       powerpoint_review=review, powerpoint_validation=(review or {}).get("powerpoint_reopen", "not_run"),
                       delivery_status="draft_pending_visual_review")
         items = [record["annotation"] for record in report["objects"]]
+        risks = visual_risks(items)+label_risks(items)+report["scene"]["risks"]
+        layout = feedback.get("layout", {})
+        if layout.get("before") and layout.get("status") != "applied":
+            risks.append({"risk": "preview_occlusion", "objects": layout["before"]})
         report["quality_gate"].update(reference_visual_comparison="not_run", region_differences=None,
-                                      label_feedback={"status": "not_run"},
-                                      visual_risks=visual_risks(items)+label_risks(items)+report["scene"]["risks"])
+                                      label_feedback=feedback, visual_risks=risks)
         (stage/"reconstruction.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), "utf8")
         if sha256(pptx.read_bytes()).hexdigest() != digest:
             raise ValueError("Input changed during refresh")

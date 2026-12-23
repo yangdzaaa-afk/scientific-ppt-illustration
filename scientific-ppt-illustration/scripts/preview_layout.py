@@ -19,6 +19,15 @@ def managed(scene):
     return list(scene.get("auto_labels", []))+edges+other
 
 
+def _scope(scene, allowed):
+    if allowed is None:
+        return scene
+    # Keep the rest visible in the underlay. Unrelated arrows and labels become
+    # fixed obstacles, including those already placed in previous revisions.
+    return dict(scene, auto_labels=[k for k in scene.get("auto_labels", []) if k in allowed],
+                relations=[e for e in scene.get("relations", []) if e["id"] in allowed])
+
+
 def _footprints(scene, region, size, scale):
     from pptx.util import Pt
     from pptx_primitives import U
@@ -122,7 +131,7 @@ def _verified(a, b, underlay, scenes, changed, region, scale):
     return delta.getbbox() is None and ImageChops.difference(a, b).getbbox() is not None
 
 
-def repair_layout(source, first, candidate, render, report, feedback, pending):
+def repair_layout(source, first, candidate, render, report, feedback, pending, *, allowed=None):
     """Return None when no layout edit is needed, or the outcome of one verified patch."""
     from reference_update import _refresh
     from reference_feedback import inspect_labels
@@ -139,7 +148,8 @@ def repair_layout(source, first, candidate, render, report, feedback, pending):
     scene = report["scene"]
     scale = report["width_mm"]*EMU_PER_MM/(U*region[2])
     mask = _foreground(underlay).point(lambda v: 255 if v > 48 else 0)
-    hits = _collisions(scene, region, scale, mask)
+    visible = _scope(scene, allowed)
+    hits = _collisions(visible, region, scale, mask)
     feedback["layout"] = {"before": hits, "status": "clear" if not hits else "review"}
     if not hits:
         return None
@@ -156,9 +166,14 @@ def repair_layout(source, first, candidate, render, report, feedback, pending):
         update = _refresh(root, draft, {}, ink=obs,
                           redraw_edges=[r["id"] for r in hits if r["kind"] == "arrow"],
                           replace_labels=[r["id"] for r in hits if r["kind"] == "label"])
+        if allowed is not None and not set(update["changed"]) <= allowed:
+            feedback["layout"]["reason"] = "repair would change unrelated overlays"
+            return False
         revised = [r["annotation"] for r in draft["objects"]]
-        colors = {row["id"]: row["suggested_rgb"] for row in inspect_labels(background, revised, region)
-                  if "suggested_rgb" in row and row["id"] in scene.get("auto_labels", [])}
+        colors = {}
+        if allowed is None:
+            colors = {row["id"]: row["suggested_rgb"] for row in inspect_labels(background, revised, region)
+                      if "suggested_rgb" in row and row["id"] in scene.get("auto_labels", [])}
         for row, node in _shapes(root):
             if row["metadata"].get("id") in colors:
                 apply_style(row, node, {"text_rgb": colors[row["metadata"]["id"]]})
@@ -168,7 +183,8 @@ def repair_layout(source, first, candidate, render, report, feedback, pending):
         payload = ET.tostring(root, encoding="UTF-8", xml_declaration=True, standalone=True)
         rewrite(src, candidate, {part: payload})
     second = render(candidate)
-    remaining = _collisions(draft["scene"], region, scale, mask)
+    corrected = _scope(draft["scene"], allowed)
+    remaining = _collisions(corrected, region, scale, mask)
     feedback["layout"].update(after=remaining, changed=update["changed"])
     feedback["candidate"] = inspect_labels(second, revised, region)
     touched = set(update["changed"]) | set(colors)
@@ -176,10 +192,79 @@ def repair_layout(source, first, candidate, render, report, feedback, pending):
         if (remaining or any(r["status"] == "low_contrast" and r["id"] in touched
                              for r in feedback["candidate"])
                 or not _verified(a.convert("RGB"), b.convert("RGB"), underlay,
-                                 (scene, draft["scene"]), touched, region, scale)):
+                                 (visible, corrected), touched, region, scale)):
             feedback["layout"]["reason"] = "recheck failed, preserving the previous drawing"
             return False
     pending.update(draft)
     feedback.update(status="verified", updates=colors, changed_parts=[part])
     feedback["layout"]["status"] = "verified"
     return True
+
+
+def review_drawing(target, drawing, feedback, *, check_layout, affected=None, get_app=None):
+    """Review only the unpublished drawing. A revision cannot restyle existing text."""
+    from edit_native import read_inventory
+    from powerpoint_visual_review import review
+    from reference_feedback import refine_labels
+
+    scene = drawing["scene"]
+    items = [r["annotation"] for r in drawing["objects"]]
+    pending = {}
+    isolate = managed(scene) if check_layout else []
+    allowed = None
+    if affected is not None:
+        related = {k for k, v in scene.get("anchors", {}).items() if v in affected}
+        isolate = [k for k in isolate if k in affected or k in related]
+        allowed = set(isolate)
+        feedback["scope"] = sorted(allowed)
+
+    def refine(source, first, candidate, render):
+        if isolate:
+            outcome = repair_layout(source, first, candidate, render, drawing, feedback,
+                                    pending, allowed=allowed)
+            if outcome is not None:
+                return outcome
+        if affected is not None:
+            return False
+        return refine_labels(source, first, candidate, render, items, drawing["region_px"], feedback)
+
+    folder = target.parent / "review"
+    options = {"_owned_app": get_app()} if get_app else {}
+    if isolate or (affected is None and any(obj["kind"] == "label" for obj in items)):
+        options.update(refinement=refine, isolate=isolate)
+    host = review(target, folder, **options)
+    host["file"] = target.name
+    if host.get("output_dir"):
+        host["output_dir"] = "review"
+    if not host.get("output_dir") or not host.get("refined_sha256"):
+        if isolate and "layout" not in feedback:
+            feedback["layout"] = {"status": "unconfirmed",
+                                  "reason": host.get("underlay_error") or host.get("refinement_error")
+                                  or host.get("error") or "no usable background export"}
+        if feedback["status"] == "verified":
+            feedback["status"] = "retained_original"
+        if feedback.get("layout", {}).get("before"):
+            feedback["layout"]["status"] = "review"
+        return host
+    revised = folder / "refined.pptx"
+    inventory = read_inventory(revised, slide=1)
+    if inventory["source_sha256"] != host["refined_sha256"]:
+        raise ValueError("Revised deck differs from reviewed copy")
+    if pending:
+        rows = {r["shape_id"]: r for r in inventory["slides"][0]["shapes"]}
+        for record in pending["objects"]:
+            row = rows.get(record["shape_id"])
+            if row is None or row["metadata"].get("id") != record["annotation"]["id"]:
+                raise ValueError("Lost shape identity after preview patch")
+            record["bounds_emu"] = row["bounds_emu"]
+        drawing.update(scene=pending["scene"], objects=pending["objects"])
+        feedback["layout"]["status"] = "applied"
+    for record in drawing["objects"]:
+        item = record["annotation"]
+        if item["id"] in feedback["updates"]:
+            item["color"] = feedback["updates"][item["id"]]
+    revised.replace(target)  # The caller owns this unpublished staging directory.
+    host["initial_sha256"] = host["source_sha256"]
+    host["source_sha256"] = inventory["source_sha256"]
+    feedback["status"] = "applied"
+    return host
