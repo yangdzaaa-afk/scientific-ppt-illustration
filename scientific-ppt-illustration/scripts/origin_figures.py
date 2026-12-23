@@ -1645,7 +1645,7 @@ def main():
     elif a.action == "organic":
         from organic_synthesis import build as build_organic
 
-        print(json.dumps(build_organic(read(a.config), a.output)))
+        print(json.dumps(build_organic(read(a.config), a.output, root=a.config.parent)))
     elif a.action == "print":
         from figure_print import print_figures
 

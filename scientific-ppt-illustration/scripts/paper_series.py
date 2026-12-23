@@ -36,7 +36,8 @@ def _palette_record(source, folder):
     path = None
     if isinstance(source, str):
         path = (folder / source).resolve(strict=True)
-        palette = load_palette(path)
+        data = path.read_bytes()
+        palette = load_palette(json.loads(data.decode("utf-8-sig")))
     else:
         palette = load_palette(source)
     record = {
@@ -49,10 +50,26 @@ def _palette_record(source, folder):
     }
     if path is not None:
         record["source"] = str(path)
-        record["sha256"] = _pin(path)
+        record["sha256"] = digest(data)
     else:
         record["source"] = "inline"
     return record, path
+
+
+def _palette_plan(deck, page, palette, bindings):
+    from figure_styles import plan
+
+    if not palette or not isinstance(bindings, list) or not bindings:
+        raise ValueError("Palette bindings require a semantic palette and a nonempty list")
+    if any(not isinstance(b, dict) or "slides" in b for b in bindings):
+        raise ValueError("Palette bindings are scoped to the registered Figure slide")
+    report = plan(
+        deck, {"semantic_palette": palette, "palette_bindings": bindings}, slide=page
+    )
+    blocked = [r for r in report["review"] if r["reason"] != "small_print"]
+    if blocked:
+        raise ValueError(f"Cannot apply Figure palette bindings: {blocked}")
+    return report
 
 
 def _slide_ids(deck):
@@ -210,7 +227,7 @@ def register(config, output):
     _fields(
         spec,
         ("base", "slide", "panels", "documents"),
-        ("layout", "width_px", "semantic_palette"),
+        ("layout", "width_px", "semantic_palette", "palette_bindings"),
     )
     deck = (path.parent / spec["base"]).resolve(strict=True)
     ids = _slide_ids(deck)
@@ -240,6 +257,10 @@ def register(config, output):
     }
     if palette_record is not None:
         state["semantic_palette"] = palette_record
+    if "palette_bindings" in spec:
+        bindings = spec["palette_bindings"]
+        _palette_plan(deck, slide, palette_record, bindings)
+        state["palette_bindings"] = bindings
     _save(Path(output), state)
     return state
 
@@ -442,6 +463,37 @@ def _origin_claims(records, stage, panels, documents):
     return checks
 
 
+def _word_pdfs(stage, names):
+    """Export only requested final files in one owned, read-only Word session."""
+    import pymupdf
+    from office_session import word_session
+
+    dest = stage / "word-pdf"
+    dest.mkdir()
+    records = {}
+    with word_session() as app:
+        for name in names:
+            path = dest / Path(name).with_suffix(".pdf")
+            source = stage / name
+            original = _pin(source)
+            doc = app.Documents.Open(
+                str(source.resolve()), ReadOnly=True, AddToRecentFiles=False, Visible=False
+            )
+            try:
+                doc.ExportAsFixedFormat(str(path.resolve()), 17)
+            finally:
+                doc.Close(SaveChanges=False)
+                del doc
+            with pymupdf.open(path) as pdf:
+                if not pdf.page_count or pdf.needs_pass or _pin(source) != original:
+                    raise ValueError(f"Unverified Word export for {name}")
+                records[name] = {
+                    "path": path.relative_to(stage).as_posix(), "pages": pdf.page_count,
+                    "source_sha256": original, "sha256": _pin(path),
+                }
+    return records
+
+
 def step(manifest, changes, output):
     manifest, changes = (
         Path(manifest).resolve(strict=True),
@@ -468,7 +520,10 @@ def step(manifest, changes, output):
             "documents",
             "chemdraw",
             "semantic_palette",
+            "palette_bindings",
             "resolved",
+            "print_figure",
+            "word_pdfs",
         ),
     )
     if state["version"] != 1:
@@ -476,6 +531,12 @@ def step(manifest, changes, output):
     folder = manifest.parent
     if set(request.get("documents", {})) - state["documents"].keys():
         raise ValueError("Unknown document")
+    word_pdfs = request.get("word_pdfs", [])
+    if (not isinstance(word_pdfs, list)
+            or any(not isinstance(n, str) or n not in state["documents"]
+                   or Path(n).suffix.lower() != ".docx" for n in word_pdfs)
+            or len(set(word_pdfs)) != len(word_pdfs)):
+        raise ValueError("word_pdfs must select distinct registered Word outputs")
     # Take the snapshot before parsing the slide so an in-flight edit cannot be missed.
     sources = {manifest, changes, (folder / state["base"]).resolve(strict=True)}
     sources.update(
@@ -512,16 +573,23 @@ def step(manifest, changes, output):
     if palette_path is not None:
         sources.add(palette_path)
     registered_palette = state.get("semantic_palette")
+    registered_path = None
     if palette_update is None and registered_palette:
         registered_source = registered_palette.get("source")
         if registered_source and registered_source != "inline":
             registered_path = Path(registered_source).resolve(strict=True)
-            if registered_palette.get("sha256") != _pin(registered_path):
-                raise ValueError("Registered semantic palette changed; submit an explicit update")
             sources.add(registered_path)
     pins = {p: _pin(p) for p in sources}
     if pins[manifest] != manifest_pin or pins[changes] != request_pin:
         raise ValueError("The request changed during parsing")
+    if palette_path is not None and pins[palette_path] != palette_update["sha256"]:
+        raise ValueError("The updated semantic palette changed during parsing")
+    if registered_path is not None and pins[registered_path] != registered_palette["sha256"]:
+        raise ValueError("Registered semantic palette changed; submit an explicit update")
+    active_palette = palette_update if palette_update is not None else registered_palette
+    bindings = request.get("palette_bindings", state.get("palette_bindings", []))
+    if not isinstance(bindings, list):
+        raise ValueError("palette_bindings must be a list")
     deck, page, panels, docs, findings = _inspect(state, folder)
     original_deck = deck
     unsafe = [
@@ -591,6 +659,10 @@ def step(manifest, changes, output):
                 *edits,
             ]
             state["layout"] = layout
+        palette_plan = None
+        if bindings:
+            palette_plan = _palette_plan(deck, page, active_palette, bindings)
+            edits = [*edits, *palette_plan["operations"]]
         spec = {
             "base": str(deck),
             "native_edits": edits,
@@ -598,6 +670,8 @@ def step(manifest, changes, output):
             "width_px": state["width_px"],
             "chemdraw": request.get("chemdraw", {}),
         }
+        if "print_figure" in request:
+            spec["print_figure"] = request["print_figure"]
         data_records = {}
         if data_updates:
             from origin_panel_data import stage_updates
@@ -628,6 +702,7 @@ def step(manifest, changes, output):
         prior_png = folder / "figure.png"
         if (
             not edits
+            and "print_figure" not in spec
             and not rename_ops
             and not spec["chemdraw"]
             and "donor" not in spec
@@ -649,6 +724,13 @@ def step(manifest, changes, output):
         else:
             result = revise(temp / "request.json", stage)
         figure = stage / "figure.pptx"
+        if palette_plan is not None and edits:
+            # Also catch mutations from other operations affecting the bindings.
+            verified = _palette_plan(figure, page, active_palette, bindings)
+            before_ids = {(r["role"], r["shape_id"]) for r in palette_plan["objects"]}
+            after_ids = {(r["role"], r["shape_id"]) for r in verified["objects"]}
+            if before_ids != after_ids or verified["operations"]:
+                raise ValueError("The revision changed the identity or style of palette bindings")
         new = _snapshot(figure, page, panels)
         if any(
             new[k]["ids"] != panels[k]["ids"] or new[k]["types"] != panels[k]["types"]
@@ -672,13 +754,20 @@ def step(manifest, changes, output):
                 if new[k] != previous[k]
             },
         }
-        if palette_update is not None:
+        if palette_update is not None or "palette_bindings" in request or (
+            palette_plan and palette_plan["operations"]
+        ):
             report["semantic_palette"] = {
                 "before": previous_palette,
-                "after": palette_update,
-                "applied": "manifest metadata only",
+                "after": active_palette,
+                "applied": "explicit native shape bindings" if bindings else "manifest metadata only",
+                "bindings": bindings,
+                "operations": palette_plan["operations"] if palette_plan else [],
             }
-            state["semantic_palette"] = palette_update
+            if active_palette is not None:
+                state["semantic_palette"] = active_palette
+            if "palette_bindings" in request:
+                state["palette_bindings"] = bindings
         if data_records:
             projects = stage / "origin-projects"
             projects.mkdir()
@@ -755,6 +844,10 @@ def step(manifest, changes, output):
             order=order,
             png_sha256=_pin(stage / "figure.png"),
         )
+        if "print_figure" in spec:
+            report["print_figure"] = result["print_figure"]
+        if word_pdfs:
+            report["word_pdfs"] = _word_pdfs(stage, word_pdfs)
         report["reused_render"] = result["preview"].get("reused", False)
         _save(stage / "series.json", state)
         _save(stage / "changes.json", report)

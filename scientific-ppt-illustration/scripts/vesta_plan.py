@@ -216,6 +216,8 @@ def plan(
     width_angstrom=38,
     scale=3,
     align="center",
+    semantic_palette=None,
+    palette_element=None,
 ):
     """Write a small standalone job without starting any desktop application."""
     output = Path(output).absolute()
@@ -261,6 +263,20 @@ def plan(
         "align": align,
         "pages": pages,
     }
+    if semantic_palette is not None or palette_element:
+        from vesta_native import bound_colors
+
+        bindings = {}
+        for option in palette_element or []:
+            element, sep, entity = option.partition("=")
+            if not sep or not element or not entity or element in bindings:
+                raise ValueError("Use unique element=entity palette bindings")
+            bindings[element] = entity
+        job["semantic_palette"] = (
+            _path(semantic_palette, output.parent.resolve()) if semantic_palette else None
+        )
+        job["palette_elements"] = bindings
+        bound_colors(job, output.parent)
     data = json.dumps(job, ensure_ascii=False, indent=2) + "\n"
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("x", encoding="utf-8", newline="\n") as stream:
@@ -307,6 +323,8 @@ def main(argv=None):
         "--renderer", choices=("direct", "powerpoint"), default="direct"
     )
     parser.add_argument("--width-px", type=int, default=4200)
+    parser.add_argument("--semantic-palette", type=Path)
+    parser.add_argument("--palette-element", action="append", help="Bind element=entity")
     parser.add_argument("--reuse", type=Path)
     args = vars(parser.parse_args(argv))
     render = args.pop("render")

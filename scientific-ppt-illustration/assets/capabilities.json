@@ -4973,62 +4973,20 @@
       "source_number": 123,
       "name": "论文级语义配色与视觉编码",
       "category": "design",
-      "description": "根据用户明确登记的科学实体、角色和变量类型，确定性规划颜色、点型、线型及可访问性筛选，保留已有颜色映射并为跨 Figure 同源使用提供 manifest 基础。",
-      "aliases": [
-        "语义配色",
-        "论文配色",
-        "科学色板",
-        "视觉编码",
-        "semantic palette",
-        "visual encoding",
-        "CIEDE2000",
-        "OKLab",
-        "OKLCH",
-        "Machado",
-        "色觉障碍",
-        "灰度检查",
-        "跨 Figure 颜色同步",
-        "全文颜色一致"
-      ],
+      "description": "根据用户明确登记的科学实体、角色和变量类型，确定性规划颜色、点型、线型、连续尺度及可访问性筛选，并将同一映射接入 Origin、PowerPoint、VESTA、ChemDraw/SVG、Word/SI 和投稿输出。",
+      "aliases": ["语义配色", "论文配色", "科学色板", "视觉编码", "semantic palette", "visual encoding", "CIEDE2000", "OKLab", "OKLCH", "Machado", "色觉障碍", "灰度检查", "跨 Figure 颜色同步", "全文颜色一致"],
       "command": "python scripts/semantic_palette.py request.json palette.json",
-      "trigger": "用户需要按科学实体和变量含义规划颜色、点型、线型或检查色觉/灰度辨识度时使用。",
+      "trigger": "用户需要按科学实体和变量含义规划颜色、点型、线型、连续尺度或检查色觉/灰度辨识度时使用。",
       "native_support": "algorithm-or-workflow",
-      "implementation_status": "partial",
-      "implementation": [
-        "scripts/semantic_palette.py",
-        "scripts/origin_palette.py",
-        "scripts/origin_profiles.py",
-        "scripts/origin_figures.py",
-        "scripts/figure_styles.py",
-        "scripts/vesta_palette.py",
-        "scripts/paper_series.py",
-        "references/semantic-palette.md",
-        "references/local-editing.md",
-        "references/vesta-si.md",
-        "references/paper-series.md"
-      ],
-      "parameters": [
-        "background、palette 或 mode、entities[].id、role、meaning、scale_type、domain、unit、center、confidence、source、color_policy、existing",
-        "连续变量的 vmin、vmax、unit、center 需由调用者在图表请求中明确记录；--export-dir 可输出 JSON、CSV 和 CSS"
-      ],
-      "dependencies": [
-        "Python standard library",
-        "可选复用现有 Origin palette 模块；不新增运行时大依赖"
-      ],
-      "examples": [
-        "examples/semantic_palette_request.json",
-        "tests/test_semantic_palette.py"
-      ],
-      "compatibility": {
-        "powerpoint_windows": "未进行该模块的宿主实机视觉校准",
-        "powerpoint_macos": "not-tested",
-        "powerpoint_web": "not-tested",
-        "wps": "not-tested",
-        "libreoffice": "not-qualified-for-powerpoint"
-      },
-      "editability": "输出颜色、点型、线型和实体身份映射，供 Origin、PPT、Word、VESTA 或其他现有绘图入口消费；不会替用户直接改写未授权文件。",
-      "limitations": "语义角色和科学含义必须由用户或上游明确提供，不从 RGB 反推身份，不自动判断结论。Origin 消费经过校验的系列颜色并拒绝冲突，PPT 通过显式 palette_bindings 生成原生局部样式操作，VESTA 只覆盖明确登记的元素并保留预设半径与材质，paper_series 只记录和版本化映射元数据，不自动重涂未绑定的 PPT、Word 或 OLE 对象。CIEDE2000、OKLab、对比度和 Machado 结果是确定性筛选与建议，不是印刷、ICC 或色觉医学认证。连续色标范围、单位、归一化方式和发散中心必须显式绑定。",
-      "validation": "python-regression-and-catalog-entry"
+      "implementation_status": "workflow",
+      "implementation": ["scripts/semantic_palette.py", "scripts/palette_assets.py", "scripts/scientific_scales.py", "scripts/origin_figures.py", "scripts/origin_palette.py", "scripts/figure_styles.py", "scripts/vesta_plan.py", "scripts/vesta_si.py", "scripts/vesta_revise.py", "scripts/vector_palette.py", "scripts/compile_svg.py", "scripts/organic_synthesis.py", "scripts/paper_series.py", "scripts/figure_revision.py", "references/semantic-palette.md"],
+      "parameters": ["background、palette 或 mode、entities[].id、role、meaning、scale_type、domain、unit、center、confidence、source、color_policy、existing", "palette_bindings、palette_elements、SVG/CDXML 对象 ID、Origin series_colors、VESTA element=entity", "连续变量的 vmin、vmax、unit、center、normalization、clip、scale_groups 需由调用者在图表请求中明确记录", "--export-dir 可选择 json、csv、css、ase、pal、png、pdf、pptx、style"],
+      "dependencies": ["Python standard library", "可选复用现有 Origin、PPT、VESTA、ChemDraw/SVG 和 PDF 模块；不新增强制运行时大依赖"],
+      "examples": ["examples/semantic_palette_request.json", "tests/test_semantic_palette.py", "tests/test_palette_assets.py", "tests/test_vector_palette.py"],
+      "compatibility": {"powerpoint_windows": "未进行该模块的宿主实机视觉校准", "powerpoint_macos": "not-tested", "powerpoint_web": "not-tested", "wps": "not-tested", "libreoffice": "not-qualified-for-powerpoint"},
+      "editability": "输出颜色、点型、线型、连续尺度和实体身份映射，供 Origin、PPT、Word、VESTA、ChemDraw/SVG 或其他现有绘图入口消费；只改用户显式绑定的对象。",
+      "limitations": "语义角色、科学含义、连续范围和归一化方式必须由用户或上游明确提供，不从 RGB 反推身份，不自动判断结论。Origin 消费经过校验的系列颜色并拒绝冲突，PPT 通过显式 palette_bindings 生成原生局部样式操作，VESTA 只覆盖明确登记的元素并保留预设半径与材质，SVG/CDXML 只改显式对象 ID，paper_series 只改登记 Figure、Word/SI 和打印页。CIEDE2000、OKLab、对比度和 Machado 结果是确定性筛选，不是印刷、ICC 或色觉医学认证。复杂三维主体仍遵循 Rendered/Hybrid 可编辑边界。",
+      "validation": "python-regression-and-cross-format-workflow"
     }
   ]
 }

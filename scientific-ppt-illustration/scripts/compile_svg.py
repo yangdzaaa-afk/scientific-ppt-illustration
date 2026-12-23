@@ -44,6 +44,8 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--svg',required=True,type=Path)
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--palette-bindings', type=Path,
+        help='JSON binding explicit SVG object IDs to semantic palette entities')
     parser.add_argument('--width',type=float);parser.add_argument('--height',type=float)
     parser.add_argument('--gradient-mode',choices=('strict','native-approximation'),default='strict',
         help='strict rejects gradients; native-approximation accepts uncalibrated PowerPoint interpolation')
@@ -66,12 +68,20 @@ def main(argv=None):
         if args.output.suffix.lower()!='.pptx':raise ValueError('output must use .pptx extension')
         sidecar=args.output.with_suffix('.scene.json')
         if args.output.exists() or sidecar.exists():raise FileExistsError('PPTX or scene sidecar exists')
-    scene=import_svg(args.svg.read_bytes(),width=args.width,height=args.height,gradient_mode=args.gradient_mode,
+    source = args.svg.read_bytes()
+    if args.palette_bindings:
+        from vector_palette import recolor
+
+        source, palette = recolor(source, args.palette_bindings, "svg", compile_svg=True)
+    scene=import_svg(source,width=args.width,height=args.height,gradient_mode=args.gradient_mode,
         clip_options=ClipOptions(tolerance=args.clip_tolerance,min_feature=args.clip_min_feature,
             max_points=args.clip_max_points,max_instances=args.clip_max_instances,
             max_output_commands=args.clip_max_output_commands,stroke_round_tolerance=args.stroke_round_tolerance,
             max_round_vertices=args.clip_max_round_vertices,
             max_transformed_vertices=args.clip_max_transformed_vertices,max_paint_entities=args.clip_max_paint_entities))
+    if args.palette_bindings:
+        scene['metadata']['palette_revision'] = palette
+        scene['metadata']['source_sha256'] = palette['source_sha256']
     if args.gradient_mode=='native-approximation':
         print('Gradient mode: native-approximation; PowerPoint interpolation is not calibrated to SVG; '
               'rendered error bound is not established.')

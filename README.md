@@ -8,7 +8,7 @@
 
 <!-- counts:start -->
 
-**123** 能力登记 · **93** 技法索引 · **237** Python 脚本模块
+**123** 能力登记 · **93** 技法索引 · **240** Python 脚本模块
 
 <!-- counts:end -->
 
@@ -146,6 +146,7 @@
 - **实验装置与材料** · 反应器、流路、晶格、缺陷与催化位点示意。 [使用说明](scientific-ppt-illustration/references/visual-scenes.md)
 - **原生绘图与矢量** · 二维与三维几何、光照、材质、纹理、遮挡、路径、箭头、标签、SVG 与限定 EMF。 [使用说明](scientific-ppt-illustration/references/geometry.md)
 - **论文组图与局部编辑** · Figure 和 Scheme、宽窄混排、跨栏、局部放大、样式复用、语义定位与局部修改。 [使用说明](scientific-ppt-illustration/references/local-editing.md)
+- **论文级视觉设计** · 语义配色、视觉编码、连续色标、色觉障碍预览、跨 Figure 同源绑定与期刊尺寸配置。 [使用说明](scientific-ppt-illustration/references/semantic-palette.md)
 - **Graphical Abstract 与图文摘要** · 用用户提供的图片或已有 PPT 原生面板组装一页可编辑摘要图，支持科学标签与箭头。 [使用说明](scientific-ppt-illustration/references/graphical-abstract.md)
 - **Word、Excel 与 PDF** · 原生上下标、OMML、三线表、交叉引用与修订；Excel 读取与宿主重算；PDF 提取、比较和图像恢复。 [使用说明](scientific-ppt-illustration/references/word-revisions.md)
 - **跨文档多轮改稿** · 图稿、正文、SI、Origin、ChemDraw、VESTA 及汇报按目标绑定与更新，提供版本差异及选页预览。 [使用说明](scientific-ppt-illustration/references/paper-series.md)

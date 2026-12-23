@@ -11,6 +11,7 @@ from lxml import etree as E
 from edit_native import (
     N,
     _load,
+    _patch_input,
     _shapes,
     _select,
     _edit,
@@ -26,6 +27,7 @@ from edit_native import (
 TEXT = {"font", "font_pt", "text_rgb"}
 STROKE = {"line_rgb", "line_pt"}
 KEYS = TEXT | STROKE | {"fill_rgb"}
+COLORS = {"fill_rgb", "line_rgb", "text_rgb"}
 
 
 def _style(values):
@@ -275,7 +277,7 @@ def _palette_rules(config):
         if (
             not isinstance(fields, list)
             or not fields
-            or any(field not in KEYS - {"font", "font_pt"} for field in fields)
+            or any(not isinstance(field, str) or field not in COLORS for field in fields)
         ):
             raise ValueError(
                 f"palette_bindings[{index}] fields must use fill_rgb, line_rgb or text_rgb"
@@ -334,7 +336,7 @@ def template_inventory(source):
     return {"source_sha256": hashlib.sha256(raw).hexdigest(), "masters": masters}
 
 
-def plan(source, config, *, reference=None):
+def plan(source, config, *, reference=None, slide=None):
     if (
         not isinstance(config, dict)
         or config.keys()
@@ -347,7 +349,11 @@ def plan(source, config, *, reference=None):
     ):
         raise ValueError("Supply roles or semantic_palette with palette_bindings")
     palette_rules, palette = _palette_rules(config)
-    data, _, members, _, slides = _load(Path(source))
+    if slide is None:
+        data, _, members, _, slides = _load(Path(source))
+    else:
+        data = Path(source).read_bytes()
+        members, slides = _patch_input(data, [{"slide": slide}])
     from edit_native import _parse
 
     width = (
