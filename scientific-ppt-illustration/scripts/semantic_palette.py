@@ -16,7 +16,7 @@ import math
 import re
 from pathlib import Path
 
-from scientific_entities import aliases_for, canonicalize
+from scientific_entities import aliases_for, canonicalize, extend_registry
 
 
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -250,6 +250,11 @@ def _candidate_score(candidate, used, background):
 def _validate_entities(entities):
     if not isinstance(entities, list) or not entities:
         raise ValueError("entities must be a nonempty list")
+    registry = extend_registry({
+        item.get("id"): item.get("aliases", [])
+        for item in entities
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    })
     seen = set()
     prepared = []
     for index, entity in enumerate(entities, 1):
@@ -257,7 +262,7 @@ def _validate_entities(entities):
             raise ValueError(f"entities[{index}] needs a nonempty id")
         if entity.keys() - {"id", "role", "meaning", "scale_type", "domain", "unit", "center", "polarity", "confidence", "source", "color_policy", "aliases", "order", "value"}:
             raise ValueError(f"Unknown fields on entities[{index}]")
-        identity = canonicalize(entity["id"])
+        identity = canonicalize(entity["id"], registry)
         if identity in seen:
             raise ValueError(f"Duplicate entity id {identity!r}")
         seen.add(identity)
@@ -299,6 +304,8 @@ def _validate_entities(entities):
         order = entity.get("order", entity.get("value"))
         if order is not None and (type(order) not in (int, float) or not math.isfinite(order)):
             raise ValueError(f"{identity}.order must be finite")
+        if entity.get("value") is not None and domain is not None and not domain[0] <= float(entity["value"]) <= domain[1]:
+            raise ValueError(f"{identity}.value must lie inside domain")
         prepared.append({
             "id": identity,
             "role": role.strip().casefold(),
@@ -311,10 +318,15 @@ def _validate_entities(entities):
             "confidence": confidence,
             "source": source.strip(),
             "color_policy": color_policy,
-            "aliases": list(dict.fromkeys([*aliases_for(identity), *aliases])),
+            "aliases": list(dict.fromkeys([*aliases_for(identity, registry), *aliases])),
             "order": float(order) if order is not None else None,
+            "value": float(entity["value"]) if entity.get("value") is not None else None,
         })
     return prepared
+
+
+def _entity_registry(entities):
+    return extend_registry({item["id"]: item.get("aliases", []) for item in entities})
 
 
 def _visual_encoding(entity, index, family):
@@ -378,28 +390,42 @@ def load_palette(source):
     colors = result.get("colors")
     if not isinstance(colors, dict) or not colors:
         raise ValueError("semantic palette needs a nonempty colors mapping")
+    raw_entities = result.get("entities", [])
+    if raw_entities and not isinstance(raw_entities, list):
+        raise ValueError("semantic palette entities must be a list")
+    registry = extend_registry({
+        item.get("id"): item.get("aliases", [])
+        for item in raw_entities
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }) if raw_entities else None
     normalized = {}
     for identity, color in colors.items():
         if not isinstance(identity, str) or not identity.strip():
             raise ValueError("semantic palette entity IDs must be nonempty text")
         value = str(color).upper()
         _rgb(value, identity)
-        identity = canonicalize(identity)
+        identity = canonicalize(identity, registry)
         if identity in normalized and normalized[identity] != value:
             raise ValueError(f"Conflicting colors for aliases of {identity}")
         normalized[identity] = value
-    entities = result.get("entities", [])
+    entities = raw_entities
     if entities:
-        if not isinstance(entities, list):
-            raise ValueError("semantic palette entities must be a list")
-        entity_ids = {
-            item.get("id")
-            for item in entities
-            if isinstance(item, dict) and isinstance(item.get("id"), str)
-        }
+        entity_ids = set()
+        normalized_entities = []
+        for item in entities:
+            if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+                raise ValueError("semantic palette entities need string IDs")
+            copy = dict(item)
+            copy["id"] = canonicalize(copy["id"], registry)
+            copy["aliases"] = list(dict.fromkeys([*aliases_for(copy["id"], registry), *copy.get("aliases", [])]))
+            if copy["id"] in entity_ids:
+                raise ValueError(f"Duplicate semantic palette entity {copy['id']}")
+            entity_ids.add(copy["id"])
+            normalized_entities.append(copy)
+        entities = normalized_entities
         if entity_ids != set(normalized):
             raise ValueError("semantic palette entities and colors must have the same IDs")
-    return dict(result, colors=normalized)
+    return dict(result, colors=normalized, entities=entities)
 
 
 def palette_colors(source):
@@ -407,7 +433,7 @@ def palette_colors(source):
     return dict(load_palette(source)["colors"])
 
 
-def merge_palette_colors(existing, source):
+def merge_palette_colors(existing, source, *, locked=None):
     """Merge semantic colors with explicit colors and reject conflicts.
 
     Explicit mappings are retained when they match.  A different color for
@@ -418,15 +444,24 @@ def merge_palette_colors(existing, source):
         existing = {}
     if not isinstance(existing, dict):
         raise ValueError("series_colors must be a mapping")
-    semantic = palette_colors(source)
+    palette = load_palette(source)
+    semantic = palette["colors"]
+    locked_ids = {
+        item["id"] for item in palette.get("entities", [])
+        if item.get("color_policy") == "locked"
+    }
+    if locked:
+        locked_ids.update(canonicalize(str(key)) for key in locked)
     merged = {str(key): str(value).upper() for key, value in semantic.items()}
     for identity, color in existing.items():
         if not isinstance(identity, str) or not identity.strip():
             raise ValueError("series color identities must be nonempty text")
         value = str(color).upper()
         _rgb(value, identity)
-        key = identity.strip()
+        key = canonicalize(identity.strip())
         if key in merged and merged[key] != value:
+            if key in locked_ids:
+                raise ValueError(f"Locked semantic palette color cannot change for {key}")
             raise ValueError(
                 f"Conflicting semantic palette color for {key}: {merged[key]} vs {value}"
             )
@@ -489,6 +524,7 @@ def plan_semantic_palette(spec):
     background = spec.get("background", "#FFFFFF").upper()
     _rgb(background, "background")
     entities = _validate_entities(spec.get("entities"))
+    registry = _entity_registry(entities)
     family = _palette_family(spec)
     if family != "categorical":
         for entity in entities:
@@ -504,11 +540,11 @@ def plan_semantic_palette(spec):
     existing = spec.get("existing", {})
     if not isinstance(existing, dict):
         raise ValueError("existing must be a color mapping")
-    existing = {canonicalize(str(key)): str(value).upper() for key, value in existing.items()}
+    existing = {canonicalize(str(key), registry): str(value).upper() for key, value in existing.items()}
     existing_encodings = spec.get("existing_encodings", {})
     if not isinstance(existing_encodings, dict):
         raise ValueError("existing_encodings must be a mapping")
-    existing_encodings = {canonicalize(str(key)): value for key, value in existing_encodings.items()}
+    existing_encodings = {canonicalize(str(key), registry): value for key, value in existing_encodings.items()}
     unknown_encodings = set(existing_encodings) - {entity["id"] for entity in entities}
     if unknown_encodings:
         raise ValueError(f"existing_encodings contains unknown entities: {sorted(unknown_encodings)}")
@@ -517,6 +553,10 @@ def plan_semantic_palette(spec):
         raise ValueError(f"existing contains unknown entities: {sorted(unknown)}")
     for key, value in existing.items():
         _rgb(value, key)
+    locked = [entity["id"] for entity in entities if entity["color_policy"] == "locked"]
+    missing_locked = [identity for identity in locked if identity not in existing]
+    if missing_locked:
+        raise ValueError(f"Locked entities require an existing color: {missing_locked}")
     candidates = list(_PALETTES[family])
     if family == "diverging":
         polarity_order = {"negative": 0, "neutral": 1, "positive": 2}
@@ -528,6 +568,7 @@ def plan_semantic_palette(spec):
     colors = dict(existing)
     used = list(colors.values())
     warnings = []
+    continuous_scales = {}
     for position, entity in enumerate(entities):
         identity = entity["id"]
         if identity in colors:
@@ -535,7 +576,18 @@ def plan_semantic_palette(spec):
         preferred = family if family != "categorical" else _ROLE_FAMILIES.get(entity["role"], family)
         pool = list(_PALETTES[preferred]) if preferred in _PALETTES else candidates
         pool = [value for value in pool if value not in used]
-        if family in {"sequential", "diverging", "cyclic"}:
+        if (entity.get("domain") is not None and entity.get("value") is not None
+                and family in {"sequential", "diverging", "cyclic"}):
+            from scalar_fields import interpolate_color
+            domain = tuple(entity["domain"])
+            center = entity.get("center") if family == "diverging" else None
+            selected = "#" + interpolate_color(entity["value"], domain, _PALETTES[family],
+                                                space="oklab", center=center)
+            continuous_scales[identity] = {
+                "domain": list(domain), "center": center, "value": entity["value"],
+                "interpolation_space": "oklab", "stops": list(_PALETTES[family]),
+            }
+        elif family in {"sequential", "diverging", "cyclic"}:
             # Preserve the scientific ordering of a scale. Maximin selection is
             # appropriate for categories, but it silently scrambles low/high
             # and negative/neutral/positive positions on ordered scales.
@@ -573,6 +625,8 @@ def plan_semantic_palette(spec):
         "entities": entities,
         "metrics": metrics,
         "warnings": list(dict.fromkeys(warnings)),
+        "locked_entities": locked,
+        "continuous_scales": continuous_scales,
         "provenance": {
             "algorithm": "deterministic maximin CIEDE2000 screening with explicit Machado simulations",
             "semantic_inference": "none; roles and polarity are caller-provided",

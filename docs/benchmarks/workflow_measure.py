@@ -111,6 +111,7 @@ def main(argv=None):
         vesta_plan = SCRIPTS / "vesta_plan.py"
         query = SCRIPTS / "query_capabilities.py"
         palette = SCRIPTS / "semantic_palette.py"
+        delivery = ROOT / "docs" / "benchmarks" / "end_to_end_delivery.py"
 
         def output_for(stem, index):
             return root / f"{stem}-{index}.pptx"
@@ -158,6 +159,12 @@ def main(argv=None):
             args.repeats,
             ROOT,
         )
+        report["measurements"]["end_to_end_delivery_cold"] = _cold(
+            lambda: [python, "-B", str(delivery), "--case", str(ROOT / "docs/gallery/publication-study"),
+                     "--output", str(root / f"delivery-cold-{time.time_ns()}")],
+            args.repeats,
+            ROOT,
+        )
 
         sys.path.insert(0, str(SCRIPTS))
         from dimension_annotations import build as build_dimensions
@@ -167,6 +174,8 @@ def main(argv=None):
         from path_text import build as build_path_text
         from query_capabilities import query, read_catalog
         from vesta_plan import plan
+        sys.path.insert(0, str(ROOT / "docs" / "benchmarks"))
+        from end_to_end_delivery import run_delivery
 
         report["measurements"]["semantic_palette_warm"] = _timed(
             lambda: plan_semantic_palette(json.loads(palette_config.read_text(encoding="utf8"))), args.repeats
@@ -188,6 +197,9 @@ def main(argv=None):
         )
         report["measurements"]["vesta_plan_warm"] = _timed(
             lambda: plan(structures, root / f"vesta-warm-{time.time_ns()}.json", start="S31", per_page=6, columns=2), args.repeats
+        )
+        report["measurements"]["end_to_end_delivery_warm"] = _timed(
+            lambda: run_delivery(ROOT / "docs/gallery/publication-study", root / f"delivery-warm-{time.time_ns()}"), args.repeats
         )
         token_files = [ROOT / "scientific-ppt-illustration" / name for name in ("SKILL.md", "scripts/semantic_palette.py", "scripts/query_capabilities.py", "scripts/evidence_layout.py")]
         try:

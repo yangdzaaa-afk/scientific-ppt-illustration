@@ -125,21 +125,28 @@ class ScalarGrid2D:
 
 @dataclass(frozen=True)
 class ColorScale:
-    """Piecewise linear RGB mapping over an explicit scalar range.
+    """Piecewise color mapping over an explicit numeric scalar domain.
 
     Colors are equally spaced in value. Out-of-range values are rejected;
     they are never silently clipped. A constant range uses the middle color.
+
+    ``interpolation_space`` is explicit so a saved figure can be reproduced.
+    ``rgb`` preserves the historic, device-space behavior. ``oklab`` is useful
+    for scientific ramps where perceptual lightness should change smoothly.
     """
     minimum: float
     maximum: float
     colors: tuple=('2166AC','F7F7F7','B2182B')
     mapping: Scale | None = None
+    interpolation_space: str = 'rgb'
 
     def __post_init__(self):
         finite_numbers((self.minimum,self.maximum),'color range')
         if self.mapping is not None and (self.minimum,self.maximum)!=self.mapping.domain:
             raise ValueError('Color domain differs from the planned scale')
         if self.minimum>self.maximum:raise ValueError('color minimum must not exceed maximum')
+        if self.interpolation_space not in {'rgb', 'oklab'}:
+            raise ValueError('interpolation_space must be rgb or oklab')
         colors=_bounded(self.colors,16,'palette')
         if len(colors)<2:raise ValueError('palette requires at least two colors')
         normalized=[]
@@ -164,23 +171,124 @@ class ColorScale:
         if not low<=value<=high:
             raise ValueError('value is outside the explicit color range')
         if center is not None:
-            if value<=center:high=center
-            else:low=center
-        if high==low:fraction=.5
+            if value <= center:
+                fraction = .5 if high == low else .5 * (value-low)/(center-low)
+            else:
+                fraction = .5 if high == low else .5 + .5 * (value-center)/(high-center)
+        elif high==low:
+            fraction=.5
         elif isfinite(high-low):
             fraction=(value-low)/(high-low)
         else:
             scale=max(abs(low),abs(high))
             fraction=(value/scale-low/scale)/(high/scale-low/scale)
-        if center is not None:
-            fraction=.5*fraction+(.5 if value>center else 0)
         return self._color_fraction(fraction)
 
     def _color_fraction(self,fraction):
-        position=max(0,min(1,fraction))*(len(self.colors)-1)
-        index=min(int(position),len(self.colors)-2);weight=position-index
-        a,b=self.colors[index:index+2]
-        return ''.join(f'{round(int(a[i:i+2],16)*(1-weight)+int(b[i:i+2],16)*weight):02X}' for i in (0,2,4))
+        return interpolate_color_fraction(fraction, self.colors, self.interpolation_space)
+
+    def metadata(self):
+        """Return the complete deterministic display mapping for reports."""
+        record = {
+            'domain': [self.minimum, self.maximum],
+            'stops': list(self.colors),
+            'interpolation_space': self.interpolation_space,
+            'clip': bool(self.mapping.clip) if self.mapping is not None else False,
+        }
+        if self.mapping is not None:
+            record.update(self.mapping.record())
+        return record
+
+
+def interpolate_color_fraction(fraction, colors, space='rgb'):
+    """Interpolate a normalized position through a finite color ramp.
+
+    The function is deterministic and accepts arbitrary numeric stops. Values
+    are clipped only after the caller has applied its explicit domain policy.
+    """
+    if not isinstance(fraction, (int, float)) or not isfinite(fraction):
+        raise ValueError('color fraction must be finite')
+    if space not in {'rgb', 'oklab'}:
+        raise ValueError('interpolation space must be rgb or oklab')
+    colors = tuple(colors)
+    if len(colors) < 2:
+        raise ValueError('palette requires at least two colors')
+    normalized = []
+    for color in colors:
+        color = color[1:] if isinstance(color, str) and color.startswith('#') else color
+        if not isinstance(color, str) or len(color) != 6 or any(c not in '0123456789abcdefABCDEF' for c in color):
+            raise ValueError('palette colors must be hexadecimal RGB')
+        normalized.append(color.upper())
+    position = max(0.0, min(1.0, float(fraction))) * (len(normalized) - 1)
+    index = min(int(position), len(normalized) - 2)
+    weight = position - index
+    first, second = normalized[index], normalized[index + 1]
+    if space == 'rgb':
+        return ''.join(f'{round(int(first[i:i+2],16)*(1-weight)+int(second[i:i+2],16)*weight):02X}' for i in (0,2,4))
+    return _oklab_interpolate(first, second, weight)
+
+
+def _srgb_to_linear(channel):
+    channel /= 255.0
+    return channel / 12.92 if channel <= .04045 else ((channel + .055) / 1.055) ** 2.4
+
+
+def _linear_to_srgb(channel):
+    channel = max(0.0, min(1.0, channel))
+    return 255 * (12.92 * channel if channel <= .0031308 else 1.055 * channel ** (1 / 2.4) - .055)
+
+
+def _oklab_values(color):
+    rgb = [_srgb_to_linear(int(color[i:i+2], 16)) for i in (0, 2, 4)]
+    l = .4122214708*rgb[0] + .5363325363*rgb[1] + .0514459929*rgb[2]
+    m = .2119034982*rgb[0] + .6806995451*rgb[1] + .1073969566*rgb[2]
+    s = .0883024619*rgb[0] + .2817188376*rgb[1] + .6299787005*rgb[2]
+    l, m, s = (value ** (1/3) if value >= 0 else -(-value) ** (1/3) for value in (l,m,s))
+    return (.2104542553*l + .7936177850*m - .0040720468*s,
+            1.9779984951*l - 2.4285922050*m + .4505937096*s,
+            .0259040371*l + .7827717662*m - .8086757660*s)
+
+
+def _oklab_interpolate(first, second, weight):
+    l1, a1, b1 = _oklab_values(first)
+    l2, a2, b2 = _oklab_values(second)
+    l = l1 + (l2-l1)*weight
+    a = a1 + (a2-a1)*weight
+    b = b1 + (b2-b1)*weight
+    ll = l + .3963377774*a + .2158037573*b
+    mm = l - .1055613458*a - .0638541728*b
+    ss = l - .0894841775*a - 1.2914855480*b
+    ll, mm, ss = ll**3, mm**3, ss**3
+    red = +4.0767416621*ll - 3.3077115913*mm + .2309699292*ss
+    green = -1.2684380046*ll + 2.6097574011*mm - .3413193965*ss
+    blue = -.0041960863*ll - .7034186147*mm + 1.7076147010*ss
+    return ''.join(f'{round(_linear_to_srgb(value)):02X}' for value in (red, green, blue))
+
+
+def interpolate_color(value, domain, colors, *, space='rgb', center=None, clip=False):
+    """Map a scalar in ``domain`` to a continuous multi-stop color ramp.
+
+    Out-of-domain values raise by default. ``clip=True`` is an explicit display
+    choice and never changes the supplied data or the reported domain.
+    """
+    if not isinstance(domain, (tuple, list)) or len(domain) != 2:
+        raise ValueError('domain must contain two values')
+    low, high = domain
+    if not all(isinstance(v, (int, float)) and isfinite(v) for v in (value, low, high)) or low > high:
+        raise ValueError('domain and value must be finite')
+    if center is not None and not low < center < high:
+        raise ValueError('center must lie inside the domain')
+    if not low <= value <= high:
+        if not clip:
+            raise ValueError('value is outside the explicit color range')
+        value = min(high, max(low, value))
+    if center is None:
+        fraction = .5 if low == high else (value-low)/(high-low)
+    elif value <= center:
+        fraction = .5*(value-low)/(center-low)
+    else:
+        fraction = .5 + .5*(value-center)/(high-center)
+    return interpolate_color_fraction(fraction, colors, space)
 
 
 def heatmap_scales(grids, *, colors=None, **options):

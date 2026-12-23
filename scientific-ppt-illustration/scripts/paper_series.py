@@ -47,6 +47,10 @@ def _palette_record(source, folder):
         "entities": palette.get("entities", []),
         "metrics": palette.get("metrics", {}),
         "provenance": palette.get("provenance", {}),
+        "locked_entities": palette.get("locked_entities", [
+            item["id"] for item in palette.get("entities", [])
+            if item.get("color_policy") == "locked"
+        ]),
     }
     if path is not None:
         record["source"] = str(path)
@@ -56,9 +60,48 @@ def _palette_record(source, folder):
     return record, path
 
 
-def _palette_plan(deck, page, palette, bindings):
+def _guard_locked_palette(previous, updated):
+    """Reject silent changes to paper-level locked semantic encodings."""
+    if not previous or not updated:
+        return []
+    locked = set(previous.get("locked_entities", [])) | set(updated.get("locked_entities", []))
+    previous_entities = {item.get("id"): item for item in previous.get("entities", [])}
+    updated_entities = {item.get("id"): item for item in updated.get("entities", [])}
+    reasons = []
+    for identity in sorted(locked):
+        before = previous.get("colors", {}).get(identity)
+        after = updated.get("colors", {}).get(identity)
+        if before is not None and after != before:
+            reasons.append({"entity": identity, "field": "color", "before": before, "after": after})
+        old_encoding = previous.get("encodings", {}).get(identity)
+        new_encoding = updated.get("encodings", {}).get(identity)
+        if old_encoding is not None and new_encoding != old_encoding:
+            reasons.append({"entity": identity, "field": "encoding", "before": old_encoding, "after": new_encoding})
+        old_entity = previous_entities.get(identity, {})
+        new_entity = updated_entities.get(identity, {})
+        if old_entity.get("aliases") and new_entity.get("aliases") and set(old_entity["aliases"]) != set(new_entity["aliases"]):
+            reasons.append({"entity": identity, "field": "aliases"})
+    if reasons:
+        raise ValueError(f"Locked semantic palette update rejected: {reasons}")
+    return sorted(locked)
+
+
+def _palette_plan(deck, page, palette, bindings, *, auto_bind=False):
     from figure_styles import plan
 
+    auto_report = None
+    if auto_bind:
+        from semantic_bindings import plan_bindings
+        data, _, _, _, slides = __import__("edit_native")._load(deck)
+        inventory = {i: list(__import__("edit_native")._shapes(root)) for i, _, root in slides}
+        auto_report = plan_bindings(inventory, palette, slide=page)
+        if auto_report["review"] or not auto_report["bindings"]:
+            return {
+                "source_sha256": _pin(deck), "objects": [],
+                "review": [*auto_report["review"], *auto_report["pending"]],
+                "operations": [], "auto_bindings": auto_report,
+            }
+        bindings = [*bindings, *auto_report["bindings"]]
     if not palette or not isinstance(bindings, list) or not bindings:
         raise ValueError("Palette bindings require a semantic palette and a nonempty list")
     if any(not isinstance(b, dict) or "slides" in b for b in bindings):
@@ -69,6 +112,8 @@ def _palette_plan(deck, page, palette, bindings):
     blocked = [r for r in report["review"] if r["reason"] != "small_print"]
     if blocked:
         raise ValueError(f"Cannot apply Figure palette bindings: {blocked}")
+    if auto_report is not None:
+        report["auto_bindings"] = auto_report
     return report
 
 
@@ -227,7 +272,7 @@ def register(config, output):
     _fields(
         spec,
         ("base", "slide", "panels", "documents"),
-        ("layout", "width_px", "semantic_palette", "palette_bindings", "visual_semantics"),
+        ("layout", "width_px", "semantic_palette", "palette_bindings", "visual_semantics", "auto_bind_semantics"),
     )
     deck = (path.parent / spec["base"]).resolve(strict=True)
     ids = _slide_ids(deck)
@@ -270,7 +315,8 @@ def register(config, output):
         state["visual_semantics"] = analyze(manuscript, figure=deck, supporting=supporting)
     if "palette_bindings" in spec:
         bindings = spec["palette_bindings"]
-        _palette_plan(deck, slide, palette_record, bindings)
+        _palette_plan(deck, slide, palette_record, bindings,
+                      auto_bind=bool(spec.get("auto_bind_semantics", False)))
         state["palette_bindings"] = bindings
     _save(Path(output), state)
     return state
@@ -598,6 +644,7 @@ def step(manifest, changes, output):
     if registered_path is not None and pins[registered_path] != registered_palette["sha256"]:
         raise ValueError("Registered semantic palette changed; submit an explicit update")
     active_palette = palette_update if palette_update is not None else registered_palette
+    locked_entities = _guard_locked_palette(registered_palette, palette_update) if palette_update is not None else []
     bindings = request.get("palette_bindings", state.get("palette_bindings", []))
     if not isinstance(bindings, list):
         raise ValueError("palette_bindings must be a list")
@@ -671,8 +718,9 @@ def step(manifest, changes, output):
             ]
             state["layout"] = layout
         palette_plan = None
-        if bindings:
-            palette_plan = _palette_plan(deck, page, active_palette, bindings)
+        if bindings or request.get("auto_bind_semantics"):
+            palette_plan = _palette_plan(deck, page, active_palette, bindings,
+                                         auto_bind=bool(request.get("auto_bind_semantics", False)))
             edits = [*edits, *palette_plan["operations"]]
         spec = {
             "base": str(deck),
@@ -737,7 +785,8 @@ def step(manifest, changes, output):
         figure = stage / "figure.pptx"
         if palette_plan is not None and edits:
             # Also catch mutations from other operations affecting the bindings.
-            verified = _palette_plan(figure, page, active_palette, bindings)
+            verified = _palette_plan(figure, page, active_palette, bindings,
+                                     auto_bind=bool(request.get("auto_bind_semantics", False)))
             before_ids = {(r["role"], r["shape_id"]) for r in palette_plan["objects"]}
             after_ids = {(r["role"], r["shape_id"]) for r in verified["objects"]}
             if before_ids != after_ids or verified["operations"]:
@@ -774,6 +823,7 @@ def step(manifest, changes, output):
                 "applied": "explicit native shape bindings" if bindings else "manifest metadata only",
                 "bindings": bindings,
                 "operations": palette_plan["operations"] if palette_plan else [],
+                "locked_entities": locked_entities or (active_palette or {}).get("locked_entities", []),
             }
             if active_palette is not None:
                 state["semantic_palette"] = active_palette

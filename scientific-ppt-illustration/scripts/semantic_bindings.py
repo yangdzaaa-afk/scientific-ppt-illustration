@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+"""Conservative automatic bindings between authored PPT objects and entities."""
+from scientific_entities import aliases_for, canonicalize
+
+
+def _candidate_text(row):
+    return " ".join(str(row.get(key, "")) for key in ("name", "text", "semantic_id", "metadata")).casefold()
+
+
+def plan_bindings(inventory, palette, *, slide=None):
+    """Return unique bindings plus review records.
+
+    A unique textual or semantic hit is eligible. Ambiguous and zero-hit
+    objects stay in review or pending so an automatic recolor cannot guess.
+    """
+    if not isinstance(inventory, dict) or not isinstance(palette, dict):
+        raise ValueError("inventory and palette must be mappings")
+    entities = palette.get("entities", [])
+    colors = palette.get("colors", {})
+    bindings, review, pending = [], [], []
+    pages = [slide] if slide is not None else sorted(inventory)
+    for page in pages:
+        rows = inventory.get(page, [])
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            text = _candidate_text(row)
+            matches = []
+            for entity in entities:
+                identity = entity.get("id") if isinstance(entity, dict) else None
+                if not identity or identity not in colors:
+                    continue
+                aliases = aliases_for(identity)
+                if any(alias.casefold() in text for alias in aliases):
+                    matches.append(identity)
+            if len(matches) == 1:
+                bindings.append({
+                    "entity": matches[0],
+                    "select": {"shape_id": row["shape_id"]},
+                    "fields": ["fill_rgb"],
+                    "expected": 1,
+                })
+            elif len(matches) > 1:
+                review.append({"slide": page, "shape_id": row.get("shape_id"),
+                               "name": row.get("name"), "reason": "ambiguous_entity_match",
+                               "candidates": matches})
+            else:
+                pending.append({"slide": page, "shape_id": row.get("shape_id"),
+                                "name": row.get("name"), "reason": "no_entity_alias_match"})
+    return {"bindings": bindings, "review": review, "pending": pending}
