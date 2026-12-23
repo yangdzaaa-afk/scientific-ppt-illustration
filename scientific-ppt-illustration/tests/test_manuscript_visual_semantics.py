@@ -19,3 +19,5 @@ def test_joint_manuscript_caption_and_figure_semantics(tmp_path):
     assert {row['id'] for row in result['entities']} == {'Ag', 'Cu', 'CO₂', 'TiO₂/Ti'}
     assert result['figure_mentions'][0]['panels'] == ['a', 'b']
     assert result['figure_slides'][0]['figure_mentions'] == ['Figure 3']
+    assert 'performance' in [row['role'] for row in result['scientific_storyline']['roles']]
+    assert result['palette_decisions']

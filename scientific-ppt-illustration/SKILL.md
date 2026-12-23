@@ -71,6 +71,23 @@ python scripts/query_capabilities.py --query "关键词"
 python scripts/query_capabilities.py --techniques --query "关键词"
 ```
 
+## 论文级视觉设计系统
+
+当任务涉及整篇论文的颜色、实体身份、图稿排版或多轮改稿时，优先组合以下入口。
+
+| 目标 | 入口 | 产出与边界 |
+| --- | --- | --- |
+| 化学式、别名及跨文件实体统一 | `scripts/scientific_entities.py` | 归一化 Unicode 下标、电荷、空格和斜杠，冲突别名直接报错，不推断科学结论 |
+| 语义配色和全文颜色锁定 | `scripts/semantic_palette.py`、`scripts/paper_series.py` | 记录类别、顺序、发散极性、颜色策略、色觉障碍筛查及 locked 实体，锁定颜色变化会拒绝 |
+| 数值域连续色标 | `scripts/scalar_fields.py`、`scripts/scientific_scales.py` | 显式 domain、center、clip、stops 和 interpolation space，支持 RGB 或 OKLab 插值 |
+| 正文、SI 与 Figure 语义索引 | `scripts/manuscript_visual_semantics.py` | 提取实体、Figure/Scheme/Table、面板、证据角色和可审阅的配色建议，proposal 不等于科学结论 |
+| 已有 PPT 自动语义绑定 | `scripts/semantic_bindings.py` | 只对唯一别名命中生成 binding，多命中进入 review，零命中进入 pending，不自动猜测 |
+| 证据感知组图 | `scripts/evidence_layout.py`、`scripts/figure_reflow.py` | 由用户或语义索引提供 design、structure、performance、theory、mechanism 等角色，保留全部面板 |
+| 自然语言复合任务路由 | `scripts/query_capabilities.py` | 支持中文、英文、缩写、化学式和复合路由，返回 matched terms、entities 和 route hints 供审阅 |
+| 真实案例与端到端耗时 | `docs/benchmarks/visual_publication_validation.py`、`docs/benchmarks/end_to_end_delivery.py` | 使用仓库论文案例做结构级验证和交付计时，明确记录未启动的桌面软件 |
+
+连续色标的数值范围必须由数据或用户明确提供。不同 Figure 只有在共享同一 domain、unit、normalization 和 center 时才可作定量颜色比较。`locked` 颜色及 marker、line style 一并保护，更新前由 `paper_series.py` 检查。色板建议始终保留图例、点型或线型等冗余编码。
+
 可直接搜索“VESTA 批量构型 SI”“Origin 图例 配色”“PPT 单原子改色”“多面板”“Word SI 联动”。默认最多 8 条。若返回 matched_terms，先确认匹配关键词与用户任务相符。用 `--limit 3` 精简，按 `doc` 和 `example` 定位。查完整限制用 `--id 编号 --full`。
 
 Origin 与混合 Figure 可在请求顶层设置 `publication_style` 为 `nature`、`jacs`、`angew` 或 `compact`，并用 `publication_column` 选择 `single` 或 `double`。预设提供物理宽度、字体、轴线和面板间距起点，显式 `request`、`journal`、`profile` 和测量结果会覆盖预设。预设是可审查的起始配置，需要结合目标期刊或用户提供的论文核对。

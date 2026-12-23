@@ -8,7 +8,7 @@ import re
 import unicodedata
 from collections import Counter
 
-from scientific_entities import REGISTRY
+from scientific_entities import REGISTRY, find_entities
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -118,7 +118,23 @@ def _term_in(term, value):
     return term in value
 
 
-def _relevance(row, terms):
+def _route_score(row, route_hints):
+    text = ' '.join(str(row.get(key, '')) for key in (
+        'id', 'name', 'description', 'aliases', 'entry', 'command',
+        'implementation', 'examples')).casefold()
+    score = 0
+    for hint in route_hints:
+        groups = {
+            'origin-analysis': ('origin', 'xps', 'curve', 'analysis'),
+            'cross-document-figure-link': ('word', 'si', '联动', 'synchronize', 'document'),
+            'vesta-batch-si': ('vesta', 'batch', 'si', '构型'),
+            'native-local-edit': ('local', '局部', '原子', 'edit', '修改'),
+        }.get(hint, ())
+        score += sum(term in text for term in groups)
+    return score
+
+
+def _relevance(row, terms, entity_context=(), route_hints=()):
     """Prioritize exact names and entry points over incidental mentions."""
     phrase = ' '.join(terms)
     name = row.get('name', '').casefold()
@@ -139,19 +155,25 @@ def _relevance(row, terms):
     status = {'implemented': 12, 'partial': 5, 'planned': -10}.get(row.get('implementation_status'), 0)
     verified = row.get('validation') == 'powerpoint-case-passed'
     alias = any(phrase == word.casefold() for word in row.get("aliases", []))
-    return (phrase == name, phrase == identity, alias, matches, status + 10 * verified, verified)
+    searchable = ' '.join(str(row.get(key, '')) for key in (
+        'id', 'name', 'category', 'description', 'aliases', 'entry',
+        'command', 'implementation', 'limitations', 'examples', 'trigger',
+        'subcapabilities')).casefold()
+    entity_hits = sum(_term_in(entity, searchable) for entity in entity_context)
+    return (phrase == name, phrase == identity, alias, _route_score(row, route_hints), entity_hits, matches, status + 10 * verified, verified)
 
 
-def _rank(rows, terms):
+def _rank(rows, terms, entity_context=(), route_hints=()):
     if terms:
         rows.sort(key=lambda r: r['id'])
-        rows.sort(key=lambda r: _relevance(r, terms), reverse=True)
+        rows.sort(key=lambda r: _relevance(r, terms, entity_context, route_hints), reverse=True)
     return rows
 
 
 def _summary(row, terms):
     """Return bounded pointers. Full limitations and evidence stay in --full."""
-    fields = ('id', 'name', 'implementation_status', 'entry', 'validation', 'example', 'command', 'matched_terms')
+    fields = ('id', 'name', 'implementation_status', 'entry', 'validation', 'example', 'command',
+              'matched_terms', 'matched_entities', 'route_hints')
     result = {k: row[k] for k in fields if k in row}
     def hits(path):
         return sum(t in path.casefold() for t in terms)
@@ -193,20 +215,62 @@ def _expanded_terms(text):
             continue
         residual = residual.replace(alias, " ")
         found.append(REGISTRY["aliases"][alias].casefold())
-    return list(dict.fromkeys(residual.split())), found
+    # Domain words are deliberately small and deterministic. They help a
+    # compound request route to an existing capability when the user uses a
+    # Chinese label that is absent from the catalog record itself.
+    synonyms = {
+        "分峰": "xps",
+        "自由能": "free energy",
+        "吸脱附": "bet",
+        "小波": "wavelet",
+        "电解池": "electrochemical cell",
+        "构型": "adsorption structure",
+        "组图": "multi-panel",
+        "同步": "linked workflow",
+        "替换": "local edit",
+        "路径文字": "path text",
+        "尺寸标注": "dimension annotation",
+    }
+    stopwords = {"用", "对", "把", "并", "和", "的", "做", "画", "帮", "我", "请", "并且", "the", "a", "an", "to", "with"}
+    terms = [term for term in residual.split() if term not in stopwords]
+    for source_word, expanded in synonyms.items():
+        if source_word in source:
+            terms.extend(expanded.split())
+    return list(dict.fromkeys(terms)), found
 
 
-def query(records, *, text='', category=None, status=None, identity=None, verified=False):
+def _route_hints(text, terms, entity_context):
+    source = unicodedata.normalize("NFKC", text).casefold()
+    hints = []
+    if "origin" in source and any(word in source for word in ("xps", "分峰", "curve", "曲线")):
+        hints.append("origin-analysis")
+    if (any(word in source for word in ("ppt", "figure", "图稿", "组图")) and
+            any(word in source for word in ("word", "正文", "si", "同步", "替换"))) or \
+            ("正文" in source and any(word in source for word in ("图", "替换", "更新"))):
+        hints.append("cross-document-figure-link")
+    if ("vesta" in source and any(word in source for word in ("batch", "批量", "si"))) or \
+            ("构型" in source and "si" in source) or \
+            (source[:1].isdigit() and "si" in source):
+        hints.append("vesta-batch-si")
+    if (any(word in source for word in ("替", "滻", "换")) and
+            any(word in source for word in ("图", "ͼ", "figure")) and any(char.isdigit() for char in source)):
+        hints.append("cross-document-figure-link")
+    if any(word in source for word in ("local", "局部", "原子", "颜色", "改色")):
+        hints.append("native-local-edit")
+    return list(dict.fromkeys(hints))
+
+
+def query(records, *, text='', category=None, status=None, identity=None, verified=False, exact=False):
     """Keep parent qualification and a matching child's evidence independent."""
     terms, entity_context = _expanded_terms(text)
+    route_hints = _route_hints(text, terms, entity_context)
     result=[]
+    eligible=[]
     for row in records:
         parent_text=' '.join(str(row.get(key,'')) for key in
                              ('id','name','category','description','aliases','entry','command','implementation','limitations','examples','trigger')).casefold()
         parts=row.get('subcapabilities',[])
         searchable=parent_text+' '+str(parts).casefold()
-        if terms and not all(_term_in(term, searchable) for term in terms):
-            continue
         if category and row['category']!=category:
             continue
         if status and row['implementation_status']!=status:
@@ -223,8 +287,32 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
                        all(_term_in(term, parent_text+' '+str(part).casefold()) for term in terms)
                        for part in parts):
                 continue
-        result.append(row)
-    return _rank(result, terms)
+        eligible.append((row, searchable))
+        if not terms or all(_term_in(term, searchable) for term in terms):
+            result.append(row)
+    # Compound natural-language requests often distribute their words across
+    # an analysis entry and a document-link entry. If strict matching finds no
+    # record, return the strongest bounded partial matches with route hints.
+    used_partial = False
+    if (not result and terms and not verified and not exact and
+            category is None and status is None and identity is None):
+        used_partial = True
+        scored = []
+        for row, searchable in eligible:
+            hits = sum(_term_in(term, searchable) for term in terms)
+            entity_hits = sum(_term_in(entity, searchable) for entity in entity_context)
+            route_hits = _route_score(row, route_hints)
+            if hits or entity_hits or route_hits:
+                scored.append((hits + 2 * entity_hits + 3 * route_hits, row))
+        scored.sort(key=lambda item: (-item[0], item[1]['id']))
+        result = [row for score, row in scored[:3] if score > 0]
+    ranked = _rank(result, terms, entity_context, route_hints if used_partial else ())
+    if entity_context or used_partial:
+        for row in ranked:
+            row["matched_terms"] = list(dict.fromkeys([*terms, *entity_context]))[:12]
+            row["matched_entities"] = entity_context
+            row["route_hints"] = route_hints
+    return ranked
 
 
 def suggest(records, text):
@@ -327,7 +415,7 @@ def main(argv=None):
             output={'valid':True,'count':len(rows),'implementation_status':dict(Counter(row['implementation_status'] for row in rows)),
                     'note':'Capability count is a requirements inventory, not a supported-function count.'}
         else:
-            output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,verified=args.verified)
+            output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,verified=args.verified,exact=(args.exact or args.full))
     if isinstance(output, list) and not args.full:
         if not output and args.query and not (args.verified or args.id or args.exact):
             eligible = [row for row in rows
