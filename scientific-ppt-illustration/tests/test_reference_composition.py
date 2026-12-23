@@ -55,11 +55,12 @@ def test_multiple_compositions_ranked_without_moving_the_fixed_text(tmp_path):
         plan(request)
 
 
+@pytest.mark.parametrize("revision", [False, True])
 @pytest.mark.parametrize("corrupt, expected", [(False, "applied"), (True, "retained_original")])
-def test_real_export_protocol_moves_overlays_or_rolls_back(monkeypatch, tmp_path, corrupt, expected):
+def test_real_export_protocol_moves_overlays_or_rolls_back(monkeypatch, tmp_path, corrupt, expected, revision):
     import powerpoint_visual_review as host
     import office_session
-    request = fixture(tmp_path, preview_layout=True)
+    request = fixture(tmp_path, preview_layout=True, visual_review=not revision)
     calls = []
 
     def export(app, source, saved, folder, result):
@@ -89,7 +90,21 @@ def test_real_export_protocol_moves_overlays_or_rolls_back(monkeypatch, tmp_path
 
     monkeypatch.setattr(office_session, "powerpoint_session", lambda: nullcontext(None))
     monkeypatch.setattr(host, "_roundtrip", export)
-    result = build(request, tmp_path/"built")
+    if revision:
+        from reference_update import refresh
+        base = build(request, tmp_path/"base")
+        source = tmp_path/"base/figure.pptx"
+        result = refresh(source, base, {"move_px": {"left": [-6, 0]}, "visual_review": True},
+                         tmp_path/"built")
+        assert sha256(source.read_bytes()).hexdigest() == base["figure_sha256"]
+        assert set(result["quality_gate"]["label_feedback"]["scope"]) == {"cap", "flow"}
+        assert set(result["refresh"]["changed"]) <= {"left", "cap", "flow"}
+        for name in ("fixed", "right"):
+            def node(path):
+                return next(s._element.xml for s in Presentation(path).slides[0].shapes if s.name == name)
+            assert node(source) == node(tmp_path/"built/figure.pptx")
+    else:
+        result = build(request, tmp_path/"built")
     assert len(calls) == 2, result["powerpoint_review"]
     feedback = result["quality_gate"]["label_feedback"]
     assert feedback["status"] == expected, result["powerpoint_review"]
@@ -122,6 +137,9 @@ def test_exported_ink_changes_the_decision_in_one_session(monkeypatch,tmp_path):
         assert active is app
         calls.append(source)
         picture = Image.new("RGB",(800,480),"white")
+        if result.pop("_isolate", ()):
+            picture.save(folder.parent/"underlay.png")
+            result["underlay_export"] = "pass"
         draw=ImageDraw.Draw(picture)
         # Simulate uneven visual mass in the geometry winner while preserving
         # the same objects. The selected report must follow the export.
@@ -216,6 +234,9 @@ def test_failed_or_empty_candidate_previews_do_not_publish(monkeypatch, tmp_path
         if len(calls) == 1:
             raise RuntimeError("test export failed")
         image = Image.new("RGB", (800, 480), "white")
+        if len(calls) == 3:
+            image.save(folder.parent/"underlay.png")
+            result["underlay_export"] = "pass"
         if len(calls) == 2:
             result["underlay_error"] = "test missing background"
             ImageDraw.Draw(image).rectangle((300, 200, 500, 280), fill="navy")
