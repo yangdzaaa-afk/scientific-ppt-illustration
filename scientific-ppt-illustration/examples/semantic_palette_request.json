@@ -1,0 +1,15 @@
+{
+  "background": "#FFFFFF",
+  "palette": "categorical",
+  "entities": [
+    {"id": "Cu", "role": "catalyst"},
+    {"id": "Ag", "role": "catalyst"},
+    {"id": "CuAg", "role": "catalyst"},
+    {"id": "experiment", "role": "sample"},
+    {"id": "theory", "role": "sample"}
+  ],
+  "existing": {
+    "Cu": "#00585B",
+    "Ag": "#607A9C"
+  }
+}

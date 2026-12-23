@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: MIT
+
+import json
+import sys
+
+import pytest
+
+ROOT = __import__("pathlib").Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from semantic_palette import (  # noqa: E402
+    ciede2000,
+    ciede2000_lab,
+    contrast_ratio,
+    evaluate_palette,
+    export_palette,
+    oklab,
+    oklch,
+    plan_semantic_palette,
+    simulate_color,
+)
+
+
+def test_ciede2000_matches_sharma_reference_pair():
+    first = (50.0000, 2.6772, -79.7751)
+    second = (50.0000, 0.0000, -82.7485)
+    assert ciede2000_lab(first, second) == pytest.approx(2.0425, abs=0.0001)
+    assert ciede2000_lab(first, second) == pytest.approx(ciede2000_lab(second, first), abs=1e-12)
+    assert ciede2000("#336699", "#336699") == pytest.approx(0)
+
+
+def test_color_metrics_and_machado_modes_are_deterministic():
+    assert contrast_ratio("#000000", "#FFFFFF") == pytest.approx(21)
+    assert len(oklab("#336699")) == 3
+    lightness, chroma, hue = oklch("#336699")
+    assert 0 <= lightness <= 1
+    assert chroma >= 0
+    assert 0 <= hue < 360
+    assert simulate_color("#336699", "normal") == "#336699"
+    assert simulate_color("#336699", "gray") != "#336699"
+
+
+def test_semantic_plan_preserves_existing_colors_and_adds_redundant_encoding():
+    request = {
+        "background": "#FFFFFF",
+        "palette": "categorical",
+        "entities": [
+            {"id": "Cu", "role": "catalyst"},
+            {"id": "Ag", "role": "catalyst"},
+            {"id": "experiment", "role": "sample"},
+        ],
+        "existing": {"Cu": "#00585B"},
+    }
+    first = plan_semantic_palette(request)
+    second = plan_semantic_palette(request)
+    assert first == second
+    assert first["colors"]["Cu"] == "#00585B"
+    assert first["encodings"]["Ag"]["redundancy"] == "color_plus_marker_and_line"
+    assert set(first["metrics"]["modes"]) == {"normal", "gray", "protan", "deutan", "tritan"}
+    assert first["provenance"]["semantic_inference"] == "none; roles and polarity are caller-provided"
+
+
+def test_manifest_keeps_scale_domain_unit_confidence_and_exports_assets(tmp_path):
+    result = plan_semantic_palette({
+        "palette": "sequential",
+        "entities": [{
+            "id": "time",
+            "role": "time",
+            "meaning": "reaction time",
+            "scale_type": "sequential",
+            "domain": [0, 120],
+            "unit": "s",
+            "confidence": "confirmed",
+            "source": "user request",
+        }],
+    })
+    entity = result["entities"][0]
+    assert entity["domain"] == [0.0, 120.0]
+    assert entity["unit"] == "s"
+    assert entity["confidence"] == "confirmed"
+    paths = export_palette(result, tmp_path)
+    assert {__import__("pathlib").Path(path).name for path in paths} == {"palette.json", "palette.csv", "palette.css"}
+    assert "--scientific-time:" in (tmp_path / "palette.css").read_text(encoding="utf-8")
+
+
+def test_diverging_roles_are_ordered_by_explicit_polarity():
+    result = plan_semantic_palette({
+        "palette": "diverging",
+        "entities": [
+            {"id": "positive", "role": "charge", "polarity": "positive"},
+            {"id": "negative", "role": "charge", "polarity": "negative"},
+            {"id": "zero", "role": "charge", "polarity": "neutral"},
+        ],
+    })
+    assert set(result["colors"]) == {"positive", "negative", "zero"}
+    assert result["entities"][0]["id"] == "negative"
+    assert result["entities"][1]["id"] == "zero"
+    assert result["entities"][2]["id"] == "positive"
+
+
+def test_evaluate_palette_reports_pairs_without_claiming_certification():
+    report = evaluate_palette({"Cu": "#00585B", "Ag": "#607A9C"})
+    assert report["pairs"][0]["pair"] == ["Cu", "Ag"]
+    assert "screening_thresholds" in report
+    assert report["screening_thresholds"]["minimum_background_contrast"] == 3
+
+
+def test_cli_writes_manifest(tmp_path):
+    request = tmp_path / "request.json"
+    output = tmp_path / "palette.json"
+    request.write_text(json.dumps({"entities": [{"id": "Cu", "role": "catalyst"}]}), encoding="utf-8")
+    from semantic_palette import main
+
+    main([str(request), str(output)])
+    assert json.loads(output.read_text(encoding="utf-8"))["schema"] == "scientific-ppt-semantic-palette-v1"

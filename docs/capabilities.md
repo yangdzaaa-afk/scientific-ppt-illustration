@@ -30,7 +30,7 @@ Implementation and host validation are recorded independently. Techniques and co
 
 ## 能力登记 · Capability registry
 
-implemented **12** · partial **75** · planned **9** · workflow **26**
+implemented **12** · partial **76** · planned **9** · workflow **26**
 
 ### 3d-structures
 
@@ -53,6 +53,7 @@ implemented **12** · partial **75** · planned **9** · workflow **26**
 | C098 | 光学对齐 | — | workflow | not-qualified | [references/composition.md](../scientific-ppt-illustration/references/composition.md) |
 | C099 | 视觉细节预算 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
 | C100 | 多种表现方式协调 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
+| C123 | 论文级语义配色与视觉编码 | 语义配色, 论文配色, 科学色板, 视觉编码, semantic palette, visual encoding, CIEDE2000, OKLab, OKLCH, Machado, 色觉障碍, 灰度检查, 跨 Figure 颜色同步, 全文颜色一致 | partial | python-regression-and-catalog-entry | [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py) · [scripts/origin_palette.py](../scientific-ppt-illustration/scripts/origin_palette.py) |
 
 ### editing
 
