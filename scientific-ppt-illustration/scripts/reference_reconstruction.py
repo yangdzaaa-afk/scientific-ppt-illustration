@@ -219,6 +219,9 @@ def main(argv=None):
     build_parser = commands.add_parser("build")
     build_parser.add_argument("request", type=Path)
     build_parser.add_argument("output", type=Path)
+    update = commands.add_parser("refresh")
+    for name in ("pptx", "report", "changes", "output"):
+        update.add_argument(name, type=Path)
     assess_parser = commands.add_parser("assess")
     assess_parser.add_argument("pptx", type=Path)
     assess_parser.add_argument("report", type=Path, nargs="?")
@@ -229,6 +232,10 @@ def main(argv=None):
         result = inspect_reference(args.reference)
     elif args.action == "plan":
         result = plan(args.request, args.output)
+    elif args.action == "refresh":
+        from reference_update import refresh
+        full = refresh(args.pptx, args.report, args.changes, args.output)
+        result = {key: full[key] for key in ("delivery_mode", "delivery_status", "powerpoint_validation", "refresh")}
     elif args.action == "build":
         full = build(args.request, args.output)
         result = {key: full[key] for key in ("delivery_mode", "delivery_boundary", "delivery_status",
