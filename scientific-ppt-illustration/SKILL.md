@@ -27,6 +27,7 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 | 多轮改稿、已有 Origin 曲线定向换数据、面板换序及正文、SI、汇报联动 | `scripts/paper_series.py`；登记或逐轮替换 `semantic_palette` 时记录版本化实体映射 | `references/paper-series.md` |
 | 已有多面板 PPT 按印刷宽度导出 PDF、PNG、TIFF，保留原图像素或只重导修改页 | `scripts/origin_figures.py print`，重复导出加 `--reuse 上轮目录` | [整页投稿图](references/figure-print.md) |
 | 检查科研论文格式一致性，核对正文、SI、图注和图内的名称、缩写、符号、单位与空格 | 先用 `scripts/manuscript_objects.py inspect` 盘点 DOCX，再用 `scripts/manuscript_review.py` 和 `scripts/office_documents.py text` 核对已识别规则 | `references/scientific-review.md` |
+| 联合分析正文、图注、SI 与已有 PPT 的科学实体和 Figure 关系 | `scripts/manuscript_visual_semantics.py`，或 `paper_series.py register` 的 `visual_semantics` | `references/manuscript-visual-semantics.md` |
 | 按作者确认的规则统一正文、SI 和可编辑图版，必要时替换 Word 图稿并核对投稿 PDF | `scripts/office_documents.py text`、`scripts/figure_revision.py`；已有多轮绑定用 `scripts/paper_series.py` | `references/manuscript-workflow.md` |
 | Origin 专业谱学或定量分析 | `scripts/origin_figures.py` | `references/origin-research.md` |
 | Word/PPT 术语、图注、备注和 Word 插图更新 | `scripts/office_documents.py text` | `references/office-provenance.md` |
@@ -56,6 +57,7 @@ eferences/semantic-palette.md |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |
 | VTK 分子、晶体、吸附、Cube | `scripts/rendered_structure.py`、`scripts/rendered_structures.py`、`scripts/rendered_fields.py` | `references/rendered-3d.md` |
 | 其他几何或材料插图 | `scripts/query_capabilities.py --query "关键词"` | 只读查询结果指向的文档 |
+| 记录语义色板、联合分析和代表性工作流的端到端耗时与源代码 Token 估计 | `docs/benchmarks/workflow_measure.py` | `references/performance-benchmark.md` |
 | 科研数据筛选、PCA、UMAP、t-SNE、SHAP、SISSO 与模型诊断图 | `scripts/origin_screening.py`，按用户提供的表格结果绘制，不训练模型 | `assets/capabilities.json` 中的 C121 |
 | 实验装置、H 型电解池、流动池、MEA 与反应器示意 | `scripts/apparatus_detail.py`、`scripts/visual_scenes.py` | 先查询 C091 对应入口和限制 |
 | 实验装置与材料图的水平、垂直工程尺寸标注 | `scripts/dimension_annotations.py` | `references/dimension-annotations.md` |

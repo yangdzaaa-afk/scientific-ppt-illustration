@@ -146,3 +146,50 @@ def test_origin_style_bridge_keeps_supported_redundant_encodings():
     styles = origin_series_styles(result)
     assert styles["Ag"]["marker"] == "circle"
     assert styles["Cu"]["line_style"] == 1
+
+
+def test_ordered_palettes_preserve_numeric_and_polarity_mapping():
+    sequential = plan_semantic_palette({
+        "palette": "sequential",
+        "entities": [
+            {"id": "high", "role": "time", "scale_type": "sequential", "order": 10},
+            {"id": "low", "role": "time", "scale_type": "sequential", "order": 0},
+        ],
+    })
+    assert sequential["entities"][0]["id"] == "low"
+    assert sequential["colors"]["low"] == "#F7FBFF"
+    assert sequential["colors"]["high"] == "#084594"
+    diverging = plan_semantic_palette({
+        "palette": "diverging",
+        "entities": [
+            {"id": "positive", "role": "charge", "polarity": "positive"},
+            {"id": "negative", "role": "charge", "polarity": "negative"},
+            {"id": "neutral", "role": "charge", "polarity": "neutral"},
+        ],
+    })
+    assert diverging["colors"] == {"negative": "#3B4CC0", "neutral": "#F7F7F7", "positive": "#B40426"}
+
+
+def test_ordered_palettes_reject_missing_semantic_order():
+    with pytest.raises(ValueError, match="explicit order"):
+        plan_semantic_palette({
+            "palette": "sequential",
+            "entities": [
+                {"id": "a", "role": "time", "scale_type": "sequential"},
+                {"id": "b", "role": "time", "scale_type": "sequential"},
+            ],
+        })
+    with pytest.raises(ValueError, match="explicit negative"):
+        plan_semantic_palette({
+            "palette": "diverging",
+            "entities": [{"id": "charge", "role": "charge"}],
+        })
+
+
+def test_existing_redundant_encodings_are_stable_across_palette_extension():
+    result = plan_semantic_palette({
+        "entities": [{"id": "Cu"}, {"id": "Ag"}, {"id": "new"}],
+        "existing_encodings": {"Cu": {"marker": "hexagon", "line_style": "dash"}},
+    })
+    assert result["encodings"]["Cu"]["marker"] == "hexagon"
+    assert result["encodings"]["Cu"]["line_style"] == "dash"

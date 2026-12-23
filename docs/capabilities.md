@@ -31,7 +31,7 @@ Implementation and host validation are recorded independently. Techniques and co
 
 ## 能力登记 · Capability registry
 
-implemented **13** · partial **75** · planned **9** · workflow **27**
+implemented **16** · partial **75** · planned **9** · workflow **27**
 
 ### 3d-structures
 
@@ -221,6 +221,14 @@ implemented **13** · partial **75** · planned **9** · workflow **27**
 | C016 | 科研文字与化学式 | 化学式, 上下标, 上标, 下标, 科学符号, OMML, 公式编辑, 电荷, 同位素, 晶面, 轨道 | partial | not-qualified | [scripts/chemistry.py](../scientific-ppt-illustration/scripts/chemistry.py) · [references/chemistry.md](../scientific-ppt-illustration/references/chemistry.md) |
 | C057 | 沿路径文字 | 沿路径标签, 曲线文字, 弯曲文字, 流路标签, 反应路线标签, 沿曲线路径排布文字, 曲线路径文字, 文字沿路径, path text, text on path, curved label | partial | program-tested | [scripts/path_text.py](../scientific-ppt-illustration/scripts/path_text.py) · [references/path-text.md](../scientific-ppt-illustration/references/path-text.md) |
 | C063 | 文本边界与度量 | — | partial | powerpoint-case-passed | [scripts/font_metrics.py](../scientific-ppt-illustration/scripts/font_metrics.py) · [references/label-layout-routing.md](../scientific-ppt-illustration/references/label-layout-routing.md) |
+
+### workflow
+
+| ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
+| --- | --- | --- | --- | --- | --- |
+| C125 | 科研实体统一身份与别名注册 | 实体注册表, 科研实体别名, 统一样品身份, entity registry, scientific entity aliases, canonical identity | implemented | python-regression-passed | [scripts/scientific_entities.py](../scientific-ppt-illustration/scripts/scientific_entities.py) · [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py) |
+| C126 | 正文、图注、SI 与 PPT 联合语义分析 | 联合语义分析, 论文语义索引, 正文图注联动, manuscript visual semantics, caption figure linking | implemented | python-regression-passed | [scripts/manuscript_visual_semantics.py](../scientific-ppt-illustration/scripts/manuscript_visual_semantics.py) · [scripts/paper_series.py](../scientific-ppt-illustration/scripts/paper_series.py) |
+| C127 | 科研工作流端到端性能与源 Token 基准 | 端到端耗时, 性能基准, Token 基准, workflow benchmark, source token benchmark | implemented | local-regression-and-wall-clock-run | [scripts/workflow_benchmark.py](../scientific-ppt-illustration/scripts/workflow_benchmark.py) · [references/performance-benchmark.md](../scientific-ppt-illustration/references/performance-benchmark.md) |
 
 ## 技法 · Techniques
 

@@ -58,7 +58,9 @@ def main(argv=None):
     if args.repeats < 1:
         parser.error("--repeats must be positive")
 
-    with tempfile.TemporaryDirectory(prefix="scientific-ppt-benchmark-", dir=ROOT / "work") as temp:
+    work_root = ROOT / "work"
+    work_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="scientific-ppt-benchmark-", dir=work_root) as temp:
         root = Path(temp)
         panel = root / "panel.png"
         shutil.copy2(ROOT / "docs/gallery/output/flow-cell/figure.png", panel)
@@ -87,6 +89,15 @@ def main(argv=None):
                 "labels": [{"id": "route", "text": "CO₂ flow", "points": [[180, 420], [600, 220], [1020, 420]]}],
             },
         )
+        palette_config = root / "palette-request.json"
+        _write_json(palette_config, {
+            "palette": "diverging",
+            "entities": [
+                {"id": "negative", "role": "charge", "polarity": "negative"},
+                {"id": "neutral", "role": "charge", "polarity": "neutral"},
+                {"id": "positive", "role": "charge", "polarity": "positive"},
+            ],
+        })
         structures = root / "structures.zip"
         with ZipFile(structures, "w") as archive:
             for group, count in (("Cu", 12), ("Ag", 12)):
@@ -99,6 +110,7 @@ def main(argv=None):
         path_text = SCRIPTS / "path_text.py"
         vesta_plan = SCRIPTS / "vesta_plan.py"
         query = SCRIPTS / "query_capabilities.py"
+        palette = SCRIPTS / "semantic_palette.py"
 
         def output_for(stem, index):
             return root / f"{stem}-{index}.pptx"
@@ -116,6 +128,11 @@ def main(argv=None):
             ],
         }
 
+        report["measurements"]["semantic_palette_cold"] = _cold(
+            lambda: [python, "-B", str(palette), str(palette_config), str(root / f"palette-{time.time_ns()}.json")],
+            args.repeats,
+            ROOT,
+        )
         report["measurements"]["capability_query_cold"] = _cold(
             lambda: [python, "-B", str(query), "--query", "沿曲线路径排布文字", "--limit", "3"],
             args.repeats,
@@ -144,11 +161,19 @@ def main(argv=None):
 
         sys.path.insert(0, str(SCRIPTS))
         from dimension_annotations import build as build_dimensions
+        from evidence_layout import plan as plan_evidence
+        from semantic_palette import plan_semantic_palette
         from graphical_abstract import build as build_abstract
         from path_text import build as build_path_text
         from query_capabilities import query, read_catalog
         from vesta_plan import plan
 
+        report["measurements"]["semantic_palette_warm"] = _timed(
+            lambda: plan_semantic_palette(json.loads(palette_config.read_text(encoding="utf8"))), args.repeats
+        )
+        report["measurements"]["evidence_layout_warm"] = _timed(
+            lambda: plan_evidence([{"id": "design", "role": "design"}, {"id": "performance", "role": "performance"}, {"id": "mechanism", "role": "mechanism"}], primary=["mechanism"], columns=2), args.repeats
+        )
         report["measurements"]["capability_query_warm"] = _timed(
             lambda: query(read_catalog(), text="沿曲线路径排布文字"), args.repeats
         )
@@ -164,6 +189,16 @@ def main(argv=None):
         report["measurements"]["vesta_plan_warm"] = _timed(
             lambda: plan(structures, root / f"vesta-warm-{time.time_ns()}.json", start="S31", per_page=6, columns=2), args.repeats
         )
+        token_files = [ROOT / "scientific-ppt-illustration" / name for name in ("SKILL.md", "scripts/semantic_palette.py", "scripts/query_capabilities.py", "scripts/evidence_layout.py")]
+        try:
+            import tiktoken
+            encoder = tiktoken.get_encoding("o200k_base")
+            token_counts = {str(path.relative_to(ROOT)): len(encoder.encode(path.read_text(encoding="utf8"))) for path in token_files}
+            token_method = "tiktoken:o200k_base"
+        except Exception:
+            token_counts = {str(path.relative_to(ROOT)): max(1, len(path.read_text(encoding="utf8")) // 4) for path in token_files}
+            token_method = "UTF-8 character estimate / 4"
+        report["token_metrics"] = {"source_input_tokens": token_counts, "method": token_method, "model_billing_tokens": None, "model_billing_note": "No model invoice is available to this local benchmark."}
 
     output = (ROOT / args.output).resolve() if not args.output.is_absolute() else args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)

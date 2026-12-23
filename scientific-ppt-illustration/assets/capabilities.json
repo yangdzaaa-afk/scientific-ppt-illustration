@@ -5035,5 +5035,138 @@
       "limitations": "角色、配对和阅读顺序必须由用户或上游内容映射提供。权重只影响版面空间，不删除数据、不改变数值、不自动判断科学结论。复杂嵌套面板需先展开为直接命名面板。",
       "validation": "python-regression-and-native-reflow-report"
     }
+    ,{
+      "id": "C125",
+      "source_number": 125,
+      "name": "科研实体统一身份与别名注册",
+      "category": "workflow",
+      "description": "将化学式、元素、样品名称和常用中英文别名归一到稳定的科研实体身份，供色板、检索和跨文档绑定复用。",
+      "aliases": [
+        "实体注册表",
+        "科研实体别名",
+        "统一样品身份",
+        "entity registry",
+        "scientific entity aliases",
+        "canonical identity"
+      ],
+      "command": "python scripts/scientific_entities.py",
+      "trigger": "用户在正文、图稿、SI 或色板中使用同一科学实体的多种写法时使用。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/scientific_entities.py",
+        "scripts/semantic_palette.py",
+        "scripts/query_capabilities.py",
+        "references/semantic-palette.md"
+      ],
+      "parameters": [
+        "canonical ID、aliases、explicit mapping",
+        "别名冲突拒绝，未知身份保留原文"
+      ],
+      "dependencies": [
+        "Python standard library"
+      ],
+      "examples": [
+        "tests/test_scientific_entities.py",
+        "tests/test_semantic_palette.py"
+      ],
+      "compatibility": {
+        "powerpoint_windows": "algorithmic, host independent",
+        "powerpoint_macos": "algorithmic, host independent",
+        "powerpoint_web": "algorithmic, host independent",
+        "wps": "algorithmic, host independent",
+        "libreoffice": "algorithmic, host independent"
+      },
+      "editability": "只维护身份映射，不改写用户文件或科学结论。",
+      "limitations": "别名是身份便利，不推断价态、角色、极性或结论。歧义别名必须由调用者显式处理。",
+      "validation": "python-regression-passed"
+    },
+    {
+      "id": "C126",
+      "source_number": 126,
+      "name": "正文、图注、SI 与 PPT 联合语义分析",
+      "category": "workflow",
+      "description": "从用户提供的 DOCX、Supporting Information 和 PPTX 提取 Figure/Scheme/Table 关系、面板字母、实体别名和来源位置。",
+      "aliases": [
+        "联合语义分析",
+        "论文语义索引",
+        "正文图注联动",
+        "manuscript visual semantics",
+        "caption figure linking"
+      ],
+      "command": "python scripts/manuscript_visual_semantics.py article.docx visual-semantics.json",
+      "trigger": "需要把论文正文、图注、SI 和已有图稿建立同源语义索引时使用。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/manuscript_visual_semantics.py",
+        "scripts/paper_series.py",
+        "references/manuscript-visual-semantics.md"
+      ],
+      "parameters": [
+        "manuscript DOCX、optional supporting DOCX、optional figure PPTX",
+        "paragraph locations、figure labels、panel letters、canonical entities"
+      ],
+      "dependencies": [
+        "Python standard library"
+      ],
+      "examples": [
+        "tests/test_manuscript_visual_semantics.py"
+      ],
+      "compatibility": {
+        "powerpoint_windows": "PPTX structure parse only, no host visual validation",
+        "powerpoint_macos": "PPTX structure parse only",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-tested"
+      },
+      "editability": "输出可审阅的语义索引，paper_series 可保存它，原文和图稿保持不变。",
+      "limitations": "只提取明确文本和注册别名，不补写缺失图号、不判断科学结论、不自动重排正文。",
+      "validation": "python-regression-passed"
+    },
+    {
+      "id": "C127",
+      "source_number": 127,
+      "name": "科研工作流端到端性能与源 Token 基准",
+      "category": "workflow",
+      "description": "测量代表性冷启动、热调用、语义配色、能力检索、证据排版、图文摘要、VESTA 规划和源代码 Token 估计。",
+      "aliases": [
+        "端到端耗时",
+        "性能基准",
+        "Token 基准",
+        "workflow benchmark",
+        "source token benchmark"
+      ],
+      "command": "python docs/benchmarks/workflow_measure.py",
+      "trigger": "需要比较科研工作流冷启动、热调用和文档上下文成本时使用。",
+      "native_support": "local-benchmark",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/workflow_benchmark.py",
+        "references/performance-benchmark.md"
+      ],
+      "parameters": [
+        "repeats、output",
+        "cold subprocess、warm in-process、tokenizer method"
+      ],
+      "dependencies": [
+        "Python standard library",
+        "optional tiktoken for exact source-token estimates"
+      ],
+      "examples": [
+        "tests/test_workflow_benchmark.py",
+        "tests/test_query_capabilities.py"
+      ],
+      "compatibility": {
+        "powerpoint_windows": "benchmark excludes desktop host unless separately launched",
+        "powerpoint_macos": "benchmark excludes desktop host",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-tested"
+      },
+      "editability": "只生成基准 JSON，不改科研文件。",
+      "limitations": "模型账单 Token 不由本地脚本提供。桌面软件启动和视觉验收需要单独实测。",
+      "validation": "local-regression-and-wall-clock-run"
+    }
   ]
 }

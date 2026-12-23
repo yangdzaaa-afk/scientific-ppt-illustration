@@ -227,7 +227,7 @@ def register(config, output):
     _fields(
         spec,
         ("base", "slide", "panels", "documents"),
-        ("layout", "width_px", "semantic_palette", "palette_bindings"),
+        ("layout", "width_px", "semantic_palette", "palette_bindings", "visual_semantics"),
     )
     deck = (path.parent / spec["base"]).resolve(strict=True)
     ids = _slide_ids(deck)
@@ -257,6 +257,17 @@ def register(config, output):
     }
     if palette_record is not None:
         state["semantic_palette"] = palette_record
+    if "visual_semantics" in spec:
+        semantics = spec["visual_semantics"]
+        if not isinstance(semantics, dict) or semantics.keys() - {"manuscript", "supporting"} or "manuscript" not in semantics:
+            raise ValueError("visual_semantics needs manuscript and optional supporting DOCX")
+        from manuscript_visual_semantics import analyze
+
+        manuscript = (path.parent / semantics["manuscript"]).resolve(strict=True)
+        supporting = semantics.get("supporting")
+        if supporting is not None:
+            supporting = (path.parent / supporting).resolve(strict=True)
+        state["visual_semantics"] = analyze(manuscript, figure=deck, supporting=supporting)
     if "palette_bindings" in spec:
         bindings = spec["palette_bindings"]
         _palette_plan(deck, slide, palette_record, bindings)
