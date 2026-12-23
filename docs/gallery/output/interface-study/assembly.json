@@ -1,0 +1,34 @@
+{
+  "request": {
+    "flow": "balanced",
+    "page": [
+      178,
+      149
+    ],
+    "margin": 4,
+    "gap": 3,
+    "label_pt": 8,
+    "font": "Arial"
+  },
+  "figures": [
+    {
+      "panels": [
+        {
+          "id": "bare",
+          "image": "bare.png",
+          "label": "a   Supported cluster"
+        },
+        {
+          "id": "shell",
+          "image": "shell.png",
+          "label": "b   Transparent shell"
+        },
+        {
+          "id": "transfer",
+          "native": "mechanism/figure.pptx",
+          "label": "c   Interfacial transfer scheme"
+        }
+      ]
+    }
+  ]
+}
