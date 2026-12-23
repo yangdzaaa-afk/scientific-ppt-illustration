@@ -4974,7 +4974,7 @@
       "name": "论文级语义配色与视觉编码",
       "category": "design",
       "description": "根据用户明确登记的科学实体、角色和变量类型，确定性规划颜色、点型、线型、连续尺度及可访问性筛选，并将同一映射接入 Origin、PowerPoint、VESTA、ChemDraw/SVG、Word/SI 和投稿输出。",
-      "aliases": ["语义配色", "论文配色", "科学色板", "视觉编码", "semantic palette", "visual encoding", "CIEDE2000", "OKLab", "OKLCH", "Machado", "色觉障碍", "灰度检查", "跨 Figure 颜色同步", "全文颜色一致"],
+      "aliases": ["语义配色", "论文配色", "科学色板", "视觉编码", "semantic palette", "visual encoding", "连续色标", "共享色标", "归一化", "热图", "差分电荷密度", "EXAFS 小波变换", "CIEDE2000", "OKLab", "OKLCH", "Machado", "色觉障碍", "灰度检查", "跨 Figure 颜色同步", "全文颜色一致", "Origin 色板导出", "SVG 对象改色", "ChemDraw 局部改色"],
       "command": "python scripts/semantic_palette.py request.json palette.json",
       "trigger": "用户需要按科学实体和变量含义规划颜色、点型、线型、连续尺度或检查色觉/灰度辨识度时使用。",
       "native_support": "algorithm-or-workflow",
