@@ -147,6 +147,13 @@ class CatalogTests(unittest.TestCase):
         reflow = suggest(records, '重新排列第三页 Figure')
         assert any(row['id'] == 'C117' for row in reflow)
 
+    def test_reconstruction_and_fill_model_aliases_are_discoverable(self):
+        records = read_catalog()
+        reconstruction = query(records, text='参考附件 PPT 重绘文章图稿')
+        assert reconstruction and reconstruction[0]['id'] == 'C041'
+        recolor = query(records, text='按填充模型修改分子颜色')
+        assert recolor and recolor[0]['id'] == 'C117'
+
     def test_duplicate_and_unqualified_evidence_are_rejected(self):
         minimal={'id':'C001','implementation_status':'planned','validation':'not-qualified',
                  'implementation':[],'examples':[]}

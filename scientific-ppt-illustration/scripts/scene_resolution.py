@@ -36,6 +36,13 @@ LIMITS = [
 ]
 
 
+def _stable_native_report(report):
+    """Remove wall-clock diagnostics before storing deterministic journals."""
+    if not isinstance(report, dict):
+        return report
+    return {key: value for key, value in report.items() if key != 'timings_ms'}
+
+
 @dataclass(frozen=True)
 class _Record:
     canonical_payload: str
@@ -364,7 +371,8 @@ def apply_resolution(plan, destination, *, journal=None, additional_inputs=()):
             'resolved_plan': plan.record(), 'resolved_plan_sha256': plan.sha256,
             'selection_sha256': body['selection_sha256'], 'retained_input': retained, 'guards': guards,
             'output': {'path': str(destination), 'sha256': _file_hash(candidate)},
-            'outcomes': outcomes, 'preservation': proof, 'native_editor': native, 'limits': LIMITS})).record()
+            'outcomes': outcomes, 'preservation': proof,
+            'native_editor': _stable_native_report(native), 'limits': LIMITS})).record()
         journal_candidate = Path(folder) / 'journal.json'
         from scene_diff import write_report
         write_report(journal_candidate, record)
@@ -403,7 +411,8 @@ def _verified_journal(record, *, expected_plan=None):
         else:
             replay.write_bytes(Path(expected_retained['path']).read_bytes())
             native = {'changes': [], 'validation': {'powerpoint': 'not performed'}}
-        if _file_hash(replay) != body['output']['sha256'] or native != body['native_editor']:
+        if (_file_hash(replay) != body['output']['sha256'] or
+                _stable_native_report(native) != _stable_native_report(body['native_editor'])):
             raise ValueError('resolution journal output/native report differs from exact application replay')
     proof = _preservation(expected_retained['path'], body['output']['path'],
                                   [r['operation'] for r in plan_body['operations']])

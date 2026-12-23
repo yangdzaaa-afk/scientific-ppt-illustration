@@ -9,6 +9,18 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 
 先确定用户要交付的对象、来源文件、不可修改范围和验证级别。保护原件，所有编辑在副本中进行。只加载当前任务需要的一个入口文档和一个技术文档，不预读 references、assets 或完整能力数据库。
 
+### 主入口顺序
+
+复杂科研绘图、已有图稿编辑或跨文档任务先运行统一入口：
+
+```powershell
+python scripts/scientific_ppt.py --request "用户原话"
+```
+
+该入口在一次轻量进程中同时给出能力查询和组合式路由建议，然后按返回的 `load_order` 读取实现细节、建立对象清单和选择已有入口。路由结果是组合建议，不是能力限制。入口完成前不得手写 `python-pptx`、PIL、RDKit 或 PowerPoint XML 替代脚本，也不得先启动 PowerPoint 做全页导出。参考图重绘必须优先使用 `figure_reconstruction.py` 和 `references/reference-reproduction.md`，局部修改优先使用 `edit_native.py` 的 `batch_edit`、`style_batch` 或 `semantic_bind`。批量操作要求显式语义选择器和 `expected` 数量，无法绑定对象身份时报告人工确认，并继续查询完整能力目录。简单的单对象低风险修改仍可直接进入对应入口。
+
+统一入口先保留严格能力命中，再把明确别名和能力目录中已有的语义片段合并排序。这样“子图阅读顺序和面板间距”“流路标签沿折线”“构型按位点放入 Supporting Information”等自然表达可以发现现有 Figure 重排、路径文字和 VESTA 组图入口，不需要为每个句式增加路由关键词。路由器在强触发词未命中时会调用同一能力目录产生有限的建议，仍然允许 Agent 组合其他能力或直接查询完整目录。
+
 “检查文章格式一致性”“全文统一符号、名称、缩写和空格”“正文、SI 和图一起改”都属于本 Skill 的论文核查与联动流程。用户只给投稿目录时，从已存在的正文、SI、图版和 PDF 开始盘点，按任务准备小型核查表。期刊规则、作者用语和明确的修改授权决定哪些发现应进入修订稿。
 
 纯文字和原生格式核查优先读取文件结构。Windows 改稿看图优先用 `origin_figures.py preview --quick` 导出受影响的页，多份 PPTX 用 `preview-batch --quick`。图片就绪后立即查图，下一次启动 PowerPoint 或交付前核对 `cleanup.json`。整套高清稿在最终版本统一导出，具体步骤见[论文图稿验证](references/quality-gates.md)。
@@ -17,11 +29,14 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 
 | 任务 | 入口脚本 | 首选文档 |
 | --- | --- | --- |
+| 所有复杂科研图稿请求的首次路由、强触发词和按需加载计划 | `scripts/task_router.py --query "请求"` | 返回结果中的 `documents` |
+| 统一获得能力发现、复合任务建议和加载计划 | `scripts/scientific_ppt.py --request "请求"` | 返回结果中的 `capabilities` 和 `route` |
 | Origin 多曲线配色、符号疏排、坐标范围、图例换序与出版字号 | `scripts/origin_figures.py build`，可在请求中用 `semantic_palette` 复用实体色板 | [原生科研曲线](references/origin-curves.md) |
 | 按明确科学实体规划语义配色、点型、线型并检查灰度/色觉辨识度 | `scripts/semantic_palette.py request.json palette.json` | [语义配色与视觉编码](references/semantic-palette.md) |
 | 批量 VASP/POSCAR 吸附构型、VESTA 工程与单原子改色、SI 计算结构组图 | 从目录或 ZIP 用 `scripts/vesta_plan.py`，已有清单用 `scripts/vesta_si.py`，白底组图用 `--renderer direct`，重复排版用 `--reuse 上轮目录`，保留手改稿并跨文档换图用 `scripts/vesta_revise.py`；Python 结构入口可传入 `semantic_palette` | `references/vesta-si.md` |
 | Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py`，批量独立 OPJU 与导出用 `projects`，宽窄图混排用 `request.flow=balanced` | `references/origin-figures.md` |
 | PPTX 局部编辑、单原子改色、语义色板绑定、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_styles.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/semantic-palette.md`、`references/quality-gates.md` |
+| 建立可复用的 PPT 对象语义索引并查看已绑定样品、元素、分子、位点、曲线或子图 | `scripts/semantic_registry.py`，绑定使用 `edit_native.py semantic_bind` | `references/local-editing.md` |
 | 多轮改稿、已有 Origin 曲线定向换数据、面板换序及正文、SI、汇报联动 | `scripts/paper_series.py`；登记或逐轮替换 `semantic_palette` 时记录版本化实体映射 | `references/paper-series.md` |
 | 已有多面板 PPT 按印刷宽度导出 PDF、PNG、TIFF，保留原图像素或只重导修改页 | `scripts/origin_figures.py print`，重复导出加 `--reuse 上轮目录` | [整页投稿图](references/figure-print.md) |
 | 检查科研论文格式一致性，核对正文、SI、图注和图内的名称、缩写、符号、单位与空格 | 先用 `scripts/manuscript_objects.py inspect` 盘点 DOCX，再用 `scripts/manuscript_review.py` 和 `scripts/office_documents.py text` 核对已识别规则 | `references/scientific-review.md` |
@@ -57,12 +72,54 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 | 沿显式折线放置可编辑科研标签 | `scripts/path_text.py` | `references/path-text.md` |
 | Word 化学式、科学符号、上下标与 OMML 公式 | `scripts/office_documents.py`、`scripts/word_math.py` | 查询 C016 后按文件类型选择入口 |
 
+## 完整能力地图
+
+首次加载本 Skill 时先了解下面的能力边界。详细参数、输入格式、科学约束和验证证据按当前任务读取，不把能力本身藏在二级文档中。
+
+| 能力域 | 主要任务 | 现有入口 |
+| --- | --- | --- |
+| 科研数据与 Origin | LSV、CV、Tafel、EIS、DRT、Cdl/ECSA、RRDE、GITT、Mott–Schottky、FE、产率、选择性、XPS/XRD/XAS、Raman/FTIR、DOS/PDOS、COHP、筛选结果 | `origin_figures.py`、`origin_analysis.py`、`origin_research.py`、`origin_screening.py` |
+| 语义配色与视觉编码 | 科学实体、样品、元素、时间、温度、浓度、正负贡献、连续/发散色标、点型和线型、灰度及色觉筛选 | `semantic_palette.py`、`origin_palette.py`、`figure_styles.py`、`scientific_scales.py` |
+| 化学结构与机理 | SMILES/MOL、ChemDraw、天然产物、糖类、多肽、大环、配位化合物、HAT、PCET、电子/质子转移、全合成路线和底物拓展 | `chemical_layout.py`、`chemdraw_*.py`、`organic_*.py` |
+| 分子、晶体与吸附 | 球棍、空间填充、晶胞、Miller 面、吸附构型、配位多面体、VESTA 元素显示和结构验证 | `ball_stick_scene.py`、`rendered_structures.py`、`periodic_structure.py`、`vesta_*.py` |
+| DFT 与计算可视化 | Cube、差分电荷密度、ELF、DOS/PDOS、能带、COHP/ICOHP、Bader、NEB、自由能图、等值面与切片 | `cube_data.py`、`rendered_fields.py`、`scalar_fields.py`、`origin_figures.py` |
+| 多物理场与三维场景 | 流线、流动轨迹、扩散尾迹、矢量场、等值面、遮挡、材质、光照、阴影、三维相机和 Native/Rendered/Hybrid 输出 | `scene_*.py`、`mesh_*.py`、`material_compiler.py`、`rendered_scientific_3d.py` |
+| 实验装置与材料示意 | H 型池、流动池、MEA、反应器、催化剂表面、界面、尺寸标注、工程剖面和爆炸图 | `apparatus_detail.py`、`visual_scenes.py`、`dimension_annotations.py` |
+| 显微图像与定量 | TEM、SEM、HAADF-STEM、EDS、EELS、EBSD、AFM、FFT、SAED、比例尺、局部放大、轮廓和颗粒区域 | `visual_micro.py`、`micrograph_scale.py`、`origin_figures.py` |
+| Figure、Scheme 与 Graphical Abstract | 不等宽面板、跨栏、嵌套面板、共享图例、证据关系、阅读顺序、期刊物理尺寸和图文摘要 | `figure_panels.py`、`figure_reflow.py`、`graphical_abstract.py`、`figure_print.py` |
+| PowerPoint 精准编辑 | 原子、化学键、粒子、箭头、标签、线宽、字体、上下标、图层、材质渐变、局部移动、连接线、编组、SVG/EMF | `edit_native.py`、`figure_styles.py`、`native_connections.py`、`compile_svg.py` |
+| 参考图重建与风格学习 | 参考图拆解、投影几何、遮挡、材质、模板、母版、期刊图稿和课题组风格 | `figure_reconstruction.py`、`catalog_native3d.py`、`template_profile.py` |
+| Word、Excel、PDF 与论文联动 | 化学式、OMML、题注、交叉引用、三线表、修订、批注、正文/SI/汇报换图、PDF 提取和印刷检查 | `office_documents.py`、`manuscript_objects.py`、`paper_series.py`、`paper_pdf_*.py` |
+| VESTA、Origin、ChemDraw 跨文档联动 | 原始工程复用、批量构型、OLE、图像资源、图号、正文和 SI 同源映射 | `vesta_plan.py`、`vesta_si.py`、`origin_revision.py`、`figure_revision.py` |
+| 性能、缓存与版本维护 | ZIP 数据流复用、页级索引、对象语义缓存、增量修改、批量任务、来源哈希、版本比较和性能基准 | `office_zip.py`、`edit_native.py`、`paper_series.py`、`docs/benchmarks/workflow_measure.py` |
+
+完整细粒度登记在 `assets/capabilities.json` 和 `assets/techniques.json`。查询时可使用中文、英文、缩写、软件名、化学式和自然语言。路由器只返回组合建议，查询结果和源码入口才是能力依据。没有命中时继续按相关能力域和别名查询，不把一次关键词漏检当成不支持。
+
 能力查询使用确定性脚本，避免把完整 `assets/techniques.json` 放入上下文。
 
 ```powershell
 python scripts/query_capabilities.py --query "关键词"
 python scripts/query_capabilities.py --techniques --query "关键词"
 ```
+
+对于需要多轮修改的同一份 PPTX，可以先把显式语义绑定导出为可复用索引，
+后续查询会校验源文件 SHA-256，源文件发生变化时拒绝复用旧身份：
+
+```powershell
+python scripts/semantic_registry.py source.pptx --output work/semantic-index.json
+python scripts/semantic_registry.py --index work/semantic-index.json --query-metadata '{"sample":"CuSA"}'
+```
+
+索引只收录 `semantic_bind` 明确写入的身份，不从颜色、位置或形状外观猜测
+元素和样品。批量修改应在一次 `edit_native.py patch` 中提交多个
+`batch_edit`、`semantic_bind` 或已有原生操作，让同一页只解析一次。每个批量
+选择器都要给出 `expected` 数量，数量变化时整批拒绝发布，防止改稿过程中把
+新增对象误归入旧语义。
+
+首次路由、能力检索、语义索引和批量编辑的本机基准见
+`../docs/benchmarks/architecture_measure.py` 与
+`../docs/benchmarks/architecture_latest.json`。其中的冷启动、热调用和文件
+改写时间不能当作模型推理、Office 实机渲染或模型 Token 账单。
 
 可直接搜索“VESTA 批量构型 SI”“Origin 图例 配色”“PPT 单原子改色”“多面板”“Word SI 联动”。默认最多 8 条。若返回 matched_terms，先确认匹配关键词与用户任务相符。用 `--limit 3` 精简，按 `doc` 和 `example` 定位。查完整限制用 `--id 编号 --full`。
 

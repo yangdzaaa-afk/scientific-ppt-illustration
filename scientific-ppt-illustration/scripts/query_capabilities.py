@@ -9,8 +9,22 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
+from cli_runtime import configure_utf8_output
+
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {'implemented', 'partial', 'workflow', 'planned', 'experimental'}
+_CJK = re.compile(r'[\u3400-\u9fff]+')
+_ASCII_WORD = re.compile(r'[a-z0-9][a-z0-9_.+/-]*')
+# Very common request words carry little routing information.  Keeping this
+# list short avoids turning fuzzy discovery into a broad "everything that is a
+# figure" result while still allowing domain terms such as "箭头" and "线宽".
+_NATURAL_STOPWORDS = {
+    '帮我', '请', '帮忙', '给我', '把', '将', '对', '从', '在', '中', '的', '和', '与',
+    '以及', '并', '同时', '进行', '完成', '生成', '绘制', '画', '修改', '统一', '调整',
+    '图', '图片', '图稿', '文件', '所有', '全部', '对应', '保持', '不变', '需要', '一下',
+    '科学', '科研', '内容', '结果', '数据', '最新版', '文章', '正文', '用户提供', '保留', '已有',
+}
+_GENERIC_PLATFORM_ALIASES = {'ppt', 'pptx', 'word', 'pdf', 'ole', 'si'}
 
 
 def _validate_powerpoint_evidence(record, root, proofs):
@@ -136,14 +150,24 @@ def _relevance(row, terms):
     matches = sum(max((w for w, value in fields if _term_in(t, value)), default=0) for t in terms)
     status = {'implemented': 12, 'partial': 5, 'planned': -10}.get(row.get('implementation_status'), 0)
     verified = row.get('validation') == 'powerpoint-case-passed'
-    alias = any(phrase == word.casefold() for word in row.get("aliases", []))
-    return (phrase == name, phrase == identity, alias, matches, status + 10 * verified, verified)
+    alias = len(terms) == 1 and any(phrase == word.casefold() for word in row.get("aliases", []))
+    # A composite natural-language hit should outrank one generic alias. Exact
+    # name and identity matches remain strongest, while the alias flag breaks
+    # ties after the number and quality of matched terms.
+    return (phrase == name, phrase == identity, matches, alias, status + 10 * verified, verified)
 
 
 def _rank(rows, terms):
     if terms:
         rows.sort(key=lambda r: r['id'])
-        rows.sort(key=lambda r: _relevance(r, terms), reverse=True)
+        rows.sort(
+            key=lambda r: (r.get('_strict_match', False),
+                           _relevance(r, r.get('_rank_terms', terms))),
+            reverse=True,
+        )
+        for row in rows:
+            row.pop('_rank_terms', None)
+            row.pop('_strict_match', None)
     return rows
 
 
@@ -175,17 +199,31 @@ def _summary(row, terms):
     return result
 
 
-def query(records, *, text='', category=None, status=None, identity=None, verified=False):
+def query(records, *, text='', category=None, status=None, identity=None, verified=False,
+          allow_alias=True):
     """Keep parent qualification and a matching child's evidence independent."""
     terms = text.casefold().split()
+    source = unicodedata.normalize("NFKC", text).casefold()
+    compact = "".join(source.split())
     result=[]
     for row in records:
         parent_text=' '.join(str(row.get(key,'')) for key in
                              ('id','name','category','description','aliases','entry','command','implementation','limitations','examples','trigger')).casefold()
         parts=row.get('subcapabilities',[])
         searchable=parent_text+' '+str(parts).casefold()
-        if terms and not all(_term_in(term, searchable) for term in terms):
-            continue
+        strict_match = bool(terms) and all(_term_in(term, searchable) for term in terms)
+        if terms and not strict_match:
+            # Chinese requests often contain no spaces.  Treat explicit aliases
+            # found inside the request as a natural-language qualification while
+            # retaining the strict all-term match for ordinary spaced queries.
+            alias_hits = _matched_aliases(row, source, compact) if allow_alias else []
+            if not alias_hits:
+                continue
+            if category and all(str(alias).casefold() in _GENERIC_PLATFORM_ALIASES for alias in alias_hits):
+                continue
+            row = dict(row, matched_terms=alias_hits[:6], _rank_terms=alias_hits[:6])
+        elif terms:
+            row = dict(row, _strict_match=True)
         if category and row['category']!=category:
             continue
         if status and row['implementation_status']!=status:
@@ -206,8 +244,142 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
     return _rank(result, terms)
 
 
+def _matched_aliases(row, source, compact):
+    """Return explicit aliases present in a natural-language request."""
+    found = []
+    for alias in row.get("aliases", []):
+        key = unicodedata.normalize("NFKC", str(alias)).casefold().strip()
+        if len(key) < 2:
+            continue
+        if key.isascii() and any(char.isalnum() for char in key):
+            if re.search(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", source) is None:
+                continue
+        elif key not in source and "".join(key.split()) not in compact:
+            continue
+        found.append(alias)
+    return [alias for alias in found if not any(
+        str(alias).casefold() in str(other).casefold() and len(str(other)) > len(str(alias))
+        for other in found
+    )]
+
+
+def _natural_units(value):
+    """Extract robust routing units from mixed Chinese and English requests.
+
+    This is deliberately a small deterministic fallback.  It is used only
+    after the strict catalog query misses, so exact capability ranking keeps its
+    existing behavior.  Chinese bigrams and trigrams let a request such as
+    “统一所有箭头线宽” discover the existing arrow capability even when the
+    caller did not use a pre-registered phrase.
+    """
+    source = unicodedata.normalize('NFKC', str(value)).casefold()
+    units = set(_ASCII_WORD.findall(source))
+    for chunk in _CJK.findall(source):
+        if chunk not in _NATURAL_STOPWORDS and len(chunk) >= 2:
+            units.add(chunk)
+        for width in (2, 3, 4):
+            if len(chunk) < width:
+                continue
+            units.update(chunk[index:index + width] for index in range(len(chunk) - width + 1))
+    return {unit for unit in units if unit not in _NATURAL_STOPWORDS and len(unit) >= 2}
+
+
+def _catalog_fragments(row):
+    fields = (
+        row.get('id', ''), row.get('name', ''), row.get('category', ''),
+        row.get('description', ''), row.get('trigger', ''), row.get('aliases', []),
+        row.get('implementation', []), row.get('examples', []),
+        row.get('subcapabilities', []),
+    )
+    return _natural_units(' '.join(str(value) for value in fields))
+
+
+def _fuzzy_suggest(records, text):
+    request_units = _natural_units(text)
+    if not request_units:
+        return []
+    ranked = []
+    for row in records:
+        fragments = _catalog_fragments(row)
+        overlap = request_units & fragments
+        if not overlap:
+            continue
+        meaningful_overlap = overlap - _GENERIC_PLATFORM_ALIASES
+        if not meaningful_overlap:
+            continue
+        aliases = [str(alias) for alias in row.get('aliases', [])]
+        explicit = [alias for alias in aliases if _natural_units(alias) & request_units]
+        # Exact multi-character aliases and names carry more signal than a
+        # shared generic fragment.  The deterministic tie-breaker is the ID.
+        score = sum(min(8, len(unit)) for unit in meaningful_overlap)
+        score += 8 * len(explicit)
+        if any(str(row.get('name', '')).casefold().find(unit) >= 0 for unit in request_units):
+            score += 4
+        score += {'implemented': 3, 'partial': 2, 'workflow': 1, 'experimental': 1,
+                  'planned': -3}.get(row.get('implementation_status'), 0)
+        if score <= 2 or row.get('implementation_status') == 'planned':
+            continue
+        matched = sorted(set(explicit) | meaningful_overlap, key=lambda item: (-len(item), item))[:6]
+        ranked.append((score, row['id'], dict(
+            row, matched_terms=matched, _discovery_score=score,
+            _discovery_terms=sorted(meaningful_overlap),
+        )))
+    ranked.sort(key=lambda item: (-item[0], item[1]))
+    if not ranked:
+        return []
+    threshold = max(4, ranked[0][0] - 5)
+    return [row for score, _, row in ranked if score >= threshold][:3]
+
+
+def discover(records, text, *, category=None, status=None, identity=None, verified=False):
+    """Combine strict, alias and semantic-fragment discovery deterministically.
+
+    ``query`` remains the strict API used by callers that need exact filtering.
+    This higher-level entry is for an agent's first pass. It keeps exact catalog
+    matches ahead of generic aliases, then adds bounded fragment candidates so
+    a weak alias cannot hide a more specific existing workflow.
+    """
+    strict = query(
+        records, text=text, category=category, status=status, identity=identity,
+        verified=verified,
+    )
+    fuzzy = _fuzzy_suggest(records, text)
+    combined = {}
+    for row in strict:
+        combined[row['id']] = dict(row, _discovery_rank=100 if row.get('matched_terms') else 1000)
+    for row in fuzzy:
+        if category and row.get('category') != category:
+            continue
+        if status and row.get('implementation_status') != status:
+            continue
+        if identity and row.get('id', '').casefold() != identity.casefold():
+            continue
+        if verified and row.get('validation') != 'powerpoint-case-passed':
+            continue
+        candidate = dict(row, _discovery_rank=200 + row.get('_discovery_score', 0))
+        current = combined.get(row['id'])
+        if current is None or candidate['_discovery_rank'] > current['_discovery_rank']:
+            combined[row['id']] = candidate
+    result = list(combined.values())
+    result.sort(key=lambda row: (
+        row.get('_discovery_rank', 0),
+        _relevance(row, row.get('matched_terms', text.casefold().split())),
+        row['id'],
+    ), reverse=True)
+    for row in result:
+        row.pop('_discovery_rank', None)
+        row.pop('_discovery_score', None)
+        row.pop('_discovery_terms', None)
+    return result
+
+
 def suggest(records, text):
-    """Offer bounded workflow hints only when a complete keyword query misses."""
+    """Offer bounded hints after strict matching, including unseen phrasing.
+
+    Explicit aliases remain the first source of truth.  The fragment fallback
+    only uses terms already present in the catalog and never creates a new
+    implementation claim or a new entry point.
+    """
     source = unicodedata.normalize("NFKC", text).casefold()
     compact = "".join(source.split())
     if not source:
@@ -254,7 +426,10 @@ def suggest(records, text):
         score = sum(min(8, len(s)) for s in words)
         result.append((score, row["id"], dict(row, matched_terms=words[:6])))
     result.sort(key=lambda item: (-item[0], item[1]))
-    return [item[2] for item in result[:3] if item[0]*2 >= result[0][0]]
+    explicit = [item[2] for item in result[:3] if result and item[0] * 2 >= result[0][0]]
+    if explicit:
+        return explicit
+    return _fuzzy_suggest(records, text)
 
 
 def native_enumerations():
@@ -268,6 +443,7 @@ def native_enumerations():
 
 
 def main(argv=None):
+    configure_utf8_output()
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--query',default='')
     parser.add_argument('--category')
@@ -306,7 +482,8 @@ def main(argv=None):
             output={'valid':True,'count':len(rows),'implementation_status':dict(Counter(row['implementation_status'] for row in rows)),
                     'note':'Capability count is a requirements inventory, not a supported-function count.'}
         else:
-            output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,verified=args.verified)
+            output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,
+                         verified=args.verified, allow_alias=not (args.full or args.exact))
     if isinstance(output, list) and not args.full:
         if not output and args.query and not (args.verified or args.id or args.exact):
             eligible = [row for row in rows

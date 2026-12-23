@@ -106,6 +106,53 @@ python scripts/figure_styles.py figures.pptx roles.json --reference lab.pptx --o
 
 `edit_native.py` 的操作数组可包含以下独立操作。用 `stack` 从底到顶列出同级对象，只交换所选对象占用的层位，保留其余对象层位。下例中的 ID 和几何坐标都应先与实际稿件核对。
 
+### 一次性批量改色
+
+当多个原子或材质层需要同一种改色时，把它们放入一条 `style_batch` 操作。它只建立一次页内索引、一次写回和一次文件审计，避免为每个渐变站点单独调用脚本。`expected` 是必填的保护条件，数量变化会拒绝发布。`element` 只匹配对象名称中明确写出的 `O / 12` 这类原子标签，不从现有 RGB 猜元素身份。
+
+```json
+[
+  {"slide":1,"style_batch":{
+    "select":{"within":"c • Surface C–N adduct","element":"O"},
+    "expected":2,
+    "style":{"gradient_stops":[
+      {"index":2,"rgb":"D96C4A"},
+      {"index":4,"rgb":"8E2E22"}
+    ]}
+  }}
+]
+```
+
+选择器也支持 `metadata`、`role`、`semantic_id`、`name_prefix`、`name_suffix`、`name_contains` 和 `within`。它们必须来自当前稿件的对象清单或已登记的语义元数据。批量操作在内存副本上先完整试运行，任何一个对象的渐变、主题色、继承样式或保护属性不符合要求，整批都会拒绝，不会留下半完成文件。返回报告中的 `objects` 和 `timings_ms` 可用于核对影响范围和实际局部修改耗时。
+
+`style_batch` 是兼容入口，新的通用入口是 `batch_edit`。它复用同一选择器和原子性预检，`set` 或 `edit` 可以批量应用现有单对象编辑支持的 `fill_rgb`、`opacity`、`gradient_stops`、`line_rgb`、`line_pt`、`move_mm`、`text`、`formula`、`font`、`font_pt` 和 `text_rgb`。不适合把不同文字内容或不同位移混在一条批量操作中时，应拆成多个有明确 `expected` 的批次。这样原子、化学键、箭头、粒子、标签、字体和图例都可以共用一个执行入口，避免每个对象重新启动解释器或重复扫描整页。
+
+```json
+[
+  {"slide":1,"batch_edit":{
+    "select":{"metadata":{"role":"bond","sample":"CuSA"}},
+    "expected":18,
+    "set":{"line_pt":0.7,"line_rgb":"355C7D"}
+  }}
+]
+```
+
+### 持久对象语义
+
+对象第一次被确认时，使用 `semantic_bind` 把样品、元素、分子、反应位点、数据系列或子图身份写入 PPTX 专用扩展。后续批量编辑、跨轮改稿和跨文档映射都按这些字段定位。该操作只保存用户或调用方明确提供的身份，不从颜色、位置或形状外观推断科学含义。
+
+```json
+[
+  {"slide":1,"semantic_bind":{
+    "select":{"name":"Cu / 4"},
+    "expected":1,
+    "metadata":{"role":"atom","element":"Cu","sample":"CuSA","entity_id":"CuSA-Cu-4"}
+  }}
+]
+```
+
+语义绑定与样式修改可以放在同一份操作计划中，但先绑定再用 `metadata` 选择器批量修改。绑定会保留已有元数据并返回更新后的对象清单。
+
 ~~~json
 [
   {"slide":1,"stack":[{"name":"cell"},{"name":"arrow"},{"name":"gas_label"}]},

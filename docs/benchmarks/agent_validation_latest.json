@@ -1,0 +1,27 @@
+{
+  "schema": "scientific-ppt-agent-validation-v1",
+  "source": "independent Codex thread, read-only validation",
+  "thread_id": "01a2a3c3-a589-76c3-9f55-f13cc8d63195",
+  "workspace": "C:/Users/yangz/Documents/Codex/2026-12-17/scientific-ppt-illustration2",
+  "skill_loaded": true,
+  "entry": "scientific-ppt-illustration/scripts/scientific_ppt.py",
+  "requests": [
+    {"request": "已有催化剂 PPT 的氧位点统一改色", "route": "localized_style_edit", "capability": "C117", "entry_point": "scripts/edit_native.py"},
+    {"request": "已有子图阅读顺序和面板间距调整", "route": "figure_reflow", "capability": "C116", "entry_point": "scripts/figure_reflow.py"},
+    {"request": "吸附构型按位点分组排入 SI", "route": "vesta_batch_si", "capability": "C115", "entry_point": "scripts/vesta_plan.py"},
+    {"request": "沿折线保持可编辑的流路标签", "route": "path_text_edit", "capability": "C057", "entry_point": "scripts/path_text.py"},
+    {"request": "样品和子图身份与正文-SI 联动", "route": "paper_linked_revision", "capability": "C118", "entry_point": "scripts/paper_series.py"}
+  ],
+  "measurements": {
+    "total_elapsed_ms": 808,
+    "all_requests_completed": true,
+    "files_modified_by_test": false,
+    "office_or_vesta_started": false,
+    "visual_quality_verified": false,
+    "model_token_usage": "unavailable because no model inference API was invoked"
+  },
+  "limitations": [
+    "This validation checks routing and entry reuse only.",
+    "It does not measure a complete drawing task, desktop software startup, visual quality or model billing tokens."
+  ]
+}

@@ -62,3 +62,42 @@ three actually exported views, an editable PPTX and a DOCX with native Word
 fraction and integral. The formula preview was exported by desktop Word.
 
 [VESTA 与 Word 示例](../gallery/publication-study/README.md)包含三个实际导出的视图、可编辑 PPTX 和带原生分式及积分的 DOCX。公式预览由桌面 Word 导出。
+
+## Architecture-level agent path · 架构级 Agent 路径
+
+[`architecture_measure.py`](architecture_measure.py) measures the unified task
+entry, the explicit semantic index and a 24-object native batch edit. The local
+run is stored in [`architecture_latest.json`](architecture_latest.json) and
+used Python 3.13.17 on the same Windows workstation.
+
+| Operation | Median |
+| --- | ---: |
+| Unified entry cold subprocess | 0.149980 s |
+| Unified entry warm call | 0.096221 s |
+| Semantic index build | 0.001348 s |
+| Persisted semantic lookup | 0.000002 s |
+| One 24-object batch edit | 0.033321 s |
+| 24 sequential single-object edits | 0.681951 s |
+
+The disposable 24-object edit cycle was 20.47 times shorter when sent as one
+atomic batch call. This is a file-editing comparison on a small native deck. It
+does not include model reasoning, Office startup, desktop rendering, visual
+inspection or a full manuscript workflow. No model-token invoice was available,
+so this benchmark reports no token reduction claim.
+
+## Independent agent validation · 独立 Agent 验证
+
+[`agent_validation_latest.json`](agent_validation_latest.json) records a fresh,
+read-only Codex thread that explicitly loaded the Skill and ran five natural
+language requests against the current workspace. The unified entry completed all
+five in **808 ms** total and selected these existing workflows:
+
+- C117 with `edit_native.py` for local object color edits
+- C116 with `figure_reflow.py` for panel order and spacing
+- C115 with `vesta_plan.py` for grouped SI structures
+- C057 with `path_text.py` for editable path labels
+- C118 with `paper_series.py` for manuscript and SI linkage
+
+The session did not modify files, start Office or VESTA, render a figure, or
+invoke a model-token billing API. Its result validates discovery and reuse, not
+visual quality or end-to-end drawing time.
