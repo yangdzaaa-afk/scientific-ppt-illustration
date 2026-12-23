@@ -4468,6 +4468,7 @@
         "id": "C113",
         "source_number": 113,
         "name": "结构与标量场统一混合渲染",
+        "aliases": ["环境光照", "PBR 材质", "三维遮挡", "透明深度剥离", "环境遮蔽", "SSAO", "depth peeling", "image-based lighting"],
         "category": "3d-structures",
         "description": "在一个深度缓冲场景中组合原子、连接、Cube 等值面、第二标量场和 caller-declared orbital layer。",
         "trigger": "需要将结构和 Cube 场放入同一 VTK 图像时使用 rendered_scientific_3d。",
@@ -4475,6 +4476,8 @@
         "implementation_status": "implemented",
         "implementation": [
             "scripts/rendered_scientific_3d.py",
+            "scripts/scientific_lighting.py",
+            "references/rendered-3d.md",
             "scripts/scene_rendered_structures.py",
             "scripts/rendered_fields.py"
         ],
@@ -4491,7 +4494,7 @@
         },
         "editability": "E1 rendered PNG in PPT; surrounding Scene IR objects remain native",
         "limitations": "不自动解释 HOMO/LUMO、电子密度或静电势。Cube 网格轴序按非立方回归规则重排。",
-        "validation": "non-cubic-cube-regression-and-png-generated"
+        "validation": "VTK PNG render, opaque occlusion, translucent layer and equal-level Cube regression"
     },
     {
         "id": "C114",
