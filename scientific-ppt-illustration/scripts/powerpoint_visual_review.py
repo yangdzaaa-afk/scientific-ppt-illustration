@@ -82,7 +82,9 @@ def _roundtrip(app, source, saved, folder, result):
         del deck
 
 
-def review(path, output_dir=None, *, refinement=None, isolate=()):
+def review(path, output_dir=None, *, refinement=None, isolate=(), _owned_app=None):
+    from contextlib import nullcontext
+
     from office_session import powerpoint_session
     from render_pptx import _publish, _require_empty
 
@@ -105,7 +107,7 @@ def review(path, output_dir=None, *, refinement=None, isolate=()):
             selected = None
             if isolate:
                 result["_isolate"] = tuple(isolate)
-            with powerpoint_session() as app:
+            with (powerpoint_session() if _owned_app is None else nullcontext(_owned_app)) as app:
                 try:
                     _roundtrip(app, source, Path(tmp) / "saved.pptx", stage, result)
                 except Exception as error:
@@ -132,7 +134,7 @@ def review(path, output_dir=None, *, refinement=None, isolate=()):
                     except Exception as error:
                         result["refinement_error"] = str(error)
                 result["cleanup"] = "fail"
-            result["cleanup"] = "pass"
+            result["cleanup"] = "pass" if _owned_app is None else "managed_by_caller"
             if result["source_sha256"] != sha256(path.read_bytes()).hexdigest():
                 raise ValueError("Deck changed during review")
             if result["visual_export"] == "pass":

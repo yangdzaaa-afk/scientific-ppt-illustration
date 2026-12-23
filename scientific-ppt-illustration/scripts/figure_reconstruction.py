@@ -345,7 +345,7 @@ def compare_regions(source, preview, region, regions=None):
     return sorted(rows, key=lambda row: -row["mean_abs_rgb_0_255"])
 
 
-def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
+def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_review_app=None):
     config, output = Path(config), Path(output)
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
@@ -478,10 +478,10 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
                         return outcome
                 return refine_labels(source, first, candidate, render, items, region, feedback)
 
+            options = {"_owned_app": _get_review_app()} if _get_review_app else {}
             if isolate or any(obj["kind"] == "label" for obj in items):
-                host_review = review_powerpoint(target, stage / "review", refinement=refine, isolate=isolate)
-            else:
-                host_review = review_powerpoint(target, stage / "review")
+                options.update(refinement=refine, isolate=isolate)
+            host_review = review_powerpoint(target, stage / "review", **options)
             host_review["file"] = target.name
             if host_review.get("output_dir"):
                 host_review["output_dir"] = "review"
