@@ -112,6 +112,27 @@ def test_style_plan_and_stack(tmp_path):
         plan(src, cfg)
 
 
+def test_semantic_palette_bindings_plan_native_ppt_recolor(tmp_path):
+    src = make(tmp_path / "palette-source.pptx")
+    palette = {
+        "schema": "scientific-ppt-semantic-palette-v1",
+        "colors": {"Cu": "#00585B"},
+        "entities": [{"id": "Cu"}],
+    }
+    cfg = {
+        "semantic_palette": palette,
+        "palette_bindings": [
+            {"entity": "Cu", "select": {"names": ["wall"]}, "field": "line_rgb", "expected": 2}
+        ],
+    }
+    report = plan(src, cfg)
+    assert len(report["operations"]) == 2
+    assert report["operations"][0]["style"] == {"line_rgb": "00585B"}
+    out = tmp_path / "palette-out.pptx"
+    patch_pptx(src, out, report["operations"], report["source_sha256"])
+    assert plan(out, cfg)["operations"] == []
+
+
 def test_edit_geometry(tmp_path):
     src = make(tmp_path / "base.pptx")
     target = tmp_path / "geom.pptx"

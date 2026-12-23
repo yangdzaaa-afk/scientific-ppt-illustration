@@ -244,6 +244,54 @@ def _matches(row, sel):
     )
 
 
+def _palette_rules(config):
+    """Build explicit PPT style rules from a semantic palette and bindings."""
+    if "semantic_palette" not in config:
+        return [], None
+    from semantic_palette import load_palette
+
+    palette = load_palette(config["semantic_palette"])
+    bindings = config.get("palette_bindings")
+    if not isinstance(bindings, list) or not bindings:
+        raise ValueError("semantic_palette requires a nonempty palette_bindings list")
+    colors = palette["colors"]
+    rules = []
+    for index, binding in enumerate(bindings, 1):
+        if not isinstance(binding, dict) or binding.keys() - {
+            "entity", "select", "fields", "field", "slides", "except", "expected"
+        }:
+            raise ValueError(f"palette_bindings[{index}] has unsupported fields")
+        entity = binding.get("entity")
+        selector = binding.get("select")
+        if not isinstance(entity, str) or not entity.strip() or entity not in colors:
+            raise ValueError(f"palette_bindings[{index}] references an unknown entity")
+        if not isinstance(selector, dict) or not selector:
+            raise ValueError(f"palette_bindings[{index}] needs one explicit selector")
+        if "field" in binding and "fields" in binding:
+            raise ValueError(f"palette_bindings[{index}] uses field or fields, not both")
+        fields = binding.get("fields", binding.get("field", "fill_rgb"))
+        if isinstance(fields, str):
+            fields = [fields]
+        if (
+            not isinstance(fields, list)
+            or not fields
+            or any(field not in KEYS - {"font", "font_pt"} for field in fields)
+        ):
+            raise ValueError(
+                f"palette_bindings[{index}] fields must use fill_rgb, line_rgb or text_rgb"
+            )
+        rule = {
+            "role": f"semantic_palette:{entity}",
+            "select": selector,
+            "set": {field: colors[entity] for field in fields},
+        }
+        for key in ("slides", "except", "expected"):
+            if key in binding:
+                rule[key] = binding[key]
+        rules.append(rule)
+    return rules, palette
+
+
 def template_inventory(source):
     """Describe actual master/layout indices and theme tokens without resolving overrides."""
     from io import BytesIO
@@ -289,11 +337,16 @@ def template_inventory(source):
 def plan(source, config, *, reference=None):
     if (
         not isinstance(config, dict)
-        or config.keys() - {"roles", "print_width_mm", "min_pt"}
-        or not isinstance(config.get("roles"), list)
-        or not config["roles"]
+        or config.keys()
+        - {"roles", "print_width_mm", "min_pt", "semantic_palette", "palette_bindings"}
+        or not isinstance(config.get("roles", []), list)
+        or (
+            not config.get("roles")
+            and not (config.get("semantic_palette") and config.get("palette_bindings"))
+        )
     ):
-        raise ValueError("Supply roles and optional print_width_mm, min_pt")
+        raise ValueError("Supply roles or semantic_palette with palette_bindings")
+    palette_rules, palette = _palette_rules(config)
     data, _, members, _, slides = _load(Path(source))
     from edit_native import _parse
 
@@ -311,7 +364,7 @@ def plan(source, config, *, reference=None):
         ref_data, _, _, _, ref_slides = _load(reference)
         sample = {i: list(_shapes(root)) for i, _, root in ref_slides}
     records, review, pending = [], [], {}
-    for rule in config["roles"]:
+    for rule in [*config.get("roles", []), *palette_rules]:
         if (
             not isinstance(rule, dict)
             or rule.keys()
@@ -404,7 +457,7 @@ def plan(source, config, *, reference=None):
         if record["changes"]:
             key = (record["slide"], record["shape_id"])
             ops.setdefault(key, {}).update(record["changes"])
-    return {
+    report = {
         "source_sha256": hashlib.sha256(data).hexdigest(),
         "reference_sha256": hashlib.sha256(ref_data).hexdigest() if reference else None,
         "objects": records,
@@ -414,6 +467,13 @@ def plan(source, config, *, reference=None):
             for (i, sid), style in ops.items()
         ],
     }
+    if palette is not None:
+        report["semantic_palette"] = {
+            "schema": palette["schema"],
+            "colors": palette["colors"],
+            "bindings": config["palette_bindings"],
+        }
+    return report
 
 
 def main():
@@ -429,11 +489,12 @@ def main():
         return
     if not args.config:
         parser.error("Supply a role configuration or --masters")
-    report = plan(
-        args.source,
-        json.loads(args.config.read_text(encoding="utf-8-sig")),
-        reference=args.reference,
-    )
+    config = json.loads(args.config.read_text(encoding="utf-8-sig"))
+    if isinstance(config.get("semantic_palette"), str):
+        config["semantic_palette"] = (
+            args.config.parent / config["semantic_palette"]
+        ).resolve(strict=True)
+    report = plan(args.source, config, reference=args.reference)
     if args.output and report["operations"]:
         from edit_native import patch_pptx
 

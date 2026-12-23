@@ -21,7 +21,7 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 | 按明确科学实体规划语义配色、点型、线型并检查灰度/色觉辨识度 | `scripts/semantic_palette.py request.json palette.json` | [语义配色与视觉编码](references/semantic-palette.md) |
 | 批量 VASP/POSCAR 吸附构型、VESTA 工程与单原子改色、SI 计算结构组图 | 从目录或 ZIP 用 `scripts/vesta_plan.py`，已有清单用 `scripts/vesta_si.py`，白底组图用 `--renderer direct`，重复排版用 `--reuse 上轮目录`，保留手改稿并跨文档换图用 `scripts/vesta_revise.py`；Python 结构入口可传入 `semantic_palette` | `references/vesta-si.md` |
 | Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py`，批量独立 OPJU 与导出用 `projects`，宽窄图混排用 `request.flow=balanced` | `references/origin-figures.md` |
-| PPTX 局部编辑、单原子改色、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/quality-gates.md` |
+| PPTX 局部编辑、单原子改色、语义色板绑定、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_styles.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/semantic-palette.md`、`references/quality-gates.md` |
 | 多轮改稿、已有 Origin 曲线定向换数据、面板换序及正文、SI、汇报联动 | `scripts/paper_series.py`；登记或逐轮替换 `semantic_palette` 时记录版本化实体映射 | `references/paper-series.md` |
 | 已有多面板 PPT 按印刷宽度导出 PDF、PNG、TIFF，保留原图像素或只重导修改页 | `scripts/origin_figures.py print`，重复导出加 `--reuse 上轮目录` | [整页投稿图](references/figure-print.md) |
 | 检查科研论文格式一致性，核对正文、SI、图注和图内的名称、缩写、符号、单位与空格 | 先用 `scripts/manuscript_objects.py inspect` 盘点 DOCX，再用 `scripts/manuscript_review.py` 和 `scripts/office_documents.py text` 核对已识别规则 | `references/scientific-review.md` |

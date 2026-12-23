@@ -68,6 +68,23 @@ records the before/after palette in `changes.json`. This currently updates the
 versioned mapping metadata only. It does not recolor existing PPT, Word or OLE
 objects without an explicit figure edit.
 
+For PowerPoint native shapes, `figure_styles.py` accepts the same palette with
+explicit `palette_bindings`. Each binding names an entity, selects objects by
+the existing `semantic_id`, `role`, `names` or other supported selector, and
+chooses `fill_rgb`, `line_rgb` or `text_rgb`. A binding can target more than one
+property. The planner emits ordinary `edit_native.py` operations and checks the
+declared match count before writing. The selection remains mandatory because a
+palette cannot identify a PPT object by color alone.
+
+```json
+{
+  "semantic_palette": "palette.json",
+  "palette_bindings": [
+    {"entity": "Cu", "select": {"semantic_id": "Cu"}, "field": "fill_rgb", "expected": 1}
+  ]
+}
+```
+
 ## Scope and limitations
 
 The built-in palettes are small project-owned seed palettes. They are starting
