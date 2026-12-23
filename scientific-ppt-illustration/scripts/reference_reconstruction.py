@@ -1,0 +1,268 @@
+# SPDX-License-Identifier: MIT
+"""Dedicated reference-figure reconstruction workflow.
+
+This entry point keeps a raster reference as provenance while requiring an
+explicit object plan for the editable reconstruction. It never claims that an
+unannotated image has been semantically decomposed automatically.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from hashlib import sha256
+import sys
+from pathlib import Path
+
+from figure_reconstruction import describe, reconstruct, compare_regions, visual_risks, expand_objects
+from audit_pptx import audit
+from reference_scene import decompose, label_risks
+
+MODES = {"Native", "Hybrid", "Rendered"}
+
+
+def inspect_reference(path: Path) -> dict:
+    path = Path(path)
+    info = describe(path.read_bytes())
+    return {
+        "source": path.name,
+        **info,
+        "scene_candidates": decompose(path),
+        "workflow": "reference_figure_reconstruction",
+        "requires_explicit_objects": True,
+        "supported_delivery_modes": ["Native", "Hybrid"],
+        "rendered_only_allowed": False,
+        "limitations": [
+            "Complex scientific semantics require user annotations or a reviewed plan",
+            "The reference image is provenance and is not itself split into editable objects",
+        ],
+    }
+
+
+def _load_request(path: Path) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("Reference reconstruction request must be a JSON object")
+    data = dict(data)
+    mode = data.get("delivery_mode", "Native")
+    if isinstance(mode, str):
+        mode = mode.capitalize()
+    if mode not in MODES:
+        raise ValueError("delivery_mode must be Native, Hybrid or Rendered")
+    if mode == "Rendered":
+        raise ValueError(
+            "Reference reconstruction requires Native or Hybrid output. "
+            "Use the image-placement workflow for a Rendered-only delivery."
+        )
+    data["delivery_mode"] = mode
+    if "allow_reference_image" in data:
+        if type(data["allow_reference_image"]) is not bool:
+            raise ValueError("allow_reference_image must be boolean")
+        if data.get("embed_reference", data["allow_reference_image"]) != data["allow_reference_image"]:
+            raise ValueError("Conflicting reference embedding options")
+        data.setdefault("embed_reference", data["allow_reference_image"])
+        data.pop("allow_reference_image")
+    data.setdefault("embed_reference", False)
+    data.setdefault("require_split", True)
+    data.setdefault("visual_review", sys.platform == "win32")
+    for key in ("visual_review", "require_split", "embed_reference", "preview_layout"):
+        if key in data and type(data[key]) is not bool:
+            raise ValueError(f"{key} must be boolean")
+    return data
+
+
+def plan(request: Path, destination: Path | None = None) -> dict:
+    request = Path(request)
+    return _plan(request, _load_request(request), destination)
+
+
+def _plan(request, spec, destination=None, *, shortlist=None):
+    source = request.parent / spec["source"]
+    if not source.is_file():
+        raise FileNotFoundError(source)
+    info = inspect_reference(source)
+    if spec.get("sha256") != info["sha256"]:
+        raise ValueError("Reference hash changed")
+    objects = spec.get("objects")
+    if not isinstance(objects, list) or not objects:
+        raise ValueError("A reviewed reference reconstruction plan must list objects")
+    result = {
+        "workflow": "reference_figure_reconstruction",
+        "source": spec["source"],
+        "source_sha256": info["sha256"],
+        "delivery_mode": spec["delivery_mode"],
+        "allow_reference_image": bool(spec.get("embed_reference")),
+        "require_split": bool(spec.get("require_split")),
+        "object_count": len(objects),
+        "objects": [
+            {"id": item.get("id"), "kind": item.get("kind"), "role": item.get("role", item.get("kind"))}
+            for item in objects if isinstance(item, dict)
+        ],
+        "review_required": ["Confirm object semantics and source boxes before build"],
+    }
+    if len(result["objects"]) != len(objects) or any(
+            not isinstance(item[k], str) or not item[k].strip()
+            for item in result["objects"] for k in ("id", "kind")):
+        raise ValueError("Every planned object needs a non-empty id and kind")
+    from reference_composition import compose
+    prepared, scene = compose(spec, source, info["size_px"], shortlist=shortlist)
+    spec.pop("composition", None)
+    result["scene_candidates"] = info["scene_candidates"]
+    result["scene"] = scene
+    if spec.get("review_regions", {}) == {} and "region_px" not in spec:
+        regions = info["scene_candidates"]["review_regions"]
+        if len(regions) > 1:
+            spec["review_regions"] = regions
+    spec["objects"] = prepared
+    spec.pop("relations", None)
+    spec.pop("particle_fields", None)
+    spec.pop("light_from", None)
+    expanded = list(expand_objects(prepared))
+    if len({item["id"] for item in expanded}) != len(expanded):
+        raise ValueError("Duplicate object IDs")
+    result["expanded_object_count"] = len(expanded)
+    result["visual_risks"] = visual_risks(expanded) + scene["risks"] + label_risks(expanded)
+    if destination is not None:
+        destination = Path(destination)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with destination.open("x", encoding="utf-8") as stream:
+            json.dump(result, stream, ensure_ascii=False, indent=2)
+    return result
+
+
+def build(request: Path, output: Path) -> dict:
+    request = Path(request)
+    spec = _load_request(request)
+    shortlist = []
+    planned = _plan(request, spec, shortlist=shortlist)
+    if shortlist:
+        from reference_composition import select_previews
+
+        return select_previews(request, Path(output), spec, planned, shortlist)
+    return reconstruct(request, output, spec=spec, scene=planned["scene"],
+                       candidates=planned["scene_candidates"])
+
+
+def assess(pptx: Path, report_path: Path | None = None, *, reference=None, preview=None) -> dict:
+    """Assess an existing reconstruction without modifying it.
+
+    This deliberately separates package validity from visual fidelity. It is
+    useful for legacy outputs that were built before delivery boundaries and
+    host review were recorded.
+    """
+    pptx = Path(pptx)
+    package = audit(pptx)
+    result = {
+        "workflow": "reference_figure_reconstruction",
+        "file": str(pptx),
+        "structural_errors": package["errors"],
+        "delivery_mode": package["delivery_mode"],
+        "visual_fidelity": "unverified",
+        "review_required": [],
+        "quality_findings": [],
+    }
+    if report_path is None:
+        candidate = pptx.parent / "reconstruction.json"
+        report_path = candidate if candidate.is_file() else None
+    stored = None
+    if report_path is not None and Path(report_path).is_file():
+        stored = json.loads(Path(report_path).read_text(encoding="utf-8-sig"))
+    if not isinstance(stored, dict):
+        result["quality_findings"].append("missing reconstruction report and delivery boundary")
+        result["review_required"].append("rebuild with reference_reconstruction.py")
+        return result
+    if stored.get("figure_sha256") and stored["figure_sha256"] != sha256(pptx.read_bytes()).hexdigest():
+        raise ValueError("Report belongs to a different deck")
+    if stored.get("delivery_mode") not in MODES:
+        result["quality_findings"].append("missing Native/Hybrid/Rendered declaration")
+    elif stored["delivery_mode"] != result["delivery_mode"]:
+        result["quality_findings"].append("declared mode differs from visible slide")
+    if "quality_gate" not in stored:
+        result["quality_findings"].append("legacy report has no visual-fidelity quality gate")
+    if stored.get("powerpoint_validation") not in {"pass", "confirmed"}:
+        result["review_required"].append("PowerPoint reopen and human visual inspection")
+    result["review_required"].append("Compare reference and preview for each panel, including arrows and legend")
+    if reference or preview:
+        if not reference or not preview or sha256(Path(reference).read_bytes()).hexdigest() != stored.get("sha256"):
+            raise ValueError("Supply the original reference and exported preview")
+        regions = stored.get("review_regions")
+        if not regions and stored["region_px"] == [0, 0, *stored.get("size_px", [])]:
+            candidates = decompose(reference)["review_regions"]
+            if len(candidates) > 1:
+                regions = candidates
+        result["region_differences"] = compare_regions(reference, preview, stored["region_px"], regions)
+        result["comparison_source"] = "caller_supplied_preview"
+    objects = stored.get("objects", [])
+    result["visual_risks"] = visual_risks([o["annotation"] for o in objects if "annotation" in o])
+    result["visual_risks"] += stored.get("scene", {}).get("risks", [])
+    from reference_feedback import inspect_labels, local_risks
+    annotations = [o["annotation"] for o in objects if "annotation" in o]
+    if preview:
+        sampled = inspect_labels(preview, annotations, stored["region_px"])
+    else:
+        feedback = stored.get("quality_gate", {}).get("label_feedback", {})
+        sampled = feedback.get("candidate" if feedback.get("status") == "applied" else "before", [])
+    result["visual_risks"] += local_risks(annotations, sampled)
+    kinds = {item.get("annotation", {}).get("kind") for item in objects if isinstance(item, dict)}
+    if kinds and kinds <= {"rect", "ellipse", "path", "label"}:
+        result["quality_findings"].append(
+            "primitive-only reconstruction requires visual comparison for gradients, materials, texture and 3D"
+        )
+    if package.get("rendered_only_candidate"):
+        result["quality_findings"].append("no native text or drawing objects detected")
+    result["package"] = {
+        "top_level_picture_count": package.get("top_level_picture_count", 0),
+        "picture_coverage_ratio": package.get("picture_coverage_ratio", 0.0),
+        "shape_count": sum(slide["counts"].get("p:sp", 0) for slide in package["slides"]),
+    }
+    result["visual_fidelity"] = "unverified"
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    inspect = commands.add_parser("inspect")
+    inspect.add_argument("reference", type=Path)
+    plan_parser = commands.add_parser("plan")
+    plan_parser.add_argument("request", type=Path)
+    plan_parser.add_argument("output", type=Path)
+    build_parser = commands.add_parser("build")
+    build_parser.add_argument("request", type=Path)
+    build_parser.add_argument("output", type=Path)
+    update = commands.add_parser("refresh")
+    for name in ("pptx", "report", "changes", "output"):
+        update.add_argument(name, type=Path)
+    assess_parser = commands.add_parser("assess")
+    assess_parser.add_argument("pptx", type=Path)
+    assess_parser.add_argument("report", type=Path, nargs="?")
+    assess_parser.add_argument("--reference", type=Path)
+    assess_parser.add_argument("--preview", type=Path)
+    args = parser.parse_args(argv)
+    if args.action == "inspect":
+        result = inspect_reference(args.reference)
+    elif args.action == "plan":
+        result = plan(args.request, args.output)
+    elif args.action == "refresh":
+        from reference_update import refresh
+        full = refresh(args.pptx, args.report, args.changes, args.output)
+        result = {key: full[key] for key in ("delivery_mode", "delivery_status", "powerpoint_validation", "refresh")}
+    elif args.action == "build":
+        full = build(args.request, args.output)
+        result = {key: full[key] for key in ("delivery_mode", "delivery_boundary", "delivery_status",
+                                            "powerpoint_validation", "review_required")}
+        result["visual_risks"] = full["quality_gate"]["visual_risks"]
+        feedback = full["quality_gate"]["label_feedback"]
+        result["label_feedback"] = {"status": feedback["status"], "updates": feedback.get("updates", {})}
+        result["report"] = str(args.output / "reconstruction.json")
+        if full["powerpoint_review"]:
+            result["review_error"] = full["powerpoint_review"].get("error")
+            result["preview"] = full["powerpoint_review"].get("output_dir")
+            if full["powerpoint_review"].get("refinement_error"):
+                result["label_feedback"]["error"] = full["powerpoint_review"]["refinement_error"]
+    else:
+        result = assess(args.pptx, args.report, reference=args.reference, preview=args.preview)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

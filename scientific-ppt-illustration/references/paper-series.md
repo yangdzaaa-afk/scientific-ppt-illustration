@@ -2,6 +2,43 @@
 
 同一张 Figure 在正文、SI 和多份报告中反复改动时，给每个面板分配稳定的实验键。首次从原始数据核对样品、条件、运行编号与图内文字，尤其检查历史对象名与实际内容是否一致。图内标签字母和选择窗格里的名字都可能改变。
 
+## 只换一个面板并同步正文、SI 和汇报
+
+登记后，`paper_series.py step baseline.json changes.json revised` 的 `changes.json` 可以只列要替换的实验键。下例的 `shell` 是顶层 PNG 图片，`pathway` 是独立的原生组。只改其中一项时删去另一项即可。相对路径按变更文件定位。
+
+```json
+{
+  "artwork": {
+    "shell": {"image": "layer-v2.png"},
+    "pathway": {"native": "mechanism-v2.pptx", "source_slide": 1, "compact_native": true}
+  }
+}
+```
+
+- 图片沿用 PNG 或 JPEG 原格式及宽高比。共用媒体时只拆出指定出现位置。确需改变宽高比，可对未裁切、未旋转、没有连接线的独立图片指定 `"fit":"contain"`。
+- 原生组保留外框、顶层 ID、名称和层级。导入指定幻灯片中的独立原生图形，在内侧等比缩放并居中，重连内部连接线。优先按唯一语义 ID 匹配旧子对象，再使用唯一名称。仅有独立图形的源页可用，不能包含链接、位图、占位符、动画或 OLE。主题继承按目标稿处理，需检查实际字体和颜色。保留原生组外的手工标签。要改组里单个对象时优先用 `native_edits` 或机理 `refresh`。
+- `source_sha256` 可选，用来锁定指定源文件。登记时自动记录可替换图片和原生组内容指纹。若该面板已被手改，先检查并登记认可的新版。其他面板仍可正常改稿。无变化的同源图片或已登记的同源原生页可复用已有预览。变更时只导出登记的那一页。
+- `layout.flow="publication"` 的 `evidence_layout` 使用登记的实验键作为 ID，自动解析改名后的对象。`order` 显式指定的顺序优先。组图规则见[印刷排版](evidence-layout.md)。
+
+只操作 PPTX 时，先执行 `python scripts/edit_native.py inventory figure.pptx --slide 1 --panel-hashes` 获取目标的 `expected_sha256`。在 `figure_revision.py request.json revised` 中提供 `base` 和 `artwork`，把上例的键改为 `1/对象名`，在各条内补充 `expected_sha256`。省略 `preview_slide` 就不启动 Office。只提供独立 PNG 的面板属于 Rendered，原生图形组属于 Native，组合图版属于 Hybrid。
+
+### Incremental artwork replacement
+
+Use registered experiment keys for `paper_series.py step`. Replace just the specified PNG/JPEG occurrence or import an independent slide into an existing native group. Shared pictures are isolated. Keep the raster format and aspect ratio, or request `fit: contain` for a plain uncropped picture. The native group's ID, outer window and stacking position stay fixed. Unique semantic IDs or unique shape names retain child identities and internal connectors are rebound. The donor must contain independent native drawings without embedded media, OLE, external links, placeholders, slide backgrounds or animations. Inherited styling uses the destination theme.
+
+Optionally pin `source_sha256`. Register the approved version again after manual changes to target content. Unrelated revisions remain possible. Evidence descriptors in a series refer to stable experiment keys and explicit order takes precedence. For a PPTX-only edit, use the inventory command above, then supply `base` and `artwork` keyed by `slide/name` with `expected_sha256` in each entry to `figure_revision.py`. Omitting `preview_slide` avoids Office startup.
+
+### Windows 快速交付
+
+```shell
+python scripts/paper_series.py step baseline.json changes.json revised --quick
+python scripts/figure_revision.py request.json revised-single --quick
+```
+
+Windows 下，`--quick` 会等到预览、文档联动、原件复核和整轮文件发布完成才返回。独立工作进程继续关闭自有 PowerPoint，返回值中的 `report` 指向本轮详情。`ready_seconds` 只计工作进程内的就绪时间，不包含启动该进程的耗时。下一次启动 Office 前核对 `cleanup_file`。空文件表示清理尚未确认，`cleanup=complete` 表示完成，`failed` 需要查看错误。普通同步命令会等待清理结束。
+
+On Windows the optional `--quick` flag returns after publishing the complete revision. The worker keeps ownership of PowerPoint through shutdown. Read `report` for the full result. The worker's `ready_seconds` excludes process launch. Check `cleanup_file` before another Office job. An empty receipt is pending, `complete` confirms cleanup and `failed` carries the error. The default command waits for shutdown.
+
 ## 登记当前版本
 
 下例的 `cold` 和 `warm` 各指一张顶层 Origin 原生图。图题是独立文本框，以字母开头。常规形状、组或图片也可用作面板。附属对象填 `also` 名称列表，跨栏和另起一行分别使用 `span` 和 `break_before`。在 `recipe.json` 同目录解析素材路径。

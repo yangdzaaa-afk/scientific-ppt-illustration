@@ -22,6 +22,32 @@ def palette(colors, *, sites=False):
     return colors
 
 
+def bound_colors(config, root):
+    """Map explicit element names to paper entity IDs without guessing their roles."""
+    from pathlib import Path
+
+    colors = palette(config.get("element_colors", {})).copy()
+    bindings = config.get("palette_elements", {})
+    source = config.get("semantic_palette")
+    if source is None and not bindings:
+        return colors
+    if source is None or not isinstance(bindings, dict) or not bindings:
+        raise ValueError("Supply semantic_palette and explicit palette_elements bindings")
+    from semantic_palette import palette_colors
+    from scientific_entities import canonicalize
+
+    mapped = palette_colors(Path(root) / source if isinstance(source, str) else source)
+    for element, entity in bindings.items():
+        identity = canonicalize(entity) if isinstance(entity, str) else entity
+        if not isinstance(identity, str) or identity not in mapped:
+            raise ValueError(f"Unknown palette entity for element {element}: {entity}")
+        color = mapped[identity]
+        if element in colors and colors[element].upper() != color:
+            raise ValueError(f"Conflicting colors for VESTA element {element}")
+        colors[element] = color
+    return palette(colors)
+
+
 def _sections(lines):
     """Limit imports to one embedded structure without grid or external file links."""
     if not lines or not re.fullmatch(

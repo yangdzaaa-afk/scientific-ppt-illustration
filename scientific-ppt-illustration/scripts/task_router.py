@@ -1,33 +1,38 @@
 # SPDX-License-Identifier: MIT
-"""Fast first-pass routing for common Scientific PPT Illustration tasks.
+"""Advisory main router for Scientific PPT Illustration.
 
-The router deliberately returns pointers instead of loading reference documents
-or importing optional rendering libraries.  It is the mandatory first step for
-reference redraws and targeted PPT styling so a long natural-language request
-does not cause the agent to inspect the whole skill or write a replacement
-script before selecting an existing workflow.
+The router is a fast planning layer. It selects likely existing workflows and
+returns the complete catalog matches needed to compose a task. It never blocks
+an agent from inspecting or combining other capabilities.
 """
-
 from __future__ import annotations
 
 import argparse
 import json
 import re
+import sys
 import unicodedata
 from pathlib import Path
 
 from cli_runtime import configure_utf8_output
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from query_capabilities import (  # noqa: E402
+    _summary,
+    discover,
+    query,
+    read_catalog,
+    route_task,
+)
 
 
 ROUTES = (
     {
         "route": "reference_figure_reconstruction",
         "patterns": (
-            "重绘文章图稿", "重绘文章图表", "重绘文章图标", "参考附件ppt",
-            "根据附件ppt重绘", "照参考图重绘", "按参考图重绘",
-            "图稿不像", "保留原图构图",
+            "参考附件ppt", "根据附件ppt重绘", "照参考图重绘", "按参考图重绘",
+            "图稿不像", "保留原图构图", "参考图重建", "科研图复刻",
         ),
         "primary": "scripts/figure_reconstruction.py",
         "documents": ("references/reference-reproduction.md",),
@@ -46,7 +51,7 @@ ROUTES = (
         "patterns": (
             "按填充模型", "空间填充", "cpk颜色", "jmol颜色", "统一元素颜色",
             "改原子颜色", "只改颜色", "只改基底颜色", "只改分子颜色",
-            "保留三维效果重新配色", "保留三维效果改色", "材料颜色",
+            "保留三维效果重新配色", "保留三维效果改色", "材料颜色", "批量改色",
         ),
         "primary": "scripts/edit_native.py",
         "documents": ("references/local-editing.md", "references/semantic-palette.md"),
@@ -62,25 +67,27 @@ ROUTES = (
         "patterns": (
             "重新排列figure", "重新排列图", "调整子图顺序", "多面板组图",
             "整理面板", "整理图表", "重新组织图表", "图稿重排", "重新分栏",
+            "面板间距", "出版排版", "按印刷字号调整",
         ),
         "primary": "scripts/figure_reflow.py",
-        "documents": ("references/local-editing.md",),
-        "secondary": ("scripts/figure_panels.py", "scripts/figure_styles.py"),
+        "documents": ("references/local-editing.md", "references/evidence-layout.md"),
+        "secondary": ("scripts/figure_panels.py", "scripts/figure_styles.py", "scripts/evidence_layout.py"),
         "verification": "review",
         "required_mode": "native",
         "forbid_full_slide_picture": True,
-        "capability_ids": ("C116",),
+        "capability_ids": ("C116", "C124"),
         "priority": 1,
     },
     {
         "route": "paper_linked_revision",
         "patterns": (
             "同步更新论文图稿", "正文si和ppt", "正文和si联动", "同步正文和si",
-            "同步正文与si", "图稿联动", "论文级换图", "同步替换图",
+            "同步正文与si", "图稿联动", "论文级换图", "同步替换图", "同步正文图片",
+            "替换正文图片", "更新局部图版", "换掉右侧面板",
         ),
         "primary": "scripts/paper_series.py",
         "documents": ("references/paper-series.md", "references/manuscript-workflow.md"),
-        "secondary": ("scripts/figure_revision.py", "scripts/office_text.py"),
+        "secondary": ("scripts/figure_revision.py", "scripts/panel_refresh.py"),
         "verification": "native",
         "required_mode": "native_or_hybrid",
         "forbid_full_slide_picture": True,
@@ -89,7 +96,10 @@ ROUTES = (
     },
     {
         "route": "path_text_edit",
-        "patterns": (),
+        "patterns": (
+            "沿折线", "沿路径", "路径文字", "文字沿路径", "曲线路径排布文字",
+            "可编辑路径文字", "沿线标签",
+        ),
         "primary": "scripts/path_text.py",
         "documents": ("references/path-text.md",),
         "secondary": ("scripts/edit_native.py", "scripts/semantic_registry.py"),
@@ -101,7 +111,10 @@ ROUTES = (
     },
     {
         "route": "vesta_batch_si",
-        "patterns": (),
+        "patterns": (
+            "吸附构型排入si", "多个构型排入si", "批量构型", "vesta批量",
+            "按位点分组", "Supporting Information", "supporting information",
+        ),
         "primary": "scripts/vesta_plan.py",
         "documents": ("references/vesta-si.md",),
         "secondary": ("scripts/vesta_si.py", "scripts/vesta_revise.py"),
@@ -112,8 +125,44 @@ ROUTES = (
         "priority": 1,
     },
     {
+        "route": "rendered_3d_scene",
+        "patterns": ("三维构型", "真实材质", "环境光照", "透明等值面", "复杂三维"),
+        "primary": "scripts/rendered_scientific_3d.py:render_scientific_3d_png",
+        "documents": ("references/rendered-3d.md",),
+        "secondary": ("scripts/scientific_lighting.py", "scripts/scene_rendered_structures.py"),
+        "verification": "scientific",
+        "required_mode": "rendered_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C113",),
+        "priority": 1,
+    },
+    {
+        "route": "origin_curve_analysis",
+        "patterns": ("tafel", "lsv", "cv", "eis", "xps分峰", "origin曲线"),
+        "primary": "scripts/origin_figures.py",
+        "documents": ("references/origin-figures.md", "references/origin-research.md"),
+        "secondary": ("scripts/origin_analysis.py", "scripts/semantic_palette.py"),
+        "verification": "scientific",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C017",),
+        "priority": 1,
+    },
+    {
+        "route": "organic_mechanism",
+        "patterns": ("hat", "pcet", "夺氢机理", "电子箭头", "全合成路线", "smiles"),
+        "primary": "scripts/organic_arrows.py:render_mechanism",
+        "documents": ("references/organic-electrons.md", "references/organic-synthesis.md"),
+        "secondary": ("scripts/organic_routes.py", "scripts/organic_synthesis.py"),
+        "verification": "scientific",
+        "required_mode": "native",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C069",),
+        "priority": 1,
+    },
+    {
         "route": "graphical_abstract",
-        "patterns": (),
+        "patterns": ("graphical abstract", "图文摘要"),
         "primary": "scripts/graphical_abstract.py",
         "documents": ("references/graphical-abstract.md",),
         "secondary": ("scripts/figure_panels.py", "scripts/semantic_palette.py"),
@@ -161,36 +210,83 @@ def _route_summary(item, hits, score):
     }
 
 
-def _catalog_fallback(query, constraints):
-    """Use the maintained catalog to suggest a route after trigger matching.
-
-    This fallback is deliberately advisory. It lets new natural-language
-    phrasing reach an existing workflow without adding a route-specific phrase
-    for every sentence a researcher may use.
-    """
-    from query_capabilities import discover, read_catalog
-
-    by_capability = {
-        capability: item for item in ROUTES for capability in item.get("capability_ids", ())
+def _signal_ids(text):
+    source, compact = _normalise(text)
+    signals = {
+        "C113": ("三维", "材质", "光照", "遮挡", "透明等值面", "pbr", "ssao", "3d"),
+        "C115": ("构型", "吸附", "位点", "vesta", "si", "supporting information"),
+        "C116": ("子图顺序", "阅读顺序", "面板间距", "重新分栏", "plot frames", "paired controls"),
+        "C057": ("路径文字", "沿折线", "沿路径", "曲线路径", "流路标签", "path text"),
+        "C017": ("tafel", "lsv", "cv", "eis", "xps", "origin", "xrd"),
+        "C069": ("hat", "pcet", "夺氢", "全合成", "smiles", "电子箭头"),
     }
-    matches = discover(read_catalog(), query)
+    result = []
+    for identity, terms in signals.items():
+        if any(_present(term, source, compact) for term in terms):
+            result.append(identity)
+    return result
+
+
+def _catalog_matches(text, *, limit=8, allow_discovery=True):
+    strict = query(read_catalog(), text=text)
+    rows = list(strict)
+    signal_ids = _signal_ids(text)
+    if allow_discovery and (not rows or signal_ids):
+        for row in discover(read_catalog(), text):
+            if row["id"] not in {item["id"] for item in rows}:
+                rows.append(row)
+    if signal_ids:
+        rows.sort(key=lambda row: (signal_ids.index(row["id"]) if row["id"] in signal_ids else len(signal_ids),
+                                   rows.index(row) if row in rows else 0))
+    output = []
+    for row in rows[:limit]:
+        terms = row.get("matched_terms", []) or text.casefold().split()
+        match = _summary(row, terms)
+        if not match.get("entry"):
+            command = match.get("command", "").split()
+            if len(command) > 1 and (command[1].endswith(".py") or ".py:" in command[1]):
+                match["entry"] = command[1]
+            elif match.get("implementation"):
+                match["entry"] = match["implementation"][0]
+        output.append({key: match[key] for key in (
+            "id", "name", "entry", "command", "doc", "implementation_status",
+        ) if key in match})
+    return output
+
+
+def _catalog_fallback(query_text, constraints):
+    by_capability = {
+        capability: item for item in ROUTES
+        for capability in item.get("capability_ids", ())
+    }
+    signal_ids = _signal_ids(query_text)
+    strict = query(read_catalog(), text=query_text)
+    rows = list(strict)
+    if signal_ids:
+        for row in discover(read_catalog(), query_text):
+            if row["id"] not in {item["id"] for item in rows}:
+                rows.append(row)
+        rows.sort(key=lambda row: signal_ids.index(row["id"]) if row["id"] in signal_ids else len(signal_ids))
+    elif not rows:
+        return None
     suggestions = []
-    for rank, row in enumerate(matches[:6]):
+    for rank, row in enumerate(rows[:8]):
         item = by_capability.get(row.get("id"))
         if item is None:
             continue
         hits = list(row.get("matched_terms", []))[:6]
-        score = max(100, 700 - rank * 35)
+        score = max(100, 800 - rank * 35)
         suggestions.append(_route_summary(item, hits, score))
     if not suggestions:
         return None
     primary = suggestions[0]
-    return {
+    result = {
         "matched": True,
         "advisory": True,
-        "query": query,
+        "query": query_text,
         "route": primary["route"],
         "primary": primary["primary"],
+        "entry": primary["primary"],
         "secondary": primary["secondary"],
         "documents": primary["documents"],
         "matched_triggers": primary["matched_triggers"],
@@ -200,60 +296,36 @@ def _catalog_fallback(query, constraints):
         "capability_ids": primary["capability_ids"],
         "constraints": sorted(set(constraints)),
         "suggestions": suggestions,
+        "matches": _catalog_matches(query_text),
         "load_order": ["task_router.py", "query_capabilities.py", primary["primary"], *primary["documents"]],
         "instruction": "这是由完整能力目录推导的组合工作流建议，不是能力限制。请继续查看所有相关能力与限制，再复用已有入口。",
     }
+    return result
 
-
-def route(query: str) -> dict:
-    """Return the highest-confidence existing workflow for *query*.
-
-    Matching is phrase based and deterministic.  A miss is explicit so callers
-    can fall back to ``query_capabilities.py`` without pretending that a route
-    was selected.
-    """
-    if not isinstance(query, str) or not query.strip():
-        raise ValueError("query must be nonempty text")
-    source, compact = _normalise(query)
+def _local_route(query_text):
+    source, compact = _normalise(query_text)
     candidates = []
     constraints = []
     for order, item in enumerate(ROUTES):
         negations = [phrase for phrase in _NEGATIONS.get(item["route"], ())
                      if _present(phrase, source, compact)]
-        if negations:
-            constraints.extend(negations)
+        constraints.extend(negations)
         hits = [pattern for pattern in item["patterns"] if _present(pattern, source, compact)]
-        if hits:
-            # Prefer a longer phrase and a route-specific trigger over a generic
-            # mention such as “图”.  Declaration order breaks exact ties.
+        if hits and not negations:
             score = item["priority"] * 1000 + max(len(_normalise(pattern)[0]) for pattern in hits) * 100 + len(hits)
-            if negations:
-                continue
             candidates.append((score, -order, item, hits))
     if not candidates:
-        fallback = _catalog_fallback(query, constraints)
-        if fallback is not None:
-            return fallback
-        return {
-            "matched": False,
-            "query": query,
-            "advisory": True,
-            "confidence": "low",
-            "constraints": sorted(set(constraints)),
-            "suggestions": [],
-            "next": "python scripts/query_capabilities.py --query <request> --limit 8",
-            "load_order": ["task_router.py", "query_capabilities.py"],
-            "instruction": "路由未给出高置信建议时继续查询完整能力目录，不要据此判断项目不支持该任务。",
-        }
+        return None, constraints
     candidates.sort(key=lambda value: (value[0], value[1]), reverse=True)
     suggestions = [_route_summary(item, hits, score) for score, _, item, hits in candidates]
     primary = suggestions[0]
     result = {
         "matched": True,
         "advisory": True,
-        "query": query,
+        "query": query_text,
         "route": primary["route"],
         "primary": primary["primary"],
+        "entry": primary["primary"],
         "secondary": primary["secondary"],
         "documents": primary["documents"],
         "matched_triggers": primary["matched_triggers"],
@@ -262,18 +334,91 @@ def route(query: str) -> dict:
         "forbid_full_slide_picture": primary["forbid_full_slide_picture"],
         "constraints": sorted(set(constraints)),
         "suggestions": suggestions,
+        "matches": _catalog_matches(query_text),
+        "capability_ids": primary["capability_ids"],
         "load_order": ["task_router.py", "query_capabilities.py", primary["primary"], *primary["documents"]],
         "instruction": "这是组合工作流建议，不是能力限制。先查询完整能力目录，再按所有相关建议组合已有入口。未完成查询前不要手写替代脚本。",
     }
-    return result
+    return result, constraints
+
+
+def route(text: str) -> dict:
+    """Return an advisory plan while preserving the full catalog discovery path."""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("query must be nonempty text")
+
+    # Explicit attachment wording has a legacy figure_reconstruction entry that
+    # remains useful for existing callers. The maintained route_task handles
+    # generic high-risk reference redraws before ordinary reflow matching.
+    source, compact = _normalise(text)
+    explicit_attachment = any(_present(term, source, compact) for term in
+                              ("参考附件ppt", "根据附件ppt重绘", "照参考图重绘", "按参考图重绘"))
+    local, constraints = _local_route(text)
+    top = route_task(text)
+    if not explicit_attachment and top.get("route") != "scientific_ppt_illustration":
+        # A plain reflow request with a negated redraw/color condition should
+        # remain a reflow plan. High-risk article/reference wording keeps the
+        # maintained reconstruction route as primary.
+        high_risk_words = ("重绘", "复刻", "参考", "文章", "论文", "附件", "pptskill")
+        if local is not None and local.get("route") == "figure_reflow" and not any(word in source for word in high_risk_words):
+            return local
+        result = dict(top)
+        result["query"] = text
+        result["advisory"] = True
+        result["entry"] = result.get("entry", result.get("primary", "scripts/query_capabilities.py"))
+        result["primary"] = result["entry"]
+        result["matches"] = _catalog_matches(text)
+        ref_summary = {
+            "route": "reference_figure_reconstruction",
+            "confidence": "high",
+            "score": 3000,
+            "primary": "scripts/reference_reconstruction.py",
+            "secondary": ["scripts/reference_relations.py", "scripts/reference_feedback.py"],
+            "documents": ["references/figure-reconstruction.md"],
+            "matched_triggers": top.get("matched_terms", []),
+            "required_mode": "native_or_hybrid",
+            "verification": "review",
+            "forbid_full_slide_picture": True,
+            "capability_ids": ["C128"],
+        }
+        local_suggestions = local.get("suggestions", []) if local is not None else []
+        result["suggestions"] = [ref_summary] + [item for item in local_suggestions
+                                                   if item.get("route") != ref_summary["route"]]
+        result["constraints"] = sorted(set(constraints))
+        result["load_order"] = ["task_router.py", "query_capabilities.py", result["entry"]]
+        result["instruction"] = "这是高风险任务的主入口建议，不是能力限制。继续查看 matches 后组合其他已有入口。"
+        return result
+
+    if local is not None:
+        return local
+
+    fallback = _catalog_fallback(text, constraints)
+    if fallback is not None:
+        return fallback
+    return {
+        "matched": False,
+        "query": text,
+        "advisory": True,
+        "confidence": "low",
+        "constraints": sorted(set(constraints)),
+        "suggestions": [],
+        "matches": _catalog_matches(text, allow_discovery=False),
+        "next": "python scripts/query_capabilities.py --query <request> --limit 8",
+        "load_order": ["task_router.py", "query_capabilities.py"],
+        "instruction": "路由未给出高置信建议时继续查询完整能力目录，不要据此判断项目不支持该任务。",
+    }
 
 
 def main(argv=None):
     configure_utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--query", required=True)
+    parser.add_argument("request", nargs="?", help="natural-language scientific drawing request")
+    parser.add_argument("--query", dest="query", help="alias for request")
     args = parser.parse_args(argv)
-    print(json.dumps(route(args.query), ensure_ascii=False, indent=2))
+    request = args.query or args.request
+    if not request:
+        parser.error("a request is required")
+    print(json.dumps(route(request), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

@@ -3,19 +3,20 @@
 
 import argparse
 import json
+import re
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from audit_pptx import audit
+from audit_pptx import validate_delivery_mode
 from drawingml import finite_numbers
 from edit_native import EMU_PER_MM, _rgb, read_inventory, set_semantic_metadata
 from native_scripts import scientific_segments
 from PIL import Image
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Pt
-from pptx_primitives import Canvas, U, el, paint, transform_path
+from pptx_primitives import Canvas, U, el, gradient, paint, transform_path
 
 
 def describe(data):
@@ -67,6 +68,59 @@ def _points(commands, region):
     return [min(x), min(y), max(x) - min(x), max(y) - min(y)]
 
 
+def _surface(item):
+    """Bilinear placement on a convex, author-defined screen patch, back to front."""
+    keys = {"id", "role", "kind", "corners_px", "diameters_px", "colors", "appearance"}
+    corners, sizes, colors = (item.get(k) for k in ("corners_px", "diameters_px", "colors"))
+    if (item.keys() - keys or not isinstance(item.get("id"), str) or not item["id"].strip()
+            or not isinstance(corners, list) or len(corners) != 4
+            or not all(isinstance(pt, list) and len(pt) == 2 for pt in corners)
+            or not isinstance(sizes, list) or len(sizes) != 2
+            or not isinstance(colors, list) or len(colors) < 2
+            or not all(isinstance(row, list) and len(row) >= 2 for row in colors)):
+        raise ValueError("surface requires four corners, two diameters and explicit rows of RGB colors")
+    finite_numbers([v for pt in corners for v in pt] + sizes, "surface")
+    turns = []
+    for i, (x, y) in enumerate(corners):
+        a, b = corners[i-1]
+        c, d = corners[(i+1) % 4]
+        turns.append((x-a)*(d-y) - (y-b)*(c-x))
+    if min(sizes) <= 0 or min(turns) <= 0 <= max(turns):
+        raise ValueError("Use positive diameters and a convex surface in perimeter order")
+    # Corners are the outermost sphere centers, not the silhouette of a substrate.
+    for r, row in enumerate(colors):
+        v = r / (len(colors)-1)
+        diameter = (1-v)*sizes[0] + v*sizes[1]
+        for c, rgb in enumerate(row):
+            u = c / (len(row)-1)
+            weights = ((1-u)*(1-v), u*(1-v), u*v, (1-u)*v)
+            xy = [sum(pt[k]*w for pt, w in zip(corners, weights)) for k in (0, 1)]
+            yield {"id": f"{item['id']}/{r}/{c}", "role": item.get("role", "surface_site"),
+                   "kind": "sphere", "fill": rgb, "appearance": item.get("appearance", "polished_surface"),
+                   "box_px": [xy[0]-diameter/2, xy[1]-diameter/2, diameter, diameter]}
+
+
+def expand_objects(objects):
+    for item in objects:
+        if isinstance(item, dict) and item.get("kind") == "surface":
+            yield from _surface(item)
+        else:
+            yield item
+
+
+def _fill(value):
+    if not isinstance(value, dict):
+        return _rgb(value, "fill")
+    stops, angle = value.get("stops"), value.get("angle", 0)
+    if (value.keys() - {"stops", "angle"} or not isinstance(stops, list) or len(stops) < 2
+            or not all(isinstance(stop, list) and len(stop) == 3 for stop in stops)):
+        raise ValueError("Provide gradient stops [position %, RGB, opacity %]")
+    finite_numbers([angle] + [x for pos, _, alpha in stops for x in (pos, alpha)], "gradient")
+    if not any(alpha > 0 for _, _, alpha in stops):
+        raise ValueError("Entirely invisible fill")
+    return gradient([(pos, _rgb(rgb, "stop"), alpha) for pos, rgb, alpha in stops], angle)
+
+
 def _text(canvas, item, box):
     text, pt = item.get("text"), item.get("size_pt")
     finite_numbers([pt], "size_pt")
@@ -76,13 +130,18 @@ def _text(canvas, item, box):
         or any(ord(c) < 32 for c in text)
         or not 1 <= pt <= 4000
         or type(item.get("bold", False)) is not bool
+        or type(item.get("italic", False)) is not bool
         or any("{" in part or "}" in part for part, _ in scientific_segments(text))
     ):
         raise ValueError(
             "Give a single-line label with valid native script markers and size_pt"
         )
+    if item.get("role") == "equation":
+        text = re.sub(r"(?<![A-Za-z0-9])([A-Za-z])_([a-zA-Z0-9])(?![A-Za-z0-9])",
+                      lambda m: m[1] + "_{" + m[2] + "}", text)
     shape = canvas.text(
-        item["id"], text, *box, pt, _rgb(item.get("color", "203946"), "color")
+        item["id"], text, *box, pt, _rgb(item.get("color", "203946"), "color"),
+        text_rotation=item.get("rotation", 0), italic=item.get("italic", False)
     )
     tf = shape.text_frame
     tf.word_wrap = False
@@ -95,20 +154,24 @@ def _text(canvas, item, box):
     return shape
 
 
-def _draw(canvas, item, region, scale, source):
+def _draw(canvas, item, region, scale, source, folder, binding=None, light_from=None):
     if not isinstance(item, dict) or any(
         not isinstance(item.get(k), str) or not item[k].strip() for k in ("id", "kind")
     ):
         raise ValueError("Each object needs an id and kind")
     kind, name = item["kind"], item["id"]
-    if kind not in {"label", "path", "rect", "ellipse"}:
-        raise ValueError("Choose label, path, rect or ellipse for schematic artwork")
+    if kind not in {"label", "path", "rect", "ellipse", "sphere", "image"}:
+        raise ValueError("Choose label, path, rect, ellipse, sphere, surface or image for schematic artwork")
     allowed = {"id", "kind", "role"}
     if kind == "label":
-        allowed.update({"box_px", "text", "size_pt", "color", "bold"})
+        allowed.update({"box_px", "text", "size_pt", "color", "bold", "rotation", "italic"})
+    elif kind == "sphere":
+        allowed.update({"box_px", "fill", "appearance"})
+    elif kind == "image":
+        allowed.update({"box_px", "asset", "sha256"})
     else:
         allowed.update({"fill", "stroke", "width_pt"})
-        allowed.update({"path_px", "arrow"} if kind == "path" else {"box_px"})
+        allowed.update({"path_px", "arrow", "dash"} if kind == "path" else {"box_px"})
     role = item.get("role", kind)
     if item.keys() - allowed or not isinstance(role, str) or not role.strip():
         raise ValueError(f"{name}: invalid {kind} fields")
@@ -124,8 +187,28 @@ def _draw(canvas, item, region, scale, source):
     ]
     if kind == "label":
         shape = _text(canvas, item, box)
+    elif kind == "sphere":
+        from projected_illustration import sphere
+        x, y, w, h = box
+        if w != h:
+            raise ValueError("Use a square box for a sphere")
+        shape = sphere(canvas, name, x+w/2, y+h/2, w/2, _rgb(item.get("fill"), "sphere"),
+                       gloss=False, appearance=item.get("appearance", "atom"), light_from=light_from)
+        shape.name = name
+    elif kind == "image":
+        if not isinstance(item.get("asset"), str) or not item["asset"].strip():
+            raise ValueError("Supply a local rendered component asset")
+        data = (folder / item["asset"]).read_bytes()
+        info = describe(data)
+        if info["sha256"] != item.get("sha256") or info["sha256"] == source:
+            raise ValueError("Use a distinct, fingerprinted local render")
+        w, h = info["size_px"]
+        if abs(box[2]*h / (box[3]*w) - 1) > .01:
+            raise ValueError("Rendered component would be distorted")
+        shape = canvas.slide.shapes.add_picture(BytesIO(data), *(round(v*U) for v in box))
+        shape.name = name
     else:
-        fill = _rgb(item["fill"], "fill") if "fill" in item else None
+        fill = _fill(item["fill"]) if "fill" in item else None
         stroke = _rgb(item["stroke"], "stroke") if "stroke" in item else None
         pt = item.get("width_pt", 1)
         finite_numbers([pt], "width_pt")
@@ -147,6 +230,10 @@ def _draw(canvas, item, region, scale, source):
             if (fill and path[-1][0] != "Z") or (arrow and path[-1][0] == "Z"):
                 raise ValueError("Close filled paths and keep arrows open")
             shape = canvas.path(name, path, fill, stroke, width)
+            if "dash" in item:
+                if not stroke or item["dash"] not in ("dash", "dot", "dashDot", "lgDash"):
+                    raise ValueError("Invalid stroked path dash")
+                shape._element.spPr.ln.append(el("prstDash", val=item["dash"]))
             if arrow:
                 shape._element.spPr.ln.append(el("tailEnd", type="triangle"))
         elif kind == "ellipse":
@@ -154,20 +241,121 @@ def _draw(canvas, item, region, scale, source):
         else:
             shape = paint(canvas.rect(name, *box, fill), fill, stroke, width)
     set_semantic_metadata(
-        shape, {"id": name, "role": role, "source_sha256": source, "source_box_px": src}
+        shape, {"id": name, "role": role, "source_sha256": source, "source_box_px": src, **(binding or {})}
     )
     return {"annotation": item, "shape_id": shape.shape_id, "source_box_px": src}
 
 
-def reconstruct(config, output):
+def visual_risks(items):
+    """Review prompts, never a conclusion about chemistry or an aesthetics score."""
+    from collections import Counter
+    risks = []
+    flat = Counter(tuple(obj["box_px"][2:]) for obj in items
+                   if obj.get("kind") == "ellipse" and obj.get("box_px") and isinstance(obj.get("fill"), str))
+    repeated = sum(count for count in flat.values() if count >= 12)
+    if repeated:
+        risks.append({"risk": "repeated_flat_ellipses", "count": repeated,
+                      "check": "Check depth, occlusion and substrate alignment. Use surface or sphere for beads."})
+    for item in items:
+        if item.get("kind") == "label" and item.get("role") != "equation" and re.search(
+                r"(?<!\w)[a-zA-Z]_[a-zA-Z0-9](?!\w)", item.get("text", "")):
+            risks.append({"risk": "literal_script_marker", "id": item["id"],
+                          "check": "Review as an identifier or use explicit braced scientific indices."})
+    # Only compare named schematic layers. A free particle need not be on a face.
+    for layer in items:
+        commands = layer.get("path_px", [])
+        if (layer.get("kind") != "path" or not commands or commands[-1][0] != "Z"
+                or not all(cmd[0] in ("M", "L") for cmd in commands[:-1])):
+            continue
+        prefix = re.fullmatch(r"(.+)[_/](plane|substrate|surface)", layer["id"])
+        if not prefix:
+            continue
+        points = [cmd[1:] for cmd in commands[:-1]]
+        edges = list(zip(points, points[1:] + points[:1]))
+        outside = []
+        sites = re.compile(re.escape(prefix[1]) + r"[_/](?:ball|site|bead)[_/]")
+        for site in items:
+            if site.get("kind") not in ("ellipse", "sphere") or not sites.match(site.get("id", "")):
+                continue
+            x, y, w, h = site["box_px"]
+            x, y = x+w/2, y+h/2
+            if any(min(a,c) <= x <= max(a,c) and min(b,d) <= y <= max(b,d)
+                   and abs((x-a)*(d-b)-(y-b)*(c-a)) < 1e-6 for (a,b),(c,d) in edges):
+                continue
+            hits = sum((b > y) != (d > y) and x < a + (y-b)*(c-a)/(d-b)
+                       for (a,b),(c,d) in edges)
+            if hits % 2 == 0:
+                outside.append(site["id"])
+        if outside:
+            risks.append({"risk": "site_centers_outside_face", "id": layer["id"],
+                          "count": len(outside), "examples": outside[:4]})
+    # Compare translated multi-label motifs. Shared controls can be intentional.
+    panels = {}
+    for item in items:
+        if item.get("kind") != "label" or not item.get("box_px"):
+            continue
+        prefix = re.fullmatch(r"(.+)[_/][0-9]+", item["id"])
+        if prefix:
+            panels.setdefault(prefix[1], []).append(item)
+    signatures = {}
+    for name, labels in panels.items():
+        if len(labels) < 4:
+            continue
+        x0 = min(item["box_px"][0] for item in labels)
+        y0 = min(item["box_px"][1] for item in labels)
+        key = tuple(sorted((o["text"], o["box_px"][0]-x0, o["box_px"][1]-y0) for o in labels))
+        if key in signatures:
+            risks.append({"risk": "repeated_label_layout", "panels": [signatures[key], name],
+                          "check": "Verify intentional controls and independent reaction paths."})
+        signatures[key] = name
+    return risks
+
+
+def compare_regions(source, preview, region, regions=None):
+    """Locate missing or displaced visual mass on aligned images. No automatic acceptance."""
+    from PIL import ImageChops, ImageStat
+    from reference_scene import compare_composition
+    with Image.open(source) as ref, Image.open(preview) as png:
+        x, y, w, h = region
+        _box(region, [0, 0, *ref.size])
+        if abs(png.width*h/(png.height*w)-1) > .01:
+            raise ValueError("Preview aspect differs from source region")
+        def rgb(im):
+            rgba = im.convert("RGBA")
+            return Image.alpha_composite(Image.new("RGBA", rgba.size, "white"), rgba).convert("RGB")
+        size = (max(1, round(w)), max(1, round(h)))
+        original = rgb(ref.crop((x, y, x+w, y+h))).resize(size)
+        rendered = rgb(png).resize(size, Image.Resampling.LANCZOS)
+    if not regions:
+        regions = {f"row{r+1}-col{c+1}": [x+c*w/4, y+r*h/4, w/4, h/4]
+                   for r in range(4) for c in range(4)}
+    rows = []
+    for key, box in regions.items():
+        l, t, width, height = _box(box, region)
+        bounds = tuple(round(v) for v in (l-x, t-y, l-x+width, t-y+height))
+        if bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
+            continue
+        a, b = original.crop(bounds), rendered.crop(bounds)
+        diff = sum(ImageStat.Stat(ImageChops.difference(a, b)).mean)/3
+        contrast, actual = [ImageStat.Stat(im.convert("L")).stddev[0] for im in (a, b)]
+        rows.append({"region": key, "box_px": box, "mean_abs_rgb_0_255": round(diff, 2),
+                     "source_luma_sd": round(contrast, 2), "preview_luma_sd": round(actual, 2),
+                     "composition": compare_composition(a, b),
+                     "possible_detail_loss": contrast >= 10 and actual < .5 * contrast})
+    return sorted(rows, key=lambda row: -row["mean_abs_rgb_0_255"])
+
+
+def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_review_app=None):
     config, output = Path(config), Path(output)
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
-    spec = json.loads(config.read_text("utf-8-sig"))
+    if spec is None:
+        spec = json.loads(config.read_text("utf-8-sig"))
     if (
         not isinstance(spec, dict)
         or set(spec)
-        - {"source", "sha256", "width_mm", "objects", "region_px", "embed_reference"}
+        - {"source", "sha256", "width_mm", "objects", "region_px", "embed_reference",
+           "delivery_mode", "require_split", "visual_review", "review_regions", "preview_layout"}
         or not isinstance(spec.get("source"), str)
         or not isinstance(spec.get("objects"), list)
         or not spec["objects"]
@@ -176,6 +364,17 @@ def reconstruct(config, output):
         raise ValueError(
             "Provide a source image, its sha256, width_mm and approved schematic objects"
         )
+    requested_mode = spec.get("delivery_mode")
+    if requested_mode is not None and requested_mode not in {"Native", "Hybrid", "Rendered"}:
+        raise ValueError("delivery_mode must be Native, Hybrid or Rendered")
+    if type(spec.get("require_split", False)) is not bool:
+        raise ValueError("require_split must be boolean")
+    if type(spec.get("visual_review", False)) is not bool:
+        raise ValueError("visual_review must be boolean")
+    if "preview_layout" in spec and type(spec["preview_layout"]) is not bool:
+        raise ValueError("preview_layout must be boolean")
+    if requested_mode == "Rendered":
+        raise ValueError("Rendered-only delivery is not a reconstruction")
     path = config.parent / spec["source"]
     data = path.read_bytes()
     info = describe(data)
@@ -183,19 +382,46 @@ def reconstruct(config, output):
         raise ValueError("Confirm annotations against this exact image sha256")
     full = [0, 0, *info["size_px"]]
     region = _box(spec.get("region_px", full), full)
+    regions = spec.get("review_regions", {})
+    if not isinstance(regions, dict):
+        raise ValueError("review_regions must map names to source boxes")
+    for box in regions.values():
+        _box(box, region)
     width = spec.get("width_mm")
     finite_numbers([width], "width_mm")
     if width <= 0:
         raise ValueError("width_mm must be positive")
     scale = width * EMU_PER_MM / U / region[2]
     canvas = Canvas(region[2] * scale, region[3] * scale, portable=True)
+    scene = scene or {}
+    bindings = {key: {"anchor_id": node} for key, node in scene.get("anchors", {}).items()}
+    for field in scene.get("particle_fields", []):
+        field_id = field["id"]
+        for i in range(field["count"]):
+            bindings[f"{field_id}/{i}"] = {"particle_field": field_id, "schematic": True}
+    for name, edge_id in scene.get("trail_links", {}).items():
+        bindings[name] = {"trail_for": edge_id, "schematic": True}
+    for name, field in scene.get("linked_labels", {}).items():
+        bindings[name]["relation_field"] = field
+    for edge in scene.get("relations", []):
+        bindings[edge["id"]] = {"relation": {k: edge[k] for k in ("source", "target", "type", "condition", "species", "step")
+                                             if k in edge}}
     records = []
     seen = set()
-    for item in spec["objects"]:
-        records.append(_draw(canvas, item, region, scale, info["sha256"]))
+    canvas.slide.shapes.turbo_add_enabled = True
+    for item in expand_objects(spec["objects"]):
+        records.append(_draw(canvas, item, region, scale, info["sha256"], config.parent,
+                             bindings.get(item["id"]), scene.get("light_from")))
         if item["id"] in seen:
             raise ValueError("Choose distinct object IDs")
         seen.add(item["id"])
+    items = [row["annotation"] for row in records]
+    images = [obj["id"] for obj in items if obj["kind"] == "image"]
+    mode = "Hybrid" if images else "Native"
+    if images and (requested_mode != "Hybrid" or len(images) == len(items)):
+        raise ValueError("A hybrid figure needs explicit Hybrid mode and editable components")
+    if requested_mode and requested_mode != mode:
+        raise ValueError("Hybrid requires an actual local rendered component")
     deck = canvas.presentation
     if spec.get("embed_reference"):
         page = deck.slides.add_slide(deck.slide_layouts[6])
@@ -215,7 +441,8 @@ def reconstruct(config, output):
         stage.mkdir()
         target = stage / "figure.pptx"
         canvas.save(target)
-        errors = audit(target)["errors"]
+        gate = validate_delivery_mode(target, mode, require_split=spec.get("require_split", False) or bool(images))
+        errors = gate["errors"]
         if errors:
             raise ValueError(f"Invalid reconstruction: {errors}")
         index = read_inventory(target, slide=1)
@@ -226,13 +453,79 @@ def reconstruct(config, output):
             ):
                 raise ValueError("Lost shape identity")
             record["bounds_emu"] = row["bounds_emu"]
+        from reference_feedback import local_risks
+        risks = visual_risks(items) + scene.get("risks", [])
+        feedback = {"status": "not_run"}
+        comparison = None
+        host_review = None
+        if spec.get("visual_review"):
+            from preview_layout import review_drawing
+            context = any(o.get("role") in ("decoration", "background") and
+                          (o["kind"] != "rect" or isinstance(o.get("fill"), dict)) for o in items)
+            drawing = {"region_px": region, "width_mm": width, "scene": scene,
+                       "objects": records, "sha256": info["sha256"]}
+            host_review = review_drawing(target, drawing, feedback,
+                                         check_layout=spec.get("preview_layout", context),
+                                         get_app=_get_review_app)
+            if feedback["status"] == "applied":
+                scene, records = drawing["scene"], drawing["objects"]
+                items = [row["annotation"] for row in records]
+                index["source_sha256"] = host_review["source_sha256"]
+                risks = visual_risks(items) + scene.get("risks", [])
+            if host_review.get("output_dir"):
+                comparison = compare_regions(BytesIO(data), stage / "review/page-1.png", region, regions)
+        layout = feedback.get("layout", {})
+        if layout.get("before") and layout.get("status") != "applied":
+            layout["status"] = "review"
+            risks.append({"risk": "preview_occlusion", "objects": layout["before"]})
+        sampled = feedback.get("candidate" if feedback["status"] == "applied" else "before", [])
+        risks.extend(local_risks(items, sampled))
+        for row in comparison or []:
+            if row["composition"]["review"]:
+                risks.append({"risk": "composition", "region": row["region"],
+                              "check": row["composition"]["review"]})
         report = {
             "source": spec["source"],
             **info,
             "region_px": region,
+            "review_regions": regions,
+            "scene": scene,
+            "scene_candidates": candidates,
             "width_mm": width,
             "figure_sha256": index["source_sha256"],
             "reference_slide": 2 if spec.get("embed_reference") else None,
+            "delivery_mode": mode,
+            "workflow": "reference_figure_reconstruction",
+            "delivery_status": "draft_pending_visual_review",
+            "delivery_boundary": {"mode": mode, "native_objects": len(items)-len(images),
+                                  "rendered_components": images, "reference_image_used": bool(spec.get("embed_reference"))},
+            "native_editability": {
+                "text": "editable" if any(o["kind"] == "label" for o in items) else "absent",
+                "paths": "editable" if any(o["kind"] == "path" for o in items) else "absent",
+                "arrows": "editable" if any(o.get("arrow") for o in items) else "absent",
+                "reference_image": "embedded" if spec.get("embed_reference") else "none",
+            },
+            "rendered_components": images,
+            "reference_image_used": bool(spec.get("embed_reference")),
+            "split_editable": len(items) > 1 and not images,
+            "powerpoint_validation": (
+                host_review.get("powerpoint_reopen", "not_run") if host_review else "not_run"
+            ),
+            "powerpoint_review": host_review,
+            "review_required": ["Compare exported slide with reference, panel by panel"],
+            "quality_gate": {
+                "semantic_decomposition": "explicit_object_plan",
+                "reference_visual_comparison": "measured" if comparison else "not_run",
+                "region_differences": comparison,
+                "label_feedback": feedback,
+                "visual_risks": risks,
+                "scientific_fidelity": "requires_human_review",
+                "unsupported_features": [
+                    "automatic 3D/material reconstruction",
+                    "automatic gradient, transparency, glow and texture recovery",
+                    "automatic scientific or aesthetic acceptance",
+                ],
+            },
             "objects": records,
         }
         (stage / "reconstruction.json").write_text(
@@ -261,6 +554,8 @@ def main():
         print(
             json.dumps(
                 {
+                    "delivery_mode": result["delivery_mode"],
+                    "delivery_status": result["delivery_status"],
                     "figure_sha256": result["figure_sha256"],
                     "objects": len(result["objects"]),
                 }

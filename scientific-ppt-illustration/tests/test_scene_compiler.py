@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -28,6 +29,26 @@ def scene():
 
 
 class SceneCompilerTests(unittest.TestCase):
+    def test_native_scene_does_not_load_optional_renderers(self):
+        # pytest itself may have loaded these backends. Start a clean interpreter.
+        program = """
+import sys
+before = set(sys.modules)
+from scene_compiler import SceneCompiler
+result = SceneCompiler().compile({
+    "schema_version": 1, "page": {"width": 500, "height": 350},
+    "objects": [{"id": "box", "type": "rect",
+                 "geometry": {"x": 10, "y": 10, "width": 25, "height": 30},
+                 "style": {"fill": "468795"}}]})
+assert result.objects["box"].name == "box"
+optional = {"numpy", "scipy", "rdkit", "vtk", "vtkmodules", "pyvista",
+            "shapely", "matplotlib", "originpro", "rendered_scientific_3d"}
+unexpected = (set(sys.modules) - before) & optional
+assert not unexpected, sorted(unexpected)
+"""
+        subprocess.run([sys.executable, "-c", program], check=True,
+                       cwd=Path(__file__).resolve().parents[1] / "scripts")
+
     def test_nested_coordinates_styles_and_parameters_survive_native_save(self):
         source=scene();before=copy.deepcopy(source)
         compiled=SceneCompiler().compile(source)

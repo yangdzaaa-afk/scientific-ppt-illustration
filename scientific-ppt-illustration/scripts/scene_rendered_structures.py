@@ -4,15 +4,6 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from periodic_structure import PeriodicStructure
-from rendered_scientific_3d import render_scientific_3d_png
-from rendered_structure import add_rendered_structure
-from rendered_structures import (
-    render_adsorption_png,
-    render_coordination_polyhedra_png,
-    render_periodic_png,
-)
-
 
 @dataclass(frozen=True)
 class RenderedScientificPayload:
@@ -67,6 +58,8 @@ def register_rendered_scientific_scenes(registry, PreparedGeometry):
         def emit(canvas, identity, payload, style):
             if not isinstance(payload, RenderedScientificPayload) or payload.kind != kind:
                 raise ValueError(f"{kind} payload is invalid")
+            from rendered_structure import add_rendered_structure
+
             x, y, right, bottom = payload.bounds
             try:
                 return add_rendered_structure(canvas, payload.image, x=x, y=y,
@@ -79,6 +72,9 @@ def register_rendered_scientific_scenes(registry, PreparedGeometry):
     common = {"x", "y", "width", "height", "background", "transparent", "render_width", "render_height"}
 
     def periodic(geometry, context):
+        from periodic_structure import PeriodicStructure
+        from rendered_structures import render_periodic_png
+
         structure = PeriodicStructure.from_record(geometry["structure"])
         counts = tuple(int(context.numeric(v)) for v in geometry.get("counts", (1, 1, 1)))
         start = tuple(int(context.numeric(v)) for v in geometry.get("start", (0, 0, 0)))
@@ -98,6 +94,8 @@ def register_rendered_scientific_scenes(registry, PreparedGeometry):
         return _render(geometry, context, "rendered_periodic_structure", render, source, PreparedGeometry)
 
     def coordination(geometry, context):
+        from rendered_structures import render_coordination_polyhedra_png
+
         polyhedra = geometry["polyhedra"]; atoms = geometry.get("atoms", ())
         def render(path, width, height):
             render_coordination_polyhedra_png(polyhedra, path, atoms=atoms, width=width,
@@ -106,6 +104,8 @@ def register_rendered_scientific_scenes(registry, PreparedGeometry):
         return _render(geometry, context, "rendered_coordination_polyhedra", render, {"polyhedra": polyhedra, "atoms": atoms}, PreparedGeometry)
 
     def adsorption(geometry, context):
+        from rendered_structures import render_adsorption_png
+
         atoms = geometry["atoms"]; connections = geometry.get("connections", ())
         def render(path, width, height):
             render_adsorption_png(atoms, connections, path, width=width, height=height,
@@ -114,17 +114,22 @@ def register_rendered_scientific_scenes(registry, PreparedGeometry):
         return _render(geometry, context, "rendered_adsorption", render, {"atoms": atoms, "connections": connections}, PreparedGeometry)
 
     def scientific_3d(geometry, context):
+        from rendered_scientific_3d import render_scientific_3d_png
+
         layers = geometry["layers"]
         if not isinstance(layers, (list, tuple)) or not layers:
             raise ValueError("rendered_scientific_3d layers must be nonempty")
         def render(path, width, height):
-            render_scientific_3d_png(layers, path, width=width, height=height,
+            report = render_scientific_3d_png(layers, path, width=width, height=height,
                 background=geometry.get("background", "FFFFFF"),
-                transparent=bool(geometry.get("transparent", False)), camera=geometry.get("camera"))
+                transparent=bool(geometry.get("transparent", False)), camera=geometry.get("camera"),
+                lighting=geometry.get("lighting"))
+            source["lighting"] = report["lighting"]
+        source = {"layers": layers, "camera": geometry.get("camera")}
         return _render(geometry, context, "rendered_scientific_3d", render,
-                       {"layers": layers, "camera": geometry.get("camera")}, PreparedGeometry)
+                       source, PreparedGeometry)
 
     register("rendered_periodic_structure", common | {"structure", "counts", "start", "style", "show_cell", "bonds", "labels", "show_axes", "axis_labels", "axis_color"}, {"structure", "x", "y", "width", "height"}, periodic)
     register("rendered_coordination_polyhedra", common | {"polyhedra", "atoms"}, {"polyhedra", "x", "y", "width", "height"}, coordination)
     register("rendered_adsorption", common | {"atoms", "connections"}, {"atoms", "x", "y", "width", "height"}, adsorption)
-    register("rendered_scientific_3d", common | {"layers", "camera"}, {"layers", "x", "y", "width", "height"}, scientific_3d)
+    register("rendered_scientific_3d", common | {"layers", "camera", "lighting"}, {"layers", "x", "y", "width", "height"}, scientific_3d)

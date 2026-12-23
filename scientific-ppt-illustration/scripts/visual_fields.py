@@ -113,11 +113,12 @@ def line(root, key, x, curves, axes, kind="line"):
     )
 
 
-def contour(root, key, values, bounds, axes, j):
+def contour(root, key, values, bounds, axes, j, info):
     if min(values.shape) < 2 or len(axes) != 2:
         raise ValueError("Expected two matrix axes")
     source = key + ".csv"
     np.savetxt(root / source, numeric(values), delimiter=",")
+    info["matrix_range"] = [float(values.min()), float(values.max())]
     return dict(
         id=key,
         source=source,
@@ -218,10 +219,11 @@ def grid_panel(base, root, j, info):
         [0, spans[0], 0, spans[1]],
         j.get("axes", ["u (Å)", "v (Å)"]),
         j,
+        info,
     )
 
 
-def descriptors(base, root, j):
+def descriptors(base, root, j, info):
     cols = csv_columns(base / j["source"])
     x, y, z = [cols[j[c]] for c in ("x", "y", "z")]
     xx, xi = np.unique(x, return_inverse=True)
@@ -238,7 +240,7 @@ def descriptors(base, root, j):
         raise ValueError("Need a complete uniformly sampled descriptor grid")
     val = np.empty((len(yy), len(xx)))
     val[yi, xi] = z
-    return contour(root, j["id"], val, [xx[0], xx[-1], yy[0], yy[-1]], j["axes"], j)
+    return contour(root, j["id"], val, [xx[0], xx[-1], yy[0], yy[-1]], j["axes"], j, info)
 
 
 def sampled_barriers(x, e):
@@ -723,7 +725,7 @@ def process(base, root, j, info):
     if mode in ("average", "slice"):
         return [grid_panel(base, root, j, info)]
     if mode == "descriptor":
-        return [descriptors(base, root, j)]
+        return [descriptors(base, root, j, info)]
     if mode == "neb":
         return neb(base, root, j, info)
     if mode == "neb_projection":
@@ -800,6 +802,10 @@ def run(config: Path, folder: Path):
             panels.extend(process(config.parent, root, job, info))
         if not panels or len(set(p["id"].lower() for p in panels)) != len(panels):
             raise ValueError("Expected distinct panels")
+        if "scale_groups" in cfg:
+            from scientific_scales import apply_matrix_scales, scale_groups
+
+            apply_matrix_scales(scale_groups(cfg["scale_groups"]), panels, report, root)
         for name, content in (
             ("request", {"figures": [{"panels": panels}]}),
             ("fields", report),

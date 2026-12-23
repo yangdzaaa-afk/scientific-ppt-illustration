@@ -1,0 +1,323 @@
+{
+  "lighting": {
+    "bare": {
+      "key": 1.52,
+      "fill": 0.64,
+      "rim": 1.05,
+      "environment": 1.14,
+      "key_from": [
+        -0.6,
+        0.8,
+        1.0
+      ],
+      "ssao": true,
+      "depth_peeling": false,
+      "translucent": false,
+      "notes": [],
+      "ssao_radius": 0.2926
+    },
+    "shell": {
+      "key": 1.52,
+      "fill": 0.64,
+      "rim": 1.05,
+      "environment": 1.14,
+      "key_from": [
+        -0.6,
+        0.8,
+        1.0
+      ],
+      "ssao": false,
+      "depth_peeling": true,
+      "translucent": true,
+      "notes": [
+        "SSAO omitted to preserve translucent surfaces."
+      ]
+    }
+  },
+  "native_panel": {
+    "mode": "Native",
+    "native_objects": 20,
+    "rendered_components": [],
+    "reference_image_used": false
+  },
+  "layout": [
+    {
+      "slide": 1,
+      "fields": [
+        "reflow"
+      ],
+      "columns": 2,
+      "panels": [
+        {
+          "name": "bare",
+          "members": [
+            {
+              "name": "bare",
+              "shape_id": 2,
+              "type": "pic",
+              "before_emu": [
+                144000,
+                286240,
+                3006000,
+                1978141
+              ],
+              "after_emu": [
+                144000,
+                434851,
+                3006000,
+                1978141
+              ]
+            }
+          ],
+          "span": 1,
+          "print_estimate": {
+            "label_pt": 8.0
+          },
+          "label": {
+            "name": "bare_label",
+            "shape_id": 3,
+            "previous_mark": "a",
+            "mark": "a"
+          }
+        },
+        {
+          "name": "shell",
+          "members": [
+            {
+              "name": "shell",
+              "shape_id": 4,
+              "type": "pic",
+              "before_emu": [
+                3258000,
+                286240,
+                3006000,
+                1978141
+              ],
+              "after_emu": [
+                3258000,
+                434851,
+                3006000,
+                1978141
+              ]
+            }
+          ],
+          "span": 1,
+          "print_estimate": {
+            "label_pt": 8.0
+          },
+          "label": {
+            "name": "shell_label",
+            "shape_id": 5,
+            "previous_mark": "b",
+            "mark": "b"
+          }
+        },
+        {
+          "name": "transfer",
+          "members": [
+            {
+              "name": "transfer",
+              "shape_id": 26,
+              "type": "grpSp",
+              "before_emu": [
+                657762,
+                2514622,
+                5092476,
+                2705378
+              ],
+              "compact_bounds_emu": [
+                886798,
+                3117985,
+                4602471,
+                1811025
+              ],
+              "after_emu": [
+                144000,
+                2693792,
+                6120000,
+                2408157
+              ]
+            }
+          ],
+          "span": 2,
+          "print_estimate": {
+            "native_pt": 9.51,
+            "label_pt": 8.0
+          },
+          "label": {
+            "name": "transfer_label",
+            "shape_id": 27,
+            "previous_mark": "c",
+            "mark": "c"
+          }
+        }
+      ],
+      "flow": "publication",
+      "row_counts": [
+        2,
+        1
+      ],
+      "publication": {
+        "selected": {
+          "flow": "balanced",
+          "columns": 2,
+          "score": 0.884569,
+          "coverage": 0.8453,
+          "relative_min_area": 0.8378,
+          "balance": 0.9569,
+          "min_measured_pt": 8.0,
+          "fixed_overlap_mm2": 0.0,
+          "row_counts": [
+            2,
+            1
+          ]
+        },
+        "candidates": [
+          {
+            "flow": "balanced",
+            "columns": 2,
+            "score": 0.884569,
+            "coverage": 0.8453,
+            "relative_min_area": 0.8378,
+            "balance": 0.9569,
+            "min_measured_pt": 8.0,
+            "fixed_overlap_mm2": 0.0,
+            "row_counts": [
+              2,
+              1
+            ]
+          },
+          {
+            "flow": "grid",
+            "columns": 2,
+            "score": 0.865441,
+            "coverage": 0.8219,
+            "relative_min_area": 0.8186,
+            "balance": 0.9249,
+            "min_measured_pt": 8.0,
+            "fixed_overlap_mm2": 0.0
+          }
+        ],
+        "print_width_mm": 178.0,
+        "measurement": "Geometric estimates, explicit run sizes and available Origin tick metrics"
+      },
+      "evidence_layout": {
+        "schema": "scientific-ppt-evidence-layout-v1",
+        "columns": 2,
+        "panels": [
+          {
+            "id": "bare",
+            "role": "structure",
+            "weight": 1.0,
+            "group": "",
+            "paired_with": [
+              "shell"
+            ],
+            "shared_axis": "view",
+            "input_index": 0,
+            "reading_order": 1,
+            "column": 1,
+            "prominence": "primary",
+            "row": 1
+          },
+          {
+            "id": "shell",
+            "role": "control",
+            "weight": 0.85,
+            "group": "",
+            "paired_with": [],
+            "shared_axis": "view",
+            "input_index": 2,
+            "reading_order": 2,
+            "column": 2,
+            "prominence": "standard",
+            "row": 1
+          },
+          {
+            "id": "transfer",
+            "role": "mechanism",
+            "weight": 1.8,
+            "group": "",
+            "paired_with": [],
+            "shared_axis": null,
+            "input_index": 1,
+            "reading_order": 3,
+            "column": 1,
+            "prominence": "high",
+            "row": 2
+          }
+        ],
+        "column_weights": [
+          1.8,
+          0.85
+        ],
+        "reading_blocks": [
+          [
+            "bare",
+            "shell"
+          ]
+        ],
+        "shared_axes": {
+          "view": [
+            "bare",
+            "shell"
+          ]
+        },
+        "relations": [
+          {
+            "source": "bare",
+            "target": "shell",
+            "kind": "paired"
+          }
+        ],
+        "preserves_all_panels": true,
+        "conclusion_inference": "none; roles and relationships are caller-provided"
+      }
+    }
+  ],
+  "revision": {
+    "operations": {
+      "move_px": {
+        "site": [
+          14,
+          -9
+        ]
+      },
+      "relations": {
+        "inbound": {
+          "condition": "Adsorption step"
+        }
+      }
+    },
+    "changed_parts": [
+      "ppt/slides/slide1.xml"
+    ],
+    "replacement": [
+      {
+        "slide": 1,
+        "shape_id": 26,
+        "name": "transfer",
+        "fields": [
+          "replace_panel"
+        ],
+        "before_sha256": "981bdc8dceb6e28583c7264a0fe86c2e3f4d36e6f14d07d22a210f888b4526ad",
+        "after_sha256": "4e59e914b4cad6ea938142de8b68f20694f4a96af81466f1f7e9045a319ecf1e",
+        "source_sha256": "0534918e14eb6e48045eba52a141deeb7f3bc056356673216e0c66aac8af0828",
+        "before_emu": [
+          144000,
+          2693792,
+          6120000,
+          2408157
+        ],
+        "after_emu": [
+          144000,
+          2693792,
+          6120000,
+          2408157
+        ],
+        "retained_child_ids": 20,
+        "drawing_count": 20
+      }
+    ]
+  }
+}

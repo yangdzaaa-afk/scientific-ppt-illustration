@@ -1,152 +1,173 @@
 # SPDX-License-Identifier: MIT
-"""Explicit quantitative color scales for scientific figures."""
+"""Quantitative display scales. No data transforms are inferred from labels."""
 
-import math
-import re
-
-
-def _text(value, key):
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{key} must be nonempty text")
-    return value.strip()
+from dataclasses import asdict, dataclass
+from math import isfinite
+from numbers import Real
 
 
 def _number(value):
-    if type(value) not in (int, float) or not math.isfinite(value):
-        raise ValueError("Scale values must be finite numbers")
+    if isinstance(value, bool) or not isinstance(value, Real) or not isfinite(value):
+        raise ValueError("Expected finite scale bounds and center")
     return float(value)
 
 
-def scale(spec):
-    """Validate a scale without inspecting or changing its underlying values."""
-    if not isinstance(spec, dict) or spec.keys() - {
-        "quantity", "unit", "domain", "normalization", "basis", "reference",
-        "center", "out_of_range", "colors", "bands", "source",
-    }:
-        raise ValueError("Unknown quantitative color scale fields")
-    quantity = _text(spec.get("quantity"), "quantity")
-    unit = _text(spec.get("unit"), "unit (use 1 for dimensionless quantities)")
-    domain = spec.get("domain")
-    if not isinstance(domain, (list, tuple)) or len(domain) != 2:
-        raise ValueError("Specify a fixed two-value scale domain")
-    low, high = map(_number, domain)
-    if low >= high or not math.isfinite(high - low):
-        raise ValueError("Scale domain must be finite and strictly increasing")
-    norm = spec.get("normalization", "linear")
-    if norm not in ("linear", "log", "two_slope"):
-        raise ValueError("Use linear, log or two_slope normalization")
-    if norm == "log" and low <= 0:
-        raise ValueError("A log color scale needs a positive domain")
-    center = spec.get("center")
-    if norm == "two_slope":
-        center = _number(center)
-        if not low < center < high:
-            raise ValueError("A two_slope center must lie inside the domain")
-    elif center is not None:
-        raise ValueError("Specify a center only for two_slope normalization")
-    basis = spec.get("basis", "absolute")
-    if basis not in ("absolute", "shared_reference", "per_panel"):
-        raise ValueError("Unknown scale comparison basis")
-    reference = spec.get("reference")
-    if basis != "absolute":
-        reference = _text(reference, "normalization reference")
-    elif reference is not None:
-        raise ValueError("References are only used for pre-normalized quantities")
-    policy = spec.get("out_of_range", "error")
-    if policy not in ("error", "clip"):
-        raise ValueError("Choose error or clip for out-of-range colors")
-    colors = spec.get("colors")
-    if not isinstance(colors, list) or not 2 <= len(colors) <= 256 or any(
-        not isinstance(value, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", value)
-        for value in colors
-    ):
-        raise ValueError("Supply 2 to 256 ordered #RRGGBB color stops")
-    bands = spec.get("bands", 16)
-    if type(bands) is not int or not 2 <= bands <= 128:
-        raise ValueError("Choose 2 to 128 scale bands")
-    if norm == "two_slope" and (bands < 3 or bands % 2 == 0):
-        raise ValueError("A two_slope scale needs an odd band count with a central color")
-    result = dict(
-        quantity=quantity, unit=unit, domain=[low, high], normalization=norm,
-        basis=basis, out_of_range=policy, colors=[c.upper() for c in colors],
-        bands=bands, source=_text(spec.get("source", "caller"), "source"),
-    )
+@dataclass(frozen=True)
+class Scale:
+    quantity: str
+    unit: str
+    input_range: tuple
+    domain: tuple
+    mode: str
+    normalization: str
+    divisor: float
+    center: float | None
+    clip: bool
+
+    def record(self):
+        lo, hi = self.input_range
+        return dict(
+            asdict(self),
+            display_unit="1" if self.normalization == "panel_max" else self.unit,
+            shared_input_mapping=self.mode == "shared" and self.normalization == "none",
+            below=lo / self.divisor < self.domain[0],
+            above=hi / self.divisor > self.domain[1],
+        )
+
+    def levels(self, intervals):
+        if type(intervals) is not int or not 2 <= intervals <= 4095:
+            raise ValueError("Use 2 to 4095 scale intervals")
+
+        def edges(lo, hi, n):
+            return [lo] + [lo * (1 - i / n) + hi * (i / n) for i in range(1, n)] + [hi]
+
+        low, high = self.domain
+        if self.center is None:
+            result = edges(low, high, intervals)
+        else:
+            if intervals % 2:
+                raise ValueError("Centered scales need an even number of intervals")
+            n = intervals // 2
+            result = edges(low, self.center, n)[:-1] + edges(self.center, high, n)
+        if any(a >= b for a, b in zip(result, result[1:])):
+            raise ValueError("Scale intervals collapse at this precision")
+        return result
+
+
+def plan_scales(fields, *, mode="shared", normalization="none", domain=None,
+                center=None, clip=False):
+    """Map panel IDs to scales from (quantity, unit, minimum, maximum) records."""
+    if not fields or mode not in ("shared", "independent"):
+        raise ValueError("Choose shared or independent scales for named panels")
+    if type(clip) is not bool or normalization not in ("none", "panel_max"):
+        raise ValueError("Use a boolean clip and normalization none or panel_max")
     if center is not None:
-        result["center"] = center
-    if reference is not None:
-        result["reference"] = reference
-    # Catch tiny or extreme domains that collapse when discretized.
-    edges, _ = levels_and_colors(result)
-    if any(a >= b or not math.isfinite(a) for a, b in zip(edges, edges[1:])):
-        raise ValueError("Scale band edges collapse at this precision")
+        center = _number(center)
+        if normalization == "panel_max":
+            raise ValueError("panel_max is for nonnegative magnitude, without a center")
+    ranges = {}
+    for key, (quantity, unit, lo, hi) in fields.items():
+        if any(not isinstance(s, str) or not s.strip() for s in (quantity, unit)):
+            raise ValueError(f"{key}: specify quantity and unit, using 1 if dimensionless")
+        lo, hi = _number(lo), _number(hi)
+        if hi < lo:
+            raise ValueError(f"{key}: reversed input range")
+        if normalization == "panel_max" and (lo < 0 or hi <= 0):
+            raise ValueError("panel_max requires nonnegative data with a positive maximum")
+        ranges[key] = lo, hi
+    if mode == "shared" and len({(q, u) for q, u, *_ in fields.values()}) != 1:
+        raise ValueError("Shared scales require identical quantity and unit")
+    if domain is not None:
+        if not isinstance(domain, (tuple, list)) or len(domain) != 2:
+            raise ValueError("Specify a two-value scale domain")
+        domain = tuple(map(_number, domain))
+    elif normalization == "panel_max":
+        domain = (0.0, 1.0)
+    common = min(low for low, _ in ranges.values()), max(high for _, high in ranges.values())
+    result = {}
+    for key, (quantity, unit, *_) in fields.items():
+        lo, hi = ranges[key]
+        low, high = domain or (common if mode == "shared" else (lo, hi))
+        if center is not None and domain is None:
+            radius = max(abs(low - center), abs(high - center))
+            low, high = center - radius, center + radius
+        if not isfinite(low) or not isfinite(high) or low >= high:
+            raise ValueError("Choose a finite increasing domain for a constant or extreme field")
+        if center is not None and not low < center < high:
+            raise ValueError("The center must lie inside the color domain")
+        divisor = hi if normalization == "panel_max" else 1.0
+        if not clip and (lo / divisor < low or hi / divisor > high):
+            raise ValueError(f"{key}: domain excludes data. Widen it or explicitly set clip")
+        result[key] = Scale(quantity, unit, (lo, hi), (low, high), mode, normalization,
+                            divisor, center, clip)
     return result
 
 
-def registry(mapping, assignments):
-    """Return explicit scale bindings and reject sharing per-panel references."""
-    if not isinstance(mapping, dict) or any(
-        not isinstance(key, str) or not key.strip() for key in mapping
-    ):
-        raise ValueError("visual_scales must map IDs to scale specifications")
-    scales = {key: scale(spec) for key, spec in mapping.items()}
+def scale_groups(groups):
+    if not isinstance(groups, list):
+        raise ValueError("scale_groups must be a list")
     seen = set()
-    for identity in assignments:
-        if not isinstance(identity, str) or identity not in scales:
-            raise ValueError(f"Unknown quantitative color scale {identity!r}")
-        if identity in seen and scales[identity]["basis"] == "per_panel":
-            raise ValueError(f"Per-panel scale {identity!r} cannot be shared")
-        seen.add(identity)
-    return scales
+    for group in groups:
+        if not isinstance(group, dict) or group.keys() - {
+            "panels", "mode", "normalization", "domain", "center", "clip", "palette", "intervals"
+        }:
+            raise ValueError("Unknown scale group options")
+        keys = group.get("panels")
+        if not isinstance(keys, list) or not keys:
+            raise ValueError("Choose a nonempty list of panel IDs")
+        for key in keys:
+            if not isinstance(key, str) or not key or key in seen:
+                raise ValueError("Each panel must belong to only one scale group")
+            seen.add(key)
+        palette = group.get("palette")
+        if palette is not None and (not isinstance(palette, str) or not palette.strip()):
+            raise ValueError("Expected a named palette")
+        if group.get("center") is not None and not palette:
+            raise ValueError("Choose a diverging palette for a centered scale")
+        options = {k: v for k, v in group.items() if k not in ("panels", "palette", "intervals")}
+        yield keys, options, palette, group.get("intervals", 10)
 
 
-def check_range(spec, low, high):
-    """Check the display range and report whether end colors will be used."""
-    start, stop = spec["domain"]
-    low, high = _number(low), _number(high)
-    if low > high:
-        raise ValueError("Invalid measured display range")
-    clipped = low < start or high > stop
-    if clipped and spec["out_of_range"] == "error":
-        raise ValueError(f"Values [{low:g}, {high:g}] fall outside color domain {spec['domain']}")
-    if low <= 0 and spec["normalization"] == "log":
-        raise ValueError("Log color normalization is undefined for nonpositive data")
-    return clipped
+def apply_matrix_scales(groups, panels, report, root):
+    """Bind Origin levels to prepared scalar matrices without editing input files."""
+    lookup = {p["id"]: p for p in panels if p.get("kind") == "contour"}
+    for keys, options, palette, intervals in groups:
+        palette = palette or "Viridis.PAL"
+        fields = {}
+        signatures = set()
+        for key in keys:
+            if key not in lookup or key.lower() not in report:
+                raise ValueError(f"{key}: expected a named matrix job")
+            panel = lookup[key]
+            job = report[key.lower()]["input"]
+            if ("levels" in panel or "level_minors" in panel
+                    or panel.get("palette", palette) != palette or job.get("palette", palette) != palette
+                    or panel.get("color_scale", {}).get("flip")):
+                raise ValueError(f"{key}: conflicting local scale and group settings")
+            if job["mode"] == "wt_exafs":
+                signatures.add((job.get("kernel", "cauchy"), job.get("order"),
+                                job.get("width"), job["kweight"]))
+            else:
+                signatures.add((job["mode"],))
+            fields[key] = (job.get("quantity"), job.get("unit"),
+                           *report[key.lower()]["results"]["matrix_range"])
+        if options.get("mode", "shared") == "shared" and len(signatures) > 1:
+            raise ValueError("Shared matrix scales require matching methods and WT parameters")
+        for key, scale in plan_scales(fields, **options).items():
+            panel = lookup[key]
+            levels = scale.levels(intervals)
+            if max(abs(v) for v in levels) > 1e30:
+                raise ValueError("Origin contour levels exceed the supported range")
+            panel.update(levels=levels, palette=palette)
+            record = dict(scale.record(), palette=palette, intervals=intervals, panels=keys)
+            if scale.normalization == "panel_max":
+                import numpy as np
 
-
-def levels_and_colors(spec):
-    """Derive bin edges and sRGB midpoint colors from a validated scale."""
-    low, high = spec["domain"]
-    count = spec["bands"]
-    mode = spec["normalization"]
-    if mode == "log":
-        a, b = math.log(low), math.log(high)
-        edge = lambda t: math.exp(a + (b - a) * t)
-    elif mode == "two_slope":
-        center = spec["center"]
-        edge = lambda t: (low + 2 * t * (center - low)
-                          if t < .5 else center + (2 * t - 1) * (high - center))
-    else:
-        edge = lambda t: low + (high - low) * t
-    edges = [low, *(edge(i / count) for i in range(1, count)), high]
-    stops = [bytes.fromhex(color[1:]) for color in spec["colors"]]
-    colors = []
-    for i in range(count):
-        position = (i + .5) * (len(stops) - 1) / count
-        j = int(position)
-        mix = position - j
-        colors.append("#%02X%02X%02X" % tuple(
-            round(a + (b - a) * mix) for a, b in zip(stops[j], stops[j + 1])
-        ))
-    return edges, colors
-
-
-def origin_binding(item, spec):
-    """Compile one matrix plot without altering worksheet data."""
-    if item.get("kind") != "contour" or set(item) & {
-        "levels", "level_minors", "palette", "color_scale", "visual_scale",
-    }:
-        raise ValueError("Bind visual_scale_id to a matrix contour/heatmap without palette overrides")
-    levels, colors = levels_and_colors(spec)
-    if max(map(abs, levels)) > 1e30:
-        raise ValueError("Origin color levels must be within ±1e30")
-    return dict(item, levels=levels, visual_scale=dict(spec, band_colors=colors))
+                # Keep the original derived matrix available for quantitative work.
+                source = panel["source"]
+                values = np.loadtxt(root / source, delimiter=",", ndmin=2)
+                panel["source"] = key + ".relative.csv"
+                with (root / panel["source"]).open("x", encoding="utf-8") as stream:
+                    np.savetxt(stream, values / scale.divisor, delimiter=",")
+                record.update(raw_matrix=source, display_matrix=panel["source"])
+            report[key.lower()]["results"]["scale"] = record

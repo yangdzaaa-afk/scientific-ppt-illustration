@@ -518,3 +518,96 @@ def test_origin_data_refuses_reordered_coordinates_before_editing(tmp_path):
             None, {"data": data, "dataset": "Book1_B"}, tmp_path / "out.opju", prior, ""
         )
     assert not (tmp_path / "out.opju").exists()
+
+
+def _bound_series(folder):
+    from pptx.dml.color import RGBColor
+
+    seed(folder)
+    cfg = json.loads((folder / "cfg.json").read_text())
+    deck = Presentation(folder / "fig.pptx")
+    second = deck.slides.add_slide(deck.slide_layouts[6])
+    other = second.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Mm(20), Mm(20))
+    other.name = "Cold"
+    for obj in (deck.slides[0].shapes[0], other):
+        obj.fill.solid()
+        obj.fill.fore_color.rgb = RGBColor.from_string("112233")
+    deck.save(folder / "fig.pptx")
+    Image.new("RGB", (80, 40), "red").save(folder / "old.png")
+    for name in ("article.docx", "SI.docx"):
+        doc = Document(folder / "article.docx") if name == "article.docx" else Document()
+        pic = doc.add_picture(str(folder / "old.png"))
+        pic._inline.docPr.set("name", "Fig. 2")
+        doc.save(folder / name)
+        cfg["documents"][name] = {"source": name, "image": {"name": "Fig. 2"}}
+    cfg["semantic_palette"] = {
+        "schema": "scientific-ppt-semantic-palette-v1", "colors": {"Cu": "#C77E29"}
+    }
+    cfg["palette_bindings"] = [
+        {"entity": "Cu", "select": {"names": ["Cold"]}, "expected": 1}
+    ]
+    manifest = folder / "bound.json"
+    register(save(folder / "bound-cfg.json", cfg), manifest)
+    return manifest
+
+
+def test_series_updates_only_registered_slide_and_both_word_pictures(tmp_path, calls):
+    manifest = _bound_series(tmp_path)
+    dest = tmp_path / "r1"
+    report = step(manifest, save(tmp_path / "a.json", {}), dest)
+    assert len(report["semantic_palette"]["operations"]) == 1
+    deck = Presentation(dest / "figure.pptx")
+    assert [str(s.shapes[0].fill.fore_color.rgb) for s in deck.slides] == ["C77E29", "112233"]
+    for name in ("article.docx", "SI.docx"):
+        with ZipFile(dest / name) as doc:
+            assert doc.read("word/media/image1.png") == (dest / "figure.png").read_bytes()
+    r2 = step(dest / "series.json", save(tmp_path / "b.json", {}), tmp_path / "r2")
+    assert r2["reused_render"] and len(calls) == 1
+
+
+def test_paper_print_once_and_word_batch(tmp_path, calls, monkeypatch):
+    import pymupdf
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    def export_page(source, dest, slides, width_mm):
+        assert slides == [1] and width_mm == 89
+        dest.mkdir()
+        with pymupdf.open() as pdf:
+            pdf.new_page(width=200, height=100).insert_text((15, 20), "Cu")
+            pdf.save(dest / "page-1.pdf")
+        return {"page_count": 1}
+
+    hosts = []
+
+    @contextmanager
+    def session():
+        hosts.append(True)
+
+        def open_doc(source, **kw):
+            assert kw["ReadOnly"] and Path(source).exists()
+
+            def export(output, fmt):
+                assert fmt == 17
+                with pymupdf.open() as doc:
+                    doc.new_page()
+                    doc.save(output)
+
+            return SimpleNamespace(ExportAsFixedFormat=export, Close=lambda **kw: None)
+        yield SimpleNamespace(Documents=SimpleNamespace(Open=open_doc))
+
+    monkeypatch.setattr("figure_print.print_figures", export_page)
+    monkeypatch.setattr("office_session.word_session", session)
+    request = {"print_figure": {"width_mm": 89}, "word_pdfs": ["article.docx", "SI.docx"]}
+    result = step(_bound_series(tmp_path), save(tmp_path / "p.json", request), tmp_path / "out")
+    assert not calls and len(hosts) == 1
+    assert set(result["word_pdfs"]) == set(request["word_pdfs"])
+    assert result["print_figure"]["page_count"] == 1
+
+
+def test_invalid_series_palette_does_not_publish(tmp_path, calls):
+    manifest = _bound_series(tmp_path)
+    binding = {"entity": "Cu", "select": {"names": ["Cold"]}, "field": "line_pt"}
+    with pytest.raises(ValueError, match="fields"):
+        step(manifest, save(tmp_path / "bad.json", {"palette_bindings": [binding]}), tmp_path / "bad")
+    assert not calls and not (tmp_path / "bad").exists()

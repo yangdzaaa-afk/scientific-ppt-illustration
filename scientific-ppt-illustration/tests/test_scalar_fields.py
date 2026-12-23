@@ -10,7 +10,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from audit_pptx import audit
 from pptx import Presentation
 from pptx_primitives import Canvas,U
-from scalar_fields import ColorScale,ScalarGrid2D,_saddle,contour_paths,draw_axes,draw_contours,draw_heatmap
+from scalar_fields import ColorScale,ScalarGrid2D,_saddle,contour_paths,draw_axes,draw_contours,draw_heatmap,interpolate_color
 
 
 def endpoints(lines):
@@ -19,6 +19,17 @@ def endpoints(lines):
 
 
 class ScalarFieldTests(unittest.TestCase):
+    def test_continuous_numeric_domain_and_explicit_clip_policy(self):
+        self.assertEqual(interpolate_color(25, (0, 100), ('000000', 'FFFFFF')), '404040')
+        self.assertEqual(interpolate_color(75, (0, 100), ('000000', 'FFFFFF')), 'BFBFBF')
+        self.assertEqual(interpolate_color(-1, (0, 100), ('000000', 'FFFFFF'), clip=True), '000000')
+        with self.assertRaises(ValueError):
+            interpolate_color(-1, (0, 100), ('000000', 'FFFFFF'))
+        centered = ColorScale(-2, 2, ('0000FF', 'FFFFFF', 'FF0000'))
+        self.assertEqual(centered.color(0), 'FFFFFF')
+        self.assertNotEqual(centered.color(-1), centered.color(1))
+        self.assertNotEqual(ColorScale(0, 1, ('000000', 'FFFFFF'), interpolation_space='rgb').color(.5),
+                            ColorScale(0, 1, ('000000', 'FFFFFF'), interpolation_space='oklab').color(.5))
     def test_grid_preserves_axis_spacing_values_metadata_and_bounded_input(self):
         grid=ScalarGrid2D((0,1,4),(2,3),((1,2,3),(4,5,6)),units='V',quantity='Potential',source='Analytic test')
         self.assertEqual(grid.x,(0,1,4));self.assertEqual(grid.values,((1,2,3),(4,5,6)))

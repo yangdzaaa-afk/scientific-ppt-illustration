@@ -6,7 +6,7 @@ from math import ceil
 from pathlib import Path
 
 from chemdraw_ole import STYLES, add_chemdraw, shared
-from organic_routes import MUTED, PT, _put, _text, render_routes
+from organic_routes import MUTED, PT, _put, _text, highlight_scheme, render_routes
 from pptx_primitives import Canvas, U
 
 
@@ -37,7 +37,7 @@ def _header(canvas, page, number, total):
 
 def _options(item, page, scheme, core):
     return {
-        "scheme": scheme,
+        "scheme": highlight_scheme(item, page, scheme),
         "core": core,
         "hydrogens": item.get("hydrogens", ()),
         "circled": item.get("circled", ()),
@@ -145,7 +145,7 @@ def render_scope(canvas, page, scheme):
             _put(canvas, name + " / data", extra, cx, baseline + label_h)
 
 
-def build(config, output):
+def build(config, output, *, root=Path(".")):
     output = Path(output)
     if output.suffix.lower() != ".pptx" or not config["pages"]:
         raise ValueError("Specify pages and a new .pptx file")
@@ -155,6 +155,12 @@ def build(config, output):
         size = page_size(config)
     else:
         size = config.get("size", [800, 450])
+    colors = {}
+    if "semantic_palette" in config:
+        from semantic_palette import palette_colors
+
+        source = config["semantic_palette"]
+        colors = palette_colors(Path(root) / source if isinstance(source, str) else source)
     canvas = Canvas(*size, portable=True)
     for index, page in enumerate(config["pages"]):
         if index:
@@ -171,6 +177,7 @@ def build(config, output):
             from organic_links import node_overlay
 
             page = resolve_page(page, config.get("electron_style", "compact"))
+        page = dict(page, _palette_colors=colors)
         if kind == "plate":
             from organic_print import render_plate
 
@@ -190,7 +197,7 @@ def build(config, output):
                 scale = replace(local, **panel.get("settings", {}))
                 render_routes(
                     canvas,
-                    panel,
+                    dict(panel, _palette_colors=colors),
                     scale,
                     band=(i * height, height),
                     node_overlay=node_overlay,

@@ -36,6 +36,8 @@ class SphereAppearance:
 
 
 SPHERE_APPEARANCES={
+    'water_drop':SphereAppearance(.98,.36,.14,.09,.42),
+    'porous_carbon':SphereAppearance(.25,.45,.52,.23,.30),
     'atom':SphereAppearance(.84,.48,.30,.17,.18),
     'polished_surface':SphereAppearance(.98,.72,.24,.28,.24),
     'satin_surface':SphereAppearance(.50,.38,.20,.12,.34),
@@ -43,10 +45,18 @@ SPHERE_APPEARANCES={
 
 
 def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
-           shadow=True,specular=0.80,edge_mix=0.35,appearance=None):
+           shadow=True,specular=0.80,edge_mix=0.35,appearance=None,light_from=None):
     """Editable sphere with tunable specular strength and contact shadow."""
     if r<=0:
         raise ValueError('sphere radius must be positive')
+    focus, shade = (.30, .20), 45
+    if light_from is not None:
+        finite_numbers(light_from, "light_from")
+        if len(light_from) != 2 or not hypot(*light_from):
+            raise ValueError("Supply nonzero light_from [dx, dy]")
+        dx, dy = (v/hypot(*light_from) for v in light_from)
+        focus, shade = (.5+.30*dx, .5+.30*dy), degrees(atan2(-dy, -dx)) % 360
+    droplet = appearance == 'water_drop'
     if appearance is not None:
         if isinstance(appearance,str):
             try:
@@ -59,25 +69,33 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
         specular=appearance.specular;edge_mix=appearance.edge_mix
     if not 0<=opacity<=100 or not 0<=specular<=1 or not 0<=edge_mix<=1:
         raise ValueError('sphere appearance parameters must be in range')
-    light=blend(base,'FFFFFF',.70)
+    # Keep the highlight inside the native sphere when there is no overlay.
+    integrated = appearance is not None and not gloss
+    peak = blend(base,'FFFFFF',specular) if integrated else 'FFFFFF'
+    light = blend(base,'FFFFFF',.70*specular if integrated else .70)
+    shoulder = .34*specular if integrated else .34
     edge=blend(base,'1B1728',edge_mix)
-    body=canvas.ellipse(name+' / sphere',x-r,y-r,2*r,2*r,
-                   radial_gradient([(0,'FFFFFF',opacity),(8,light,opacity),
-                                    (23,blend(base,'FFFFFF',.34),opacity),
-                                    (47,base,opacity),(75,blend(base,'372936',.12),opacity),
-                                    (100,edge,opacity)],(.30,.20)))
+    stops = [(0,peak,opacity),(8,light,opacity),(23,blend(base,'FFFFFF',shoulder),opacity),
+             (47,base,opacity),(75,blend(base,'372936',.12),opacity),(100,edge,opacity)]
+    if droplet:
+        stops = [(0,'FFFFFF',opacity),(9,light,.80*opacity),(32,base,.52*opacity),
+                 (60,base,.32*opacity),(84,edge,.72*opacity),(100,light,.92*opacity)]
+    body=canvas.ellipse(name+' / sphere',x-r,y-r,2*r,2*r,radial_gradient(stops,focus))
     if shadow:
         effects=body._element.spPr.find('{http://schemas.openxmlformats.org/drawingml/2006/main}effectLst')
         blur=appearance.shadow_blur if appearance else .18
         shadow_opacity=appearance.shadow_opacity if appearance else .17
         shadow_effect=el('outerShdw',blurRad=round(r*blur*U),dist=round(r*.10*U),
-                         dir=45*60000,algn='ctr',rotWithShape='0')
+                         dir=round(shade*60000)%21600000,algn='ctr',rotWithShape='0')
         shadow_effect.append(color('403145',opacity*shadow_opacity));effects.append(shadow_effect)
     if gloss:
         highlight=appearance.reflection_scale if appearance else .42
-        canvas.ellipse(name+' / reflection',x-r*.46,y-r*.58,r*highlight,r*highlight*.69,
+        hx, hy = (x-r*.46, y-r*.58) if light_from is None else (
+            x+r*(2*focus[0]-1-highlight/2), y+r*(2*focus[1]-1-highlight*.345))
+        canvas.ellipse(name+' / reflection',hx,hy,r*highlight,r*highlight*.69,
                        radial_gradient([(0,'FFFFFF',opacity*specular),(25,'FFFFFF',opacity*.55*specular),
                                         (100,'FFFFFF',0)],(.4,.36)))
+    return body
 
 
 def _metal_style(base,material,camera,light,direction,rotation,light_rotation):

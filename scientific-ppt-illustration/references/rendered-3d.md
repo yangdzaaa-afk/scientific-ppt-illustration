@@ -25,3 +25,24 @@ PNG 是高质量栅格输出。Hybrid PPTX 将完整三维渲染作为一个可�
 Rendered 后端会按显示半径和颜色对原子进行 VTK glyph 批处理，减少大型结构的 actor 和球面网格分配。键仍按显式键级逐杆生成，以保留双键、三键和避障布局。当前没有对大规模键网络做统一的圆柱实例化缓存。
 
 后端支持 `vesta`、`jmol`、`cpk`、`chem3d` 和 `soft_light` 样式。可选依赖安装方法为 `python -m pip install -r requirements-3d.txt`。Windows 无显示器时使用 VTK wheel 的 EGL/OSMesa 能力；是否可离屏运行取决于该机 VTK 构建和图形驱动。渲染失败会返回实际 VTK 异常，不会静默改用假三维图。
+
+## 多层材质与光照
+
+`rendered_scientific_3d` 在同一相机下渲染所有原子层、连接和等值面。给函数或 Scene IR 的 geometry 指定 `lighting={}` 开启共享的主光、补光、轮廓光及内存生成的线性环境贴图。每个 layer 的 `material` 可选 metal、brushed、ceramic、polymer、carbon、liquid、matte，也可同时指定 0 到 1 的 metallic 和 roughness。显式材质也会启用共享光照。未指定这两项的现有场景仍用原有照明。
+
+~~~python
+from rendered_scientific_3d import render_scientific_3d_png
+
+layers = [
+    {"kind":"atoms", "material":"metal",
+     "atoms":[{"key":"site", "xyz":[0,0,0], "radius":0.5, "color":"CA7942"}]},
+    {"kind":"atoms", "material":"ceramic",
+     "atoms":[{"key":"support", "xyz":[0,0,-0.93], "radius":0.49, "color":"54738E"}]}
+]
+result = render_scientific_3d_png(layers, "sites.png",
+    lighting={"key_from":[-0.6,0.8,1], "key":1.85, "fill":0.64, "rim":1.05, "environment":1.35})
+~~~
+
+- 相机坐标系内的 `key_from` 给出主光来向，四个强度系数均可设置为 0 到 5。金属度、粗糙度和光照是显示参数。透明度由 atom 或等值面上的 opacity 控制，未模拟折射。颜色用于材质反射，输出明暗会随照明改变。
+- 不透明场景默认启用屏幕空间环境遮蔽 `ssao`。有透明层时改用 `depth_peeling` 并关闭 SSAO 以保留透明层。查看结果的 `lighting.notes` 和 `lighting.depth_peeling`，显卡不支持时检查透明前后次序。可单独设相应开关为 false。透明 PNG 背景与透明几何分别设置。
+- 生成的 PNG 为 Rendered。将三维主体放进 PPT 并加原生标注时为 Hybrid。三维内部的单个原子改动需用原三维几何重渲染该主体。上例是展示几何，不含计算或实验数据。

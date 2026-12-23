@@ -1,0 +1,467 @@
+# SPDX-License-Identifier: MIT
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from PIL import Image
+from pptx import Presentation
+from pptx.util import Inches
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from audit_pptx import audit, validate_delivery_mode  # noqa: E402
+from figure_reconstruction import describe  # noqa: E402
+from query_capabilities import route_task  # noqa: E402
+from reference_reconstruction import assess, build, inspect_reference, plan  # noqa: E402
+
+
+def test_strong_reference_requests_use_dedicated_route():
+    result = route_task("用 pptskill 按参考图做一个可拆分编辑的 PPT")
+    assert result["route"] == "reference_figure_reconstruction"
+    assert result["entry"].endswith("reference_reconstruction.py")
+    assert result["forbid_full_slide_picture"] is True
+    assert result["review_required"] is True
+
+
+def test_generic_image_placement_keeps_rendered_route():
+    assert route_task("把图片放到 PPT")['route'] == 'image_placement'
+
+
+def test_reference_workflow_builds_explicit_native_report(tmp_path):
+    image = tmp_path / "reference.png"
+    Image.new("RGB", (160, 100), "white").save(image)
+    request = tmp_path / "request.json"
+    spec = {
+        "source": image.name,
+        "sha256": describe(image.read_bytes())["sha256"],
+        "width_mm": 80,
+        "delivery_mode": "Native",
+        "visual_review": False,
+        "objects": [
+            {"id": "frame", "kind": "rect", "box_px": [0, 0, 160, 100], "stroke": "333333"},
+            {"id": "label", "kind": "label", "box_px": [20, 20, 80, 20], "text": "CO_{2}", "size_pt": 10},
+        ],
+    }
+    request.write_text(json.dumps(spec), "utf-8")
+    inspected = inspect_reference(image)
+    assert inspected["requires_explicit_objects"] is True
+    assert plan(request)["object_count"] == 2
+    report = build(request, tmp_path / "output")
+    assert report["workflow"] == "reference_figure_reconstruction"
+    assert report["delivery_mode"] == "Native"
+    assert report["reference_image_used"] is False
+    assert report["quality_gate"]["reference_visual_comparison"] == "not_run"
+    assert (tmp_path / "output/figure.pptx").is_file()
+
+
+def test_native_mode_rejects_picture_delivery(tmp_path):
+    path = tmp_path / "picture.pptx"
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    image = tmp_path / "image.png"
+    Image.new("RGB", (20, 20), "red").save(image)
+    slide.shapes.add_picture(str(image), 0, 0, prs.slide_width, prs.slide_height)
+    prs.save(path)
+    report = validate_delivery_mode(path, "Native", require_split=True)
+    assert report["top_level_picture_count"] == 1
+    assert report["full_slide_pictures"]
+    assert report["rendered_only_candidate"] is True
+    assert report["errors"]
+    assert any("Split-editable" in error for error in report["errors"])
+
+
+def test_hybrid_report_records_picture_boundary(tmp_path):
+    path = tmp_path / "hybrid.pptx"
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    image = tmp_path / "image.png"
+    Image.new("RGB", (20, 20), "red").save(image)
+    slide.shapes.add_picture(str(image), Inches(1), Inches(1), Inches(2), Inches(2))
+    prs.save(path)
+    assert audit(path, require_split=True)["errors"]
+    assert audit(path)["delivery_mode"] == "Rendered"
+    for i in range(2):
+        slide.shapes.add_textbox(Inches(4), Inches(i+1), Inches(1), Inches(1)).text = str(i)
+    prs.save(path)
+    report = validate_delivery_mode(path, "Hybrid", require_split=True)
+    assert report["delivery_mode"] == "Hybrid"
+    assert report["top_level_picture_count"] == 1
+    assert not report["errors"]
+
+
+def test_rotated_picture_is_unknown_and_cannot_pass_split_gate(tmp_path):
+    path = tmp_path / "rotated.pptx"
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    image = tmp_path / "image.png"
+    Image.new("RGB", (20, 20), "red").save(image)
+    picture = slide.shapes.add_picture(str(image), 0, 0, prs.slide_width, prs.slide_height)
+    picture.rotation = 10
+    prs.save(path)
+    report = validate_delivery_mode(path, "Hybrid", require_split=True)
+    assert report["top_level_picture_count"] == 1
+    assert report["picture_coverage_unknown"]
+    assert any("could not be verified" in error for error in report["errors"])
+
+
+def test_assess_separates_structural_pass_from_visual_fidelity(tmp_path):
+    image = tmp_path / "reference.png"
+    Image.new("RGB", (80, 60), "white").save(image)
+    pptx = tmp_path / "old.pptx"
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    slide.shapes.add_textbox(0, 0, Inches(1), Inches(1)).text = "legacy"
+    prs.save(pptx)
+    (tmp_path / "reconstruction.json").write_text(json.dumps({
+        "objects": [{"annotation": {"kind": "ellipse"}}],
+        "powerpoint_validation": "not_run",
+    }), "utf-8")
+    result = assess(pptx)
+    assert result["structural_errors"] == []
+    assert result["visual_fidelity"] == "unverified"
+    assert any("Native/Hybrid/Rendered" in item for item in result["quality_findings"])
+    assert any("primitive-only" in item for item in result["quality_findings"])
+
+
+def surface_request(folder, host=False):
+    # Blank coordinate fixture, not a reference resemblance benchmark.
+    src = folder / "bounds.png"
+    Image.new("RGB", (500, 300), "white").save(src)
+    spec = dict(
+        source=src.name, sha256=describe(src.read_bytes())["sha256"], width_mm=100,
+        visual_review=host, review_regions={"patch": [20, 80, 450, 210]},
+        objects=[
+            dict(kind="surface", id="patch", corners_px=[[155, 90], [445, 124], [328, 258], [36, 196]],
+                 diameters_px=[32, 39], colors=[["397B96"] * 10 for _ in range(7)]),
+            dict(kind="path", id="fade", path_px=[["M", 40, 60], ["L", 105, 63],
+                 ["L", 105, 37], ["Z"]], fill=dict(stops=[[0, "E38747", 0], [100, "E38747", 95]])),
+            dict(kind="sphere", id="marker", box_px=[87, 31, 38, 38], fill="E38747"),
+            dict(kind="path", id="arrow", path_px=[["M", 130, 50], ["Q", 186, 10, 242, 58]],
+                 arrow=True, stroke="293B4D", dash="dash"),
+            dict(kind="label", role="equation", id="variable", box_px=[249, 32, 64, 38],
+                 text="E_c", size_pt=14, italic=True),
+            dict(kind="label", id="index", box_px=[20, 104, 42, 26], text="A", size_pt=10, rotation=-90),
+        ])
+    config = folder / "spec.json"
+    config.write_text(json.dumps(spec), "utf8")
+    return config
+
+
+def test_native_projected_surface_and_equation(tmp_path):
+    config = surface_request(tmp_path)
+    assert plan(config)["expanded_object_count"] == 75
+    report = build(config, tmp_path / "out")
+    assert report["delivery_status"] == "draft_pending_visual_review"
+    deck = Presentation(tmp_path / "out/figure.pptx")
+    shapes = deck.slides[0].shapes
+    assert len(shapes) == 75
+    assert shapes[0].name == "patch/0/0" and shapes[69].name == "patch/6/9"
+    assert shapes[69].width > shapes[0].width
+    assert shapes[0]._element.xpath("count(.//a:gradFill)") == 1
+    assert shapes[0]._element.xpath(".//a:outerShdw")
+    assert shapes[70]._element.xpath(".//a:alpha[@val='0']")
+    assert shapes[72]._element.xpath(".//a:prstDash[@val='dash']")
+    assert shapes[73].text == "Ec"
+    assert shapes[73]._element.xpath(".//a:rPr[@baseline='-25000']")
+    assert shapes[74].rotation == 270
+    assert report["delivery_boundary"]["native_objects"] == 75
+    assert not report["quality_gate"]["visual_risks"]
+
+
+def test_hybrid_requires_real_independent_asset(tmp_path):
+    config = surface_request(tmp_path)
+    spec = json.loads(config.read_text())
+    spec.update(delivery_mode="Hybrid")
+    config.write_text(json.dumps(spec))
+    with pytest.raises(ValueError, match="actual local"):
+        build(config, tmp_path / "out")
+    img = tmp_path / "detail.png"
+    Image.new("RGB", (30, 30), "blue").save(img)
+    spec["objects"].append(dict(id="detail", kind="image", asset=img.name,
+                                sha256=describe(img.read_bytes())["sha256"], box_px=[425, 10, 30, 30]))
+    config.write_text(json.dumps(spec))
+    report = build(config, tmp_path / "out")
+    assert report["delivery_mode"] == "Hybrid"
+    assert report["rendered_components"] == ["detail"]
+    assert report["reference_slide"] is None
+    assert report["delivery_boundary"]["native_objects"] == 75
+
+
+def test_visual_risks_and_region_localization(tmp_path):
+    from figure_reconstruction import visual_risks, compare_regions
+    items = [
+        dict(id="foo_plane", kind="path", path_px=[["M", 0, 0], ["L", 60, 0], ["L", 0, 60], ["Z"]]),
+        dict(id="foo_ball_1", kind="ellipse", box_px=[36, 36, 8, 8]),
+        dict(id="foo_ball_2", kind="ellipse", box_px=[6, 6, 8, 8]),
+        dict(id="foo_free", kind="ellipse", box_px=[36, 36, 8, 8]),
+        dict(id="label", kind="label", text="t_c"),
+    ]
+    risks = visual_risks(items)
+    assert risks[0]["risk"] == "literal_script_marker"
+    assert risks[1]["examples"] == ["foo_ball_1"]
+    original = Image.new("RGB", (80, 40), "white")
+    original.save(tmp_path / "export.png")
+    original.paste("black", (45, 0, 62, 40))
+    original.save(tmp_path / "reference.png")
+    rows = compare_regions(tmp_path / "reference.png", tmp_path / "export.png", [0, 0, 80, 40],
+                           {"left": [0, 0, 40, 40], "right": [40, 0, 40, 40]})
+    assert rows[0]["region"] == "right" and rows[0]["possible_detail_loss"]
+    assert rows[1]["mean_abs_rgb_0_255"] == 0
+
+
+def test_original_prompt_resolves_without_hijacking_other_pptskill_requests():
+    from query_capabilities import query, read_catalog
+    rows = read_catalog()
+    assert query(rows, text="用pptskill做一个这个图")[0]["id"] == "C128"
+    assert route_task("用pptskill改第三页单个原子颜色")["route"] != "reference_figure_reconstruction"
+    assert route_task("用pptskill把图片放到 PPT")["route"] == "image_placement"
+
+
+def test_shared_particle_pattern_is_reviewed_without_rewriting():
+    from figure_reconstruction import visual_risks
+    items = [dict(id=f"{prefix}_label_{i}", kind="label", text=label,
+                  box_px=[offset + 5*i, i*10, 5, 10])
+             for prefix, offset in (("A", 10), ("B", 120))
+             for i, label in enumerate(["A", "B", "C", "D"])]
+    assert visual_risks(items)[0]["risk"] == "repeated_label_layout"
+    items[-1]["text"] = "different"
+    assert not visual_risks(items)
+
+
+def test_split_without_mode_rejects_overlays_and_near_full_picture(tmp_path):
+    path = tmp_path / "overlay.pptx"
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    image = tmp_path / "image.png"
+    Image.new("RGB", (20, 20), "red").save(image)
+    slide.shapes.add_picture(str(image), 0, 0, int(.99*prs.slide_width), prs.slide_height)
+    for i in range(2):
+        slide.shapes.add_textbox(Inches(4), Inches(i+1), Inches(1), Inches(1)).text = str(i)
+    prs.save(path)
+    assert audit(path)["delivery_mode"] == "Hybrid"
+    assert any("near-full" in e for e in audit(path, require_split=True)["errors"])
+    assert validate_delivery_mode(path, "Native")["errors"]
+
+
+def test_scene_candidates_keep_shared_band_and_panel_coordinates(tmp_path):
+    image = Image.new("RGB", (400, 240), "white")
+    for box in ((199, 0, 201, 210), (20, 12, 156, 195), (230, 12, 380, 195),
+                (5, 210, 395, 212), (30, 218, 370, 225)):
+        image.paste("black", box)
+    image.save(tmp_path/"ref.png")
+    candidates = inspect_reference(tmp_path/"ref.png")["scene_candidates"]
+    assert candidates["review_regions"] == {"panel-1-1": [0, 0, 200, 210],
+                                            "panel-1-2": [200, 0, 200, 210],
+                                            "shared-band-candidate": [0, 210, 400, 30]}
+    assert candidates["blocks"] and candidates["requires_review"]
+
+
+def transfer_request(folder):
+    src = folder/"ref.png"
+    Image.new("RGB", (800, 360), "white").save(src)
+    spec = dict(source=src.name, sha256=describe(src.read_bytes())["sha256"], width_mm=160,
+                visual_review=False, objects=[
+                    dict(id="a", kind="sphere", box_px=[72, 148, 84, 84], role="metal",
+                         fill="C77945", appearance="auto"),
+                    dict(id="b", kind="sphere", box_px=[644, 148, 84, 84], role="oxide",
+                         fill="C77945", appearance="auto"),
+                    dict(id="wall", kind="rect", box_px=[360, 134, 80, 114], fill="8090AA"),
+                    dict(id="fixed", kind="label", anchor_id="a", text="Donor", size_pt=10,
+                         box_px=[55, 92, 120, 40]),
+                    dict(id="moving", kind="label", anchor_id="flow", text="e⁻", size_pt=12)],
+                relations=[dict(id="flow", type="electron_transfer", source="a", target="b",
+                                condition="schematic")])
+    path = folder/"request.json"
+    path.write_text(json.dumps(spec))
+    return path
+
+
+def test_scene_composes_native_geometry_persists_links_and_pins(tmp_path):
+    from edit_native import read_inventory
+    path = transfer_request(tmp_path)
+    scene = plan(path)["scene"]
+    assert scene["label_boxes"]["fixed"] == [55, 92, 120, 40]
+    assert [m["appearance"] for m in scene["materials"]] == ["polished_surface", "satin_surface"]
+    assert scene["relations"][0]["path_px"][1][0] == "Q"
+    _, y, _, h = scene["label_boxes"]["moving"]
+    # Either side can be shorter. Require clearance from the actual curve and wall.
+    midpoint_y = (190 + scene["relations"][0]["path_px"][1][2])/2
+    assert (y+h < midpoint_y < 134) or (y > midpoint_y > 248)
+    assert build(path, tmp_path/"out")["scene"] == scene
+    pptx = tmp_path/"out/figure.pptx"
+    shapes = Presentation(pptx).slides[0].shapes
+    assert len(shapes) == 6 and shapes[5]._element.xpath(".//a:tailEnd")
+    assert shapes[0]._element.xpath(".//a:gs/a:srgbClr/@val")[0] != shapes[1]._element.xpath(
+        ".//a:gs/a:srgbClr/@val")[0]
+    rows = read_inventory(pptx, slide=1)["slides"][0]["shapes"]
+    assert rows[4]["metadata"]["anchor_id"] == "flow"
+    assert rows[5]["metadata"]["relation"] == dict(type="electron_transfer", source="a",
+                                                  target="b", condition="schematic")
+
+
+@pytest.mark.parametrize("change", [dict(source="missing"), dict(target="a"), dict(id="a"),
+                                    dict(type="guessed"), dict(width_pt=-1)])
+def test_invalid_relations_leave_no_partial_deck(tmp_path, change):
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec["relations"][0].update(change)
+    path.write_text(json.dumps(spec))
+    with pytest.raises(ValueError):
+        build(path, tmp_path/"out")
+    assert not (tmp_path/"out").exists()
+
+
+def test_direction_warning_preserves_author_decision(tmp_path):
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec["objects"][0].update(role="electron_acceptor", appearance="atom")
+    path.write_text(json.dumps(spec))
+    scene = plan(path)["scene"]
+    assert scene["risks"][0]["risk"] == "check_transfer_direction"
+    assert scene["relations"][0]["source"] == "a"
+    assert len(scene["materials"]) == 1
+
+
+def test_composition_detects_displacement_and_label_risks():
+    from reference_scene import compare_composition, label_risks
+    a = Image.new("RGB", (100, 60), "white")
+    a.paste("black", (5, 10, 36, 50))
+    b = a.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    assert not compare_composition(a, a)["review"]
+    assert "check displaced visual weight" in compare_composition(a, b)["review"]
+    labels = [dict(id=str(i), box_px=[10+i, 20, 30, 30], kind="label", color="BBBBBB")
+              for i in range(2)]
+    assert {r["risk"] for r in label_risks(labels)} == {"possible_label_overlap", "check_label_on_white"}
+
+
+def test_reciprocal_transfers_use_separate_lanes(tmp_path):
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec["objects"] = spec["objects"][:2]
+    spec["relations"].append(dict(spec["relations"][0], id="reverse", source="b", target="a"))
+    path.write_text(json.dumps(spec))
+    scene = plan(path)["scene"]
+    assert scene["risks"][0]["risk"] == "confirm_reverse_process"
+    forward, reverse = (edge["path_px"] for edge in scene["relations"])
+    assert forward[0][2] != reverse[0][2]
+    assert forward[0][1] < forward[-1][1] and reverse[0][1] > reverse[-1][1]
+
+
+def test_reference_swatch_identity_is_only_a_candidate(tmp_path):
+    from PIL import ImageDraw
+    image = Image.new("RGB", (400, 240), "white")
+    paint = ImageDraw.Draw(image)
+    paint.line((3, 204, 397, 204), fill="black", width=2)
+    for x, y, color in ((50, 70, "red"), (55, 210, "red"), (190, 210, "blue"), (315, 210, "orange")):
+        paint.ellipse((x, y, x+22, y+22), fill=color)
+    image.save(tmp_path/"ref.png")
+    scene = inspect_reference(tmp_path/"ref.png")["scene_candidates"]
+    assert len(scene["swatch_candidates"]) == 3
+    assert scene["round_candidates"][0]["swatch_index"] == 0
+    assert scene["round_candidates"][0]["delta_e00"] == 0
+    assert scene["requires_review"]
+
+
+def test_particle_fields_exclude_labels_and_routes_and_reproduce(tmp_path):
+    from shapely.geometry import Point, LineString, box
+    from reference_scene import prepare_scene
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec["objects"].pop(2)  # unobstructed shaft
+    spec["light_from"] = [1, -1]
+    spec["particle_fields"] = [dict(id=key, count=20, seed=42, diameters_px=[12, 24],
+                                    gap_px=5, schematic=True, fill="31A799", appearance="water_drop",
+                                    box_px=[0, 0, 800, 360], density=direction)
+                               for key, direction in (("feed", "left"), ("filtrate", "right"))]
+    args = (spec, tmp_path/"ref.png", (800, 360))
+    items, scene = prepare_scene(*args)
+    assert prepare_scene(*args) == (items, scene)
+    particles = items[-40:]
+    assert len({o["id"] for o in particles}) == 40
+    route = LineString([cmd[1:] for cmd in scene["relations"][0]["path_px"]])
+    obstacles = [route]
+    for x, y, w, h in scene["label_boxes"].values():
+        obstacles.append(box(x, y, x+w, y+h))
+    for item in particles:
+        x, y, d, _ = item["box_px"]
+        center = Point(x+d/2, y+d/2)
+        assert all(center.distance(g) >= d/2+5 for g in obstacles)
+        obstacles.append(center.buffer(d/2))
+    assert sum(o["box_px"][0] for o in particles[:20]) < sum(o["box_px"][0] for o in particles[20:])
+    path.write_text(json.dumps(spec))
+    build(path, tmp_path/"out")
+    shapes = Presentation(tmp_path/"out/figure.pptx").slides[0].shapes
+    from edit_native import read_inventory
+    meta = read_inventory(tmp_path/"out/figure.pptx", slide=1)["slides"][0]["shapes"][-1]["metadata"]
+    assert meta["schematic"] is True and meta["particle_field"] == "filtrate"
+    droplet = shapes[-1]._element
+    assert int(droplet.xpath(".//a:fillToRect/@l")[0]) > 50000
+    assert int(droplet.xpath(".//a:outerShdw/@dir")[0]) == 135*60000
+    assert droplet.xpath(".//a:gradFill//a:alpha[@val='32000']")
+
+
+@pytest.mark.parametrize("updates", [{"schematic": False}, {"count": -1}, {"box_px": [0, 0, 20, 20]}])
+def test_particles_cannot_be_implied_or_silently_dropped(tmp_path, updates):
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    field = dict(id="gas", count=5, diameters_px=[20, 20], box_px=[0, 0, 400, 300],
+                 fill="008080", schematic=True)
+    field.update(updates)
+    spec["particle_fields"] = [field]
+    path.write_text(json.dumps(spec))
+    with pytest.raises(ValueError):
+        build(path, tmp_path/"out")
+    assert not (tmp_path/"out").exists()
+
+
+@pytest.mark.parametrize("changed_elsewhere", [False, True])
+def test_preview_patch_accepts_only_visible_local_improvement(tmp_path, monkeypatch, changed_elsewhere):
+    from contextlib import nullcontext
+    import office_session
+    import powerpoint_visual_review as host
+    from hashlib import sha256
+
+    calls = []
+    sessions = []
+    def session():
+        sessions.append(1)
+        return nullcontext(None)
+
+    def render(app, source, saved, folder, result):
+        shapes = Presentation(source).slides[0].shapes
+        rgb = shapes[1]._element.xpath(".//a:rPr/a:solidFill/a:srgbClr/@val")[0]
+        assert shapes[2]._element.xpath(".//a:rPr/a:solidFill/a:srgbClr/@val")[0] == "273545"
+        calls.append(rgb)
+        img = Image.new("RGB", (400, 180), "#102D3D")
+        img.paste("#"+rgb, (35, 32, 65, 42))
+        if len(calls) > 1 and changed_elsewhere:
+            img.putpixel((399, 170), (255, 255, 255))
+        img.save(folder/"page-1.png")
+        result.update(powerpoint_reopen="pass", visual_export="pass", pdf_export="pass", slides_after=[3])
+
+    monkeypatch.setattr(office_session, "powerpoint_session", session)
+    monkeypatch.setattr(host, "_roundtrip", render)
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec.pop("relations")
+    spec.update(region_px=[100, 50, 400, 180], visual_review=True, objects=[
+        dict(kind="rect", id="bg", fill="102D3D", box_px=[100, 50, 400, 180]),
+        dict(kind="label", id="auto", text="CO₂", size_pt=9, box_px=[120, 70, 100, 40]),
+        dict(kind="label", id="fixed", text="Cu", size_pt=9, box_px=[330, 70, 100, 40], color="273545")])
+    path.write_text(json.dumps(spec))
+    report = build(path, tmp_path/"out")
+    assert calls == ["203946", "FFFFFF"] and len(sessions) == 1
+    target = tmp_path/"out/figure.pptx"
+    assert report["figure_sha256"] == sha256(target.read_bytes()).hexdigest()
+    feedback = report["quality_gate"]["label_feedback"]
+    assert feedback["status"] == ("retained_original" if changed_elsewhere else "applied")
+    expected = "203946" if changed_elsewhere else "FFFFFF"
+    shape = Presentation(target).slides[0].shapes[1]
+    assert set(shape._element.xpath(".//a:rPr/a:solidFill/a:srgbClr/@val")) == {expected}
+    assert shape._element.xpath(".//a:rPr[@baseline='-25000']")
+    assert not (tmp_path/"out/review/refined.pptx").exists()
+    risks = assess(target)["visual_risks"]
+    assert {r["id"] for r in risks if r["risk"] == "low_local_contrast"} == (
+        {"fixed", "auto"} if changed_elsewhere else {"fixed"})

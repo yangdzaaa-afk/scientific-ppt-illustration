@@ -1,0 +1,188 @@
+{
+  "figures": [
+    {
+      "panels": [
+        {
+          "id": "bare",
+          "image": "bare.png",
+          "label": "a   Supported cluster",
+          "source_sha256": "4231d1dbb37d169e3ee9a961788b6d1ee67f5cd57eb951aabb77a3ac9a5aae3f",
+          "size": [
+            1550,
+            1020
+          ],
+          "frame": [
+            0,
+            0,
+            1550,
+            1020
+          ],
+          "ink": [
+            0,
+            0,
+            1550,
+            1020
+          ],
+          "layer_mm": [
+            131.23333333333332,
+            86.36
+          ],
+          "page_box_mm": [
+            4.0,
+            7.951111111123332,
+            83.50000000000001,
+            54.9483870967742
+          ]
+        },
+        {
+          "id": "shell",
+          "image": "shell.png",
+          "label": "b   Transparent shell",
+          "source_sha256": "ffb97cd24828cc36477b003ba64f5f22abe692efd8142da64a45a6dc7ddad3cf",
+          "size": [
+            1550,
+            1020
+          ],
+          "frame": [
+            0,
+            0,
+            1550,
+            1020
+          ],
+          "ink": [
+            0,
+            0,
+            1550,
+            1020
+          ],
+          "layer_mm": [
+            131.23333333333332,
+            86.36
+          ],
+          "page_box_mm": [
+            90.5,
+            7.951111111123332,
+            83.50000000000001,
+            54.9483870967742
+          ]
+        },
+        {
+          "id": "transfer",
+          "native": "mechanism/figure.pptx",
+          "label": "c   Interfacial transfer scheme",
+          "source_sha256": "e84eb8084e5dc7c375a8c98a663e98df0490e2e27af4145f7d08122262a4a638",
+          "size": [
+            6408000,
+            3404250
+          ],
+          "frame": [
+            0,
+            0,
+            6408000,
+            3404250
+          ],
+          "ink": [
+            0,
+            0,
+            6408000,
+            3404250
+          ],
+          "layer_mm": [
+            178.0,
+            94.5625
+          ],
+          "page_box_mm": [
+            18.271161712019648,
+            69.85060931900864,
+            141.4576765759607,
+            75.14939068097912
+          ],
+          "native_objects": {
+            "groups": [
+              "transfer"
+            ],
+            "drawings": [],
+            "scale": 0.7947060481795545
+          }
+        }
+      ],
+      "layout_defaults": {
+        "labels": true
+      },
+      "options": {
+        "labels": true,
+        "flow": "balanced",
+        "page": [
+          178,
+          149
+        ],
+        "margin": 4,
+        "gap": 3,
+        "label_pt": 8,
+        "font": "Arial"
+      },
+      "decision_sources": {
+        "labels": "layout_defaults",
+        "flow": "request",
+        "page": "request",
+        "margin": "request",
+        "gap": "request",
+        "label_pt": "request",
+        "font": "request"
+      },
+      "layout": {
+        "mode": "balanced",
+        "columns": 2,
+        "row_counts": [
+          2,
+          1
+        ],
+        "frames": {
+          "bare": [
+            4.0,
+            7.951111111123332,
+            83.50000000000001,
+            54.9483870967742
+          ],
+          "shell": [
+            90.5,
+            7.951111111123332,
+            83.50000000000001,
+            54.9483870967742
+          ],
+          "transfer": [
+            18.271161712019648,
+            69.85060931900864,
+            141.4576765759607,
+            75.14939068097912
+          ]
+        },
+        "label_boxes_mm": {
+          "bare": [
+            4.0,
+            4.000000000012221,
+            83.5,
+            3.9511111111111106
+          ],
+          "shell": [
+            90.5,
+            4.000000000012221,
+            83.5,
+            3.9511111111111106
+          ],
+          "transfer": [
+            18.271161712019648,
+            65.89949820789752,
+            141.4576765759607,
+            3.9511111111111106
+          ]
+        },
+        "layer_height": 54.9483870967742
+      }
+    }
+  ],
+  "series_colors": {},
+  "activation": "not tested",
+  "edit_writeback": "not tested",
+  "source_base": ".."
+}

@@ -2,9 +2,13 @@
 
 适用于只剩 PNG 或 JPEG 的装置图、反应流程与标注层。先核对来源、可复用范围、尺寸和方向，再对照原图确定轮廓、箭头和文字。按作者确认的标注生成原生对象。模糊处留待核实，不按像素猜测曲线数据、化学键、比例尺或显微结构。定量图请用原始数据和现有 Origin 流程。
 
+优先在 Skill 根目录直接运行专用入口。旧 figure_reconstruction.py 保留为底层构建器。按参考图分别标记各面板的主体、标注、图例和路径，注明共同的对照物与各自独有的结构。能看清的内容由 Agent 整理标注。歧义处保留待核实记录。
+
 ~~~powershell
-python scripts/figure_reconstruction.py inspect old.png
-python scripts/figure_reconstruction.py build annotations.json rebuilt
+python scripts/reference_reconstruction.py inspect old.png
+python scripts/reference_reconstruction.py plan annotations.json plan.json
+python scripts/reference_reconstruction.py build annotations.json rebuilt
+python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --reference old.png --preview rebuilt/review/page-1.png
 ~~~
 
 第一条命令返回原图的 SHA-256 和像素尺寸。下面以 400 × 200 的示意图为例。使用实际指纹和原图坐标，输入路径相对于标注文件。
@@ -28,3 +32,120 @@ python scripts/figure_reconstruction.py build annotations.json rebuilt
 - `objects` 从底层到顶层。每项的 `id` 唯一，可加 `role`。路径支持 M、L、Q、C、Z 命令，填充轮廓需闭合，箭头使用开放路径。标签支持原生上下标和可选的六位 RGB `color`。
 - 输出新目录中的 `figure.pptx` 和 `reconstruction.json`。第一页只有可编辑对象。报告保留原图指纹、像素区域、标注、形状 ID 和 PowerPoint 坐标。后续可用[局部编辑](local-editing.md)的 `semantic_id` 定位，如 `{"slide":1,"semantic_id":"site","fill_rgb":"A35A24"}`。
 - 标注文件顶层可加 `"embed_reference": true`，在第二页隐藏原图，裁切视图与第一页对齐。该选项会把完整原始图像写入 PPTX，包含裁切区域之外的信息。仅在允许随稿保留原图时使用，默认关闭。交付前在 PowerPoint 中核对文字溢出、形状层次和箭头含义。对象与原图的对应由作者标注决定。
+## 重建有深度的表面
+
+可将下面的对象放入示例的 objects 数组。四角为后排左、后排右、前排右、前排左的球心。每行颜色按左到右显式给出，按行从后往前绘制，直径在前后排之间插值。角点与球心使用同一坐标系。需要衬底时按同一投影轮廓留出球半径，再沿边放置支撑结构。这里的二维位置不代表晶体坐标。
+
+~~~json
+{"kind":"surface","id":"face","corners_px":[[65,70],[125,76],[102,114],[34,106]],
+ "diameters_px":[30,34],"appearance":"polished_surface",
+ "colors":[["397B96","397B96","397B96"],["397B96","397B96","397B96"],["397B96","397B96","397B96"]]}
+~~~
+
+- 每个球有独立的径向渐变和阴影。按 face/行/列 从零开始定位。单球用 kind=sphere、正方形 box_px 和 fill。材质可设 atom、polished_surface 或 satin_surface。
+- 路径可设 dash 为 dash、dot、dashDot 或 lgDash。用闭合轮廓和透明度渐变表现尾迹，例如填充 {"angle":0,"stops":[[0,"E38747",0],[100,"E38747",95]]}。检查箭头的起点、落点、方向和虚实是否各自符合原图。
+- 标签支持 rotation 角度和 italic。只在 role=equation 时将 E_c 一类单字母下标转为原生格式。复杂表达用 E_{cat} 等明确标注。
+- Native 是可见页原生对象。Hybrid 须显式设置 delivery_mode，并用 kind=image、asset、sha256 和 box_px 标记单独渲染的局部 PNG/JPEG，保持长宽比。不可声称图片内部可编辑。隐藏参考页只作来源留存。Rendered 整图放置另走 graphical_abstract.py。
+- 专用入口默认要求独立对象。用 python scripts/audit_pptx.py figure.pptx --require-split --strict 检查可见页。单图覆盖至少 95%、无法判断覆盖的旋转图、图片填充与组内图片需复核。门禁不能识别所有拼接图片或判断对象是否有科学意义。
+
+## 实际看图再交付
+
+Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review 目录中的 PNG 和 PDF。已有文件用 python scripts/powerpoint_visual_review.py figure.pptx --output-dir review 。只生成草稿时可设 visual_review 为 false。宿主失败、未看图或尚未对照时保持草稿状态。人工或 Agent 在最终报告分别记录可编辑边界、导出结果、实际对照及未还原区域。脚本不自动签署视觉通过。
+
+可设置 review_regions 为 {"surface":[15,30,150,130],"legend":[15,155,370,30]}，框使用原图像素。默认按 4 × 4 区域定位差异。逐区对照原图和实际预览，特别检查对照组是否丢失差异、坐标轴和波形是否完整、箭头与标签是否遮挡、图例是否拥挤。RGB 平均绝对差和亮度标准差可帮助定位改动区域、比较同一输入的预览，不能单独判定质量。外部 preview 应由同一版 PPTX 导出。
+
+名称约定可帮助复查旧图。例如 A_plane 与 A_ball_0 用于判断直线多边形和球心的关系，A_label_0 与 B_label_0 等编号标签用于提醒检查重复布局。这些提示不会改写结构或判断化学结论。
+
+## 场景编排与复核
+
+专用入口 `reference_reconstruction.py inspect` 以有限分辨率检测分隔线、空白带、底部共享区和相连的前景块。返回的 `scene_candidates` 使用原图像素。先看原图，逐区核对主体、支撑、前景粒子、方向、条件和标签。密集区域可能粘连，色带和坐标轴可能造成误分。候选框只辅助分析，科学身份和投影仍需明确。整图有多个候选分区时默认用它们对照导出结果，单区或裁切视图回退到 4 × 4 网格。手工 `review_regions` 优先。
+
+下例为宽 800、高 360 像素、宽度 160 mm 的独立测试片段。将两个字段合并进含源文件及指纹的请求。仅有自动标签或机理连线时才需要 Shapely 2。
+
+~~~json
+{
+  "objects": [
+    {"id":"a","kind":"sphere","box_px":[72,148,84,84],"role":"metal","fill":"C77945","appearance":"auto"},
+    {"id":"b","kind":"sphere","box_px":[644,148,84,84],"role":"oxide","fill":"168080","appearance":"auto"},
+    {"id":"e","kind":"label","anchor_id":"transfer","text":"e⁻","size_pt":13}
+  ],
+  "relations": [
+    {"id":"transfer","type":"electron_transfer","source":"a","target":"b","condition":"schematic"}
+  ]
+}
+~~~
+
+- 只有显式 `appearance=auto` 才为 sphere 或 surface 选择材质。优先使用 metal、oxide、atom、ion 等角色，缺少相应角色时以局部亮度分布选择光泽。保留原有 RGB。亮度跨度无法证明成分或恢复真实反射率。
+- 关系支持 transport、authored_conversion、reagent_entry、product_branch、recycle、association、electron_transfer 和 proton_transfer。association 无箭头。使用独立实体作为端点。条件进入元数据，想在图上显示需另设标签。检查相反方向、电子与质子供受体角色（如 electron_donor 和 electron_acceptor）。明确给出的多个方向保留独立通道。有机化学电子对、单电子鱼钩及键级变化交给专用机理模块。
+- 路径优先选择直线，然后尝试平滑二次曲线，再尝试避障折线。主体不可穿越，背景和装饰可指定 role 为 background 或 decoration。标签可绑定实体、表面或连线，提供 box_px 时保留位置。自动放置适用于水平单行标签，使用字体度量与八方向候选。空间不足时调整主体或明确路径与位置。在 PowerPoint 手工移动对象后不会自动重算连线。
+- 从 plan 和 reconstruction.json 的 scene 查看选择、标签框与连线。先看缩略图判断主次，再按印刷尺寸核对信息密度和辨识度。composition 提供区域前景占比、相对重心与边缘变化，阈值仅用于提示。白底对比度提醒应结合实际局部背景复核。不得凭统计差异修改科学含义或宣称审美通过。
+
+## 参考图中的圆形标志与粒子场
+
+`inspect` 的 `scene_candidates` 返回共享区内至多 16 个 `swatch_candidates` 和主体中至多 64 个 `round_candidates`。根据连通区域、长宽比和占空比筛选孤立彩色标志。若中位颜色的 CIEDE2000 色差小于 10 且次优候选至少相差 3，给出从零开始的 `swatch_index`。相连球阵列、遮挡、渐变或文字都可能导致漏检和误判。逐一核对图例正文和原始标注，禁止自动赋予元素身份或据此统计真实数量。
+
+在专用请求顶层可添加以下字段，单位为源图像素。这里沿用上文 800 × 360 示例。
+
+~~~json
+{
+  "light_from": [-1, -1.4],
+  "particle_fields": [
+    {"id":"mist","schematic":true,"count":12,"seed":23,
+     "box_px":[30,35,320,270],"diameters_px":[12,26],"gap_px":6,
+     "fill":"36DAD7","density":"left","appearance":"water_drop"}
+  ]
+}
+~~~
+
+- `light_from` 是屏幕上指向光源的非零向量，右、下为正。高光朝光源，投影向反方向。可用 `water_drop` 半透明球或 `porous_carbon` 低光泽球表现外观。后者不构造真实孔隙。
+- 粒子场使用 Shapely 2 和固定种子的排斥采样，保留已画主体、连线、标签和其他粒子的间距。可选 uniform、left、right、top、bottom 指定分布偏向。对象以 mist/0 等 ID 标记，保留 schematic 元数据。放不下时指出对应区域，不减少数量。对照图按各自的科学意图设置区域和参数。仅适用于示意，真实结构或测量点使用明确坐标。
+- Windows PowerPoint 重建预览在首轮导出后读取实际标签框。仅对未显式指定颜色、背景足够均一、估算对比度低于 4.5 的水平标签尝试局部改色。复用同一独立会话，至多再导出一次。对比度提升、可见字形及框外像素一致性均确认后才采用修改。混合背景、旋转文字和手工颜色保留人工复核。查看 `quality_gate.label_feedback` 和实际导出图。单独运行 assess 不改文件。
+
+## 传质与机理关系的局部改稿
+
+`relations` 还可声明 adsorption、desorption、diffusion、photoexcitation、energy_transfer。明确输入每条边的方向、step、species 和 condition。报告里的 scene.mechanism 记录入边、出边、分支、汇合点及同一步的电子和质子转移。共同出现不能证明协同机理或反应先后。单电子鱼钩、具体成断键和双电子箭头走有机机理入口。
+
+~~~json
+{"id":"to-site","type":"adsorption","source":"feed","target":"site","step":"A",
+ "species":"R","condition":"Adsorption","bend":-0.35,"stroke":"197C8A",
+ "trail":{"mode":"flow","width_px":20,"opacity":55}}
+~~~
+
+连接两端用有面积的对象。bend 为二次曲线控制点相对端点间距的有符号法向偏移，范围 −1 到 1。省略时自动绕障。仅在 transport、diffusion、adsorption、desorption、recycle 上使用 trail。flow 沿箭头方向加深，diffusion 向下游展开并淡出。两个渐变轮廓和箭杆可分别编辑。没有速度、通量或浓度定量含义。已有测量或仿真轨迹应按数据绘制，矢量场流线用 visual_fields。
+
+要跟随条件修改，在 objects 中添加 `{"id":"cap","kind":"label","anchor_id":"to-site","relation_field":"condition","size_pt":9}`。也可绑定 species 或 step。与手工 text 互斥。
+
+~~~powershell
+python scripts/reference_reconstruction.py refresh old/figure.pptx old/reconstruction.json changes.json new
+~~~
+
+~~~json
+{"move_px":{"site":[12,-8]},"relations":{"to-site":{"condition":"Binding"}},"visual_review":true}
+~~~
+
+- 位置是相对当前对象的源图像素增量。可修改边的 source、target、condition、species、step 或 bend。局部更新沿用现有对象 ID、笔画和媒体，重算受影响的连线、尾迹与自动标签。只改关系文字时无需重新绘制轨迹。
+- 支持本工具生成的独立对象首页。若在 PowerPoint 中做过手工修改，先核对副本及其语义 ID，再将当前文件 SHA256 写入 changes 的 expected_sha256。手工移动的标签固定，相关路径控制点冲突、身份丢失或新增分组需复核。每轮使用最新输出文件和同目录报告。局部更新默认不启动 Office。
+- 设 `visual_review=true` 后，同一私有 PowerPoint 会话负责重开、导出和针对本轮变动的底图避障。只有受影响的自动连线、尾迹和标签能被重排，未改对象留在底图中。保留手动位置、明确指定的曲率和已有文字颜色。用 `preview_layout=false` 仅导出。核对 `quality_gate.label_feedback.scope` 与 `layout.status`，`unconfirmed` 表示未取得可用的底图。修复复核失败时保留本轮主动修改，撤销自动修复。原构图比较保留为历史记录，改稿后不采用旧预览作本轮验收依据。
+
+## 候选构图和 PowerPoint 底图避障
+
+对允许重新构图的示意图，在请求顶层写 `"composition":{"movable":["feed","site","product"]}`。只列可以平移的球、矩形、椭圆或独立图片。不要列受实际测量坐标、分子拓扑、对照视角或精确复刻约束的对象。其他主体和手工标签保持原位。各候选重新计算连线、自动标注和示意粒子，先比较碰撞、间距、重心、留白和偏移，默认只生成选中的一份 PPT。plan 的 scene.composition 记录指标、候选位置及无法放置的原因。可通过 select 明确选中候选名称，例如 original。几何代价用于排序，不能判定科学权重或出版质量。
+
+需要在 Windows PowerPoint 中比较实际效果时，将下面的字段合并到同一份请求。先执行 `plan`，再执行 `build`。
+
+~~~json
+{
+  "visual_review": true,
+  "composition": {"movable": ["feed", "site", "product"], "preview_count": 3}
+}
+~~~
+
+- `preview_count` 默认为 1。设置 2–5 时，先按几何代价去重并筛选至多指定数量的可行方案，不能同时指定 `select`。仅 `build` 会启动一个独立 PowerPoint 会话，逐份另存重开、导出并比较。同一批只交付获选的 PPTX、预览、PDF 和报告。导出失败或无可测前景的候选不参与排序。全部失败时不发布文件。
+- `scene.composition.geometry_selected` 是几何首选，`selected` 是实机选择。`previews` 记录各候选预览指纹、比较区域数、遮挡、局部低对比度和排序代价。首先减少未消除的遮挡和标签冲突，再比较低对比度标签数量，最后综合几何代价、前景重心和有细节区域的差异。空白参考区域不计入细节损失。相同代价保留先出现的方案。仍须复核画面和科学含义。
+- 多预览默认开启底图避障。明确设置 `preview_layout=false` 可关闭这一步，报告中的 `not_requested` 表示没有测量该项。固定方向、刻意叠放及低对比度纹理需要单独检查。
+
+在 `visual_review` 开启时，带复杂 background 或 decoration 的场景默认检查自动标签和自动连线。也可用布尔参数 `preview_layout` 单独控制。为允许箭头经过一张局部图片内部的空白区，把它的 role 指定为 background。保留整个边框作为障碍时请用其他角色。
+
+1. 在隔离的 PowerPoint 副本中导出原预览，然后临时隐藏自动标签、未指定 bend 的箭头及对应尾迹，提取底图的实际前景。
+2. 检查标注和轨迹覆盖范围，局部重排受影响的对象。复用同一会话再导出一次，验证目标可见、遮挡消失且影响区域外像素相同。箭头按路径、线宽、末端切向三角形及抗锯齿边缘检查。曲线围住的其他内容仍受保护。
+3. 核对 `quality_gate.label_feedback.layout` 的 before、after、changed 及 status。无法验证时保留原稿并提示检查。手工固定的标签、明确曲率及方向不应由自动修复改变。全幅纹理、渐变、低对比度或有意遮挡仍需人工判断。

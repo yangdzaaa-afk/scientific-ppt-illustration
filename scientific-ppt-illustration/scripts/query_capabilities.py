@@ -7,24 +7,72 @@ import json
 import re
 import unicodedata
 from collections import Counter
-from pathlib import Path
 
-from cli_runtime import configure_utf8_output
+from scientific_entities import REGISTRY, find_entities
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {'implemented', 'partial', 'workflow', 'planned', 'experimental'}
-_CJK = re.compile(r'[\u3400-\u9fff]+')
-_ASCII_WORD = re.compile(r'[a-z0-9][a-z0-9_.+/-]*')
-# Very common request words carry little routing information.  Keeping this
-# list short avoids turning fuzzy discovery into a broad "everything that is a
-# figure" result while still allowing domain terms such as "箭头" and "线宽".
-_NATURAL_STOPWORDS = {
-    '帮我', '请', '帮忙', '给我', '把', '将', '对', '从', '在', '中', '的', '和', '与',
-    '以及', '并', '同时', '进行', '完成', '生成', '绘制', '画', '修改', '统一', '调整',
-    '图', '图片', '图稿', '文件', '所有', '全部', '对应', '保持', '不变', '需要', '一下',
-    '科学', '科研', '内容', '结果', '数据', '最新版', '文章', '正文', '用户提供', '保留', '已有',
-}
-_GENERIC_PLATFORM_ALIASES = {'ppt', 'pptx', 'word', 'pdf', 'ole', 'si'}
+
+_STRONG_RECONSTRUCTION_TERMS = (
+    '按参考图', '照着这张图', '照着参考图', '图片转可编辑', '参考图复刻', '拆成可编辑',
+    '参考图重建', '科研图复刻', '可拆分编辑', '可编辑科研图', '原生 ppt 对象',
+    '整图转可编辑', '不要只放图片', '拆分成文字', '重建成 ppt',
+    '重绘文章图稿', '重绘文章图表', '重绘文章图标', '整理图表', '重新组织图表',
+    '根据附件ppt重绘', '参考附件ppt',
+)
+
+
+def route_task(text):
+    """Return a deterministic top-level route for high-risk PPT requests.
+
+    Strong phrases deliberately route before broad capability search. This
+    prevents a generic image-placement helper from silently satisfying a
+    request for an editable reconstruction.
+    """
+    source = unicodedata.normalize('NFKC', str(text or '')).casefold()
+    compact = re.sub(r'\s+', '', source)
+    matched = []
+    for phrase in _STRONG_RECONSTRUCTION_TERMS:
+        normalized = phrase.casefold()
+        if normalized in source or normalized.replace(' ', '') in compact:
+            matched.append(phrase)
+    if "pptskill" in compact and any(t in compact for t in ("这个图", "这张图", "参考图", "复刻")):
+        matched.append("pptskill")
+    if (any(word in compact for word in ("重绘", "重新组织", "整理"))
+            and any(word in compact for word in ("文章", "图稿", "图表", "图标"))
+            and any(word in compact for word in ("附件", "参考", "ppt", "pptx", "论文", "文章"))):
+        matched.append("article-figure-rebuild")
+    if matched:
+        return {
+            'route': 'reference_figure_reconstruction',
+            'entry': 'scripts/reference_reconstruction.py',
+            'required_mode': 'native_or_hybrid',
+            'forbid_full_slide_picture': True,
+            'matched_terms': list(dict.fromkeys(matched)),
+            'review_required': True,
+            'doc': 'references/figure-reconstruction.md',
+            'check': 'Compare panel-specific geometry, material, arrows, labels and legend in exported preview',
+            'secondary_routes': ['scripts/paper_series.py', 'scripts/evidence_layout.py'],
+        }
+    if any(term in source or term.replace(' ', '') in compact
+           for term in ('把图片放到ppt', '插入图片', '整页图片', 'image placement')):
+        return {
+            'route': 'image_placement',
+            'entry': 'scripts/graphical_abstract.py',
+            'required_mode': 'rendered_allowed',
+            'forbid_full_slide_picture': False,
+            'matched_terms': ['image placement'],
+            'review_required': False,
+        }
+    return {
+        'route': 'scientific_ppt_illustration',
+        'entry': 'scripts/query_capabilities.py',
+        'required_mode': 'task_dependent',
+        'forbid_full_slide_picture': False,
+        'matched_terms': [],
+        'review_required': False,
+    }
 
 
 def _validate_powerpoint_evidence(record, root, proofs):
@@ -84,6 +132,19 @@ def read_catalog(root=ROOT):
         for index, evidence in enumerate(additional):
             _validate_powerpoint_evidence(
                 {'id':f'{identity} additional_evidence[{index}]', 'evidence':evidence}, root, proofs)
+        cues = record.get("workflow_cues", [])
+        if not isinstance(cues, list):
+            raise ValueError("Expected a list of workflow cues for " + identity)
+        for cue in cues:
+            if (not isinstance(cue, dict) or cue.keys() - {"all", "entry", "command", "doc"}
+                    or not isinstance(cue.get("all"), list) or not cue["all"]
+                    or any(not isinstance(group, list) or not group or any(
+                        not isinstance(word, str) or not word.strip() for word in group
+                    ) for group in cue["all"])):
+                raise ValueError("Invalid workflow cue for " + identity)
+            for key in ("entry", "doc"):
+                if key in cue and cue[key].partition(":")[0] not in record["implementation"]:
+                    raise ValueError("Workflow cue must reference a registered file for " + identity)
         slices = record.get('subcapabilities', [])
         if not isinstance(slices, list):
             raise ValueError('Subcapabilities must be a list: '+identity)
@@ -130,7 +191,23 @@ def _term_in(term, value):
     return term in value
 
 
-def _relevance(row, terms):
+def _route_score(row, route_hints):
+    text = ' '.join(str(row.get(key, '')) for key in (
+        'id', 'name', 'description', 'aliases', 'entry', 'command',
+        'implementation', 'examples')).casefold()
+    score = 0
+    for hint in route_hints:
+        groups = {
+            'origin-analysis': ('origin', 'xps', 'curve', 'analysis'),
+            'cross-document-figure-link': ('word', 'si', '联动', 'synchronize', 'document'),
+            'vesta-batch-si': ('vesta', 'batch', 'si', '构型'),
+            'native-local-edit': ('local', '局部', '原子', 'edit', '修改'),
+        }.get(hint, ())
+        score += sum(term in text for term in groups)
+    return score
+
+
+def _relevance(row, terms, entity_context=(), route_hints=()):
     """Prioritize exact names and entry points over incidental mentions."""
     phrase = ' '.join(terms)
     name = row.get('name', '').casefold()
@@ -150,30 +227,26 @@ def _relevance(row, terms):
     matches = sum(max((w for w, value in fields if _term_in(t, value)), default=0) for t in terms)
     status = {'implemented': 12, 'partial': 5, 'planned': -10}.get(row.get('implementation_status'), 0)
     verified = row.get('validation') == 'powerpoint-case-passed'
-    alias = len(terms) == 1 and any(phrase == word.casefold() for word in row.get("aliases", []))
-    # A composite natural-language hit should outrank one generic alias. Exact
-    # name and identity matches remain strongest, while the alias flag breaks
-    # ties after the number and quality of matched terms.
-    return (phrase == name, phrase == identity, matches, alias, status + 10 * verified, verified)
+    alias = any(phrase == word.casefold() for word in row.get("aliases", []))
+    searchable = ' '.join(str(row.get(key, '')) for key in (
+        'id', 'name', 'category', 'description', 'aliases', 'entry',
+        'command', 'implementation', 'limitations', 'examples', 'trigger',
+        'subcapabilities')).casefold()
+    entity_hits = sum(_term_in(entity, searchable) for entity in entity_context)
+    return (phrase == name, phrase == identity, alias, _route_score(row, route_hints), entity_hits, matches, status + 10 * verified, verified)
 
 
-def _rank(rows, terms):
+def _rank(rows, terms, entity_context=(), route_hints=()):
     if terms:
         rows.sort(key=lambda r: r['id'])
-        rows.sort(
-            key=lambda r: (r.get('_strict_match', False),
-                           _relevance(r, r.get('_rank_terms', terms))),
-            reverse=True,
-        )
-        for row in rows:
-            row.pop('_rank_terms', None)
-            row.pop('_strict_match', None)
+        rows.sort(key=lambda r: _relevance(r, terms, entity_context, route_hints), reverse=True)
     return rows
 
 
 def _summary(row, terms):
     """Return bounded pointers. Full limitations and evidence stay in --full."""
-    fields = ('id', 'name', 'implementation_status', 'entry', 'validation', 'example', 'command', 'matched_terms')
+    fields = ('id', 'name', 'implementation_status', 'entry', 'validation', 'example', 'command',
+              'matched_terms', 'matched_entities', 'route_hints')
     result = {k: row[k] for k in fields if k in row}
     def hits(path):
         return sum(t in path.casefold() for t in terms)
@@ -199,31 +272,104 @@ def _summary(row, terms):
     return result
 
 
-def query(records, *, text='', category=None, status=None, identity=None, verified=False,
-          allow_alias=True):
-    """Keep parent qualification and a matching child's evidence independent."""
-    terms = text.casefold().split()
+def _expanded_terms(text):
+    """Return residual natural-language terms after recognizing entity aliases."""
+    source = unicodedata.normalize("NFKC", text).casefold()
+    residual = source
+    found = []
+    for alias in sorted(REGISTRY["aliases"], key=len, reverse=True):
+        if not alias:
+            continue
+        if alias.isascii():
+            match = re.search(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", residual)
+            if not match:
+                continue
+        elif alias not in residual:
+            continue
+        residual = residual.replace(alias, " ")
+        found.append(REGISTRY["aliases"][alias].casefold())
+    # Domain words are deliberately small and deterministic. They help a
+    # compound request route to an existing capability when the user uses a
+    # Chinese label that is absent from the catalog record itself.
+    synonyms = {
+        "分峰": "xps",
+        "自由能": "free energy",
+        "吸脱附": "bet",
+        "小波": "wavelet",
+        "电解池": "electrochemical cell",
+        "构型": "adsorption structure",
+        "组图": "multi-panel",
+        "同步": "linked workflow",
+        "替换": "local edit",
+        "路径文字": "path text",
+        "尺寸标注": "dimension annotation",
+    }
+    stopwords = {"用", "对", "把", "并", "和", "的", "做", "画", "帮", "我", "请", "并且", "the", "a", "an", "to", "with", "this", "that", "is", "are", "and", "for", "please", "only"}
+    terms = [term for term in residual.split() if term not in stopwords and any(c.isalnum() for c in term)]
+    for source_word, expanded in synonyms.items():
+        if source_word in source:
+            terms.extend(expanded.split())
+    return list(dict.fromkeys(terms)), found
+
+
+def _route_hints(text, terms, entity_context):
+    source = unicodedata.normalize("NFKC", text).casefold()
+    hints = []
+    if "origin" in source and any(word in source for word in ("xps", "分峰", "curve", "曲线")):
+        hints.append("origin-analysis")
+    if (any(word in source for word in ("ppt", "figure", "图稿", "组图")) and
+            any(word in source for word in ("word", "正文", "si", "同步", "替换"))) or \
+            ("正文" in source and any(word in source for word in ("图", "替换", "更新"))):
+        hints.append("cross-document-figure-link")
+    if ("vesta" in source and any(word in source for word in ("batch", "批量", "si"))) or \
+            ("构型" in source and "si" in source) or \
+            (source[:1].isdigit() and "si" in source):
+        hints.append("vesta-batch-si")
+    if (any(word in source for word in ("替", "滻", "换")) and
+            any(word in source for word in ("图", "ͼ", "figure")) and any(char.isdigit() for char in source)):
+        hints.append("cross-document-figure-link")
+    if any(word in source for word in ("local", "局部", "原子", "颜色", "改色")):
+        hints.append("native-local-edit")
+    if route_task(source)['route'] == 'reference_figure_reconstruction':
+        hints.append('reference-figure-reconstruction')
+    return list(dict.fromkeys(hints))
+
+
+def _workflows(records, text):
+    """Require a match in each cue group. Do not conflate subjects with actions."""
     source = unicodedata.normalize("NFKC", text).casefold()
     compact = "".join(source.split())
+    for row in records:
+        if row.get("implementation_status") == "planned":
+            continue
+        for cue in row.get("workflow_cues", ()):
+            matches = []
+            for alternatives in cue["all"]:
+                hit = next((word for word in alternatives if (
+                    _term_in(word.casefold(), source) if word.isascii()
+                    else "".join(word.casefold().split()) in compact
+                )), None)
+                if not hit:
+                    break
+                matches.append(hit)
+            else:
+                details = {k: v for k, v in cue.items() if k != "all"}
+                yield dict(row, **details, matched_terms=list(dict.fromkeys(matches)))
+                break
+
+
+def query(records, *, text='', category=None, status=None, identity=None, verified=False, exact=False):
+    """Keep parent qualification and a matching child's evidence independent."""
+    terms, entity_context = _expanded_terms(text)
+    route_hints = _route_hints(text, terms, entity_context)
+    top_route = route_task(text)
     result=[]
+    eligible=[]
     for row in records:
         parent_text=' '.join(str(row.get(key,'')) for key in
                              ('id','name','category','description','aliases','entry','command','implementation','limitations','examples','trigger')).casefold()
         parts=row.get('subcapabilities',[])
         searchable=parent_text+' '+str(parts).casefold()
-        strict_match = bool(terms) and all(_term_in(term, searchable) for term in terms)
-        if terms and not strict_match:
-            # Chinese requests often contain no spaces.  Treat explicit aliases
-            # found inside the request as a natural-language qualification while
-            # retaining the strict all-term match for ordinary spaced queries.
-            alias_hits = _matched_aliases(row, source, compact) if allow_alias else []
-            if not alias_hits:
-                continue
-            if category and all(str(alias).casefold() in _GENERIC_PLATFORM_ALIASES for alias in alias_hits):
-                continue
-            row = dict(row, matched_terms=alias_hits[:6], _rank_terms=alias_hits[:6])
-        elif terms:
-            row = dict(row, _strict_match=True)
         if category and row['category']!=category:
             continue
         if status and row['implementation_status']!=status:
@@ -240,146 +386,69 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
                        all(_term_in(term, parent_text+' '+str(part).casefold()) for term in terms)
                        for part in parts):
                 continue
-        result.append(row)
-    return _rank(result, terms)
-
-
-def _matched_aliases(row, source, compact):
-    """Return explicit aliases present in a natural-language request."""
-    found = []
-    for alias in row.get("aliases", []):
-        key = unicodedata.normalize("NFKC", str(alias)).casefold().strip()
-        if len(key) < 2:
-            continue
-        if key.isascii() and any(char.isalnum() for char in key):
-            if re.search(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", source) is None:
-                continue
-        elif key not in source and "".join(key.split()) not in compact:
-            continue
-        found.append(alias)
-    return [alias for alias in found if not any(
-        str(alias).casefold() in str(other).casefold() and len(str(other)) > len(str(alias))
-        for other in found
-    )]
-
-
-def _natural_units(value):
-    """Extract robust routing units from mixed Chinese and English requests.
-
-    This is deliberately a small deterministic fallback.  It is used only
-    after the strict catalog query misses, so exact capability ranking keeps its
-    existing behavior.  Chinese bigrams and trigrams let a request such as
-    “统一所有箭头线宽” discover the existing arrow capability even when the
-    caller did not use a pre-registered phrase.
-    """
-    source = unicodedata.normalize('NFKC', str(value)).casefold()
-    units = set(_ASCII_WORD.findall(source))
-    for chunk in _CJK.findall(source):
-        if chunk not in _NATURAL_STOPWORDS and len(chunk) >= 2:
-            units.add(chunk)
-        for width in (2, 3, 4):
-            if len(chunk) < width:
-                continue
-            units.update(chunk[index:index + width] for index in range(len(chunk) - width + 1))
-    return {unit for unit in units if unit not in _NATURAL_STOPWORDS and len(unit) >= 2}
-
-
-def _catalog_fragments(row):
-    fields = (
-        row.get('id', ''), row.get('name', ''), row.get('category', ''),
-        row.get('description', ''), row.get('trigger', ''), row.get('aliases', []),
-        row.get('implementation', []), row.get('examples', []),
-        row.get('subcapabilities', []),
-    )
-    return _natural_units(' '.join(str(value) for value in fields))
-
-
-def _fuzzy_suggest(records, text):
-    request_units = _natural_units(text)
-    if not request_units:
-        return []
-    ranked = []
-    for row in records:
-        fragments = _catalog_fragments(row)
-        overlap = request_units & fragments
-        if not overlap:
-            continue
-        meaningful_overlap = overlap - _GENERIC_PLATFORM_ALIASES
-        if not meaningful_overlap:
-            continue
-        aliases = [str(alias) for alias in row.get('aliases', [])]
-        explicit = [alias for alias in aliases if _natural_units(alias) & request_units]
-        # Exact multi-character aliases and names carry more signal than a
-        # shared generic fragment.  The deterministic tie-breaker is the ID.
-        score = sum(min(8, len(unit)) for unit in meaningful_overlap)
-        score += 8 * len(explicit)
-        if any(str(row.get('name', '')).casefold().find(unit) >= 0 for unit in request_units):
-            score += 4
-        score += {'implemented': 3, 'partial': 2, 'workflow': 1, 'experimental': 1,
-                  'planned': -3}.get(row.get('implementation_status'), 0)
-        if score <= 2 or row.get('implementation_status') == 'planned':
-            continue
-        matched = sorted(set(explicit) | meaningful_overlap, key=lambda item: (-len(item), item))[:6]
-        ranked.append((score, row['id'], dict(
-            row, matched_terms=matched, _discovery_score=score,
-            _discovery_terms=sorted(meaningful_overlap),
-        )))
-    ranked.sort(key=lambda item: (-item[0], item[1]))
-    if not ranked:
-        return []
-    threshold = max(4, ranked[0][0] - 5)
-    return [row for score, _, row in ranked if score >= threshold][:3]
-
-
-def discover(records, text, *, category=None, status=None, identity=None, verified=False):
-    """Combine strict, alias and semantic-fragment discovery deterministically.
-
-    ``query`` remains the strict API used by callers that need exact filtering.
-    This higher-level entry is for an agent's first pass. It keeps exact catalog
-    matches ahead of generic aliases, then adds bounded fragment candidates so
-    a weak alias cannot hide a more specific existing workflow.
-    """
-    strict = query(
-        records, text=text, category=category, status=status, identity=identity,
-        verified=verified,
-    )
-    fuzzy = _fuzzy_suggest(records, text)
-    combined = {}
-    for row in strict:
-        combined[row['id']] = dict(row, _discovery_rank=100 if row.get('matched_terms') else 1000)
-    for row in fuzzy:
-        if category and row.get('category') != category:
-            continue
-        if status and row.get('implementation_status') != status:
-            continue
-        if identity and row.get('id', '').casefold() != identity.casefold():
-            continue
-        if verified and row.get('validation') != 'powerpoint-case-passed':
-            continue
-        candidate = dict(row, _discovery_rank=200 + row.get('_discovery_score', 0))
-        current = combined.get(row['id'])
-        if current is None or candidate['_discovery_rank'] > current['_discovery_rank']:
-            combined[row['id']] = candidate
-    result = list(combined.values())
-    result.sort(key=lambda row: (
-        row.get('_discovery_rank', 0),
-        _relevance(row, row.get('matched_terms', text.casefold().split())),
-        row['id'],
-    ), reverse=True)
-    for row in result:
-        row.pop('_discovery_rank', None)
-        row.pop('_discovery_score', None)
-        row.pop('_discovery_terms', None)
-    return result
+        eligible.append((row, searchable))
+        if not text.strip() or (terms and all(_term_in(term, searchable) for term in terms)):
+            result.append(row)
+    # Compound natural-language requests often distribute their words across
+    # an analysis entry and a document-link entry. If strict matching finds no
+    # record, return the strongest bounded partial matches with route hints.
+    used_partial = False
+    if (not result and (terms or entity_context) and not verified and not exact and
+            category is None and status is None and identity is None):
+        used_partial = True
+        scored = []
+        for row, searchable in eligible:
+            hits = sum(_term_in(term, searchable) for term in terms)
+            entity_hits = sum(_term_in(entity, searchable) for entity in entity_context)
+            route_hits = _route_score(row, route_hints)
+            if hits or entity_hits or route_hits:
+                scored.append((hits + 2 * entity_hits + 3 * route_hits, row))
+        scored.sort(key=lambda item: (-item[0], item[1]['id']))
+        result = [row for score, row in scored[:3] if score > 0]
+    ranked = _rank(result, terms, entity_context, route_hints if used_partial else ())
+    unfiltered = not (verified or exact or category or status or identity)
+    if unfiltered and text:
+        # Prefer multi-part domain cues. Reuse the catalog's short aliases when a
+        # broad fallback only matched a generic word such as "workflow".
+        targeted = list(_workflows((r for r, _ in eligible), text))
+        if not targeted and entity_context and not terms:
+            targeted = [row.copy() for row, _ in eligible if row["id"] == "C125"]
+        if not targeted and used_partial and not route_hints:
+            targeted = suggest([r for r, _ in eligible if r.get("implementation_status") != "planned"], text)
+        if targeted:
+            if not used_partial:
+                for row in targeted:
+                    row.pop("matched_terms", None)
+            priority = {r["id"] for r in targeted}
+            ranked = (targeted + [r for r in ranked if r["id"] not in priority])[:3]
+    if (top_route["route"] == "reference_figure_reconstruction" and
+            not (verified or exact or category or status or identity)):
+        # Keep the legacy, explicit attachment route discoverable first. C128
+        # remains the default for generic reference reconstruction because it
+        # carries the newer split-editable delivery gate.
+        compact_request = "".join(unicodedata.normalize("NFKC", text).casefold().split())
+        if "参考附件" in compact_request or "附件ppt" in compact_request:
+            preferred_ids = ["C041", "C128"]
+        else:
+            preferred_ids = ["C128"]
+        if "article-figure-rebuild" in top_route.get("matched_terms", ()):
+            preferred_ids += ["C118", "C124"]
+        preferred = [r for r, _ in eligible if r["id"] in preferred_ids]
+        preferred.sort(key=lambda r: preferred_ids.index(r["id"]))
+        ranked = preferred + [r for r in ranked if r["id"] not in preferred_ids]
+    if entity_context or used_partial or top_route['route'] != 'scientific_ppt_illustration':
+        ranked = [dict(row) for row in ranked]
+        for row in ranked:
+            row.setdefault("matched_terms", list(dict.fromkeys([*terms, *entity_context]))[:12])
+            row["matched_entities"] = entity_context
+            row["route_hints"] = route_hints
+            row['top_level_route'] = top_route['route']
+            row['delivery_contract'] = top_route['required_mode']
+    return ranked
 
 
 def suggest(records, text):
-    """Offer bounded hints after strict matching, including unseen phrasing.
-
-    Explicit aliases remain the first source of truth.  The fragment fallback
-    only uses terms already present in the catalog and never creates a new
-    implementation claim or a new entry point.
-    """
+    """Offer bounded workflow hints only when a complete keyword query misses."""
     source = unicodedata.normalize("NFKC", text).casefold()
     compact = "".join(source.split())
     if not source:
@@ -426,10 +495,99 @@ def suggest(records, text):
         score = sum(min(8, len(s)) for s in words)
         result.append((score, row["id"], dict(row, matched_terms=words[:6])))
     result.sort(key=lambda item: (-item[0], item[1]))
-    explicit = [item[2] for item in result[:3] if result and item[0] * 2 >= result[0][0]]
-    if explicit:
-        return explicit
-    return _fuzzy_suggest(records, text)
+    return [item[2] for item in result[:3] if item[0]*2 >= result[0][0]]
+
+
+# The strict query above carries the project's entity and workflow rules.  This
+# bounded semantic fallback is only used by the unified entry and never changes
+# exact or verified query semantics.
+_DISCOVERY_CJK = re.compile(r'[\u3400-\u9fff]+')
+_DISCOVERY_ASCII = re.compile(r'[a-z0-9][a-z0-9_.+/-]*')
+_DISCOVERY_STOP = {
+    '帮我', '请', '给我', '把', '将', '对', '从', '在', '中', '的', '和', '与', '以及',
+    '并', '同时', '进行', '完成', '生成', '绘制', '画', '修改', '统一', '调整', '图',
+    '图片', '图稿', '文件', '所有', '全部', '对应', '保持', '保留', '不变', '需要',
+    '已有', '一下', '科学', '科研', '内容', '结果', '数据', '文章', '正文', '最新版',
+}
+_DISCOVERY_GENERIC = {'ppt', 'pptx', 'word', 'pdf', 'ole', 'si'}
+
+
+def _discovery_units(value):
+    source = unicodedata.normalize('NFKC', str(value)).casefold()
+    units = set(_DISCOVERY_ASCII.findall(source))
+    for chunk in _DISCOVERY_CJK.findall(source):
+        if len(chunk) >= 2 and chunk not in _DISCOVERY_STOP:
+            units.add(chunk)
+        for width in (2, 3, 4):
+            if len(chunk) >= width:
+                units.update(chunk[i:i + width] for i in range(len(chunk) - width + 1))
+    return {unit for unit in units if unit not in _DISCOVERY_STOP and len(unit) >= 2}
+
+
+def _discovery_fragments(row):
+    return _discovery_units(' '.join(str(row.get(key, '')) for key in (
+        'id', 'name', 'category', 'description', 'trigger', 'aliases',
+        'implementation', 'examples', 'subcapabilities')))
+
+
+def _semantic_candidates(records, text):
+    request_units = _discovery_units(text)
+    if not request_units:
+        return []
+    ranked = []
+    for row in records:
+        overlap = request_units & _discovery_fragments(row)
+        meaningful = overlap - _DISCOVERY_GENERIC
+        if not meaningful:
+            continue
+        aliases = [str(alias) for alias in row.get('aliases', [])]
+        explicit = [alias for alias in aliases if _discovery_units(alias) & request_units]
+        score = sum(min(8, len(unit)) for unit in meaningful) + 8 * len(explicit)
+        if any(str(row.get('name', '')).casefold().find(unit) >= 0 for unit in request_units):
+            score += 4
+        score += {'implemented': 3, 'partial': 2, 'workflow': 1,
+                  'experimental': 1, 'planned': -3}.get(row.get('implementation_status'), 0)
+        if score <= 2 or row.get('implementation_status') == 'planned':
+            continue
+        matched = sorted(set(explicit) | meaningful, key=lambda item: (-len(item), item))[:6]
+        ranked.append((score, row['id'], dict(row, matched_terms=matched,
+                                              _discovery_score=score)))
+    ranked.sort(key=lambda item: (-item[0], item[1]))
+    if not ranked:
+        return []
+    threshold = max(4, ranked[0][0] - 5)
+    return [row for score, _, row in ranked if score >= threshold][:3]
+
+
+def discover(records, text, *, category=None, status=None, identity=None, verified=False):
+    """Combine the full query with bounded semantic candidates for first-pass routing."""
+    strict = query(records, text=text, category=category, status=status,
+                   identity=identity, verified=verified)
+    fuzzy = _semantic_candidates(records, text)
+    combined = {}
+    for row in strict:
+        combined[row['id']] = dict(row, _discovery_rank=100 if row.get('matched_terms') else 1000)
+    for row in fuzzy:
+        if category and row.get('category') != category:
+            continue
+        if status and row.get('implementation_status') != status:
+            continue
+        if identity and row.get('id', '').casefold() != identity.casefold():
+            continue
+        if verified and row.get('validation') != 'powerpoint-case-passed':
+            continue
+        candidate = dict(row, _discovery_rank=200 + row.get('_discovery_score', 0))
+        current = combined.get(row['id'])
+        if current is None or candidate['_discovery_rank'] > current['_discovery_rank']:
+            combined[row['id']] = candidate
+    result = list(combined.values())
+    result.sort(key=lambda row: (row.get('_discovery_rank', 0),
+                                _relevance(row, row.get('matched_terms', text.casefold().split())),
+                                row['id']), reverse=True)
+    for row in result:
+        row.pop('_discovery_rank', None)
+        row.pop('_discovery_score', None)
+    return result
 
 
 def native_enumerations():
@@ -443,7 +601,6 @@ def native_enumerations():
 
 
 def main(argv=None):
-    configure_utf8_output()
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--query',default='')
     parser.add_argument('--category')
@@ -482,8 +639,7 @@ def main(argv=None):
             output={'valid':True,'count':len(rows),'implementation_status':dict(Counter(row['implementation_status'] for row in rows)),
                     'note':'Capability count is a requirements inventory, not a supported-function count.'}
         else:
-            output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,
-                         verified=args.verified, allow_alias=not (args.full or args.exact))
+            output=query(rows,text=args.query,category=args.category,status=args.status,identity=args.id,verified=args.verified,exact=(args.exact or args.full))
     if isinstance(output, list) and not args.full:
         if not output and args.query and not (args.verified or args.id or args.exact):
             eligible = [row for row in rows
