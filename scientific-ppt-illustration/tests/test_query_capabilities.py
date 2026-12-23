@@ -60,3 +60,13 @@ def test_cues_do_not_qualify_strict_or_verified_requests():
     assert not query(rows,text=request,verified=True)
     assert not query(rows,text=request,category="design")
     assert not query(rows,text="something that is unrelated")
+
+def test_article_figure_request_uses_skill_main_route_and_secondary_workflows():
+    from task_router import route
+
+    result = route("重绘文章图标并整理图表")
+    assert result["route"] == "reference_figure_reconstruction"
+    assert result["entry"] == "scripts/reference_reconstruction.py"
+    assert result["forbid_full_slide_picture"] is True
+    assert [row["id"] for row in result["matches"][:3]] == ["C128", "C118", "C124"]
+    assert result["secondary_routes"] == ["scripts/paper_series.py", "scripts/evidence_layout.py"]

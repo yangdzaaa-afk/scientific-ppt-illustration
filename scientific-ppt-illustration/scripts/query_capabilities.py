@@ -18,6 +18,8 @@ _STRONG_RECONSTRUCTION_TERMS = (
     '按参考图', '照着这张图', '照着参考图', '图片转可编辑', '参考图复刻', '拆成可编辑',
     '参考图重建', '科研图复刻', '可拆分编辑', '可编辑科研图', '原生 ppt 对象',
     '整图转可编辑', '不要只放图片', '拆分成文字', '重建成 ppt',
+    '重绘文章图稿', '重绘文章图表', '重绘文章图标', '整理图表', '重新组织图表',
+    '根据附件ppt重绘', '参考附件ppt',
 )
 
 
@@ -37,6 +39,10 @@ def route_task(text):
             matched.append(phrase)
     if "pptskill" in compact and any(t in compact for t in ("这个图", "这张图", "参考图", "复刻")):
         matched.append("pptskill")
+    if (any(word in compact for word in ("重绘", "重新组织", "整理"))
+            and any(word in compact for word in ("文章", "图稿", "图表", "图标"))
+            and any(word in compact for word in ("附件", "参考", "ppt", "pptx", "论文", "文章"))):
+        matched.append("article-figure-rebuild")
     if matched:
         return {
             'route': 'reference_figure_reconstruction',
@@ -47,6 +53,7 @@ def route_task(text):
             'review_required': True,
             'doc': 'references/figure-reconstruction.md',
             'check': 'Compare panel-specific geometry, material, arrows, labels and legend in exported preview',
+            'secondary_routes': ['scripts/paper_series.py', 'scripts/evidence_layout.py'],
         }
     if any(term in source or term.replace(' ', '') in compact
            for term in ('把图片放到ppt', '插入图片', '整页图片', 'image placement')):
@@ -416,8 +423,12 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
             ranked = (targeted + [r for r in ranked if r["id"] not in priority])[:3]
     if (top_route["route"] == "reference_figure_reconstruction" and
             not (verified or exact or category or status or identity)):
-        preferred = [r for r, _ in eligible if r["id"] == "C128"]
-        ranked = preferred + [r for r in ranked if r["id"] != "C128"]
+        preferred_ids = ["C128"]
+        if "article-figure-rebuild" in top_route.get("matched_terms", ()):
+            preferred_ids += ["C118", "C124"]
+        preferred = [r for r, _ in eligible if r["id"] in preferred_ids]
+        preferred.sort(key=lambda r: preferred_ids.index(r["id"]))
+        ranked = preferred + [r for r in ranked if r["id"] not in preferred_ids]
     if entity_context or used_partial or top_route['route'] != 'scientific_ppt_illustration':
         ranked = [dict(row) for row in ranked]
         for row in ranked:

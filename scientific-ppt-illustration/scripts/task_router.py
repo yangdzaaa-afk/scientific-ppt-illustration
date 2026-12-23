@@ -14,7 +14,7 @@ from query_capabilities import _summary, query, read_catalog, route_task  # noqa
 def route(text: str) -> dict:
     result = route_task(text)
     result['query'] = text
-    if result['route'] == 'scientific_ppt_illustration':
+    if result['route'] in {'scientific_ppt_illustration', 'reference_figure_reconstruction'}:
         matches = query(read_catalog(), text=text)
         result['matches'] = []
         for row in matches[:8]:
