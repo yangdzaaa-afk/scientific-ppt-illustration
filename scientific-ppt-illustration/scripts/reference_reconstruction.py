@@ -109,6 +109,8 @@ def _plan(request, spec, destination=None):
             spec["review_regions"] = regions
     spec["objects"] = prepared
     spec.pop("relations", None)
+    spec.pop("particle_fields", None)
+    spec.pop("light_from", None)
     expanded = list(expand_objects(prepared))
     if len({item["id"] for item in expanded}) != len(expanded):
         raise ValueError("Duplicate object IDs")
@@ -182,7 +184,14 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
     objects = stored.get("objects", [])
     result["visual_risks"] = visual_risks([o["annotation"] for o in objects if "annotation" in o])
     result["visual_risks"] += stored.get("scene", {}).get("risks", [])
-    result["visual_risks"] += label_risks([o["annotation"] for o in objects if "annotation" in o])
+    from reference_feedback import inspect_labels, local_risks
+    annotations = [o["annotation"] for o in objects if "annotation" in o]
+    if preview:
+        sampled = inspect_labels(preview, annotations, stored["region_px"])
+    else:
+        feedback = stored.get("quality_gate", {}).get("label_feedback", {})
+        sampled = feedback.get("candidate" if feedback.get("status") == "applied" else "before", [])
+    result["visual_risks"] += local_risks(annotations, sampled)
     kinds = {item.get("annotation", {}).get("kind") for item in objects if isinstance(item, dict)}
     if kinds and kinds <= {"rect", "ellipse", "path", "label"}:
         result["quality_findings"].append(
@@ -225,10 +234,14 @@ def main(argv=None):
         result = {key: full[key] for key in ("delivery_mode", "delivery_boundary", "delivery_status",
                                             "powerpoint_validation", "review_required")}
         result["visual_risks"] = full["quality_gate"]["visual_risks"]
+        feedback = full["quality_gate"]["label_feedback"]
+        result["label_feedback"] = {"status": feedback["status"], "updates": feedback.get("updates", {})}
         result["report"] = str(args.output / "reconstruction.json")
         if full["powerpoint_review"]:
             result["review_error"] = full["powerpoint_review"].get("error")
             result["preview"] = full["powerpoint_review"].get("output_dir")
+            if full["powerpoint_review"].get("refinement_error"):
+                result["label_feedback"]["error"] = full["powerpoint_review"]["refinement_error"]
     else:
         result = assess(args.pptx, args.report, reference=args.reference, preview=args.preview)
     print(json.dumps(result, ensure_ascii=False, indent=2))
