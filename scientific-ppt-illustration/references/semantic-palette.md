@@ -93,3 +93,17 @@ Colour Maps, ColorBrewer, Colorcet or Glasbey catalogs. External palette assets
 can be added later after version and license review. The current planner does
 not automatically parse a manuscript or decide whether an experimental result
 is positive, negative, proven or hypothetical.
+
+## Cross-format bindings
+
+The same approved palette can be consumed by the existing drawing paths without guessing an identity from an RGB value.
+
+- `scripts/origin_figures.py build` merges it into `series_colors` and compatible marker or line styles.
+- `scripts/figure_styles.py` applies explicit `palette_bindings` to native PPT shape fields.
+- `scripts/vesta_plan.py` accepts `--semantic-palette` with repeated `--palette-element Element=Entity` bindings. `vesta_si.py` and `vesta_revise.py` reuse the same mapping for batch and incremental views.
+- `scripts/vector_palette.py` recolors explicit SVG IDs or ChemDraw CDXML IDs while preserving all unselected XML and chemistry attributes.
+- `scripts/organic_synthesis.py` and the `organic` Origin entry point pass explicit highlight entities into ChemDraw OLE and native route rendering.
+- `scripts/paper_series.py` carries the palette and bindings through a revision manifest, applies the native figure update, refreshes selected Word/SI pictures, and records source hashes.
+- `scripts/palette_assets.py` exports portable color assets and publication style metadata. PNG and PDF proof sheets are screening previews and do not certify ICC print output.
+
+A binding is always explicit. The palette planner records scientific role and confidence, but it does not decide whether a result is positive, negative, proven or hypothetical.

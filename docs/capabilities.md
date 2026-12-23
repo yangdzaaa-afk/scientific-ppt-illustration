@@ -23,6 +23,7 @@ Implementation and host validation are recorded independently. Techniques and co
 | 实验装置与材料 · Apparatus & materials | 反应器、流路、晶格、缺陷与催化位点示意<br>Reactors, flow paths, lattices, defects and catalytic-site diagrams | [references/visual-scenes.md](../scientific-ppt-illustration/references/visual-scenes.md) |
 | 原生绘图与矢量 · Native geometry & vectors | 二维与三维几何、光照、材质、纹理、遮挡、路径、箭头、标签、SVG 与限定 EMF<br>2D/3D geometry, lighting, materials, textures, occlusion, paths, labels, SVG and a subset of EMF | [references/geometry.md](../scientific-ppt-illustration/references/geometry.md) |
 | 论文组图与局部编辑 · Figure layout & local edits | Figure 和 Scheme、宽窄混排、跨栏、局部放大、样式复用、语义定位与局部修改<br>Figures and schemes, mixed-aspect layout, spanning panels, insets, style reuse and targeted edits | [references/local-editing.md](../scientific-ppt-illustration/references/local-editing.md) |
+| 论文级视觉设计 · Manuscript visual design | 语义配色、视觉编码、连续色标、色觉障碍预览、跨 Figure 同源绑定与期刊尺寸配置<br>Semantic palettes, redundant visual encodings, quantitative scales, accessibility previews, cross-figure bindings and journal-size profiles | [references/semantic-palette.md](../scientific-ppt-illustration/references/semantic-palette.md) |
 | Graphical Abstract 与图文摘要 · Graphical abstracts | 用用户提供的图片或已有 PPT 原生面板组装一页可编辑摘要图，支持科学标签与箭头<br>Compose a one-page editable abstract from supplied images or native PPT panels, with scientific labels and arrows | [references/graphical-abstract.md](../scientific-ppt-illustration/references/graphical-abstract.md) |
 | Word、Excel 与 PDF · Word, Excel & PDF | 原生上下标、OMML、三线表、交叉引用与修订；Excel 读取与宿主重算；PDF 提取、比较和图像恢复<br>Native scripts, OMML, three-rule tables, cross-references and tracked changes; Excel values and host recalculation; PDF extraction, comparison and image recovery | [references/word-revisions.md](../scientific-ppt-illustration/references/word-revisions.md) |
 | 跨文档多轮改稿 · Cross-document revisions | 图稿、正文、SI、Origin、ChemDraw、VESTA 及汇报按目标绑定与更新，提供版本差异及选页预览<br>Targeted updates across manuscripts, SI, figures, Origin, ChemDraw, VESTA and talks, with comparison and selected-slide previews | [references/paper-series.md](../scientific-ppt-illustration/references/paper-series.md) |
@@ -30,7 +31,7 @@ Implementation and host validation are recorded independently. Techniques and co
 
 ## 能力登记 · Capability registry
 
-implemented **12** · partial **76** · planned **9** · workflow **26**
+implemented **12** · partial **75** · planned **9** · workflow **27**
 
 ### 3d-structures
 
@@ -53,7 +54,7 @@ implemented **12** · partial **76** · planned **9** · workflow **26**
 | C098 | 光学对齐 | — | workflow | not-qualified | [references/composition.md](../scientific-ppt-illustration/references/composition.md) |
 | C099 | 视觉细节预算 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
 | C100 | 多种表现方式协调 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
-| C123 | 论文级语义配色与视觉编码 | 语义配色, 论文配色, 科学色板, 视觉编码, semantic palette, visual encoding, CIEDE2000, OKLab, OKLCH, Machado, 色觉障碍, 灰度检查, 跨 Figure 颜色同步, 全文颜色一致 | partial | python-regression-and-catalog-entry | [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py) · [scripts/origin_palette.py](../scientific-ppt-illustration/scripts/origin_palette.py) |
+| C123 | 论文级语义配色与视觉编码 | 语义配色, 论文配色, 科学色板, 视觉编码, semantic palette, visual encoding, CIEDE2000, OKLab, OKLCH, Machado, 色觉障碍, 灰度检查, 跨 Figure 颜色同步, 全文颜色一致 | workflow | python-regression-and-cross-format-workflow | [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py) · [scripts/palette_assets.py](../scientific-ppt-illustration/scripts/palette_assets.py) |
 
 ### editing
 
@@ -394,6 +395,7 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/scene_versions.py](../scientific-ppt-illustration/scripts/scene_versions.py)
 - [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py)
 - [scripts/template_profile.py](../scientific-ppt-illustration/scripts/template_profile.py)
+- [scripts/vector_palette.py](../scientific-ppt-illustration/scripts/vector_palette.py)
 - [scripts/vesta_plan.py](../scientific-ppt-illustration/scripts/vesta_plan.py)
 - [scripts/vesta_revise.py](../scientific-ppt-illustration/scripts/vesta_revise.py)
 - [scripts/vesta_si.py](../scientific-ppt-illustration/scripts/vesta_si.py)

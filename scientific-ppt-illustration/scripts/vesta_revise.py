@@ -106,8 +106,8 @@ def _plan(deck, pages, edits, refresh, renderer):
     return active, todo, "direct" if direct else "powerpoint"
 
 
-def _models(previous, folder, work, pages, todo, edits, exe):
-    from vesta_native import project
+def _models(previous, folder, work, pages, todo, edits, exe, palette=None):
+    from vesta_native import bound_colors, project
     from vesta_si import render
 
     inputs = work / "input"
@@ -131,11 +131,11 @@ def _models(previous, folder, work, pages, todo, edits, exe):
         spec = edits[name]
         if (
             not isinstance(spec, dict)
-            or spec.keys() - {"element_colors", "site_colors"}
+            or spec.keys() - {"element_colors", "site_colors", "palette_elements"}
             or not any(spec.values())
         ):
             raise ValueError(
-                "Use element_colors or site_colors for each selected panel"
+                "Use element_colors, site_colors or palette_elements for each selected panel"
             )
         settings = item.get("view_settings")
         if not settings:
@@ -150,7 +150,10 @@ def _models(previous, folder, work, pages, todo, edits, exe):
         raw = _read(previous, filename, item["vesta_sha256"])
         if not raw:
             raise ValueError(f"{name}: saved project is missing or changed")
-        colors = spec.get("element_colors", {})
+        color_spec = {k: spec[k] for k in ("element_colors", "palette_elements") if k in spec}
+        if "palette_elements" in spec:
+            color_spec["semantic_palette"] = palette
+        colors = bound_colors(color_spec, work)
         model, present = project(raw, colors, spec.get("site_colors", {}))
         if colors.keys() - present:
             raise ValueError(f"{name}: missing requested element")
@@ -246,11 +249,17 @@ def revise(previous, request, output, *, renderer="auto"):
         "edits",
         "refresh",
         "links",
+        "semantic_palette",
     } or renderer not in ("auto", "direct", "powerpoint"):
         raise ValueError("Unknown revision options")
     deck = root / cfg.get("pptx", previous / DECK)
     si = root / cfg.get("si", previous / WORD)
     edits = cfg.get("edits", {})
+    palette = cfg.get("semantic_palette")
+    if palette is not None:
+        from semantic_palette import load_palette
+
+        palette = load_palette(root / palette if isinstance(palette, str) else palette)
     if edits and not cfg.get("vesta"):
         raise ValueError("Supply a local VESTA executable to edit structures")
     output = Path(output).absolute()
@@ -265,7 +274,7 @@ def revise(previous, request, output, *, renderer="auto"):
         folder = work / "rev"
         folder.mkdir()
         images = _models(
-            previous, folder, work, pages, todo, edits, root / cfg.get("vesta", "")
+            previous, folder, work, pages, todo, edits, root / cfg.get("vesta", ""), palette
         )
         changed = {DECK: _publish(deck, folder, DECK, images)}
         plates = {}

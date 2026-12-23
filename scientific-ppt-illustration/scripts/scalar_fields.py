@@ -12,6 +12,7 @@ from math import fsum, isfinite
 
 from drawingml import finite_numbers
 from pptx_primitives import U
+from scientific_scales import Scale, plan_scales
 
 
 def _name(name):
@@ -132,9 +133,12 @@ class ColorScale:
     minimum: float
     maximum: float
     colors: tuple=('2166AC','F7F7F7','B2182B')
+    mapping: Scale | None = None
 
     def __post_init__(self):
         finite_numbers((self.minimum,self.maximum),'color range')
+        if self.mapping is not None and (self.minimum,self.maximum)!=self.mapping.domain:
+            raise ValueError('Color domain differs from the planned scale')
         if self.minimum>self.maximum:raise ValueError('color minimum must not exceed maximum')
         colors=_bounded(self.colors,16,'palette')
         if len(colors)<2:raise ValueError('palette requires at least two colors')
@@ -150,14 +154,26 @@ class ColorScale:
 
     def color(self,value):
         finite_numbers((value,),'mapped value')
-        if not self.minimum<=value<=self.maximum:
+        low,high=self.minimum,self.maximum
+        center=None
+        if self.mapping is not None:
+            value/=self.mapping.divisor
+            center=self.mapping.center
+            if self.mapping.clip:
+                value=min(high,max(low,value))
+        if not low<=value<=high:
             raise ValueError('value is outside the explicit color range')
-        if self.maximum==self.minimum:fraction=.5
-        elif isfinite(self.maximum-self.minimum):
-            fraction=(value-self.minimum)/(self.maximum-self.minimum)
+        if center is not None:
+            if value<=center:high=center
+            else:low=center
+        if high==low:fraction=.5
+        elif isfinite(high-low):
+            fraction=(value-low)/(high-low)
         else:
-            scale=max(abs(self.minimum),abs(self.maximum))
-            fraction=(value/scale-self.minimum/scale)/(self.maximum/scale-self.minimum/scale)
+            scale=max(abs(low),abs(high))
+            fraction=(value/scale-low/scale)/(high/scale-low/scale)
+        if center is not None:
+            fraction=.5*fraction+(.5 if value>center else 0)
         return self._color_fraction(fraction)
 
     def _color_fraction(self,fraction):
@@ -165,6 +181,18 @@ class ColorScale:
         index=min(int(position),len(self.colors)-2);weight=position-index
         a,b=self.colors[index:index+2]
         return ''.join(f'{round(int(a[i:i+2],16)*(1-weight)+int(b[i:i+2],16)*weight):02X}' for i in (0,2,4))
+
+
+def heatmap_scales(grids, *, colors=None, **options):
+    """Prepare matched native heatmap scales from named ScalarGrid2D instances."""
+    fields={key:(g.quantity,g.units,g.minimum,g.maximum) for key,g in grids.items()}
+    plans=plan_scales(fields,**options)
+    if colors is None:
+        from semantic_palette import _PALETTES
+
+        colors=_PALETTES['diverging' if options.get('center') is not None else 'sequential']
+    colors=_bounded(colors,16,'palette')
+    return {k:ColorScale(*p.domain,colors,p) for k,p in plans.items()}
 
 
 def _mapping(grid,origin,size):
@@ -187,6 +215,12 @@ def _mapping(grid,origin,size):
 def _scale(grid,color_scale):
     if color_scale is None:return ColorScale(grid.minimum,grid.maximum)
     if not isinstance(color_scale,ColorScale):raise ValueError('color_scale must be ColorScale')
+    if color_scale.mapping is not None:
+        record=color_scale.mapping
+        if (grid.quantity,grid.units,grid.minimum,grid.maximum)!=(
+                record.quantity,record.unit,*record.input_range):
+            raise ValueError('Grid quantity, units or range changed. Replan the scales')
+        return color_scale
     if color_scale.minimum>grid.minimum or color_scale.maximum<grid.maximum:
         raise ValueError('explicit color scale must include the complete grid range')
     return color_scale
@@ -215,8 +249,10 @@ def draw_heatmap(canvas,name,grid,*,origin=(0,0),size=(400,300),mode='cell_mean'
     if not isinstance(show_colorbar,bool):raise ValueError('show_colorbar must be bool')
     bar_steps=_budget(bar_steps,'bar_steps',2);maximum=_budget(max_shapes,'max_shapes')
     scale=_scale(grid,color_scale)
+    plan=scale.mapping
+    center=plan.center if plan else None
     count=((len(grid.x)-1)*(len(grid.y)-1) if mode=='cell_mean' else len(grid.x)*len(grid.y))
-    count+=(bar_steps+2 if show_colorbar else 0)+bool(grid.quantity)+bool(grid.source)+1
+    count+=(bar_steps+2+(center is not None) if show_colorbar else 0)+bool(grid.quantity)+bool(grid.source)+1
     if count>maximum:raise ValueError('heatmap exceeds shape budget')
     rectangles=[];texts=[]
     if mode=='cell_mean':
@@ -238,9 +274,20 @@ def draw_heatmap(canvas,name,grid,*,origin=(0,0),size=(400,300),mode='cell_mean'
             rectangles.append((f'{name} / colorbar {index}',bx,origin[1]-(index+1)*bar_height,
                                bar_width,bar_height,scale._color_fraction(.5 if scale.minimum==scale.maximum else fraction)))
         unit=' '+grid.units if grid.units else ''
-        texts.extend(((f'{name} / colorbar minimum',str(scale.minimum)+unit,bx+20,origin[1]-12,180,24),
-                      (f'{name} / colorbar maximum',str(scale.maximum)+unit,bx+20,origin[1]-size[1]-8,180,24)))
-    if grid.quantity:texts.append((f'{name} / quantity',grid.quantity,origin[0],origin[1]-size[1]-30,size[0],25))
+        low,high=str(scale.minimum),str(scale.maximum)
+        if plan:
+            report=plan.record()
+            if report['below']:low='≤ '+low
+            if report['above']:high='≥ '+high
+            if plan.normalization=='panel_max':unit=''
+        texts.extend(((f'{name} / colorbar minimum',low+unit,bx+20,origin[1]-12,180,24),
+                      (f'{name} / colorbar maximum',high+unit,bx+20,origin[1]-size[1]-8,180,24)))
+        if center is not None:
+            texts.append((f'{name} / colorbar center',str(center)+unit,bx+20,origin[1]-size[1]/2-12,180,24))
+    quantity=grid.quantity
+    if plan and plan.normalization=='panel_max':quantity+=' / panel max'
+    elif plan and plan.mode=='independent':quantity+=' (independent scale)'
+    if quantity:texts.append((f'{name} / quantity',quantity,origin[0],origin[1]-size[1]-30,size[0],25))
     if grid.source:texts.append((f'{name} / source','Source: '+grid.source,origin[0],origin[1]+8,size[0]+160,30))
     bounds=[_rectangle_bounds(*rectangle[1:5]) for rectangle in rectangles]
     bounds.extend(_rectangle_bounds(*text[2:]) for text in texts)

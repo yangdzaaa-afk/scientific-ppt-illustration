@@ -533,34 +533,12 @@ def plan_semantic_palette(spec):
     }
 
 
-def export_palette(result, directory):
-    """Write small interoperable palette assets without adding dependencies."""
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "palette.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    lines = ["entity_id,color,marker,line_style,role,scale_type,confidence,source"]
-    for entity in result["entities"]:
-        identity = entity["id"]
-        encoding = result["encodings"][identity]
-        values = (
-            identity,
-            result["colors"][identity],
-            encoding["marker"],
-            encoding["line_style"],
-            entity["role"],
-            entity["scale_type"],
-            entity["confidence"],
-            entity["source"],
-        )
-        lines.append(",".join('"' + str(value).replace('"', '""') + '"' for value in values))
-    (directory / "palette.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    css = [":root {"]
-    for entity in result["entities"]:
-        identity = re.sub(r"[^a-zA-Z0-9_-]+", "-", entity["id"]).strip("-").lower() or "entity"
-        css.append(f"  --scientific-{identity}: {result['colors'][entity['id']]};")
-    css.append("}")
-    (directory / "palette.css").write_text("\n".join(css) + "\n", encoding="utf-8")
-    return [str(directory / name) for name in ("palette.json", "palette.csv", "palette.css")]
+def export_palette(result, directory, *, formats=("json", "csv", "css"),
+                   publication_style="compact", publication_column="double", output=None):
+    """Export selected formats, importing rendering backends only when requested."""
+    from palette_assets import export
+
+    return export(result, directory, formats, publication_style, publication_column, output)
 
 
 def main(argv=None):
@@ -568,14 +546,32 @@ def main(argv=None):
     parser.add_argument("request", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--export-dir", type=Path)
+    parser.add_argument("--formats", nargs="+", help="json csv css ase pal png pdf pptx style or all")
+    parser.add_argument("--publication-style", default="compact")
+    parser.add_argument("--publication-column", choices=("single", "double"), default="double")
     args = parser.parse_args(argv)
+    if args.formats and args.export_dir is None:
+        parser.error("--formats requires --export-dir")
     request = json.loads(args.request.read_text(encoding="utf-8-sig"))
-    result = plan_semantic_palette(request)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if isinstance(request, dict) and request.get("schema") == _SCHEMA:
+        result = load_palette(request)
+    else:
+        result = plan_semantic_palette(request)
     if args.export_dir:
-        export_palette(result, args.export_dir)
-    print(json.dumps(result, ensure_ascii=False))
+        export_palette(result, args.export_dir, formats=args.formats or ("json", "csv", "css"),
+                       publication_style=args.publication_style, publication_column=args.publication_column,
+                       output=args.output)
+    else:
+        data = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode()
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open("xb") as stream:
+            try:
+                stream.write(data)
+            except OSError:
+                stream.close()
+                args.output.unlink(missing_ok=True)
+                raise
+    print(json.dumps(result, ensure_ascii=True))
 
 
 if __name__ == "__main__":

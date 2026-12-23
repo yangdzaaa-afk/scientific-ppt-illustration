@@ -28,8 +28,12 @@ def _read_request(path):
     _fields(
         request,
         ("base",),
-        ("donor", "origin_build", "panels", "pins", "chemdraw", "native_edits", "preview_slide", "width_px", "documents"),
+        ("donor", "origin_build", "panels", "pins", "chemdraw", "native_edits", "preview_slide", "width_px", "documents", "print_figure"),
     )
+    if "print_figure" in request:
+        _fields(request["print_figure"], (), ("width_mm", "restore"))
+        if request.get("preview_slide") is None:
+            raise ValueError("print_figure requires preview_slide")
     panels = request.setdefault("panels", {})
     chemical = request.get("chemdraw", {})
     if not isinstance(panels, dict):
@@ -332,14 +336,29 @@ def revise(config, output):
             from figure_panels import preview
 
             number = request["preview_slide"]
-            render = preview(
-                figure,
-                Path(temp) / "render",
-                slides=[number],
-                width=request.get("width_px", 2400),
-            )
             png = stage / "figure.png"
-            (Path(temp) / "render" / f"page-{number}.png").rename(png)
+            width = request.get("width_px", 2400)
+            if "print_figure" in request:
+                # The manuscript image must depict the exact submitted page.
+                import pymupdf
+                from figure_print import print_figures
+
+                report["print_figure"] = print_figures(
+                    figure, stage / "print", slides=[number], **request["print_figure"]
+                )
+                with pymupdf.open(stage / "print" / f"page-{number}.pdf") as doc:
+                    if len(doc) != 1 or type(width) is not int or not 1 <= width <= 24000:
+                        raise ValueError("Expected one print page and valid preview width")
+                    scale = width / doc[0].rect.width
+                    if width * scale * doc[0].rect.height > 70_000_000:
+                        raise ValueError("Excessive preview dimensions")
+                    doc[0].get_pixmap(matrix=pymupdf.Matrix(scale, scale)).save(png)
+                render = {"renderer": "PowerPoint PDF / PyMuPDF"}
+            else:
+                render = preview(
+                    figure, Path(temp) / "render", slides=[number], width=width,
+                )
+                (Path(temp) / "render" / f"page-{number}.png").rename(png)
             report["preview"] = {
                 "file": png.name,
                 "slide": number,

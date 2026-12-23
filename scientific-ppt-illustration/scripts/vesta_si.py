@@ -171,7 +171,7 @@ def render(config, root, folder, items, previous=None):
     from hashlib import sha256
 
     from vesta_cache import key, record_view, renderer, reuse_view
-    from vesta_native import palette, project
+    from vesta_native import bound_colors, palette, project
 
     exe = (root / config["vesta"]).resolve(strict=True)
     if exe.name.lower() != "vesta.exe":
@@ -185,7 +185,7 @@ def render(config, root, folder, items, previous=None):
     hide_axes = config.get("hide_axes", True)
     if type(hide_axes) is not bool:
         raise ValueError("hide_axes must be boolean")
-    colors = palette(config.get("element_colors", {}))
+    colors = bound_colors(config, root)
     seen = set()
     changed = []
     with nullcontext(None) if source.is_dir() else ZipFile(source) as archive:

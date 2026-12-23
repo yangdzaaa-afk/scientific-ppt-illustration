@@ -658,12 +658,18 @@ def analyze(config, folder):
                     if key_style in job:
                         panel[key_style] = job[key_style]
                 if panel.get("kind") == "contour":
+                    if "scale_groups" in cfg and not suffix:
+                        info["matrix_range"] = [float(np.min(values)), float(np.max(values))]
                     for key_style in ("levels", "level_minors", "color_scale"):
                         if key_style in job:
                             panel[key_style] = job[key_style]
                 panels.append(dict(id=stem, source=filename, **panel))
         if not panels:
             raise ValueError("Empty analysis")
+        if "scale_groups" in cfg:
+            from scientific_scales import apply_matrix_scales, scale_groups
+
+            apply_matrix_scales(scale_groups(cfg["scale_groups"]), panels, report, root)
         request = {
             k: cfg[k]
             for k in (
