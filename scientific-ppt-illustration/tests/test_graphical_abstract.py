@@ -106,6 +106,30 @@ class GraphicalAbstractTests(unittest.TestCase):
                     build(root / "config.json", output)
             self.assertFalse(output.exists())
 
+    def test_grid_layout_assigns_non_overlapping_panel_frames(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            Image.new("RGB", (20, 20), (220, 240, 245)).save(root / "source.png")
+            config = {
+                "page_mm": [180, 100],
+                "layout": {"mode": "grid", "columns": 2, "gap_mm": 4},
+                "panels": [
+                    {"id": "a", "source": "source.png"},
+                    {"id": "b", "source": "source.png"},
+                    {"id": "c", "source": "source.png"},
+                ],
+            }
+            (root / "config.json").write_text(json.dumps(config), encoding="utf-8")
+            output = root / "grid.pptx"
+            build(root / "config.json", output)
+            deck = Presentation(output)
+            panels = [shape for shape in deck.slides[0].shapes if shape.name in {"a", "b", "c"}]
+            assert len(panels) == 3
+            boxes = [(shape.left, shape.top, shape.width, shape.height) for shape in panels]
+            for index, first in enumerate(boxes):
+                for second in boxes[index + 1 :]:
+                    assert first[0] + first[2] <= second[0] or second[0] + second[2] <= first[0] or first[1] + first[3] <= second[1] or second[1] + second[3] <= first[1]
+
     def test_rejects_panel_outside_request_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
