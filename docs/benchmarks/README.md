@@ -20,17 +20,17 @@ dimension annotations, path text and VESTA SI planning. The VESTA case only
 indexes a ZIP and creates a pagination plan. It does not launch VESTA.
 
 The latest run stored in [`workflow_latest.json`](workflow_latest.json) used Python
-3.13.17 on the same Windows workstation at commit `f59e492`:
+3.13.17 on the same Windows workstation at commit `202d77c`:
 
 | Workflow | Cold median | Warm median |
 | --- | ---: | ---: |
-| Semantic palette planning | 0.0551 s | 0.0005 s |
-| Capability lookup | 0.0898 s | 0.0377 s |
-| Evidence-aware layout | — | below 0.001 s |
-| Graphical Abstract assembly | 0.2684 s | 0.0490 s |
-| Dimension annotation | 0.2461 s | 0.0115 s |
-| Path text | 0.2496 s | 0.0137 s |
-| VESTA ZIP planning | 0.0599 s | 0.0011 s |
+| Semantic palette planning | 0.0549 s | 0.0008 s |
+| Capability lookup | 0.0944 s | 0.0417 s |
+| Evidence-aware layout | — | 0.0000 s |
+| Graphical Abstract assembly | 0.2600 s | 0.0531 s |
+| Dimension annotation | 0.2501 s | 0.0106 s |
+| Path text | 0.2496 s | 0.0124 s |
+| VESTA ZIP planning | 0.0574 s | 0.0018 s |
 
 The report now includes semantic palette planning, evidence-aware layout and source-token estimates. These are bounded file and planning probes. They do not represent Office,
 Origin or VESTA desktop startup, visual rendering, model-token billing or every

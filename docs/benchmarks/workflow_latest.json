@@ -1,63 +1,71 @@
 {
   "scope": "same machine, subprocess cold starts and in-process warm calls, supplied public panel image, no external Office or VESTA session",
-  "git_commit": "fc44c51caa83c83bca8439a8ffd4ed1988a9e9f3",
+  "git_commit": "202d77ce9e0474bd1cc09763dcc143337a8fb42e",
   "python": "3.13.17",
   "repeats": 3,
   "measurements": {
     "semantic_palette_cold": {
-      "median_seconds": 0.0543,
+      "median_seconds": 0.0549,
       "runs": [
-        0.0512,
-        0.0544,
-        0.0543
+        0.0655,
+        0.0549,
+        0.0542
       ]
     },
     "capability_query_cold": {
-      "median_seconds": 0.0899,
+      "median_seconds": 0.0944,
       "runs": [
-        0.0911,
-        0.0899,
-        0.0884
+        0.0983,
+        0.0936,
+        0.0944
       ]
     },
     "graphical_abstract_cold": {
-      "median_seconds": 0.2609,
+      "median_seconds": 0.26,
       "runs": [
-        0.2766,
-        0.2609,
+        0.2814,
+        0.2587,
         0.26
       ]
     },
     "dimension_annotation_cold": {
-      "median_seconds": 0.2481,
+      "median_seconds": 0.2501,
       "runs": [
-        0.2573,
-        0.2481,
-        0.2481
+        0.2501,
+        0.2443,
+        0.2559
       ]
     },
     "path_text_cold": {
-      "median_seconds": 0.2417,
+      "median_seconds": 0.2496,
       "runs": [
-        0.2417,
-        0.2398,
-        0.2477
+        0.2496,
+        0.2434,
+        0.2498
       ]
     },
     "vesta_plan_cold": {
-      "median_seconds": 0.0572,
+      "median_seconds": 0.0574,
       "runs": [
-        0.0655,
-        0.0568,
-        0.0572
+        0.0633,
+        0.056,
+        0.0574
+      ]
+    },
+    "end_to_end_delivery_cold": {
+      "median_seconds": 0.0653,
+      "runs": [
+        0.0727,
+        0.0653,
+        0.0652
       ]
     },
     "semantic_palette_warm": {
-      "median_seconds": 0.0005,
+      "median_seconds": 0.0008,
       "runs": [
-        0.0006,
-        0.0005,
-        0.0005
+        0.0011,
+        0.0008,
+        0.0007
       ]
     },
     "evidence_layout_warm": {
@@ -69,43 +77,51 @@
       ]
     },
     "capability_query_warm": {
-      "median_seconds": 0.0362,
+      "median_seconds": 0.0417,
       "runs": [
-        0.0432,
-        0.0362,
-        0.0361
+        0.0417,
+        0.04,
+        0.0423
       ]
     },
     "graphical_abstract_warm": {
-      "median_seconds": 0.049,
+      "median_seconds": 0.0531,
       "runs": [
-        0.1845,
-        0.049,
-        0.0487
+        0.1892,
+        0.0478,
+        0.0531
       ]
     },
     "dimension_annotation_warm": {
-      "median_seconds": 0.0183,
+      "median_seconds": 0.0106,
       "runs": [
-        0.0519,
-        0.0183,
-        0.0103
+        0.0529,
+        0.0102,
+        0.0106
       ]
     },
     "path_text_warm": {
-      "median_seconds": 0.0126,
+      "median_seconds": 0.0124,
       "runs": [
-        0.0126,
-        0.0129,
-        0.0121
+        0.0139,
+        0.0124,
+        0.0123
       ]
     },
     "vesta_plan_warm": {
-      "median_seconds": 0.0009,
+      "median_seconds": 0.0018,
       "runs": [
-        0.0034,
-        0.0009,
-        0.0009
+        0.0029,
+        0.0018,
+        0.001
+      ]
+    },
+    "end_to_end_delivery_warm": {
+      "median_seconds": 0.0035,
+      "runs": [
+        0.0035,
+        0.0033,
+        0.0039
       ]
     }
   },
@@ -116,10 +132,10 @@
   ],
   "token_metrics": {
     "source_input_tokens": {
-      "scientific-ppt-illustration\\SKILL.md": 2122,
-      "scientific-ppt-illustration\\scripts\\semantic_palette.py": 6898,
-      "scientific-ppt-illustration\\scripts\\query_capabilities.py": 4142,
-      "scientific-ppt-illustration\\scripts\\evidence_layout.py": 1267
+      "scientific-ppt-illustration\\SKILL.md": 3057,
+      "scientific-ppt-illustration\\scripts\\semantic_palette.py": 7657,
+      "scientific-ppt-illustration\\scripts\\query_capabilities.py": 6739,
+      "scientific-ppt-illustration\\scripts\\evidence_layout.py": 1865
     },
     "method": "UTF-8 character estimate / 4",
     "model_billing_tokens": null,
