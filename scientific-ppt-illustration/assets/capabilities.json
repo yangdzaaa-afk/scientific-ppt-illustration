@@ -4967,6 +4967,60 @@
       "editability": "图片面板为独立图片对象，原生 PPTX 面板复制为受支持边界内的原生对象组，标题、说明和箭头为原生对象。",
       "limitations": "显式 box_mm 仍可精确控制。缺少 box_mm 时可用 layout.mode=grid 生成确定性的无重叠网格，但不会自动理解科学主线、解决复杂图注碰撞或自动导出投稿 PDF。不会修改源文件。",
       "validation": "automated-tests-passed"
+    },
+    {
+      "id": "C123",
+      "source_number": 123,
+      "name": "论文级语义配色与视觉编码",
+      "category": "design",
+      "description": "根据用户明确登记的科学实体、角色和变量类型，确定性规划颜色、点型、线型及可访问性筛选，保留已有颜色映射并为跨 Figure 同源使用提供 manifest 基础。",
+      "aliases": [
+        "语义配色",
+        "论文配色",
+        "科学色板",
+        "视觉编码",
+        "semantic palette",
+        "visual encoding",
+        "CIEDE2000",
+        "OKLab",
+        "OKLCH",
+        "Machado",
+        "色觉障碍",
+        "灰度检查",
+        "跨 Figure 颜色同步",
+        "全文颜色一致"
+      ],
+      "command": "python scripts/semantic_palette.py request.json palette.json",
+      "trigger": "用户需要按科学实体和变量含义规划颜色、点型、线型或检查色觉/灰度辨识度时使用。",
+      "native_support": "algorithm-or-workflow",
+      "implementation_status": "partial",
+      "implementation": [
+        "scripts/semantic_palette.py",
+        "scripts/origin_palette.py",
+        "references/semantic-palette.md"
+      ],
+      "parameters": [
+        "background、palette 或 mode、entities[].id、role、meaning、scale_type、domain、unit、center、confidence、source、color_policy、existing",
+        "连续变量的 vmin、vmax、unit、center 需由调用者在图表请求中明确记录；--export-dir 可输出 JSON、CSV 和 CSS"
+      ],
+      "dependencies": [
+        "Python standard library",
+        "可选复用现有 Origin palette 模块；不新增运行时大依赖"
+      ],
+      "examples": [
+        "examples/semantic_palette_request.json",
+        "tests/test_semantic_palette.py"
+      ],
+      "compatibility": {
+        "powerpoint_windows": "未进行该模块的宿主实机视觉校准",
+        "powerpoint_macos": "not-tested",
+        "powerpoint_web": "not-tested",
+        "wps": "not-tested",
+        "libreoffice": "not-qualified-for-powerpoint"
+      },
+      "editability": "输出颜色、点型、线型和实体身份映射，供 Origin、PPT、Word、VESTA 或其他现有绘图入口消费；不会替用户直接改写未授权文件。",
+      "limitations": "语义角色和科学含义必须由用户或上游明确提供，不从 RGB 反推身份，不自动判断结论。CIEDE2000、OKLab、对比度和 Machado 结果是确定性筛选与建议，不是印刷、ICC 或色觉医学认证。连续色标范围、单位、归一化方式和发散中心必须显式绑定。",
+      "validation": "python-regression-and-catalog-entry"
     }
   ]
 }

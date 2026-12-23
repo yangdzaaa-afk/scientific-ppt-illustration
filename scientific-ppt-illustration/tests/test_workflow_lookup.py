@@ -141,6 +141,7 @@ def test_repeated_proof_files_are_rechecked_on_the_next_request(tmp_path):
         ("第三页 Figure 重排", "C117"),
         ("化学式 上下标", "C016"),
         ("Origin 曲线 论文图稿", "C017"),
+        ("语义配色 CIEDE2000", "C123"),
         ("把正文的图 3 替换为最新版", "C118"),
         ("修正分子的电子箭头起点", "C069"),
     ],

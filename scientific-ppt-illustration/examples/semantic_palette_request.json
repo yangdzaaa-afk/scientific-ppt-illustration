@@ -1,0 +1,15 @@
+{
+  "background": "#FFFFFF",
+  "palette": "categorical",
+  "entities": [
+    {"id": "Ni", "role": "catalyst"},
+    {"id": "Fe", "role": "catalyst"},
+    {"id": "NiFe", "role": "catalyst"},
+    {"id": "experiment", "role": "sample"},
+    {"id": "theory", "role": "sample"}
+  ],
+  "existing": {
+    "Ni": "#00585B",
+    "Fe": "#607A9C"
+  }
+}

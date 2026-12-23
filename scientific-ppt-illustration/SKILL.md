@@ -1,6 +1,6 @@
 ---
 name: scientific-ppt-illustration
-description: 根据用户给定的表格、构型和现有图稿绘制与精修论文 Figure、Scheme 和科研 PPT。用于 Origin 科研曲线、配色、坐标轴和图例，VESTA 批量渲染 POSCAR、CONTCAR 或 .vesta 吸附构型并分组插入 SI，多面板智能组图，已有 PPT 单个原子、箭头、标签和线宽的精确局部修改，以及联动 Word 正文、Supporting Information、学术汇报的多轮换图和印刷 PDF 导出。也用于 ChemDraw、分子、催化机理、实验装置、显微图与学术动画，按需检查论文格式一致性、符号、图号、图注及交叉引用。
+description: 根据用户给定的表格、构型和现有图稿绘制与精修论文 Figure、Scheme 和科研 PPT。用于 Origin 科研曲线、语义配色、视觉编码、坐标轴和图例，VESTA 批量渲染 POSCAR、CONTCAR 或 .vesta 吸附构型并分组插入 SI，多面板智能组图，已有 PPT 单个原子、箭头、标签和线宽的精确局部修改，以及联动 Word 正文、Supporting Information、学术汇报的多轮换图和印刷 PDF 导出。也用于 ChemDraw、分子、催化机理、实验装置、显微图与学术动画，按需检查论文格式一致性、符号、图号、图注及交叉引用。
 ---
 
 # Scientific PPT Illustration
@@ -18,6 +18,7 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 | 任务 | 入口脚本 | 首选文档 |
 | --- | --- | --- |
 | Origin 多曲线配色、符号疏排、坐标范围、图例换序与出版字号 | `scripts/origin_figures.py build` | [原生科研曲线](references/origin-curves.md) |
+| 按明确科学实体规划语义配色、点型、线型并检查灰度/色觉辨识度 | `scripts/semantic_palette.py request.json palette.json` | [语义配色与视觉编码](references/semantic-palette.md) |
 | 批量 VASP/POSCAR 吸附构型、VESTA 工程与单原子改色、SI 计算结构组图 | 从目录或 ZIP 用 `scripts/vesta_plan.py`，已有清单用 `scripts/vesta_si.py`，白底组图用 `--renderer direct`，重复排版用 `--reuse 上轮目录`，保留手改稿并跨文档换图用 `scripts/vesta_revise.py` | `references/vesta-si.md` |
 | Origin 单图、局部改图、正文/SI 组图 | `scripts/origin_figures.py`，批量独立 OPJU 与导出用 `projects`，宽窄图混排用 `request.flow=balanced` | `references/origin-figures.md` |
 | PPTX 局部编辑、单原子改色、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/quality-gates.md` |
