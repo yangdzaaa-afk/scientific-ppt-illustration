@@ -205,7 +205,8 @@ def select_previews(request, output, spec, planned, shortlist):
     first = summary["selected"]
     order = ["unresolved_overlays", "low_contrast", "visual_cost"]
     rankings, winner = [], None
-    spec = {"preview_layout": True, **spec}
+    spec = dict(spec)
+    spec.setdefault("preview_layout", True)
     with TemporaryDirectory(dir=output.parent) as temp:
         with ExitStack() as sessions:
             app = None
