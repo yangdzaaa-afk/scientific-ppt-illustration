@@ -6220,6 +6220,61 @@
       "editability": "Native objects remain individually editable; Hybrid rendered components are reported separately. A reference image is never evidence of object-level reconstruction.",
       "limitations": "Complex 3D materials, gradients, glow, texture, image semantics and scientific meaning require an explicit reviewed object plan and visual review. Structural pass does not prove resemblance.",
       "validation": "Python tests and Windows PowerPoint 16.0 native transport and three-candidate Hybrid preview ranking with isolated overlay repair"
+    },
+    {
+      "id": "C129",
+      "source_number": 129,
+      "name": "科研图稿迭代预览缓存与批量软件会话复用",
+      "category": "workflow",
+      "description": "将同一轮的多项图稿修改合并处理，按源文件和预览参数缓存未变化页面，在一个 PowerPoint 会话中批量导出变化候选，延后最终完整重开与 PDF 验收。",
+      "aliases": [
+        "迭代预览",
+        "批量预览",
+        "预览缓存",
+        "图稿缓存",
+        "快速改稿",
+        "快速预览",
+        "preview cache",
+        "iteration preview",
+        "batch preview",
+        "session reuse",
+        "PowerPoint session reuse"
+      ],
+      "command": "python scripts/iteration_preview.py iteration.json preview --cache-dir .preview-cache",
+      "trigger": "反复修改同一科研图稿、比较多个候选版本、减少 PowerPoint 重复启动和重复导出时使用。",
+      "native_support": "native-preview-and-cache",
+      "implementation_status": "implemented",
+      "implementation": [
+        "scripts/iteration_preview.py",
+        "scripts/figure_panels.py",
+        "scripts/office_session.py",
+        "references/performance-benchmark.md"
+      ],
+      "parameters": [
+        "decks[].source",
+        "decks[].slides",
+        "decks[].width_px",
+        "decks[].label",
+        "decks[].roundtrip",
+        "--cache-dir"
+      ],
+      "dependencies": [
+        "Python standard library",
+        "Pillow",
+        "Windows PowerPoint for cache misses"
+      ],
+      "examples": [
+        "tests/test_iteration_preview.py",
+        "references/performance-benchmark.md"
+      ],
+      "compatibility": {
+        "powerpoint_windows": "batch-preview-and-cache-tested",
+        "powerpoint_macos": "not-tested",
+        "powerpoint_web": "not-tested"
+      },
+      "editability": "只生成预览副本，不修改源 PPTX。源文件内容指纹变化会自动失效缓存。",
+      "limitations": "缓存只覆盖预览导出，不替代最终 PowerPoint 重开、PDF 导出和人工视觉验收。",
+      "validation": "automated-tests-and-windows-powerpoint-preview"
     }
   ]
 }

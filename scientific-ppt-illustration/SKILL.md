@@ -32,6 +32,20 @@ python scripts/scientific_ppt.py --request "用户原话"
 本地架构基准位于 `docs/benchmarks/architecture_measure.py`，结果写入
 `docs/benchmarks/architecture_latest.json`。它只报告本地路由、索引和 OOXML 批量编辑耗时，不冒充 PowerPoint、Origin 或 VESTA 实机耗时。
 
+### 科研图稿的快速迭代路径
+
+复杂图稿反复修改时，先把同一轮的结构、颜色、标签和文字修改合并为一次批量操作，再用一次批量预览比较候选稿。不要每改一个球、标签或箭头就重新启动 PowerPoint、重新导出 PDF 和重新执行完整审查。
+
+```powershell
+python scripts/iteration_preview.py iteration.json preview --cache-dir .preview-cache
+```
+
+`iteration.json` 使用 `decks` 列表，每项包含 `source`，可选 `slides`、`width_px`、`label` 和 `roundtrip`。该入口按源文件 SHA-256、页码、预览宽度和 roundtrip 选项缓存结果。未变化的候选稿直接复用 PNG，变化的候选稿在同一个私有 PowerPoint 会话中批量导出。迭代预览默认只导出受影响页面和 PNG，不生成 PDF，也不做完整审查。
+
+迭代阶段使用 `iteration_preview.py` 或 `figure_panels.py preview-batch --quick`。最终候选确定后只运行一次 `powerpoint_visual_review.py`，执行重开、对象清单、PNG 和 PDF 验收。Word 预览同样只导出受影响页，Origin 和 VESTA 批量任务复用同一软件会话。禁止在临时脚本中反复直接调用 `win32com.client.DispatchEx`，统一使用 `office_session.py`、批量入口和缓存入口。
+
+每一轮预览应先汇总碰撞、遮挡、越界、字号和科学语义问题，再一次性提交修复。不要把“生成候选、导出、查看、只改一个对象”串成几十个独立回合。路由结果中的 `performance_mode=cached_batch_preview` 和 `iteration_entry` 是所有复杂图稿任务的默认执行提示。
+
 ## 任务路由
 
 ### 主入口与强触发词
