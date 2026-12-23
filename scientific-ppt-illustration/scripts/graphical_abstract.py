@@ -65,6 +65,43 @@ def _source_size(path, kind, slide):
     raise ValueError("Panel kind must be image or native")
 
 
+def _auto_panel_boxes(config, page, panels):
+    """Create a deterministic collision-free grid when layout is requested."""
+    layout = config.get("layout")
+    missing = [index for index, item in enumerate(panels) if "box_mm" not in item]
+    if not missing:
+        return None
+    if layout is None:
+        return None
+    if not isinstance(layout, dict) or layout.get("mode", "grid") != "grid":
+        raise ValueError("layout.mode must be grid")
+    if len(missing) != len(panels):
+        raise ValueError("grid layout requires box_mm on none of the panels")
+    columns = layout.get("columns", math.ceil(math.sqrt(len(panels))))
+    if type(columns) is not int or not 1 <= columns <= len(panels):
+        raise ValueError("layout.columns must be a positive integer")
+    margin = _number(layout.get("margin_mm", 8), "layout.margin_mm")
+    gap = _number(layout.get("gap_mm", 4), "layout.gap_mm")
+    top = _number(layout.get("top_mm", 20 if config.get("title") or config.get("subtitle") else margin), "layout.top_mm")
+    bottom = _number(layout.get("bottom_mm", margin), "layout.bottom_mm")
+    if min(margin, gap, top, bottom) < 0:
+        raise ValueError("layout spacing must be nonnegative")
+    rows = math.ceil(len(panels) / columns)
+    width = (page[0] - 2 * margin - (columns - 1) * gap) / columns
+    height = (page[1] - top - bottom - (rows - 1) * gap) / rows
+    if width <= 0 or height <= 0:
+        raise ValueError("layout grid does not fit page_mm")
+    return [
+        [
+            margin + (index % columns) * (width + gap),
+            top + (index // columns) * (height + gap),
+            width,
+            height,
+        ]
+        for index, item in enumerate(panels)
+    ]
+
+
 def _validate(config, root):
     page = config.get("page_mm", [180, 100])
     if not isinstance(page, list) or len(page) != 2:
@@ -75,16 +112,20 @@ def _validate(config, root):
     panels = config.get("panels")
     if not isinstance(panels, list) or not panels:
         raise ValueError("Supply at least one panel")
+    if any(not isinstance(item, dict) or not isinstance(item.get("id"), str) for item in panels):
+        raise ValueError("Each panel needs a unique id")
+    auto_boxes = _auto_panel_boxes(config, page, panels)
     seen = set()
     prepared = []
-    for item in panels:
+    for index, item in enumerate(panels):
         if not isinstance(item, dict) or not isinstance(item.get("id"), str):
             raise ValueError("Each panel needs a unique id")
         identity = item["id"].strip()
         if not identity or identity in seen:
             raise ValueError("Panel ids must be unique and nonempty")
         seen.add(identity)
-        box = _page_box(item.get("box_mm"), f"{identity}.box_mm", page)
+        raw_box = auto_boxes[index] if auto_boxes else item.get("box_mm")
+        box = _page_box(raw_box, f"{identity}.box_mm", page)
         kind = item.get("kind", "image")
         slide = item.get("slide", 1)
         if kind == "native" and (type(slide) is not int or slide < 1):

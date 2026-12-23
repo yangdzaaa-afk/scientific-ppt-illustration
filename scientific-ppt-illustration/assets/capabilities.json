@@ -4949,7 +4949,7 @@
         "references/graphical-abstract.md"
       ],
       "parameters": [
-        "page_mm、panels、box_mm、title、subtitle 和 arrows",
+        "page_mm、panels、box_mm、layout={mode:grid,columns,gap_mm,margin_mm,top_mm,bottom_mm}、title、subtitle 和 arrows",
         "native 面板的 source 与 one-based slide"
       ],
       "dependencies": [
@@ -4965,7 +4965,7 @@
         "powerpoint_web": "not-tested"
       },
       "editability": "图片面板为独立图片对象，原生 PPTX 面板复制为受支持边界内的原生对象组，标题、说明和箭头为原生对象。",
-      "limitations": "采用用户给定的显式页面位置，不自动推断期刊网格、科学主线或图注结论。不会修改源文件，也不自动导出投稿 PDF。",
+      "limitations": "显式 box_mm 仍可精确控制。缺少 box_mm 时可用 layout.mode=grid 生成确定性的无重叠网格，但不会自动理解科学主线、解决复杂图注碰撞或自动导出投稿 PDF。不会修改源文件。",
       "validation": "automated-tests-passed"
     }
   ]
