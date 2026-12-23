@@ -1,87 +1,111 @@
 {
   "scope": "same machine, subprocess cold starts and in-process warm calls, supplied public panel image, no external Office or VESTA session",
-  "git_commit": "f79d7d2488bf33b6122d28dc3d300e404114fd42",
+  "git_commit": "f59e492f6b91de8bbbb9aa162737317c6a342160",
   "python": "3.13.17",
   "repeats": 3,
   "measurements": {
-    "capability_query_cold": {
-      "median_seconds": 0.0879,
+    "semantic_palette_cold": {
+      "median_seconds": 0.0551,
       "runs": [
-        0.0904,
-        0.0872,
-        0.0879
+        0.0519,
+        0.056,
+        0.0551
+      ]
+    },
+    "capability_query_cold": {
+      "median_seconds": 0.0898,
+      "runs": [
+        0.0923,
+        0.0898,
+        0.0887
       ]
     },
     "graphical_abstract_cold": {
-      "median_seconds": 0.2684,
+      "median_seconds": 0.2701,
       "runs": [
-        0.2707,
-        0.2684,
-        0.2613
+        0.2701,
+        0.2712,
+        0.2649
       ]
     },
     "dimension_annotation_cold": {
-      "median_seconds": 0.2461,
+      "median_seconds": 0.2508,
       "runs": [
-        0.2548,
-        0.246,
-        0.2461
+        0.2508,
+        0.2468,
+        0.2516
       ]
     },
     "path_text_cold": {
-      "median_seconds": 0.2496,
+      "median_seconds": 0.248,
       "runs": [
-        0.2533,
-        0.2462,
-        0.2496
+        0.2372,
+        0.2585,
+        0.248
       ]
     },
     "vesta_plan_cold": {
-      "median_seconds": 0.0599,
+      "median_seconds": 0.057,
       "runs": [
-        0.0632,
-        0.0542,
-        0.0599
+        0.0726,
+        0.0564,
+        0.057
+      ]
+    },
+    "semantic_palette_warm": {
+      "median_seconds": 0.0005,
+      "runs": [
+        0.0006,
+        0.0005,
+        0.0005
+      ]
+    },
+    "evidence_layout_warm": {
+      "median_seconds": 0.0,
+      "runs": [
+        0.0,
+        0.0,
+        0.0
       ]
     },
     "capability_query_warm": {
-      "median_seconds": 0.0395,
+      "median_seconds": 0.0377,
       "runs": [
-        0.04,
-        0.0395,
-        0.037
+        0.0398,
+        0.0377,
+        0.0355
       ]
     },
     "graphical_abstract_warm": {
-      "median_seconds": 0.049,
+      "median_seconds": 0.0493,
       "runs": [
-        0.1838,
-        0.049,
-        0.0471
+        0.1925,
+        0.0493,
+        0.0482
       ]
     },
     "dimension_annotation_warm": {
-      "median_seconds": 0.0115,
+      "median_seconds": 0.0104,
       "runs": [
-        0.0543,
-        0.0115,
-        0.0102
+        0.0524,
+        0.0103,
+        0.0104
       ]
     },
     "path_text_warm": {
-      "median_seconds": 0.0137,
+      "median_seconds": 0.0126,
       "runs": [
-        0.0137,
-        0.0136,
-        0.0142
+        0.0134,
+        0.0124,
+        0.0126
       ]
     },
     "vesta_plan_warm": {
-      "median_seconds": 0.0011,
+      "median_seconds": 0.0009,
       "runs": [
-        0.0035,
-        0.0011,
-        0.001
+        0.0043,
+        0.0009,
+        0.0009
       ]
     }
   },
@@ -89,5 +113,16 @@
     "VESTA measurement covers ZIP discovery and SI pagination only. VESTA desktop rendering was not launched.",
     "Warm calls still create a fresh output file and therefore measure incremental file assembly, not a persistent host session.",
     "No model-token invoice is available. This report records wall time and source or tool work only."
-  ]
+  ],
+  "token_metrics": {
+    "source_input_tokens": {
+      "scientific-ppt-illustration\\SKILL.md": 2122,
+      "scientific-ppt-illustration\\scripts\\semantic_palette.py": 6898,
+      "scientific-ppt-illustration\\scripts\\query_capabilities.py": 4142,
+      "scientific-ppt-illustration\\scripts\\evidence_layout.py": 1267
+    },
+    "method": "UTF-8 character estimate / 4",
+    "model_billing_tokens": null,
+    "model_billing_note": "No model invoice is available to this local benchmark."
+  }
 }
