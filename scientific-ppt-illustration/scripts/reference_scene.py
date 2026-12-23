@@ -113,6 +113,7 @@ def decompose(source):
             for kind, x0, y0, x1, y1 in _components(body.crop((l, t, r, b))):
                 blocks.append({"region": name, "kind": kind, "box_px": box(l+x0, t+y0, l+x1, t+y1)})
     return {"review_regions": regions, "blocks": blocks, "requires_review": True,
+            **_round_marks(image, mask, regions, box),
             "cuts": [{"axis": axis, "at_px": round(pos*ratio), "evidence": kind}
                      for axis, ratio, cuts in (("x", width/w, cols), ("y", height/h, bands))
                      for kind, pos in cuts]}
@@ -168,7 +169,11 @@ def select_material(item, image):
     patch.thumbnail((96, 96))
     luma = sorted(_rgb(patch).convert("L").tobytes())
     span = luma[int(.95*len(luma))]-luma[int(.05*len(luma))]
-    if role in ("metal", "metal_site", "reflective"):
+    if role in ("water_drop", "droplet"):
+        profile = "water_drop"
+    elif role == "porous_carbon":
+        profile = "porous_carbon"
+    elif role in ("metal", "metal_site", "reflective"):
         profile = "polished_surface"
     elif role in ("oxide", "ceramic", "polymer", "matte"):
         profile = "satin_surface"
@@ -387,6 +392,14 @@ def prepare_scene(spec, source, size):
     full = [0, 0, *size]
     region = _box(spec.get("region_px", full), full)
     report = {"materials": [], "anchors": {}, "relations": [], "risks": []}
+    if "light_from" in spec:
+        light = spec["light_from"]
+        if not isinstance(light, list) or len(light) != 2:
+            raise ValueError("Supply light_from [dx,dy]")
+        finite_numbers(light, "light_from")
+        if not hypot(*light):
+            raise ValueError("Supply a nonzero light_from vector")
+        report["light_from"] = light
     objects = {item["id"]: dict(item) for item in spec["objects"]}
     if len(objects) != len(spec["objects"]):
         raise ValueError("Duplicate object IDs")
@@ -406,7 +419,10 @@ def prepare_scene(spec, source, size):
     edges = spec.get("relations", [])
     if not isinstance(edges, list):
         raise ValueError("relations must be a list")
-    if edges or labels:
+    fields = spec.get("particle_fields", [])
+    if not isinstance(fields, list):
+        raise ValueError("particle_fields must be a list")
+    if edges or labels or fields:
         finite_numbers([spec.get("width_mm")], "width_mm")
         scale = spec["width_mm"]*EMU_PER_MM/U/region[2]
         if scale <= 0:
@@ -419,6 +435,11 @@ def prepare_scene(spec, source, size):
             _place(labels, bounds, geometry, region, scale)
             for key, item in labels.items():
                 objects[key]["box_px"] = item["box_px"]
+        if fields:
+            for key in labels:
+                geometry[key] = _geometry(objects[key], objects[key]["box_px"], scale)
+            _particles(fields, objects, geometry, region)
+            report["particle_fields"] = fields
     for key, node in report["anchors"].items():
         if not isinstance(node, str) or node not in objects or key == node:
             raise ValueError(f"{key}: unknown anchor")
@@ -445,3 +466,157 @@ def label_risks(items):
             risks.append({"risk": "check_label_on_white", "id": item["id"], "ratio": round(ratio, 2),
                           "check": "Verify against actual local background and final print size"})
     return risks
+
+
+def _particles(fields, objects, geometry, region):
+    """Seeded variable-radius exclusion sampling for authored, schematic populations."""
+    from collections import defaultdict
+    from math import floor
+    from random import Random
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
+    from shapely.prepared import prep
+    from drawingml import finite_numbers
+    from figure_reconstruction import _box
+
+    reserved = unary_union(list(geometry.values()))
+    blocked = prep(reserved)
+    grid = defaultdict(list)
+    used = set()
+    max_size = max_gap = 0
+    for field in fields:
+        if (not isinstance(field, dict) or set(field) - {"id", "box_px", "count", "seed", "fill",
+                "diameters_px", "gap_px", "density", "appearance", "role", "schematic"}
+                or field.get("schematic") is not True):
+            raise ValueError("particle_fields require explicit schematic=true and supported fields")
+        key = field.get("id")
+        if not isinstance(key, str) or not key.strip() or key in objects or key in used:
+            raise ValueError("Supply a unique particle field ID")
+        used.add(key)
+        diameters = field.get("diameters_px")
+        if not isinstance(diameters, list) or len(diameters) != 2:
+            raise ValueError("Supply [min,max] diameters_px")
+        gap = field.get("gap_px", 3)
+        finite_numbers([*diameters, gap], "particle sizes")
+        count, seed = field.get("count"), field.get("seed", 0)
+        density = field.get("density", "uniform")
+        x, y, w, h = _box(field.get("box_px"), region)
+        lo, hi = diameters
+        if (type(seed) is not int or type(count) is not int or not 1 <= count <= 2000
+                or density not in ("left", "right", "top", "bottom", "uniform")
+                or not 0 < lo <= hi <= min(w, h) or gap < 0 or not field.get("fill")):
+            raise ValueError("Invalid schematic particle field parameters")
+        max_size = max(max_size, hi)
+        max_gap = max(max_gap, gap)
+    cell = max_size+max_gap
+    # Give larger particles first choice of space. Preserve the requested paint order.
+    batches = {}
+    for field in sorted(fields, key=lambda f: -sum(f["diameters_px"])):
+        key = field["id"]
+        rng = Random(f"{key}/{field.get('seed', 0)}")
+        x, y, w, h = field["box_px"]
+        gap = field.get("gap_px", 3)
+        density = field.get("density", "uniform")
+        count = field["count"]
+        sizes = sorted((rng.uniform(*field["diameters_px"])/2 for _ in range(count)), reverse=True)
+        placed = []
+        for i, radius in enumerate(sizes):
+            for _ in range(1024):
+                u, v = rng.random(), rng.random()
+                if density != "uniform":
+                    p = {"left": 1-u, "right": u, "top": 1-v, "bottom": v}[density]
+                    if rng.random() > .08+.92*p*p:
+                        continue
+                cx = x+radius+u*(w-2*radius)
+                cy = y+radius+v*(h-2*radius)
+                gx, gy = floor(cx/cell), floor(cy/cell)
+                if any(hypot(cx-a, cy-b) < radius+r+max(gap, g)
+                       for j in range(gx-1, gx+2) for k in range(gy-1, gy+2)
+                       for a, b, r, g in grid.get((j, k), ())):
+                    continue
+                if not reserved.is_empty:
+                    point = Point(cx, cy)
+                    if blocked.contains(point) or reserved.distance(point) <= radius+gap:
+                        continue
+                grid[gx, gy].append((cx, cy, radius, gap))
+                name = f"{key}/{i}"
+                if name in objects or name in used:
+                    raise ValueError(f"Duplicate particle ID {name}")
+                placed.append(dict(id=name, kind="sphere", role=field.get("role", "schematic_particle"),
+                                   fill=field["fill"], appearance=field.get("appearance", "atom"),
+                                   box_px=[cx-radius, cy-radius, radius*2, radius*2]))
+                break
+            else:
+                raise ValueError(f"{key}: cannot fit all {count} particles with specified clearance")
+        batches[key] = placed
+    for field in fields:
+        for particle in reversed(batches[field["id"]]):
+            objects[particle["id"]] = particle
+
+
+def _round_marks(image, mask, regions, box):
+    """Find isolated chromatic disks. Only suggest a swatch when the match is distinct."""
+    from PIL import ImageFilter
+    from semantic_palette import ciede2000
+
+    w, h = image.size
+    red, green, blue = image.split()
+    high = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    low = ImageChops.darker(ImageChops.darker(red, green), blue)
+    chroma = ImageChops.difference(high, low).point(lambda v: 255 if v > 34 else 0)
+    foreground = ImageChops.darker(mask, chroma)
+    if min(w, h) >= 80:
+        foreground = foreground.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    visible = bytearray(foreground.tobytes())
+    palette = image.load()
+    marks = []
+    # Horizontal runs bound memory on busy, textured surfaces.
+    for i in range(len(visible)):
+        if not visible[i]:
+            continue
+        stack = [i]
+        l = r = i % w
+        t = b = i // w
+        count = 0
+        while stack:
+            at = stack.pop()
+            if not visible[at]:
+                continue
+            y = at // w
+            a = visible.rfind(0, y*w, at)+1
+            a = max(a, y*w)
+            end = visible.find(0, at, (y+1)*w)
+            if end < 0:
+                end = (y+1)*w
+            visible[a:end] = bytes(end-a)
+            count += end-a
+            l, r = min(l, a-y*w), max(r, end-y*w-1)
+            t, b = min(t, y), max(b, y)
+            for offset in (-w, w):
+                if 0 <= a+offset < w*h:
+                    k = visible.find(255, a+offset, end+offset)
+                    while k != -1:
+                        stack.append(k)
+                        stop = visible.find(0, k, end+offset)
+                        k = visible.find(255, stop, end+offset) if stop != -1 else -1
+        width, height = r-l+1, b-t+1
+        if (not .78 <= width/height <= 1.27 or min(width, height) < max(6, .018*min(w, h))
+                or max(width, height) > .24*min(w, h) or not .41 < count/(width*height) < .9):
+            continue
+        rgb = [palette[x, y] for y in range(t, b+1) for x in range(l, r+1)
+               if foreground.getpixel((x, y))]
+        color = "#%02X%02X%02X" % tuple(round(median(c)) for c in zip(*rgb))
+        bounds = box(l, t, r+1, b+1)
+        cx, cy = bounds[0]+bounds[2]/2, bounds[1]+bounds[3]/2
+        region = next(name for name, (x, y, a, d) in regions.items() if x <= cx < x+a and y <= cy < y+d)
+        marks.append(dict(region=region, box_px=bounds, median_rgb=color))
+    marks.sort(key=lambda row: -row["box_px"][2]*row["box_px"][3])
+    band = "shared-band-candidate"
+    swatches = sorted([m for m in marks if m["region"] == band][:16], key=lambda m: m["box_px"][0])
+    body = [m for m in marks if m["region"] != band]
+    for mark in body[:64]:
+        scores = sorted((ciede2000(mark["median_rgb"], s["median_rgb"]), i)
+                        for i, s in enumerate(swatches))
+        if scores and scores[0][0] < 10 and (len(scores) == 1 or scores[1][0]-scores[0][0] > 3):
+            mark.update(swatch_index=scores[0][1], delta_e00=round(scores[0][0], 2))
+    return {"swatch_candidates": swatches, "round_candidates": body[:64], "truncated": len(body) > 64}

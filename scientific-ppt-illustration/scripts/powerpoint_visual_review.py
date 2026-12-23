@@ -66,7 +66,7 @@ def _roundtrip(app, source, saved, folder, result):
         del deck
 
 
-def review(path, output_dir=None):
+def review(path, output_dir=None, *, refinement=None):
     from office_session import powerpoint_session
     from render_pptx import _publish, _require_empty
 
@@ -86,16 +86,41 @@ def review(path, output_dir=None):
             result["source_sha256"] = sha256(source.read_bytes()).hexdigest()
             stage = Path(tmp) / "exports"
             stage.mkdir()
+            selected = None
             with powerpoint_session() as app:
                 try:
                     _roundtrip(app, source, Path(tmp) / "saved.pptx", stage, result)
                 except Exception as error:
                     result["error"] = str(error)
+                if refinement and result["pdf_export"] == "pass":
+                    # The optional second pass uses the same isolated host and a new file.
+                    candidate = Path(tmp) / "candidate.pptx"
+                    alternate = Path(tmp) / "alternate"
+                    revised = dict(result, pages=[], pdf_export="not_run", visual_export="not_run")
+
+                    def render(deck):
+                        alternate.mkdir()
+                        _roundtrip(app, deck, Path(tmp) / "reopened.pptx", alternate, revised)
+                        return alternate / "page-1.png"
+
+                    try:
+                        if refinement(source, stage / "page-1.png", candidate, render):
+                            if revised["pdf_export"] != "pass" or revised["slides_after"] != result["slides_after"]:
+                                raise ValueError("Revised export or inventory not confirmed")
+                            selected = candidate
+                            stage = alternate
+                            result = revised
+                    except Exception as error:
+                        result["refinement_error"] = str(error)
                 result["cleanup"] = "fail"
             result["cleanup"] = "pass"
             if result["source_sha256"] != sha256(path.read_bytes()).hexdigest():
                 raise ValueError("Deck changed during review")
             if result["visual_export"] == "pass":
+                if selected:
+                    # Publish a sibling in the new export folder. Never overwrite the input deck.
+                    result["refined_sha256"] = sha256(selected.read_bytes()).hexdigest()
+                    copyfile(selected, stage / "refined.pptx")
                 _publish(stage, folder)
                 result["output_dir"] = str(folder)
     except Exception as error:

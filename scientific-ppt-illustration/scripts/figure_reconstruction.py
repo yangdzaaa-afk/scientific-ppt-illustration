@@ -154,7 +154,7 @@ def _text(canvas, item, box):
     return shape
 
 
-def _draw(canvas, item, region, scale, source, folder, binding=None):
+def _draw(canvas, item, region, scale, source, folder, binding=None, light_from=None):
     if not isinstance(item, dict) or any(
         not isinstance(item.get(k), str) or not item[k].strip() for k in ("id", "kind")
     ):
@@ -193,7 +193,7 @@ def _draw(canvas, item, region, scale, source, folder, binding=None):
         if w != h:
             raise ValueError("Use a square box for a sphere")
         shape = sphere(canvas, name, x+w/2, y+h/2, w/2, _rgb(item.get("fill"), "sphere"),
-                       gloss=False, appearance=item.get("appearance", "atom"))
+                       gloss=False, appearance=item.get("appearance", "atom"), light_from=light_from)
         shape.name = name
     elif kind == "image":
         if not isinstance(item.get("asset"), str) or not item["asset"].strip():
@@ -393,6 +393,10 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
     canvas = Canvas(region[2] * scale, region[3] * scale, portable=True)
     scene = scene or {}
     bindings = {key: {"anchor_id": node} for key, node in scene.get("anchors", {}).items()}
+    for field in scene.get("particle_fields", []):
+        field_id = field["id"]
+        for i in range(field["count"]):
+            bindings[f"{field_id}/{i}"] = {"particle_field": field_id, "schematic": True}
     for edge in scene.get("relations", []):
         bindings[edge["id"]] = {"relation": {k: edge[k] for k in ("source", "target", "type", "condition")
                                              if k in edge}}
@@ -400,7 +404,8 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
     seen = set()
     canvas.slide.shapes.turbo_add_enabled = True
     for item in expand_objects(spec["objects"]):
-        records.append(_draw(canvas, item, region, scale, info["sha256"], config.parent, bindings.get(item["id"])))
+        records.append(_draw(canvas, item, region, scale, info["sha256"], config.parent,
+                             bindings.get(item["id"]), scene.get("light_from")))
         if item["id"] in seen:
             raise ValueError("Choose distinct object IDs")
         seen.add(item["id"])
@@ -442,17 +447,42 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
             ):
                 raise ValueError("Lost shape identity")
             record["bounds_emu"] = row["bounds_emu"]
-        from reference_scene import label_risks
-        risks = visual_risks(items) + scene.get("risks", []) + label_risks(items)
+        from reference_feedback import local_risks
+        risks = visual_risks(items) + scene.get("risks", [])
+        feedback = {"status": "not_run"}
         comparison = None
         host_review = None
         if spec.get("visual_review"):
             from powerpoint_visual_review import review as review_powerpoint
-            host_review = review_powerpoint(target, stage / "review")
+            from reference_feedback import refine_labels
+
+            def refine(source, first, candidate, render):
+                return refine_labels(source, first, candidate, render, items, region, feedback)
+
+            if any(obj["kind"] == "label" for obj in items):
+                host_review = review_powerpoint(target, stage / "review", refinement=refine)
+            else:
+                host_review = review_powerpoint(target, stage / "review")
             host_review["file"] = target.name
             if host_review.get("output_dir"):
                 host_review["output_dir"] = "review"
+                if host_review.get("refined_sha256"):
+                    revised = stage / "review/refined.pptx"
+                    index = read_inventory(revised, slide=1)
+                    if index["source_sha256"] != host_review["refined_sha256"]:
+                        raise ValueError("Revised deck differs from reviewed copy")
+                    revised.replace(target)  # Only the unpublished temporary build.
+                    host_review["initial_sha256"] = host_review["source_sha256"]
+                    host_review["source_sha256"] = index["source_sha256"]
+                    for item in items:
+                        if item["id"] in feedback["updates"]:
+                            item["color"] = feedback["updates"][item["id"]]
+                    feedback["status"] = "applied"
                 comparison = compare_regions(BytesIO(data), stage / "review/page-1.png", region, regions)
+        if feedback.get("status") == "verified":
+            feedback["status"] = "retained_original"
+        sampled = feedback.get("candidate" if feedback["status"] == "applied" else "before", [])
+        risks.extend(local_risks(items, sampled))
         for row in comparison or []:
             if row["composition"]["review"]:
                 risks.append({"risk": "composition", "region": row["region"],
@@ -490,6 +520,7 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
                 "semantic_decomposition": "explicit_object_plan",
                 "reference_visual_comparison": "measured" if comparison else "not_run",
                 "region_differences": comparison,
+                "label_feedback": feedback,
                 "visual_risks": risks,
                 "scientific_fidelity": "requires_human_review",
                 "unsupported_features": [

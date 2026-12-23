@@ -79,3 +79,24 @@ Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review �
 - 关系支持 transport、authored_conversion、reagent_entry、product_branch、recycle、association、electron_transfer 和 proton_transfer。association 无箭头。使用独立实体作为端点。条件进入元数据，想在图上显示需另设标签。检查相反方向、电子与质子供受体角色（如 electron_donor 和 electron_acceptor）。明确给出的多个方向保留独立通道。有机化学电子对、单电子鱼钩及键级变化交给专用机理模块。
 - 路径优先选择直线，然后尝试平滑二次曲线，再尝试避障折线。主体不可穿越，背景和装饰可指定 role 为 background 或 decoration。标签可绑定实体、表面或连线，提供 box_px 时保留位置。自动放置适用于水平单行标签，使用字体度量与八方向候选。空间不足时调整主体或明确路径与位置。在 PowerPoint 手工移动对象后不会自动重算连线。
 - 从 plan 和 reconstruction.json 的 scene 查看选择、标签框与连线。先看缩略图判断主次，再按印刷尺寸核对信息密度和辨识度。composition 提供区域前景占比、相对重心与边缘变化，阈值仅用于提示。白底对比度提醒应结合实际局部背景复核。不得凭统计差异修改科学含义或宣称审美通过。
+
+## 参考图中的圆形标志与粒子场
+
+`inspect` 的 `scene_candidates` 返回共享区内至多 16 个 `swatch_candidates` 和主体中至多 64 个 `round_candidates`。根据连通区域、长宽比和占空比筛选孤立彩色标志。若中位颜色的 CIEDE2000 色差小于 10 且次优候选至少相差 3，给出从零开始的 `swatch_index`。相连球阵列、遮挡、渐变或文字都可能导致漏检和误判。逐一核对图例正文和原始标注，禁止自动赋予元素身份或据此统计真实数量。
+
+在专用请求顶层可添加以下字段，单位为源图像素。这里沿用上文 800 × 360 示例。
+
+~~~json
+{
+  "light_from": [-1, -1.4],
+  "particle_fields": [
+    {"id":"mist","schematic":true,"count":12,"seed":23,
+     "box_px":[30,35,320,270],"diameters_px":[12,26],"gap_px":6,
+     "fill":"36DAD7","density":"left","appearance":"water_drop"}
+  ]
+}
+~~~
+
+- `light_from` 是屏幕上指向光源的非零向量，右、下为正。高光朝光源，投影向反方向。可用 `water_drop` 半透明球或 `porous_carbon` 低光泽球表现外观。后者不构造真实孔隙。
+- 粒子场使用 Shapely 2 和固定种子的排斥采样，保留已画主体、连线、标签和其他粒子的间距。可选 uniform、left、right、top、bottom 指定分布偏向。对象以 mist/0 等 ID 标记，保留 schematic 元数据。放不下时指出对应区域，不减少数量。对照图按各自的科学意图设置区域和参数。仅适用于示意，真实结构或测量点使用明确坐标。
+- Windows PowerPoint 重建预览在首轮导出后读取实际标签框。仅对未显式指定颜色、背景足够均一、估算对比度低于 4.5 的水平标签尝试局部改色。复用同一独立会话，至多再导出一次。对比度提升、可见字形及框外像素一致性均确认后才采用修改。混合背景、旋转文字和手工颜色保留人工复核。查看 `quality_gate.label_feedback` 和实际导出图。单独运行 assess 不改文件。

@@ -347,3 +347,121 @@ def test_reciprocal_transfers_use_separate_lanes(tmp_path):
     forward, reverse = (edge["path_px"] for edge in scene["relations"])
     assert forward[0][2] != reverse[0][2]
     assert forward[0][1] < forward[-1][1] and reverse[0][1] > reverse[-1][1]
+
+
+def test_reference_swatch_identity_is_only_a_candidate(tmp_path):
+    from PIL import ImageDraw
+    image = Image.new("RGB", (400, 240), "white")
+    paint = ImageDraw.Draw(image)
+    paint.line((3, 204, 397, 204), fill="black", width=2)
+    for x, y, color in ((50, 70, "red"), (55, 210, "red"), (190, 210, "blue"), (315, 210, "orange")):
+        paint.ellipse((x, y, x+22, y+22), fill=color)
+    image.save(tmp_path/"ref.png")
+    scene = inspect_reference(tmp_path/"ref.png")["scene_candidates"]
+    assert len(scene["swatch_candidates"]) == 3
+    assert scene["round_candidates"][0]["swatch_index"] == 0
+    assert scene["round_candidates"][0]["delta_e00"] == 0
+    assert scene["requires_review"]
+
+
+def test_particle_fields_exclude_labels_and_routes_and_reproduce(tmp_path):
+    from shapely.geometry import Point, LineString, box
+    from reference_scene import prepare_scene
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec["objects"].pop(2)  # unobstructed shaft
+    spec["light_from"] = [1, -1]
+    spec["particle_fields"] = [dict(id=key, count=20, seed=42, diameters_px=[12, 24],
+                                    gap_px=5, schematic=True, fill="31A799", appearance="water_drop",
+                                    box_px=[0, 0, 800, 360], density=direction)
+                               for key, direction in (("feed", "left"), ("filtrate", "right"))]
+    args = (spec, tmp_path/"ref.png", (800, 360))
+    items, scene = prepare_scene(*args)
+    assert prepare_scene(*args) == (items, scene)
+    particles = items[-40:]
+    assert len({o["id"] for o in particles}) == 40
+    route = LineString([cmd[1:] for cmd in scene["relations"][0]["path_px"]])
+    obstacles = [route]
+    for x, y, w, h in scene["label_boxes"].values():
+        obstacles.append(box(x, y, x+w, y+h))
+    for item in particles:
+        x, y, d, _ = item["box_px"]
+        center = Point(x+d/2, y+d/2)
+        assert all(center.distance(g) >= d/2+5 for g in obstacles)
+        obstacles.append(center.buffer(d/2))
+    assert sum(o["box_px"][0] for o in particles[:20]) < sum(o["box_px"][0] for o in particles[20:])
+    path.write_text(json.dumps(spec))
+    build(path, tmp_path/"out")
+    shapes = Presentation(tmp_path/"out/figure.pptx").slides[0].shapes
+    from edit_native import read_inventory
+    meta = read_inventory(tmp_path/"out/figure.pptx", slide=1)["slides"][0]["shapes"][-1]["metadata"]
+    assert meta["schematic"] is True and meta["particle_field"] == "filtrate"
+    droplet = shapes[-1]._element
+    assert int(droplet.xpath(".//a:fillToRect/@l")[0]) > 50000
+    assert int(droplet.xpath(".//a:outerShdw/@dir")[0]) == 135*60000
+    assert droplet.xpath(".//a:gradFill//a:alpha[@val='32000']")
+
+
+@pytest.mark.parametrize("updates", [{"schematic": False}, {"count": -1}, {"box_px": [0, 0, 20, 20]}])
+def test_particles_cannot_be_implied_or_silently_dropped(tmp_path, updates):
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    field = dict(id="gas", count=5, diameters_px=[20, 20], box_px=[0, 0, 400, 300],
+                 fill="008080", schematic=True)
+    field.update(updates)
+    spec["particle_fields"] = [field]
+    path.write_text(json.dumps(spec))
+    with pytest.raises(ValueError):
+        build(path, tmp_path/"out")
+    assert not (tmp_path/"out").exists()
+
+
+@pytest.mark.parametrize("changed_elsewhere", [False, True])
+def test_preview_patch_accepts_only_visible_local_improvement(tmp_path, monkeypatch, changed_elsewhere):
+    from contextlib import nullcontext
+    import office_session
+    import powerpoint_visual_review as host
+    from hashlib import sha256
+
+    calls = []
+    sessions = []
+    def session():
+        sessions.append(1)
+        return nullcontext(None)
+
+    def render(app, source, saved, folder, result):
+        shapes = Presentation(source).slides[0].shapes
+        rgb = shapes[1]._element.xpath(".//a:rPr/a:solidFill/a:srgbClr/@val")[0]
+        assert shapes[2]._element.xpath(".//a:rPr/a:solidFill/a:srgbClr/@val")[0] == "273545"
+        calls.append(rgb)
+        img = Image.new("RGB", (400, 180), "#102D3D")
+        img.paste("#"+rgb, (35, 32, 65, 42))
+        if len(calls) > 1 and changed_elsewhere:
+            img.putpixel((399, 170), (255, 255, 255))
+        img.save(folder/"page-1.png")
+        result.update(powerpoint_reopen="pass", visual_export="pass", pdf_export="pass", slides_after=[3])
+
+    monkeypatch.setattr(office_session, "powerpoint_session", session)
+    monkeypatch.setattr(host, "_roundtrip", render)
+    path = transfer_request(tmp_path)
+    spec = json.loads(path.read_text())
+    spec.pop("relations")
+    spec.update(region_px=[100, 50, 400, 180], visual_review=True, objects=[
+        dict(kind="rect", id="bg", fill="102D3D", box_px=[100, 50, 400, 180]),
+        dict(kind="label", id="auto", text="CO₂", size_pt=9, box_px=[120, 70, 100, 40]),
+        dict(kind="label", id="fixed", text="Cu", size_pt=9, box_px=[330, 70, 100, 40], color="273545")])
+    path.write_text(json.dumps(spec))
+    report = build(path, tmp_path/"out")
+    assert calls == ["203946", "FFFFFF"] and len(sessions) == 1
+    target = tmp_path/"out/figure.pptx"
+    assert report["figure_sha256"] == sha256(target.read_bytes()).hexdigest()
+    feedback = report["quality_gate"]["label_feedback"]
+    assert feedback["status"] == ("retained_original" if changed_elsewhere else "applied")
+    expected = "203946" if changed_elsewhere else "FFFFFF"
+    shape = Presentation(target).slides[0].shapes[1]
+    assert set(shape._element.xpath(".//a:rPr/a:solidFill/a:srgbClr/@val")) == {expected}
+    assert shape._element.xpath(".//a:rPr[@baseline='-25000']")
+    assert not (tmp_path/"out/review/refined.pptx").exists()
+    risks = assess(target)["visual_risks"]
+    assert {r["id"] for r in risks if r["risk"] == "low_local_contrast"} == (
+        {"fixed", "auto"} if changed_elsewhere else {"fixed"})
