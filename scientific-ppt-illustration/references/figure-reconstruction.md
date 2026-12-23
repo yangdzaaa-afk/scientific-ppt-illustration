@@ -100,3 +100,28 @@ Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review �
 - `light_from` 是屏幕上指向光源的非零向量，右、下为正。高光朝光源，投影向反方向。可用 `water_drop` 半透明球或 `porous_carbon` 低光泽球表现外观。后者不构造真实孔隙。
 - 粒子场使用 Shapely 2 和固定种子的排斥采样，保留已画主体、连线、标签和其他粒子的间距。可选 uniform、left、right、top、bottom 指定分布偏向。对象以 mist/0 等 ID 标记，保留 schematic 元数据。放不下时指出对应区域，不减少数量。对照图按各自的科学意图设置区域和参数。仅适用于示意，真实结构或测量点使用明确坐标。
 - Windows PowerPoint 重建预览在首轮导出后读取实际标签框。仅对未显式指定颜色、背景足够均一、估算对比度低于 4.5 的水平标签尝试局部改色。复用同一独立会话，至多再导出一次。对比度提升、可见字形及框外像素一致性均确认后才采用修改。混合背景、旋转文字和手工颜色保留人工复核。查看 `quality_gate.label_feedback` 和实际导出图。单独运行 assess 不改文件。
+
+## 传质与机理关系的局部改稿
+
+`relations` 还可声明 adsorption、desorption、diffusion、photoexcitation、energy_transfer。明确输入每条边的方向、step、species 和 condition。报告里的 scene.mechanism 记录入边、出边、分支、汇合点及同一步的电子和质子转移。共同出现不能证明协同机理或反应先后。单电子鱼钩、具体成断键和双电子箭头走有机机理入口。
+
+~~~json
+{"id":"to-site","type":"adsorption","source":"feed","target":"site","step":"A",
+ "species":"R","condition":"Adsorption","bend":-0.35,"stroke":"197C8A",
+ "trail":{"mode":"flow","width_px":20,"opacity":55}}
+~~~
+
+连接两端用有面积的对象。bend 为二次曲线控制点相对端点间距的有符号法向偏移，范围 −1 到 1。省略时自动绕障。仅在 transport、diffusion、adsorption、desorption、recycle 上使用 trail。flow 沿箭头方向加深，diffusion 向下游展开并淡出。两个渐变轮廓和箭杆可分别编辑。没有速度、通量或浓度定量含义。已有测量或仿真轨迹应按数据绘制，矢量场流线用 visual_fields。
+
+要跟随条件修改，在 objects 中添加 `{"id":"cap","kind":"label","anchor_id":"to-site","relation_field":"condition","size_pt":9}`。也可绑定 species 或 step。与手工 text 互斥。
+
+~~~powershell
+python scripts/reference_reconstruction.py refresh old/figure.pptx old/reconstruction.json changes.json new
+~~~
+
+~~~json
+{"move_px":{"site":[12,-8]},"relations":{"to-site":{"condition":"Binding"}},"visual_review":true}
+~~~
+
+- 位置是相对当前对象的源图像素增量。可修改边的 source、target、condition、species、step 或 bend。局部更新沿用现有对象 ID、笔画和媒体，重算受影响的连线、尾迹与自动标签。只改关系文字时无需重新绘制轨迹。
+- 支持本工具生成的独立对象首页。若在 PowerPoint 中做过手工修改，先核对副本及其语义 ID，再将当前文件 SHA256 写入 changes 的 expected_sha256。手工移动的标签固定，相关路径控制点冲突、身份丢失或新增分组需复核。每轮使用最新输出文件和同目录报告。局部更新默认不启动 Office。

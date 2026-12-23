@@ -224,9 +224,11 @@ def _route(edge, bounds, geometry, previous, scale, region, lane):
     from shapely.geometry import LineString, box, Point
     from planar_geometry import PolygonRegion
     from route_paths import NamedObstacle, route_connector
+    from reference_relations import trail_width
     first, last = edge["source"], edge["target"]
     a, b = _center(bounds[first]), _center(bounds[last])
     margin = max(3, 2.5*edge.get("width_pt", 1.5))/scale
+    margin = max(margin, trail_width(edge)/2+1/scale)
     axis = LineString([a, b])
     if axis.length <= margin*2 or geometry[first].intersects(geometry[last]):
         raise ValueError(f"{edge['id']}: endpoints too close or overlapping")
@@ -250,26 +252,28 @@ def _route(edge, bounds, geometry, previous, scale, region, lane):
     control = None
     x, y, w, h = region
     canvas = box(x+margin, y+margin, x+w-margin, y+h-margin)
-    if all(shaft.distance(shape) > margin for shape in geometry.values()):
+    if not edge.get("bend") and all(shaft.distance(shape) > margin for shape in geometry.values()):
         points = (start, end)
     else:
         # Prefer a single gentle native quadratic over many tangent segments.
         # Its chord approximation error is bounded by half the control offset / n².
         dx, dy = (end[i]-start[i] for i in (0, 1))
         n = 48
-        for step in range(1, 17):
-            for side in (1, -1):
-                offset = side*step*.05
-                ctrl = ((start[0]+end[0])/2-dy*offset, (start[1]+end[1])/2+dx*offset)
-                if not box(x, y, x+w, y+h).covers(Point(ctrl)):
-                    continue
-                samples = tuple(tuple((1-t)**2*s + 2*t*(1-t)*c + t*t*e
-                                      for s, c, e in zip(start, ctrl, end))
-                                for t in (i/n for i in range(n+1)))
-                curve = LineString(samples)
-                safe = margin+abs(offset)*shaft.length/(2*n*n)
-                if canvas.covers(curve) and all(curve.distance(g) > safe for g in geometry.values()):
-                    return samples, ctrl
+        offsets = [edge["bend"]] if edge.get("bend") else [side*step*.05
+                   for step in range(1, 17) for side in (1, -1)]
+        for offset in offsets:
+            ctrl = ((start[0]+end[0])/2-dy*offset, (start[1]+end[1])/2+dx*offset)
+            if not box(x, y, x+w, y+h).covers(Point(ctrl)):
+                continue
+            samples = tuple(tuple((1-t)**2*s + 2*t*(1-t)*c + t*t*e
+                                  for s, c, e in zip(start, ctrl, end))
+                            for t in (i/n for i in range(n+1)))
+            curve = LineString(samples)
+            safe = margin+abs(offset)*shaft.length/(2*n*n)
+            if canvas.covers(curve) and all(curve.distance(g) > safe for g in geometry.values()):
+                return samples, ctrl
+        if edge.get("bend"):
+            raise ValueError(f"{edge['id']}: requested bend leaves canvas or intersects a blocker")
         obstacles = [NamedObstacle(key, PolygonRegion.from_geometry(box(*g.bounds)))
                      for key, g in geometry.items()]
         route = route_connector([start], [end], obstacles=obstacles, clearance=margin,
@@ -282,26 +286,25 @@ def _route(edge, bounds, geometry, previous, scale, region, lane):
     return points, control
 
 
-_RELATIONS = {"transport", "authored_conversion", "reagent_entry", "product_branch",
-              "recycle", "association", "electron_transfer", "proton_transfer"}
-
-
 def _connect(edges, objects, bounds, geometry, scale, region, report):
     from shapely.geometry import LineString
     from collections import Counter
     from drawingml import finite_numbers
+    from reference_relations import RELATIONS, trace_relations, transport_shapes, trail_width
     previous = []
     signatures = set()
     totals = Counter()
     lanes = Counter()
     for edge in edges:
         if (not isinstance(edge, dict) or set(edge)-{"id", "source", "target", "type", "condition",
-                                                     "stroke", "width_pt", "dash"}
+                                                     "stroke", "width_pt", "dash", "species", "step", "trail", "bend"}
                 or any(not isinstance(edge.get(k), str) or not edge[k].strip()
                        for k in ("id", "source", "target", "type"))
-                or edge["type"] not in _RELATIONS):
+                or edge["type"] not in RELATIONS):
             raise ValueError("Supply reviewed relation id, source, target and supported type")
         totals[tuple(sorted((edge["source"], edge["target"])))] += 1
+    report["mechanism"], warnings = trace_relations(edges, objects)
+    report["risks"].extend(warnings)
     for edge in edges:
         key, first, last = edge["id"], edge["source"], edge["target"]
         finite_numbers([edge.get("width_pt", 1.5)], "width_pt")
@@ -311,15 +314,10 @@ def _connect(edges, objects, bounds, geometry, scale, region, report):
                 p not in geometry or objects[p]["kind"] in ("path", "surface") for p in (first, last)):
             raise ValueError(f"{key}: use unique relation ID and distinct solid endpoints")
         condition = edge.get("condition", "")
-        if not isinstance(condition, str):
-            raise ValueError("condition must be text")
-        if edge["type"] in ("electron_transfer", "proton_transfer"):
-            species = edge["type"].split("_")[0]
-            if (objects[first].get("role") == species+"_acceptor" or
-                    objects[last].get("role") == species+"_donor"):
-                report["risks"].append({"risk": "check_transfer_direction", "id": key,
-                                        "check": "Check donor and acceptor roles against arrow direction"})
-        signature = (first, last, edge["type"], condition)
+        finite_numbers([edge.get("bend", 0)], "bend")
+        if abs(edge.get("bend", 0)) > 1:
+            raise ValueError("Use a signed bend no greater than 1 in magnitude")
+        signature = (first, last, edge["type"], condition, edge.get("species", ""), edge.get("step", ""))
         if signature in signatures:
             raise ValueError(f"{key}: duplicate directed relation")
         signatures.add(signature)
@@ -335,17 +333,22 @@ def _connect(edges, objects, bounds, geometry, scale, region, report):
                     width_pt=edge.get("width_pt", 1.5))
         if "dash" in edge:
             item["dash"] = edge["dash"]
-        objects[key] = item
         line = LineString(points)
+        for trail in transport_shapes(edge, line, item["stroke"], region, geometry):
+            if trail["id"] in objects:
+                raise ValueError(f"{key}: duplicate trail ID")
+            objects[trail["id"]] = trail
+            report.setdefault("trail_links", {})[trail["id"]] = key
+        objects[key] = item
         mid = line.interpolate(.5, normalized=True)
         bounds[key] = [mid.x, mid.y, 0, 0]
-        geometry[key] = line.buffer(1.25*item["width_pt"]/scale, quad_segs=3)
+        geometry[key] = line.buffer(max(1.25*item["width_pt"]/scale, trail_width(edge)/2), quad_segs=3)
         previous.append((key, points))
         report["relations"].append({**edge, "path_px": path})
     # A scientific identity and a transport assertion come from the author.
     # Flag opposing arrows, never collapse a potential reversible process.
-    for a, b, typ, condition in sorted(signatures):
-        if a < b and (b, a, typ, condition) in signatures:
+    for a, b, typ, condition, species, step in sorted(signatures):
+        if a < b and (b, a, typ, condition, species, step) in signatures:
             report["risks"].append({"risk": "confirm_reverse_process", "endpoints": [a, b]})
 
 
@@ -410,15 +413,18 @@ def prepare_scene(spec, source, size):
                 decision = select_material(item, image)
                 item["appearance"] = decision["appearance"]
                 report["materials"].append(decision)
+    edges = spec.get("relations", [])
+    if not isinstance(edges, list):
+        raise ValueError("relations must be a list")
+    if any("relation_field" in item for item in objects.values()):
+        from reference_relations import resolve_labels
+        resolve_labels(objects, edges, report)
     labels = {}
     for key, item in objects.items():
         if item["kind"] == "label" and "anchor_id" in item:
             report["anchors"][key] = item.pop("anchor_id")
             if "box_px" not in item:
                 labels[key] = dict(item, anchor_id=report["anchors"][key])
-    edges = spec.get("relations", [])
-    if not isinstance(edges, list):
-        raise ValueError("relations must be a list")
     fields = spec.get("particle_fields", [])
     if not isinstance(fields, list):
         raise ValueError("particle_fields must be a list")
@@ -443,6 +449,7 @@ def prepare_scene(spec, source, size):
     for key, node in report["anchors"].items():
         if not isinstance(node, str) or node not in objects or key == node:
             raise ValueError(f"{key}: unknown anchor")
+    report["auto_labels"] = list(labels)
     report["label_boxes"] = {key: objects[key]["box_px"] for key in report["anchors"]}
     return list(objects.values()), report
 

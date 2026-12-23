@@ -397,8 +397,12 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None):
         field_id = field["id"]
         for i in range(field["count"]):
             bindings[f"{field_id}/{i}"] = {"particle_field": field_id, "schematic": True}
+    for name, edge_id in scene.get("trail_links", {}).items():
+        bindings[name] = {"trail_for": edge_id, "schematic": True}
+    for name, field in scene.get("linked_labels", {}).items():
+        bindings[name]["relation_field"] = field
     for edge in scene.get("relations", []):
-        bindings[edge["id"]] = {"relation": {k: edge[k] for k in ("source", "target", "type", "condition")
+        bindings[edge["id"]] = {"relation": {k: edge[k] for k in ("source", "target", "type", "condition", "species", "step")
                                              if k in edge}}
     records = []
     seen = set()
