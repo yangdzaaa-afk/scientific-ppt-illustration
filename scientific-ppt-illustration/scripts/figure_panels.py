@@ -83,13 +83,9 @@ def _scale_text_and_strokes(node, scale):
                 el.set(attr, str(number))
 
 
-def _rebind(nodes, original, slide, ids):
-    """Reassign local shape IDs and copy the referenced original binary parts."""
-    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
-    from pptx.opc.package import Part
-
-    package = slide.part.package
-    ids_by_old, new_rels = {}, {}
+def _remap_ids(nodes, ids):
+    """Reassign local shape IDs and repair both endpoints of internal connectors."""
+    ids_by_old = {}
     for node in nodes:
         for el in node.iter(P + "cNvPr"):
             old = el.get("id")
@@ -104,6 +100,18 @@ def _rebind(nodes, original, slide, ids):
                 if el.get("id") not in ids_by_old:
                     raise ValueError("Missing native connector endpoint")
                 el.set("id", ids_by_old[el.get("id")])
+
+
+def _rebind(nodes, original, slide, ids):
+    """Reassign local shape IDs and copy the referenced original binary parts."""
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    from pptx.opc.package import Part
+
+    _remap_ids(nodes, ids)
+    package = slide.part.package
+    new_rels = {}
+    for node in nodes:
+        for el in node.iter():
             for attr, rid in list(el.attrib.items()):
                 if not attr.startswith(R):
                     continue
