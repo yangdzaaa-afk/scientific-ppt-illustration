@@ -78,6 +78,7 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
         canvas.ellipse(name+' / reflection',x-r*.46,y-r*.58,r*highlight,r*highlight*.69,
                        radial_gradient([(0,'FFFFFF',opacity*specular),(25,'FFFFFF',opacity*.55*specular),
                                         (100,'FFFFFF',0)],(.4,.36)))
+    return body
 
 
 def _metal_style(base,material,camera,light,direction,rotation,light_rotation):

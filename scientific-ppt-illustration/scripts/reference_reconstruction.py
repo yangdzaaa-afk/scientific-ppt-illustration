@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import argparse
 import json
-from tempfile import TemporaryDirectory
+from hashlib import sha256
+import sys
 from pathlib import Path
 
-from figure_reconstruction import describe, reconstruct
+from figure_reconstruction import describe, reconstruct, compare_regions, visual_risks, expand_objects
 from audit_pptx import audit
 
 MODES = {"Native", "Hybrid", "Rendered"}
@@ -54,21 +55,28 @@ def _load_request(path: Path) -> dict:
     if "allow_reference_image" in data:
         if type(data["allow_reference_image"]) is not bool:
             raise ValueError("allow_reference_image must be boolean")
+        if data.get("embed_reference", data["allow_reference_image"]) != data["allow_reference_image"]:
+            raise ValueError("Conflicting reference embedding options")
         data.setdefault("embed_reference", data["allow_reference_image"])
         data.pop("allow_reference_image")
-    data.setdefault("embed_reference", mode == "Hybrid")
-    data.setdefault("require_split", mode == "Native")
-    data.setdefault("visual_review", False)
+    data.setdefault("embed_reference", False)
+    data.setdefault("require_split", True)
+    data.setdefault("visual_review", sys.platform == "win32")
     return data
 
 
 def plan(request: Path, destination: Path | None = None) -> dict:
     request = Path(request)
-    spec = _load_request(request)
+    return _plan(request, _load_request(request), destination)
+
+
+def _plan(request, spec, destination=None):
     source = request.parent / spec["source"]
     if not source.is_file():
         raise FileNotFoundError(source)
     info = inspect_reference(source)
+    if spec.get("sha256") != info["sha256"]:
+        raise ValueError("Reference hash changed")
     objects = spec.get("objects")
     if not isinstance(objects, list) or not objects:
         raise ValueError("A reviewed reference reconstruction plan must list objects")
@@ -88,41 +96,27 @@ def plan(request: Path, destination: Path | None = None) -> dict:
     }
     if len(result["objects"]) != len(objects) or any(not item["id"] or not item["kind"] for item in result["objects"]):
         raise ValueError("Every planned object needs a non-empty id and kind")
+    expanded = list(expand_objects(objects))
+    if len({item["id"] for item in expanded}) != len(expanded):
+        raise ValueError("Duplicate object IDs")
+    result["expanded_object_count"] = len(expanded)
+    result["visual_risks"] = visual_risks(expanded)
     if destination is not None:
         destination = Path(destination)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", "utf-8")
+        with destination.open("x", encoding="utf-8") as stream:
+            json.dump(result, stream, ensure_ascii=False, indent=2)
     return result
 
 
 def build(request: Path, output: Path) -> dict:
     request = Path(request)
     spec = _load_request(request)
-    plan(request)
-    # Normalize the wrapper-only alias before handing the request to the
-    # conservative low-level builder. The source is made absolute so the
-    # temporary request remains source-bound without copying the image.
-    normalized = dict(spec)
-    normalized["source"] = str((request.parent / spec["source"]).resolve())
-    with TemporaryDirectory(dir=output.parent if output.parent.exists() else None) as folder:
-        normalized_request = Path(folder) / "normalized-request.json"
-        normalized_request.write_text(json.dumps(normalized, ensure_ascii=False), "utf-8")
-        report = reconstruct(normalized_request, output)
-    report["workflow"] = "reference_figure_reconstruction"
-    report["source"] = spec["source"]
-    report["object_plan_reviewed"] = True
-    report["delivery_boundary"] = {
-        "mode": report["delivery_mode"],
-        "native_objects": len(report["objects"]),
-        "rendered_components": report["rendered_components"],
-        "reference_image_used": report["reference_image_used"],
-    }
-    report_path = Path(output) / "reconstruction.json"
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", "utf-8")
-    return report
+    _plan(request, spec)
+    return reconstruct(request, output, spec=spec)
 
 
-def assess(pptx: Path, report_path: Path | None = None) -> dict:
+def assess(pptx: Path, report_path: Path | None = None, *, reference=None, preview=None) -> dict:
     """Assess an existing reconstruction without modifying it.
 
     This deliberately separates package validity from visual fidelity. It is
@@ -135,7 +129,8 @@ def assess(pptx: Path, report_path: Path | None = None) -> dict:
         "workflow": "reference_figure_reconstruction",
         "file": str(pptx),
         "structural_errors": package["errors"],
-        "delivery_mode": None,
+        "delivery_mode": package["delivery_mode"],
+        "visual_fidelity": "unverified",
         "review_required": [],
         "quality_findings": [],
     }
@@ -149,21 +144,32 @@ def assess(pptx: Path, report_path: Path | None = None) -> dict:
         result["quality_findings"].append("missing reconstruction report and delivery boundary")
         result["review_required"].append("rebuild with reference_reconstruction.py")
         return result
-    result["delivery_mode"] = stored.get("delivery_mode")
-    if result["delivery_mode"] not in MODES:
+    if stored.get("figure_sha256") and stored["figure_sha256"] != sha256(pptx.read_bytes()).hexdigest():
+        raise ValueError("Report belongs to a different deck")
+    if stored.get("delivery_mode") not in MODES:
         result["quality_findings"].append("missing Native/Hybrid/Rendered declaration")
+    elif stored["delivery_mode"] != result["delivery_mode"]:
+        result["quality_findings"].append("declared mode differs from visible slide")
     if "quality_gate" not in stored:
         result["quality_findings"].append("legacy report has no visual-fidelity quality gate")
     if stored.get("powerpoint_validation") not in {"pass", "confirmed"}:
         result["review_required"].append("PowerPoint reopen and human visual inspection")
+    result["review_required"].append("Compare reference and preview for each panel, including arrows and legend")
+    if reference or preview:
+        if not reference or not preview or sha256(Path(reference).read_bytes()).hexdigest() != stored.get("sha256"):
+            raise ValueError("Supply the original reference and exported preview")
+        result["region_differences"] = compare_regions(reference, preview, stored["region_px"],
+                                                       stored.get("review_regions"))
+        result["comparison_source"] = "caller_supplied_preview"
     objects = stored.get("objects", [])
+    result["visual_risks"] = visual_risks([o["annotation"] for o in objects if "annotation" in o])
     kinds = {item.get("annotation", {}).get("kind") for item in objects if isinstance(item, dict)}
     if kinds and kinds <= {"rect", "ellipse", "path", "label"}:
         result["quality_findings"].append(
             "primitive-only reconstruction requires visual comparison for gradients, materials, texture and 3D"
         )
     if package.get("rendered_only_candidate"):
-        result["quality_findings"].append("full-slide picture is the only rendered subject")
+        result["quality_findings"].append("no native text or drawing objects detected")
     result["package"] = {
         "top_level_picture_count": package.get("top_level_picture_count", 0),
         "picture_coverage_ratio": package.get("picture_coverage_ratio", 0.0),
@@ -187,15 +193,24 @@ def main(argv=None):
     assess_parser = commands.add_parser("assess")
     assess_parser.add_argument("pptx", type=Path)
     assess_parser.add_argument("report", type=Path, nargs="?")
+    assess_parser.add_argument("--reference", type=Path)
+    assess_parser.add_argument("--preview", type=Path)
     args = parser.parse_args(argv)
     if args.action == "inspect":
         result = inspect_reference(args.reference)
     elif args.action == "plan":
         result = plan(args.request, args.output)
     elif args.action == "build":
-        result = build(args.request, args.output)
+        full = build(args.request, args.output)
+        result = {key: full[key] for key in ("delivery_mode", "delivery_boundary", "delivery_status",
+                                            "powerpoint_validation", "review_required")}
+        result["visual_risks"] = full["quality_gate"]["visual_risks"]
+        result["report"] = str(args.output / "reconstruction.json")
+        if full["powerpoint_review"]:
+            result["review_error"] = full["powerpoint_review"].get("error")
+            result["preview"] = full["powerpoint_review"].get("output_dir")
     else:
-        result = assess(args.pptx, args.report)
+        result = assess(args.pptx, args.report, reference=args.reference, preview=args.preview)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

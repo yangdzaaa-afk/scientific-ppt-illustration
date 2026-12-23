@@ -243,7 +243,7 @@ def _picture_geometry(shape, slide_size):
                 'covers_slide': False, 'coverage_unknown': True}
     rotation = _number(xf.get('rot', '0'))
     off, ext = xf.find('a:off', N), xf.find('a:ext', N)
-    if rotation not in (None, 0) or off is None or ext is None:
+    if rotation != 0 or off is None or ext is None:
         return {'name': identity, 'bounds_emu': None, 'coverage_ratio': None,
                 'covers_slide': False, 'coverage_unknown': True}
     values = [_number(off.get('x')), _number(off.get('y')),
@@ -278,17 +278,25 @@ def _delivery_summary(out, slide_pictures, *, mode=None, require_split=False):
     out['full_slide_pictures'] = full_slide
     out['picture_coverage_ratio'] = maximum
     out['top_level_picture_count'] = len(pictures)
-    out['rendered_only_candidate'] = bool(full_slide and len(pictures) == 1)
-    out['picture_coverage_unknown'] = unknown
-    if mode is None:
-        return
-    if mode not in {'Native', 'Hybrid', 'Rendered'}:
-        raise ValueError('delivery mode must be Native, Hybrid or Rendered')
-    out['delivery_mode'] = mode
-    if mode == 'Rendered':
-        return
-    if mode == 'Native' and any(pictures):
-        out['errors'].append('Native delivery contains picture objects')
+    visible = [slide for slide in out["slides"] if not slide["hidden"]]
+    native = sum(slide["editable_leaves"] for slide in visible)
+    media = any(slide["image_content"] for slide in visible) or bool(out["background_picture_fills"])
+    observed = ("Hybrid" if native else "Rendered") if media else ("Native" if native else None)
+    out["rendered_only_candidate"] = observed == "Rendered"
+    out["picture_coverage_unknown"] = unknown
+    out["requested_mode"] = mode
+    out["delivery_mode"] = observed
+    if mode is not None and mode not in {"Native", "Hybrid", "Rendered"}:
+        raise ValueError("delivery mode must be Native, Hybrid or Rendered")
+    if mode and mode != observed:
+        out["errors"].append(f"Declared {mode} differs from visible slide content ({observed})")
+    if require_split:
+        if not visible or any(slide["editable_leaves"] < 2 for slide in visible):
+            out["errors"].append("Split-editable delivery rejected: need independent native objects per visible slide")
+        if any(slide["unresolved_images"] for slide in visible):
+            out["errors"].append("Split-editable delivery rejected: grouped pictures or picture fills require review")
+        if any(.95 <= (pic["coverage_ratio"] or 0) and not pic["covers_slide"] for pic in pictures):
+            out["errors"].append("Split-editable delivery rejected: near-full-slide picture")
     if require_split and full_slide:
         out['errors'].append(
             'Split-editable delivery rejected: full-slide picture covers the slide')
@@ -335,7 +343,7 @@ def audit(path, *, require_native=False, delivery_mode=None, require_split=False
             size_node = presentation.find('p:sldSz', N) if presentation is not None else None
             slide_size = ([_number(size_node.get(key)) for key in ('cx', 'cy')]
                           if size_node is not None else None)
-            if slide_size is not None and any(value is None for value in slide_size):
+            if slide_size is not None and any(value is None or value <= 0 for value in slide_size):
                 out['errors'].append('ppt/presentation.xml: invalid slide size')
                 slide_size = None
             names = sorted((name for name in xml if re.fullmatch(r'ppt/slides/slide\d+\.xml', name)),
@@ -382,13 +390,25 @@ def audit(path, *, require_native=False, delivery_mode=None, require_split=False
                     details for shape in tree if (details := _picture_geometry(shape, slide_size))
                 ]
                 background = root.find('p:cSld/p:bg/p:bgPr/a:blipFill', N)
-                if background is not None:
+                if background is not None and root.get("show") not in ("0", "false", "off"):
                     out['background_picture_fills'].append({'part': name, 'scope': 'slide'})
-                slide_pictures.append(pictures)
+                hidden = root.get("show") in ("0", "false", "off")
+                if not hidden:
+                    slide_pictures.append(pictures)
+                fills = counts["a:blipFill"]
+                leaves = sum(1 for leaf in root.xpath("//p:sp | //p:cxnSp", namespaces=N)
+                             if leaf.find("p:spPr/a:blipFill", N) is None and
+                             not leaf.xpath("./*/p:cNvPr[@hidden='1' or @hidden='true']", namespaces=N))
+                # Keep embedded applications distinct from native chart and table objects.
+                frames = root.xpath("//p:graphicFrame[not(.//a:tbl) and not(.//*[local-name()='chart'])]", namespaces=N)
+                leaves += len(root.findall(".//p:graphicFrame", N)) - len(frames)
                 out['slides'].append({
                     'xml': name,
                     'counts': counts,
                     'shapes': shapes,
+                    'hidden': hidden, 'editable_leaves': leaves,
+                    'image_content': bool(counts["p:pic"] or fills or frames),
+                    'unresolved_images': bool(fills or counts["p:pic"] > len(pictures) or frames),
                     'top_level_pictures': pictures,
                     'picture_coverage_ratio': max(
                         (picture['coverage_ratio'] for picture in pictures
@@ -443,8 +463,7 @@ def validate_delivery_mode(path, mode, *, require_split=False):
     """
     if mode not in {'Native', 'Hybrid', 'Rendered'}:
         raise ValueError('delivery mode must be Native, Hybrid or Rendered')
-    return audit(path, delivery_mode=mode, require_split=require_split,
-                 require_native=(mode == 'Native'))
+    return audit(path, delivery_mode=mode, require_split=require_split)
 
 
 def main():
@@ -473,7 +492,7 @@ def main():
         print('Audit saved:', args.out)
     else:
         print(serialized)
-    return 1 if args.strict and result['errors'] else 0
+    return 1 if (args.strict or args.require_split or args.delivery_mode) and result['errors'] else 0
 
 
 if __name__ == '__main__':

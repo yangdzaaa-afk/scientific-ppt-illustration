@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {'implemented', 'partial', 'workflow', 'planned', 'experimental'}
 
 _STRONG_RECONSTRUCTION_TERMS = (
-    'pptskill', '用 pptskill', '按参考图做 ppt', '按参考图做一个可拆分ppt',
+    '按参考图', '照着这张图', '照着参考图', '图片转可编辑', '参考图复刻', '拆成可编辑',
     '参考图重建', '科研图复刻', '可拆分编辑', '可编辑科研图', '原生 ppt 对象',
     '整图转可编辑', '不要只放图片', '拆分成文字', '重建成 ppt',
 )
@@ -35,6 +35,8 @@ def route_task(text):
         normalized = phrase.casefold()
         if normalized in source or normalized.replace(' ', '') in compact:
             matched.append(phrase)
+    if "pptskill" in compact and any(t in compact for t in ("这个图", "这张图", "参考图", "复刻")):
+        matched.append("pptskill")
     if matched:
         return {
             'route': 'reference_figure_reconstruction',
@@ -43,12 +45,14 @@ def route_task(text):
             'forbid_full_slide_picture': True,
             'matched_terms': list(dict.fromkeys(matched)),
             'review_required': True,
+            'doc': 'references/figure-reconstruction.md',
+            'check': 'Compare panel-specific geometry, material, arrows, labels and legend in exported preview',
         }
     if any(term in source or term.replace(' ', '') in compact
            for term in ('把图片放到ppt', '插入图片', '整页图片', 'image placement')):
         return {
             'route': 'image_placement',
-            'entry': 'scripts/office_pictures.py',
+            'entry': 'scripts/graphical_abstract.py',
             'required_mode': 'rendered_allowed',
             'forbid_full_slide_picture': False,
             'matched_terms': ['image placement'],
@@ -359,7 +363,12 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
         scored.sort(key=lambda item: (-item[0], item[1]['id']))
         result = [row for score, row in scored[:3] if score > 0]
     ranked = _rank(result, terms, entity_context, route_hints if used_partial else ())
+    if (top_route["route"] == "reference_figure_reconstruction" and
+            not (verified or exact or category or status or identity)):
+        preferred = [r for r, _ in eligible if r["id"] == "C128"]
+        ranked = preferred + [r for r in ranked if r["id"] != "C128"]
     if entity_context or used_partial or top_route['route'] != 'scientific_ppt_illustration':
+        ranked = [dict(row) for row in ranked]
         for row in ranked:
             row["matched_terms"] = list(dict.fromkeys([*terms, *entity_context]))[:12]
             row["matched_entities"] = entity_context

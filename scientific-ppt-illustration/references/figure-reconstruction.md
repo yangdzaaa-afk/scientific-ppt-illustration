@@ -2,13 +2,13 @@
 
 适用于只剩 PNG 或 JPEG 的装置图、反应流程与标注层。先核对来源、可复用范围、尺寸和方向，再对照原图确定轮廓、箭头和文字。按作者确认的标注生成原生对象。模糊处留待核实，不按像素猜测曲线数据、化学键、比例尺或显微结构。定量图请用原始数据和现有 Origin 流程。
 
+优先在 Skill 根目录直接运行专用入口。旧 figure_reconstruction.py 保留为底层构建器。按参考图分别标记各面板的主体、标注、图例和路径，注明共同的对照物与各自独有的结构。能看清的内容由 Agent 整理标注。歧义处保留待核实记录。
+
 ~~~powershell
-python scripts/figure_reconstruction.py inspect old.png
-python scripts/figure_reconstruction.py build annotations.json rebuilt
-# 需要按参考图重建时优先使用专用路由
 python scripts/reference_reconstruction.py inspect old.png
 python scripts/reference_reconstruction.py plan annotations.json plan.json
 python scripts/reference_reconstruction.py build annotations.json rebuilt
+python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --reference old.png --preview rebuilt/review/page-1.png
 ~~~
 
 第一条命令返回原图的 SHA-256 和像素尺寸。下面以 400 × 200 的示意图为例。使用实际指纹和原图坐标，输入路径相对于标注文件。
@@ -32,6 +32,26 @@ python scripts/reference_reconstruction.py build annotations.json rebuilt
 - `objects` 从底层到顶层。每项的 `id` 唯一，可加 `role`。路径支持 M、L、Q、C、Z 命令，填充轮廓需闭合，箭头使用开放路径。标签支持原生上下标和可选的六位 RGB `color`。
 - 输出新目录中的 `figure.pptx` 和 `reconstruction.json`。第一页只有可编辑对象。报告保留原图指纹、像素区域、标注、形状 ID 和 PowerPoint 坐标。后续可用[局部编辑](local-editing.md)的 `semantic_id` 定位，如 `{"slide":1,"semantic_id":"site","fill_rgb":"A35A24"}`。
 - 标注文件顶层可加 `"embed_reference": true`，在第二页隐藏原图，裁切视图与第一页对齐。该选项会把完整原始图像写入 PPTX，包含裁切区域之外的信息。仅在允许随稿保留原图时使用，默认关闭。交付前在 PowerPoint 中核对文字溢出、形状层次和箭头含义。对象与原图的对应由作者标注决定。
-- 顶层可指定 `"delivery_mode":"Native"` 或 `"delivery_mode":"Hybrid"`，并用 `"require_split":true` 开启可拆分门禁。`Rendered` 不能用于这个重建入口。报告会列出原生对象、嵌入图片、未验证的视觉特征和 PowerPoint 验收状态。结构通过只说明对象和 ZIP 合法，不说明参考图的视觉相似度。
-- 参考图包含三维材质、渐变、发光、纹理、复杂粒子或照片纹理时，必须在对象计划中明确这些组件的交付模式。入口不会把一组圆形、矩形和文字自动宣传为完整科学重建。需要高细节主体时使用 Hybrid，并保留可编辑的外围标注。
-- 交付前运行 `python scripts/audit_pptx.py figure.pptx --delivery-mode Native --require-split --strict`。Windows 上可继续运行 `python scripts/powerpoint_visual_review.py figure.pptx --out visual-review.json`。PDF 导出通过后仍需人工确认视觉结果，报告不能伪造该步骤。
+## 重建有深度的表面
+
+可将下面的对象放入示例的 objects 数组。四角为后排左、后排右、前排右、前排左的球心。每行颜色按左到右显式给出，按行从后往前绘制，直径在前后排之间插值。角点与球心使用同一坐标系。需要衬底时按同一投影轮廓留出球半径，再沿边放置支撑结构。这里的二维位置不代表晶体坐标。
+
+~~~json
+{"kind":"surface","id":"face","corners_px":[[65,70],[125,76],[102,114],[34,106]],
+ "diameters_px":[30,34],"appearance":"polished_surface",
+ "colors":[["397B96","397B96","397B96"],["397B96","397B96","397B96"],["397B96","397B96","397B96"]]}
+~~~
+
+- 每个球有独立的径向渐变和阴影。按 face/行/列 从零开始定位。单球用 kind=sphere、正方形 box_px 和 fill。材质可设 atom、polished_surface 或 satin_surface。
+- 路径可设 dash 为 dash、dot、dashDot 或 lgDash。用闭合轮廓和透明度渐变表现尾迹，例如填充 {"angle":0,"stops":[[0,"E38747",0],[100,"E38747",95]]}。检查箭头的起点、落点、方向和虚实是否各自符合原图。
+- 标签支持 rotation 角度和 italic。只在 role=equation 时将 E_c 一类单字母下标转为原生格式。复杂表达用 E_{cat} 等明确标注。
+- Native 是可见页原生对象。Hybrid 须显式设置 delivery_mode，并用 kind=image、asset、sha256 和 box_px 标记单独渲染的局部 PNG/JPEG，保持长宽比。不可声称图片内部可编辑。隐藏参考页只作来源留存。Rendered 整图放置另走 graphical_abstract.py。
+- 专用入口默认要求独立对象。用 python scripts/audit_pptx.py figure.pptx --require-split --strict 检查可见页。单图覆盖至少 95%、无法判断覆盖的旋转图、图片填充与组内图片需复核。门禁不能识别所有拼接图片或判断对象是否有科学意义。
+
+## 实际看图再交付
+
+Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review 目录中的 PNG 和 PDF。已有文件用 python scripts/powerpoint_visual_review.py figure.pptx --output-dir review 。只生成草稿时可设 visual_review 为 false。宿主失败、未看图或尚未对照时保持草稿状态。人工或 Agent 在最终报告分别记录可编辑边界、导出结果、实际对照及未还原区域。脚本不自动签署视觉通过。
+
+可设置 review_regions 为 {"surface":[15,30,150,130],"legend":[15,155,370,30]}，框使用原图像素。默认按 4 × 4 区域定位差异。逐区对照原图和实际预览，特别检查对照组是否丢失差异、坐标轴和波形是否完整、箭头与标签是否遮挡、图例是否拥挤。RGB 平均绝对差和亮度标准差只用于安排检查顺序，不能当作质量评分。外部 preview 应由同一版 PPTX 导出。
+
+名称约定可帮助复查旧图。例如 A_plane 与 A_ball_0 用于判断直线多边形和球心的关系，A_label_0 与 B_label_0 等编号标签用于提醒检查重复布局。这些提示不会改写结构或判断化学结论。
