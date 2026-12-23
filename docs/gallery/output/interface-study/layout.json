@@ -1,0 +1,60 @@
+[
+  {
+    "slide": 1,
+    "reflow": {
+      "flow": "publication",
+      "print_width_mm": 178,
+      "region_mm": [
+        4,
+        3,
+        170,
+        143
+      ],
+      "gap_mm": 3,
+      "label_pt": 8,
+      "min_native_pt": 5.5,
+      "label_height_mm": 4.8,
+      "relabel": true,
+      "panels": [
+        {
+          "name": "bare",
+          "label": "bare_label"
+        },
+        {
+          "name": "shell",
+          "label": "shell_label"
+        },
+        {
+          "name": "transfer",
+          "label": "transfer_label",
+          "compact_native": true,
+          "span": 2
+        }
+      ],
+      "evidence_layout": {
+        "primary": [
+          "bare"
+        ],
+        "columns": 2,
+        "panels": [
+          {
+            "id": "bare",
+            "role": "structure",
+            "paired_with": "shell",
+            "shared_axis": "view"
+          },
+          {
+            "id": "transfer",
+            "role": "mechanism",
+            "weight": 1.8
+          },
+          {
+            "id": "shell",
+            "role": "control",
+            "shared_axis": "view"
+          }
+        ]
+      }
+    }
+  }
+]

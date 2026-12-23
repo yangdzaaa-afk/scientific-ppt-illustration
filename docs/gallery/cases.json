@@ -36,6 +36,12 @@
         "preview": "docs/gallery/output/interface/figure.png",
         "guide": "docs/gallery/README.md#工程下载索引",
         "download": "docs/gallery/output/interface/figure.pptx"
+      },      {
+        "zh": "透明层与原生传质组图",
+        "en": "Translucent interface and native transport plate",
+        "preview": "docs/gallery/output/interface-study/shell.png",
+        "guide": "docs/gallery/interface-study/README.md",
+        "download": "docs/gallery/output/interface-study/interface.pptx"
       },
       {
         "zh": "电化学装置示意",

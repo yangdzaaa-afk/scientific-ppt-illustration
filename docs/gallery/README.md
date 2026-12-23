@@ -38,9 +38,15 @@
 </tr>
 <tr>
 <td width="50%" valign="top">
+<a href="output/interface-study/shell.png"><img src="output/interface-study/shell.png" width="100%" alt="透明层与原生传质组图"></a><br>
+<strong>透明层与原生传质组图</strong><br><a href="interface-study/README.md">案例</a> · <a href="output/interface-study/interface.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
 <a href="apparatus.png"><img src="apparatus.png" width="100%" alt="电化学装置示意"></a><br>
 <strong>电化学装置示意</strong><br><a href="../history.md#homepage-gallery">案例</a> · <a href="apparatus.pptx">下载</a>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 <a href="materials.png"><img src="materials.png" width="100%" alt="晶体材料示意"></a><br>
 <strong>晶体材料示意</strong><br><a href="../history.md#homepage-gallery">案例</a> · <a href="materials.pptx">下载</a>

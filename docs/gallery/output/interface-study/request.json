@@ -1,0 +1,187 @@
+{
+  "source": "bounds.png",
+  "sha256": "5f33fffcb4abd904faa2dd2b769ca812f27b43af3f3a14d63ab58ad620bfd42f",
+  "width_mm": 178,
+  "visual_review": false,
+  "light_from": [
+    -1,
+    -1.4
+  ],
+  "objects": [
+    {
+      "id": "feed",
+      "kind": "sphere",
+      "role": "solution",
+      "box_px": [
+        74,
+        211,
+        72,
+        72
+      ],
+      "fill": "258E9E",
+      "appearance": "auto"
+    },
+    {
+      "id": "site",
+      "kind": "sphere",
+      "role": "active_site",
+      "box_px": [
+        427.5,
+        194.5,
+        105,
+        105
+      ],
+      "fill": "C77839",
+      "appearance": "auto"
+    },
+    {
+      "id": "bulk",
+      "kind": "sphere",
+      "role": "solution",
+      "box_px": [
+        814,
+        211,
+        72,
+        72
+      ],
+      "fill": "258E9E",
+      "appearance": "auto"
+    },
+    {
+      "id": "electron",
+      "kind": "sphere",
+      "role": "electron_donor",
+      "box_px": [
+        192.5,
+        387.5,
+        55,
+        55
+      ],
+      "fill": "6B71AF",
+      "appearance": "auto"
+    },
+    {
+      "id": "proton",
+      "kind": "sphere",
+      "role": "proton_donor",
+      "box_px": [
+        712.5,
+        387.5,
+        55,
+        55
+      ],
+      "fill": "AC5775",
+      "appearance": "auto"
+    },
+    {
+      "id": "feed-name",
+      "kind": "label",
+      "anchor_id": "feed",
+      "text": "Reactant",
+      "bold": true,
+      "size_pt": 10
+    },
+    {
+      "id": "site-name",
+      "kind": "label",
+      "anchor_id": "site",
+      "text": "Active site",
+      "bold": true,
+      "size_pt": 10
+    },
+    {
+      "id": "bulk-name",
+      "kind": "label",
+      "anchor_id": "bulk",
+      "text": "Product",
+      "bold": true,
+      "size_pt": 10
+    },
+    {
+      "id": "electron-name",
+      "kind": "label",
+      "anchor_id": "electron",
+      "text": "e⁻",
+      "bold": true,
+      "size_pt": 10
+    },
+    {
+      "id": "proton-name",
+      "kind": "label",
+      "anchor_id": "proton",
+      "text": "H⁺",
+      "bold": true,
+      "size_pt": 10
+    },
+    {
+      "id": "inbound-name",
+      "kind": "label",
+      "anchor_id": "inbound",
+      "relation_field": "condition",
+      "size_pt": 9,
+      "color": "294F61"
+    },
+    {
+      "id": "outbound-name",
+      "kind": "label",
+      "anchor_id": "outbound",
+      "relation_field": "condition",
+      "size_pt": 9,
+      "color": "294F61"
+    }
+  ],
+  "relations": [
+    {
+      "id": "inbound",
+      "type": "adsorption",
+      "source": "feed",
+      "target": "site",
+      "step": "A",
+      "species": "R",
+      "condition": "Adsorption",
+      "stroke": "197C8A",
+      "bend": -0.42,
+      "trail": {
+        "mode": "flow",
+        "width_px": 28,
+        "opacity": 64
+      }
+    },
+    {
+      "id": "outbound",
+      "type": "desorption",
+      "source": "site",
+      "target": "bulk",
+      "step": "C",
+      "species": "P",
+      "condition": "Desorption",
+      "stroke": "197C8A",
+      "bend": -0.42,
+      "trail": {
+        "mode": "diffusion",
+        "width_px": 32,
+        "opacity": 65
+      }
+    },
+    {
+      "id": "e-in",
+      "type": "electron_transfer",
+      "source": "electron",
+      "target": "site",
+      "species": "e⁻",
+      "step": "B",
+      "stroke": "6B71AF",
+      "bend": 0.23
+    },
+    {
+      "id": "p-in",
+      "type": "proton_transfer",
+      "source": "proton",
+      "target": "site",
+      "species": "H⁺",
+      "step": "B",
+      "stroke": "AC5775",
+      "bend": -0.23
+    }
+  ]
+}
