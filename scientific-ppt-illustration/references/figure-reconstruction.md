@@ -52,7 +52,7 @@ python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --referenc
 
 Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review 目录中的 PNG 和 PDF。已有文件用 python scripts/powerpoint_visual_review.py figure.pptx --output-dir review 。只生成草稿时可设 visual_review 为 false。宿主失败、未看图或尚未对照时保持草稿状态。人工或 Agent 在最终报告分别记录可编辑边界、导出结果、实际对照及未还原区域。脚本不自动签署视觉通过。
 
-可设置 review_regions 为 {"surface":[15,30,150,130],"legend":[15,155,370,30]}，框使用原图像素。默认按 4 × 4 区域定位差异。逐区对照原图和实际预览，特别检查对照组是否丢失差异、坐标轴和波形是否完整、箭头与标签是否遮挡、图例是否拥挤。RGB 平均绝对差和亮度标准差只用于安排检查顺序，不能当作质量评分。外部 preview 应由同一版 PPTX 导出。
+可设置 review_regions 为 {"surface":[15,30,150,130],"legend":[15,155,370,30]}，框使用原图像素。默认按 4 × 4 区域定位差异。逐区对照原图和实际预览，特别检查对照组是否丢失差异、坐标轴和波形是否完整、箭头与标签是否遮挡、图例是否拥挤。RGB 平均绝对差和亮度标准差可帮助定位改动区域、比较同一输入的预览，不能单独判定质量。外部 preview 应由同一版 PPTX 导出。
 
 名称约定可帮助复查旧图。例如 A_plane 与 A_ball_0 用于判断直线多边形和球心的关系，A_label_0 与 B_label_0 等编号标签用于提醒检查重复布局。这些提示不会改写结构或判断化学结论。
 
@@ -128,10 +128,23 @@ python scripts/reference_reconstruction.py refresh old/figure.pptx old/reconstru
 
 ## 候选构图和 PowerPoint 底图避障
 
-对允许重新构图的示意图，在请求顶层写 `"composition":{"movable":["feed","site","product"]}`。只列可以平移的球、矩形、椭圆或独立图片。不要列受实际测量坐标、分子拓扑、对照视角或精确复刻约束的对象。其他主体和手工标签保持原位。各候选重新计算连线、自动标注和示意粒子，先比较碰撞、间距、重心、留白和偏移，再只生成选中的一份 PPT。plan 的 scene.composition 记录指标、候选位置及无法放置的原因。可通过 select 明确选中候选名称，例如 original。几何代价用于排序，不能判定科学权重或出版质量。
+对允许重新构图的示意图，在请求顶层写 `"composition":{"movable":["feed","site","product"]}`。只列可以平移的球、矩形、椭圆或独立图片。不要列受实际测量坐标、分子拓扑、对照视角或精确复刻约束的对象。其他主体和手工标签保持原位。各候选重新计算连线、自动标注和示意粒子，先比较碰撞、间距、重心、留白和偏移，默认只生成选中的一份 PPT。plan 的 scene.composition 记录指标、候选位置及无法放置的原因。可通过 select 明确选中候选名称，例如 original。几何代价用于排序，不能判定科学权重或出版质量。
+
+需要在 Windows PowerPoint 中比较实际效果时，将下面的字段合并到同一份请求。先执行 `plan`，再执行 `build`。
+
+~~~json
+{
+  "visual_review": true,
+  "composition": {"movable": ["feed", "site", "product"], "preview_count": 3}
+}
+~~~
+
+- `preview_count` 默认为 1。设置 2–5 时，先按几何代价去重并筛选至多指定数量的可行方案，不能同时指定 `select`。仅 `build` 会启动一个独立 PowerPoint 会话，逐份另存重开、导出并比较。同一批只交付获选的 PPTX、预览、PDF 和报告。导出失败或无可测前景的候选不参与排序。全部失败时不发布文件。
+- `scene.composition.geometry_selected` 是几何首选，`selected` 是实机选择。`previews` 记录各候选预览指纹、比较区域数、遮挡、局部低对比度和排序代价。首先减少未消除的遮挡和标签冲突，再比较低对比度标签数量，最后综合几何代价、前景重心和有细节区域的差异。空白参考区域不计入细节损失。相同代价保留先出现的方案。仍须复核画面和科学含义。
+- 多预览默认开启底图避障。明确设置 `preview_layout=false` 可关闭这一步，报告中的 `not_requested` 表示没有测量该项。固定方向、刻意叠放及低对比度纹理需要单独检查。
 
 在 `visual_review` 开启时，带复杂 background 或 decoration 的场景默认检查自动标签和自动连线。也可用布尔参数 `preview_layout` 单独控制。为允许箭头经过一张局部图片内部的空白区，把它的 role 指定为 background。保留整个边框作为障碍时请用其他角色。
 
 1. 在隔离的 PowerPoint 副本中导出原预览，然后临时隐藏自动标签、未指定 bend 的箭头及对应尾迹，提取底图的实际前景。
-2. 检查标注和轨迹覆盖范围，局部重排受影响的对象。复用同一会话再导出一次，验证目标可见、遮挡消失且影响区域外像素相同。
+2. 检查标注和轨迹覆盖范围，局部重排受影响的对象。复用同一会话再导出一次，验证目标可见、遮挡消失且影响区域外像素相同。箭头按路径、线宽、末端切向三角形及抗锯齿边缘检查。曲线围住的其他内容仍受保护。
 3. 核对 `quality_gate.label_feedback.layout` 的 before、after、changed 及 status。无法验证时保留原稿并提示检查。手工固定的标签、明确曲率及方向不应由自动修复改变。全幅纹理、渐变、低对比度或有意遮挡仍需人工判断。

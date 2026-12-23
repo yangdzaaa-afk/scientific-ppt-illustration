@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Use a private, overlay-free PowerPoint export to check native labels and shafts."""
 from copy import deepcopy
-from math import ceil, floor
+from math import ceil, floor, hypot
 from zipfile import ZipFile
 
 from lxml import etree as ET
@@ -20,6 +20,8 @@ def managed(scene):
 
 
 def _footprints(scene, region, size, scale):
+    from pptx.util import Pt
+    from pptx_primitives import U
     from reference_update import _shaft
     from reference_relations import trail_width
     x, y, w, h = region
@@ -29,31 +31,48 @@ def _footprints(scene, region, size, scale):
         return (a-x)*sx, (b-y)*sy
     for key in scene.get("auto_labels", []):
         left, top, width, height = scene["label_boxes"][key]
-        yield key, "label", (project(left, top), project(left+width, top+height)), 0
+        yield key, "label", (project(left, top), project(left+width, top+height)), 0, 0
     for edge in scene.get("relations", []):
         if "bend" in edge:
             continue
         path = [project(a, b) for a, b in _shaft(edge["path_px"]).coords]
-        width = max(trail_width(edge), 2.5*edge.get("width_pt", 1.5)/scale)
-        yield edge["id"], "arrow", path, max(2, ceil(width*sx))
+        pen = Pt(edge.get("width_pt", 1.5))*sx/(scale*U)
+        width = max(trail_width(edge)*sx, pen)
+        # PowerPoint's default triangular tail extends backwards along the final
+        # tangent. Measure it by the stroke, never by the width of a trail.
+        head = 0 if edge.get("type") == "association" else 4*pen
+        yield edge["id"], "arrow", path, max(2, ceil(width)), head
 
 
-def _areas(scene, region, size, scale):
-    for key, kind, points, thick in _footprints(scene, region, size, scale):
+def _areas(scene, region, size, scale, *, clearance=0):
+    for key, kind, points, thick, head in _footprints(scene, region, size, scale):
         xs, ys = zip(*points)
-        pad = thick*2+3
+        pad = ceil(max(thick, head*1.2))+3+clearance
         l, t = max(0, floor(min(xs))-pad), max(0, floor(min(ys))-pad)
         r, b = min(size[0], ceil(max(xs))+pad), min(size[1], ceil(max(ys))+pad)
         roi = Image.new("L", (r-l, b-t))
         draw = ImageDraw.Draw(roi)
         local = [(a-l, c-t) for a, c in points]
         if kind == "label":
-            draw.rectangle(local, 255)
+            (x0, y0), (x1, y1) = local
+            draw.rectangle((x0-clearance, y0-clearance, x1+clearance, y1+clearance), 255)
         else:
-            draw.line(local, 255, width=thick, joint="curve")
-            u, v = local[-1]
-            d = max(2, thick*.6)
-            draw.ellipse((u-d, v-d, u+d, v+d), 255)
+            draw.line(local, 255, width=thick+2*clearance, joint="curve")
+            if clearance:
+                x0, y0 = local[0]
+                d = thick/2+clearance
+                draw.ellipse((x0-d, y0-d, x0+d, y0+d), 255)
+            if head:
+                u, v = local[-1]
+                px, py = local[-2]
+                length = hypot(u-px, v-py)
+                if length:
+                    dx, dy = (u-px)*head/length, (v-py)*head/length
+                    triangle = [(u, v), (u-dx-dy/2, v-dy+dx/2),
+                                (u-dx+dy/2, v-dy-dx/2)]
+                    draw.polygon(triangle, 255)
+                    if clearance:
+                        draw.line(triangle+[triangle[0]], 255, width=2*clearance+1, joint="curve")
         yield key, kind, (l, t, r, b), roi
 
 
@@ -90,14 +109,16 @@ def _verified(a, b, underlay, scenes, changed, region, scale):
     delta = ImageChops.difference(a, b)
     ink = ImageChops.difference(underlay, b)
     for i, scene in enumerate(scenes):
-        for key, _, bounds, roi in _areas(scene, region, a.size, scale):
+        for key, _, bounds, roi in _areas(scene, region, a.size, scale, clearance=3):
             if key not in changed:
                 continue
             if i == 1:
                 visible = ink.crop(bounds).convert("L").point(lambda v: 255 if v >= 16 else 0)
                 if ImageChops.darker(visible, roi).histogram()[255] < 5:
                     return False
-            delta.paste((0, 0, 0), bounds)
+            # A curved shaft can surround an unrelated scientific component.
+            # Permit antialiasing beside the actual path, never the whole bounding box.
+            delta.paste((0, 0, 0), bounds, roi)
     return delta.getbbox() is None and ImageChops.difference(a, b).getbbox() is not None
 
 

@@ -99,3 +99,144 @@ def test_real_export_protocol_moves_overlays_or_rolls_back(monkeypatch, tmp_path
     output = tmp_path/"built/figure.pptx"
     assert result["figure_sha256"] == sha256(output.read_bytes()).hexdigest()
     assert not list((tmp_path/"built").rglob("underlay.png"))
+
+
+def test_exported_ink_changes_the_decision_in_one_session(monkeypatch,tmp_path):
+    from contextlib import contextmanager
+    import office_session
+    import powerpoint_visual_review as host
+
+    cfg = fixture(tmp_path,composition={"movable":["left","right"],"preview_count":3})
+    spec = json.loads(cfg.read_text())
+    spec["objects"] = spec["objects"][:2]
+    cfg.write_text(json.dumps(spec))
+    calls, lifetime = [], []
+    app = object()
+    @contextmanager
+    def owned():
+        lifetime.append("entered")
+        yield app
+        lifetime.append("left")
+
+    def render(active, source, saved, folder, result):
+        assert active is app
+        calls.append(source)
+        picture = Image.new("RGB",(800,480),"white")
+        draw=ImageDraw.Draw(picture)
+        # Simulate uneven visual mass in the geometry winner while preserving
+        # the same objects. The selected report must follow the export.
+        cx = 400 if len(calls)==2 else 105
+        draw.ellipse((cx-50,190,cx+50,290),fill="#228899")
+        picture.save(folder/"page-1.png")
+        (folder/"visual-export.pdf").write_bytes(b"%PDF-1.5\n%%EOF")
+        result.update(powerpoint_reopen="pass",visual_export="pass",pdf_export="pass",slides_after=[5])
+
+    monkeypatch.setattr(office_session,"powerpoint_session",owned)
+    monkeypatch.setattr(host,"_roundtrip",render)
+    decision=plan(cfg)["scene"]["composition"]
+    assert decision["selection_basis"]=="geometry_pending_powerpoint"
+    report=build(cfg,tmp_path/"out")
+    chosen=report["scene"]["composition"]
+    assert len(calls)==3 and lifetime==["entered","left"]
+    assert chosen["geometry_selected"]==decision["selected"]!=chosen["selected"]
+    assert chosen["previews"][1]["name"]==chosen["selected"]
+    assert chosen["previews"][1]["preview_sha256"]==sha256((tmp_path/"out/review/page-1.png").read_bytes()).hexdigest()
+    assert json.loads((tmp_path/"out/reconstruction.json").read_text("utf8"))["scene"]["composition"]==chosen
+    assert len(list(tmp_path.rglob("*.pptx")))==1
+
+
+@pytest.mark.parametrize("options",[
+    {"preview_count":0}, {"preview_count":True}, {"preview_count":6},
+    {"preview_count":2,"select":"original"},
+])
+def test_invalid_preview_requests_never_launch_office(tmp_path,options):
+    request=fixture(tmp_path,composition=dict(options,movable=["left","right"]))
+    with pytest.raises(ValueError,match="preview"):
+        build(request,tmp_path/"out")
+    assert not (tmp_path/"out").exists()
+
+
+def test_curve_envelope_does_not_exempt_its_entire_bounding_rectangle():
+    from preview_layout import _verified
+    first=Image.new("RGB",(300,200),"white")
+    second=first.copy()
+    background=first.copy()
+    old={"relations":[{"id":"flow","path_px":[["M",20,160],["L",280,160]]}]}
+    new={"relations":[{"id":"flow","path_px":[["M",20,160],["Q",150,10,280,160]]}]}
+    ImageDraw.Draw(first).line(list(_shaft(old["relations"][0]["path_px"]).coords),fill="black",width=2)
+    ImageDraw.Draw(second).line(list(_shaft(new["relations"][0]["path_px"]).coords),fill="black",width=2)
+    args=(first,second,background,(old,new),{"flow"},[0,0,300,200],1)
+    assert _verified(*args)
+    second.putpixel((150,120),(60,110,220))
+    assert not _verified(*args)
+
+
+@pytest.mark.parametrize("source, target, corner", [
+    ((10, 90), (230, 90), (211, 99)),
+    ((230, 90), (10, 90), (29, 81)),
+    ((90, 160), (90, 20), (99, 39)),
+])
+def test_default_powerpoint_triangle_tangent_and_association(source, target, corner):
+    from preview_layout import _areas
+    scene = {"relations": [{"id": "flow", "width_pt": 4, "type": "transport",
+                            "path_px": [["M", *source], ["L", *target]]}]}
+
+    def covered(point):
+        _, _, (left, top, right, bottom), mask = next(
+            _areas(scene, [0, 0, 250, 200], (250, 200), 1, clearance=3))
+        x, y = point
+        return left <= x < right and top <= y < bottom and mask.getpixel((x-left, y-top))
+
+    assert covered(corner)
+    assert not covered((130, 104))
+    scene["relations"][0]["type"] = "association"
+    assert not covered(corner)
+
+
+@pytest.mark.parametrize("review", [False, "false", 1])
+def test_preview_ranking_requires_explicit_host_review(monkeypatch, tmp_path, review):
+    import office_session
+    monkeypatch.setattr(office_session, "powerpoint_session", lambda: pytest.fail("unexpected host"))
+    cfg = fixture(tmp_path, visual_review=review, composition={"movable": ["left"], "preview_count": 3})
+    with pytest.raises(ValueError, match="visual_review"):
+        build(cfg, tmp_path/"out")
+    assert not (tmp_path/"out").exists()
+
+
+def test_failed_or_empty_candidate_previews_do_not_publish(monkeypatch, tmp_path):
+    import office_session
+    import powerpoint_visual_review as host
+
+    cfg = fixture(tmp_path, composition={"movable": ["left", "right"], "preview_count": 3})
+    monkeypatch.setattr(office_session, "powerpoint_session", lambda: nullcontext(object()))
+    calls = []
+
+    def export(app, source, saved, folder, result):
+        calls.append(source)
+        if len(calls) == 1:
+            raise RuntimeError("test export failed")
+        image = Image.new("RGB", (800, 480), "white")
+        if len(calls) == 2:
+            result["underlay_error"] = "test missing background"
+            ImageDraw.Draw(image).rectangle((300, 200, 500, 280), fill="navy")
+        image.save(folder/"page-1.png")
+        result.update(powerpoint_reopen="pass", visual_export="pass", pdf_export="pass", slides_after=[5])
+
+    monkeypatch.setattr(host, "_roundtrip", export)
+    with pytest.raises(ValueError, match="test export failed.*test missing background.*foreground"):
+        build(cfg, tmp_path/"out")
+    assert len(calls) == 3
+    assert not list(tmp_path.rglob("*.pptx"))
+    assert not (tmp_path/"out").exists()
+
+
+def test_bad_sphere_fails_before_office_or_any_publication(monkeypatch, tmp_path):
+    import office_session
+    monkeypatch.setattr(office_session, "powerpoint_session", lambda: pytest.fail("unexpected host"))
+    cfg = fixture(tmp_path, composition={"movable": ["left", "right"], "preview_count": 3})
+    spec = json.loads(cfg.read_text())
+    spec["objects"][0]["box_px"][3] = 60
+    cfg.write_text(json.dumps(spec))
+    with pytest.raises(ValueError, match="square"):
+        build(cfg, tmp_path/"out")
+    assert not list(tmp_path.rglob("*.pptx"))

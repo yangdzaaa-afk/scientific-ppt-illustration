@@ -64,6 +64,9 @@ def _load_request(path: Path) -> dict:
     data.setdefault("embed_reference", False)
     data.setdefault("require_split", True)
     data.setdefault("visual_review", sys.platform == "win32")
+    for key in ("visual_review", "require_split", "embed_reference", "preview_layout"):
+        if key in data and type(data[key]) is not bool:
+            raise ValueError(f"{key} must be boolean")
     return data
 
 
@@ -72,7 +75,7 @@ def plan(request: Path, destination: Path | None = None) -> dict:
     return _plan(request, _load_request(request), destination)
 
 
-def _plan(request, spec, destination=None):
+def _plan(request, spec, destination=None, *, shortlist=None):
     source = request.parent / spec["source"]
     if not source.is_file():
         raise FileNotFoundError(source)
@@ -101,7 +104,7 @@ def _plan(request, spec, destination=None):
             for item in result["objects"] for k in ("id", "kind")):
         raise ValueError("Every planned object needs a non-empty id and kind")
     from reference_composition import compose
-    prepared, scene = compose(spec, source, info["size_px"])
+    prepared, scene = compose(spec, source, info["size_px"], shortlist=shortlist)
     spec.pop("composition", None)
     result["scene_candidates"] = info["scene_candidates"]
     result["scene"] = scene
@@ -129,7 +132,12 @@ def _plan(request, spec, destination=None):
 def build(request: Path, output: Path) -> dict:
     request = Path(request)
     spec = _load_request(request)
-    planned = _plan(request, spec)
+    shortlist = []
+    planned = _plan(request, spec, shortlist=shortlist)
+    if shortlist:
+        from reference_composition import select_previews
+
+        return select_previews(request, Path(output), spec, planned, shortlist)
     return reconstruct(request, output, spec=spec, scene=planned["scene"],
                        candidates=planned["scene_candidates"])
 

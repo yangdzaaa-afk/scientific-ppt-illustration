@@ -90,14 +90,19 @@ def _metrics(items, scene, region, scale, boxes):
             "detour": sum(v-1 for v in lengths)/max(1, len(lengths)), "displacement": shift}
 
 
-def compose(spec, source, size):
+def compose(spec, source, size, *, shortlist=None):
     """Score measured locations after routing, lettering, and particle placement."""
     from figure_reconstruction import EMU_PER_MM, U, _box
     opts = spec.get("composition")
     if opts is None:
         return prepare_scene(spec, source, size)
-    if not isinstance(opts, dict) or set(opts) - {"movable", "select"}:
-        raise ValueError("Use composition.movable and optional select")
+    if not isinstance(opts, dict) or set(opts) - {"movable", "select", "preview_count"}:
+        raise ValueError("Use composition.movable and optional select or preview_count")
+    limit = opts.get("preview_count", 1)
+    if type(limit) is not int or not 1 <= limit <= 5:
+        raise ValueError("Use 1–5 PowerPoint previews per composition")
+    if limit > 1 and ("select" in opts or spec.get("visual_review") is not True):
+        raise ValueError("Multiple previews require visual_review and automatic selection")
     ids = opts.get("movable")
     if (not isinstance(ids, list) or not ids or not all(isinstance(k, str) and k for k in ids)
             or len(set(ids)) != len(ids)):
@@ -133,6 +138,10 @@ def compose(spec, source, size):
         cost = round(sum(metrics[k]*v for k, v in weights.items()), 6)
         history.append({"name": name, "cost": cost, "positions": positions,
                         "metrics": {k: round(v, 6) for k, v in metrics.items()}})
+        if shortlist is not None and limit > 1:
+            shortlist.append((cost, name, objects, scene))
+            shortlist.sort(key=lambda entry: entry[0])
+            del shortlist[limit:]
         if (opts.get("select", name) == name and (best is None or cost < best[0])):
             best = cost, name, objects, scene
     if not best:
@@ -140,4 +149,114 @@ def compose(spec, source, size):
     _, name, objects, scene = best
     scene["composition"] = {"selected": name, "candidates": history, "weights": weights,
                             "review_required": True, "movable": ids}
+    if limit > 1:
+        scene["composition"]["preview_count"] = limit
+        scene["composition"]["selection_basis"] = "geometry_pending_powerpoint"
     return objects, scene
+
+
+def _visual_score(report, png, geometry_cost):
+    """Prefer unobstructed exports, then compare actual ink instead of object boxes."""
+    from PIL import Image
+    from reference_scene import composition
+
+    with Image.open(png) as im:
+        stats = composition(im.convert("RGB"))
+    center = stats["center_xy"]
+    if None in center or not stats["ink_fraction"]:
+        raise ValueError("PowerPoint preview contains no measurable foreground")
+    quality = report["quality_gate"]
+    feedback = quality["label_feedback"]
+    layout = feedback.get("layout", {})
+    remaining = layout.get("after" if layout.get("status") == "applied" else "before", [])
+    risks = [r["risk"] for r in quality["visual_risks"]]
+    contrast = risks.count("low_local_contrast")
+    overlaps = risks.count("possible_label_overlap")
+    # A blank coordinate fixture is not visual evidence. Compare only detailed
+    # regions where ink was present in the actual supplied reference.
+    rows = [r for r in quality.get("region_differences") or [] if r["source_luma_sd"] >= 10]
+    losses = sum(r["possible_detail_loss"] for r in rows)
+    drift = sum(r["mean_abs_rgb_0_255"] for r in rows) / (255 * max(1, len(rows)))
+    imbalance = hypot(center[0]-.5, center[1]-.5)
+    cost = geometry_cost + 2*imbalance + drift + losses/max(1, len(rows))
+    return {
+        "geometry_cost": geometry_cost, "visual_cost": round(cost, 6),
+        "unresolved_overlays": len(remaining)+overlaps, "low_contrast": contrast,
+        "layout_check": layout.get("status", "not_requested"),
+        "possible_detail_loss": losses, "reference_regions_used": len(rows),
+        "foreground": stats,
+    }
+
+
+def select_previews(request, output, spec, planned, shortlist):
+    """Review the best few plans in one owned PowerPoint lifetime, then publish one."""
+    import json
+    from contextlib import ExitStack
+    from hashlib import sha256
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from figure_reconstruction import reconstruct
+    from office_session import powerpoint_session
+
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    summary = planned["scene"]["composition"]
+    first = summary["selected"]
+    order = ["unresolved_overlays", "low_contrast", "visual_cost"]
+    rankings, winner = [], None
+    spec = {"preview_layout": True, **spec}
+    with TemporaryDirectory(dir=output.parent) as temp:
+        with ExitStack() as sessions:
+            app = None
+
+            def get_app():
+                # Start only after the first deck passes structural and identity checks.
+                nonlocal app
+                if app is None:
+                    app = sessions.enter_context(powerpoint_session())
+                return app
+
+            for index, (cost, name, objects, scene) in enumerate(shortlist):
+                folder = Path(temp) / str(index)
+                variant = dict(scene, composition=dict(summary, selected=name))
+                result = reconstruct(
+                    request, folder, spec=dict(spec, objects=objects), scene=variant,
+                    candidates=planned["scene_candidates"], _get_review_app=get_app,
+                )
+                host = result["powerpoint_review"]
+                error = host.get("error") or host.get("underlay_error")
+                if host.get("refinement_error") and not result["quality_gate"]["label_feedback"].get("layout"):
+                    error = error or host["refinement_error"]
+                if (not host.get("output_dir") or error
+                        or any(host.get(k) != "pass" for k in ("powerpoint_reopen", "visual_export", "pdf_export"))):
+                    rankings.append({"name": name, "rejected": error or "unconfirmed export"})
+                    continue
+                png = folder/"review"/"page-1.png"
+                try:
+                    score = _visual_score(result, png, cost)
+                except ValueError as error:
+                    rankings.append({"name": name, "rejected": str(error)})
+                    continue
+                score.update(name=name, preview_sha256=sha256(png.read_bytes()).hexdigest())
+                rankings.append(score)
+                rank = tuple(score[k] for k in order)
+                if winner is None or rank < winner[0]:
+                    winner = rank, folder, result
+        if winner is None:
+            raise ValueError(f"No verified composition preview: {rankings}")
+        _, folder, result = winner
+        result["powerpoint_review"]["cleanup"] = "pass"
+        result["scene"]["composition"].update(
+            selection_basis="powerpoint_previews", geometry_selected=first, previews=rankings,
+            ranking_order=order,
+        )
+        if result["figure_sha256"] != sha256((folder/"figure.pptx").read_bytes()).hexdigest():
+            raise ValueError("Selected deck changed after export")
+        if sha256((request.parent/spec["source"]).read_bytes()).hexdigest() != result["sha256"]:
+            raise ValueError("Reference changed during composition review")
+        (folder/"reconstruction.json").write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", "utf8")
+        if output.exists() or output.is_symlink():
+            raise FileExistsError(output)
+        folder.rename(output)
+    return result
