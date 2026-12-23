@@ -1,0 +1,80 @@
+{
+  "schema": "scientific-ppt-architecture-benchmark-v1",
+  "scope": "same machine, disposable native PPTX, subprocess cold starts and in-process warm calls",
+  "git_commit": "1f67d137fb117a6b3fca4f12a49fe4dfb02d9cf0",
+  "python": "3.13.17",
+  "repeats": 3,
+  "input": {
+    "objects": 24,
+    "source": "disposable native shapes"
+  },
+  "measurements": {
+    "unified_entry_cold": {
+      "median_seconds": 0.14998,
+      "runs": [
+        0.14998,
+        0.149998,
+        0.147533
+      ]
+    },
+    "unified_entry_warm": {
+      "median_seconds": 0.096221,
+      "runs": [
+        0.10256,
+        0.096221,
+        0.094031
+      ]
+    },
+    "semantic_index_build_warm": {
+      "median_seconds": 0.001348,
+      "runs": [
+        0.001716,
+        0.001348,
+        0.001304
+      ]
+    },
+    "semantic_index_lookup_warm": {
+      "median_seconds": 2e-06,
+      "runs": [
+        5e-06,
+        2e-06,
+        1e-06
+      ]
+    },
+    "batch_edit_24_warm": {
+      "median_seconds": 0.033321,
+      "runs": [
+        0.042741,
+        0.033321,
+        0.032447
+      ]
+    },
+    "single_edit_24x_warm": {
+      "median_seconds": 0.681951,
+      "runs": [
+        0.689499,
+        0.680219,
+        0.681951
+      ]
+    }
+  },
+  "tokens": {
+    "model_invoice": {
+      "available": false,
+      "note": "No model billing/token API is available to this local benchmark."
+    },
+    "source_text": {
+      "available": false,
+      "note": "Source-token comparison is intentionally omitted here because it does not measure model input."
+    }
+  },
+  "limitations": [
+    "No PowerPoint, Origin or VESTA desktop session was started.",
+    "Warm calls are in-process function calls and do not claim a persistent Office session speedup.",
+    "The 24-object example measures the editing path, not a full scientific figure or visual quality."
+  ],
+  "ratios": {
+    "single_cycle_divided_by_batch": 20.47,
+    "description": "The ratio compares one 24-object patch call with 24 sequential source-to-destination patches on the same disposable deck."
+  }
+}

@@ -19,6 +19,7 @@ from pathlib import Path
 import posixpath
 import re
 import tempfile
+import time
 from zipfile import ZipFile
 
 from lxml import etree as E
@@ -42,6 +43,7 @@ IDENTITY_PATHS = {
 FILL_TAGS = {"noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"}
 SELECTORS = {"slide", "shape_id", "name", "semantic_id", "within", "metadata",
              "text_equals", "text_contains", "role"}
+BATCH_SELECTORS = SELECTORS | {"name_prefix", "name_suffix", "name_contains", "element"}
 RGB = re.compile(r"#?[0-9a-fA-F]{6}")
 
 
@@ -652,6 +654,153 @@ def _select(rows, operation, slide):
     return matches[0]
 
 
+def _select_many(rows, selector, slide, expected):
+    """Select a declared batch by identity or explicit semantic name.
+
+    A batch always carries an expected count.  This prevents a broad phrase
+    such as ``O`` from silently recoloring a different number of objects after
+    a user has edited the presentation.  ``element`` only accepts the explicit
+    native atom-name form ``Element / integer`` and never guesses from RGB.
+    """
+    if not isinstance(selector, dict) or not selector:
+        raise ValueError("style_batch requires one nonempty select object")
+    if selector.keys() - BATCH_SELECTORS:
+        raise ValueError("style_batch selector contains an unsupported field")
+    if type(expected) is not int or expected < 1:
+        raise ValueError("style_batch requires a positive expected count")
+    for key in ("name", "name_prefix", "name_suffix", "name_contains", "within",
+                "semantic_id", "text_equals", "text_contains", "role", "element"):
+        if key in selector and (not isinstance(selector[key], str) or not selector[key].strip()):
+            raise ValueError(f"{key} must be nonempty text")
+    if "shape_id" in selector and (type(selector["shape_id"]) is not int or selector["shape_id"] <= 0):
+        raise ValueError("shape_id must be a positive integer")
+    metadata = _metadata_filter(selector["metadata"]) if "metadata" in selector else {}
+    element = selector.get("element", "").strip().casefold()
+    matches = []
+    for row, node in rows:
+        name = row["name"]
+        parents = {parent["name"] for parent in row["parent_path"]}
+        if "name" in selector and name != selector["name"]:
+            continue
+        if "name_prefix" in selector and not name.startswith(selector["name_prefix"]):
+            continue
+        if "name_suffix" in selector and not name.endswith(selector["name_suffix"]):
+            continue
+        if "name_contains" in selector and selector["name_contains"] not in name:
+            continue
+        if "shape_id" in selector and row["shape_id"] != selector["shape_id"]:
+            continue
+        if "within" in selector and selector["within"] not in parents:
+            continue
+        if "semantic_id" in selector and row["metadata"].get("id") != selector["semantic_id"]:
+            continue
+        if metadata and not _metadata_matches(row, metadata):
+            continue
+        if "text_equals" in selector and row.get("text") != selector["text_equals"]:
+            continue
+        if "text_contains" in selector and selector["text_contains"] not in (row.get("text") or ""):
+            continue
+        if "role" in selector and row["metadata"].get("role") != selector["role"]:
+            continue
+        if element and (
+            row["type"] != "sp"
+            or re.fullmatch(r"" + re.escape(element) + r"\s*/\s*[1-9][0-9]*", name.casefold()) is None
+        ):
+            continue
+        matches.append((row, node))
+    if len(matches) != expected:
+        raise ValueError(
+            f"style_batch expected {expected} shapes on slide {slide}; found {len(matches)}"
+        )
+    return matches
+
+
+def _apply_batch_values(row, node, values):
+    """Apply native and figure-style fields through their existing validators."""
+    if not isinstance(values, dict) or not values:
+        raise ValueError("batch_edit requires a nonempty set/style object")
+    if values.keys() & BATCH_SELECTORS:
+        raise ValueError("batch_edit values cannot contain selectors")
+    style_fields = {key: value for key, value in values.items()
+                    if key in {"font", "font_pt", "text_rgb", "fill_rgb", "line_pt", "line_rgb"}}
+    native_fields = {key: value for key, value in values.items()
+                     if key not in style_fields}
+    if style_fields:
+        from figure_styles import apply_style
+
+        apply_style(row, node, style_fields)
+    if native_fields:
+        _edit(node, row, native_fields)
+
+
+def _batch_edit(root, slide, spec, *, legacy_name="batch_edit"):
+    """Apply one explicit edit set to many objects with an atomic trial pass."""
+    allowed = {"select", "except", "except_expected", "expected", "style", "set", "edit"}
+    if not isinstance(spec, dict) or spec.keys() - allowed:
+        raise ValueError(f"{legacy_name} uses select, expected and style/set/edit")
+    values = spec.get("style", spec.get("set", spec.get("edit")))
+    if not isinstance(values, dict) or not values:
+        raise ValueError(f"{legacy_name} requires a nonempty style/set/edit object")
+    rows = list(_shapes(root))
+    matches = _select_many(rows, spec.get("select"), slide, spec.get("expected"))
+    if "except" in spec:
+        excluded = {id(node) for _, node in _select_many(rows, spec["except"], slide,
+                                                         spec.get("except_expected", 1))}
+        matches = [(row, node) for row, node in matches if id(node) not in excluded]
+        if len(matches) != spec["expected"]:
+            raise ValueError("style_batch except selector changed the expected count")
+    trial_root = deepcopy(root)
+    trial_matches = _select_many(list(_shapes(trial_root)), spec["select"], slide, spec["expected"])
+    if "except" in spec:
+        trial_excluded = {id(node) for _, node in _select_many(
+            list(_shapes(trial_root)), spec["except"], slide, spec.get("except_expected", 1)
+        )}
+        trial_matches = [(row, node) for row, node in trial_matches if id(node) not in trial_excluded]
+    for row, node in trial_matches:
+        _apply_batch_values(row, node, values)
+    changes = []
+    for row, node in matches:
+        _apply_batch_values(row, node, values)
+        changes.append({"shape_id": row["shape_id"], "name": row["name"], "fields": sorted(values)})
+    return {
+        "slide": slide,
+        "fields": sorted(values),
+        "count": len(changes),
+        "shape_ids": [item["shape_id"] for item in changes],
+        "objects": changes,
+    }
+
+
+def _style_batch(root, slide, spec):
+    """Backward-compatible alias for the general batch editor."""
+    return _batch_edit(root, slide, spec, legacy_name="style_batch")
+
+
+def _semantic_bind(root, slide, spec):
+    """Persist explicit scientific identity metadata on selected objects."""
+    if not isinstance(spec, dict) or spec.keys() - {"select", "expected", "metadata"}:
+        raise ValueError("semantic_bind uses select, expected and metadata")
+    metadata = _metadata_filter(spec.get("metadata"))
+    rows = list(_shapes(root))
+    matches = _select_many(rows, spec.get("select"), slide, spec.get("expected"))
+    trial_root = deepcopy(root)
+    trial_matches = _select_many(list(_shapes(trial_root)), spec["select"], slide, spec["expected"])
+    for row, node in trial_matches:
+        set_semantic_metadata(node, {**row["metadata"], **metadata})
+    changes = []
+    for row, node in matches:
+        merged = {**row["metadata"], **metadata}
+        set_semantic_metadata(node, merged)
+        changes.append({"shape_id": row["shape_id"], "name": row["name"], "metadata": merged})
+    return {
+        "slide": slide,
+        "fields": ["metadata"],
+        "count": len(changes),
+        "shape_ids": [item["shape_id"] for item in changes],
+        "objects": changes,
+    }
+
+
 def _check_group_members(root, nodes):
     ids = {item.get("id") for node in nodes for item in node.findall(".//p:cNvPr", N)}
     for node in nodes:
@@ -814,6 +963,8 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
     ``opacity`` is 0–100 opacity, not UI transparency. Moving a
     component does not update separate connectors or scene source parameters.
     """
+    total_started = time.perf_counter()
+    timings = {}
     destination = Path(destination).expanduser()
     if destination.is_symlink():
         raise FileExistsError(destination)
@@ -826,11 +977,16 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         raise FileExistsError(destination)
     if not isinstance(operations, list) or not operations:
         raise ValueError("operations must be a nonempty list")
+    started = time.perf_counter()
     data = source.read_bytes()
     source_hash = hashlib.sha256(data).hexdigest()
+    timings["source_read_ms"] = round((time.perf_counter() - started) * 1000, 3)
     if expected_sha256 is not None and expected_sha256 != source_hash:
         raise ValueError("Source SHA256 conflict: inspect the user's latest edits before patching")
+    started = time.perf_counter()
     members, slides = _patch_input(data, operations)
+    timings["selected_slide_parse_ms"] = round((time.perf_counter() - started) * 1000, 3)
+    started = time.perf_counter()
     input_audit = audit(io.BytesIO(data))
     script_warnings = [
         error for error in input_audit["errors"]
@@ -841,10 +997,12 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
     ]
     if structural_errors:
         raise ValueError("Source failed structural audit: " + repr(structural_errors))
+    timings["input_audit_ms"] = round((time.perf_counter() - started) * 1000, 3)
     by_index = {index: (part, root) for index, part, root in slides}
     changed = set()
     changes = []
     indexes = {}
+    started = time.perf_counter()
     for operation in operations:
         slide = operation["slide"]
         part, root = by_index[slide]
@@ -864,6 +1022,21 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             size = [int(page.get(axis)) for axis in ("cx", "cy")]
             changes.append(reflow(root, slide, size, operation["reflow"], package=(part, members)))
             changed.add(part)
+            continue
+        if operation.keys() == {"slide", "style_batch"}:
+            changes.append(_style_batch(root, slide, operation["style_batch"]))
+            changed.add(part)
+            indexes.pop(part, None)
+            continue
+        if operation.keys() == {"slide", "batch_edit"}:
+            changes.append(_batch_edit(root, slide, operation["batch_edit"]))
+            changed.add(part)
+            indexes.pop(part, None)
+            continue
+        if operation.keys() == {"slide", "semantic_bind"}:
+            changes.append(_semantic_bind(root, slide, operation["semantic_bind"]))
+            changed.add(part)
+            indexes.pop(part, None)
             continue
         if operation.keys() == {"slide", "group"}:
             changes.append(_make_group(root, slide, operation["group"]))
@@ -907,8 +1080,11 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             _edit(shape, row, operation)
         changed.add(part)
         changes.append(change)
+    timings["apply_operations_ms"] = round((time.perf_counter() - started) * 1000, 3)
+    started = time.perf_counter()
     replacements = {part: E.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
                     for _, part, root in slides if part in changed}
+    timings["serialize_slides_ms"] = round((time.perf_counter() - started) * 1000, 3)
     from office_output import EDITOR, serialize, username
 
     core_part = "docProps/core.xml"
@@ -923,6 +1099,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             replacements[core_part] = serialize(core)
             changed.add(core_part)
     destination.parent.mkdir(parents=True, exist_ok=True)
+    started = time.perf_counter()
     with tempfile.TemporaryDirectory(prefix=".native-patch-", dir=destination.parent) as folder:
         candidate = Path(folder) / "candidate.pptx"
         from office_zip import rewrite
@@ -942,13 +1119,16 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         if hashlib.sha256(source.read_bytes()).hexdigest() != source_hash:
             raise RuntimeError("Source changed during patching; no destination was published")
         os.link(candidate, destination)  # Atomic create without replacing an existing path.
+    timings["zip_write_validation_publish_ms"] = round((time.perf_counter() - started) * 1000, 3)
+    timings["total_ms"] = round((time.perf_counter() - total_started) * 1000, 3)
     return {"source_sha256": source_hash,
             "output_sha256": hashlib.sha256(destination.read_bytes()).hexdigest(),
             "changed_parts": sorted(changed), "changes": changes,
             "untouched_parts": "Original uncompressed member bytes retained",
             "validation": {"selected_ooxml_audit": "pass", "warnings": check["warnings"],
                            "python_pptx_read": "pass", "powerpoint": "not performed"},
-            "limitations": "Connected moves update qualified native endpoints. Labels and source parameters require their own edits."}
+            "timings_ms": timings,
+            "limitations": "Connected moves update qualified native endpoints. Labels and source parameters require their own edits. Timings cover this local patch process and exclude model reasoning, external Office startup and PowerPoint visual inspection."}
 
 
 def main(argv=None):

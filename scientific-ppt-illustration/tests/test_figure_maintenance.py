@@ -133,6 +133,146 @@ def test_semantic_palette_bindings_plan_native_ppt_recolor(tmp_path):
     assert plan(out, cfg)["operations"] == []
 
 
+def test_style_batch_recolors_one_explicit_selector_set_and_reports_timings(tmp_path):
+    src = make(tmp_path / "batch-source.pptx")
+    prs = Presentation(src)
+    for name, x in [("batch_label_1", 10), ("batch_label_2", 55)]:
+        extra = prs.slides[0].shapes.add_shape(
+            MSO_SHAPE.RECTANGLE, Mm(x), Mm(85), Mm(30), Mm(8)
+        )
+        extra.name = name
+        extra.fill.solid()
+        extra.fill.fore_color.rgb = RGBColor.from_string("123456")
+    prs.save(src)
+    out = tmp_path / "batch-out.pptx"
+    result = patch_pptx(
+        src,
+        out,
+        [{
+            "slide": 1,
+            "style_batch": {
+                "select": {"name_prefix": "batch_label"},
+                "expected": 2,
+                "style": {"fill_rgb": "A0522D"},
+            },
+        }],
+    )
+    assert result["changes"][0]["count"] == 2
+    assert set(result["changes"][0]["shape_ids"])
+    assert result["timings_ms"]["total_ms"] >= 0
+    with ZipFile(out) as package:
+        root = etree.fromstring(package.read("ppt/slides/slide1.xml"))
+        colors = root.xpath(
+            "//p:sp[p:nvSpPr/p:cNvPr[contains(@name, 'batch_label')]]/p:spPr/a:solidFill/a:srgbClr/@val",
+            namespaces=N,
+        )
+        assert colors.count("A0522D") == 2
+
+
+def test_style_batch_expected_count_rejects_without_publishing(tmp_path):
+    src = make(tmp_path / "batch-source.pptx")
+    out = tmp_path / "batch-failed.pptx"
+    with pytest.raises(ValueError, match="expected 4"):
+        patch_pptx(
+            src,
+            out,
+            [{
+                "slide": 1,
+                "style_batch": {
+                    "select": {"name_suffix": "_label"},
+                    "expected": 4,
+                    "style": {"text_rgb": "A0522D"},
+                },
+            }],
+        )
+    assert not out.exists()
+
+
+def test_semantic_bind_then_general_batch_edit_reuses_persistent_identity(tmp_path):
+    src = make(tmp_path / "semantic-source.pptx")
+    out = tmp_path / "semantic-out.pptx"
+    result = patch_pptx(
+        src,
+        out,
+        [
+            {
+                "slide": 1,
+                "semantic_bind": {
+                    "select": {"name": "wall"},
+                    "expected": 1,
+                    "metadata": {"role": "particle", "sample": "CuSA"},
+                },
+            },
+            {
+                "slide": 1,
+                "batch_edit": {
+                    "select": {"metadata": {"role": "particle", "sample": "CuSA"}},
+                    "expected": 1,
+                    "set": {"line_rgb": "7A3E9D", "line_pt": 1.4},
+                },
+            },
+        ],
+    )
+    assert [item["fields"] for item in result["changes"]] == [["metadata"], ["line_pt", "line_rgb"]]
+    inventory = read_inventory(out)
+    wall = next(item for item in inventory["slides"][0]["shapes"] if item["name"] == "wall")
+    assert wall["metadata"]["role"] == "particle"
+    assert wall["metadata"]["sample"] == "CuSA"
+    assert wall["line"]["rgb"] == "7A3E9D"
+
+
+def test_semantic_registry_indexes_only_explicit_bindings(tmp_path):
+    from semantic_registry import build_index
+
+    src = make(tmp_path / "registry-source.pptx")
+    raw = build_index(src)
+    assert raw["semantic_object_count"] == 0
+    assert raw["unbound_object_count"] > 0
+    bound = tmp_path / "registry-bound.pptx"
+    patch_pptx(
+        src,
+        bound,
+        [{
+            "slide": 1,
+            "semantic_bind": {
+                "select": {"name": "wall"},
+                "expected": 1,
+                "metadata": {"role": "surface", "sample": "CuSA"},
+            },
+        }],
+    )
+    indexed = build_index(bound)
+    assert indexed["semantic_object_count"] == 1
+    assert indexed["semantic_objects"][0]["metadata"]["sample"] == "CuSA"
+
+
+def test_semantic_registry_persists_and_reuses_source_checked_index(tmp_path):
+    from semantic_registry import load_index, query_index, write_index
+
+    src = make(tmp_path / "registry-cache-source.pptx")
+    bound = tmp_path / "registry-cache-bound.pptx"
+    patch_pptx(
+        src,
+        bound,
+        [{
+            "slide": 1,
+            "semantic_bind": {
+                "select": {"name": "wall"},
+                "expected": 1,
+                "metadata": {"role": "surface", "sample": "CuSA"},
+            },
+        }],
+    )
+    index_path = tmp_path / "semantic-index.json"
+    write_index(bound, index_path)
+    cached = load_index(index_path, source=bound)
+    found = query_index(cached, metadata={"sample": "CuSA"})
+    assert len(found) == 1
+    assert found[0]["name"] == "wall"
+    with pytest.raises(ValueError, match="SHA256"):
+        load_index(index_path, source=src)
+
+
 def test_edit_geometry(tmp_path):
     src = make(tmp_path / "base.pptx")
     target = tmp_path / "geom.pptx"

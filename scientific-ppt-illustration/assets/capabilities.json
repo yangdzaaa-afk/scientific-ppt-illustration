@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "scope": "科研绘图需求与已登记工作流。分别记录实现范围、实机显示和编辑验证。",
   "recently_validated": {
     "date": "2026-12-20",
@@ -1822,6 +1822,7 @@
       "name": "参考图解析与重建",
       "category": "design",
       "description": "处理参考图解析与重建相关的科研插图任务。",
+      "aliases": ["参考附件PPT", "重绘文章图稿", "重绘文章图表", "重绘文章图标", "整理图表", "重新组织图表", "参考图重建"],
       "trigger": "任务需要参考图解析与重建时按本条定位实现与限制。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "workflow",
@@ -4313,6 +4314,8 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/query_capabilities.py",
+        "scripts/task_router.py",
+        "scripts/scientific_ppt.py",
         "assets/techniques.json",
         "references/development.md"
       ],
@@ -4668,7 +4671,18 @@
         "Figure 重排",
         "对象精确修改",
         "箭头颜色",
-        "标签字号"
+        "标签字号",
+        "按填充模型",
+        "空间填充",
+        "CPK",
+        "CPK颜色",
+        "Jmol颜色",
+        "基底颜色",
+        "分子颜色",
+        "材料颜色",
+        "保留三维效果重新配色",
+        "批量渐变站点",
+        "style_batch"
       ],
       "command": "python scripts/edit_native.py inventory source.pptx --slide 1",
       "trigger": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽。",
@@ -4676,6 +4690,7 @@
       "implementation_status": "implemented",
       "implementation": [
         "scripts/edit_native.py",
+        "scripts/semantic_registry.py",
         "references/local-editing.md",
         "scripts/figure_styles.py",
         "scripts/native_connections.py"
@@ -4988,7 +5003,12 @@
         "色觉障碍",
         "灰度检查",
         "跨 Figure 颜色同步",
-        "全文颜色一致"
+        "全文颜色一致",
+        "语义批量改色",
+        "元素颜色映射",
+        "填充模型配色",
+        "基底配色",
+        "分子配色"
       ],
       "command": "python scripts/semantic_palette.py request.json palette.json",
       "trigger": "用户需要按科学实体和变量含义规划颜色、点型、线型或检查色觉/灰度辨识度时使用。",
@@ -4996,6 +5016,7 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/semantic_palette.py",
+        "scripts/scientific_scales.py",
         "scripts/origin_palette.py",
         "scripts/origin_profiles.py",
         "scripts/origin_figures.py",
