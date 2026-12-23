@@ -14,6 +14,55 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {'implemented', 'partial', 'workflow', 'planned', 'experimental'}
 
+_STRONG_RECONSTRUCTION_TERMS = (
+    'pptskill', '用 pptskill', '按参考图做 ppt', '按参考图做一个可拆分ppt',
+    '参考图重建', '科研图复刻', '可拆分编辑', '可编辑科研图', '原生 ppt 对象',
+    '整图转可编辑', '不要只放图片', '拆分成文字', '重建成 ppt',
+)
+
+
+def route_task(text):
+    """Return a deterministic top-level route for high-risk PPT requests.
+
+    Strong phrases deliberately route before broad capability search. This
+    prevents a generic image-placement helper from silently satisfying a
+    request for an editable reconstruction.
+    """
+    source = unicodedata.normalize('NFKC', str(text or '')).casefold()
+    compact = re.sub(r'\s+', '', source)
+    matched = []
+    for phrase in _STRONG_RECONSTRUCTION_TERMS:
+        normalized = phrase.casefold()
+        if normalized in source or normalized.replace(' ', '') in compact:
+            matched.append(phrase)
+    if matched:
+        return {
+            'route': 'reference_figure_reconstruction',
+            'entry': 'scripts/reference_reconstruction.py',
+            'required_mode': 'native_or_hybrid',
+            'forbid_full_slide_picture': True,
+            'matched_terms': list(dict.fromkeys(matched)),
+            'review_required': True,
+        }
+    if any(term in source or term.replace(' ', '') in compact
+           for term in ('把图片放到ppt', '插入图片', '整页图片', 'image placement')):
+        return {
+            'route': 'image_placement',
+            'entry': 'scripts/office_pictures.py',
+            'required_mode': 'rendered_allowed',
+            'forbid_full_slide_picture': False,
+            'matched_terms': ['image placement'],
+            'review_required': False,
+        }
+    return {
+        'route': 'scientific_ppt_illustration',
+        'entry': 'scripts/query_capabilities.py',
+        'required_mode': 'task_dependent',
+        'forbid_full_slide_picture': False,
+        'matched_terms': [],
+        'review_required': False,
+    }
+
 
 def _validate_powerpoint_evidence(record, root, proofs):
     """A passed claim must point to selected, bounded in-package case results."""
@@ -257,6 +306,8 @@ def _route_hints(text, terms, entity_context):
         hints.append("cross-document-figure-link")
     if any(word in source for word in ("local", "局部", "原子", "颜色", "改色")):
         hints.append("native-local-edit")
+    if route_task(source)['route'] == 'reference_figure_reconstruction':
+        hints.append('reference-figure-reconstruction')
     return list(dict.fromkeys(hints))
 
 
@@ -264,6 +315,7 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
     """Keep parent qualification and a matching child's evidence independent."""
     terms, entity_context = _expanded_terms(text)
     route_hints = _route_hints(text, terms, entity_context)
+    top_route = route_task(text)
     result=[]
     eligible=[]
     for row in records:
@@ -307,11 +359,13 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
         scored.sort(key=lambda item: (-item[0], item[1]['id']))
         result = [row for score, row in scored[:3] if score > 0]
     ranked = _rank(result, terms, entity_context, route_hints if used_partial else ())
-    if entity_context or used_partial:
+    if entity_context or used_partial or top_route['route'] != 'scientific_ppt_illustration':
         for row in ranked:
             row["matched_terms"] = list(dict.fromkeys([*terms, *entity_context]))[:12]
             row["matched_entities"] = entity_context
             row["route_hints"] = route_hints
+            row['top_level_route'] = top_route['route']
+            row['delivery_contract'] = top_route['required_mode']
     return ranked
 
 

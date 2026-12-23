@@ -15,6 +15,36 @@ description: 根据用户给定的表格、构型和现有图稿绘制与精修�
 
 ## 任务路由
 
+### 主入口与强触发词
+
+遇到以下请求时，先调用 `scripts/task_router.py` 或
+`query_capabilities.route_task()`，再进入对应工作流。强触发词优先于通用的
+图片插入或普通 PPT 生成入口。
+
+| 用户表达 | 强制入口 | 交付约束 |
+| --- | --- | --- |
+| `pptskill`、`用 pptskill` | `scripts/task_router.py` | 继续按科研任务路由 |
+| `按参考图做 PPT`、`参考图重建`、`科研图复刻` | `scripts/reference_reconstruction.py` | Native 或 Hybrid，禁止整页图片冒充重建 |
+| `可拆分编辑`、`可编辑科研图`、`原生 PPT 对象` | `scripts/reference_reconstruction.py` 或 `scripts/edit_native.py` | 运行 split-editable 交付门禁 |
+| `整图转可编辑`、`不要只放图片`、`拆分成文字、箭头、线条` | `scripts/reference_reconstruction.py` | 必须声明对象级编辑边界 |
+| `把图片放到 PPT`、`插入图片` | `scripts/office_pictures.py` | 可以 Rendered，但报告仍需声明边界 |
+
+参考图重建的专用入口如下。先 `inspect` 获取源图哈希，再由用户或审阅后的
+计划列出对象，最后 `build`。复杂三维主体可以交付 Hybrid，不能把整张参考图
+直接放入页面后声称已经完成原生重建。
+
+```powershell
+python scripts/reference_reconstruction.py inspect reference.png
+python scripts/reference_reconstruction.py plan request.json plan.json
+python scripts/reference_reconstruction.py build request.json output_folder
+```
+
+所有新建或修改的 PPT 交付报告都要写明 `delivery_mode`，取值只能是
+`Native`、`Hybrid` 或 `Rendered`。要求可拆分时运行
+`python scripts/audit_pptx.py file.pptx --require-split --strict`。该门禁会
+检测整页图片覆盖，区分图片主体与原生对象。通过结构门禁不等于 PowerPoint
+视觉正确。
+
 | 任务 | 入口脚本 | 首选文档 |
 | --- | --- | --- |
 | Origin 多曲线配色、符号疏排、坐标范围、图例换序与出版字号 | `scripts/origin_figures.py build`，可在请求中用 `semantic_palette` 复用实体色板 | [原生科研曲线](references/origin-curves.md) |
