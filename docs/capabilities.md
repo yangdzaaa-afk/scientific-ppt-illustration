@@ -56,7 +56,7 @@ implemented **16** · partial **76** · planned **9** · workflow **27**
 | C099 | 视觉细节预算 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
 | C100 | 多种表现方式协调 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
 | C123 | 论文级语义配色与视觉编码 | 语义配色, 论文配色, 科学色板, 视觉编码, semantic palette, visual encoding, 连续色标, 共享色标, 归一化, 热图, 差分电荷密度, EXAFS 小波变换, CIEDE2000, OKLab, OKLCH, Machado, 色觉障碍, 灰度检查, 跨 Figure 颜色同步, 全文颜色一致, Origin 色板导出, SVG 对象改色, ChemDraw 局部改色 | workflow | python-regression-and-cross-format-workflow | [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py) · [scripts/palette_assets.py](../scientific-ppt-illustration/scripts/palette_assets.py) |
-| C124 | 科学证据感知 Figure 排版 | 证据感知排版, evidence-aware layout, 科学主线排版, Figure reading order, 共享坐标, 证据关系 | implemented | python-regression-and-native-reflow-report | [scripts/evidence_layout.py](../scientific-ppt-illustration/scripts/evidence_layout.py) · [scripts/figure_reflow.py](../scientific-ppt-illustration/scripts/figure_reflow.py) |
+| C124 | 科学证据感知 Figure 排版 | 证据感知排版, evidence-aware layout, 科学主线排版, Figure reading order, 共享坐标, 共享轴对齐, 对照并排, 印刷字号, 面板留白, publication figure layout, paired controls, 证据关系 | implemented | python-regression-and-native-reflow-report | [scripts/evidence_layout.py](../scientific-ppt-illustration/scripts/evidence_layout.py) · [scripts/figure_reflow.py](../scientific-ppt-illustration/scripts/figure_reflow.py) |
 
 ### editing
 

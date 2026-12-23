@@ -5003,19 +5003,28 @@
         "科学主线排版",
         "Figure reading order",
         "共享坐标",
+        "共享轴对齐",
+        "对照并排",
+        "印刷字号",
+        "面板留白",
+        "publication figure layout",
+        "paired controls",
         "证据关系"
       ],
-      "command": "python scripts/evidence_layout.py",
+      "command": "python scripts/edit_native.py patch figure.pptx revised.pptx --operations layout.json",
       "trigger": "用户需要按设计、结构、表征、性能、理论、机理等证据角色组织多面板图时使用。",
       "native_support": "native-pptx-reflow",
       "implementation_status": "implemented",
       "implementation": [
         "scripts/evidence_layout.py",
         "scripts/figure_reflow.py",
+        "scripts/publication_layout.py",
+        "scripts/panel_flow.py",
         "references/evidence-layout.md"
       ],
       "parameters": [
-        "panels[].id、role、weight、group、paired_with、shared_axis",
+        "panels[].id、role、weight、group、paired_with、shared_axis、plot_frame",
+        "flow=publication、print_width_mm、min_native_pt、min_tick_pt、compact_native",
         "primary、columns、preserve_order",
         "figure_reflow.reflow 中 evidence_layout.panels 的 ID 必须与直接 panel name 对应"
       ],
@@ -5025,10 +5034,11 @@
       ],
       "examples": [
         "tests/test_evidence_layout.py",
+        "tests/test_publication_layout.py",
         "tests/test_figure_reflow.py"
       ],
       "compatibility": {
-        "powerpoint_windows": "未进行该模块的宿主实机视觉校准",
+        "powerpoint_windows": "PowerPoint 16.0 混合图版重开、单页 PNG 和另存实测，其他模板需复核",
         "powerpoint_macos": "not-tested",
         "powerpoint_web": "not-tested",
         "wps": "not-tested",
