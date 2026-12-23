@@ -375,6 +375,7 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/graphical_abstract.py](../scientific-ppt-illustration/scripts/graphical_abstract.py)
 - [scripts/manuscript_objects.py](../scientific-ppt-illustration/scripts/manuscript_objects.py)
 - [scripts/manuscript_review.py](../scientific-ppt-illustration/scripts/manuscript_review.py)
+- [scripts/manuscript_visual_semantics.py](../scientific-ppt-illustration/scripts/manuscript_visual_semantics.py)
 - [scripts/micrograph_scale.py](../scientific-ppt-illustration/scripts/micrograph_scale.py)
 - [scripts/native_scripts.py](../scientific-ppt-illustration/scripts/native_scripts.py)
 - [scripts/office_documents.py](../scientific-ppt-illustration/scripts/office_documents.py)
@@ -408,3 +409,4 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/vesta_plan.py](../scientific-ppt-illustration/scripts/vesta_plan.py)
 - [scripts/vesta_revise.py](../scientific-ppt-illustration/scripts/vesta_revise.py)
 - [scripts/vesta_si.py](../scientific-ppt-illustration/scripts/vesta_si.py)
+- [scripts/workflow_benchmark.py](../scientific-ppt-illustration/scripts/workflow_benchmark.py)
