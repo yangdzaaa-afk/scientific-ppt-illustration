@@ -114,9 +114,18 @@ def style(name="vesta"):
     return VestaStyle()
 
 
-def atom_displays(structure, *, radius_scale=None, material=None, path=None):
-    """Build explicit ``AtomDisplay`` values for a StructureData object."""
+def atom_displays(
+    structure, *, radius_scale=None, material=None, path=None, semantic_palette=None
+):
+    """Build explicit ``AtomDisplay`` values for a StructureData object.
+
+    ``semantic_palette`` optionally overrides only the explicitly named
+    elements while retaining the VESTA radius and material preset.  This lets
+    a paper-wide entity mapping travel into structure figures without changing
+    unmentioned elements or guessing a scientific identity.
+    """
     from ball_stick_scene import AtomDisplay
+    from semantic_palette import palette_colors
 
     preset = style()
     scale = preset.radius_scale if radius_scale is None else radius_scale
@@ -124,21 +133,26 @@ def atom_displays(structure, *, radius_scale=None, material=None, path=None):
         raise ValueError("radius_scale must be positive")
     material = preset.atom_material if material is None else material
     rows = {row.symbol: row for row in load_vesta_palette(path)}
+    overrides = {} if semantic_palette is None else palette_colors(semantic_palette)
     displays = []
     for atom in structure.atoms:
         if atom.element not in rows:
             raise ValueError(f"VESTA preset has no color for {atom.element}")
         item = rows[atom.element]
-        displays.append(AtomDisplay(atom.index, item.radius_1 * scale, item.hex, material))
+        color = overrides.get(atom.element, item.hex).lstrip("#").upper()
+        displays.append(AtomDisplay(atom.index, item.radius_1 * scale, color, material))
     return tuple(displays)
 
 
-def periodic_colors(elements, *, path=None):
+def periodic_colors(elements, *, path=None, semantic_palette=None):
     """Return the explicit element-color mapping required by periodic scenes."""
+    from semantic_palette import palette_colors
+
     palette = {row.symbol: row.hex for row in load_vesta_palette(path)}
+    overrides = {} if semantic_palette is None else palette_colors(semantic_palette)
     values = {}
     for element in elements:
         if element not in palette:
             raise ValueError(f"VESTA preset has no color for {element}")
-        values[element] = palette[element]
+        values[element] = overrides.get(element, palette[element]).lstrip("#").upper()
     return values

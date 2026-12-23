@@ -11,6 +11,7 @@ from zipfile import ZipFile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from origin_figures import (
     _origin_content_match,
+    _request,
     apply_template,
     compare,
     fit_template,
@@ -112,6 +113,24 @@ class DefaultLayoutTests(unittest.TestCase):
             _origin_content_match(source, {"contents_sha256": "def"}, "1/a")
         with self.assertRaisesRegex(ValueError, "fingerprint mismatch"):
             _origin_content_match({}, {"contents_sha256": "abc"}, "1/a")
+
+    def test_request_resolves_semantic_palette_relative_to_recipe(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "palette.json").write_text(
+                '{"schema":"scientific-ppt-semantic-palette-v1",'
+                '"colors":{"Cu":"#00585B"},"entities":[{"id":"Cu"}]}',
+                encoding="utf8",
+            )
+            recipe = root / "request.json"
+            recipe.write_text(
+                '{"semantic_palette":"palette.json",'
+                '"figures":[{"panels":[{"id":"p","source":"data.csv",'
+                '"series":["Cu"]}]}]}',
+                encoding="utf8",
+            )
+            cfg, _defaults, _style = _request(recipe)
+            self.assertEqual(cfg["series_colors"], {"Cu": "#00585B"})
 
 
 class LayoutTests(unittest.TestCase):

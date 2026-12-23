@@ -66,6 +66,10 @@ python scripts/vesta_si.py update.json final --reuse round2 --width-px 4200
 - 单原子改色用面板级 `site_colors`，按工程中唯一、区分大小写的位点标签精确匹配。先看工程中的 STRUC 行，Cu1 与 Cu10 分别定位。对称等价的晶体位置共用一个位点样式。
 - 统一元素配色时在顶层设置 `"element_colors":{"Cu":"#BB6842","Ag":"#9FA8B2"}`。各元素至少要在本批的一张图中出现。面板内指定的位点优先。颜色为材质基色，明暗仍受光照影响。
 - 两种配色也可用于 POSCAR 输入。先用 VESTA 生成带标签的显示工程，再按需修改颜色并重新导出。已有工程无需这一步。不要把 POSCAR 的原子序号当作 VESTA 位点标签。
+- 论文级语义色板可在 Python 结构入口传入同一份 `palette.json`，例如
+  `atom_displays(structure, semantic_palette="palette.json")` 或
+  `periodic_colors(["Cu", "Ag"], semantic_palette="palette.json")`。只覆盖
+  色板中明确登记的元素，半径、材质和其他元素继续使用 VESTA 预设。
 - 同一批工程只改一个位点时沿用 `--reuse` 和相同视口设置。导出结果仍为可继续编辑的 VESTA 文件，PPT 中的该构型是单张图片。未指定改色的原生工程逐字节保留。此组图命令按给定模板重新生成文档，不保留上次输出文档内的手动修改。
 
 ## 保留手改内容，局部更新 PPT、SI 与正文

@@ -157,6 +157,36 @@ def test_multiple_rounds(tmp_path, calls):
     assert len(calls) == 3
 
 
+def test_series_registers_and_versions_semantic_palette(tmp_path, calls):
+    seed(tmp_path)
+    palette = {
+        "schema": "scientific-ppt-semantic-palette-v1",
+        "colors": {"Cold": "#00585B", "Warm": "#607A9C"},
+        "encodings": {},
+        "entities": [{"id": "Cold"}, {"id": "Warm"}],
+    }
+    (tmp_path / "palette.json").write_text(json.dumps(palette), encoding="utf8")
+    cfg = json.loads((tmp_path / "cfg.json").read_text(encoding="utf8"))
+    cfg["semantic_palette"] = "palette.json"
+    manifest = tmp_path / "palette-series.json"
+    register(save(tmp_path / "palette-cfg.json", cfg), manifest)
+    state = json.loads(manifest.read_text(encoding="utf8"))
+    assert state["semantic_palette"]["colors"]["Cold"] == "#00585B"
+    update = {
+        **palette,
+        "colors": {"Cold": "#0072B2", "Warm": "#607A9C"},
+    }
+    report = step(
+        manifest,
+        save(tmp_path / "palette-change.json", {"semantic_palette": update}),
+        tmp_path / "palette-round",
+    )
+    assert report["semantic_palette"]["applied"] == "manifest metadata only"
+    assert json.loads((tmp_path / "palette-round" / "series.json").read_text())[
+        "semantic_palette"
+    ]["colors"]["Cold"] == "#0072B2"
+
+
 def test_manual_rename_and_changed_reference(tmp_path, calls):
     manifest = seed(tmp_path)
     patch_pptx(

@@ -14,6 +14,7 @@
     "warm":{"name":"Run58","label":"Title58"}
   },
   "layout":{"columns":2},
+  "semantic_palette":"palette.json",
   "documents":{
     "main.docx":{
       "source":"article.docx","image":{"bookmark":"plot3"},
@@ -28,6 +29,13 @@
   }
 }
 ~~~
+
+`semantic_palette` is optional. It points to a result from
+`semantic_palette.py` relative to `recipe.json`, pins the source, and carries
+the entity colors and visual encodings into `series.json`. A later step can
+submit another palette result with the same field. The report records the
+before/after mapping for review and labels this metadata update explicitly.
+This field does not recolor existing slide, Word or OLE objects by itself.
 
 `image` 指向一张已有整图。Word 用包围图片的书签或正文绘图名称 `name`，PPT 用页号和图片名称。共用同一媒体时可加 `"isolate":true` [单独替换选中位置](office-provenance.md)。`origin` 指向需要跟随主图的原生图表，首次同步也会替换绑定位置内容不同的图。登记前先确认该对应关系。每份文件可有多组 `links`。
 

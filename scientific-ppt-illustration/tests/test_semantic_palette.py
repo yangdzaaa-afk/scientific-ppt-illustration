@@ -14,6 +14,10 @@ from semantic_palette import (  # noqa: E402
     contrast_ratio,
     evaluate_palette,
     export_palette,
+    apply_palette_to_config,
+    load_palette,
+    merge_palette_colors,
+    origin_series_styles,
     oklab,
     oklch,
     plan_semantic_palette,
@@ -113,3 +117,32 @@ def test_cli_writes_manifest(tmp_path):
 
     main([str(request), str(output)])
     assert json.loads(output.read_text(encoding="utf-8"))["schema"] == "scientific-ppt-semantic-palette-v1"
+
+
+def test_downstream_palette_loader_and_conflict_guard(tmp_path):
+    result = plan_semantic_palette({
+        "entities": [{"id": "Cu", "role": "catalyst"}],
+        "existing": {"Cu": "#00585B"},
+    })
+    path = tmp_path / "palette.json"
+    path.write_text(json.dumps(result), encoding="utf-8")
+    assert load_palette(path)["colors"] == {"Cu": "#00585B"}
+    assert merge_palette_colors({"Cu": "#00585B"}, path) == {"Cu": "#00585B"}
+    cfg = {"figures": [], "series_colors": {"Cu": "#00585B"}}
+    apply_palette_to_config(cfg, path)
+    assert cfg["semantic_palette"]["schema"] == "scientific-ppt-semantic-palette-v1"
+    with pytest.raises(ValueError, match="Conflicting semantic palette color"):
+        merge_palette_colors({"Cu": "#FFFFFF"}, path)
+
+
+def test_origin_style_bridge_keeps_supported_redundant_encodings():
+    result = plan_semantic_palette({
+        "entities": [
+            {"id": "Cu", "role": "catalyst"},
+            {"id": "Ag", "role": "catalyst"},
+            {"id": "experiment", "role": "sample"},
+        ],
+    })
+    styles = origin_series_styles(result)
+    assert styles["Ag"]["marker"] == "circle"
+    assert styles["Cu"]["line_style"] == 1

@@ -56,3 +56,21 @@ def test_legacy_molecule_drawer_can_select_complete_vesta_style_table():
     assert len(styles) == 97
     assert styles["Na"][0] == "FADD3D"
     assert styles["Cl"][0] == "32FC03"
+
+
+def test_semantic_palette_overrides_named_elements_only():
+    structure = parse_xyz(
+        "2\nCuAg\nCu 0 0 0\nAg 1 0 0\n",
+        bonds={"schema": "structure-bonds-v1", "index_base": 1, "bonds": []},
+        length_unit="angstrom",
+    )
+    palette = {
+        "schema": "scientific-ppt-semantic-palette-v1",
+        "colors": {"Cu": "#00585B", "Ag": "#607A9C"},
+        "entities": [{"id": "Cu"}, {"id": "Ag"}],
+    }
+    displays = atom_displays(structure, semantic_palette=palette)
+    assert [item.color for item in displays] == ["00585B", "607A9C"]
+    assert periodic_colors(["Cu", "Ag"], semantic_palette=palette) == {
+        "Cu": "00585B", "Ag": "607A9C"
+    }

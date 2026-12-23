@@ -118,6 +118,18 @@ def prepare_profiles(cfg, preset):
         if registry.setdefault(name, color.upper()) != color.upper():
             raise ValueError(f"Conflicting series color for {name}")
 
+    if "semantic_palette" in cfg:
+        from semantic_palette import merge_palette_colors, origin_series_styles
+
+        for name, color in merge_palette_colors(
+            cfg.get("series_colors", {}), cfg["semantic_palette"]
+        ).items():
+            bind(name, color)
+        styles = cfg.setdefault("series_styles", {})
+        if not isinstance(styles, dict):
+            raise TypeError("series_styles maps series identities to visual styles")
+        for name, style in origin_series_styles(cfg["semantic_palette"]).items():
+            styles.setdefault(name, style)
     for k, v in cfg.get("series_colors", {}).items():
         bind(k, v)
     palette = cfg.get("palette")

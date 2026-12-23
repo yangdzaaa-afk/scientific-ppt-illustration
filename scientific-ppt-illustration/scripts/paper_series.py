@@ -14,6 +14,7 @@ from figure_revision import revise, _fields
 from office_text import edit_text, _picture_part
 from origin_package import digest, scan, replace, xml, P
 from panel_mentions import update
+from semantic_palette import load_palette
 
 
 def _load(path):
@@ -28,6 +29,30 @@ def _save(path, data):
 
 def _pin(path):
     return digest(path.read_bytes())
+
+
+def _palette_record(source, folder):
+    """Normalize a paper-level semantic palette and pin file-backed sources."""
+    path = None
+    if isinstance(source, str):
+        path = (folder / source).resolve(strict=True)
+        palette = load_palette(path)
+    else:
+        palette = load_palette(source)
+    record = {
+        "schema": palette["schema"],
+        "colors": palette["colors"],
+        "encodings": palette.get("encodings", {}),
+        "entities": palette.get("entities", []),
+        "metrics": palette.get("metrics", {}),
+        "provenance": palette.get("provenance", {}),
+    }
+    if path is not None:
+        record["source"] = str(path)
+        record["sha256"] = _pin(path)
+    else:
+        record["source"] = "inline"
+    return record, path
 
 
 def _slide_ids(deck):
@@ -182,7 +207,11 @@ def _documents(config, folder, panels):
 def register(config, output):
     path = Path(config).resolve(strict=True)
     spec = _load(path)
-    _fields(spec, ("base", "slide", "panels", "documents"), ("layout", "width_px"))
+    _fields(
+        spec,
+        ("base", "slide", "panels", "documents"),
+        ("layout", "width_px", "semantic_palette"),
+    )
     deck = (path.parent / spec["base"]).resolve(strict=True)
     ids = _slide_ids(deck)
     slide = spec["slide"]
@@ -194,6 +223,9 @@ def register(config, output):
     ):
         raise ValueError("Select a slide and its scientific panels")
     panels = _snapshot(deck, slide, spec["panels"], initial=True)
+    palette_record = None
+    if "semantic_palette" in spec:
+        palette_record, _ = _palette_record(spec["semantic_palette"], path.parent)
     state = {
         "version": 1,
         "round": 0,
@@ -206,6 +238,8 @@ def register(config, output):
         "order": sorted(panels, key=lambda k: panels[k]["mark"].lower()),
         "documents": _documents(spec["documents"], path.parent, panels),
     }
+    if palette_record is not None:
+        state["semantic_palette"] = palette_record
     _save(Path(output), state)
     return state
 
@@ -433,6 +467,7 @@ def step(manifest, changes, output):
             "native_edits",
             "documents",
             "chemdraw",
+            "semantic_palette",
             "resolved",
         ),
     )
@@ -449,6 +484,12 @@ def step(manifest, changes, output):
     )
     if ("donor" in request) != bool(request.get("panels")):
         raise ValueError("Specify donor with an explicit map of changed panels")
+    palette_update = None
+    palette_path = None
+    if "semantic_palette" in request:
+        palette_update, palette_path = _palette_record(
+            request["semantic_palette"], changes.parent
+        )
     data_updates = {}
     if "origin_data" in request:
         from origin_panel_data import read_updates
@@ -468,6 +509,16 @@ def step(manifest, changes, output):
         path = (changes.parent / spec["donor"]).resolve(strict=True)
         sources.add(path)
         spec["donor"] = str(path)
+    if palette_path is not None:
+        sources.add(palette_path)
+    registered_palette = state.get("semantic_palette")
+    if palette_update is None and registered_palette:
+        registered_source = registered_palette.get("source")
+        if registered_source and registered_source != "inline":
+            registered_path = Path(registered_source).resolve(strict=True)
+            if registered_palette.get("sha256") != _pin(registered_path):
+                raise ValueError("Registered semantic palette changed; submit an explicit update")
+            sources.add(registered_path)
     pins = {p: _pin(p) for p in sources}
     if pins[manifest] != manifest_pin or pins[changes] != request_pin:
         raise ValueError("The request changed during parsing")
@@ -607,6 +658,7 @@ def step(manifest, changes, output):
         if sorted(order, key=lambda k: new[k]["mark"].lower()) != order:
             raise ValueError("Resulting labels do not agree with the declared order")
         previous = state["panels"]
+        previous_palette = state.get("semantic_palette")
         report = {
             "round": state["round"] + 1,
             "previous_manifest_sha256": pins[manifest],
@@ -620,6 +672,13 @@ def step(manifest, changes, output):
                 if new[k] != previous[k]
             },
         }
+        if palette_update is not None:
+            report["semantic_palette"] = {
+                "before": previous_palette,
+                "after": palette_update,
+                "applied": "manifest metadata only",
+            }
+            state["semantic_palette"] = palette_update
         if data_records:
             projects = stage / "origin-projects"
             projects.mkdir()
