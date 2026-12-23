@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from query_capabilities import query, read_catalog, route_task  # noqa: E402
+from query_capabilities import _summary, query, read_catalog, route_task  # noqa: E402
 
 
 def route(text: str) -> dict:
@@ -16,11 +16,18 @@ def route(text: str) -> dict:
     result['query'] = text
     if result['route'] == 'scientific_ppt_illustration':
         matches = query(read_catalog(), text=text)
-        result['matches'] = [
-            {'id': row['id'], 'name': row['name'], 'entry': row.get('entry'),
-             'implementation_status': row.get('implementation_status')}
-            for row in matches[:8]
-        ]
+        result['matches'] = []
+        for row in matches[:8]:
+            match = _summary(row, text.casefold().split())
+            if not match.get("entry"):
+                command = match.get("command", "").split()
+                if len(command) > 1 and command[1].endswith(".py"):
+                    match["entry"] = command[1]
+                elif match.get("implementation"):
+                    match["entry"] = match["implementation"][0]
+            result["matches"].append({key: match[key] for key in (
+                "id", "name", "entry", "command", "doc", "implementation_status"
+            ) if key in match})
     else:
         result['matches'] = []
     return result

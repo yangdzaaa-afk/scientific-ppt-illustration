@@ -670,6 +670,9 @@
     },
     {
       "id": "C017",
+      "workflow_cues": [
+        {"all": [["origin", "originpro"], ["曲线", "更换数据", "坐标轴", "图例", "curve", "axis", "xps", "分峰", "拟合", "线型"]]}
+      ],
       "source_number": 17,
       "name": "Origin 科研曲线、坐标轴与图例",
       "category": "science",
@@ -837,6 +840,9 @@
     },
     {
       "id": "C019",
+      "workflow_cues": [
+        {"all":[["球棍", "球棒模型", "ball and stick", "ball-and-stick", "ball-stick"]],"entry":"scripts/render_structure.py","doc":"references/ball-stick-scene.md","command":"python scripts/render_structure.py molecule.json --mode native --pptx editable.pptx"}
+      ],
       "source_number": 19,
       "name": "科研参数化对象",
       "category": "science",
@@ -2774,6 +2780,11 @@
     },
     {
       "id": "C069",
+      "workflow_cues": [
+        {"all": [["hat", "pcet", "夺氢", "电子箭头", "电子对箭头", "鱼钩箭头", "单电子转移", "氢原子转移"]], "entry": "scripts/organic_arrows.py:render_mechanism", "doc": "references/organic-electrons.md", "command": "python scripts/origin_figures.py organic examples/organic-events.json events.pptx"},
+        {"all": [["全合成", "合成路线", "total synthesis", "synthetic route"]], "entry": "scripts/organic_routes.py:render_routes", "doc": "references/organic-synthesis.md", "command": "python scripts/origin_figures.py organic examples/organic.json scheme.pptx"},
+        {"all": [["smiles", "底物拓展"]], "entry": "scripts/organic_synthesis.py:build", "doc": "references/organic-synthesis.md"}
+      ],
       "source_number": 69,
       "name": "二维化学结构",
       "category": "science",
@@ -4466,6 +4477,9 @@
     },
     {
         "id": "C113",
+        "workflow_cues": [
+          {"all": [["环境光", "透明遮挡", "三维遮挡", "真实材质", "光照", "透明深度", "pbr", "ssao", "depth peeling", "environment lighting"], ["遮挡", "反射", "渲染", "材质", "透明", "构型", "晶体", "三维", "3d", "原子", "render", "occlusion", "lighting", "depth peeling"]], "entry": "scripts/rendered_scientific_3d.py:render_scientific_3d_png", "doc": "references/rendered-3d.md"}
+        ],
         "source_number": 113,
         "name": "结构与标量场统一混合渲染",
         "aliases": ["环境光照", "PBR 材质", "三维遮挡", "透明深度剥离", "环境遮蔽", "SSAO", "depth peeling", "image-based lighting"],
@@ -4703,6 +4717,10 @@
     },
     {
       "id": "C118",
+      "workflow_cues": [
+        {"all": [["替换", "换掉", "换一", "只换", "换第", "换图", "更换", "重绘", "同步", "更新", "replace", "refresh", "sync", "update"], ["面板", "子图", "图版", "图稿", "原生组", "原生机理组", "panel", "figure", "manuscript", "正文", "汇报插图"]]},
+        {"all": [["局部重绘", "增量重绘", "原生组替换", "单面板换图", "incremental redraw"]]}
+      ],
       "source_number": 118,
       "name": "PPT、Word 正文、SI 与汇报图稿联动",
       "category": "editing",
@@ -5000,6 +5018,10 @@
     }
     ,{
       "id": "C124",
+      "workflow_cues": [
+        {"all": [["共享轴", "坐标轴对齐", "共享坐标", "印刷字号", "绘图区对齐", "对照并排", "科学证据排版", "paired controls", "align plot frames", "print size", "shared axes", "shared axis"]]},
+        {"all": [["对照", "实验组", "样品", "control", "replicate"], ["并排", "对齐", "放一起", "排在一起", "side by side", "adjacent"]]}
+      ],
       "source_number": 124,
       "name": "科学证据感知 Figure 排版",
       "category": "design",
@@ -5057,6 +5079,7 @@
     }
     ,{
       "id": "C125",
+      "entry": "scripts/scientific_entities.py:find_entities",
       "source_number": 125,
       "name": "科研实体统一身份与别名注册",
       "category": "workflow",
@@ -5069,7 +5092,7 @@
         "scientific entity aliases",
         "canonical identity"
       ],
-      "command": "python scripts/scientific_entities.py",
+      "command": "python scripts/query_capabilities.py --id C125 --full",
       "trigger": "用户在正文、图稿、SI 或色板中使用同一科学实体的多种写法时使用。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "implemented",
@@ -5190,6 +5213,12 @@
     },
     {
       "id": "C128",
+      "workflow_cues": [
+        {"all": [["位点", "节点", "供体", "中间体", "机理", "active site", "donor", "intermediate"], ["移动", "改动", "拖动", "联动", "关联", "调整", "move", "moving", "relocate", "update"], ["标签", "箭头", "条件", "轨迹", "路径", "arrow", "arrows", "label", "labels", "trail"]], "command": "python scripts/reference_reconstruction.py refresh figure.pptx reconstruction.json changes.json output"},
+        {"all": [["传质", "扩散", "流动", "输运", "流体", "transport", "flow", "diffusion"], ["轨迹", "尾迹", "示意", "渐隐", "流线", "trail", "trails", "plume", "ribbon"]]},
+        {"all": [["构图", "布局", "composition", "layout"], ["择优", "候选", "备选", "方案比较", "优选", "candidate", "candidates", "rank", "alternatives"]]},
+        {"all": [["预览", "实机导出", "实机重开", "preview", "powerpoint export"], ["避让", "遮挡", "修复", "重叠", "避障", "碰撞", "occlusion", "occluded", "overlap", "overlapping", "repair"]]}
+      ],
       "source_number": 128,
       "name": "参考图可拆分重建与交付边界验收",
       "category": "workflow",

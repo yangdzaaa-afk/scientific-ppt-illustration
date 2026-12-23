@@ -125,6 +125,19 @@ def read_catalog(root=ROOT):
         for index, evidence in enumerate(additional):
             _validate_powerpoint_evidence(
                 {'id':f'{identity} additional_evidence[{index}]', 'evidence':evidence}, root, proofs)
+        cues = record.get("workflow_cues", [])
+        if not isinstance(cues, list):
+            raise ValueError("Expected a list of workflow cues for " + identity)
+        for cue in cues:
+            if (not isinstance(cue, dict) or cue.keys() - {"all", "entry", "command", "doc"}
+                    or not isinstance(cue.get("all"), list) or not cue["all"]
+                    or any(not isinstance(group, list) or not group or any(
+                        not isinstance(word, str) or not word.strip() for word in group
+                    ) for group in cue["all"])):
+                raise ValueError("Invalid workflow cue for " + identity)
+            for key in ("entry", "doc"):
+                if key in cue and cue[key].partition(":")[0] not in record["implementation"]:
+                    raise ValueError("Workflow cue must reference a registered file for " + identity)
         slices = record.get('subcapabilities', [])
         if not isinstance(slices, list):
             raise ValueError('Subcapabilities must be a list: '+identity)
@@ -284,8 +297,8 @@ def _expanded_terms(text):
         "路径文字": "path text",
         "尺寸标注": "dimension annotation",
     }
-    stopwords = {"用", "对", "把", "并", "和", "的", "做", "画", "帮", "我", "请", "并且", "the", "a", "an", "to", "with"}
-    terms = [term for term in residual.split() if term not in stopwords]
+    stopwords = {"用", "对", "把", "并", "和", "的", "做", "画", "帮", "我", "请", "并且", "the", "a", "an", "to", "with", "this", "that", "is", "are", "and", "for", "please", "only"}
+    terms = [term for term in residual.split() if term not in stopwords and any(c.isalnum() for c in term)]
     for source_word, expanded in synonyms.items():
         if source_word in source:
             terms.extend(expanded.split())
@@ -313,6 +326,29 @@ def _route_hints(text, terms, entity_context):
     if route_task(source)['route'] == 'reference_figure_reconstruction':
         hints.append('reference-figure-reconstruction')
     return list(dict.fromkeys(hints))
+
+
+def _workflows(records, text):
+    """Require a match in each cue group. Do not conflate subjects with actions."""
+    source = unicodedata.normalize("NFKC", text).casefold()
+    compact = "".join(source.split())
+    for row in records:
+        if row.get("implementation_status") == "planned":
+            continue
+        for cue in row.get("workflow_cues", ()):
+            matches = []
+            for alternatives in cue["all"]:
+                hit = next((word for word in alternatives if (
+                    _term_in(word.casefold(), source) if word.isascii()
+                    else "".join(word.casefold().split()) in compact
+                )), None)
+                if not hit:
+                    break
+                matches.append(hit)
+            else:
+                details = {k: v for k, v in cue.items() if k != "all"}
+                yield dict(row, **details, matched_terms=list(dict.fromkeys(matches)))
+                break
 
 
 def query(records, *, text='', category=None, status=None, identity=None, verified=False, exact=False):
@@ -344,13 +380,13 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
                        for part in parts):
                 continue
         eligible.append((row, searchable))
-        if not terms or all(_term_in(term, searchable) for term in terms):
+        if not text.strip() or (terms and all(_term_in(term, searchable) for term in terms)):
             result.append(row)
     # Compound natural-language requests often distribute their words across
     # an analysis entry and a document-link entry. If strict matching finds no
     # record, return the strongest bounded partial matches with route hints.
     used_partial = False
-    if (not result and terms and not verified and not exact and
+    if (not result and (terms or entity_context) and not verified and not exact and
             category is None and status is None and identity is None):
         used_partial = True
         scored = []
@@ -363,6 +399,21 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
         scored.sort(key=lambda item: (-item[0], item[1]['id']))
         result = [row for score, row in scored[:3] if score > 0]
     ranked = _rank(result, terms, entity_context, route_hints if used_partial else ())
+    unfiltered = not (verified or exact or category or status or identity)
+    if unfiltered and text:
+        # Prefer multi-part domain cues. Reuse the catalog's short aliases when a
+        # broad fallback only matched a generic word such as "workflow".
+        targeted = list(_workflows((r for r, _ in eligible), text))
+        if not targeted and entity_context and not terms:
+            targeted = [row.copy() for row, _ in eligible if row["id"] == "C125"]
+        if not targeted and used_partial and not route_hints:
+            targeted = suggest([r for r, _ in eligible if r.get("implementation_status") != "planned"], text)
+        if targeted:
+            if not used_partial:
+                for row in targeted:
+                    row.pop("matched_terms", None)
+            priority = {r["id"] for r in targeted}
+            ranked = (targeted + [r for r in ranked if r["id"] not in priority])[:3]
     if (top_route["route"] == "reference_figure_reconstruction" and
             not (verified or exact or category or status or identity)):
         preferred = [r for r, _ in eligible if r["id"] == "C128"]
@@ -370,7 +421,7 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
     if entity_context or used_partial or top_route['route'] != 'scientific_ppt_illustration':
         ranked = [dict(row) for row in ranked]
         for row in ranked:
-            row["matched_terms"] = list(dict.fromkeys([*terms, *entity_context]))[:12]
+            row.setdefault("matched_terms", list(dict.fromkeys([*terms, *entity_context]))[:12])
             row["matched_entities"] = entity_context
             row["route_hints"] = route_hints
             row['top_level_route'] = top_route['route']
