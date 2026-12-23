@@ -41,6 +41,8 @@ python scripts/reference_reconstruction.py plan request.json plan.json
 python scripts/reference_reconstruction.py build request.json output_folder
 ```
 
+复杂参考图先核对 `scene_candidates` 的面板、共享图例和主体候选。按原图分别记录每个对照组的实体、方向与条件。用 `appearance=auto` 选择球体材质，用 `relations` 生成已确认的机理连线，用 `anchor_id` 避让未固定标签。核对实际预览的视觉重心、留白、层次和细节损失。见[场景编排与复核](references/figure-reconstruction.md)。
+
 所有新建或修改的 PPT 交付报告都要写明 `delivery_mode`，取值只能是
 `Native`、`Hybrid` 或 `Rendered`。要求可拆分时运行
 `python scripts/audit_pptx.py file.pptx --require-split --strict`。该门禁会
