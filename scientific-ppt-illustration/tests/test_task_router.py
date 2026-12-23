@@ -54,6 +54,39 @@ def test_negated_condition_is_reported_without_selecting_the_forbidden_route():
     assert all(item["route"] != "localized_style_edit" for item in result["suggestions"])
 
 
+@pytest.mark.parametrize("text", [
+    "把正文、SI 和 PPT 的图稿修改同步起来",
+    "更新局部图版并同步替换图",
+])
+def test_linked_revision_requires_a_task_contract(text):
+    result = route(text)
+    assert result["route"] == "paper_linked_revision"
+    assert result["contract_required"] is True
+
+
+@pytest.mark.parametrize("text", [
+    "统一全文图稿配色和风格",
+    "整篇论文视觉统一，所有 Figure 保持样品颜色一致",
+    "统一全文图表字体并跨图同步配色",
+])
+def test_paper_visual_consistency_routes_to_existing_shared_palette_workflow(text):
+    result = route(text)
+    assert result["route"] == "paper_visual_consistency"
+    assert result["primary"] == "scripts/semantic_palette.py"
+    assert {"C123", "C125", "C126"}.issubset(result["capability_ids"])
+
+
+@pytest.mark.parametrize("text", [
+    "检查导出的 PDF 字体、矢量图和图片分辨率",
+    "Word 导出 PDF 后做印刷质量检查",
+])
+def test_publication_pdf_review_routes_to_existing_pdf_quality_workflow(text):
+    result = route(text)
+    assert result["route"] == "publication_pdf_review"
+    assert result["primary"] == "scripts/paper_pdf_review.py"
+    assert result["contract_required"] is True
+
+
 @pytest.mark.parametrize(
     ("text", "expected"),
     [

@@ -95,6 +95,39 @@ ROUTES = (
         "priority": 2,
     },
     {
+        "route": "paper_visual_consistency",
+        "patterns": (
+            "全文图稿统一", "统一全文图稿", "全文图稿配色统一", "统一全文图稿配色",
+            "全文配色统一", "跨figure统一配色", "跨图统一配色",
+            "整篇论文视觉统一", "论文图稿风格统一", "统一所有figure的样式",
+            "统一全文图表字体", "整篇图稿样式", "跨图同步配色",
+        ),
+        "primary": "scripts/semantic_palette.py",
+        "documents": ("references/semantic-palette.md", "references/manuscript-visual-semantics.md"),
+        "secondary": ("scripts/paper_series.py", "scripts/figure_styles.py", "scripts/manuscript_visual_semantics.py"),
+        "verification": "review",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C123", "C125", "C126"),
+        "priority": 2,
+    },
+    {
+        "route": "publication_pdf_review",
+        "patterns": (
+            "投稿pdf检查", "投稿pdf质量", "检查导出pdf", "检查导出的pdf",
+            "word导出pdf检查", "ppt导出pdf检查", "pdf印刷质量", "检查pdf字体",
+            "检查pdf矢量图", "pdf图像分辨率",
+        ),
+        "primary": "scripts/paper_pdf_review.py",
+        "documents": ("references/figure-print.md", "references/export-policy.md"),
+        "secondary": ("scripts/figure_pdf.py", "scripts/figure_print.py", "scripts/document_audit.py"),
+        "verification": "review",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C075",),
+        "priority": 2,
+    },
+    {
         "route": "path_text_edit",
         "patterns": (
             "沿折线", "沿路径", "路径文字", "文字沿路径", "曲线路径排布文字",
@@ -181,6 +214,12 @@ _NEGATIONS = {
     "paper_linked_revision": ("不同步", "不要同步", "不联动", "不更新正文"),
 }
 
+_CONTRACT_ROUTES = frozenset({
+    "reference_figure_reconstruction", "localized_style_edit", "figure_reflow",
+    "paper_linked_revision", "paper_visual_consistency", "article_figure_workflow",
+    "publication_pdf_review", "scientific_ppt_illustration",
+})
+
 
 def _normalise(value: str) -> tuple[str, str]:
     value = unicodedata.normalize("NFKC", value).casefold().strip()
@@ -212,10 +251,7 @@ def _route_summary(item, hits, score):
         "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
         "contract_entry": "scripts/figure_task_contract.py",
         "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
-        "contract_required": item["route"] in {
-            "reference_figure_reconstruction", "localized_style_edit", "figure_reflow",
-            "article_figure_workflow", "scientific_ppt_illustration",
-        },
+        "contract_required": item["route"] in _CONTRACT_ROUTES,
     }
 
 
@@ -308,7 +344,7 @@ def _catalog_fallback(query_text, constraints):
         "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
         "contract_entry": "scripts/figure_task_contract.py",
         "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
-        "contract_required": primary["route"] in {"reference_figure_reconstruction", "localized_style_edit", "figure_reflow", "article_figure_workflow", "scientific_ppt_illustration"},
+        "contract_required": primary["route"] in _CONTRACT_ROUTES,
         "constraints": sorted(set(constraints)),
         "suggestions": suggestions,
         "matches": _catalog_matches(query_text),
@@ -356,7 +392,7 @@ def _local_route(query_text):
         "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
         "contract_entry": "scripts/figure_task_contract.py",
         "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
-        "contract_required": primary["route"] in {"reference_figure_reconstruction", "localized_style_edit", "figure_reflow", "article_figure_workflow", "scientific_ppt_illustration"},
+        "contract_required": primary["route"] in _CONTRACT_ROUTES,
         "load_order": ["task_router.py", "query_capabilities.py", primary["primary"], *primary["documents"]],
         "instruction": "这是组合工作流建议，不是能力限制。先查询完整能力目录，再按所有相关建议组合已有入口。未完成查询前不要手写替代脚本。",
     }
