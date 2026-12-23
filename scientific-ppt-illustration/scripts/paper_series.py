@@ -92,10 +92,13 @@ def _palette_plan(deck, page, palette, bindings, *, auto_bind=False):
     auto_report = None
     if auto_bind:
         from semantic_bindings import plan_bindings
-        data, _, _, _, slides = __import__("edit_native")._load(deck)
-        inventory = {i: list(__import__("edit_native")._shapes(root)) for i, _, root in slides}
+        _, _, _, _, slides = __import__("edit_native")._load(deck)
+        inventory = {
+            i: [row for row, _ in __import__("edit_native")._shapes(root)]
+            for i, _, root in slides
+        }
         auto_report = plan_bindings(inventory, palette, slide=page)
-        if auto_report["review"] or not auto_report["bindings"]:
+        if not auto_report["bindings"]:
             return {
                 "source_sha256": _pin(deck), "objects": [],
                 "review": [*auto_report["review"], *auto_report["pending"]],
@@ -114,6 +117,8 @@ def _palette_plan(deck, page, palette, bindings, *, auto_bind=False):
         raise ValueError(f"Cannot apply Figure palette bindings: {blocked}")
     if auto_report is not None:
         report["auto_bindings"] = auto_report
+        report["review"].extend(auto_report["review"])
+        report["review"].extend(auto_report["pending"])
     return report
 
 

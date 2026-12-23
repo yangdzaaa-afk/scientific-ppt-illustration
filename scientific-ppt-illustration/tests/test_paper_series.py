@@ -565,6 +565,33 @@ def test_series_updates_only_registered_slide_and_both_word_pictures(tmp_path, c
     assert r2["reused_render"] and len(calls) == 1
 
 
+def test_auto_palette_binding_applies_unique_matches_and_reports_unbound_objects(tmp_path):
+    from paper_series import _palette_plan
+    from pptx.dml.color import RGBColor
+
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    matched = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(10), Mm(10), Mm(20), Mm(20))
+    matched.name = "Cu catalyst"
+    matched.fill.solid()
+    matched.fill.fore_color.rgb = RGBColor(20, 30, 40)
+    unmatched = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(40), Mm(10), Mm(20), Mm(20))
+    unmatched.name = "separator"
+    path = tmp_path / "auto.pptx"
+    deck.save(path)
+    palette = {
+        "schema": "scientific-ppt-semantic-palette-v1",
+        "colors": {"Cu": "#C77E29"},
+        "entities": [{"id": "Cu"}],
+    }
+
+    result = _palette_plan(path, 1, palette, [], auto_bind=True)
+
+    assert len(result["operations"]) == 1
+    assert result["auto_bindings"]["bindings"][0]["entity"] == "Cu"
+    assert any(row["reason"] == "no_entity_alias_match" for row in result["review"])
+
+
 def test_paper_print_once_and_word_batch(tmp_path, calls, monkeypatch):
     import pymupdf
     from contextlib import contextmanager
