@@ -4999,9 +4999,11 @@
         "scripts/origin_palette.py",
         "scripts/origin_profiles.py",
         "scripts/origin_figures.py",
+        "scripts/figure_styles.py",
         "scripts/vesta_palette.py",
         "scripts/paper_series.py",
         "references/semantic-palette.md",
+        "references/local-editing.md",
         "references/vesta-si.md",
         "references/paper-series.md"
       ],
@@ -5025,7 +5027,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "输出颜色、点型、线型和实体身份映射，供 Origin、PPT、Word、VESTA 或其他现有绘图入口消费；不会替用户直接改写未授权文件。",
-      "limitations": "语义角色和科学含义必须由用户或上游明确提供，不从 RGB 反推身份，不自动判断结论。Origin 消费经过校验的系列颜色并拒绝冲突，VESTA 只覆盖明确登记的元素并保留预设半径与材质，paper_series 只记录和版本化映射元数据，不自动重涂已有 PPT、Word 或 OLE 对象。CIEDE2000、OKLab、对比度和 Machado 结果是确定性筛选与建议，不是印刷、ICC 或色觉医学认证。连续色标范围、单位、归一化方式和发散中心必须显式绑定。",
+      "limitations": "语义角色和科学含义必须由用户或上游明确提供，不从 RGB 反推身份，不自动判断结论。Origin 消费经过校验的系列颜色并拒绝冲突，PPT 通过显式 palette_bindings 生成原生局部样式操作，VESTA 只覆盖明确登记的元素并保留预设半径与材质，paper_series 只记录和版本化映射元数据，不自动重涂未绑定的 PPT、Word 或 OLE 对象。CIEDE2000、OKLab、对比度和 Machado 结果是确定性筛选与建议，不是印刷、ICC 或色觉医学认证。连续色标范围、单位、归一化方式和发散中心必须显式绑定。",
       "validation": "python-regression-and-catalog-entry"
     }
   ]
