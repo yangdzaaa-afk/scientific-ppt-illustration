@@ -274,6 +274,23 @@ class DeliveryTransaction:
         self.save()
         return {**self.snapshot(), "errors": errors}
 
+    def finalize(self) -> dict[str, Any]:
+        """Release rollback backups after an independently accepted delivery."""
+        if self.payload.get("status") != "published" or any(
+            row.get("status") != "published" for row in self.entries
+        ):
+            raise ValueError("only a fully published delivery can be finalized")
+        backup_dir = self.payload.get("backup_dir")
+        if backup_dir:
+            path = Path(backup_dir)
+            if path.exists():
+                shutil.rmtree(path)
+        self.payload["backup_dir"] = None
+        self.payload["finalized_at"] = _now()
+        self._event("finalized")
+        self.save()
+        return self.snapshot()
+
     def publish(self) -> dict[str, Any]:
         candidate_errors = self.verify_candidates()
         if candidate_errors:
@@ -334,7 +351,7 @@ def main(argv: list[str] | None = None) -> None:
     prepare.add_argument("entries", type=Path)
     prepare.add_argument("manifest", type=Path)
     prepare.add_argument("--mode", choices=sorted(MODES), default="atomic")
-    for name in ("publish", "inspect", "recover", "rollback"):
+    for name in ("publish", "inspect", "recover", "rollback", "finalize"):
         command = commands.add_parser(name)
         command.add_argument("manifest", type=Path)
     args = parser.parse_args(argv)
@@ -348,6 +365,8 @@ def main(argv: list[str] | None = None) -> None:
             result = transaction.recover()
         elif args.action == "rollback":
             result = transaction.rollback()
+        elif args.action == "finalize":
+            result = transaction.finalize()
         else:
             result = transaction.snapshot()
     print(json.dumps(result, ensure_ascii=False, indent=2))
