@@ -114,12 +114,19 @@ def test_unified_linked_revision_needs_explicit_host_and_writes_candidates(tmp_p
 
 def linked_sources(root):
     seed(root)
+    deck = Presentation(root / "fig.pptx")
+    deck.slide_width = 2 * deck.slide_height
+    deck.save(root / "fig.pptx")
     cfg = json.loads((root / "cfg.json").read_text("utf8"))
+    cfg["documents"]["article.docx"]["links"].append({"mentions": {
+        "Cold": "({mark}) Cold conditions", "Warm": "({mark}) Warm conditions",
+    }})
     initial = root / "before.png"
     Image.new("RGB", (180, 90), "white").save(initial)
     original = (root / "article.docx").read_bytes()
     for filename, role in [("article.docx", "main"), ("SI.docx", "si")]:
         doc = Document(BytesIO(original))
+        doc.paragraphs[1].text = "See (a) Cold conditions and (b) Warm conditions."
         picture = doc.add_picture(str(initial), width=Mm(90))
         picture._inline.docPr.set("name", "Linked Figure")
         doc.save(root / filename)
@@ -157,6 +164,7 @@ def verify_linked(root):
             assert any(archive.read(p) == (out / "figure.png").read_bytes()
                        for p in archive.namelist() if "/media/" in p)
         if name.endswith(".docx"):
+            assert Document(out / name).paragraphs[1].text == "See (b) Cold conditions and (a) Warm conditions."
             assert inspect(out / name)["objects"][0]["caption"].endswith("(a) Warm O2. (b) Cold O2.")
     assert Presentation(out / "talk.pptx").slides[0].shapes[1].text == "Untouched"
     assert all(sha256(p.read_bytes()).digest() == digest for p, digest in before.items())

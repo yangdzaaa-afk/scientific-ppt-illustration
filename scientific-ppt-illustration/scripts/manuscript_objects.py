@@ -1043,7 +1043,9 @@ def refresh(source, output):
                     field = None
                 doc.Save()
             finally:
+                field = None
                 doc.Close(False)
+                del doc
         report = inspect(staged)
         if sha256(source.read_bytes()).digest() != sha256(data).digest():
             raise ValueError("Source changed during Word refresh")
