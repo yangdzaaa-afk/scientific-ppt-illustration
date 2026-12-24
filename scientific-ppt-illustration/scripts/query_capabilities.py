@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import unicodedata
 from collections import Counter
-
-from scientific_entities import REGISTRY, find_entities
+from functools import lru_cache
 from pathlib import Path
+
+from cli_runtime import configure_utf8_output
+from scientific_entities import REGISTRY
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {'implemented', 'partial', 'workflow', 'planned', 'experimental'}
@@ -24,7 +27,32 @@ _STRONG_RECONSTRUCTION_TERMS = (
 )
 
 
-def route_task(text):
+# Kept here so catalog discovery and primary routing obey the same restrictions.
+_NEGATION = r"(?:不需要|不要|不用|不能|无需|禁止|别|不)"
+_FORBIDDEN = {
+    "reference_figure_reconstruction": _NEGATION + r"(?:再)?(?:重绘|重画|重新绘制|复刻|重建)",
+    "image_placement": _NEGATION + r"(?:再)?(?:插入图片|整页图片|把图片放到ppt|把整页变成图片)",
+    "localized_style_edit": _NEGATION + r"(?:修改|改|换|重新配)(?:任何|所有)?(?:原子|基底|分子)?(?:颜色|色)",
+    "figure_local_revision": _NEGATION + r"(?:修改|改动|改|碰|动)(?:figure|图稿|图版|图[0-9])",
+    "origin_curve_analysis": _NEGATION + r"(?:用|使用|打开|启动)?origin",
+    "scientific_data_plot": _NEGATION + r"(?:用|使用|打开|启动)?origin",
+    "figure_reflow": _NEGATION + r"(?:重排|重新排列|重新排版|改变布局)|保持原布局",
+    "paper_linked_revision": (
+        _NEGATION + r"(?:同步|联动|(?:更新|修改|改|碰|动)(?:正文|si|补充材料))"
+        r"|(?:正文|si|补充材料)" + _NEGATION + r"(?:动|改|同步|更新)|(?:仅|只)修改图稿"
+    ),
+    "chemdraw_revision": _NEGATION + r"(?:改|修改|动|用|使用|打开)?chemdraw|chemdraw" + _NEGATION + r"(?:改|动)",
+    "vesta_batch_si": _NEGATION + r"(?:用|使用|打开|启动)?vesta",
+    "research_talk": _NEGATION + r"(?:做|制作|生成)?(?:文献|学术|组会|答辩|开题)?汇报",
+}
+
+
+def route_constraints(compact):
+    return {route: hits for route, pattern in _FORBIDDEN.items()
+            if (hits := re.findall(pattern, compact))}
+
+
+def route_task(text, *, _blocked=None):
     """Return a deterministic top-level route for high-risk PPT requests.
 
     Strong phrases deliberately route before broad capability search. This
@@ -33,9 +61,8 @@ def route_task(text):
     """
     source = unicodedata.normalize('NFKC', str(text or '')).casefold()
     compact = re.sub(r'\s+', '', source)
-    reconstruction_negated = any(term in source or term.replace(' ', '') in compact for term in (
-        '不重绘', '不要重绘', '无需重绘', '不需要重绘',
-    ))
+    blocked = route_constraints(compact) if _blocked is None else _blocked
+    reconstruction_negated = 'reference_figure_reconstruction' in blocked
     matched = []
     for phrase in _STRONG_RECONSTRUCTION_TERMS:
         normalized = phrase.casefold()
@@ -59,7 +86,7 @@ def route_task(text):
             'check': 'Compare panel-specific geometry, material, arrows, labels and legend in exported preview',
             'secondary_routes': ['scripts/paper_series.py', 'scripts/evidence_layout.py'],
         }
-    if any(term in source or term.replace(' ', '') in compact
+    if 'image_placement' not in blocked and any(term in source or term.replace(' ', '') in compact
            for term in ('把图片放到ppt', '插入图片', '整页图片', 'image placement')):
         return {
             'route': 'image_placement',
@@ -123,9 +150,26 @@ def _validate_powerpoint_evidence(record, root, proofs):
                 raise ValueError('PowerPoint evidence stage is not pass: '+identity+' / '+case_id+' / '+stage)
 
 
+def _check_reference(root, relative, listings):
+    """Resolve each directory once per read. Explicitly resolve aliases and links."""
+    path = root / relative
+    key = str(path.parent)
+    if key not in listings:
+        parent = path.parent.resolve()
+        if not parent.is_relative_to(root) or not parent.is_dir():
+            raise ValueError('Missing or out-of-package reference: ' + relative)
+        with os.scandir(parent) as entries:
+            listings[key] = {e.name for e in entries
+                                     if e.is_file(follow_symlinks=False) and not e.is_symlink()}
+    if path.name not in listings[key]:
+        candidate = path.resolve()
+        if not candidate.is_relative_to(root) or not candidate.is_file():
+            raise ValueError('Missing or out-of-package reference: ' + relative)
+
+
 def _read_catalog_uncached(root=ROOT):
     root = Path(root).resolve()
-    checked, proofs = set(), {}
+    checked, proofs, listings = set(), {}, {}
     data = json.loads((root/'assets/capabilities.json').read_text(encoding='utf-8'))
     records = data['capabilities']
     seen = set()
@@ -176,9 +220,7 @@ def _read_catalog_uncached(root=ROOT):
                 _validate_powerpoint_evidence(part, root, proofs)
         for relative in record['implementation']+record['examples']:
             if relative not in checked:
-                candidate = (root/relative).resolve()
-                if not candidate.is_relative_to(root) or not candidate.is_file():
-                    raise ValueError('Missing or out-of-package reference: '+relative)
+                _check_reference(root, relative, listings)
                 checked.add(relative)
     return records
 
@@ -335,7 +377,7 @@ def _expanded_terms(text):
     return list(dict.fromkeys(terms)), found
 
 
-def _route_hints(text, terms, entity_context):
+def _route_hints(text, top_route):
     source = unicodedata.normalize("NFKC", text).casefold()
     hints = []
     if "origin" in source and any(word in source for word in ("xps", "分峰", "curve", "曲线")):
@@ -353,7 +395,7 @@ def _route_hints(text, terms, entity_context):
         hints.append("cross-document-figure-link")
     if any(word in source for word in ("local", "局部", "原子", "颜色", "改色")):
         hints.append("native-local-edit")
-    if route_task(source)['route'] == 'reference_figure_reconstruction':
+    if top_route['route'] == 'reference_figure_reconstruction':
         hints.append('reference-figure-reconstruction')
     return list(dict.fromkeys(hints))
 
@@ -381,11 +423,11 @@ def _workflows(records, text):
                 break
 
 
-def query(records, *, text='', category=None, status=None, identity=None, verified=False, exact=False):
+def query(records, *, text='', category=None, status=None, identity=None, verified=False, exact=False, _top_route=None):
     """Keep parent qualification and a matching child's evidence independent."""
     terms, entity_context = _expanded_terms(text)
-    route_hints = _route_hints(text, terms, entity_context)
-    top_route = route_task(text)
+    top_route = _top_route or route_task(text)
+    route_hints = _route_hints(text, top_route)
     result=[]
     eligible=[]
     for row in records:
@@ -547,8 +589,14 @@ def _discovery_units(value):
     return {unit for unit in units if unit not in _DISCOVERY_STOP and len(unit) >= 2}
 
 
+@lru_cache(maxsize=2048)
+def _catalog_units(content):
+    """Only index catalog strings. User requests and mutable rows are never cached."""
+    return frozenset(_discovery_units(content))
+
+
 def _discovery_fragments(row):
-    return _discovery_units(' '.join(str(row.get(key, '')) for key in (
+    return _catalog_units(' '.join(str(row.get(key, '')) for key in (
         'id', 'name', 'category', 'description', 'trigger', 'aliases',
         'implementation', 'examples', 'subcapabilities')))
 
@@ -564,7 +612,7 @@ def _semantic_candidates(records, text):
         if not meaningful:
             continue
         aliases = [str(alias) for alias in row.get('aliases', [])]
-        explicit = [alias for alias in aliases if _discovery_units(alias) & request_units]
+        explicit = [alias for alias in aliases if _catalog_units(alias) & request_units]
         score = sum(min(8, len(unit)) for unit in meaningful) + 8 * len(explicit)
         if any(str(row.get('name', '')).casefold().find(unit) >= 0 for unit in request_units):
             score += 4
@@ -583,10 +631,10 @@ def _semantic_candidates(records, text):
 
 
 def discover(records, text, *, category=None, status=None, identity=None, verified=False,
-             prioritize_query=False):
+             prioritize_query=False, _top_route=None):
     """Combine the full query with bounded semantic candidates for first-pass routing."""
     strict = query(records, text=text, category=category, status=status,
-                   identity=identity, verified=verified)
+                   identity=identity, verified=verified, _top_route=_top_route)
     fuzzy = _semantic_candidates(records, text)
     if prioritize_query and not (category or status or identity or verified):
         # Keep cue-specific commands and order. Fuzzy fragments can add options
@@ -630,6 +678,7 @@ def native_enumerations():
 
 
 def main(argv=None):
+    configure_utf8_output()
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--query',default='')
     parser.add_argument('--category')
