@@ -7,7 +7,7 @@
 计划包含以下阶段
 
 1. `freeze_sources` 冻结输入路径和来源指纹。
-2. `resolve_entities` 解析唯一别名，并保留 `review`、`pending` 和 `ambiguous` 状态。
+2. `resolve_entities` 可对计划中提供的别名做候选解析。直接执行使用已提供的选择器和绑定，省去通用扫描。需要另查实体来源时执行只读扫描。
 3. 只执行主路由，其他候选仅供检索。
 4. `delivery_gate` 汇总每个文件的成功、失败、待确认和阻断状态。
 
@@ -21,12 +21,42 @@ python scripts/scientific_ppt.py --request "修改 Figure 3 后同步正文、SI
 python scripts/scientific_ppt.py --execute --brief --request "把24个氧原子改为#CC3344，保留O/2不变" --source input.pptx --output revised.pptx
 python scripts/scientific_ppt.py --execute --brief --request "论文编号检查" --source article.docx
 python scripts/scientific_ppt.py --execute --brief --request "修改 Figure 3 后同步正文、SI 和汇报" --source series.json --source changes.json --output round2 --allow-host
+python scripts/scientific_ppt.py --execute --brief --request "画个三电极池示意图" --output cell.pptx
+python scripts/scientific_ppt.py --execute --brief --request "请根据 SMILES：N[C@@H](C)C(=O)O，绘制一张可编辑的分子结构图。" --output molecule.pptx
+python scripts/scientific_ppt.py --execute --brief --request '把第1页的“气体”改为CO_{2}，使用原生上下标' --source input.pptx --output formula.pptx
+python scripts/scientific_ppt.py --execute --brief --request "准备 NEB 能量路径" --source job.json --assemble --output trajectory
+python scripts/scientific_ppt.py --execute --brief --request "将审稿意见映射到论文修改位置" --source original.docx --source revised.docx --source replies.json
+python scripts/scientific_ppt.py --execute --brief --request "替换 ChemDraw 分子结构" --source input.pptx --source edited.cdx --source replace.json --allow-host --output updated.pptx
 ```
 
 - 一句话改色要求单页或指定页、对象名如 O/1、数量准确且填充可直接修改。复杂选区请用 `--operations` 传入非空操作数组。
 - 论文编号检查可追加第二个 `--source` 指定规范。只读报告输出到标准输出。Word 修改需提供原件、修改清单和新输出路径。
-- 论文系列登记时给补充材料指定 `role: si`，正文和汇报分别使用 `main` 和 `talk`。联动、汇报、Origin 和 PowerPoint-backed VESTA 构建需要 `--allow-host`。VESTA 默认使用 direct 渲染，可在无桌面宿主时生成独立 SI 候选。显微图和场数据处理只准备面板。
+- 论文系列登记时给补充材料指定 `role: si`，正文和汇报分别使用 `main` 和 `talk`。联动、汇报、Origin、ChemDraw 对象替换及两种 VESTA 导出均需 `--allow-host`。默认 `--renderer direct` 仍会启动 VESTA，`--renderer powerpoint` 还会使用 PowerPoint。
+- 审稿回复按原稿、带书签的修改稿、回复清单的顺序传入。清单如 `[{"comment":"0","bookmark":"charge","reply":"Added."}]`。没有对应书签的意见须复核。
+- ChemDraw 替换按原 PPT、已另存的 CDX、替换要求的顺序传入。替换要求如 `{"key":"1/Compound A","expected":{"smiles":"NC(N)=O"}}`。审计的 Hybrid 表示含嵌入对象或混合内容，实际编辑要用对应软件验证。
+- H 型池、流动池和三电极池支持概念图。装置与原生场景指定 `.pptx` 就写单个新文件，指定新目录则写其中的 `scenes.pptx`。明确 SMILES 只画给定分子。反应机理、产率、尺寸和自定义管线需提供材料。
+- “把参考图拆成可编辑 PPT”可以直接传入白底、不透明、彼此分开的纯色矩形和椭圆 PNG。自动识别逐像素检查，抗锯齿、复杂轮廓和文字应提供带对象边界的重建计划。指定 `visual_review` 还需 `--allow-host`。仅要求插入图片时可用“不要重绘，直接插入图片”并指定新 PPTX。
+- 显微图、场数据和三维渲染加 `--assemble`，用新目录接收 `figures.pptx`、`assembly.json` 和 `panels/`。便携模式使用 Office 原生图表或图像加独立标注。显微像素和三维主体仍是位图。有数据曲线时加 `--allow-host` 可调用 Origin。省略组装时，显微图和场数据按原入口准备面板，三维渲染写单独的 PNG。
 - 缺参或未绑定的动作不会报告执行成功。候选生成后仍需核对视觉效果。工作流交付只接受上游输出且哈希匹配的单文件，整套输出或待复核结果须另行验收。
+
+## 跨图统一配色
+
+使用 `--request "跨图统一配色" --source palette-job.json --output revised-figures`。下例只改两个文件中明确匹配的铜原子，第一份排除指定对象。每份文件都要给出排除后应匹配的数量。所有文件均回读通过后才发布新目录，保留原稿。没有 `documents` 时仅写色板建议，输出应为新的 JSON 文件。
+
+```json
+{
+  "entities": [{"id":"Cu","role":"catalyst"}],
+  "existing": {"Cu":"#00585B"},
+  "documents": {
+    "a.pptx": {"source":"a.pptx","palette_bindings":[
+      {"entity":"Cu","select":{"prefix":"Cu/"},"except":{"names":["Cu/2"]},"expected":2}
+    ]},
+    "b.pptx": {"source":"b.pptx","palette_bindings":[
+      {"entity":"Cu","select":{"prefix":"Cu/"},"expected":4}
+    ]}
+  }
+}
+```
 
 公开分享前检查 Office 属性。默认最后修改者取本机用户名，可在生成前设置 `$env:SPI_AUTHOR = "Research Group"` 指定署名。
 

@@ -20,6 +20,16 @@ python scripts/origin_figures.py scenes assets/visual-scenes-example.json ../wor
 
 生成的 `../work/device/scenes.pptx` 有两页。再次运行时请换用新输出目录。JSON 中的相对输入路径从配置文件所在目录解析。
 
+### 用一句话生成候选稿
+
+在内层目录运行下列命令，可得到一页带中文电极标注的可编辑概念图。
+
+```sh
+python scripts/scientific_ppt.py --brief --execute --request "画一张 H 型电解池示意图，放在一页可编辑的 PPT 里。" --output cell.pptx
+```
+
+省略 `--execute` 和 `--output` 可先查所需输入。更多示例见[统一执行指南](../scientific-ppt-illustration/references/workflow-execution.md)，实测范围见[Windows 验收记录](../evidence/unified-execution-20261224.md)。
+
 ### 在 Codex 中使用
 
 将包含 [SKILL.md](../scientific-ppt-illustration/SKILL.md)、`scripts`、`assets` 和 `references` 的整个内层目录复制到 `~/.codex/skills/scientific-ppt-illustration/`，重启 Codex。已安装过时先保留本地修改。也可独立使用 CLI。两种方式都无需注册 MCP。

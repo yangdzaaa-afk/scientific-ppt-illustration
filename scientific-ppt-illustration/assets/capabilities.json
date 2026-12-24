@@ -1685,16 +1685,21 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/scalar_fields.py",
-        "references/scalar-fields.md"
+        "references/scalar-fields.md",
+        "scripts/visual_fields.py",
+        "references/visual-fields.md",
+        "scripts/panel_delivery.py"
       ],
       "parameters": [
-        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。"
+        "以实现函数签名与关联参考文档为准；数值/对象预算针对所列实现。",
+        "--assemble 组装 NEB 等场数据面板，可选 --allow-host 使用 Origin"
       ],
       "dependencies": [
         "仅使用已声明绘图与标准库接口。"
       ],
       "examples": [
-        "examples/build_scientific_data_benchmark.py"
+        "examples/build_scientific_data_benchmark.py",
+        "tests/test_panel_delivery.py"
       ],
       "compatibility": {
         "powerpoint_macos": "PowerPoint 16.115.2: listed cases only",
@@ -4902,15 +4907,20 @@
         "assets/techniques.json",
         "references/development.md",
         "scripts/task_router.py",
-        "scripts/scientific_ppt.py"
+        "scripts/scientific_ppt.py",
+        "scripts/workflow_actions.py",
+        "references/workflow-execution.md"
       ],
       "parameters": [
-        "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
+        "以实现函数签名及关联参考文档为准；不得从提案示例推定API",
+        "--brief --execute、--source、--output、--assemble、--renderer、--allow-host"
       ],
       "dependencies": [
         "按需使用现有依赖；不自动安装提案中的候选库"
       ],
-      "examples": [],
+      "examples": [
+        "tests/test_direct_execution.py"
+      ],
       "compatibility": {
         "powerpoint_macos": "CLI tested on macOS; no PowerPoint renderer dependency",
         "powerpoint_windows": "not-tested",
@@ -5116,13 +5126,15 @@
         "scripts/scientific_lighting.py",
         "references/rendered-3d.md",
         "scripts/scene_rendered_structures.py",
-        "scripts/rendered_fields.py"
+        "scripts/rendered_fields.py",
+        "scripts/panel_delivery.py"
       ],
       "dependencies": [
         "PyVista/VTK optional requirements-3d.txt"
       ],
       "examples": [
-        "docs/gallery/3d-structures/mixed-structure-scalar-field.png"
+        "docs/gallery/3d-structures/mixed-structure-scalar-field.png",
+        "tests/test_panel_delivery.py"
       ],
       "compatibility": {
         "powerpoint_macos": "not-tested",
@@ -5131,7 +5143,10 @@
       },
       "editability": "E1 rendered PNG in PPT; surrounding Scene IR objects remain native",
       "limitations": "不自动解释 HOMO/LUMO、电子密度或静电势。Cube 网格轴序按非立方回归规则重排。",
-      "validation": "VTK PNG render, opaque occlusion, translucent layer and equal-level Cube regression"
+      "validation": "VTK PNG render, opaque occlusion, translucent layer and equal-level Cube regression",
+      "parameters": [
+        "--assemble 保留渲染图、配置、标题和图注"
+      ]
     },
     {
       "id": "C114",
@@ -5541,16 +5556,19 @@
         "references/micrograph-scale.md",
         "scripts/visual_micro.py",
         "scripts/origin_figures.py",
-        "references/visual-micro.md"
+        "references/visual-micro.md",
+        "scripts/panel_delivery.py"
       ],
       "parameters": [
-        "references/micrograph-scale.md"
+        "references/micrograph-scale.md",
+        "--assemble 保留测量记录、像素图和独立标注"
       ],
       "dependencies": [
         "Python OOXML, Pillow"
       ],
       "examples": [
-        "references/visual-micro.md"
+        "references/visual-micro.md",
+        "tests/test_panel_delivery.py"
       ],
       "compatibility": {
         "powerpoint_macos": "not-tested",
@@ -5761,13 +5779,16 @@
         "scripts/vesta_palette.py",
         "references/local-editing.md",
         "references/vesta-si.md",
-        "references/paper-series.md"
+        "references/paper-series.md",
+        "scripts/palette_apply.py",
+        "references/workflow-execution.md"
       ],
       "parameters": [
         "background、palette 或 mode、entities[].id、role、meaning、scale_type、domain、unit、center、confidence、source、color_policy、existing",
         "palette_bindings、palette_elements、SVG/CDXML 对象 ID、Origin series_colors、VESTA element=entity",
         "连续变量的 vmin、vmax、unit、center、normalization、clip、scale_groups 需由调用者在图表请求中明确记录",
-        "--export-dir 可选择 json、csv、css、ase、pal、png、pdf、pptx、style"
+        "--export-dir 可选择 json、csv、css、ase、pal、png、pdf、pptx、style",
+        "documents、palette_bindings、expected、except、expected_sha256"
       ],
       "dependencies": [
         "Python standard library",
@@ -5778,7 +5799,8 @@
         "examples/semantic_palette_request.json",
         "tests/test_semantic_palette.py",
         "tests/test_palette_assets.py",
-        "tests/test_vector_palette.py"
+        "tests/test_vector_palette.py",
+        "tests/test_palette_apply.py"
       ],
       "compatibility": {
         "powerpoint_windows": "未进行该模块的宿主实机视觉校准",
@@ -6196,7 +6218,8 @@
         "source、sha256、objects[].id/kind/source box",
         "appearance=auto、anchor_id、relations、review_regions、light_from、particle_fields",
         "composition.movable、composition.select 或 composition.preview_count=1..5、preview_layout",
-        "delivery_mode=Native|Hybrid、require_split、visual_review"
+        "delivery_mode=Native|Hybrid、require_split、visual_review",
+        "白底分离纯色矩形、椭圆 PNG 可直接识别，其他内容需要指定重建对象"
       ],
       "dependencies": [
         "Python standard library",
@@ -6208,7 +6231,8 @@
         "tests/test_reference_workflow.py",
         "tests/test_reference_relations.py",
         "tests/test_reference_composition.py",
-        "tests/test_powerpoint_visual_review.py"
+        "tests/test_powerpoint_visual_review.py",
+        "tests/test_direct_execution.py"
       ],
       "compatibility": {
         "powerpoint_windows": "structure gate plus optional isolated COM reopen/export; visual inspection remains explicit",
