@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 from cli_runtime import configure_utf8_output
-from edit_native import read_inventory
+from edit_native import _metadata_filter, _metadata_matches, read_inventory
 
 
 def build_index(source, *, include_unbound=False):
@@ -53,7 +53,8 @@ def write_index(source, destination, *, include_unbound=False):
     payload = build_index(source, include_unbound=include_unbound)
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with destination.open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
     return payload
 
 
@@ -80,16 +81,13 @@ def query_index(payload, *, slide=None, metadata=None, role=None):
         raise ValueError("Invalid semantic index payload")
     if slide is not None and (type(slide) is not int or slide < 1):
         raise ValueError("slide must be a positive integer")
-    if metadata is not None and (not isinstance(metadata, dict) or
-                                 any(not isinstance(key, str) or not key for key in metadata)):
-        raise ValueError("metadata must be an object with nonempty string keys")
-    metadata = metadata or {}
+    metadata = _metadata_filter(metadata) if metadata is not None and metadata != {} else {}
     result = []
     for item in payload["semantic_objects"]:
         if slide is not None and item.get("slide") != slide:
             continue
         values = item.get("metadata") or {}
-        if any(values.get(key) != value for key, value in metadata.items()):
+        if not _metadata_matches({"metadata": values}, metadata):
             continue
         if role is not None and values.get("role") != role:
             continue
@@ -126,7 +124,8 @@ def main(argv=None):
     payload = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(payload, encoding="utf-8")
+        with args.output.open("x", encoding="utf-8") as stream:
+            stream.write(payload)
     print(payload, end="")
 
 

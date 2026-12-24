@@ -209,6 +209,70 @@ def test_batch_edit_except_uses_final_expected_count_and_preserves_excluded_obje
     assert colors == {"batch_label_1": "A0522D", "batch_label_2": "123456"}
 
 
+def test_real_gradient_batch_changes_only_263_rgb_values(tmp_path):
+    src, out = tmp_path / "source.pptx", tmp_path / "edited.pptx"
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    for i in range(88):
+        shape = slide.shapes.add_shape(MSO_SHAPE.OVAL, Mm(5 + i % 11 * 12),
+                                       Mm(5 + i // 11 * 12), Mm(10), Mm(10))
+        shape.name = f"grad{3 if i < 87 else 2} / {i+1}"
+        shape.fill.gradient()
+        shape.fill.gradient_angle = i
+        stops = shape._element.find("p:spPr/a:gradFill/a:gsLst", N)
+        stops.clear()
+        for pos in ([0, 47000, 100000] if i < 87 else [0, 100000]):
+            stop = etree.SubElement(stops, "{%s}gs" % N["a"], pos=str(pos))
+            color = etree.SubElement(stop, "{%s}srgbClr" % N["a"], val="123456")
+            etree.SubElement(color, "{%s}alpha" % N["a"], val=str(80000 + i))
+    deck.save(src)
+    original = src.read_bytes()
+    colors = ["EEEEFF", "4477BB", "112244"]
+    operations = [{"slide": 1, "batch_edit": {
+        "select": {"name_prefix": f"grad{n} / "}, "expected": count,
+        "set": {"gradient_stops": [{"index": j+1, "rgb": rgb}
+                                   for j, rgb in enumerate(colors[:n])]}}}
+        for n, count in [(3, 87), (2, 1)]]
+    report = patch_pptx(src, out, operations)
+    assert src.read_bytes() == original
+    assert [item["count"] for item in report["changes"]] == [87, 1]
+    with ZipFile(src) as before, ZipFile(out) as after:
+        part = "ppt/slides/slide1.xml"
+        expected = etree.fromstring(before.read(part))
+        nodes = expected.findall(".//a:gs/a:srgbClr", N)
+        assert len(nodes) == 263
+        for node, rgb in zip(nodes, colors * 87 + colors[:2], strict=True):
+            node.set("val", rgb)
+        assert etree.tostring(etree.fromstring(after.read(part))) == etree.tostring(expected)
+        for name in set(before.namelist()) - {part, "docProps/core.xml"}:
+            assert before.read(name) == after.read(name)
+
+
+@pytest.mark.parametrize("invalid", [
+    {"except": {"name": "anode"}, "select_expected": 1},
+    {"except_expected": 1}, {"style": {"fill_rgb": "F0F0F0"}},
+])
+def test_batch_rejects_conflicting_scope(tmp_path, invalid):
+    src = make(tmp_path / "input.pptx")
+    out = tmp_path / "candidate.pptx"
+    spec = {"select": {"name": "wall"}, "expected": 1, "set": {"line_pt": 2}, **invalid}
+    with pytest.raises(ValueError, match="subset|requires except|exactly one"):
+        patch_pptx(src, out, [{"slide": 1, "batch_edit": spec}])
+    assert not out.exists()
+
+
+def test_index_never_overwrites_and_preserves_metadata_types(tmp_path):
+    from semantic_registry import write_index, query_index, main
+    src = make(tmp_path / "input.pptx")
+    original = src.read_bytes()
+    with pytest.raises(FileExistsError):
+        write_index(src, src)
+    with pytest.raises(FileExistsError):
+        main([str(src), "--output", str(src)])
+    assert src.read_bytes() == original
+    assert not query_index({"semantic_objects": [{"metadata": {"n": 1}}]}, metadata={"n": True})
+
+
 def test_style_batch_expected_count_rejects_without_publishing(tmp_path):
     src = make(tmp_path / "batch-source.pptx")
     out = tmp_path / "batch-failed.pptx"
