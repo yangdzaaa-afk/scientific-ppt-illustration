@@ -45,6 +45,8 @@ def build_registry(records=None, *, base=None):
         if not isinstance(records, dict):
             raise ValueError("Entity registry must be a mapping")
         for identity, values in records.items():
+            if not isinstance(values, (list, tuple)):
+                raise ValueError(f"Invalid aliases for {identity}")
             if identity in source:
                 source[identity] = tuple(source[identity]) + tuple(values)
             else:

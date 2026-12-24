@@ -40,15 +40,19 @@ def plan_bindings(inventory, palette, *, slide=None):
             metadata = row.get("metadata")
             explicit_id = metadata.get("id") if isinstance(metadata, dict) else None
             if isinstance(explicit_id, str) and explicit_id.strip():
-                found.add(canonicalize(explicit_id))
+                found.add(canonicalize(explicit_id, entity_registry))
             matches = []
             for entity in entities:
                 identity = entity.get("id") if isinstance(entity, dict) else None
                 if not identity or identity not in colors:
                     continue
-                if canonicalize(identity) in found:
+                if canonicalize(identity, entity_registry) in found:
                     matches.append(identity)
-            if len(matches) == 1:
+            if len(matches) == 1 and len(found) > 1:
+                review.append({"slide": page, "shape_id": row.get("shape_id"),
+                               "name": row.get("name"), "reason": "conflicting_entity_evidence",
+                               "candidates": sorted(found)})
+            elif len(matches) == 1:
                 bindings.append({
                     "entity": matches[0],
                     "select": {"shape_id": row["shape_id"]},

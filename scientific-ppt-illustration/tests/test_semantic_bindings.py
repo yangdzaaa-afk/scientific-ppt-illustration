@@ -55,3 +55,17 @@ def test_palette_specific_aliases_are_available_to_automatic_binding():
     ]}
     result = plan_bindings(inventory, palette, slide=1)
     assert result['bindings'][0]['entity'] == 'sample_alpha'
+
+
+def test_conflicting_identity_outside_palette_is_not_ignored():
+    palette = {"colors": {"Cu": "#123456"}, "entities": [{"id": "Cu"}]}
+    result = plan_bindings({1: [{"name": "Cu", "shape_id": 7, "metadata": {"id": "Ag"}}]}, palette)
+    assert not result["bindings"]
+    assert result["review"][0]["candidates"] == ["Ag", "Cu"]
+
+
+def test_alias_string_never_becomes_individual_character_aliases():
+    import pytest
+    from scientific_entities import extend_registry
+    with pytest.raises(ValueError, match="Invalid aliases"):
+        extend_registry({"Cu": "catalyst"})

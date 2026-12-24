@@ -734,11 +734,16 @@ def _apply_batch_values(row, node, values):
 
 
 def _batch_edit(root, slide, spec, *, legacy_name="batch_edit"):
-    """Apply one explicit edit set to many objects with an atomic trial pass."""
+    """Apply one explicit edit set within the patch's private working copy."""
     allowed = {"select", "select_expected", "except", "except_expected", "expected", "style", "set", "edit"}
     if not isinstance(spec, dict) or spec.keys() - allowed:
         raise ValueError(f"{legacy_name} uses select, expected and style/set/edit")
-    values = spec.get("style", spec.get("set", spec.get("edit")))
+    keys = spec.keys() & {"style", "set", "edit"}
+    if len(keys) != 1:
+        raise ValueError(f"{legacy_name} requires exactly one of style/set/edit")
+    if "except_expected" in spec and "except" not in spec:
+        raise ValueError(f"{legacy_name} except_expected requires except")
+    values = spec[keys.pop()]
     if not isinstance(values, dict) or not values:
         raise ValueError(f"{legacy_name} requires a nonempty style/set/edit object")
     rows = list(_shapes(root))
@@ -764,25 +769,15 @@ def _batch_edit(root, slide, spec, *, legacy_name="batch_edit"):
         excluded_pairs = _select_many(rows, spec["except"], slide, except_expected)
         excluded_ids = {row["shape_id"] for row, _ in excluded_pairs}
         excluded = {id(node) for _, node in excluded_pairs}
+        if not excluded.issubset({id(node) for _, node in matches}):
+            raise ValueError(f"{legacy_name} except must be a subset of select")
         matches = [(row, node) for row, node in matches if id(node) not in excluded]
     if len(matches) != expected:
         raise ValueError(
             f"{legacy_name} expected {expected} editable shapes after exclusion; found {len(matches)}"
         )
-    trial_root = deepcopy(root)
-    trial_matches = _select_many(list(_shapes(trial_root)), spec["select"], slide, select_expected)
-    if "except" in spec:
-        trial_excluded_pairs = _select_many(
-            list(_shapes(trial_root)), spec["except"], slide, except_expected
-        )
-        trial_excluded = {id(node) for _, node in trial_excluded_pairs}
-        trial_matches = [(row, node) for row, node in trial_matches if id(node) not in trial_excluded]
-    if len(trial_matches) != expected:
-        raise ValueError(
-            f"{legacy_name} trial expected {expected} editable shapes after exclusion; found {len(trial_matches)}"
-        )
-    for row, node in trial_matches:
-        _apply_batch_values(row, node, values)
+    # The parsed slide is private to patch_pptx. A rejected row discards the
+    # entire in-memory candidate before any output is opened.
     changes = []
     for row, node in matches:
         _apply_batch_values(row, node, values)
