@@ -5,7 +5,7 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from workflow_actions import ActionRegistry, MissingWorkflowAction
+from workflow_actions import ActionRegistry, MissingWorkflowAction, load_registry_module
 
 
 def plan_with_route(route="local"):
@@ -81,6 +81,17 @@ def test_delivery_gate_can_publish_hash_guarded_candidates(tmp_path):
     assert destination.read_text(encoding="utf-8") == "published"
     assert state["artifacts"]["delivery_report"]["metadata"]["status"] == "published"
     assert state["deliverable_ready"] is True
+
+
+def test_external_registration_module_is_explicitly_loaded(tmp_path):
+    module = tmp_path / "actions.py"
+    module.write_text(
+        "def register(registry):\n"
+        "    registry.register_route('local', lambda context: {'result': {'kind': 'value'}})\n",
+        encoding="utf-8",
+    )
+    registry = load_registry_module(ActionRegistry(), module)
+    assert registry.inspect_plan(plan_with_route())["execution_ready"] is True
 
 
 def test_non_strict_execution_records_missing_action_failure():

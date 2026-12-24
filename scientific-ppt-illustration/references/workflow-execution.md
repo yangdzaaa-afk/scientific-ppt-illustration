@@ -19,6 +19,12 @@ python scripts/scientific_ppt.py --request "修改 Figure 3 后同步正文、SI
 
 Python 调用方也可以使用 `scientific_ppt.execute_plan(plan, registry=registry)`。`ActionRegistry` 的严格模式会在执行前拒绝缺失的 route action。非严格模式会记录失败节点，适合生成待人工处理的恢复报告。
 
+命令行执行需要显式提供动作注册模块。注册模块必须暴露 `register(registry)`，不会因为路由名称自动启动任何宿主软件。
+
+```powershell
+python scripts/workflow_actions.py plan.json --execute --actions-module my_actions.py
+```
+
 ## 实体来源图
 
 使用 `scripts/scientific_entity_graph.py` 建立跨文件来源登记。每条来源包含文件 SHA-256、文件类型和对象定位。实体解析只接受显式别名、metadata 或人工绑定。文件名和图片外观不能单独证明两个对象是同一科研实体。
