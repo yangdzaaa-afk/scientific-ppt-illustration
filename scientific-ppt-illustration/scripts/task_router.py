@@ -103,7 +103,7 @@ ROUTES = (
         ),
         "primary": "scripts/scientific_entity_graph.py",
         "documents": ("references/workflow-execution.md",),
-        "secondary": ("scripts/scientific_entities.py", "scripts/semantic_registry.py"),
+        "secondary": ("scripts/scientific_entities.py", "scripts/entity_source_scanner.py", "scripts/semantic_registry.py"),
         "verification": "review",
         "required_mode": "metadata_or_manual",
         "forbid_full_slide_picture": False,

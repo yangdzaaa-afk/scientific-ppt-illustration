@@ -199,13 +199,26 @@ def _freeze_sources(context: NodeContext) -> dict[str, Artifact]:
 
 def _resolve_entities(context: NodeContext) -> dict[str, Artifact]:
     source = context.inputs.get("source_manifest")
+    source_metadata = source.metadata if source else {}
+    paths = list(source_metadata.get("source_paths") or [])
+    labels = list(context.node.metadata.get("labels") or [])
+    aliases = context.node.metadata.get("aliases")
+    scan = None
+    if paths:
+        from entity_source_scanner import scan_sources
+
+        scan = scan_sources(paths, aliases=aliases, labels=labels, include_pending=bool(labels))
+    candidates = (scan or {}).get("candidates", [])
+    requires_review = any(row.get("status") in {"ambiguous", "pending"} for row in candidates)
     return {"entity_resolution": _value_artifact(
         "entity_resolution",
         {
-            "status": "pending",
-            "source_manifest": source.metadata if source else {},
+            "status": "review_required" if requires_review else ("resolved" if candidates else "pending"),
+            "source_manifest": source_metadata,
+            "source_scan": scan,
+            "candidates": candidates,
             "automatic_confirmation": False,
-            "review_required": True,
+            "review_required": requires_review or not candidates,
         },
     )}
 

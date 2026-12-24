@@ -38,7 +38,7 @@ def _normalise_sources(sources) -> list[Path]:
     return paths
 
 
-def _workflow_plan(request: str, routed: dict, sources=()) -> dict:
+def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), entity_aliases=None) -> dict:
     """Build a declarative, resumable plan from an advisory route.
 
     The unified entry remains side-effect free.  This plan records the data
@@ -83,12 +83,17 @@ def _workflow_plan(request: str, routed: dict, sources=()) -> dict:
             "metadata": {
                 "purpose": "resolve unique aliases and preserve review/pending conflicts",
                 "conservative": True,
+                "labels": list(entity_labels),
+                "aliases": entity_aliases,
             },
         },
     ]
     route_nodes = []
     for index, row in enumerate(unique):
         route_id = str(row["route"])
+        from route_support import assess_route
+
+        route_detail = assess_route(dict(row), request)
         node_id = f"route_{index + 1}_{route_id}"
         route_nodes.append(node_id)
         nodes.append({
@@ -103,7 +108,7 @@ def _workflow_plan(request: str, routed: dict, sources=()) -> dict:
                 "capability_ids": list(row.get("capability_ids", [])),
                 "required_mode": row.get("required_mode"),
                 "verification": row.get("verification"),
-                "support": row.get("support", {}),
+                "support": route_detail.get("support", {}),
             },
         })
     nodes.append({
@@ -158,12 +163,16 @@ def execute_plan(plan: dict, *, registry=None, strict: bool = True,
     return active.execute(plan, strict=strict, retry_failed=retry_failed)
 
 
-def plan_request(request: str, *, limit: int = 8, sources=None) -> dict:
+def plan_request(request: str, *, limit: int = 8, sources=None,
+                 entity_labels=None, entity_aliases=None) -> dict:
     if not isinstance(request, str) or not request.strip():
         raise ValueError("request must be nonempty text")
     if type(limit) is not int or limit < 1:
         raise ValueError("limit must be positive")
     source_paths = _normalise_sources(sources)
+    labels = [str(item).strip() for item in (entity_labels or []) if str(item).strip()]
+    if entity_aliases is not None and not isinstance(entity_aliases, dict):
+        raise ValueError("entity_aliases must be an object mapping IDs to aliases")
     records = read_catalog()
     routed = route(request)
     matches = discover(records, request)
@@ -175,7 +184,8 @@ def plan_request(request: str, *, limit: int = 8, sources=None) -> dict:
         "route": routed,
         "capabilities": capabilities,
         "sources": [str(path) for path in source_paths],
-        "workflow": _workflow_plan(request, routed, source_paths),
+        "entity_labels": labels,
+        "workflow": _workflow_plan(request, routed, source_paths, labels, entity_aliases),
         "executor": {
             "module": "scripts.workflow_actions",
             "class": "ActionRegistry",
@@ -192,8 +202,19 @@ def main(argv=None):
     parser.add_argument("--request", required=True)
     parser.add_argument("--limit", type=int, default=8)
     parser.add_argument("--source", action="append", default=[], help="source file to freeze in the workflow plan")
+    parser.add_argument("--entity-label", action="append", default=[], help="label to resolve during source scanning")
+    parser.add_argument("--entity-aliases", type=Path, help="JSON mapping of entity IDs to aliases")
     args = parser.parse_args(argv)
-    print(json.dumps(plan_request(args.request, limit=args.limit, sources=args.source), ensure_ascii=False, indent=2))
+    aliases = None
+    if args.entity_aliases:
+        aliases = json.loads(args.entity_aliases.read_text(encoding="utf-8-sig"))
+    print(json.dumps(plan_request(
+        args.request,
+        limit=args.limit,
+        sources=args.source,
+        entity_labels=args.entity_label,
+        entity_aliases=aliases,
+    ), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
