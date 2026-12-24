@@ -217,6 +217,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     from workflow_actions import _READ_ONLY, _OPTIONAL_SOURCES, _is_patch, source_fields
 
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
+    if route_id == "manuscript_lint" and len(paths) > 1 and Path(paths[1]).suffix.lower() == ".docx":
+        extras = ("companion", "spec")
     if route_id != "entity_provenance" and len(paths) > 1 + len(extras):
         raise ValueError("unexpected extra source for " + route_id)
     args.update(zip(extras, paths[1:]))

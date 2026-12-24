@@ -25,11 +25,14 @@ M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 
 _CAPTION = re.compile(
     r"^\s*(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?)\s+"
-    r"(S?\d+[A-Za-z]?|[A-Z])\s*[.:：、-]", re.IGNORECASE
+    r"(S?\d+[A-Za-z]?|[A-Z])\s*[.:：、|｜-]", re.IGNORECASE
 )
-_HEADING = re.compile(r"^\s*(?:第\s*[一二三四五六七八九十百千万0-9]+\s*[章节篇]|"
-                     r"\d+(?:\.\d+){0,4})\s*\S+")
-_REF_ITEM = re.compile(r"^\s*(?:\[[0-9]+\]|[0-9]+[.)])\s+\S+")
+_HEADING = re.compile(r"^(?:第\s*[一二三四五六七八九十百千万0-9]+\s*[章节篇]|"
+                      r"(\d+(?:\.\d+){0,4})\.?\s+(?=[A-Z\u3400-\u9fff]))")
+_REF_ITEM = re.compile(r"^(?:\[\d+\]|\(\d+\)|\d+[.)])\s*\D")
+_AUTHOR = re.compile(r"^(?:authors?|作者(?:信息)?)\s*[:：]", re.IGNORECASE)
+_NAME = r"(?:[A-Z][\w.'-]*\s+){1,3}[A-Z][\w'-]*[\d*†¹²³]*"
+_BYLINE = re.compile(rf"^{_NAME}(?:(?:,\s*(?:and\s+)?|\s+(?:and|&)\s+){_NAME})+$")
 _KEYWORDS = re.compile(r"^\s*(?:keywords?|关键词)\s*[:：]", re.IGNORECASE)
 _ABSTRACT = re.compile(r"^\s*(?:abstract|摘要)\s*[:：]?\s*$", re.IGNORECASE)
 _CAPTION_KIND = {
@@ -117,30 +120,79 @@ def _points(twips):
     return int(twips) / 20 if twips and twips.lstrip("-").isdigit() else None
 
 
-def _run_format(paragraph):
+def _properties(node, *, defaults=False):
+    values = {}
+    if node is None:
+        return values
+    for key in ("pPr", "rPr"):
+        path = W + key
+        if defaults:
+            path = W + key + "Default/" + path
+        props = node.find(path)
+        if props is None:
+            continue
+        for prop in props:
+            if prop.tag in {W + "b", W + "i"}:
+                values[prop.tag[len(W):]] = _enabled(prop)
+            elif prop.tag in {W + s for s in ("rFonts", "sz", "spacing", "ind", "jc")}:
+                for attr, value in prop.items():
+                    values[prop.tag[len(W):] + "." + attr[len(W):]] = value
+    return values
+
+
+def _cascade(archive):
+    if "word/styles.xml" not in archive.namelist():
+        return {}, None
+    root = etree.fromstring(archive.read("word/styles.xml"))
+    styles = {s.get(W + "styleId"): s for s in root.findall(W + "style") if s.get(W + "styleId")}
+    default = next((key for key, s in styles.items() if s.get(W + "type") == "paragraph"
+                    and s.get(W + "default") in {"1", "true"}), None)
+    resolved = {None: _properties(root.find(W + "docDefaults"), defaults=True)}
+    for key in styles:
+        visited, chain = set(), []
+        current = key
+        while current in styles and current not in visited:
+            visited.add(current)
+            chain.append(styles[current])
+            current = _attr(styles[current], "basedOn")
+        fmt = {}
+        for node in reversed(chain):
+            local = _properties(node)
+            for toggle in ("b", "i"):
+                if toggle in local:
+                    local[toggle] = local[toggle] != fmt.get(toggle, False)
+            fmt.update(local)
+        resolved[key] = fmt
+    return resolved, default
+
+
+def _run_format(paragraph, base, cascade):
     runs = [node for node in paragraph.iter(W + "r") if _visible_in(node, paragraph)]
     if not runs:
         return {"fonts": [], "sizes_pt": [], "bold": False, "italic": False}
     fonts, sizes = [], []
-    bold = italic = False
+    bold, italic = [], []
     for run in runs:
-        props = run.find(W + "rPr")
-        if props is None:
+        if run.find(W + "t") is None:
             continue
-        font = props.find(W + "rFonts")
-        for key in ("ascii", "hAnsi", "eastAsia", "cs"):
-            if font is not None and font.get(W + key):
-                fonts.append(font.get(W + key))
-        size = props.find(W + "sz")
-        if size is not None and (size.get(W + "val") or "").isdigit():
-            sizes.append(int(size.get(W + "val")) / 2)
-        bold = bold or _enabled(props.find(W + "b"))
-        italic = italic or _enabled(props.find(W + "i"))
+        char = _attr(run, "rPr/rStyle")
+        inherited = cascade.get(char, {}) if char else {}
+        fmt = base | inherited
+        for toggle in ("b", "i"):
+            fmt[toggle] = base.get(toggle, False) != inherited.get(toggle, False)
+        fmt.update(_properties(run))
+        fonts.extend(fmt["rFonts." + key] for key in ("ascii", "hAnsi", "eastAsia", "cs")
+                     if fmt.get("rFonts." + key))
+        if fmt.get("sz.val", "").isdigit():
+            sizes.append(int(fmt["sz.val"]) / 2)
+        bold.append(fmt["b"])
+        italic.append(fmt["i"])
     return {"fonts": sorted(set(fonts)), "sizes_pt": sorted(set(sizes)),
-            "bold": bold, "italic": italic}
+            "bold": any(bold), "italic": any(italic), "all_bold": bool(bold) and all(bold)}
 
 
 def _role(text, style, has_math, has_picture, standalone_math=False):
+    text = text.strip()
     lower = text.casefold()
     style_name = (style.get("name") or "").casefold()
     if standalone_math:
@@ -149,18 +201,27 @@ def _role(text, style, has_math, has_picture, standalone_math=False):
     if match:
         return _CAPTION_KIND[match[1].casefold().rstrip(".")], 0.98, "caption prefix"
     style_id = (style.get("id") or "").casefold()
-    if "title" in style_name or style_id in {"title", "documenttitle"}:
-        return "title", 0.95, "paragraph style"
-    if "heading" in style_name or _HEADING.match(text):
-        level = re.search(r"([1-9])", style_name)
-        return (f"heading{level.group(1)}" if level else "heading", 0.92,
-                "heading style or section numbering")
     if _ABSTRACT.match(text):
         return "abstract_heading", 0.97, "abstract marker"
+    if re.match(r"^(abstract|摘要)\s*[:：]\s*\S", lower) or style_name in {"abstract", "摘要"}:
+        return "abstract", 0.97, "abstract text"
     if _KEYWORDS.match(text):
         return "keywords", 0.97, "keywords marker"
-    if "reference" in style_name or _REF_ITEM.match(text):
+    if re.fullmatch(r"(?:references|bibliography|参考文献)\s*[:：]?", lower):
+        return "references_heading", 0.98, "bibliography heading"
+    if _AUTHOR.match(text) or style_name in {"author", "authors", "作者"} or _BYLINE.fullmatch(text):
+        return "author", 0.90, "author marker, style or byline"
+    if style_name in {"title", "document title", "标题"} or style_id in {"title", "documenttitle"}:
+        return "title", 0.95, "paragraph style"
+    if level := re.fullmatch(r"(?:heading|标题)\s*([1-9])", style_name or style_id):
+        return f"heading{level[1]}", 0.98, "heading style"
+    if (style_name in {"reference", "references", "bibliography", "参考文献"}
+            or (_REF_ITEM.match(text) and (text.startswith("[")
+                or re.search(r"\b(?:19|20)\d\d\b|doi:|et al\.|\b[A-Z]\.\s+[A-Z]", text)))):
         return "reference_item", 0.88, "reference style or numbering"
+    if ((section := _HEADING.match(text)) and len(text) < 120 and not text.endswith((".", "。", ";", "；"))
+            and not re.match(r"(?:K|V|M|L|A|MHz|NMR|MPa|°C|H\s+NMR)\b", text[section.end():])):
+        return f"heading{1 + (section[1] or '').count('.')}", 0.82, "section numbering"
     if has_picture and not text.strip():
         return "figure_body", 0.85, "standalone image"
     if lower.startswith(("acknowledg", "致谢")):
@@ -168,13 +229,15 @@ def _role(text, style, has_math, has_picture, standalone_math=False):
     return "body", 0.45, "default paragraph role"
 
 
-def _paragraphs(root, styles):
+def _paragraphs(root, styles, cascade, default):
     rows = []
+    bibliography = False
     for number, paragraph in enumerate(root.iter(W + "p"), 1):
         text = _visible_text(paragraph)
         props = paragraph.find(W + "pPr")
         style_id = _attr(props, "pStyle")
         style = dict(styles.get(style_id, {"id": style_id}))
+        effective = cascade.get(None, {}) | cascade.get(style_id or default or "", {}) | _properties(paragraph)
         has_math = any(_visible_in(n, paragraph) for n in paragraph.iter(M + "oMath"))
         has_picture = any(_visible_in(n, paragraph) for n in paragraph.iter(A + "blip"))
         plain_text = "".join(
@@ -183,20 +246,38 @@ def _paragraphs(root, styles):
             if _visible_in(node, paragraph)
             and not any(parent.tag == M + "oMath" for parent in node.iterancestors())
         )
+        semantic_style = style
+        seen = set()
+        while (semantic_style.get("name") or "").startswith("SPI ") and semantic_style.get("based_on") in styles:
+            parent = semantic_style["based_on"]
+            if parent in seen:
+                break
+            seen.add(parent)
+            semantic_style = styles[parent]
         role, confidence, basis = _role(
-            text, style, has_math, has_picture,
+            text, semantic_style, has_math, has_picture,
             standalone_math=has_math and not plain_text.strip(),
         )
+        if role == "references_heading":
+            bibliography = True
+        elif bibliography and _REF_ITEM.match(text.strip()) and basis == "section numbering":
+            role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
+        elif role.startswith("heading") or role in {"acknowledgement", "abstract_heading"}:
+            bibliography = False
+        elif bibliography and role == "body" and (_REF_ITEM.match(text.strip()) or _attr(props, "numPr/numId")):
+            role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
+        if rows and rows[-1]["role"] == "abstract_heading" and role == "body" and text.strip():
+            role, confidence, basis = "abstract", 0.88, "follows abstract heading"
         num_id = _attr(props, "numPr/numId")
         level = _attr(props, "numPr/ilvl")
         format_info = {
-            "alignment": _attr(props, "jc"),
-            "before_pt": _points(_attr(props, "spacing", "before")),
-            "after_pt": _points(_attr(props, "spacing", "after")),
-            "line": _attr(props, "spacing", "line"),
-            "line_rule": _attr(props, "spacing", "lineRule"),
-            "left": _attr(props, "ind", "left"),
-            "first_line": _attr(props, "ind", "firstLine"),
+            "alignment": effective.get("jc.val"),
+            "before_pt": _points(effective.get("spacing.before")),
+            "after_pt": _points(effective.get("spacing.after")),
+            "line": effective.get("spacing.line"),
+            "line_rule": effective.get("spacing.lineRule"),
+            "left": effective.get("ind.left"),
+            "first_line": effective.get("ind.firstLine"),
         }
         rows.append({
             "paragraph": number, "text": text, "style_id": style_id,
@@ -204,7 +285,7 @@ def _paragraphs(root, styles):
             "confidence": confidence, "basis": basis,
             "numbering": {"num_id": num_id, "level": level} if num_id else None,
             "objects": {"has_math": has_math, "has_picture": has_picture},
-            "format": format_info, "run_format": _run_format(paragraph),
+            "format": format_info, "run_format": _run_format(paragraph, effective, cascade),
         })
     return rows
 
@@ -247,7 +328,7 @@ def build_index(source):
     with archive:
         root = etree.fromstring(archive.read("word/document.xml"))
         styles = _styles(archive)
-        paragraphs = _paragraphs(root, styles)
+        paragraphs = _paragraphs(root, styles, *_cascade(archive))
         tables = _tables(root, paragraphs)
     role_counts = Counter(row["role"] for row in paragraphs if row["text"].strip())
     return {
@@ -255,6 +336,12 @@ def build_index(source):
         "source": str(path),
         "source_sha256": hashlib.sha256(data).hexdigest(),
         "paragraphs": paragraphs,
+        "front_matter": {
+            role: [re.sub(r"^(?:abstract|摘要|keywords?|关键词|authors?|作者(?:信息)?)\s*[:：]\s*",
+                          "", row["text"].strip(), flags=re.IGNORECASE)
+                   for row in paragraphs if row["role"] == role]
+            for role in ("title", "author", "abstract", "keywords")
+        },
         "tables": tables,
         "styles": list(styles.values()),
         "role_counts": dict(sorted(role_counts.items())),

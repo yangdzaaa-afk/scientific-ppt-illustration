@@ -1,0 +1,238 @@
+# SPDX-License-Identifier: MIT
+"""Apply role-specific Word styles with reversible formatting revisions."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from copy import deepcopy
+from datetime import UTC, datetime
+from io import BytesIO
+from pathlib import Path
+from zipfile import ZipFile
+
+from docx import Document
+from docx.enum.style import WD_STYLE_TYPE
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.shared import Pt
+from lxml import etree
+from manuscript_semantics import M, W, build_index
+from manuscript_spec import load_spec
+
+_PARTS = ("word/document.xml", "word/styles.xml")
+_ALIGN = {"left": WD_ALIGN_PARAGRAPH.LEFT, "center": WD_ALIGN_PARAGRAPH.CENTER,
+          "right": WD_ALIGN_PARAGRAPH.RIGHT, "both": WD_ALIGN_PARAGRAPH.JUSTIFY}
+_RUN = {"font_candidates": "rFonts", "size_pt": "sz", "bold": "b", "italic": "i"}
+_PARA = {"alignment", "line_spacing", "first_line_indent_pt", "hanging_indent_pt",
+         "before_pt", "after_pt"}
+
+
+def _format_style(style, rule):
+    if not rule or rule.keys() - (_PARA | _RUN.keys()):
+        raise ValueError(f"Empty or unsupported formatting rule: {rule}")
+    font, para = style.font, style.paragraph_format
+    if "font_candidates" in rule:
+        names = rule["font_candidates"]
+        if not isinstance(names, list) or not names or not all(isinstance(n, str) and n.strip() for n in names):
+            raise ValueError("Expected font candidates")
+        font.name = names[0]
+        style.element.rPr.rFonts.set(W + "eastAsia", names[0])
+    for key in ("bold", "italic"):
+        if key in rule:
+            if type(rule[key]) is not bool:
+                raise TypeError("Expected boolean font flags")
+            setattr(font, key, rule[key])
+    for key in ("line_spacing", "size_pt", "before_pt", "after_pt", "first_line_indent_pt", "hanging_indent_pt"):
+        if key in rule and (type(rule[key]) not in (int, float) or not 0 <= rule[key] <= 1000
+                            or (key in ("line_spacing", "size_pt") and rule[key] == 0)):
+            raise ValueError(f"Invalid {key}")
+    if "size_pt" in rule:
+        font.size = Pt(rule["size_pt"])
+    if "alignment" in rule:
+        para.alignment = _ALIGN[rule["alignment"]]
+    if "line_spacing" in rule:
+        para.line_spacing = float(rule["line_spacing"])
+    if "before_pt" in rule:
+        para.space_before = Pt(rule["before_pt"])
+    if "after_pt" in rule:
+        para.space_after = Pt(rule["after_pt"])
+    if "first_line_indent_pt" in rule and "hanging_indent_pt" in rule:
+        raise ValueError("Conflicting indents")
+    if "first_line_indent_pt" in rule:
+        para.first_line_indent = Pt(rule["first_line_indent_pt"])
+    if "hanging_indent_pt" in rule:
+        para.left_indent = Pt(rule["hanging_indent_pt"])
+        para.first_line_indent = -para.left_indent
+
+
+def _protected(root):
+    """Mark the complete extent of fields, including multi-paragraph results."""
+    blocked = {}
+    depth = 0
+    tags = {W + name for name in (
+        "drawing", "object", "pict", "vertAlign", "position", "rStyle", "ins", "del", "moveFrom",
+        "moveTo", "fldSimple", "instrText", "sdt", "hyperlink", "pPrChange", "rPrChange", "sectPr",
+        "footnoteReference", "endnoteReference", "bookmarkStart", "bookmarkEnd", "sym",
+    )}
+    for i, p in enumerate(root.iter(W + "p"), 1):
+        if p.getparent().tag != W + "body":
+            blocked[i] = "nested"
+        if depth:
+            blocked[i] = "field"
+        for node in p.iter():
+            if node.tag == W + "fldChar":
+                if next(node.iterancestors(W + "p")) is not p:
+                    continue
+                blocked[i] = "field"
+                event = node.get(W + "fldCharType")
+                depth += (event == "begin") - (event == "end")
+                if depth < 0:
+                    raise ValueError("Field ends before it starts")
+            elif node.tag in tags or node.tag in {M + "oMath", M + "oMathPara"}:
+                blocked.setdefault(i, etree.QName(node).localname)
+    if depth:
+        raise ValueError("Unclosed Word field")
+    return blocked
+
+
+def _clear_overrides(props, rule):
+    for key, tag in _RUN.items():
+        if key in rule and (node := props.find(W + tag)) is not None:
+            props.remove(node)
+    if "alignment" in rule and (jc := props.find(W + "jc")) is not None:
+        props.remove(jc)
+    for key, tag, attributes in (
+        ("line_spacing", "spacing", ("line", "lineRule")),
+        ("before_pt", "spacing", ("before", "beforeLines", "beforeAutospacing")),
+        ("after_pt", "spacing", ("after", "afterLines", "afterAutospacing")),
+        ("first_line_indent_pt", "ind", ("firstLine", "hanging", "firstLineChars", "hangingChars")),
+        ("hanging_indent_pt", "ind", ("firstLine", "hanging", "left", "start", "firstLineChars", "hangingChars")),
+    ):
+        if key in rule and (node := props.find(W + tag)) is not None:
+            for name in attributes:
+                node.attrib.pop(W + name, None)
+            if not node.attrib:
+                props.remove(node)
+
+
+def _xml(node):
+    return etree.tostring(node, method="c14n", exclusive=True)
+
+
+def _verify(original, candidate, changed, created):
+    """Reject just this pass in memory and compare every document node and package part."""
+    with ZipFile(BytesIO(original)) as before, ZipFile(BytesIO(candidate)) as after:
+        if before.namelist() != after.namelist() or any(
+                before.read(k) != after.read(k) for k in before.namelist() if k not in _PARTS):
+            raise ValueError("Unexpected package change")
+        for part in _PARTS:
+            old, new = (etree.fromstring(z.read(part)) for z in (before, after))
+            if part == "word/styles.xml":
+                for node in list(new.findall(W + "style")):
+                    if node.get(W + "styleId") in created:
+                        new.remove(node)
+            else:
+                for tag in ("pPrChange", "rPrChange"):
+                    for mark in list(new.iter(W + tag)):
+                        key = mark.get(W + "id")
+                        if key not in changed:
+                            continue
+                        props = mark.getparent()
+                        if changed[key]:
+                            props.getparent().replace(props, deepcopy(mark[0]))
+                        else:
+                            props.getparent().remove(props)
+            if _xml(old) != _xml(new):
+                raise ValueError(f"Formatting reversal mismatch in {part}")
+
+
+def apply_styles(source, spec, destination):
+    source, destination = Path(source), Path(destination)
+    if destination.suffix.lower() != ".docx" or destination.exists() or destination.is_symlink():
+        raise ValueError("Supply a new DOCX path")
+    selected = load_spec(spec)
+    rules = selected.get("roles", {})
+    index = build_index(source)
+    raw = source.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != index["source_sha256"]:
+        raise ValueError("Source changed during inspection")
+    document = Document(BytesIO(raw))
+    root = document.element
+    blocked = _protected(root)
+    styles = {style.style_id: style for style in document.styles if style.type == WD_STYLE_TYPE.PARAGRAPH}
+    default = document.styles.default(WD_STYLE_TYPE.PARAGRAPH)
+    used = {s.style_id for s in document.styles}
+    fresh = {}
+    revisions = {}
+    serial = max((int(e.get(W + "id")) for e in root.iter() if (e.get(W + "id") or "").isdigit()), default=0)
+    date = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def mark(props, previous, existed):
+        key = str(serial + len(revisions) + 1)
+        change = OxmlElement("w:" + etree.QName(props).localname + "Change")
+        for attr, value in (("id", key), ("author", "Scientific PPT Illustration"), ("date", date)):
+            change.set(W + attr, value)
+        change.append(previous)
+        props.append(change)
+        revisions[key] = existed
+
+    applied = []
+    for row, p in zip(index["paragraphs"], list(root.iter(W + "p")), strict=True):
+        i, role = row["paragraph"], row["role"]
+        if i in blocked or not row["text"].strip() or role not in rules:
+            continue
+        base = styles.get(row["style_id"]) if row["style_id"] else default
+        if base is None:
+            blocked[i] = "unknown style"
+            continue
+        key = role, base.style_id
+        rule = rules[role]
+        if key not in fresh:
+            name = "SPI " + re.sub("[^a-zA-Z0-9]", "", role) + " " + str(len(fresh) + 1)
+            while name in document.styles or name.replace(" ", "") in used:
+                name += "X"
+            style = document.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
+            if style.style_id in used:
+                raise ValueError("Style ID conflict")
+            used.add(style.style_id)
+            style.base_style = base
+            _format_style(style, rule)
+            fresh[key] = style.style_id
+        existed = p.pPr is not None
+        props = p.get_or_add_pPr()
+        previous = deepcopy(props)
+        props.get_or_add_pStyle().val = fresh[key]
+        _clear_overrides(props, rule)
+        mark(props, previous, existed)
+        for run in p.findall(W + "r"):
+            props = run.find(W + "rPr")
+            if props is not None:
+                previous = deepcopy(props)
+                _clear_overrides(props, rule)
+                if _xml(props) != _xml(previous):
+                    mark(props, previous, True)
+        applied.append({"paragraph": i, "role": role, "style": fresh[key]})
+    if not applied:
+        raise ValueError("No unprotected paragraphs match the supplied role rules")
+    buf = BytesIO()
+    with ZipFile(BytesIO(raw)) as src, ZipFile(buf, "w") as dst:
+        if len(set(src.namelist())) != len(src.namelist()) or not set(_PARTS) <= set(src.namelist()):
+            raise ValueError("Expected unique DOCX parts including native styles")
+        if any(k.startswith("_xmlsignatures/") for k in src.namelist()):
+            raise ValueError("Cannot preserve a package signature after editing")
+        for key in src.namelist():
+            if key in _PARTS:
+                element = root if key == _PARTS[0] else document.styles.element
+                data = etree.tostring(element, encoding="UTF-8", xml_declaration=True, standalone=True)
+            else:
+                data = src.read(key)
+            dst.writestr(deepcopy(src.getinfo(key)), data)
+    _verify(raw, buf.getvalue(), revisions, set(fresh.values()))
+    Document(BytesIO(buf.getvalue()))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("xb") as out:
+        out.write(buf.getvalue())
+    return {"applied": applied, "protected": blocked, "revisions": len(revisions),
+            "reversal_verified": True, "review_required": True, "spec": selected["name"],
+            "source_sha256": index["source_sha256"]}

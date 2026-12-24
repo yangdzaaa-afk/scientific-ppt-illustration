@@ -5974,10 +5974,16 @@
       "source_number": 126,
       "name": "正文、图注、SI 与 PPT 联合语义分析",
       "category": "workflow",
-      "description": "从用户提供的 DOCX、Supporting Information 和 PPTX 提取 Figure/Scheme/Table 关系、面板字母、实体别名和来源位置。",
+      "description": "提取 DOCX 段落角色、摘要与关键词，联查正文与 SI 图号。按确认的规范应用可撤销的 Word 样式，保留受保护段落。联合分析 PPTX 和正文的图号与实体。",
       "aliases": [
         "联合语义分析",
         "论文语义索引",
+        "识别全文结构",
+        "提取摘要关键词",
+        "Word 原生样式",
+        "统一 Word 格式",
+        "Zotero 引用保护",
+        "正文与 SI 图号联查",
         "正文图注联动",
         "manuscript visual semantics",
         "caption figure linking"
@@ -5988,6 +5994,10 @@
       "implementation_status": "implemented",
       "implementation": [
         "scripts/manuscript_visual_semantics.py",
+        "scripts/manuscript_semantics.py",
+        "scripts/manuscript_lint.py",
+        "scripts/manuscript_format.py",
+        "references/manuscript-semantics-lint.md",
         "scripts/paper_series.py",
         "references/manuscript-visual-semantics.md"
       ],
@@ -5996,10 +6006,13 @@
         "paragraph locations、figure labels、panel letters、canonical entities"
       ],
       "dependencies": [
-        "Python standard library"
+        "Python standard library",
+        "lxml",
+        "python-docx"
       ],
       "examples": [
-        "tests/test_manuscript_visual_semantics.py"
+        "tests/test_manuscript_visual_semantics.py",
+        "tests/test_manuscript_format.py"
       ],
       "compatibility": {
         "powerpoint_windows": "PPTX structure parse only, no host visual validation",
@@ -6008,8 +6021,8 @@
         "wps": "not-tested",
         "libreoffice": "not-tested"
       },
-      "editability": "输出可审阅的语义索引，paper_series 可保存它，原文和图稿保持不变。",
-      "limitations": "只提取明确文本和注册别名，不补写缺失图号、不判断科学结论、不自动重排正文。",
+      "editability": "提取与核查只读。排版入口在新 DOCX 内加入原生段落样式和格式修订。",
+      "limitations": "不补写缺失图号或推断期刊规范。含域、公式、上下标、图片和已有修订的段落需单独复核。",
       "validation": "python-regression-passed"
     },
     {

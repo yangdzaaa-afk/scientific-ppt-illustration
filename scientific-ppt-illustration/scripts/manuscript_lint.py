@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 from collections import defaultdict
+from itertools import pairwise
 from pathlib import Path
 
 from manuscript_semantics import _CAPTION, build_index
@@ -58,7 +59,7 @@ def _check_numbers(captions):
             values = sorted({number for label in seen
                              for supplement, number in [_number(label)]
                              if supplement == series and number is not None})
-            gaps = [(a+1, b-1) for a, b in zip(values, values[1:]) if b > a+1]
+            gaps = [(a+1, b-1) for a, b in pairwise(values) if b > a+1]
             if gaps:
                 # Bound output for typos such as Figure 20261224.
                 missing = ([n for a, b in gaps for n in range(a, b+1)]
@@ -70,10 +71,13 @@ def _check_numbers(captions):
     return findings
 
 
-def _check_references(index, captions, require=True):
+def _check_references(index, captions, require=True, companions=()):
     known = {(kind, row["label"].casefold()) for kind, rows in captions.items() for row in rows}
+    for other in companions:
+        known.update((kind, row["label"].casefold()) for kind, rows in _captions(other).items() for row in rows)
     findings, first_seen = [], {}
-    for row in index["paragraphs"]:
+    rows_by_doc = ((doc, row) for doc in (index, *companions) for row in doc["paragraphs"])
+    for doc, row in rows_by_doc:
         if not row["text"].strip() or row["role"] in {"Figure", "Table", "Scheme", "Equation"}:
             continue
         for match in _LABEL.finditer(row["text"]):
@@ -83,7 +87,7 @@ def _check_references(index, captions, require=True):
                 if parent in known:
                     key = parent
             first_seen.setdefault(key, row["paragraph"])
-            if key not in known:
+            if doc is index and key not in known:
                 findings.append(_finding("missing_caption", "error",
                     f"{match[0]} has no matching caption", paragraph=row["paragraph"],
                     kind=key[0], label=match[2]))
@@ -141,26 +145,34 @@ def _check_format(index, spec):
                 f"{row['role']} size differs from the selected spec",
                 paragraph=row["paragraph"], role=row["role"],
                 expected=size, observed=actual["sizes_pt"]))
-        if expected.get("bold") is True and not actual["bold"]:
+        if expected.get("bold") is True and not actual.get("all_bold", actual["bold"]):
             findings.append(_finding("bold_missing", "warning",
                 f"{row['role']} should be bold", paragraph=row["paragraph"], role=row["role"]))
     return findings
 
 
-def lint(source, *, spec=None, spec_name=None):
+def lint(source, *, spec=None, spec_name=None, companion=None):
     index = build_index(source)
     selected = load_spec(spec, name=spec_name) if spec is not None or spec_name else None
-    return lint_index(index, selected)
+    if companion is None:
+        return lint_index(index, selected)
+    other = build_index(companion)
+    result = lint_index(index, selected, companions=[other])
+    linked = lint_index(other, selected, companions=[index])
+    result["companion"] = linked
+    if linked["findings"]:
+        result["status"] = "review"
+    return result
 
 
-def lint_index(index, selected=None):
+def lint_index(index, selected=None, *, companions=()):
     """Check the same immutable snapshot used for role inspection."""
     captions = _captions(index)
     findings = []
     findings.extend(_check_numbers(captions))
     lint_options = (selected or {}).get("lint", {})
     findings.extend(_check_references(index, captions,
-        require=lint_options.get("require_caption_references", True)))
+        require=lint_options.get("require_caption_references", True), companions=companions))
     findings.extend(_check_text(index, lint_options.get("check_units", True)))
     findings.extend(_check_format(index, selected))
     errors = sum(item["severity"] == "error" for item in findings)
@@ -182,9 +194,10 @@ def main(argv=None):
     parser.add_argument("source", type=Path)
     parser.add_argument("--spec", type=Path)
     parser.add_argument("--spec-name")
+    parser.add_argument("--companion", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    result = lint(args.source, spec=args.spec, spec_name=args.spec_name)
+    result = lint(args.source, spec=args.spec, spec_name=args.spec_name, companion=args.companion)
     text = json.dumps(result, ensure_ascii=False, indent=2)
     if args.output:
         with args.output.open("x", encoding="utf-8") as stream:
