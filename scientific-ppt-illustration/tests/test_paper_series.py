@@ -91,6 +91,24 @@ def calls(monkeypatch):
     return rendered
 
 
+def test_unified_linked_revision_needs_explicit_host_and_writes_candidates(tmp_path, calls):
+    from scientific_ppt import run_request
+    manifest = seed(tmp_path)
+    request = save(tmp_path / "changes.json", {"order": ["Warm", "Cold"]})
+    destination = tmp_path / "candidate"
+    args = dict(sources=[manifest, request], destination=destination)
+    text = "修改 Figure 3 后同步正文和 SI"
+    assert run_request(text, **args)["status"] == "needs_input"
+    assert not calls and not destination.exists()
+    state = run_request(text, **args, allow_host=True)
+    assert state["status"] == "succeeded", state["nodes"]
+    assert Path(state["artifacts"]["result_1"]["path"]) == destination / "series.json"
+    assert inspect(destination / "article.docx")["objects"][0]["caption"].endswith(
+        "(a) Warm O2. (b) Cold O2."
+    )
+    assert (destination / "figure.pptx").is_file() and calls
+
+
 def test_multiple_rounds(tmp_path, calls):
     manifest = seed(tmp_path)
     before = (tmp_path / "article.docx").read_bytes()

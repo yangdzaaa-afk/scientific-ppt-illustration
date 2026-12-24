@@ -47,7 +47,7 @@ def route_task(text):
             and any(word in compact for word in ("文章", "图稿", "图表", "图标"))
             and any(word in compact for word in ("附件", "参考", "ppt", "pptx", "论文", "文章"))):
         matched.append("article-figure-rebuild")
-    if matched and not reconstruction_negated:
+    if matched and not reconstruction_negated and "图表目录" not in compact:
         return {
             'route': 'reference_figure_reconstruction',
             'entry': 'scripts/reference_reconstruction.py',
@@ -582,11 +582,17 @@ def _semantic_candidates(records, text):
     return [row for score, _, row in ranked if score >= threshold][:3]
 
 
-def discover(records, text, *, category=None, status=None, identity=None, verified=False):
+def discover(records, text, *, category=None, status=None, identity=None, verified=False,
+             prioritize_query=False):
     """Combine the full query with bounded semantic candidates for first-pass routing."""
     strict = query(records, text=text, category=category, status=status,
                    identity=identity, verified=verified)
     fuzzy = _semantic_candidates(records, text)
+    if prioritize_query and not (category or status or identity or verified):
+        # Keep cue-specific commands and order. Fuzzy fragments can add options
+        # but must not displace a task-specific entry for the same capability.
+        ids = {row["id"] for row in strict}
+        return strict + [row for row in fuzzy if row["id"] not in ids]
     combined = {}
     for row in strict:
         combined[row['id']] = dict(row, _discovery_rank=100 if row.get('matched_terms') else 1000)
