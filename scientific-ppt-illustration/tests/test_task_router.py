@@ -61,6 +61,18 @@ def test_composite_document_link_beats_isolated_si_fallback():
     assert result["support"]["composition_required"] is True
 
 
+def test_negative_document_link_does_not_trigger_linked_revision():
+    result = route("修改 Figure 3，但不要同步正文和 SI")
+    assert result["route"] != "paper_linked_revision"
+    assert "paper_linked_revision" not in [item["route"] for item in result.get("suggestions", [])]
+
+
+def test_negative_reconstruction_does_not_trigger_reference_rebuild():
+    result = route("不要重绘文章图稿，只检查导出的 PDF")
+    assert result["route"] == "publication_pdf_review"
+    assert result["route"] != "reference_figure_reconstruction"
+
+
 def test_entity_identity_requests_use_provenance_entry():
     result = route("正文、图稿和 Origin 中的同一对象身份如何确认")
     assert result["route"] == "entity_provenance"
