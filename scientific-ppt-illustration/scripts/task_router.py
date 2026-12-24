@@ -96,6 +96,21 @@ ROUTES = (
         "priority": 2,
     },
     {
+        "route": "entity_provenance",
+        "patterns": (
+            "科研实体", "实体身份", "统一身份", "同一对象", "样品名映射",
+            "别名冲突", "来源绑定", "对象语义", "样品身份", "对象身份",
+        ),
+        "primary": "scripts/scientific_entity_graph.py",
+        "documents": ("references/workflow-execution.md",),
+        "secondary": ("scripts/scientific_entities.py", "scripts/semantic_registry.py"),
+        "verification": "review",
+        "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False,
+        "capability_ids": (),
+        "priority": 4,
+    },
+    {
         "route": "paper_visual_consistency",
         "patterns": (
             "全文图稿统一", "统一全文图稿", "全文图稿配色统一", "统一全文图稿配色",
@@ -358,6 +373,44 @@ def _local_route(query_text):
     source, compact = _normalise(query_text)
     candidates = []
     constraints = []
+    # Composite document-link requests must win over isolated SI/VESTA terms.
+    # This uses semantic groups so punctuation and word order do not change the
+    # route, while a plain Word/PDF formatting request remains on its own path.
+    document_terms = ("正文", "si", "supporting information", "word", "汇报", "talk")
+    artwork_terms = ("figure", "图", "图稿", "面板", "ppt", "图版")
+    action_terms = ("同步", "联动", "替换", "更新", "修改", "换图")
+    if (not any(word in source for word in ("重绘", "复刻", "参考", "文章"))
+            and any(_present(term, source, compact) for term in document_terms)
+            and any(_present(term, source, compact) for term in artwork_terms)
+            and any(_present(term, source, compact) for term in action_terms)):
+        item = next(row for row in ROUTES if row["route"] == "paper_linked_revision")
+        hit = ["composite_document_link"]
+        return {
+            "matched": True,
+            "advisory": True,
+            "query": query_text,
+            "route": item["route"],
+            "primary": item["primary"],
+            "entry": item["primary"],
+            "secondary": list(item["secondary"]),
+            "documents": list(item["documents"]),
+            "matched_triggers": hit,
+            "required_mode": item["required_mode"],
+            "verification": item["verification"],
+            "forbid_full_slide_picture": item["forbid_full_slide_picture"],
+            "constraints": [],
+            "suggestions": [_route_summary(item, hit, item["priority"] * 1000 + 1)],
+            "matches": _catalog_matches(query_text),
+            "capability_ids": list(item.get("capability_ids", ())),
+            "iteration_entry": "scripts/iteration_preview.py",
+            "performance_mode": "cached_batch_preview",
+            "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
+            "contract_entry": "scripts/figure_task_contract.py",
+            "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
+            "contract_required": True,
+            "load_order": ["task_router.py", "query_capabilities.py", item["primary"], *item["documents"]],
+            "instruction": "这是按数据域组合识别出的论文联动建议，仍需核对注册 manifest、面板绑定和宿主边界。",
+        }, constraints
     for order, item in enumerate(ROUTES):
         negations = [phrase for phrase in _NEGATIONS.get(item["route"], ())
                      if _present(phrase, source, compact)]

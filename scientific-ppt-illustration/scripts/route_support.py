@@ -66,6 +66,15 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "evidence_level": "proposal and bounded object edits",
         "missing_defaults": ["entity registry", "palette domain/polarity", "per-host bindings"],
     },
+    "entity_provenance": {
+        "implementation_status": "workflow",
+        "required_inputs": ["entity graph spec", "source files", "explicit aliases or manual bindings"],
+        "produces": ["provenance manifest", "unique/ambiguous/pending resolution report"],
+        "host_boundary": "does not inspect image pixels or infer identity from filenames alone",
+        "execution": "conservative cross-file registration and source-hash verification",
+        "evidence_level": "Python regression and manifest round-trip",
+        "missing_defaults": ["entity registry", "source files", "explicit entity binding"],
+    },
     "publication_pdf_review": {
         "implementation_status": "partial",
         "required_inputs": ["PDF", "optional Word/PPT source", "review thresholds"],
@@ -126,7 +135,7 @@ _DOMAIN_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("data_analysis", ("lsv", "cv", "eis", "xps", "tafel", "dos", "pdos", "cohp", "xrd", "raman", "gitt", "数据", "谱")),
     ("structure_render", ("poscar", "contcar", "vesta", "构型", "吸附", "cube", "晶体", "等值面")),
     ("molecular_chemistry", ("smiles", "chemdraw", "机理", "hat", "pcet", "全合成", "分子", "反应物")),
-    ("ppt_edit", ("ppt", "图稿", "面板", "对象", "原生形状", "拟合线", "改色")),
+    ("ppt_edit", ("ppt", "figure", "图稿", "面板", "对象", "原生形状", "拟合线", "改色")),
     ("document_link", ("word", "正文", "si", "pdf", "excel", "汇报", "图注", "交叉引用", "联动")),
     ("review_recovery", ("失败", "恢复", "继续", "重开", "耗时", "缓存", "版本比较")),
 )
