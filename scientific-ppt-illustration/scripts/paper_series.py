@@ -292,9 +292,11 @@ def _documents(config, folder, panels):
     result = {}
     taken = {"figure.pptx"}
     for name, item in config.items():
-        _fields(item, ("source",), ("image", "links", "origin"))
+        _fields(item, ("source",), ("image", "links", "origin", "role"))
         path = (folder / item["source"]).resolve(strict=True)
         ext = path.suffix.lower()
+        if "role" in item and item["role"] not in (("talk",) if ext == ".pptx" else ("main", "si")):
+            raise ValueError("Document role must be main/si for DOCX or talk for PPTX")
         if not _valid_output(name, ext) or name.casefold() in taken:
             raise ValueError("Use distinct DOCX and PPTX filenames")
         taken.add(name.casefold())
@@ -1007,6 +1009,7 @@ def step(manifest, changes, output, *, _session_stack=None):
             del pending[issue]
         scientific_findings = report["review"][:]
         for i, (name, doc) in enumerate(state["documents"].items()):
+            source_hash = doc["sha256"]
             detail = _document(
                 docs[name],
                 stage / name,
@@ -1020,6 +1023,10 @@ def step(manifest, changes, output, *, _session_stack=None):
                 request.get("documents", {}).get(name, {}),
             )
             report["documents"][name] = detail
+            detail["status"] = ("review" if detail["review"] else
+                                "updated" if detail["changed_parts"] else "unchanged")
+            detail["source_sha256"] = source_hash
+            detail["sha256"] = doc["sha256"]
             report["review"].extend(dict(f, document=name) for f in detail["review"])
         if data_records:
             checks = _origin_claims(data_records, stage, new, state["documents"])

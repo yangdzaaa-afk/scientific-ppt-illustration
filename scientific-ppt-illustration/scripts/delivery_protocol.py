@@ -108,12 +108,15 @@ def _clean_entry(row: Mapping[str, Any], index: int, manifest: Path) -> dict[str
         raise ValueError("delivery manifest cannot be a destination")
     if destination.exists() and not destination.is_file():
         raise ValueError(f"destination is not a regular file: {destination}")
+    digest = file_sha256(candidate)
+    if row.get("expected_sha256", digest) != digest:
+        raise ValueError(f"candidate no longer matches workflow result: {candidate}")
     return {
         "id": entry_id.strip(),
         "candidate": str(candidate),
         "destination": str(destination),
         "required": bool(row.get("required", True)),
-        "candidate_sha256": file_sha256(candidate),
+        "candidate_sha256": digest,
         "destination_before_sha256": file_sha256(destination),
         "destination_existed": destination.is_file(),
         "published_sha256": None,

@@ -3,6 +3,7 @@
 
 import json
 import sys
+from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -97,8 +98,10 @@ def test_unified_linked_revision_needs_explicit_host_and_writes_candidates(tmp_p
     request = save(tmp_path / "changes.json", {"order": ["Warm", "Cold"]})
     destination = tmp_path / "candidate"
     args = dict(sources=[manifest, request], destination=destination)
-    text = "修改 Figure 3 后同步正文和 SI"
+    text = "修改 Figure 3 后同步正文"
     assert run_request(text, **args)["status"] == "needs_input"
+    incomplete = run_request(text + "和 SI", **args, allow_host=True)
+    assert incomplete["status"] == "failed" and "si" in incomplete["nodes"][2]["error"]
     assert not calls and not destination.exists()
     state = run_request(text, **args, allow_host=True)
     assert state["status"] == "succeeded", state["nodes"]
@@ -107,6 +110,62 @@ def test_unified_linked_revision_needs_explicit_host_and_writes_candidates(tmp_p
         "(a) Warm O2. (b) Cold O2."
     )
     assert (destination / "figure.pptx").is_file() and calls
+
+
+def linked_sources(root):
+    seed(root)
+    cfg = json.loads((root / "cfg.json").read_text("utf8"))
+    initial = root / "before.png"
+    Image.new("RGB", (180, 90), "white").save(initial)
+    original = (root / "article.docx").read_bytes()
+    for filename, role in [("article.docx", "main"), ("SI.docx", "si")]:
+        doc = Document(BytesIO(original))
+        picture = doc.add_picture(str(initial), width=Mm(90))
+        picture._inline.docPr.set("name", "Linked Figure")
+        doc.save(root / filename)
+        cfg["documents"][filename] = dict(cfg["documents"]["article.docx"], role=role,
+                                          source=filename, image={"name": "Linked Figure"})
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    slide.shapes.add_picture(str(initial), Mm(10), Mm(10), Mm(180), Mm(90)).name = "Figure"
+    slide.shapes.add_textbox(Mm(10), Mm(145), Mm(180), Mm(10)).text = "Untouched"
+    deck.save(root / "talk.pptx")
+    cfg["documents"]["talk.pptx"] = {"source": "talk.pptx", "role": "talk",
+                                     "image": {"slide": 1, "name": "Figure"}}
+    manifest = root / "linked.json"
+    register(save(root / "linked-config.json", cfg), manifest)
+    return manifest, save(root / "changes.json", {"order": ["Warm", "Cold"]})
+
+
+def verify_linked(root):
+    from hashlib import sha256
+    from scientific_ppt import run_request
+    sources = linked_sources(root)
+    before = {p: sha256(p.read_bytes()).digest() for p in root.iterdir() if p.is_file()}
+    out = root / "candidate"
+    state = run_request("修改 Figure 3 后同步正文、SI 和汇报", sources=sources,
+                        destination=out, allow_host=True)
+    assert state["status"] == "succeeded", [n.get("error") for n in state["nodes"]]
+    report = state["artifacts"]["result_1"]["metadata"]["report"]
+    assert not report["review"]
+    assert set(report["documents"]) == {"article.docx", "SI.docx", "talk.pptx"}
+    for name, detail in report["documents"].items():
+        assert detail["changed_parts"] and detail["status"] == "updated"
+        assert detail["source_sha256"] == before[root / name].hex()
+        assert detail["sha256"] == sha256((out / name).read_bytes()).hexdigest()
+        with ZipFile(out / name) as archive:
+            assert any(archive.read(p) == (out / "figure.png").read_bytes()
+                       for p in archive.namelist() if "/media/" in p)
+        if name.endswith(".docx"):
+            assert inspect(out / name)["objects"][0]["caption"].endswith("(a) Warm O2. (b) Cold O2.")
+    assert Presentation(out / "talk.pptx").slides[0].shapes[1].text == "Untouched"
+    assert all(sha256(p.read_bytes()).digest() == digest for p, digest in before.items())
+    return report
+
+
+def test_three_linked_targets_share_one_render(tmp_path, calls):
+    verify_linked(tmp_path)
+    assert len(calls) == 1
 
 
 def test_multiple_rounds(tmp_path, calls):

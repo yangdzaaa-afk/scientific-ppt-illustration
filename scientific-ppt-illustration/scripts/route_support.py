@@ -12,6 +12,46 @@ from typing import Any
 
 
 ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
+    "research_talk": {
+        "implementation_status": "partial",
+        "required_inputs": ["talk JSON with outline, artwork and manuscript bindings", "new directory"],
+        "produces": ["talk.pptx", "sources.json", "plan.json"],
+        "host_boundary": "animation can start PowerPoint, supplied raster artwork stays raster",
+        "execution": "research_talk.build with explicit host permission",
+        "evidence_level": "file tests without animation", "missing_defaults": ["talk recipe"],
+    },
+    "manuscript_lint": {
+        "implementation_status": "partial",
+        "required_inputs": ["DOCX", "optional JSON spec"],
+        "produces": ["caption, reference, unit and formatting findings"],
+        "host_boundary": "read-only DOCX XML, no Word field refresh or visual check",
+        "execution": "manuscript_lint.lint",
+        "evidence_level": "DOCX file tests", "missing_defaults": ["DOCX path"],
+    },
+    "graphical_abstract": {
+        "implementation_status": "partial",
+        "required_inputs": ["panel recipe JSON", "new PPTX path"],
+        "produces": ["graphical abstract PPTX"],
+        "host_boundary": "image panels stay images, PowerPoint visual review is separate",
+        "execution": "graphical_abstract.build",
+        "evidence_level": "mixed panel PPTX tests", "missing_defaults": ["panel recipe", "output path"],
+    },
+    "field_panels": {
+        "implementation_status": "partial",
+        "required_inputs": ["visual_fields jobs JSON and data", "output folder"],
+        "produces": ["panel data, fields.json and request.json"],
+        "host_boundary": "preparation only, final Origin plotting is separate",
+        "execution": "visual_fields.run",
+        "evidence_level": "bounded field jobs", "missing_defaults": ["jobs", "field sources"],
+    },
+    "microscopy": {
+        "implementation_status": "partial",
+        "required_inputs": ["visual_micro JSON and source images", "calibration", "output folder"],
+        "produces": ["measurements and configured microscopy panels"],
+        "host_boundary": "pixels remain raster, verify calibration and presentation separately",
+        "execution": "visual_micro.run",
+        "evidence_level": "bounded image cases", "missing_defaults": ["image sources", "calibration"],
+    },
     "chemdraw_revision": {
         "implementation_status": "partial",
         "required_inputs": ["PPTX", "frame key", "confirmed revised CDX"],
@@ -242,37 +282,16 @@ _DOMAIN_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 def _domains(request: str) -> list[str]:
     source = str(request or "").casefold()
-    return [name for name, terms in _DOMAIN_PATTERNS if any(term in source for term in terms)]
-
-
-def _provided_markers(request: str) -> set[str]:
-    source = str(request or "").casefold()
-    markers: set[str] = set()
-    if re.search(r"(?:[a-z]:\\|/|\\|\.(?:csv|xlsx|opju|pptx|docx|pdf|vesta|cif|xyz|cube|cdx|svg|emf))", source):
-        markers.add("source_path")
-    if any(word in source for word in ("给定", "提供", "已有", "我的", "表格", "数据", "文件", "附件", "smiles")):
-        markers.add("source_mentioned")
-    if any(word in source for word in ("按", "排序", "分组", "绑定", "映射", "样品名", "实体")):
-        markers.add("mapping_or_order")
-    if any(word in source for word in ("只改", "修改", "改色", "替换", "更新", "画", "绘制", "生成", "排版")):
-        markers.add("operation")
-    if any(word in source for word in ("颜色", "色标", "线型", "点型", "范围", "归一化", "阈值", "单位")):
-        markers.add("visual_parameters")
-    return markers
+    return [name for name, terms in _DOMAIN_PATTERNS if any(
+        re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", source)
+        if term.isascii() else term in source for term in terms)]
 
 
 def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
-    """Attach an honest execution boundary to a router result."""
+    """Describing a source or edit is not evidence that its inputs are bound."""
     route = str(result.get("route") or "scientific_ppt_illustration")
     spec = ROUTE_SUPPORT.get(route, ROUTE_SUPPORT["scientific_ppt_illustration"])
-    markers = _provided_markers(request)
     missing = list(spec["missing_defaults"])
-    if "source_mentioned" in markers or "source_path" in markers:
-        missing = [item for item in missing if item not in {"source path", "source file", "structure source", "reference file", "PPTX path", "PDF path"}]
-    if "mapping_or_order" in markers:
-        missing = [item for item in missing if item not in {"group/order manifest", "CSV order or grouping", "panel map", "per-host bindings", "explicit entity binding"}]
-    if "operation" in markers:
-        missing = [item for item in missing if item not in {"requested style", "arrow edits", "approved object plan", "label text"}]
     domains = _domains(request)
     suggestions = result.get("suggestions") or []
     status = str(spec.get("implementation_status", "unknown"))

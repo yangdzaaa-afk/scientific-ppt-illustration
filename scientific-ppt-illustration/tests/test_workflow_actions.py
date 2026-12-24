@@ -148,12 +148,37 @@ def test_delivery_gate_can_publish_hash_guarded_candidates(tmp_path):
         "entries": [{"id": "result", "candidate": str(candidate), "destination": str(destination)}],
     }
     registry = ActionRegistry()
-    registry.register_route("local", lambda context: {"result": {"kind": "value"}})
+    registry.register_route("local", lambda context: {"result": str(candidate)})
     state = registry.execute(plan)
     assert state["status"] == "succeeded"
     assert destination.read_text(encoding="utf-8") == "published"
     assert state["artifacts"]["delivery_report"]["metadata"]["status"] == "published"
     assert state["deliverable_ready"] is True
+
+
+@pytest.mark.parametrize("case", ["unrelated", "overwrite", "stale"])
+def test_delivery_requires_current_output_and_protects_inputs(tmp_path, case):
+    source = tmp_path / "source.txt"
+    source.write_text("source")
+    result = tmp_path / "result.txt"
+    result.write_text("result")
+    other = tmp_path / "other.txt"
+    other.write_text("other")
+    dest = source if case == "overwrite" else tmp_path / "final.txt"
+    plan = plan_with_route()
+    plan["workflow"]["artifacts"]["source"] = str(source)
+    plan["workflow"]["nodes"][-1]["metadata"] = {"delivery": {
+        "manifest": str(tmp_path / "manifest.json"),
+        "entries": [{"candidate": str(other if case == "unrelated" else result), "destination": str(dest)}]}}
+    registry = ActionRegistry()
+    artifact = {"path": str(result)}
+    if case == "stale":
+        artifact["sha256"] = "0" * 64
+    registry.register_route("local", lambda ctx: {"result": artifact})
+    state = registry.execute(plan)
+    assert state["status"] == "failed" and not state["deliverable_ready"]
+    assert source.read_text() == "source" and not (tmp_path / "final.txt").exists()
+    assert not (tmp_path / "manifest.json").exists()
 
 
 def test_external_registration_module_is_explicitly_loaded(tmp_path):

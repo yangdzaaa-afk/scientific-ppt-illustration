@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 from cli_runtime import configure_utf8_output
@@ -32,16 +33,7 @@ def _normalise_sources(sources) -> list[Path]:
 
 
 def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), entity_aliases=None) -> dict:
-    """Build a declarative, resumable plan from an advisory route.
-
-    The unified entry remains side-effect free.  This plan records the data
-    hand-offs that an executor must perform and keeps route selection separate
-    from completion.  Host-specific actions are intentionally unregistered
-    here, so a plan cannot accidentally claim that PowerPoint, Origin, VESTA
-    or Word work has already run.
-    """
-    # Discovery alternatives are not independent instructions to write files.
-    unique = [routed]
+    """Plan only the selected task. Alternatives are discovery hints."""
 
     source_paths = list(sources)
     source_ids = [f"source_{index + 1}" for index in range(len(source_paths))]
@@ -70,34 +62,28 @@ def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), ent
             },
         },
     ]
-    route_nodes = []
-    for index, row in enumerate(unique):
-        route_id = str(row["route"])
-        from route_support import assess_route
-
-        route_detail = assess_route(dict(row), request)
-        node_id = f"route_{index + 1}_{route_id}"
-        route_nodes.append(node_id)
-        nodes.append({
-            "id": node_id,
-            "action": f"route:{route_id}",
-            "depends_on": ["resolve_entities"],
-            "inputs": ["source_manifest", "entity_resolution"],
-            "outputs": [f"result_{index + 1}"],
-            "metadata": {
-                "route": route_id,
-                "entry": row.get("primary") or row.get("entry"),
-                "capability_ids": list(row.get("capability_ids", [])),
-                "required_mode": row.get("required_mode"),
-                "verification": row.get("verification"),
-                "support": route_detail.get("support", {}),
-            },
-        })
+    route_id = routed["route"]
+    node_id = f"route_1_{route_id}"
+    nodes.append({
+        "id": node_id,
+        "action": f"route:{route_id}",
+        "depends_on": ["resolve_entities"],
+        "inputs": ["source_manifest", "entity_resolution"],
+        "outputs": ["result_1"],
+        "metadata": {
+            "route": route_id,
+            "entry": routed.get("primary") or routed.get("entry"),
+            "capability_ids": list(routed.get("capability_ids", [])),
+            "required_mode": routed.get("required_mode"),
+            "verification": routed.get("verification"),
+            "support": routed["support"],
+        },
+    })
     nodes.append({
         "id": "delivery_gate",
         "action": "delivery_gate",
-        "depends_on": route_nodes or ["resolve_entities"],
-        "inputs": ["entity_resolution", *[f"result_{i + 1}" for i in range(len(route_nodes))]],
+        "depends_on": [node_id],
+        "inputs": ["entity_resolution", "result_1"],
         "outputs": ["delivery_report"],
         "metadata": {
             "purpose": "report per-file success, review, pending and failure states",
@@ -178,10 +164,46 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             "module": "scripts.workflow_actions",
             "class": "ActionRegistry",
             "strict_default": True,
-            "host_startup": "linked revision requires --allow-host, other hosts require custom actions",
+            "host_startup": "linked revision, talk, VESTA and Origin builds require --allow-host",
         },
         "instruction": "Review all relevant capabilities and combine existing workflows before writing custom code.",
     }
+
+
+def _named_atom_edit(request, source):
+    """Accept only a complete instruction with explicit count, element and RGB."""
+    match = re.fullmatch(
+        r"(?:请)?(?:把|将)?(?:第([1-9][0-9]*)页的?)?([1-9][0-9]*)个"
+        r"([氧氢氮碳铜银]|[A-Z][a-z]?)原子(?:的?颜色)?(?:改成|改为|设为)#([0-9a-fA-F]{6})"
+        r"(?:[，,]保留([A-Z][a-z]?)/([1-9][0-9]*)不变)?[。.]?", "".join(request.split()))
+    if not match or Path(source).suffix.lower() != ".pptx":
+        return None
+    from edit_native import read_inventory
+    page, count, element, rgb, excluded, index = match.groups()
+    element = dict(氧="O", 氢="H", 氮="N", 碳="C", 铜="Cu", 银="Ag").get(element, element)
+    if excluded and excluded != element:
+        return None
+    slides = read_inventory(source, slide=int(page) if page else None)["slides"]
+    if len(slides) != 1:
+        return None
+    rows = {}
+    for row in slides[0]["shapes"]:
+        atom = re.fullmatch(re.escape(element) + r"\s*/\s*([1-9][0-9]*)", row["name"], re.I)
+        if not atom:
+            continue
+        key = atom[1]
+        if (key in rows or not row["name"].startswith(element) or row["type"] != "sp"
+                or row["metadata"] or row.get("text") or row["parent_path"]
+                or not row["fill"]["locally_editable_rgb"] or row["fill"].get("transforms")):
+            return None
+        rows[key] = row["name"]
+    if len(rows) != int(count) or (index and (index not in rows or len(rows) < 2)):
+        return None
+    change = {"select": {"element": element}, "expected": len(rows) - bool(index),
+              "set": {"fill_rgb": rgb.upper()}}
+    if index:
+        change["except"] = {"name": rows[index]}
+    return [{"slide": slides[0]["slide"], "batch_edit": change}]
 
 
 def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False):
@@ -193,15 +215,19 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if paths:
         args["source"] = paths[0]
     second = {"document_comparison": "revised", "paper_linked_revision": "changes",
+              "manuscript_lint": "spec", "word_document_revision": "changes",
               "publication_pdf_review": "word"}.get(route_id)
-    if len(paths) > (2 if second else 1):
+    if route_id != "entity_provenance" and len(paths) > (2 if second else 1):
         raise ValueError("unexpected extra source for " + route_id)
-    if len(paths) == 2:
+    if len(paths) == 2 and second:
         args[second] = paths[1]
     if destination is not None:
-        if route_id in {"document_comparison", "style_audit", "publication_pdf_review"}:
+        if route_id in {"document_comparison", "style_audit", "publication_pdf_review",
+                        "manuscript_lint", "entity_provenance"}:
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
+    if operations is None and paths and destination and route_id == "localized_style_edit":
+        operations = _named_atom_edit(request, paths[0])
     if operations is not None:
         from workflow_actions import _PATCH
         if route_id not in _PATCH:
@@ -214,7 +240,10 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             node["metadata"]["execution"] = args
         elif node["action"] == "resolve_entities":
             node["metadata"]["skip_scan"] = True
-    return execute_plan(plan)
+    state = execute_plan(plan)
+    state["metadata"]["advisory"] = state["plan_only"]
+    state["metadata"]["execution_ready"] = state["execution_ready"]
+    return state
 
 
 def main(argv=None):
@@ -225,7 +254,7 @@ def main(argv=None):
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--output", type=Path, help="new candidate path or new output directory")
     parser.add_argument("--operations", type=Path, help="edit_native operations JSON list")
-    parser.add_argument("--allow-host", action="store_true", help="permit paper_series host execution")
+    parser.add_argument("--allow-host", action="store_true", help="permit trusted linked, talk, Origin or VESTA jobs")
     parser.add_argument("--limit", type=int, default=8)
     parser.add_argument("--source", action="append", default=[], help="source file to freeze in the workflow plan")
     parser.add_argument("--entity-label", action="append", default=[], help="label to resolve during source scanning")
@@ -241,6 +270,7 @@ def main(argv=None):
             "route": routed["route"], "entry": routed.get("primary"),
             "documents": routed.get("documents", []), "constraints": routed.get("constraints", []),
             "boundary": routed["support"]["host_boundary"],
+            "required_inputs": routed["support"]["required_inputs"],
             "candidates": [{k: row[k] for k in ("id", "entry", "doc", "command") if k in row}
                            for row in routed["matches"][:args.limit]],
         }, ensure_ascii=False))
@@ -249,6 +279,8 @@ def main(argv=None):
         if args.entity_label or args.entity_aliases:
             parser.error("use the entity resolver separately before explicit edits")
         operations = json.loads(args.operations.read_text("utf-8-sig")) if args.operations else None
+        if args.operations and (not isinstance(operations, list) or not operations):
+            parser.error("--operations must contain a nonempty JSON list")
         state = run_request(args.request, sources=args.source, destination=args.output,
                             operations=operations, allow_host=args.allow_host)
         result = state
