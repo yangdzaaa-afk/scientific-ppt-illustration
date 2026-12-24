@@ -368,6 +368,21 @@ def build_index(source):
         styles = _styles(archive)
         paragraphs = _paragraphs(root, styles, *_cascade(archive))
         tables = _tables(root, paragraphs)
+        ancillary = {}
+        for story in ("footnote", "endnote", "comment"):
+            part = "word/" + story + "s.xml"
+            if part in archive.namelist():
+                items = etree.fromstring(archive.read(part)).findall(W + story)
+                ancillary[story] = [
+                    {"id": item.get(W + "id"), "text": _visible_text(item)}
+                    for item in items if item.get(W + "type") in {None, "normal"}
+                ]
+        tracked_tags = {
+            W + name for name in ("fldSimple", "instrText", "ins", "del", "pPrChange", "rPrChange",
+                                  "moveFrom", "moveTo", "txbxContent", "hyperlink", "object",
+                                  "bookmarkStart", "commentReference", "sectPr")
+        }
+        counts = Counter(etree.QName(n).localname for n in root.iter() if n.tag in tracked_tags)
     role_counts = Counter(row["role"] for row in paragraphs if row["text"].strip())
     return {
         "schema": "scientific-manuscript-semantics-v1",
@@ -382,6 +397,8 @@ def build_index(source):
                          "corresponding_author", "abstract", "keywords")
         },
         "tables": tables,
+        "ancillary": ancillary,
+        "markup_counts": dict(counts),
         "styles": list(styles.values()),
         "role_counts": dict(sorted(role_counts.items())),
         "summary": {

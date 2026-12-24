@@ -3,19 +3,26 @@
 
 import json
 import sys
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 from docx import Document
+from docx.oxml import OxmlElement
 from docx.shared import Pt
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from journal_guidelines import extract, generate, parse
 from manuscript_format import apply_styles
 from manuscript_lint import lint
+from manuscript_objects import apply
 from manuscript_semantics import build_index
 from manuscript_spec import load_spec
+from native_scripts import W, check_document
+from word_layout import apply_layout
 
 
 def rule_file(folder, text):
@@ -105,3 +112,67 @@ def test_jacs_double_spacing_not_replaced(tmp_path):
     row = build_index(out)["paragraphs"][0]
     assert row["format"]["line"] == "480" and row["run_format"]["fonts"] == ["Times"]
     assert lint(out, spec_name="jacs_article")["findings"] == []
+
+
+def test_native_section_and_picture_pagination(tmp_path):
+    doc = Document()
+    png = BytesIO()
+    Image.new("RGB", (20, 30), "white").save(png, format="PNG")
+    doc.add_picture(png)
+    doc.add_paragraph("Figure 1. Catalytic performance.")
+    doc.add_paragraph("Table 1. Data")
+    doc.add_table(2, 2).cell(1, 0).text = "Cu"
+    source = tmp_path / "layout.docx"
+    doc.save(source)
+    settings = {"sections": [{"index": 1, "columns": 2, "line_numbers": 5, "page_mm": [210, 297]}],
+                "pagination": {"keep_captions": True, "center_figures": True, "widow_control": True}}
+    result, log = apply_layout(source.read_bytes(), settings)
+    assert log["pagination"] == [1, 2, 3]
+    loaded = Document(BytesIO(result))
+    section = loaded.sections[0]
+    assert round(section.page_width.mm) == 210
+    assert section._sectPr.find(W + "cols").get(W + "num") == "2"
+    assert section._sectPr.find(W + "lnNumType").get(W + "countBy") == "5"
+    p, cap, table = loaded.paragraphs
+    assert p.paragraph_format.keep_with_next and table.paragraph_format.keep_with_next
+    assert cap.paragraph_format.keep_together and cap.paragraph_format.widow_control
+    assert apply_layout(result, settings)[1]["pagination"] == []
+    with ZipFile(source) as old, ZipFile(BytesIO(result)) as new:
+        assert old.read("word/media/image1.png") == new.read("word/media/image1.png")
+
+
+def test_protected_fields_and_native_electrodes(tmp_path):
+    source, output = tmp_path / "author.docx", tmp_path / "normalized.docx"
+    doc = Document()
+    doc.add_paragraph("NO₃⁻ at 0.2 V_RHE and 0.3 V_Ag/AgCl")
+    doc.add_paragraph("10.1234/test₂")
+    p = doc.add_paragraph()
+    for marker in ("begin", "separate", "end"):
+        node = OxmlElement("w:fldChar")
+        node.set(W + "fldCharType", marker)
+        p.add_run()._r.append(node)
+        if marker == "begin":
+            code = OxmlElement("w:instrText")
+            code.text = " ADDIN EN.CITE author "
+            p.add_run()._r.append(code)
+        if marker == "separate":
+            p = doc.add_paragraph("CO₂ in reference")
+    doc.save(source)
+    check_document(source, output)
+    p, doi, _, citation = Document(output).paragraphs
+    assert [r.text for r in p.runs if r.font.subscript] == ["3", "RHE", "Ag/AgCl"]
+    assert [r.text for r in p.runs if r.font.superscript] == ["−"]
+    assert citation.text == "CO₂ in reference" and doi.text == "10.1234/test₂"
+    assert build_index(output)["markup_counts"]["instrText"] == 1
+
+
+def test_normalize_in_word_object_flow(tmp_path):
+    source, out = tmp_path / "author.docx", tmp_path / "edited.docx"
+    doc = Document()
+    doc.add_paragraph("Ag⁰ and Cu²⁺ at 0.2 V_RHE")
+    doc.add_paragraph("References")
+    doc.add_paragraph("[1] CO₂ conversion.")
+    doc.save(source)
+    report = apply(source, {"normalize_scripts": True}, out)
+    assert report["native_scripts"] == {"converted_runs": 1, "review_text_nodes": 1}
+    assert Document(out).paragraphs[-1].text == "[1] CO₂ conversion."

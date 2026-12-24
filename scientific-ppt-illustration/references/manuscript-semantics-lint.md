@@ -50,6 +50,20 @@ python scripts/scientific_ppt.py --execute --request "按规范统一 Word 全�
 
 页边距按上右下左排列。现有独立页眉页脚保留并追加文字。为继承节明确指定文字会新建独立的默认页眉或页脚。原生目录存在时沿用其配置，否则插入目录域。加 `--allow-host` 在私有 Word 中更新目录和页码，否则交付待更新域。结构修改用原稿回退，不能依靠拒绝格式修订还原。逐页检查分页、首奇偶页差异和域内容。
 
+各节可按毫米指定纸张宽高、等宽分栏及连续行号间隔。行号间隔为 0 时关闭。下例保持相邻的独立图片和下方图注、上方表题与表格同页，并对正文直接段落启用孤行控制。分页约束需要在 Word 中回看，跨页大图和手动分页仍可能影响结果。
+
+~~~json
+{"layout":{"sections":[{"index":1,"page_mm":[210,297],"columns":1,"line_numbers":5}],"pagination":{"keep_captions":true,"center_figures":true,"widow_control":true}}}
+~~~
+
+## 科学上下标
+
+通过科学文本修改入口传入 DOCX 和以下修改规则，转换正文中的 Unicode 上下标和 V_RHE、V_Ag/AgCl 等明确的参比电极标记。已识别参考条目、跨段引文域、修订、公式和带有网址或 DOI 的文字片段保持原样。返回结果中的 native_scripts 包含转换片段数量和剩余需复核的 Unicode 上下标节点数。无法从普通数字可靠判断价态或化学计量时，使用明确的上下标标记。文本拆分依靠原稿恢复。
+
+~~~json
+{"normalize_scripts":true}
+~~~
+
 ## 一次执行图稿和文档修改
 
 按照 [论文系列](paper-series.md) 登记图页、面板、正文与 SI 的图片位置及角色 main 和 si。助手根据实际登记对象和已核准的颜色准备修改请求。例中 data 为登记面板名，Book2_B 为 Origin 数据集，EntityKey 为 PPT 原生图形。重复图层中相同数据集使用同一颜色。不同文稿可分别用内置规范或相对请求文件的 JSON 路径。

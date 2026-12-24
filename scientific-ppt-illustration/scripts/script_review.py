@@ -4,7 +4,7 @@
 import hashlib
 import re
 
-from native_scripts import A, M, W, _align
+from native_scripts import A, M, W, _align, protected_runs
 
 P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 TOKEN = re.compile(r"(?:[+−-]?\d{1,3}[+−-]?|[+−-]|[ijknxyz]|max|min|ads|cat|ref|eq)")
@@ -41,6 +41,7 @@ def offset(r, ns):
 
 
 def runs(root):
+    blocked = protected_runs(root)
     for p in root.iter(A + "p", W + "p"):
         ns = A if p.tag == A + "p" else W
         if any(
@@ -56,6 +57,8 @@ def runs(root):
             continue
         for r in p.findall(ns + "r"):
             base = r.getprevious()
+            if r in blocked or base in blocked:
+                continue
             if not plain(r, ns) or not plain(base, ns) or offset(base, ns):
                 continue
             text, suffix = base[1].text or "", r[1].text or ""

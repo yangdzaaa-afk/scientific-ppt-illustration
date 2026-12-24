@@ -102,19 +102,9 @@ def _rules(request):
 
 
 def _field_runs(root):
-    """Protect Word field instructions and cached results, even across paragraphs."""
-    depth, protected = 0, set()
-    for run in root.iter(W + "r"):
-        if depth:
-            protected.add(run)
-        for field in run.findall(W + "fldChar"):
-            protected.add(run)
-            kind = field.get(W + "fldCharType")
-            if kind == "begin":
-                depth += 1
-            elif kind == "end":
-                depth = max(0, depth - 1)
-    return protected
+    from native_scripts import protected_runs
+
+    return protected_runs(root, editing_revisions=True)
 
 
 def _editable(run, ns, protected):
