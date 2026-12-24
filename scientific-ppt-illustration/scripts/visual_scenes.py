@@ -1152,6 +1152,11 @@ def make_scene(c, spec, width, height):
             box = (x + dx - w / 2, y + dy - h / 2, w, h)
             if box[0] < 0 or box[1] < 0 or box[0] + w > width or box[1] + h > height:
                 raise ValueError("Anchored label outside canvas")
+            if note.get("leader"):
+                if dy + h / 2 >= -6:
+                    raise ValueError("Place a leader label above its anchor")
+                polyline(c, f"Leader {i + 1}", [(x + dx, y + dy + h / 2), (x, y - 5)],
+                         "617D89", 1.6)
         else:
             box = note["box"]
         shape = label(

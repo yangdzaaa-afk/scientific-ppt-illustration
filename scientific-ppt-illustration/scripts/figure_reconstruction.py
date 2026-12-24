@@ -32,6 +32,52 @@ def describe(data):
     return {"sha256": sha256(data).hexdigest(), "size_px": [width, height]}
 
 
+def flat_objects(source):
+    """Recover only exact, separated solid primitives on opaque white."""
+    from PIL import ImageChops, ImageDraw
+
+    data = source.read_bytes()
+    with Image.open(BytesIO(data)) as image:
+        if image.format != "PNG" or image.is_animated or image.width * image.height > 8_000_000:
+            raise ValueError("Use an annotated plan for large, animated or non-PNG artwork")
+        rgb = image.convert("RGB")
+        if len(rgb.getcolors(65) or []) not in range(2, 66):
+            raise ValueError("Use an annotated plan for textured or empty artwork")
+        if image.convert("RGBA").getchannel("A").getextrema() != (255, 255):
+            raise ValueError("Use an annotated plan for transparency")
+    info = describe(data)
+    if any(rgb.getpixel(pt) != (255, 255, 255) for pt in
+           [(0, 0), (0, rgb.height-1), (rgb.width-1, 0), (rgb.width-1, rgb.height-1)]):
+        raise ValueError("Automatic reconstruction requires a white background")
+    # Use connected components so repeated fills can still be edited separately.
+    import numpy as np
+    from scipy.ndimage import label, find_objects
+
+    pixels = np.asarray(rgb)
+    labels, count = label(np.any(pixels != 255, axis=2), structure=np.ones((3, 3)))
+    if not 1 <= count <= 256:
+        raise ValueError("Use an annotated plan for empty or complex artwork")
+    objects = []
+    for index, (ys, xs) in enumerate(find_objects(labels), 1):
+        w, h = xs.stop - xs.start, ys.stop - ys.start
+        crop = rgb.crop((xs.start, ys.start, xs.stop, ys.stop))
+        color = crop.getpixel((w // 2, h // 2))
+        if min(w, h) < 6 or color == (255, 255, 255):
+            raise ValueError("Small or hollow components require annotation")
+        expected = Image.new("RGB", crop.size, color)
+        kind = "rect"
+        if ImageChops.difference(crop, expected).getbbox():
+            expected = Image.new("RGB", crop.size, "white")
+            ImageDraw.Draw(expected).ellipse((0, 0, w-1, h-1), fill=color)
+            if ImageChops.difference(crop, expected).getbbox():
+                raise ValueError("Unrecognized pixels require an annotated object plan")
+            kind = "ellipse"
+        objects.append({"kind": kind, "id": f"component-{index}",
+                        "box_px": [xs.start, ys.start, w, h], "fill": bytes(color).hex().upper()})
+    return {"source": source.name, "sha256": info["sha256"], "width_mm": 160,
+            "objects": objects}
+
+
 def _box(box, limit):
     if not isinstance(box, list) or len(box) != 4:
         raise ValueError("Give left, top, width, height in source pixels")

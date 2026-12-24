@@ -39,22 +39,22 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     "field_panels": {
         "implementation_status": "partial",
         "required_inputs": ["visual_fields jobs JSON and data", "output folder"],
-        "produces": ["panel data, fields.json and request.json"],
-        "host_boundary": "preparation only, final Origin plotting is separate",
-        "execution": "visual_fields.run",
+        "produces": ["panel data and fields.json", "with --assemble, figures.pptx and panels/"],
+        "host_boundary": "--assemble uses Office XML, --assemble --allow-host enables Origin plotting",
+        "execution": "visual_fields.run or panel_delivery.build",
         "evidence_level": "bounded field jobs", "missing_defaults": ["jobs", "field sources"],
     },
     "microscopy": {
         "implementation_status": "partial",
         "required_inputs": ["visual_micro JSON and source images", "calibration", "output folder"],
-        "produces": ["measurements and configured microscopy panels"],
+        "produces": ["measurements and configured microscopy panels", "with --assemble, figures.pptx and panels/"],
         "host_boundary": "pixels remain raster, verify calibration and presentation separately",
-        "execution": "visual_micro.run",
+        "execution": "visual_micro.run or panel_delivery.build",
         "evidence_level": "bounded image cases", "missing_defaults": ["image sources", "calibration"],
     },
     "chemdraw_revision": {
         "implementation_status": "partial",
-        "required_inputs": ["PPTX", "frame key", "confirmed revised CDX"],
+        "required_inputs": ["PPTX", "revised CDX", "JSON with key and expected identity", "--allow-host", "new PPTX path"],
         "produces": ["candidate deck with replaced ChemDraw frame"],
         "host_boundary": "No direct atom or bond recoloring of arbitrary embedded drawings",
         "execution": "replace a selected drawing with a trusted CDX",
@@ -63,7 +63,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     },
     "native_scene": {
         "implementation_status": "partial",
-        "required_inputs": ["visual_scenes JSON", "new output directory"],
+        "required_inputs": ["visual_scenes JSON", "new PPTX path or output directory"],
         "produces": ["scenes.pptx"],
         "host_boundary": "PowerPoint visual review is separate",
         "execution": "compile supplied scene geometry and labels",
@@ -83,7 +83,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "implementation_status": "implemented",
         "required_inputs": ["POSCAR/CONTCAR/.vesta or ZIP", "CSV order or grouping", "explicit entity binding"],
         "produces": ["VESTA projects", "plate images", "PPT/Word SI"],
-        "host_boundary": "VESTA rendering and Office round-trip are host-specific",
+        "host_boundary": "Both renderers require VESTA and --allow-host. Only --renderer powerpoint requires PowerPoint.",
         "execution": "bounded batch plan plus rendering/export",
         "evidence_level": "Windows sample evidence",
         "missing_defaults": ["structure source", "group/order manifest", "element-to-entity binding"],
@@ -162,7 +162,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     },
     "review_response_mapping": {
         "implementation_status": "partial",
-        "required_inputs": ["review comments", "current manuscript or response document", "target revision scope"],
+        "required_inputs": ["original DOCX with comments", "revised DOCX with bookmarks", "response JSON"],
         "produces": ["comment-to-location mapping", "manual confirmation checklist"],
         "host_boundary": "semantic mapping does not decide scientific correctness or accept edits automatically",
         "execution": "document bookmark and response mapping",
@@ -171,8 +171,8 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     },
     "experimental_device_scene": {
         "implementation_status": "partial",
-        "required_inputs": ["device dimensions", "component and connection list", "delivery mode"],
-        "produces": ["editable native device scene", "dimension and component report"],
+        "required_inputs": ["visual_scenes JSON for custom geometry", "new PPTX path or output directory"],
+        "produces": ["editable native device scene"],
         "host_boundary": "PowerPoint visual inspection is required for depth, labels and connector appearance",
         "execution": "parameterized native component scene",
         "evidence_level": "bounded component geometry cases",
@@ -190,9 +190,9 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     "paper_visual_consistency": {
         "implementation_status": "partial",
         "required_inputs": ["explicit entity registry", "palette policy", "document/object bindings"],
-        "produces": ["palette proposal", "binding and review report"],
+        "produces": ["palette proposal or a new folder of explicitly bound PPTX copies and palette.json"],
         "host_boundary": "palette planning does not automatically modify every host object",
-        "execution": "deterministic palette and explicit binding plan",
+        "execution": "semantic_palette planning or palette_apply for documents with palette_bindings",
         "evidence_level": "proposal and bounded object edits",
         "missing_defaults": ["entity registry", "palette domain/polarity", "per-host bindings"],
     },
@@ -243,7 +243,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     },
     "reference_figure_reconstruction": {
         "implementation_status": "workflow",
-        "required_inputs": ["reference image/deck", "panel/object inventory", "approved reconstruction plan"],
+        "required_inputs": ["white PNG with separate solid rectangles/ellipses or approved reconstruction JSON", "new directory"],
         "produces": ["Native or Hybrid PPTX", "split-editable audit and preview"],
         "host_boundary": "visual equivalence and complex 3-D/image content require review",
         "execution": "plan-first reconstruction with explicit object boundaries",
@@ -253,7 +253,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     "rendered_3d_scene": {
         "implementation_status": "partial",
         "required_inputs": ["structure/field source", "render settings", "delivery mode"],
-        "produces": ["rendered 3-D image plus editable annotations"],
+        "produces": ["PNG or --assemble bundle with a rendered image and editable captions"],
         "host_boundary": "complex 3-D body may remain a single rendered image",
         "execution": "rendered or hybrid scene build",
         "evidence_level": "bounded renderer evidence",
@@ -287,11 +287,36 @@ def _domains(request: str) -> list[str]:
         if term.isascii() else term in source for term in terms)]
 
 
+def inline_inputs(route_id, request):
+    """Only accept complete, unambiguous instructions with no extra edits."""
+    args = {}
+    if route_id == "experimental_device_scene":
+        match = re.fullmatch(
+            r"(?:请|帮我)?(?:画|绘制|生成)(?:一个|个|一张)?(?:可编辑的?)?(?:电催化)?"
+            r"(H型电解池|H型池|H-cell|流动池|三电极池)(?:示意图|装置图)?"
+            r"(?:[，,]?(?:放在|放到|做成|生成)(?:一页|1页)?(?:可编辑的?)?PPTX?[里中]?)?[。.]?",
+            "".join(request.split()), re.I)
+        if match:
+            args["device"] = {"流动池": "flow_cell", "三电极池": "three_electrode"}.get(match[1], "h_cell")
+    if route_id == "organic_mechanism":
+        match = re.fullmatch(
+            r"(?:请|帮我)?(?:用|根据)?\s*SMILES(?:\s*[:：]\s*|\s+)"
+            r"([A-Za-z0-9@%+\-\[\]()=#./\\]+)\s*[，,]?\s*"
+            r"(?:画|绘制|生成)(?:一个|一张)?(?:可编辑的?)?(?:分子结构图?|化学结构图?)[。]?",
+            request.strip(), re.I)
+        if match:
+            args["smiles"] = match[1]
+    return args
+
+
 def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
     """Describing a source or edit is not evidence that its inputs are bound."""
     route = str(result.get("route") or "scientific_ppt_illustration")
     spec = ROUTE_SUPPORT.get(route, ROUTE_SUPPORT["scientific_ppt_illustration"])
     missing = list(spec["missing_defaults"])
+    required = list(spec["required_inputs"])
+    if inline_inputs(route, request):
+        required = missing = ["new PPTX path"]
     domains = _domains(request)
     suggestions = result.get("suggestions") or []
     status = str(spec.get("implementation_status", "unknown"))
@@ -301,7 +326,7 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
         "implementation_status": status,
         "composition_required": len(domains) > 1 or len(suggestions) > 1,
         "detected_domains": domains,
-        "required_inputs": list(spec["required_inputs"]),
+        "required_inputs": required,
         "missing_inputs": missing,
         "produces": list(spec["produces"]),
         "host_boundary": spec["host_boundary"],

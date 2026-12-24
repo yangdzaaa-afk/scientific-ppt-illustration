@@ -25,43 +25,53 @@ from workflow_engine import Artifact, NodeContext, WorkflowEngine
 Action = Callable[[NodeContext], Any]
 _PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow"}
 _ORIGIN = {"scientific_data_plot", "origin_curve_analysis"}
-_HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk"}
+_HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk", "chemdraw_revision"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route"}
 _READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit",
               "manuscript_lint", "entity_provenance", "review_response_mapping"}
 
 
+_PANEL_ROUTES = {"field_panels", "microscopy", "rendered_3d_scene"}
+_EXTRA_SOURCES = {
+    "paper_linked_revision": ("changes",), "word_document_revision": ("changes",),
+    "document_comparison": ("revised",), "review_response_mapping": ("revised", "request"),
+    "chemdraw_revision": ("cdx", "changes"),
+}
+_OPTIONAL_SOURCES = {"manuscript_lint": ("spec",), "publication_pdf_review": ("word",)}
+_FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
+    "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
+    "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
+    "word_document_revision", "scientific_text_formatting", "chemdraw_revision",
+}
+
+
+def _is_patch(route, source):
+    return route in _PATCH or (route == "scientific_text_formatting"
+                               and Path(str(source)).suffix.lower() == ".pptx")
+
+
+def source_fields(route, source):
+    if route == "scientific_text_formatting" and not _is_patch(route, source):
+        return ("changes",)
+    return _EXTRA_SOURCES.get(route, ())
+
+
 def _missing_parameters(action, execution):
     route = action.removeprefix("route:")
-    fields = {
-        "paper_linked_revision": ("source", "changes", "destination", "allow_host"),
-        "document_comparison": ("source", "revised"),
-        "graphical_abstract": ("source", "destination"),
-        "native_scene": ("source", "destination"),
-        "style_audit": ("source",),
-        "publication_pdf_review": ("source",),
-        "manuscript_lint": ("source",),
-        "entity_provenance": ("source",),
-        "review_response_mapping": ("source", "revised", "request"),
-        "word_document_revision": ("source", "changes", "destination"),
-        "scientific_text_formatting": ("source", "changes", "destination"),
-        "reference_figure_reconstruction": ("source", "destination"),
-        "experimental_device_scene": ("source", "destination"),
-        "path_text_edit": ("source", "destination"),
-        "paper_visual_consistency": ("source", "destination"),
-        "rendered_3d_scene": ("source", "destination"),
-    }.get(route)
-    if route == "vesta_batch_si":
-        fields = ("source", "destination")
-    elif route in _HOST_BUILDS and fields is None:
-        fields = ("source", "destination", "allow_host")
-    if route in _ORGANIC or route in {"field_panels", "microscopy"}:
-        fields = ("source", "destination")
-    if route in _PATCH:
-        fields = ("source", "destination", "operations")
-    if fields is None:
-        return ["explicit action or direct script required"]
     args = execution if isinstance(execution, Mapping) else {}
+    if route not in _FILE_ROUTES and route not in _READ_ONLY:
+        return ["explicit action or direct script required"]
+    fields = ["source", *source_fields(route, args.get("source"))]
+    if route == "experimental_device_scene" and args.get("device") in ("h_cell", "flow_cell", "three_electrode"):
+        fields.remove("source")
+    if route == "organic_mechanism" and args.get("smiles"):
+        fields.remove("source")
+    if route not in _READ_ONLY:
+        fields.append("destination")
+    if _is_patch(route, args.get("source")):
+        fields.append("operations")
+    if route in _HOST_BUILDS:
+        fields.append("allow_host")
     return [key for key in fields if not args.get(key)
             or (key == "allow_host" and args[key] is not True)]
 
@@ -386,6 +396,25 @@ def _delivery_gate(context: NodeContext) -> dict[str, Artifact]:
     )}
 
 
+def _device_recipe(kind):
+    slide = {"components": [{"kind": kind, "box": [65, 124, 1070, 511]}],
+             "annotations": []}
+    if kind == "flow_cell":
+        slide["components"][0]["box"] = [65, 72, 1070, 510]
+        for i, label in enumerate(("流场板", "扩散层", "催化层", "膜", "催化层", "扩散层", "流场板")):
+            slide["annotations"].append({"text": label, "box": [107 + i * 141, 580, 140, 54], "size": 21})
+    else:
+        shifts = (-60, 60, 0) if kind == "h_cell" else (-76, 0, 76)
+        for (key, text), dx in zip((("working", "工作电极"), ("reference", "参比电极"),
+                                    ("counter", "对电极")), shifts):
+            anchor = kind + "." + key
+            dy = -70 if key == "reference" else -63
+            slide["annotations"].append({"text": text, "anchor": anchor, "offset": [dx, dy],
+                                         "leader": True,
+                                         "extent": [138, 46], "size": 22, "bold": True})
+    return {"slides": [slide]}
+
+
 def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     """Only dispatch a supported, explicitly parameterized operation."""
     route = context.node.action.removeprefix("route:")
@@ -405,9 +434,26 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError(f"{key} must be a frozen source")
         return path
 
-    source = source_path("source")
+    source = source_path("source") if args.get("source") else None
     target = None
-    if route in _PATCH:
+    assembled = args.get("assemble") is True
+    if assembled and route not in _PANEL_ROUTES:
+        raise ValueError("Assembly requires microscopy, field panels or a 3-D scene")
+    if route in _FILE_ROUTES:
+        destination = Path(args["destination"])
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(destination)
+        bundles = (_HOST_BUILDS - {"chemdraw_revision"}) | {
+            "microscopy", "field_panels", "reference_figure_reconstruction", "paper_visual_consistency"
+        }
+        if destination.suffix.lower() == ".pptx" and (assembled or route in bundles):
+            raise ValueError("This job produces a bundle. Supply a new output directory, without .pptx")
+    if assembled:
+        from panel_delivery import build
+
+        report = build(route, source, destination, allow_host=args.get("allow_host") is True)
+        target = destination / "figures.pptx"
+    elif _is_patch(route, source):
         from edit_native import patch_pptx
 
         if args.get("expected_sha256", frozen[source]) != frozen[source]:
@@ -425,12 +471,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         destination = Path(args["destination"])
         report = build(source, destination)
         target = destination / "talk.pptx"
-    elif route == "word_document_revision":
-        from manuscript_objects import apply
-
-        target = Path(args["destination"])
-        report = apply(source, json.loads(source_path("changes").read_text("utf-8-sig")), target)
-    elif route == "scientific_text_formatting":
+    elif route in {"word_document_revision", "scientific_text_formatting"}:
         from manuscript_objects import apply
 
         target = Path(args["destination"])
@@ -446,6 +487,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             source, source_path("revised"),
             json.loads(source_path("request").read_text("utf-8-sig")),
         )
+        report["review_required"] = bool(report["unlinked_comments"]) or any(
+            row["status"] != "linked" for row in report["responses"])
+    elif route == "chemdraw_revision":
+        from chemdraw_update import update
+        from check_chemdraw import inspect_presentation
+
+        spec = json.loads(source_path("changes").read_text("utf-8-sig"))
+        target = destination
+        update(source, spec["key"], source_path("cdx"), target, spec["expected"], spec.get("bond_pt"))
+        report = {"drawings": inspect_presentation(target, edited=True)}
     elif route == "paper_linked_revision":
         from paper_series import step
 
@@ -476,8 +527,6 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         destination = Path(args["destination"])
         renderer = args.get("renderer", "direct")
-        if renderer != "direct" and args.get("allow_host") is not True:
-            raise ValueError("PowerPoint-backed VESTA output requires allow_host=true")
         report = build(source, destination, renderer=renderer)
         target = destination / "SI_Figures.pptx"
     elif route in _ORIGIN:
@@ -488,36 +537,82 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from check_chemdraw import inspect_presentation
 
         target = Path(args["destination"])
-        spec = json.loads(source.read_text("utf-8-sig"))
         if target.suffix.lower() != ".pptx" or target.exists() or target.is_symlink():
             raise ValueError("supply a new PPTX output")
         target.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=target.parent) as tmp:
             candidate = Path(tmp) / "chemistry.pptx"
-            report = build(spec, candidate, root=source.parent)
+            if source is None:
+                from chemdraw_ole import add_chemdraw
+                from pptx_primitives import Canvas
+
+                canvas = Canvas(800, 450, portable=True)
+                w = canvas.presentation.slide_width / 12700
+                h = canvas.presentation.slide_height / 12700
+                add_chemdraw(canvas.slide, "Compound 1", args["smiles"],
+                             (0.12 * w, 0.12 * h, 0.76 * w, 0.76 * h))
+                canvas.save(candidate)
+                report = {"slides": 1, "molecules": 1}
+            else:
+                spec = json.loads(source.read_text("utf-8-sig"))
+                report = build(spec, candidate, root=source.parent)
             report["drawings"] = inspect_presentation(candidate)
             os.link(candidate, target)
-    elif route == "graphical_abstract":
+    elif route in {"graphical_abstract", "image_placement"}:
         from graphical_abstract import build
 
         target = Path(args["destination"])
-        report = build(source, target)
-    elif route == "native_scene":
+        if route == "image_placement" and source.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+            from PIL import Image
+            from pptx import Presentation
+            from pptx.util import Mm
+
+            if target.suffix.lower() != ".pptx":
+                raise ValueError("Image placement requires a PPTX destination")
+            with Image.open(source) as image:
+                w, h = image.size
+            ppt = Presentation()
+            ppt.slide_width, ppt.slide_height = Mm(180), Mm(180 * h / w)
+            slide = ppt.slides.add_slide(ppt.slide_layouts[6])
+            slide.shapes.add_picture(str(source), 0, 0, ppt.slide_width, ppt.slide_height)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with TemporaryDirectory(dir=target.parent) as tmp:
+                candidate = Path(tmp) / "image.pptx"
+                ppt.save(candidate)
+                os.link(candidate, target)
+            report = {"mode": "single_picture", "editable_components": False}
+        else:
+            report = build(source, target)
+    elif route in {"native_scene", "experimental_device_scene"}:
         from visual_scenes import run
 
-        target = run(source, Path(args["destination"]))
+        single = destination.suffix.lower() == ".pptx"
+        destination.parent.mkdir(parents=True, exist_ok=True)
         report = {"visual_validation": "not_run"}
-    elif route == "experimental_device_scene":
-        from visual_scenes import run
-
-        target = run(source, Path(args["destination"]))
-        report = {"visual_validation": "not_run", "scene_kind": "experimental_device"}
+        with TemporaryDirectory(dir=destination.parent) as folder:
+            config = source
+            if source is None:
+                device = args["device"]
+                recipe = _device_recipe(device)
+                config = Path(folder) / "scene.json"
+                config.write_text(json.dumps(recipe), encoding="utf-8")
+                report["conceptual_template"] = device
+            target = run(config, Path(folder) / "deck" if single else destination)
+            if single:
+                os.link(target, destination)
+                target = destination
     elif route == "reference_figure_reconstruction":
         from figure_reconstruction import reconstruct
 
-        destination = Path(args["destination"])
-        report = reconstruct(source, destination)
-        target = destination / "reconstruction.json"
+        if source.suffix.lower() == ".png":
+            from figure_reconstruction import flat_objects
+            spec = flat_objects(source)
+        else:
+            spec = json.loads(source.read_text("utf-8-sig"))
+        if spec.get("visual_review") and args.get("allow_host") is not True:
+            raise ValueError("PowerPoint visual review requires --allow-host")
+        report = reconstruct(source, destination, spec=spec)
+        target = destination / "figure.pptx"
     elif route == "path_text_edit":
         from path_text import build
 
@@ -528,26 +623,33 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         destination = Path(args["destination"])
         spec = json.loads(source.read_text("utf-8-sig"))
-        result = plan_semantic_palette(spec)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        target = destination
-        report = {"palette": result, "exported": False,
-                  "review_required": bool(result.get("warnings"))}
+        if "documents" in spec:
+            from palette_apply import apply
+            report = apply(source, destination)
+            target = destination / "palette.json"
+        else:
+            result = plan_semantic_palette(spec)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            data = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+            with destination.open("x", encoding="utf-8") as stream:
+                stream.write(data)
+            target = destination
+            report = {"palette": result, "review_required": True}
     elif route == "rendered_3d_scene":
         from rendered_scientific_3d import render_scientific_3d_png
 
         destination = Path(args["destination"])
         spec = json.loads(source.read_text("utf-8-sig"))
         if isinstance(spec, list):
-            layers, options = spec, {}
-        elif isinstance(spec, dict):
-            layers, options = spec.get("layers"), {k: spec[k] for k in
-                ("width", "height", "background", "transparent", "max_faces", "camera", "lighting")
-                if k in spec}
-        else:
-            raise ValueError("3-D scene source must be a layer list or object")
-        report = render_scientific_3d_png(layers, destination, **options)
+            spec = {"layers": spec}
+        if destination.suffix.lower() != ".png" or not isinstance(spec, dict) or "output" in spec:
+            raise ValueError("3-D rendering needs a scene and a new PNG")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=destination.parent) as tmp:
+            candidate = Path(tmp) / "scene.png"
+            report = render_scientific_3d_png(output=candidate, **spec)
+            os.link(candidate, destination)
+        report["path"] = str(destination)
         target = destination
     elif route == "document_comparison":
         revised = source_path("revised")
@@ -574,7 +676,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 "completion_claim": "structural_report_only"}
     if route == "entity_provenance":
         metadata.update(review_required=True, completion_claim="entity_candidates_only")
-    if route not in _HOST_BUILDS:
+    if assembled:
+        metadata.update(bundle=True, host_started=report["host_started"])
+    elif route == "reference_figure_reconstruction":
+        metadata.update(bundle=True, host_started=bool(spec.get("visual_review")))
+    elif route == "chemdraw_revision":
+        metadata.update(host_started=True, review_required=True)
+    elif route not in _HOST_BUILDS:
         metadata["host_started"] = False
     elif target.suffix.lower() != ".opju":
         metadata["bundle"] = True
@@ -587,7 +695,22 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         raise ValueError("expected nonempty candidate file was not produced")
     metadata.update(output=str(target.resolve()), status="executed_native",
                     completion_claim="candidate_written_review_pending")
-    if route in {"field_panels", "microscopy"}:
+    if assembled:
+        metadata.update(status="assembled", review_required=True)
+    elif route in _ORGANIC | _HOST_BUILDS | {"graphical_abstract"} or (
+        route == "reference_figure_reconstruction" and report.get("delivery_mode") != "Native"
+    ):
+        metadata.update(status="candidate_written")
+    if route == "paper_visual_consistency":
+        if target == destination:
+            metadata.update(status="proposed", completion_claim="palette_proposal_only")
+        else:
+            metadata.update(bundle=True, review_required=True)
+    if route == "rendered_3d_scene" and not assembled:
+        metadata.update(status="rendered", completion_claim="raster_only")
+    if route == "image_placement":
+        metadata.update(status="placed", completion_claim="picture_placement_only")
+    if route in {"field_panels", "microscopy"} and not assembled:
         metadata.update(bundle=True, status="prepared", completion_claim="panel_preparation_only")
     return {output_id: Artifact(output_id, path=str(target.resolve()), metadata=metadata)}
 
