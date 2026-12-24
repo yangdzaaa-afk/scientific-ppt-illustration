@@ -29,20 +29,21 @@ _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_t
                           "origin_pie", "origin_lens"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route"}
 _READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
-              "manuscript_lint", "entity_provenance", "review_response_mapping"}
+              "manuscript_semantics", "manuscript_lint", "entity_provenance", "review_response_mapping"}
 
 
 _PANEL_ROUTES = {"field_panels", "microscopy", "rendered_3d_scene"}
 _EXTRA_SOURCES = {
+    "manuscript_format": ("spec",),
     "paper_linked_revision": ("changes",), "word_document_revision": ("changes",),
     "document_comparison": ("revised",), "review_response_mapping": ("revised", "request"),
     "chemdraw_revision": ("cdx", "changes"),
 }
-_OPTIONAL_SOURCES = {"manuscript_lint": ("spec",), "publication_pdf_review": ("word",)}
+_OPTIONAL_SOURCES = {"manuscript_lint": ("spec", "companion"), "publication_pdf_review": ("word",)}
 _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
-    "word_document_revision", "scientific_text_formatting", "chemdraw_revision",
+    "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
 }
 
 
@@ -478,10 +479,22 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = Path(args["destination"])
         report = apply(source, json.loads(source_path("changes").read_text("utf-8-sig")), target)
+    elif route == "manuscript_semantics":
+        from manuscript_semantics import build_index
+
+        report = build_index(source)
+    elif route == "manuscript_format":
+        from manuscript_format import apply_styles
+
+        target = destination
+        report = apply_styles(source, source_path("spec"), target)
     elif route == "manuscript_lint":
         from manuscript_lint import lint
 
-        report = lint(source, spec=source_path("spec") if args.get("spec") else None)
+        report = lint(source, spec=source_path("spec") if args.get("spec") else None,
+                      companion=source_path("companion") if args.get("companion") else None)
+        if report["status"] == "review":
+            report["review_required"] = True
     elif route == "review_response_mapping":
         from manuscript_objects import responses
 

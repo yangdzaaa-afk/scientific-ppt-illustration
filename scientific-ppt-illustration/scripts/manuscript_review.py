@@ -349,7 +349,8 @@ def evaluate(config, *, root, previous=None):
             selected = (load_spec(root / spec if spec else None, name=options.get("spec_name"))
                         if spec or "spec_name" in options else None)
             checks["lint"] = [
-                {"document": key, **lint_index(indexes[key], selected)}
+                {"document": key, **lint_index(indexes[key], selected,
+                 companions=[indexes[other] for other in lint_docs if other != key])}
                 for key in lint_docs
             ]
     if "quantities" in config:

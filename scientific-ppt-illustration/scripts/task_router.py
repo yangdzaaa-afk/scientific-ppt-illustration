@@ -40,6 +40,24 @@ ROUTES = (
         "forbid_full_slide_picture": False, "capability_ids": (), "priority": 1,
     },
     {
+        "route": "manuscript_semantics",
+        "patterns": ("manuscript semantics",),
+        "primary": "scripts/manuscript_semantics.py",
+        "documents": ("references/manuscript-semantics-lint.md",),
+        "secondary": ("scripts/manuscript_lint.py",),
+        "verification": "review", "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False, "capability_ids": ("C126",), "priority": 5,
+    },
+    {
+        "route": "manuscript_format",
+        "patterns": ("manuscript format styles",),
+        "primary": "scripts/manuscript_format.py",
+        "documents": ("references/manuscript-semantics-lint.md",),
+        "secondary": ("scripts/manuscript_spec.py", "scripts/manuscript_lint.py"),
+        "verification": "review", "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False, "capability_ids": ("C126",), "priority": 5,
+    },
+    {
         "route": "manuscript_lint",
         "patterns": ("manuscript lint", "论文格式检查", "论文编号检查"),
         "primary": "scripts/manuscript_lint.py",
@@ -583,6 +601,30 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                   and _present(a, source, compact)]
     chemistry = [a for a in aliases["C069"] if _present(a, source, compact)]
     task = _source_task(compact)
+    if not comparing and not pdf and not ppt:
+        scope = word or any(t in compact for t in ("全文", "论文", "文稿", "稿件", "zotero", "正文"))
+        selection = None
+        if scope and checking and (word or re.search("格式|排版|字体|图号|引用|图注", compact)):
+            selection = "manuscript_lint"
+        elif scope and re.search(r"识别|提取|解析|抽取", compact) and re.search(
+                r"摘要|关键词|文档结构|全文结构|段落角色|论文结构", compact):
+            selection = "manuscript_semantics"
+        elif (scope and not checking and not task and re.search("排版|格式|字体|字号|行距|原生样式", compact)
+              and re.search("统一|调整|修改|批量|排版|更改|应用|替换", positive_actions)
+              and not re.search(r"(?:别|禁止|不要|无需|不)(?:再)?(?:改|修改|排版|调整|统一)", compact)
+              and not re.search("化学式|上下标|题注|图注|换图|跨图|图表字体|图内字体", compact)):
+            selection = "manuscript_format"
+        if selection:
+            names = [selection]
+            if selection == "manuscript_format" and "配色" in compact and not re.search("不.{0,3}配色", compact):
+                names.append("paper_visual_consistency")
+                if "si" in compact:
+                    names.append("paper_linked_revision")
+            choices = [_route_summary(next(item for item in ROUTES if item["route"] == name),
+                                      [name], 8000 - i) for i, name in enumerate(names) if name not in blocked]
+            if choices:
+                return _advice(query_text, choices, constraints, matches,
+                               "按首项执行，其他项需独立绑定和验收。期刊规则以已确认的规范为准。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and re.search(r"小圈|小圆|取样圈|放大镜|放大窗|放大图|放大圈|联动放大", compact)
             and re.search(r"跟着变|随动|联动|动态放大|拖动.*更新|实时放大", compact)
