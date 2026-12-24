@@ -1184,6 +1184,26 @@
       "limitations": "自动核查明确识别的变体与绑定位置。缩写含义、有效数字、图内栅格文字结合原稿复核。"
     },
     {
+      "id": "scientific-manuscript-semantics-lint",
+      "name": "论文语义索引与题注引用检查",
+      "category": "workflow",
+      "tags": ["Word", "DOCX", "论文语义", "图注", "表格", "题注编号", "交叉引用", "格式检查"],
+      "entry": "scripts/manuscript_semantics.py:build_index",
+      "implementation": [
+        "scripts/manuscript_semantics.py",
+        "scripts/manuscript_lint.py",
+        "scripts/manuscript_spec.py",
+        "references/manuscript-semantics-lint.md"
+      ],
+      "parameters": {
+        "source": "DOCX manuscript",
+        "spec": "built-in or inheritable JSON manuscript spec"
+      },
+      "validation": "automated-tests-passed",
+      "example": "references/manuscript-semantics-lint.md",
+      "limitations": "依据 DOCX XML、样式和显式编号做保守分类。不会推断科学结论，也不替代目标期刊和 Word 实机排版验收。"
+    },
+    {
       "id": "scientific-revision-audit",
       "name": "科研稿件版本比较和综合审计",
       "category": "workflow",

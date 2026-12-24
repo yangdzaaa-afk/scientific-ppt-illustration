@@ -156,3 +156,57 @@ def test_prepare_does_not_overwrite_existing_manifest(tmp_path):
         )
     assert manifest.read_text(encoding="utf-8") == "keep"
 
+
+@pytest.mark.parametrize("existing", [True, False])
+def test_rollback_preserves_manual_revision(tmp_path, existing):
+    candidate, dest = tmp_path / "candidate", tmp_path / "out"
+    candidate.write_bytes(b"candidate")
+    if existing:
+        dest.write_bytes(b"old")
+    tx = DeliveryTransaction.prepare([dict(candidate=candidate, destination=dest)], tmp_path / "tx.json")
+    tx.publish()
+    dest.write_bytes(b"manual")
+    assert tx.publish()["status"] == "failed"
+    assert tx.rollback()["status"] == "failed"
+    assert dest.read_bytes() == b"manual"
+
+
+def test_interrupt_after_copy_keeps_original_backup_in_journal(tmp_path, monkeypatch):
+    import delivery_protocol as dp
+    candidate, dest = tmp_path / "candidate", tmp_path / "out"
+    candidate.write_bytes(b"candidate")
+    dest.write_bytes(b"old")
+    manifest = tmp_path / "tx.json"
+    tx = DeliveryTransaction.prepare([dict(candidate=candidate, destination=dest)], manifest)
+    copy = dp._copy_atomic
+    def interrupt(src, dst, **kwargs):
+        copy(src, dst, **kwargs)
+        if dst == dest:
+            journal = DeliveryTransaction.load(manifest)
+            assert Path(journal.entries[0]["backup"]).read_bytes() == b"old"
+            raise KeyboardInterrupt()
+    monkeypatch.setattr(dp, "_copy_atomic", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        tx.publish()
+    monkeypatch.setattr(dp, "_copy_atomic", copy)
+    recovered = DeliveryTransaction.load(manifest)
+    assert recovered.recover()["status"] == "published"
+    assert recovered.rollback()["status"] == "rolled_back"
+    assert dest.read_bytes() == b"old"
+    assert recovered.publish()["status"] == "published"
+    recovered.finalize()
+    with pytest.raises(ValueError, match="finalized"):
+        recovered.rollback()
+
+
+def test_finalize_refuses_foreign_files(tmp_path):
+    candidate = tmp_path / "candidate"
+    candidate.write_bytes(b"candidate")
+    tx = DeliveryTransaction.prepare([dict(candidate=candidate, destination=tmp_path / "out")],
+                                     tmp_path / "tx.json")
+    other = Path(tx.publish()["backup_dir"]) / "manual.txt"
+    other.write_bytes(b"keep")
+    with pytest.raises(ValueError, match="contents"):
+        tx.finalize()
+    assert other.read_bytes() == b"keep"
+

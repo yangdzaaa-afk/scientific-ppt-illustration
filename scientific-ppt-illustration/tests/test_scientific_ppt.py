@@ -80,9 +80,9 @@ def test_execute_plan_reports_handoff_without_host_action():
 
     plan = plan_request("用给定表格生成曲线", limit=3)
     state = execute_plan(plan)
-    assert state["status"] == "succeeded"
+    assert state["status"] == "needs_input"
     assert state["execution_ready"] is False
-    assert state["completion_claim"] == "requires_output_and_review_evidence"
+    assert state["completion_claim"] == "direct_script_handoff_only"
 
 
 def test_execute_plan_uses_safe_handoff_until_host_action_is_registered():
@@ -91,11 +91,54 @@ def test_execute_plan_uses_safe_handoff_until_host_action_is_registered():
 
     plan = plan_request("修改 Figure 3 后同步正文、SI 和汇报", limit=3)
     state = execute_plan(plan)
-    assert state["status"] == "succeeded"
+    assert state["status"] == "needs_input"
     assert state["execution_ready"] is False
-    assert state["completion_claim"] == "requires_output_and_review_evidence"
-    handoff = state["artifacts"]["result_1"]["metadata"]
-    assert handoff["status"] == "handoff_pending_host_execution"
-    assert handoff["host_started"] is False
+    assert "result_1" not in state["artifacts"]
     with pytest.raises(MissingWorkflowAction):
         execute_plan(plan, require_host_actions=True)
+
+
+def test_scene_cli_and_read_only_comparison(tmp_path, capsys):
+    import json
+    from pptx import Presentation
+    from scientific_ppt import main, run_request
+    recipe = Path(__file__).resolve().parents[1] / "assets/site-mechanism-example.json"
+    output = tmp_path / "candidate"
+    main(["--request", "双位点表面迁移与体相脱附对照机理图", "--execute",
+          "--source", str(recipe), "--output", str(output)])
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "succeeded" and not result["deliverable_ready"]
+    first = output / "scenes.pptx"
+    assert Path(result["artifacts"]["result_1"]["path"]) == first
+    deck = Presentation(first)
+    assert len(deck.slides) == 1
+    deck.slides[0].shapes[0].name = "revised"
+    second = tmp_path / "revised.pptx"
+    deck.save(second)
+    compared = run_request("比较两个 PPT 版本的对象变化", sources=[first, second])
+    assert compared["artifacts"]["result_1"]["metadata"]["report"]["slide_changes"]
+
+
+def test_unavailable_action_cannot_publish_or_claim_success(tmp_path):
+    from scientific_ppt import execute_plan
+    plan = plan_request("修改 Figure 3 后同步正文和 SI")
+    nodes = plan["workflow"]["nodes"]
+    nodes[2]["metadata"]["execution"] = {"source": "untrusted.json"}
+    nodes[-1]["metadata"]["delivery"] = {"manifest": str(tmp_path / "delivery.json")}
+    state = execute_plan(plan)
+    assert state["status"] == "needs_input" and not state["deliverable_ready"]
+    assert not list(tmp_path.iterdir())
+
+
+def test_changed_source_aborts_before_edit(tmp_path):
+    from scientific_ppt import execute_plan
+    source = tmp_path / "input.pptx"
+    source.write_bytes(b"original")
+    plan = plan_request("批量改色", sources=[source])
+    output = tmp_path / "candidate.pptx"
+    plan["workflow"]["nodes"][2]["metadata"]["execution"] = {
+        "source": str(source), "destination": str(output), "operations": [{"slide": 1}]}
+    source.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="artifact changed"):
+        execute_plan(plan)
+    assert not output.exists()

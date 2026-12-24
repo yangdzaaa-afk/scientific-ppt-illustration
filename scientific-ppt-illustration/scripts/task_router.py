@@ -21,7 +21,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from query_capabilities import (  # noqa: E402
     _summary,
     discover,
-    query,
     read_catalog,
     route_task,
 )
@@ -29,6 +28,18 @@ from route_support import assess_route  # noqa: E402
 
 
 ROUTES = (
+    {
+        "route": "native_scene",
+        "patterns": ("site_views", "原生场景", "visual scenes", "site-mechanism"),
+        "primary": "scripts/visual_scenes.py:run",
+        "documents": ("references/visual-scenes.md",),
+        "secondary": ("scripts/origin_figures.py",),
+        "verification": "review",
+        "required_mode": "native",
+        "forbid_full_slide_picture": True,
+        "capability_ids": (),
+        "priority": 2,
+    },
     {
         "route": "reference_figure_reconstruction",
         "patterns": (
@@ -69,9 +80,9 @@ ROUTES = (
             "检查配色", "检查颜色", "配色是否统一", "颜色是否统一",
             "检查字体和线宽", "检查字体线宽", "视觉一致性检查",
         ),
-        "primary": "scripts/semantic_palette.py",
+        "primary": "scripts/figure_styles.py",
         "documents": ("references/semantic-palette.md", "references/manuscript-visual-semantics.md"),
-        "secondary": ("scripts/figure_styles.py", "scripts/document_audit.py"),
+        "secondary": ("scripts/semantic_palette.py", "scripts/document_audit.py"),
         "verification": "review",
         "required_mode": "metadata_or_manual",
         "forbid_full_slide_picture": False,
@@ -364,7 +375,7 @@ _NEGATIONS = {
     "reference_figure_reconstruction": ("不重绘", "不要重绘", "无需重绘", "不需要重绘"),
     "localized_style_edit": ("不改颜色", "不要改颜色", "无需改色", "不需要改色"),
     "figure_reflow": ("不重排", "不要重排", "保持原布局", "不改变布局"),
-    "paper_linked_revision": ("不同步", "不要同步", "不联动", "不更新正文"),
+    "paper_linked_revision": ("不同步", "不要同步", "无需同步", "不需要同步", "不联动", "不要联动", "不更新正文", "不要更新正文", "仅修改图稿", "只修改图稿"),
 }
 
 _CONTRACT_ROUTES = frozenset({
@@ -412,7 +423,7 @@ def _signal_ids(text):
     source, compact = _normalise(text)
     signals = {
         "C113": ("三维", "材质", "光照", "遮挡", "透明等值面", "pbr", "ssao", "3d"),
-        "C115": ("构型", "吸附", "位点", "vesta", "si", "supporting information"),
+        "C115": ("构型", "poscar", "contcar", "vesta"),
         "C116": ("子图顺序", "阅读顺序", "面板间距", "重新分栏", "plot frames", "paired controls"),
         "C057": ("路径文字", "沿折线", "沿路径", "曲线路径", "流路标签", "path text"),
         "C017": ("tafel", "lsv", "cv", "eis", "xps", "origin", "xrd"),
@@ -425,17 +436,10 @@ def _signal_ids(text):
     return result
 
 
-def _catalog_matches(text, *, limit=8, allow_discovery=True):
-    strict = query(read_catalog(), text=text)
-    rows = list(strict)
+def _catalog_matches(text, *, limit=8):
+    rows = discover(read_catalog(), text, prioritize_query=True)
     signal_ids = _signal_ids(text)
-    if allow_discovery and (not rows or signal_ids):
-        for row in discover(read_catalog(), text):
-            if row["id"] not in {item["id"] for item in rows}:
-                rows.append(row)
-    if signal_ids:
-        rows.sort(key=lambda row: (signal_ids.index(row["id"]) if row["id"] in signal_ids else len(signal_ids),
-                                   rows.index(row) if row in rows else 0))
+    rows.sort(key=lambda row: signal_ids.index(row["id"]) if row["id"] in signal_ids else len(signal_ids))
     output = []
     for row in rows[:limit]:
         terms = row.get("matched_terms", []) or text.casefold().split()
@@ -446,35 +450,28 @@ def _catalog_matches(text, *, limit=8, allow_discovery=True):
                 match["entry"] = command[1]
             elif match.get("implementation"):
                 match["entry"] = match["implementation"][0]
-        output.append({key: match[key] for key in (
-            "id", "name", "entry", "command", "doc", "implementation_status",
-        ) if key in match})
+        output.append(match)
     return output
 
 
-def _catalog_fallback(query_text, constraints):
-    by_capability = {
-        capability: item for item in ROUTES
-        for capability in item.get("capability_ids", ())
-    }
-    signal_ids = _signal_ids(query_text)
-    strict = query(read_catalog(), text=query_text)
-    rows = list(strict)
-    if signal_ids:
-        for row in discover(read_catalog(), query_text):
-            if row["id"] not in {item["id"] for item in rows}:
-                rows.append(row)
-        rows.sort(key=lambda row: signal_ids.index(row["id"]) if row["id"] in signal_ids else len(signal_ids))
-    elif not rows:
-        return None
-    blocked_routes = set()
-    constraint_text = " ".join(str(item) for item in constraints)
-    if any(term in constraint_text for term in ("不同步", "不要同步", "无需同步", "不联动", "不要联动", "不更新正文")):
-        blocked_routes.add("paper_linked_revision")
-    if any(term in constraint_text for term in ("不重绘", "不要重绘", "无需重绘")):
-        blocked_routes.add("reference_figure_reconstruction")
+def _catalog_fallback(query_text, constraints, matches):
+    # A shared capability ID is not enough to infer a specialized operation.
+    by_capability = {}
+    for item in ROUTES:
+        for capability in item.get("capability_ids", ()):
+            by_capability.setdefault(capability, item)
+    blocked_routes = {name for name, phrases in _NEGATIONS.items() if set(phrases) & set(constraints)}
+    signals = _signal_ids(query_text)
+    if not any(word in query_text.casefold() for word in ("word", "docx", "题注", "图注", "表号", "交叉引用")):
+        blocked_routes.add("word_document_revision")
+    if "C115" not in signals:
+        blocked_routes.add("vesta_batch_si")
+    if "C069" not in signals:
+        blocked_routes.add("organic_mechanism")
+    if not any(word in query_text.casefold() for word in ("同步", "联动", "替换", "换图", "refresh")):
+        blocked_routes.update(("paper_linked_revision", "figure_local_revision"))
     suggestions = []
-    for rank, row in enumerate(rows[:8]):
+    for rank, row in enumerate(matches[:8]):
         item = by_capability.get(row.get("id"))
         if item is None:
             continue
@@ -508,13 +505,13 @@ def _catalog_fallback(query_text, constraints):
         "contract_required": primary["route"] in _CONTRACT_ROUTES,
         "constraints": sorted(set(constraints)),
         "suggestions": suggestions,
-        "matches": _catalog_matches(query_text),
+        "matches": matches,
         "load_order": ["task_router.py", "query_capabilities.py", primary["primary"], *primary["documents"]],
         "instruction": "这是由完整能力目录推导的组合工作流建议，不是能力限制。请继续查看所有相关能力与限制，再复用已有入口。",
     }
     return result
 
-def _local_route(query_text):
+def _local_route(query_text, matches):
     source, compact = _normalise(query_text)
     candidates = []
     constraints = []
@@ -524,11 +521,11 @@ def _local_route(query_text):
     document_terms = ("正文", "si", "supporting information", "word", "汇报", "talk")
     artwork_terms = ("figure", "图", "图稿", "面板", "ppt", "图版")
     action_terms = ("同步", "联动", "替换", "更新", "修改", "换图")
-    link_negations = (
-        "不同步", "不要同步", "无需同步", "不联动", "不要联动",
-        "不更新正文", "不要更新正文", "仅修改图稿", "只修改图稿",
-    )
-    if (not any(word in source for word in ("重绘", "复刻", "参考", "文章"))
+    link_negations = _NEGATIONS["paper_linked_revision"]
+    comparing = any(term in compact for term in ("比较", "版本对比", "版本差异", "compare"))
+    word = any(term in compact for term in ("word", "docx"))
+    ppt = any(term in compact for term in ("ppt", "powerpoint"))
+    if (not comparing and not any(word in source for word in ("重绘", "复刻", "参考", "文章", "题注", "图表目录", "交叉引用", "图注"))
             and any(_present(term, source, compact) for term in document_terms)
             and any(_present(term, source, compact) for term in artwork_terms)
             and any(_present(term, source, compact) for term in action_terms)
@@ -550,7 +547,7 @@ def _local_route(query_text):
             "forbid_full_slide_picture": item["forbid_full_slide_picture"],
             "constraints": [],
             "suggestions": [_route_summary(item, hit, item["priority"] * 1000 + 1)],
-            "matches": _catalog_matches(query_text),
+            "matches": matches,
             "capability_ids": list(item.get("capability_ids", ())),
             "iteration_entry": "scripts/iteration_preview.py",
             "performance_mode": "cached_batch_preview",
@@ -572,6 +569,24 @@ def _local_route(query_text):
                      if _present(phrase, source, compact)]
         constraints.extend(negations)
         hits = [pattern for pattern in item["patterns"] if _present(pattern, source, compact)]
+        if item["route"] == "document_comparison" and comparing and (word or ppt):
+            hits = ["compare_documents"]
+            item = dict(item, priority=10)
+            if word and not ppt:
+                item["primary"] = "scripts/manuscript_objects.py"
+        if item["route"] == "word_document_revision" and word and not comparing and any(
+                token in compact for token in ("题注", "图注", "公式", "化学式", "上下标", "表号", "omml")):
+            hits = ["word_structure"]
+            item = dict(item, priority=6)
+        if item["route"] == "experimental_device_scene" and "h型池" in compact:
+            hits.append("H-cell")
+        if item["route"] == "native_scene" and "双位点" in compact and any(
+                token in compact for token in ("示意", "机理图", "迁移", "假设")):
+            hits.append("site_views")
+        if item["route"] == "organic_mechanism" and "全合成路线" in hits:
+            hits.remove("全合成路线")
+        if item["route"] == "organic_mechanism" and "smiles" in hits and not set(hits) & {"hat", "pcet", "电子箭头"}:
+            item = dict(item, primary="scripts/organic_synthesis.py:build")
         if hits and not negations:
             score = item["priority"] * 1000 + max(len(_normalise(pattern)[0]) for pattern in hits) * 100 + len(hits)
             candidates.append((score, -order, item, hits))
@@ -595,7 +610,7 @@ def _local_route(query_text):
         "forbid_full_slide_picture": primary["forbid_full_slide_picture"],
         "constraints": sorted(set(constraints)),
         "suggestions": suggestions,
-        "matches": _catalog_matches(query_text),
+        "matches": matches,
         "capability_ids": primary["capability_ids"],
         "iteration_entry": "scripts/iteration_preview.py",
         "performance_mode": "cached_batch_preview",
@@ -620,7 +635,16 @@ def route(text: str) -> dict:
     source, compact = _normalise(text)
     explicit_attachment = any(_present(term, source, compact) for term in
                               ("参考附件ppt", "根据附件ppt重绘", "照参考图重绘", "按参考图重绘"))
-    local, constraints = _local_route(text)
+    matches = _catalog_matches(text)
+    if "chemdraw" in compact and any(word in compact for word in ("改", "替换", "颜色", "edit", "recolor")):
+        return assess_route({
+            "route": "chemdraw_revision", "matched": True, "advisory": True,
+            "entry": "scripts/chemdraw_update.py", "primary": "scripts/chemdraw_update.py",
+            "documents": ["references/chemdraw-ole.md"], "matches": matches,
+            "suggestions": [], "capability_ids": ["C069"], "required_mode": "hybrid",
+            "load_order": ["task_router.py", "query_capabilities.py", "scripts/chemdraw_update.py"],
+        }, text)
+    local, constraints = _local_route(text, matches)
     top = route_task(text)
     if not explicit_attachment and top.get("route") != "scientific_ppt_illustration":
         # A plain reflow request with a negated redraw/color condition should
@@ -628,13 +652,13 @@ def route(text: str) -> dict:
         # maintained reconstruction route as primary.
         high_risk_words = ("重绘", "复刻", "参考", "文章", "论文", "附件", "pptskill")
         if local is not None and local.get("route") == "figure_reflow" and not any(word in source for word in high_risk_words):
-            return local
+            return assess_route(local, text)
         result = dict(top)
         result["query"] = text
         result["advisory"] = True
         result["entry"] = result.get("entry", result.get("primary", "scripts/query_capabilities.py"))
         result["primary"] = result["entry"]
-        result["matches"] = _catalog_matches(text)
+        result["matches"] = matches
         ref_summary = {
             "route": "reference_figure_reconstruction",
             "confidence": "high",
@@ -648,6 +672,10 @@ def route(text: str) -> dict:
             "forbid_full_slide_picture": True,
             "capability_ids": ["C128"],
         }
+        if top["route"] == "image_placement":
+            ref_summary = dict(top, primary=top["entry"], capability_ids=["C122"])
+        result.update(matched=True, capability_ids=ref_summary["capability_ids"],
+                      documents=ref_summary.get("documents", []))
         local_suggestions = local.get("suggestions", []) if local is not None else []
         result["suggestions"] = [ref_summary] + [item for item in local_suggestions
                                                    if item.get("route") != ref_summary["route"]]
@@ -665,7 +693,7 @@ def route(text: str) -> dict:
     if local is not None:
         return assess_route(local, text)
 
-    fallback = _catalog_fallback(text, constraints)
+    fallback = _catalog_fallback(text, constraints, matches)
     if fallback is not None:
         return assess_route(fallback, text)
     return assess_route({
@@ -675,7 +703,7 @@ def route(text: str) -> dict:
         "confidence": "low",
         "constraints": sorted(set(constraints)),
         "suggestions": [],
-        "matches": _catalog_matches(text, allow_discovery=False),
+        "matches": matches,
         "next": "python scripts/query_capabilities.py --query <request> --limit 8",
         "load_order": ["task_router.py", "query_capabilities.py"],
         "iteration_entry": "scripts/iteration_preview.py",

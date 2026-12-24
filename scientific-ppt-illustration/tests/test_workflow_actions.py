@@ -41,11 +41,10 @@ def test_default_route_handoff_is_registered_but_keeps_host_execution_pending():
     assert report["default_handoff_actions"] == ["route:local"]
     assert report["execution_ready"] is False
     state = registry.execute(plan_with_route())
-    assert state["status"] == "succeeded"
-    assert state["completion_claim"] == "requires_output_and_review_evidence"
-    result = state["artifacts"]["result"]["metadata"]
-    assert result["status"] == "handoff_pending_host_execution"
-    assert result["host_started"] is False
+    assert state["status"] == "needs_input"
+    assert state["completion_claim"] == "direct_script_handoff_only"
+    assert all(n["status"] == "pending" for n in state["nodes"])
+    assert "delivery_report" not in state["artifacts"]
 
 
 def test_registered_route_executes_core_and_delivery_actions():
@@ -82,7 +81,10 @@ def test_default_native_route_adapter_executes_guarded_pptx_edit(tmp_path):
     shape.fill.fore_color.rgb = RGBColor.from_string("123456")
     presentation.save(source)
     plan = plan_with_route("localized_style_edit")
+    plan["workflow"]["artifacts"]["source_1"] = str(source)
+    plan["workflow"]["nodes"][0]["inputs"].append("source_1")
     route = next(row for row in plan["workflow"]["nodes"] if row["id"] == "route")
+    route["inputs"].append("source_manifest")
     route["metadata"] = {
         "route": "localized_style_edit",
         "entry": "scripts/edit_native.py",
@@ -102,6 +104,8 @@ def test_default_native_route_adapter_executes_guarded_pptx_edit(tmp_path):
     result = state["artifacts"]["result"]["metadata"]
     assert result["status"] == "executed_native"
     assert destination.is_file()
+    assert str(Presentation(destination).slides[0].shapes[0].fill.fore_color.rgb) == "A0522D"
+    assert state["artifacts"]["result"]["sha256"]
     assert result["host_started"] is False
 
 

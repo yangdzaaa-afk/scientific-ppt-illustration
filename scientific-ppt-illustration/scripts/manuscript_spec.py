@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: MIT
+"""Load small, inheritable manuscript formatting specifications."""
+
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+BUILTINS = {
+    "sci_manuscript": {
+        "schema": "scientific-manuscript-spec-v1", "name": "sci_manuscript",
+        "roles": {
+            "body": {"font_candidates": ["Times New Roman"], "size_pt": 12,
+                     "line_spacing": 2.0},
+            "heading1": {"bold": True, "size_pt": 12},
+            "heading2": {"bold": True, "italic": True, "size_pt": 12},
+            "heading3": {"italic": True, "size_pt": 12},
+            "Figure": {"size_pt": 10, "bold": False},
+            "Table": {"size_pt": 10, "bold": False},
+            "reference_item": {"size_pt": 10, "hanging_indent_pt": 18},
+        },
+        "tables": {"style": "three_line", "header_rows": 1,
+                   "repeat_header": True, "keep_rows": True},
+        "lint": {"require_caption_references": True, "check_units": True},
+    },
+    "thesis_undergrad": {
+        "schema": "scientific-manuscript-spec-v1", "name": "thesis_undergrad",
+        "roles": {
+            "body": {"font_candidates": ["SimSun", "宋体"], "size_pt": 12,
+                     "line_spacing": 1.5, "first_line_indent_pt": 24},
+            "heading1": {"bold": True, "size_pt": 16, "alignment": "center"},
+            "heading2": {"bold": True, "size_pt": 14},
+            "Figure": {"size_pt": 10, "alignment": "center"},
+            "Table": {"size_pt": 10, "alignment": "center"},
+            "reference_item": {"size_pt": 10, "hanging_indent_pt": 18},
+        },
+        "tables": {"style": "three_line", "header_rows": 1,
+                   "repeat_header": True, "keep_rows": True},
+        "lint": {"require_caption_references": True, "check_units": True},
+    },
+}
+
+
+def _merge(base, update):
+    result = copy.deepcopy(base)
+    for key, value in update.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = _merge(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+
+
+def _read(path):
+    path = Path(path).resolve(strict=True)
+    if path.suffix.lower() not in {".json"}:
+        raise ValueError("Manuscript specs currently use JSON to keep the core dependency-free")
+    payload = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(payload, dict):
+        raise TypeError("Manuscript spec must be an object")
+    return path, payload
+
+
+def load_spec(source=None, *, name=None, search_paths=()):
+    """Load a built-in or JSON spec and recursively resolve ``extends``."""
+    if source is not None and name is not None:
+        raise ValueError("Choose a spec source or a built-in name")
+    if source is None:
+        name = name or "sci_manuscript"
+        if name not in BUILTINS:
+            candidates = [Path(item) / f"{name}.json" for item in search_paths]
+            path = next((item for item in candidates if item.is_file()), None)
+            if path is None:
+                raise ValueError(f"Unknown manuscript spec {name!r}")
+            source = path
+        else:
+            return copy.deepcopy(BUILTINS[name])
+    path, payload = _read(source)
+    parent = payload.get("extends")
+    if parent:
+        if not isinstance(parent, str):
+            raise ValueError("spec extends must be a string")
+        if parent in BUILTINS:
+            base = copy.deepcopy(BUILTINS[parent])
+        else:
+            base_path = path.parent / parent
+            base = load_spec(base_path)
+        payload = _merge(base, payload)
+    payload.setdefault("schema", "scientific-manuscript-spec-v1")
+    payload.setdefault("name", path.stem)
+    if not isinstance(payload.get("roles", {}), dict):
+        raise TypeError("spec roles must be an object")
+    return payload
+
+
+def role_format(spec, role):
+    if not isinstance(spec, dict) or not isinstance(role, str):
+        raise TypeError("Supply a manuscript spec and role")
+    value = spec.get("roles", {}).get(role)
+    return copy.deepcopy(value) if isinstance(value, dict) else None

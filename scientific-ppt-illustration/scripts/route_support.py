@@ -12,6 +12,24 @@ from typing import Any
 
 
 ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
+    "chemdraw_revision": {
+        "implementation_status": "partial",
+        "required_inputs": ["PPTX", "frame key", "confirmed revised CDX"],
+        "produces": ["candidate deck with replaced ChemDraw frame"],
+        "host_boundary": "No direct atom or bond recoloring of arbitrary embedded drawings",
+        "execution": "replace a selected drawing with a trusted CDX",
+        "evidence_level": "bounded replacement only",
+        "missing_defaults": ["frame key", "revised CDX"],
+    },
+    "native_scene": {
+        "implementation_status": "partial",
+        "required_inputs": ["visual_scenes JSON", "new output directory"],
+        "produces": ["scenes.pptx"],
+        "host_boundary": "PowerPoint visual review is separate",
+        "execution": "compile supplied scene geometry and labels",
+        "evidence_level": "bounded native scenes",
+        "missing_defaults": ["scene recipe", "output directory"],
+    },
     "origin_curve_analysis": {
         "implementation_status": "partial",
         "required_inputs": ["source table or Origin project", "column mapping", "analysis parameters"],
@@ -41,12 +59,12 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     },
     "style_audit": {
         "implementation_status": "partial",
-        "required_inputs": ["PPTX/Word/SI sources", "palette or style policy", "review scope"],
-        "produces": ["style consistency report", "explicit binding recommendations"],
+        "required_inputs": ["PPTX"],
+        "produces": ["native object and theme inventory"],
         "host_boundary": "the audit can inspect declared native objects, while rasterized and OLE content needs host review",
-        "execution": "read-only style inventory and bounded semantic palette checks",
+        "execution": "read-only style inventory without a consistency verdict",
         "evidence_level": "bounded native style cases",
-        "missing_defaults": ["source files", "style policy", "review scope"],
+        "missing_defaults": ["PPTX path"],
     },
     "figure_local_revision": {
         "implementation_status": "partial",
@@ -70,7 +88,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "implementation_status": "partial",
         "required_inputs": ["DOCX source", "explicit document scope", "field or text rules"],
         "produces": ["DOCX candidate", "document structure report"],
-        "host_boundary": "native OMML and field behavior requires Word save/reopen review",
+        "host_boundary": "Word review required. No automatic creation of a list of figures or tables",
         "execution": "document structure inspection and bounded Word edits",
         "evidence_level": "bounded Word file cases",
         "missing_defaults": ["DOCX path", "document scope", "edit or review rules"],

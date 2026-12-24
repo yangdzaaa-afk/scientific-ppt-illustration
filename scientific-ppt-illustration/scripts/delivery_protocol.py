@@ -46,7 +46,7 @@ def _same_path(left: Path, right: Path) -> bool:
     return os.path.normcase(str(left)) == os.path.normcase(str(right))
 
 
-def _write_atomic(path: Path, payload: Mapping[str, Any]) -> None:
+def _write_atomic(path: Path, payload: Mapping[str, Any], *, new=False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     try:
@@ -55,13 +55,16 @@ def _write_atomic(path: Path, payload: Mapping[str, Any]) -> None:
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        if new:
+            os.link(temporary, path)
+        else:
+            os.replace(temporary, path)
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
 
 
-def _copy_atomic(source: Path, destination: Path) -> None:
+def _copy_atomic(source: Path, destination: Path, *, expected, previous) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent)
     try:
@@ -69,7 +72,14 @@ def _copy_atomic(source: Path, destination: Path) -> None:
             shutil.copyfileobj(original, target)
             target.flush()
             os.fsync(target.fileno())
-        os.replace(temporary, destination)
+        if file_sha256(temporary) != expected:
+            raise ValueError("input changed during copy")
+        if destination.is_symlink() or file_sha256(destination) != previous:
+            raise ValueError("destination changed during copy")
+        if previous is None:
+            os.link(temporary, destination)
+        else:
+            os.replace(temporary, destination)
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
@@ -86,7 +96,10 @@ def _clean_entry(row: Mapping[str, Any], index: int, manifest: Path) -> dict[str
     if not isinstance(candidate_raw, (str, os.PathLike)) or not isinstance(destination_raw, (str, os.PathLike)):
         raise ValueError(f"entries[{index}] requires candidate and destination paths")
     candidate = Path(candidate_raw).expanduser().resolve(strict=True)
-    destination = Path(destination_raw).expanduser().resolve()
+    destination = Path(destination_raw).expanduser()
+    if destination.is_symlink():
+        raise ValueError("delivery destination must not be a link")
+    destination = destination.resolve()
     if not candidate.is_file():
         raise FileNotFoundError(candidate)
     if _same_path(candidate, destination):
@@ -143,7 +156,12 @@ class DeliveryTransaction:
         ids = [row["id"] for row in rows]
         if len(ids) != len(set(ids)):
             raise ValueError("delivery entry ids must be unique")
-        destinations = [row["destination"] for row in rows]
+        destinations = [Path(row["destination"]) for row in rows]
+        if set(destinations) & {Path(row["candidate"]) for row in rows}:
+            raise ValueError("delivery destinations must not replace other candidates")
+        if transaction_id is not None and (not isinstance(transaction_id, str)
+                or not transaction_id or not transaction_id.replace("-", "").replace("_", "").isalnum()):
+            raise ValueError("invalid transaction id")
         if len(destinations) != len(set(destinations)):
             raise ValueError("delivery destinations must be unique")
         payload = {
@@ -160,7 +178,7 @@ class DeliveryTransaction:
             "events": [{"time": _now(), "event": "prepared", "entry_count": len(rows)}],
         }
         transaction = cls(path, payload)
-        transaction.save()
+        _write_atomic(path, transaction.payload, new=True)
         return transaction
 
     @classmethod
@@ -206,8 +224,14 @@ class DeliveryTransaction:
         if not destination.is_file():
             row["backup"] = None
             return
-        backup = backup_dir / f"{row['id']}.bak"
-        _copy_atomic(destination, backup)
+        if row.get("backup"):
+            previous = Path(row["backup"])
+            if (previous.parent != backup_dir or previous.is_symlink()
+                    or file_sha256(previous) != row["destination_before_sha256"]):
+                raise ValueError("original backup missing or changed")
+            return
+        backup = backup_dir / (uuid.uuid4().hex + ".bak")
+        _copy_atomic(destination, backup, expected=row["destination_before_sha256"], previous=None)
         row["backup"] = str(backup)
 
     def _publish_one(self, row: dict[str, Any], backup_dir: Path) -> None:
@@ -217,10 +241,11 @@ class DeliveryTransaction:
             raise ValueError(f"{row['id']}: candidate changed before publish")
         current = file_sha256(destination)
         before = row.get("destination_before_sha256")
-        if current != before and current != row.get("published_sha256"):
+        if current != before:
             raise ValueError(f"{row['id']}: destination changed after prepare")
         self._backup_destination(row, backup_dir)
-        _copy_atomic(candidate, destination)
+        self.save()  # Persist rollback information before replacing the destination.
+        _copy_atomic(candidate, destination, expected=row["candidate_sha256"], previous=before)
         row["published_sha256"] = file_sha256(destination)
         if row["published_sha256"] != row.get("candidate_sha256"):
             raise ValueError(f"{row['id']}: published hash mismatch")
@@ -231,9 +256,20 @@ class DeliveryTransaction:
         destination = Path(row["destination"])
         backup = row.get("backup")
         try:
-            if backup and Path(backup).is_file():
-                _copy_atomic(Path(backup), destination)
-            elif not row.get("destination_existed") and destination.is_file():
+            current = file_sha256(destination)
+            if destination.is_symlink():
+                raise ValueError("destination is now a link")
+            if current == row["destination_before_sha256"]:
+                row["status"] = "rolled_back"
+                return None
+            if current != row["candidate_sha256"]:
+                raise ValueError("destination changed after publication, preserving user edits")
+            if row["destination_existed"]:
+                if not backup or file_sha256(backup) != row["destination_before_sha256"]:
+                    raise ValueError("original backup missing or changed")
+                _copy_atomic(Path(backup), destination, expected=row["destination_before_sha256"],
+                             previous=current)
+            else:
                 destination.unlink()
             row["status"] = "rolled_back"
             return None
@@ -241,6 +277,8 @@ class DeliveryTransaction:
             return f"{row['id']}: rollback failed: {type(exc).__name__}: {exc}"
 
     def rollback(self) -> dict[str, Any]:
+        if self.payload.get("finalized_at"):
+            raise ValueError("finalized delivery cannot be rolled back")
         errors = []
         for row in self.entries:
             if row.get("status") in {"published", "committing"}:
@@ -282,11 +320,24 @@ class DeliveryTransaction:
             row.get("status") != "published" for row in self.entries
         ):
             raise ValueError("only a fully published delivery can be finalized")
+        if any(file_sha256(row["destination"]) != row["candidate_sha256"] for row in self.entries):
+            raise ValueError("published destination changed")
         backup_dir = self.payload.get("backup_dir")
         if backup_dir:
             path = Path(backup_dir)
-            if path.exists():
-                shutil.rmtree(path)
+            if (path.parent != self.manifest.parent or path.is_symlink()
+                    or path.resolve() != path
+                    or path.name != f".{self.manifest.stem}.backup-{self.payload['transaction_id']}"):
+                raise ValueError("unexpected backup directory")
+            backups = {Path(row["backup"]): row["destination_before_sha256"]
+                       for row in self.entries if row.get("backup")}
+            if set(path.iterdir()) != set(backups) or any(
+                    file.is_symlink() or file.suffix != ".bak" or file_sha256(file) != expected
+                    for file, expected in backups.items()):
+                raise ValueError("unexpected backup contents")
+            for file in backups:
+                file.unlink()
+            path.rmdir()
         self.payload["backup_dir"] = None
         self.payload["finalized_at"] = _now()
         self._event("finalized")
@@ -294,6 +345,12 @@ class DeliveryTransaction:
         return self.snapshot()
 
     def publish(self) -> dict[str, Any]:
+        if self.payload.get("finalized_at"):
+            raise ValueError("delivery already finalized")
+        if any(row["status"] in {"published", "committing"} for row in self.entries):
+            recovery = self.recover()
+            if recovery["errors"] or recovery["status"] == "published":
+                return recovery
         candidate_errors = self.verify_candidates()
         if candidate_errors:
             self.payload["status"] = "failed"
@@ -302,7 +359,11 @@ class DeliveryTransaction:
             self.save()
             return {**self.snapshot(), "errors": candidate_errors}
         backup_dir = self.manifest.parent / f".{self.manifest.stem}.backup-{self.payload['transaction_id']}"
-        backup_dir.mkdir(parents=True, exist_ok=True)
+        if not self.payload.get("backup_dir"):
+            backup_dir.mkdir(parents=True, exist_ok=False)
+        elif (str(backup_dir) != self.payload["backup_dir"] or not backup_dir.is_dir()
+              or backup_dir.resolve() != backup_dir):
+            raise ValueError("backup directory changed")
         self.payload["backup_dir"] = str(backup_dir)
         self.payload["status"] = "committing"
         self._event("commit_started", mode=self.payload["mode"])
@@ -360,7 +421,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.action == "prepare":
         result = DeliveryTransaction.prepare(_load_entries(args.entries), args.manifest, mode=args.mode).snapshot()
     else:
-        transaction = DeliveryTransaction.load(args.manifest, verify=args.action != "recover")
+        transaction = DeliveryTransaction.load(args.manifest, verify=False)
         if args.action == "publish":
             result = transaction.publish()
         elif args.action == "recover":
@@ -372,6 +433,9 @@ def main(argv: list[str] | None = None) -> None:
         else:
             result = transaction.snapshot()
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.action in {"publish", "rollback", "recover"} and result["status"] in {"failed", "rolled_back"}:
+        if args.action != "rollback" or result["status"] == "failed":
+            raise SystemExit(2)
 
 
 if __name__ == "__main__":
