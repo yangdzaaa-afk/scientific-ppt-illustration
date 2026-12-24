@@ -184,7 +184,7 @@ python scripts/query_capabilities.py --techniques --query "关键词"
 
 ## 论文级视觉设计系统
 
-统一入口会同时返回声明式工作流计划。该计划默认只冻结任务边界和数据接线，不启动专业软件，也不把路由命中当作完成。需要跨文件身份时，先用 `scripts/scientific_entity_graph.py` 登记实体、别名、来源哈希和对象定位。已有 DOCX、PPTX、XLSX、PDF、CSV 和 VESTA 来源可先用 `scripts/entity_source_scanner.py` 生成候选，再把确认后的实体图通过 `paper_series.py register` 固定到论文系列。唯一别名可进入执行，歧义和未命中必须保留为 review 或 pending，文件名和图片外观不能单独确认身份。宿主动作必须通过 `scripts/workflow_actions.py` 显式注册，多文件 candidate 发布使用 `scripts/delivery_protocol.py` 的哈希门禁和恢复事务。可恢复执行协议见 `references/workflow-execution.md`。
+统一入口会同时返回声明式工作流计划。该计划默认只冻结任务边界和数据接线，不启动专业软件，也不把路由命中当作完成。未注册的 route action 会生成安全的直接入口交接记录，已有参数的原生 PPT 局部编辑可由内置适配器直接调用 `edit_native.patch_pptx`。需要实际宿主或自定义工作流时，再通过 `scripts/workflow_actions.py` 显式注册 route action。需要跨文件身份时，先用 `scripts/scientific_entity_graph.py` 登记实体、别名、来源哈希和对象定位。已有 DOCX、PPTX、XLSX、PDF、CSV 和 VESTA 来源可先用 `scripts/entity_source_scanner.py` 生成候选，再把确认后的实体图通过 `paper_series.py register` 固定到论文系列。唯一别名可进入执行，歧义和未命中必须保留为 review 或 pending，文件名和图片外观不能单独确认身份。多文件 candidate 发布使用 `scripts/delivery_protocol.py` 的哈希门禁和恢复事务。可恢复执行协议见 `references/workflow-execution.md`。
 
 当任务涉及整篇论文的颜色、实体身份、图稿排版或多轮改稿时，优先组合以下入口。
 

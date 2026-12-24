@@ -146,12 +146,13 @@ def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), ent
 
 
 def execute_plan(plan: dict, *, registry=None, strict: bool = True,
-                 retry_failed: bool = False) -> dict:
-    """Execute a plan only through explicitly registered Python actions.
+                 retry_failed: bool = False, require_host_actions: bool = False) -> dict:
+    """Execute a plan through registered actions or safe direct-entry handoffs.
 
-    The default registry contains bookkeeping actions only.  Host actions must
-    be registered by the caller, which keeps desktop software startup and file
-    write-back explicit and auditable.
+    The default registry records the selected script, missing task inputs and
+    host boundary without starting desktop software.  A caller that needs real
+    file edits registers the route callable explicitly.  ``require_host_actions``
+    keeps a hard gate for batch jobs that must refuse handoff-only execution.
     """
     from workflow_actions import ActionRegistry, MissingWorkflowAction
 
@@ -160,7 +161,7 @@ def execute_plan(plan: dict, *, registry=None, strict: bool = True,
     active = registry if registry is not None else ActionRegistry()
     if not isinstance(active, ActionRegistry):
         raise TypeError("registry must be an ActionRegistry")
-    if strict:
+    if require_host_actions:
         report = active.inspect_plan(plan)
         if report["default_handoff_actions"]:
             raise MissingWorkflowAction(

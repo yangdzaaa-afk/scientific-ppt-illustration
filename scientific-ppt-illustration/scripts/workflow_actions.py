@@ -145,7 +145,20 @@ class ActionRegistry:
         required = self.required_actions(plan)
         registered = [name for name in required if name in self._actions]
         missing = [name for name in required if name not in self._actions]
-        defaulted = [name for name in registered if self._actions[name].default]
+        workflow = plan.get("workflow", plan)
+        pending_defaulted = set()
+        if isinstance(workflow, Mapping):
+            for node in workflow.get("nodes", []):
+                if not isinstance(node, Mapping):
+                    continue
+                action = node.get("action")
+                if action in self._actions and self._actions[action].default:
+                    node_metadata = node.get("metadata", {})
+                    execution = (node_metadata.get("execution")
+                                 if isinstance(node_metadata, Mapping) else None)
+                    if not isinstance(execution, Mapping):
+                        pending_defaulted.add(action)
+        defaulted = [name for name in registered if name in pending_defaulted]
         hosts = sorted({self._actions[name].host for name in registered if self._actions[name].host})
         return {
             "required_actions": required,
@@ -302,15 +315,45 @@ def _delivery_gate(context: NodeContext) -> dict[str, Artifact]:
 
 
 def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
-    """Create an auditable direct-script handoff without running the host."""
+    """Run a safe native adapter when parameters are present, else hand off."""
     output_ids = list(context.node.outputs)
     if len(output_ids) != 1:
         raise ValueError("route handoff requires exactly one declared output")
     support = context.node.metadata.get("support")
     support = support if isinstance(support, Mapping) else {}
+    route = context.node.metadata.get("route")
+    execution = context.node.metadata.get("execution")
+    if route in {"localized_style_edit", "figure_local_revision", "figure_reflow"}:
+        if execution is not None and not isinstance(execution, Mapping):
+            raise ValueError("route execution metadata must be an object")
+        if isinstance(execution, Mapping):
+            source = execution.get("source")
+            destination = execution.get("destination")
+            operations = execution.get("operations")
+            if not isinstance(source, (str, Path)) or not isinstance(destination, (str, Path)):
+                raise ValueError("native route execution needs source and destination PPTX paths")
+            if not isinstance(operations, list) or not operations:
+                raise ValueError("native route execution needs a nonempty operations list")
+            from edit_native import patch_pptx
+
+            report = patch_pptx(
+                source,
+                destination,
+                operations,
+                expected_sha256=execution.get("expected_sha256"),
+            )
+            return {output_ids[0]: _value_artifact(output_ids[0], {
+                "status": "executed_native",
+                "route": route,
+                "entry": context.node.metadata.get("entry", "scripts/edit_native.py"),
+                "output": str(Path(destination).resolve()),
+                "report": report,
+                "completion_claim": "native_file_written_structurally_checked",
+                "host_started": False,
+            })}
     metadata = {
         "status": "handoff_pending_host_execution",
-        "route": context.node.metadata.get("route"),
+        "route": route,
         "entry": context.node.metadata.get("entry"),
         "required_inputs": list(support.get("required_inputs") or []),
         "missing_inputs": list(support.get("missing_inputs") or []),

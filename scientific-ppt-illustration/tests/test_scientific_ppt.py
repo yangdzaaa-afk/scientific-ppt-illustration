@@ -75,10 +75,27 @@ def test_unified_entry_passes_explicit_entity_labels_to_resolver(tmp_path):
     assert resolve["metadata"]["aliases"] == {"Cu-1": ["Sample-A"]}
 
 
-def test_execute_plan_requires_explicit_route_action():
+def test_execute_plan_reports_handoff_without_host_action():
+    from scientific_ppt import execute_plan
+
+    plan = plan_request("用给定表格生成曲线", limit=3)
+    state = execute_plan(plan)
+    assert state["status"] == "succeeded"
+    assert state["execution_ready"] is False
+    assert state["completion_claim"] == "requires_output_and_review_evidence"
+
+
+def test_execute_plan_uses_safe_handoff_until_host_action_is_registered():
     from scientific_ppt import execute_plan
     from workflow_actions import MissingWorkflowAction
 
-    plan = plan_request("用给定表格生成曲线", limit=3)
+    plan = plan_request("修改 Figure 3 后同步正文、SI 和汇报", limit=3)
+    state = execute_plan(plan)
+    assert state["status"] == "succeeded"
+    assert state["execution_ready"] is False
+    assert state["completion_claim"] == "requires_output_and_review_evidence"
+    handoff = state["artifacts"]["result_1"]["metadata"]
+    assert handoff["status"] == "handoff_pending_host_execution"
+    assert handoff["host_started"] is False
     with pytest.raises(MissingWorkflowAction):
-        execute_plan(plan)
+        execute_plan(plan, require_host_actions=True)

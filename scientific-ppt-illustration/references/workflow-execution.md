@@ -17,7 +17,7 @@ python scripts/scientific_ppt.py --request "修改 Figure 3 后同步正文、SI
 
 输出中的 `workflow` 字段遵循 `scientific-ppt-workflow-v1`。真正执行时，调用方必须为节点注册宿主动作，再用 `scripts/workflow_engine.py` 的 `WorkflowEngine.run()` 执行。缺少动作、输出文件或依赖时，节点会进入 `failed` 或 `blocked`，不会形成成功状态。
 
-Python 调用方也可以使用 `scientific_ppt.execute_plan(plan, registry=registry)`。`ActionRegistry` 的严格模式会在执行前拒绝缺失的 route action。非严格模式会记录失败节点，适合生成待人工处理的恢复报告。
+Python 调用方也可以使用 `scientific_ppt.execute_plan(plan, registry=registry)`。默认执行会为未注册的 `route:*` 生成安全的直接入口交接记录，保留脚本入口、缺失输入和宿主边界，不启动专业软件，也不伪称文件已完成。对已有参数的原生 PPT 局部编辑，内置适配器可直接调用 `edit_native.patch_pptx`。需要实际宿主或自定义工作流时，显式注册 route action，批处理可用 `require_host_actions=True` 拒绝 handoff-only 计划。
 
 命令行执行需要显式提供动作注册模块。注册模块必须暴露 `register(registry)`，不会因为路由名称自动启动任何宿主软件。
 
