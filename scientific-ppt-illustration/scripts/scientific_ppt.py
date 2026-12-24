@@ -173,9 +173,16 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
     labels = [str(item).strip() for item in (entity_labels or []) if str(item).strip()]
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
-    records = read_catalog()
     routed = route(request)
-    matches = discover(records, request)
+    # task_router already performs the validated catalog lookup and returns
+    # bounded matches. Reuse them to avoid a second discovery pass in the
+    # unified entry. If a custom router result omits matches, fall back to the
+    # direct catalog query.
+    matches = routed.get("matches")
+    if (not isinstance(matches, list) or
+            not any(isinstance(row, dict) and "matched_terms" in row for row in matches)):
+        records = read_catalog()
+        matches = discover(records, request)
     capabilities = [_summary(row, request.casefold().split()) for row in matches[:limit]]
     return {
         "schema": "scientific-ppt-task-plan-v1",
