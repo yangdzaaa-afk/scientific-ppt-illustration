@@ -54,6 +54,20 @@ def test_negated_condition_is_reported_without_selecting_the_forbidden_route():
     assert all(item["route"] != "localized_style_edit" for item in result["suggestions"])
 
 
+def test_composite_document_link_beats_isolated_si_fallback():
+    result = route("修改 Figure 3 后同步正文、SI 和汇报")
+    assert result["route"] == "paper_linked_revision"
+    assert "composite_document_link" in result["matched_triggers"]
+    assert result["support"]["composition_required"] is True
+
+
+def test_entity_identity_requests_use_provenance_entry():
+    result = route("正文、图稿和 Origin 中的同一对象身份如何确认")
+    assert result["route"] == "entity_provenance"
+    assert result["primary"] == "scripts/scientific_entity_graph.py"
+    assert result["support"]["completion_claim"] == "route_selected_only"
+
+
 @pytest.mark.parametrize("text", [
     "把正文、SI 和 PPT 的图稿修改同步起来",
     "更新局部图版并同步替换图",
