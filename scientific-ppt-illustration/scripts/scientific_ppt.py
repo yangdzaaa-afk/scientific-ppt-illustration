@@ -216,14 +216,19 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         args["source"] = paths[0]
     second = {"document_comparison": "revised", "paper_linked_revision": "changes",
               "manuscript_lint": "spec", "word_document_revision": "changes",
-              "publication_pdf_review": "word"}.get(route_id)
-    if route_id != "entity_provenance" and len(paths) > (2 if second else 1):
+              "scientific_text_formatting": "changes",
+              "publication_pdf_review": "word", "review_response_mapping": "revised"}.get(route_id)
+    third = {"review_response_mapping": "request"}.get(route_id)
+    max_sources = 3 if third else (2 if second else 1)
+    if route_id != "entity_provenance" and len(paths) > max_sources:
         raise ValueError("unexpected extra source for " + route_id)
     if len(paths) == 2 and second:
         args[second] = paths[1]
+    if len(paths) == 3 and third:
+        args[third] = paths[2]
     if destination is not None:
         if route_id in {"document_comparison", "style_audit", "publication_pdf_review",
-                        "manuscript_lint", "entity_provenance"}:
+                        "manuscript_lint", "entity_provenance", "review_response_mapping"}:
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
     if operations is None and paths and destination and route_id == "localized_style_edit":

@@ -23,10 +23,12 @@ from workflow_engine import Artifact, NodeContext, WorkflowEngine
 
 
 Action = Callable[[NodeContext], Any]
-_PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow", "scientific_text_formatting"}
+_PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow"}
 _ORIGIN = {"scientific_data_plot", "origin_curve_analysis"}
 _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route"}
+_READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit",
+              "manuscript_lint", "entity_provenance", "review_response_mapping"}
 
 
 def _missing_parameters(action, execution):
@@ -40,7 +42,14 @@ def _missing_parameters(action, execution):
         "publication_pdf_review": ("source",),
         "manuscript_lint": ("source",),
         "entity_provenance": ("source",),
+        "review_response_mapping": ("source", "revised", "request"),
         "word_document_revision": ("source", "changes", "destination"),
+        "scientific_text_formatting": ("source", "changes", "destination"),
+        "reference_figure_reconstruction": ("source", "destination"),
+        "experimental_device_scene": ("source", "destination"),
+        "path_text_edit": ("source", "destination"),
+        "paper_visual_consistency": ("source", "destination"),
+        "rendered_3d_scene": ("source", "destination"),
     }.get(route)
     if route in _HOST_BUILDS and fields is None:
         fields = ("source", "destination", "allow_host")
@@ -419,10 +428,22 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = Path(args["destination"])
         report = apply(source, json.loads(source_path("changes").read_text("utf-8-sig")), target)
+    elif route == "scientific_text_formatting":
+        from manuscript_objects import apply
+
+        target = Path(args["destination"])
+        report = apply(source, json.loads(source_path("changes").read_text("utf-8-sig")), target)
     elif route == "manuscript_lint":
         from manuscript_lint import lint
 
         report = lint(source, spec=source_path("spec") if args.get("spec") else None)
+    elif route == "review_response_mapping":
+        from manuscript_objects import responses
+
+        report = responses(
+            source, source_path("revised"),
+            json.loads(source_path("request").read_text("utf-8-sig")),
+        )
     elif route == "paper_linked_revision":
         from paper_series import step
 
@@ -481,6 +502,48 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = run(source, Path(args["destination"]))
         report = {"visual_validation": "not_run"}
+    elif route == "experimental_device_scene":
+        from visual_scenes import run
+
+        target = run(source, Path(args["destination"]))
+        report = {"visual_validation": "not_run", "scene_kind": "experimental_device"}
+    elif route == "reference_figure_reconstruction":
+        from figure_reconstruction import reconstruct
+
+        destination = Path(args["destination"])
+        report = reconstruct(source, destination)
+        target = destination / "reconstruction.json"
+    elif route == "path_text_edit":
+        from path_text import build
+
+        target = Path(args["destination"])
+        report = build(source, target)
+    elif route == "paper_visual_consistency":
+        from semantic_palette import plan_semantic_palette
+
+        destination = Path(args["destination"])
+        spec = json.loads(source.read_text("utf-8-sig"))
+        result = plan_semantic_palette(spec)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        target = destination
+        report = {"palette": result, "exported": False,
+                  "review_required": bool(result.get("warnings"))}
+    elif route == "rendered_3d_scene":
+        from rendered_scientific_3d import render_scientific_3d_png
+
+        destination = Path(args["destination"])
+        spec = json.loads(source.read_text("utf-8-sig"))
+        if isinstance(spec, list):
+            layers, options = spec, {}
+        elif isinstance(spec, dict):
+            layers, options = spec.get("layers"), {k: spec[k] for k in
+                ("width", "height", "background", "transparent", "max_faces", "camera", "lighting")
+                if k in spec}
+        else:
+            raise ValueError("3-D scene source must be a layer list or object")
+        report = render_scientific_3d_png(layers, destination, **options)
+        target = destination
     elif route == "document_comparison":
         revised = source_path("revised")
         if source.suffix.lower() not in {".docx", ".pptx"} or source.suffix.lower() != revised.suffix.lower():
@@ -510,7 +573,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         metadata["host_started"] = False
     elif target.suffix.lower() != ".opju":
         metadata["bundle"] = True
-    if isinstance(report, dict) and (report.get("review") or report.get("pending") or report.get("findings")):
+    if isinstance(report, dict) and (report.get("review") or report.get("pending") or
+                                     report.get("findings") or report.get("review_required")):
         metadata["review_required"] = True
     if target is None:
         return {output_id: _value_artifact(output_id, metadata)}
