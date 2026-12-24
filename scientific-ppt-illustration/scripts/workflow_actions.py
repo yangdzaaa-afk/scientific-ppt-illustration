@@ -9,6 +9,8 @@ workflow run.
 from __future__ import annotations
 
 import argparse
+import importlib
+import importlib.util
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -257,14 +259,48 @@ def _load_plan(path: Path) -> dict[str, Any]:
     return data
 
 
+def load_registry_module(registry: ActionRegistry, source: str | Path) -> ActionRegistry:
+    """Load an explicit registration module and call its ``register`` hook."""
+    if not isinstance(registry, ActionRegistry):
+        raise TypeError("registry must be an ActionRegistry")
+    if isinstance(source, Path) or (isinstance(source, str) and Path(source).is_file()):
+        path = Path(source).expanduser().resolve(strict=True)
+        spec = importlib.util.spec_from_file_location(f"scientific_workflow_actions_{path.stem}", path)
+        if spec is None or spec.loader is None:
+            raise ValueError(f"cannot load action module: {path}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    else:
+        module = importlib.import_module(str(source))
+    hook = getattr(module, "register", None)
+    if not callable(hook):
+        raise ValueError("action module must expose register(registry)")
+    result = hook(registry)
+    return result if isinstance(result, ActionRegistry) else registry
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
     parser.add_argument("--inspect", action="store_true")
+    parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--actions-module", help="explicit module or .py file exposing register(registry)")
+    parser.add_argument("--non-strict", action="store_true", help="record missing actions as failed nodes")
+    parser.add_argument("--retry-failed", action="store_true")
     args = parser.parse_args(argv)
     plan = _load_plan(args.plan)
     registry = ActionRegistry()
-    print(json.dumps(registry.inspect_plan(plan), ensure_ascii=False, indent=2))
+    if args.actions_module:
+        registry = load_registry_module(registry, args.actions_module)
+    if args.execute:
+        result = registry.execute(
+            plan,
+            strict=not args.non_strict,
+            retry_failed=args.retry_failed,
+        )
+    else:
+        result = registry.inspect_plan(plan)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
