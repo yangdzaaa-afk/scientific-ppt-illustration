@@ -1,0 +1,217 @@
+# SPDX-License-Identifier: MIT
+"""Explicit action registration for scientific workflow plans.
+
+The route planner only declares actions.  This module is the boundary where a
+caller explicitly supplies the Python callables that may run them.  It keeps
+host-specific work opt-in and makes missing actions visible before or during a
+workflow run.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Mapping
+
+from workflow_engine import Artifact, NodeContext, WorkflowEngine
+
+
+Action = Callable[[NodeContext], Any]
+
+
+class MissingWorkflowAction(KeyError):
+    """Raised when strict binding finds a declared action without a callable."""
+
+
+@dataclass(frozen=True)
+class ActionSpec:
+    name: str
+    action: Action
+    routes: tuple[str, ...] = ()
+    host: str | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+
+class ActionRegistry:
+    """Map declared action names and routes to explicit Python callables."""
+
+    def __init__(self, *, include_core: bool = True):
+        self._actions: dict[str, ActionSpec] = {}
+        if include_core:
+            self.register("freeze_sources", _freeze_sources, metadata={"host": "none"})
+            self.register("resolve_entities", _resolve_entities, metadata={"host": "none"})
+            self.register("delivery_gate", _delivery_gate, metadata={"host": "review"})
+
+    def register(
+        self,
+        name: str,
+        action: Action,
+        *,
+        routes: tuple[str, ...] | list[str] = (),
+        host: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
+        replace: bool = False,
+    ) -> ActionSpec:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("action name must be nonempty text")
+        if not callable(action):
+            raise TypeError(f"action {name!r} must be callable")
+        key = name.strip()
+        if key in self._actions and not replace:
+            raise ValueError(f"action already registered: {key}")
+        route_values = tuple(str(item).strip() for item in routes if str(item).strip())
+        spec = ActionSpec(key, action, route_values, host, dict(metadata or {}))
+        self._actions[key] = spec
+        for route in route_values:
+            route_key = f"route:{route}"
+            if route_key in self._actions and not replace and self._actions[route_key].action is not action:
+                raise ValueError(f"route already registered: {route}")
+            self._actions[route_key] = spec
+        return spec
+
+    def register_route(
+        self,
+        route: str,
+        action: Action,
+        *,
+        host: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
+        replace: bool = False,
+    ) -> ActionSpec:
+        if not isinstance(route, str) or not route.strip():
+            raise ValueError("route must be nonempty text")
+        return self.register(
+            f"route:{route.strip()}",
+            action,
+            routes=(),
+            host=host,
+            metadata={"route": route.strip(), **dict(metadata or {})},
+            replace=replace,
+        )
+
+    def get(self, name: str) -> Action | None:
+        spec = self._actions.get(name)
+        return spec.action if spec else None
+
+    def spec(self, name: str) -> ActionSpec | None:
+        return self._actions.get(name)
+
+    def required_actions(self, plan: Mapping[str, Any]) -> list[str]:
+        workflow = plan.get("workflow", plan)
+        nodes = workflow.get("nodes", []) if isinstance(workflow, Mapping) else []
+        result = []
+        seen = set()
+        for node in nodes:
+            if not isinstance(node, Mapping):
+                continue
+            action = node.get("action")
+            if isinstance(action, str) and action not in seen:
+                result.append(action)
+                seen.add(action)
+        return result
+
+    def inspect_plan(self, plan: Mapping[str, Any]) -> dict[str, Any]:
+        required = self.required_actions(plan)
+        registered = [name for name in required if name in self._actions]
+        missing = [name for name in required if name not in self._actions]
+        hosts = sorted({self._actions[name].host for name in registered if self._actions[name].host})
+        return {
+            "required_actions": required,
+            "registered_actions": registered,
+            "missing_actions": missing,
+            "execution_ready": not missing,
+            "registered_hosts": hosts,
+            "completion_claim": "callables_registered_only" if not missing else "missing_actions",
+        }
+
+    def bind(self, plan: Mapping[str, Any], *, strict: bool = True) -> dict[str, Action]:
+        report = self.inspect_plan(plan)
+        if strict and report["missing_actions"]:
+            raise MissingWorkflowAction(
+                "Missing workflow actions: " + ", ".join(report["missing_actions"])
+            )
+        return {name: self._actions[name].action for name in report["registered_actions"]}
+
+    def execute(
+        self,
+        plan: Mapping[str, Any],
+        *,
+        strict: bool = True,
+        retry_failed: bool = False,
+    ) -> dict[str, Any]:
+        """Execute a plan using only explicitly registered callables."""
+        workflow = plan.get("workflow", plan)
+        if not isinstance(workflow, Mapping):
+            raise ValueError("plan must contain a workflow object")
+        actions = self.bind(plan, strict=strict)
+        engine = WorkflowEngine(
+            workflow.get("nodes", []),
+            workflow_id=workflow.get("workflow_id"),
+            artifacts=workflow.get("artifacts", {}),
+            metadata=workflow.get("metadata", {}),
+        )
+        state = engine.run(actions, retry_failed=retry_failed)
+        state["action_registry"] = self.inspect_plan(plan)
+        state["plan_only"] = False
+        state["execution_ready"] = not bool(state["action_registry"]["missing_actions"])
+        return state
+
+
+def _value_artifact(artifact_id: str, metadata: Mapping[str, Any]) -> Artifact:
+    return Artifact.from_value(artifact_id, {"kind": "value", "metadata": dict(metadata)})
+
+
+def _freeze_sources(context: NodeContext) -> dict[str, Artifact]:
+    request = context.inputs.get("request")
+    text = (request.metadata or {}).get("text") if request else None
+    return {"source_manifest": _value_artifact(
+        "source_manifest",
+        {"frozen": True, "request_text": text, "source_paths": [], "requires_input_manifest": True},
+    )}
+
+
+def _resolve_entities(context: NodeContext) -> dict[str, Artifact]:
+    source = context.inputs.get("source_manifest")
+    return {"entity_resolution": _value_artifact(
+        "entity_resolution",
+        {
+            "status": "pending",
+            "source_manifest": source.metadata if source else {},
+            "automatic_confirmation": False,
+            "review_required": True,
+        },
+    )}
+
+
+def _delivery_gate(context: NodeContext) -> dict[str, Artifact]:
+    return {"delivery_report": _value_artifact(
+        "delivery_report",
+        {
+            "status": "pending_review",
+            "input_artifacts": sorted(context.inputs),
+            "host_visual_review": "required_for_host_outputs",
+            "completion_claim": "requires_output_and_review_evidence",
+        },
+    )}
+
+
+def _load_plan(path: Path) -> dict[str, Any]:
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("workflow plan must be a JSON object")
+    return data
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("plan", type=Path)
+    parser.add_argument("--inspect", action="store_true")
+    args = parser.parse_args(argv)
+    plan = _load_plan(args.plan)
+    registry = ActionRegistry()
+    print(json.dumps(registry.inspect_plan(plan), ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
