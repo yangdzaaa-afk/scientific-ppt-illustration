@@ -127,6 +127,8 @@ python scripts/figure_styles.py figures.pptx roles.json --reference lab.pptx --o
 
 `style_batch` 是兼容入口，新的通用入口是 `batch_edit`。它复用同一选择器和原子性预检，`set` 或 `edit` 可以批量应用现有单对象编辑支持的 `fill_rgb`、`opacity`、`gradient_stops`、`line_rgb`、`line_pt`、`move_mm`、`text`、`formula`、`font`、`font_pt` 和 `text_rgb`。不适合把不同文字内容或不同位移混在一条批量操作中时，应拆成多个有明确 `expected` 的批次。这样原子、化学键、箭头、粒子、标签、字体和图例都可以共用一个执行入口，避免每个对象重新启动解释器或重复扫描整页。
 
+批量选择支持 `except` 和 `except_expected`。`expected` 表示排除后的最终修改数量，默认的选择数量会按 `expected + except_expected` 进行保护。需要单独锁定排除前选择数量时，再提供 `select_expected`。排除对象必须属于选择集，否则最终数量守卫会拒绝发布。
+
 ```json
 [
   {"slide":1,"batch_edit":{

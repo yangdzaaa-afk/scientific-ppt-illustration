@@ -735,27 +735,52 @@ def _apply_batch_values(row, node, values):
 
 def _batch_edit(root, slide, spec, *, legacy_name="batch_edit"):
     """Apply one explicit edit set to many objects with an atomic trial pass."""
-    allowed = {"select", "except", "except_expected", "expected", "style", "set", "edit"}
+    allowed = {"select", "select_expected", "except", "except_expected", "expected", "style", "set", "edit"}
     if not isinstance(spec, dict) or spec.keys() - allowed:
         raise ValueError(f"{legacy_name} uses select, expected and style/set/edit")
     values = spec.get("style", spec.get("set", spec.get("edit")))
     if not isinstance(values, dict) or not values:
         raise ValueError(f"{legacy_name} requires a nonempty style/set/edit object")
     rows = list(_shapes(root))
-    matches = _select_many(rows, spec.get("select"), slide, spec.get("expected"))
+    expected = spec.get("expected")
+    if type(expected) is not int or expected < 1:
+        raise ValueError(f"{legacy_name} requires a positive expected count")
+    except_expected = spec.get("except_expected", 1)
+    if type(except_expected) is not int or except_expected < 1:
+        raise ValueError(f"{legacy_name} except_expected must be a positive integer")
+    # ``expected`` describes the final set that will be edited.  Callers that
+    # need to pin the pre-exclusion selector count can provide
+    # ``select_expected`` explicitly.  The default derives it from the number
+    # of explicitly excluded objects, avoiding a contradictory double guard.
+    select_expected = spec.get(
+        "select_expected",
+        expected + except_expected if "except" in spec else expected,
+    )
+    if type(select_expected) is not int or select_expected < 1:
+        raise ValueError(f"{legacy_name} select_expected must be a positive integer")
+    matches = _select_many(rows, spec.get("select"), slide, select_expected)
+    excluded_ids = set()
     if "except" in spec:
-        excluded = {id(node) for _, node in _select_many(rows, spec["except"], slide,
-                                                         spec.get("except_expected", 1))}
+        excluded_pairs = _select_many(rows, spec["except"], slide, except_expected)
+        excluded_ids = {row["shape_id"] for row, _ in excluded_pairs}
+        excluded = {id(node) for _, node in excluded_pairs}
         matches = [(row, node) for row, node in matches if id(node) not in excluded]
-        if len(matches) != spec["expected"]:
-            raise ValueError("style_batch except selector changed the expected count")
+    if len(matches) != expected:
+        raise ValueError(
+            f"{legacy_name} expected {expected} editable shapes after exclusion; found {len(matches)}"
+        )
     trial_root = deepcopy(root)
-    trial_matches = _select_many(list(_shapes(trial_root)), spec["select"], slide, spec["expected"])
+    trial_matches = _select_many(list(_shapes(trial_root)), spec["select"], slide, select_expected)
     if "except" in spec:
-        trial_excluded = {id(node) for _, node in _select_many(
-            list(_shapes(trial_root)), spec["except"], slide, spec.get("except_expected", 1)
-        )}
+        trial_excluded_pairs = _select_many(
+            list(_shapes(trial_root)), spec["except"], slide, except_expected
+        )
+        trial_excluded = {id(node) for _, node in trial_excluded_pairs}
         trial_matches = [(row, node) for row, node in trial_matches if id(node) not in trial_excluded]
+    if len(trial_matches) != expected:
+        raise ValueError(
+            f"{legacy_name} trial expected {expected} editable shapes after exclusion; found {len(trial_matches)}"
+        )
     for row, node in trial_matches:
         _apply_batch_values(row, node, values)
     changes = []
@@ -766,6 +791,9 @@ def _batch_edit(root, slide, spec, *, legacy_name="batch_edit"):
         "slide": slide,
         "fields": sorted(values),
         "count": len(changes),
+        "selected_count": select_expected,
+        "excluded_count": len(excluded_ids),
+        "excluded_shape_ids": sorted(excluded_ids),
         "shape_ids": [item["shape_id"] for item in changes],
         "objects": changes,
     }
