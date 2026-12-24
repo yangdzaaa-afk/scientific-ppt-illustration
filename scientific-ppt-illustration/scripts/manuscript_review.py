@@ -168,14 +168,14 @@ def evaluate(config, *, root, previous=None):
     """Compare a source snapshot and verify explicit cross-file object identities."""
     required = {"sources", "objects", "documents"}
     if not isinstance(config, dict) or not required <= config.keys() <= required | {
-        "cells",
+        "cells", "semantics", "lint", "spec",
         "colors",
         "quantities",
         "samples",
         "citations",
     }:
         raise ValueError(
-            "Supply sources, objects, documents and optional cells, colors, quantities, samples or citations"
+            "Supply sources, objects, documents and optional cells, colors, quantities, samples, citations, semantics or lint"
         )
     sources, objects, documents = (
         config[k] for k in ("sources", "objects", "documents")
@@ -305,6 +305,53 @@ def evaluate(config, *, root, previous=None):
         "cells": _cell_checks(root, hashes, config.get("cells", [])),
         "colors": _color_checks(root, hashes, config.get("colors", [])),
     }
+    def selected_documents(key):
+        option = config.get(key, False)
+        if option is False:
+            return []
+        if isinstance(option, dict):
+            allowed = {"documents", "spec_name"} if key == "lint" else {"documents"}
+            if option.keys() - allowed:
+                raise ValueError(f"Unsupported {key} options")
+            option = option.get("documents", True)
+        if option is True:
+            return list(documents)
+        if (not isinstance(option, list)
+                or any(not isinstance(name, str) or name not in documents for name in option)
+                or len(set(option)) != len(option)):
+            raise ValueError(f"{key} documents must name distinct declared documents")
+        return option
+
+    semantic_docs = selected_documents("semantics")
+    lint_docs = selected_documents("lint")
+    if semantic_docs or lint_docs:
+        from manuscript_semantics import build_index
+
+        indexes = {}
+        for key in dict.fromkeys(semantic_docs + lint_docs):
+            index = build_index(root / documents[key]["source"])
+            if index["source_sha256"] != doc_reports[key]["source_sha256"]:
+                raise ValueError(f"{key}: manuscript changed during review")
+            indexes[key] = index
+        if semantic_docs:
+            checks["semantics"] = [
+                {"document": key, "status": "found", "report": indexes[key]}
+                for key in semantic_docs
+            ]
+        if lint_docs:
+            from manuscript_lint import lint_index
+            from manuscript_spec import load_spec
+
+            options = config["lint"] if isinstance(config["lint"], dict) else {}
+            spec = config.get("spec")
+            if spec is not None and (not isinstance(spec, str) or not spec.strip()):
+                raise ValueError("spec must be a JSON path relative to the review manifest")
+            selected = (load_spec(root / spec if spec else None, name=options.get("spec_name"))
+                        if spec or "spec_name" in options else None)
+            checks["lint"] = [
+                {"document": key, **lint_index(indexes[key], selected)}
+                for key in lint_docs
+            ]
     if "quantities" in config:
         from manuscript_quantities import check_quantities
 

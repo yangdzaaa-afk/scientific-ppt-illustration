@@ -1,0 +1,9 @@
+{
+  "schema": "scientific-manuscript-spec-v1",
+  "name": "sci_manuscript",
+  "extends": "sci_manuscript",
+  "lint": {
+    "require_caption_references": true,
+    "check_units": true
+  }
+}
