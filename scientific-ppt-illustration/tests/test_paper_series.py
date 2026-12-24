@@ -20,6 +20,7 @@ from manuscript_objects import apply, inspect
 from native_scripts import W
 from panel_mentions import update
 from paper_series import audit, register, step
+from scientific_entity_graph import build_graph
 
 
 def save(path, data):
@@ -638,3 +639,29 @@ def test_invalid_series_palette_does_not_publish(tmp_path, calls):
     with pytest.raises(ValueError, match="fields"):
         step(manifest, save(tmp_path / "bad.json", {"palette_bindings": [binding]}), tmp_path / "bad")
     assert not calls and not (tmp_path / "bad").exists()
+
+
+def test_entity_graph_is_pinned_to_series_and_blocks_stale_provenance(tmp_path, calls):
+    seed(tmp_path)
+    graph_path = tmp_path / "entities.json"
+    build_graph(
+        {
+            "entities": [{"id": "Cu-1", "aliases": ["Cu1"], "role": "catalyst"}],
+            "sources": [{
+                "entity": "Cu-1",
+                "path": str(tmp_path / "raw.docx"),
+                "object": {"paragraph": 1},
+                "method": "manual",
+            }],
+        }
+    ).save(graph_path, verify=True)
+    config = json.loads((tmp_path / "cfg.json").read_text(encoding="utf-8"))
+    config["entity_graph"] = "entities.json"
+    manifest = tmp_path / "with-entities.json"
+    register(save(tmp_path / "entity-cfg.json", config), manifest)
+    state = json.loads(manifest.read_text(encoding="utf-8"))
+    assert state["entity_graph"]["entity_count"] == 1
+    graph_path.write_text(graph_path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Registered entity graph changed"):
+        step(manifest, save(tmp_path / "entity-change.json", {}), tmp_path / "entity-out")
+    assert not (tmp_path / "entity-out").exists()

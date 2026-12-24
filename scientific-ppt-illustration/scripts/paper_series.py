@@ -60,6 +60,24 @@ def _palette_record(source, folder):
     return record, path
 
 
+def _entity_graph_record(source, folder):
+    """Pin a conservative cross-file entity graph to a paper series."""
+    from scientific_entity_graph import EntityGraph
+
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError("entity_graph must be a manifest path")
+    path = (folder / source).resolve(strict=True)
+    graph = EntityGraph.load(path, verify=True)
+    return {
+        "source": str(path),
+        "sha256": _pin(path),
+        "schema": "scientific-entity-graph-v1",
+        "entity_count": len(graph.entities),
+        "source_count": len(graph.sources),
+        "unresolved_count": len(graph.unresolved),
+    }
+
+
 def _guard_locked_palette(previous, updated):
     """Reject silent changes to paper-level locked semantic encodings."""
     if not previous or not updated:
@@ -316,7 +334,7 @@ def register(config, output):
     _fields(
         spec,
         ("base", "slide", "panels", "documents"),
-        ("layout", "width_px", "semantic_palette", "palette_bindings", "visual_semantics", "auto_bind_semantics"),
+        ("layout", "width_px", "semantic_palette", "palette_bindings", "visual_semantics", "auto_bind_semantics", "entity_graph"),
     )
     deck = (path.parent / spec["base"]).resolve(strict=True)
     ids = _slide_ids(deck)
@@ -332,6 +350,9 @@ def register(config, output):
     palette_record = None
     if "semantic_palette" in spec:
         palette_record, _ = _palette_record(spec["semantic_palette"], path.parent)
+    entity_graph_record = None
+    if "entity_graph" in spec:
+        entity_graph_record = _entity_graph_record(spec["entity_graph"], path.parent)
     state = {
         "version": 1,
         "round": 0,
@@ -346,6 +367,8 @@ def register(config, output):
     }
     if palette_record is not None:
         state["semantic_palette"] = palette_record
+    if entity_graph_record is not None:
+        state["entity_graph"] = entity_graph_record
     if "visual_semantics" in spec:
         semantics = spec["visual_semantics"]
         if not isinstance(semantics, dict) or semantics.keys() - {"manuscript", "supporting"} or "manuscript" not in semantics:
@@ -411,6 +434,13 @@ def _inspect(state, folder):
                             "frame": frame,
                         }
                     )
+    graph = state.get("entity_graph")
+    if graph:
+        path = Path(graph["source"])
+        if not path.is_file():
+            findings.append({"document": "entity_graph", "field": "missing_source"})
+        elif _pin(path) != graph.get("sha256"):
+            findings.append({"document": "entity_graph", "field": "changed_provenance"})
     return deck, page, panels, docs, findings
 
 
@@ -645,6 +675,9 @@ def step(manifest, changes, output, *, _session_stack=None):
         raise ValueError("word_pdfs must select distinct registered Word outputs")
     # Take the snapshot before parsing the slide so an in-flight edit cannot be missed.
     sources = {manifest, changes, (folder / state["base"]).resolve(strict=True)}
+    if state.get("entity_graph"):
+        graph_path = Path(state["entity_graph"]["source"]).resolve(strict=True)
+        sources.add(graph_path)
     sources.update(
         (folder / item["source"]).resolve(strict=True)
         for item in state["documents"].values()
@@ -705,6 +738,11 @@ def step(manifest, changes, output, *, _session_stack=None):
         raise ValueError("The updated semantic palette changed during parsing")
     if registered_path is not None and pins[registered_path] != registered_palette["sha256"]:
         raise ValueError("Registered semantic palette changed; submit an explicit update")
+    registered_graph = state.get("entity_graph")
+    if registered_graph:
+        graph_path = Path(registered_graph["source"]).resolve(strict=True)
+        if pins[graph_path] != registered_graph.get("sha256"):
+            raise ValueError("Registered entity graph changed; submit an explicit update")
     active_palette = palette_update if palette_update is not None else registered_palette
     locked_entities = _guard_locked_palette(registered_palette, palette_update) if palette_update is not None else []
     bindings = request.get("palette_bindings", state.get("palette_bindings", []))

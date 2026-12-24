@@ -184,6 +184,8 @@ python scripts/query_capabilities.py --techniques --query "关键词"
 
 ## 论文级视觉设计系统
 
+统一入口会同时返回声明式工作流计划。该计划默认只冻结任务边界和数据接线，不启动专业软件，也不把路由命中当作完成。需要跨文件身份时，先用 `scripts/scientific_entity_graph.py` 登记实体、别名、来源哈希和对象定位，再把实体图通过 `paper_series.py register` 固定到论文系列。唯一别名可进入执行，歧义和未命中必须保留为 review 或 pending，文件名和图片外观不能单独确认身份。可恢复执行协议见 `references/workflow-execution.md`。
+
 当任务涉及整篇论文的颜色、实体身份、图稿排版或多轮改稿时，优先组合以下入口。
 
 | 目标 | 入口 | 产出与边界 |

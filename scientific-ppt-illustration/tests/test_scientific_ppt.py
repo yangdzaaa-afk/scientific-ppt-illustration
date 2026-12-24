@@ -27,3 +27,18 @@ def test_unified_entry_discovers_unregistered_natural_language_fragments():
     assert plan["route"]["route"] == "localized_style_edit"
     assert plan["capabilities"][0]["id"] == "C117"
     assert "箭头" in plan["capabilities"][0]["matched_terms"]
+
+
+def test_unified_entry_emits_declared_resumable_workflow_without_claiming_execution():
+    plan = plan_request("修改 Figure 3 后同步正文、SI 和汇报", limit=5)
+    workflow = plan["workflow"]
+    assert workflow["schema"] == "scientific-ppt-workflow-v1"
+    assert workflow["plan_only"] is True
+    assert workflow["execution_ready"] is False
+    assert workflow["status"] == "pending"
+    node_ids = [row["id"] for row in workflow["nodes"]]
+    assert node_ids[:2] == ["freeze_sources", "resolve_entities"]
+    assert "delivery_gate" in node_ids
+    route_nodes = [row for row in workflow["nodes"] if row["id"].startswith("route_")]
+    assert route_nodes
+    assert all(row["status"] == "pending" for row in workflow["nodes"])
