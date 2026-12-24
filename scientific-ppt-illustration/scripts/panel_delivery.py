@@ -1,0 +1,377 @@
+# SPDX-License-Identifier: MIT
+"""Assemble prepared microscopy, numerical and VTK panels into a new figure bundle."""
+
+import json
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from pptx import Presentation
+from pptx.enum.text import MSO_AUTO_SIZE
+from pptx_primitives import Canvas, U
+
+
+def _read(path):
+    return json.loads(path.read_text("utf-8-sig"))
+
+
+def _write(path, value):
+    with path.open("x", encoding="utf8") as stream:
+        json.dump(value, stream, ensure_ascii=False, allow_nan=False, indent=2)
+
+
+def _render_scene(source, folder):
+    from rendered_scientific_3d import render_scientific_3d_png
+
+    spec = _read(source)
+    if isinstance(spec, list):
+        spec = {"layers": spec}
+    options = {
+        "width",
+        "height",
+        "background",
+        "transparent",
+        "max_faces",
+        "camera",
+        "lighting",
+    }
+    if not isinstance(spec, dict) or spec.keys() - options - {
+        "layers",
+        "title",
+        "caption",
+    }:
+        raise ValueError(
+            "Expected layers, optional title/caption and rendering options"
+        )
+    folder.mkdir()
+    image = folder / "scene.png"
+    report = render_scientific_3d_png(
+        spec["layers"], image, **{k: spec[k] for k in spec.keys() & options}
+    )
+    report["path"] = image.name
+    _write(folder / "scene.json", spec)
+    _write(folder / "render.json", report)
+    return [
+        {
+            "id": "scene",
+            "image": image.name,
+            "title": spec.get("title", source.stem),
+            "caption": spec.get("caption", ""),
+        }
+    ]
+
+
+def _label(canvas, name, text, *box, size=16, bold=True):
+    label = canvas.text(name, text, *box, size=size, bold=bold, text_alignment="center")
+    label.text_frame.word_wrap = True
+    label.text_frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
+
+
+def _picture(canvas, panel, folder, w, h):
+    from PIL import Image
+
+    path = folder / panel["image"]
+    title = panel.get("title", panel["id"])
+    caption = panel.get("caption", "")
+    with Image.open(path) as im:
+        scale = min(w * 0.94 / im.width, h * (0.77 if caption else 0.85) / im.height)
+        width, height = im.width * scale, im.height * scale
+    pic = canvas.slide.shapes.add_picture(
+        str(path),
+        round(U * (w - width) / 2),
+        round(U * ((h - height) / 2 + (0 if caption else 0.04 * h))),
+        round(U * width),
+        round(U * height),
+    )
+    pic.name = panel["id"] + " / rendered image"
+    _label(
+        canvas,
+        panel["id"] + " / title",
+        title,
+        0.03 * w,
+        0.015 * h,
+        0.94 * w,
+        0.08 * h,
+        size=18,
+    )
+    if caption:
+        _label(
+            canvas,
+            panel["id"] + " / caption",
+            caption,
+            0.03 * w,
+            0.895 * h,
+            0.94 * w,
+            0.09 * h,
+            size=14,
+            bold=False,
+        )
+
+
+def _matrix(canvas, panel, values, info, w, h):
+    """Display measured nodes on true coordinates. Leave explicit contour levels to Origin."""
+    import numpy as np
+    from scalar_fields import ScalarGrid2D, draw_axes, draw_heatmap
+
+    if "levels" in panel or "palette" in panel or values.size > 4900:
+        raise ValueError(
+            "Use --allow-host for explicit Origin contour scales or large matrices"
+        )
+    job, result = info["input"], info.get("results", {})
+    quantity = result.get("quantity", job.get("quantity", job.get("z", "")))
+    unit = job.get("unit", "")
+    if panel["id"] == "Sq" and job.get("mode") == "afm":
+        quantity, unit = "Sq", job["height_unit"]
+    a, b, c, d = panel["xymap"]
+    grid = ScalarGrid2D(
+        np.linspace(a, b, values.shape[1]).tolist(),
+        np.linspace(c, d, values.shape[0]).tolist(),
+        values.tolist(),
+    )
+    left = max(110, 0.20 * w)
+    right = w - max(140, 0.23 * w)
+    region = {"origin": (left, 0.83 * h), "size": (right - left, 0.65 * h)}
+    name = panel["id"]
+    title = quantity + (f" ({unit})" if unit else "") if quantity else name
+    _label(canvas, name + " / title", title, 0.1 * w, 0.018 * h, 0.8 * w, 0.08 * h)
+    heat = draw_heatmap(canvas, name, grid, mode="node", **region)
+    # The default colorbar label boxes can extend past narrow microscopy pages.
+    for shape in heat.shapes:
+        if shape.has_text_frame and shape.text:
+            shape.width = min(shape.width, round((w - 5) * U) - shape.left)
+            shape.text_frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
+    heat.shapes._recalculate_extents()
+    canvas.rect(
+        name + " / frame", left, 0.18 * h, right - left, 0.65 * h, None, "111111"
+    )
+    axes = draw_axes(
+        canvas,
+        name + " / axes",
+        grid,
+        labels=panel["axes"],
+        ticks=(3 if w < 700 else 5, 5),
+        **region,
+    )
+    for shape in axes.shapes:
+        if shape.has_text_frame and shape.text:
+            shape.text_frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
+
+
+def _chart(canvas, panel, names, values, w, h):
+    """Build editable Office charts using the exact column pairs resolved by Origin's reader."""
+    from pptx.chart.data import CategoryChartData, XyChartData
+    from pptx.dml.color import RGBColor
+    from pptx.enum.chart import (
+        XL_CHART_TYPE as ChartType,
+    )
+    from pptx.enum.chart import (
+        XL_MARKER_STYLE,
+        XL_TICK_MARK,
+    )
+    from pptx.oxml.xmlchemy import OxmlElement
+    from pptx.util import Pt
+
+    curves = panel.get("column_map") or [
+        {"x": 0, "y": i, "rows": len(values), "kind": panel["kind"]}
+        for i in range(1, len(names))
+    ]
+    kinds = {curve["kind"] for curve in curves}
+    if len(kinds) != 1 or any(c.get("gaps") or c.get("yerr", -1) != -1 for c in curves):
+        raise ValueError("Use --allow-host for mixed plots, gaps or error bars")
+    kind = kinds.pop()
+    types = {
+        "column": ChartType.COLUMN_CLUSTERED,
+        "line_symbol": ChartType.XY_SCATTER_LINES,
+        "line": ChartType.XY_SCATTER_LINES_NO_MARKERS,
+        "scatter": ChartType.XY_SCATTER,
+    }
+    data = CategoryChartData() if kind == "column" else XyChartData()
+    for curve in curves:
+        x, y = curve["x"], curve["y"]
+        name = names[y]
+        if name.startswith(("=", "{=")):
+            raise ValueError("Series names must be labels")
+        rows = values[: curve["rows"]]
+        if kind == "column":
+            data.categories = rows[:, x].tolist()
+            data.add_series(name, rows[:, y].tolist())
+        else:
+            series = data.add_series(name)
+            for row in rows:
+                series.add_data_point(float(row[x]), float(row[y]))
+    shape = canvas.slide.shapes.add_chart(
+        types[kind],
+        round(0.035 * w * U),
+        round(0.035 * h * U),
+        round(0.93 * w * U),
+        round(0.93 * h * U),
+        data,
+    )
+    shape.name = panel["id"]
+    chart = shape.chart
+    chart.font.name = "Arial"
+    chart.has_legend = len(curves) > 1 and panel.get("legend") != "hide"
+    style = min(1, w / 900, h / 650)
+    if chart.has_legend:
+        chart.legend.include_in_layout = False
+        chart.legend.font.size = Pt(22 * style)
+    for axis, label, limit in zip(
+        (chart.category_axis, chart.value_axis),
+        panel["axes"],
+        ("xlim", "ylim"),
+        strict=True,
+    ):
+        axis.has_title = True
+        axis.axis_title.text_frame.text = label
+        axis.axis_title.text_frame.paragraphs[0].font.size = Pt(22 * style)
+        axis.tick_labels.font.size = Pt(18 * style)
+        axis.has_major_gridlines = False
+        axis.major_tick_mark = XL_TICK_MARK.OUTSIDE
+        axis.minor_tick_mark = XL_TICK_MARK.OUTSIDE
+        if limit in panel.get("drawing", {}):
+            axis.minimum_scale, axis.maximum_scale, axis.major_unit = panel["drawing"][
+                limit
+            ]
+    frame = OxmlElement("c:spPr")
+    line = OxmlElement("a:ln")
+    line.set("w", str(int(Pt(1.5 * style))))
+    fill = OxmlElement("a:solidFill")
+    color = OxmlElement("a:srgbClr")
+    color.set("val", "111111")
+    fill.append(color)
+    line.append(fill)
+    frame.append(line)
+    chart._chartSpace.chart.plotArea.append(frame)
+    colors = panel.get("colors") or (
+        ["515151", "F14040", "1A6FDF"] if len(curves) > 1 else ["111111"]
+    )
+    for i, series in enumerate(chart.series):
+        rgb = RGBColor.from_string(colors[i % len(colors)].lstrip("#"))
+        if kind == "column":
+            series.format.fill.solid()
+            series.format.fill.fore_color.rgb = rgb
+        else:
+            series.smooth = False
+            if kind != "scatter":
+                series.format.line.color.rgb = rgb
+                series.format.line.width = Pt(3 * style)
+            if kind in ("line_symbol", "scatter"):
+                series.marker.style = XL_MARKER_STYLE.CIRCLE
+                series.marker.size = round(9 * style)
+                series.marker.format.fill.solid()
+                series.marker.format.fill.fore_color.rgb = rgb
+                series.marker.format.line.color.rgb = rgb
+
+
+def _portable(folder, deck, panels):
+    from origin_native import table
+
+    native = folder / "microscopy.pptx"
+    if native.exists() and not panels:
+        deck.write_bytes(native.read_bytes())
+        return
+    c = Canvas(950, 675, portable=True)
+    if native.exists():
+        c.presentation = Presentation(native)
+    w, h = c.presentation.slide_width / U, c.presentation.slide_height / U
+    for i, p in enumerate(panels):
+        if i or native.exists():
+            c.slide = c.presentation.slides.add_slide(c.presentation.slide_layouts[6])
+        if "image" in p:
+            _picture(c, p, folder, w, h)
+        else:
+            names, values = table(folder / p["source"], p)
+            if p.get("kind") == "contour":
+                info = (
+                    _read(folder / "measurements.json")
+                    if native.exists()
+                    else _read(folder / "fields.json")[p["id"].lower()]
+                )
+                _matrix(c, p, values, info, w, h)
+            else:
+                _chart(c, p, names, values, w, h)
+    c.save(deck)
+
+
+def _origin(folder, stage, panels):
+    from origin_figures import build as compile_origin
+
+    recipe = folder / "compose.json"
+    if not recipe.exists():
+        _write(recipe, {"figures": [{"panels": panels}]})
+    compile_origin(recipe, stage)
+    index = _read(stage / "index.json")
+    if (stage / index["source_base"]).resolve() != folder.resolve():
+        raise ValueError("Origin source folder mismatch")
+    index["source_base"] = "panels"
+    (stage / "index.json").write_text(
+        json.dumps(index, ensure_ascii=False, indent=2), "utf8"
+    )
+
+
+def build(route, source: Path, destination: Path, *, allow_host=False):
+    """Publish one new self-contained deck and its intermediate panels, or nothing."""
+    source = Path(source).resolve(strict=True)
+    destination = Path(destination).absolute()
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(destination)
+    before = sha256(source.read_bytes()).hexdigest()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination.parent) as tmp:
+        stage = Path(tmp) / "bundle"
+        folder = Path(tmp) / "panels"
+        if route == "rendered_3d_scene":
+            panels = _render_scene(source, folder)
+        else:
+            if route == "field_panels":
+                from visual_fields import run
+            elif route == "microscopy":
+                from visual_micro import run
+            else:
+                raise ValueError("Unsupported panel route")
+            run(source, folder)
+            request = folder / "request.json"
+            panels = _read(request)["figures"][0]["panels"] if request.exists() else []
+        deck = stage / "figures.pptx"
+        native = folder / "microscopy.pptx"
+        overviews = []
+        if native.exists():
+            overviews = [
+                {
+                    "id": "overview" if i == 1 else f"overview{i}",
+                    "native": native.name,
+                    "slide": i,
+                }
+                for i, _ in enumerate(Presentation(native).slides, 1)
+            ]
+        origin = allow_host is True and any("source" in p for p in panels)
+        if origin:
+            _origin(folder, stage, overviews + panels)
+        else:
+            stage.mkdir()
+            _portable(folder, deck, panels)
+        folder.rename(stage / "panels")
+        slides = Presentation(deck).slides
+        if not slides or any(not slide.shapes for slide in slides):
+            raise ValueError("Expected a nonempty figure on every slide")
+        report = {
+            "route": route,
+            "slides": len(slides),
+            "source_sha256": before,
+            "figure_sha256": sha256(deck.read_bytes()).hexdigest(),
+            "backend": "origin" if origin else "powerpoint_ooxml",
+            "host_started": origin,
+            "visual_validation": "not_run",
+            "editability": "Captions and overlays remain editable. Raster images retain fixed pixels.",
+            "panels": [p["id"] for p in overviews + panels],
+            "files": sorted(
+                p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()
+            ),
+        }
+        if sha256(source.read_bytes()).hexdigest() != before:
+            raise ValueError("Panel recipe changed during assembly")
+        _write(stage / "assembly.json", report)
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(destination)
+        stage.rename(destination)
+    return report
