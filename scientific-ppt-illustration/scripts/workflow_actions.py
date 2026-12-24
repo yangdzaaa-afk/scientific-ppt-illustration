@@ -33,13 +33,15 @@ class ActionSpec:
     routes: tuple[str, ...] = ()
     host: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    default: bool = False
 
 
 class ActionRegistry:
     """Map declared action names and routes to explicit Python callables."""
 
-    def __init__(self, *, include_core: bool = True):
+    def __init__(self, *, include_core: bool = True, include_route_handoffs: bool = True):
         self._actions: dict[str, ActionSpec] = {}
+        self._include_route_handoffs = include_route_handoffs
         if include_core:
             self.register("freeze_sources", _freeze_sources, metadata={"host": "none"})
             self.register("resolve_entities", _resolve_entities, metadata={"host": "none"})
@@ -54,20 +56,23 @@ class ActionRegistry:
         host: str | None = None,
         metadata: Mapping[str, Any] | None = None,
         replace: bool = False,
+        default: bool = False,
     ) -> ActionSpec:
         if not isinstance(name, str) or not name.strip():
             raise ValueError("action name must be nonempty text")
         if not callable(action):
             raise TypeError(f"action {name!r} must be callable")
         key = name.strip()
-        if key in self._actions and not replace:
+        if key in self._actions and not replace and not self._actions[key].default:
             raise ValueError(f"action already registered: {key}")
         route_values = tuple(str(item).strip() for item in routes if str(item).strip())
-        spec = ActionSpec(key, action, route_values, host, dict(metadata or {}))
+        spec = ActionSpec(key, action, route_values, host, dict(metadata or {}), default)
         self._actions[key] = spec
         for route in route_values:
             route_key = f"route:{route}"
-            if route_key in self._actions and not replace and self._actions[route_key].action is not action:
+            if (route_key in self._actions and not replace
+                    and not self._actions[route_key].default
+                    and self._actions[route_key].action is not action):
                 raise ValueError(f"route already registered: {route}")
             self._actions[route_key] = spec
         return spec
@@ -113,18 +118,49 @@ class ActionRegistry:
                 seen.add(action)
         return result
 
+    def _ensure_route_handoffs(self, plan: Mapping[str, Any]) -> None:
+        """Register safe direct-entry handoffs for unbound route nodes.
+
+        A handoff records the selected script and its support boundary.  It
+        deliberately stops before host execution, so a caller can inspect the
+        artifact or replace the default with a real registered action.
+        """
+        if not self._include_route_handoffs:
+            return
+        workflow = plan.get("workflow", plan)
+        for node in workflow.get("nodes", []) if isinstance(workflow, Mapping) else []:
+            action = node.get("action") if isinstance(node, Mapping) else None
+            if not isinstance(action, str) or not action.startswith("route:") or action in self._actions:
+                continue
+            self.register(
+                action,
+                _route_handoff,
+                host="declared-entry",
+                metadata={"default_handoff": True},
+                default=True,
+            )
+
     def inspect_plan(self, plan: Mapping[str, Any]) -> dict[str, Any]:
+        self._ensure_route_handoffs(plan)
         required = self.required_actions(plan)
         registered = [name for name in required if name in self._actions]
         missing = [name for name in required if name not in self._actions]
+        defaulted = [name for name in registered if self._actions[name].default]
         hosts = sorted({self._actions[name].host for name in registered if self._actions[name].host})
         return {
             "required_actions": required,
             "registered_actions": registered,
             "missing_actions": missing,
-            "execution_ready": not missing,
+            "default_handoff_actions": defaulted,
+            "execution_ready": not missing and not defaulted,
             "registered_hosts": hosts,
-            "completion_claim": "callables_registered_only" if not missing else "missing_actions",
+            "completion_claim": (
+                "explicit_callables_registered"
+                if not missing and not defaulted
+                else "direct_script_handoff_only"
+                if not missing
+                else "missing_actions"
+            ),
         }
 
     def bind(self, plan: Mapping[str, Any], *, strict: bool = True) -> dict[str, Action]:
@@ -156,7 +192,7 @@ class ActionRegistry:
         state = engine.run(actions, retry_failed=retry_failed)
         state["action_registry"] = self.inspect_plan(plan)
         state["plan_only"] = False
-        state["execution_ready"] = not bool(state["action_registry"]["missing_actions"])
+        state["execution_ready"] = bool(state["action_registry"]["execution_ready"])
         delivery = state.get("artifacts", {}).get("delivery_report", {})
         delivery_status = (delivery.get("metadata") or {}).get("status")
         state["deliverable_ready"] = delivery_status == "published"
@@ -263,6 +299,27 @@ def _delivery_gate(context: NodeContext) -> dict[str, Artifact]:
         "delivery_report",
         metadata,
     )}
+
+
+def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
+    """Create an auditable direct-script handoff without running the host."""
+    output_ids = list(context.node.outputs)
+    if len(output_ids) != 1:
+        raise ValueError("route handoff requires exactly one declared output")
+    support = context.node.metadata.get("support")
+    support = support if isinstance(support, Mapping) else {}
+    metadata = {
+        "status": "handoff_pending_host_execution",
+        "route": context.node.metadata.get("route"),
+        "entry": context.node.metadata.get("entry"),
+        "required_inputs": list(support.get("required_inputs") or []),
+        "missing_inputs": list(support.get("missing_inputs") or []),
+        "host_boundary": support.get("host_boundary"),
+        "execution_boundary": support.get("execution_boundary"),
+        "completion_claim": "direct_script_handoff_only",
+        "host_started": False,
+    }
+    return {output_ids[0]: _value_artifact(output_ids[0], metadata)}
 
 
 def _load_plan(path: Path) -> dict[str, Any]:
