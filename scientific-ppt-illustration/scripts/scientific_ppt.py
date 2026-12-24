@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from cli_runtime import configure_utf8_output
 from query_capabilities import _summary, discover, read_catalog
@@ -18,7 +19,26 @@ from task_router import route
 from workflow_engine import WorkflowEngine
 
 
-def _workflow_plan(request: str, routed: dict) -> dict:
+def _normalise_sources(sources) -> list[Path]:
+    if sources is None:
+        return []
+    if isinstance(sources, (str, Path)):
+        sources = [sources]
+    if not isinstance(sources, (list, tuple)):
+        raise ValueError("sources must be a path or a list of paths")
+    paths = []
+    seen = set()
+    for raw in sources:
+        path = Path(raw).expanduser().resolve(strict=True)
+        if not path.is_file():
+            raise ValueError(f"source must be a file: {path}")
+        if path not in seen:
+            paths.append(path)
+            seen.add(path)
+    return paths
+
+
+def _workflow_plan(request: str, routed: dict, sources=()) -> dict:
     """Build a declarative, resumable plan from an advisory route.
 
     The unified entry remains side-effect free.  This plan records the data
@@ -41,13 +61,18 @@ def _workflow_plan(request: str, routed: dict) -> dict:
             unique.append(row)
             seen.add(route_id)
 
+    source_paths = list(sources)
+    source_ids = [f"source_{index + 1}" for index in range(len(source_paths))]
     nodes = [
         {
             "id": "freeze_sources",
             "action": "freeze_sources",
-            "inputs": ["request"],
+            "inputs": ["request", *source_ids],
             "outputs": ["source_manifest"],
-            "metadata": {"purpose": "capture source paths, hashes and edit scope"},
+            "metadata": {
+                "purpose": "capture source paths, hashes and edit scope",
+                "source_ids": source_ids,
+            },
         },
         {
             "id": "resolve_entities",
@@ -94,10 +119,15 @@ def _workflow_plan(request: str, routed: dict) -> dict:
     })
     engine = WorkflowEngine(
         nodes,
-        artifacts={"request": {"kind": "value", "metadata": {"text": request}}},
+        artifacts={
+            "request": {"kind": "value", "metadata": {"text": request}},
+            **{source_id: path for source_id, path in zip(source_ids, source_paths)},
+        },
         metadata={
             "request": request,
             "route": routed.get("route"),
+            "source_paths": [str(path) for path in source_paths],
+            "source_count": len(source_paths),
             "advisory": True,
             "execution_ready": False,
             "host_actions_registered": False,
@@ -110,11 +140,30 @@ def _workflow_plan(request: str, routed: dict) -> dict:
     return snapshot
 
 
-def plan_request(request: str, *, limit: int = 8) -> dict:
+def execute_plan(plan: dict, *, registry=None, strict: bool = True,
+                 retry_failed: bool = False) -> dict:
+    """Execute a plan only through explicitly registered Python actions.
+
+    The default registry contains bookkeeping actions only.  Host actions must
+    be registered by the caller, which keeps desktop software startup and file
+    write-back explicit and auditable.
+    """
+    from workflow_actions import ActionRegistry
+
+    if not isinstance(plan, dict):
+        raise ValueError("plan must be an object returned by plan_request")
+    active = registry if registry is not None else ActionRegistry()
+    if not isinstance(active, ActionRegistry):
+        raise TypeError("registry must be an ActionRegistry")
+    return active.execute(plan, strict=strict, retry_failed=retry_failed)
+
+
+def plan_request(request: str, *, limit: int = 8, sources=None) -> dict:
     if not isinstance(request, str) or not request.strip():
         raise ValueError("request must be nonempty text")
     if type(limit) is not int or limit < 1:
         raise ValueError("limit must be positive")
+    source_paths = _normalise_sources(sources)
     records = read_catalog()
     routed = route(request)
     matches = discover(records, request)
@@ -125,7 +174,14 @@ def plan_request(request: str, *, limit: int = 8) -> dict:
         "advisory": True,
         "route": routed,
         "capabilities": capabilities,
-        "workflow": _workflow_plan(request, routed),
+        "sources": [str(path) for path in source_paths],
+        "workflow": _workflow_plan(request, routed, source_paths),
+        "executor": {
+            "module": "scripts.workflow_actions",
+            "class": "ActionRegistry",
+            "strict_default": True,
+            "host_startup": "explicitly registered actions only",
+        },
         "instruction": "Review all relevant capabilities and combine existing workflows before writing custom code.",
     }
 
@@ -135,8 +191,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", required=True)
     parser.add_argument("--limit", type=int, default=8)
+    parser.add_argument("--source", action="append", default=[], help="source file to freeze in the workflow plan")
     args = parser.parse_args(argv)
-    print(json.dumps(plan_request(args.request, limit=args.limit), ensure_ascii=False, indent=2))
+    print(json.dumps(plan_request(args.request, limit=args.limit, sources=args.source), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
