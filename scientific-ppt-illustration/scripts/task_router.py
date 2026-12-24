@@ -22,6 +22,7 @@ from query_capabilities import (  # noqa: E402
     _summary,
     discover,
     read_catalog,
+    route_constraints,
     route_task,
 )
 from route_support import assess_route  # noqa: E402
@@ -407,13 +408,6 @@ ROUTES = (
     },
 )
 
-_NEGATIONS = {
-    "reference_figure_reconstruction": ("不重绘", "不要重绘", "无需重绘", "不需要重绘"),
-    "localized_style_edit": ("不改颜色", "不要改颜色", "无需改色", "不需要改色"),
-    "figure_reflow": ("不重排", "不要重排", "保持原布局", "不改变布局"),
-    "paper_linked_revision": ("不同步", "不要同步", "无需同步", "不需要同步", "不联动", "不要联动", "不更新正文", "不要更新正文", "不动正文", "不修改正文", "不要修改正文", "仅修改图稿", "只修改图稿"),
-}
-
 _CONTRACT_ROUTES = frozenset({
     "reference_figure_reconstruction", "localized_style_edit", "figure_reflow",
     "paper_linked_revision", "paper_visual_consistency", "article_figure_workflow",
@@ -472,9 +466,9 @@ def _signal_ids(text):
     return result
 
 
-def _catalog_matches(text, *, limit=8):
+def _catalog_matches(text, *, limit=8, top_route=None):
     catalog = read_catalog()
-    rows = discover(catalog, text, prioritize_query=True)
+    rows = discover(catalog, text, prioritize_query=True, _top_route=top_route)
     signal_ids = _signal_ids(text)
     rows.sort(key=lambda row: signal_ids.index(row["id"]) if row["id"] in signal_ids else len(signal_ids))
     output = []
@@ -492,12 +486,15 @@ def _catalog_matches(text, *, limit=8):
 
 
 def _catalog_fallback(query_text, constraints, matches):
+    # Subject words from a refusal are not permission to guess another edit.
+    if constraints:
+        return None
     # A shared capability ID is not enough to infer a specialized operation.
     by_capability = {}
     for item in ROUTES:
         for capability in item.get("capability_ids", ()):
             by_capability.setdefault(capability, []).append(item)
-    blocked_routes = {name for name, phrases in _NEGATIONS.items() if set(phrases) & set(constraints)}
+    blocked_routes = set()
     signals = _signal_ids(query_text)
     if "C115" not in signals:
         blocked_routes.add("vesta_batch_si")
@@ -506,51 +503,45 @@ def _catalog_fallback(query_text, constraints, matches):
     if not any(word in query_text.casefold() for word in ("同步", "联动", "替换", "换图", "refresh")):
         blocked_routes.update(("paper_linked_revision", "figure_local_revision"))
     suggestions = []
+    selected = set()
     for rank, row in enumerate(matches[:8]):
         choices = by_capability.get(row.get("id"), [])
         if len(choices) != 1 or choices[0]["route"] in blocked_routes:
             continue
         item = choices[0]
-        if item["route"] in {"publication_pdf_review", "path_text_edit", "graphical_abstract"}:
+        if item["route"] in selected or item["route"] in {
+                "publication_pdf_review", "path_text_edit", "graphical_abstract"}:
             continue
+        selected.add(item["route"])
         hits = list(row.get("matched_terms", []))[:6]
         score = max(100, 800 - rank * 35)
         suggestions.append(_route_summary(item, hits, score))
     if not suggestions:
         return None
+    return _advice(query_text, suggestions, constraints, matches,
+                   "这是由完整能力目录推导的组合工作流建议，不是能力限制。请继续查看所有相关能力与限制，再复用已有入口。")
+
+
+def _advice(query_text, suggestions, constraints, matches, instruction):
+    """Build a consistent envelope for explicit, composite and inferred routes."""
     primary = suggestions[0]
-    result = {
+    return {
+        **{k: v for k, v in primary.items() if k not in {"score", "confidence"}},
         "matched": True,
         "advisory": True,
         "query": query_text,
-        "route": primary["route"],
-        "primary": primary["primary"],
         "entry": primary["primary"],
-        "secondary": primary["secondary"],
-        "documents": primary["documents"],
-        "matched_triggers": primary["matched_triggers"],
-        "required_mode": primary["required_mode"],
-        "verification": primary["verification"],
-        "forbid_full_slide_picture": primary["forbid_full_slide_picture"],
-        "capability_ids": primary["capability_ids"],
-        "iteration_entry": "scripts/iteration_preview.py",
-        "performance_mode": "cached_batch_preview",
-        "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
-        "contract_entry": "scripts/figure_task_contract.py",
-        "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
-        "contract_required": primary["route"] in _CONTRACT_ROUTES,
         "constraints": sorted(set(constraints)),
         "suggestions": suggestions,
         "matches": matches,
         "load_order": ["task_router.py", "query_capabilities.py", primary["primary"], *primary["documents"]],
-        "instruction": "这是由完整能力目录推导的组合工作流建议，不是能力限制。请继续查看所有相关能力与限制，再复用已有入口。",
+        "instruction": instruction,
     }
-    return result
 
-def _local_route(query_text, matches, aliases):
+
+def _local_route(query_text, matches, aliases, blocked, constraints):
     source, compact = _normalise(query_text)
     candidates = []
-    constraints = []
     # Composite document-link requests must win over isolated SI/VESTA terms.
     # This uses semantic groups so punctuation and word order do not change the
     # route, while a plain Word/PDF formatting request remains on its own path.
@@ -559,12 +550,11 @@ def _local_route(query_text, matches, aliases):
     action_terms = ("同步", "联动", "替换", "更新", "修改", "换图")
     positive_actions = re.sub(
         r"(?:不需要|不要|无需|禁止|不)(?:" + "|".join(action_terms) + ")", "", compact)
-    link_negations = _NEGATIONS["paper_linked_revision"]
     comparing = any(term in compact for term in ("比较", "版本对比", "版本差异", "compare"))
     word = any(term in compact for term in ("word", "docx"))
     ppt = any(term in compact for term in ("ppt", "powerpoint"))
     pdf = _present("pdf", source, compact)
-    checking = any(term in compact for term in ("检查", "核查", "审查", "lint", "校对"))
+    checking = any(term in compact for term in ("检查", "核查", "审查", "lint", "校对", "查查", "查一下", "看一下", "看看", "对不对"))
     plotting = any(term in compact for term in ("绘", "画", "图", "谱", "曲线", "plot", "figure"))
     techniques = [a for a in aliases["C017"] + aliases["C121"]
                   if a.isascii() and a.casefold() not in {"origin", "originpro", "opju", "fe"}
@@ -574,35 +564,11 @@ def _local_route(query_text, matches, aliases):
             and any(_present(term, source, compact) for term in document_terms)
             and any(_present(term, source, compact) for term in artwork_terms)
             and any(term in positive_actions for term in action_terms)
-            and not any(_present(term, source, compact) for term in link_negations)):
+            and "paper_linked_revision" not in blocked):
         item = next(row for row in ROUTES if row["route"] == "paper_linked_revision")
-        hit = ["composite_document_link"]
-        return {
-            "matched": True,
-            "advisory": True,
-            "query": query_text,
-            "route": item["route"],
-            "primary": item["primary"],
-            "entry": item["primary"],
-            "secondary": list(item["secondary"]),
-            "documents": list(item["documents"]),
-            "matched_triggers": hit,
-            "required_mode": item["required_mode"],
-            "verification": item["verification"],
-            "forbid_full_slide_picture": item["forbid_full_slide_picture"],
-            "constraints": [],
-            "suggestions": [_route_summary(item, hit, item["priority"] * 1000 + 1)],
-            "matches": matches,
-            "capability_ids": list(item.get("capability_ids", ())),
-            "iteration_entry": "scripts/iteration_preview.py",
-            "performance_mode": "cached_batch_preview",
-            "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
-            "contract_entry": "scripts/figure_task_contract.py",
-            "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
-            "contract_required": True,
-            "load_order": ["task_router.py", "query_capabilities.py", item["primary"], *item["documents"]],
-            "instruction": "这是按数据域组合识别出的论文联动建议，仍需核对注册 manifest、面板绑定和宿主边界。",
-        }, constraints
+        hit = _route_summary(item, ["composite_document_link"], item["priority"] * 1000 + 1)
+        return _advice(query_text, [hit], constraints, matches,
+                       "这是按数据域组合识别出的论文联动建议，仍需核对注册 manifest、面板绑定和宿主边界。")
     for order, item in enumerate(ROUTES):
         # Document structure requests use the Word entry even when they contain
         # the broad phrase “整理图表”. Keep that phrase available for genuine
@@ -610,19 +576,23 @@ def _local_route(query_text, matches, aliases):
         if (item["route"] == "figure_reflow"
                 and any(word in source for word in ("word", "目录", "题注", "交叉引用"))):
             continue
-        negations = [phrase for phrase in _NEGATIONS.get(item["route"], ())
-                     if _present(phrase, source, compact)]
-        constraints.extend(negations)
+        if item["route"] in blocked:
+            continue
         hits = [pattern for pattern in item["patterns"] if _present(pattern, source, compact)]
         if item["route"] == "manuscript_lint" and checking and not pdf and not comparing and (
                 word or "论文" in compact or "正文" in compact or "补充材料" in compact
                 or _present("si", source, compact) or "supportinginformation" in compact) and any(term in compact for term in (
-                    "编号", "引用", "题注", "图号", "表号", "格式", "单位", "图注")):
+                    "编号", "引用", "题注", "图号", "表号", "格式", "单位", "图注", "排版")):
             hits = ["document_lint"]
+        if item["route"] == "style_audit" and checking and any(
+                term in compact for term in ("配色", "颜色", "线宽", "字号", "字体")) and not (word or pdf):
+            hits = ["inspect_style"]
+            item = dict(item, priority=5)
         if item["route"] == "publication_pdf_review" and pdf and checking:
             hits = ["pdf_checks"]
             item = dict(item, priority=8)
-        if item["route"] == "figure_local_revision" and "figure" in compact and "修改" in compact:
+        if item["route"] == "figure_local_revision" and "figure" in compact and (
+                "修改" in compact or re.search(r"改(?:一下|一改)?figure", compact)):
             hits.append("figure_edit")
         if item["route"] == "entity_provenance" and "实体" in compact and "映射" in compact:
             hits.append("entity_map")
@@ -650,50 +620,30 @@ def _local_route(query_text, matches, aliases):
                 techniques or _present("nyquist", source, compact) or "excel" in compact or "光谱" in compact or "产率" in compact):
             hits = techniques or ["data_plot"]
             item = dict(item, priority=5 if not set(techniques) & {"LSV", "CV", "EIS", "Tafel"} else 0)
-        if item["route"] == "localized_style_edit" and "原子" in compact and "#" in compact:
-            hits.append("atom_rgb")
-        if item["route"] == "figure_reflow" and any(k in compact for k in ("面板", "figure", "组图")) and any(
-                k in compact for k in ("交换位置", "排成", "重排", "重新排", "阅读顺序")):
+        if item["route"] == "localized_style_edit" and "原子" in compact and not checking:
+            if "#" in compact:
+                hits.append("atom_rgb")
+            elif any(cue in compact for cue in ("颜色", "改色", "换色")):
+                hits.append("atom_color")
+                item = dict(item, priority=4)
+        if item["route"] == "figure_reflow" and any(k in compact for k in ("面板", "figure", "组图", "子图", "图表")) and any(
+                k in compact for k in ("交换位置", "排成", "重排", "重新排", "阅读顺序", "调整顺序", "子图的顺序", "图表顺序")):
             hits.append("panel_layout")
             item = dict(item, priority=3)
-        if item["route"] == "paper_visual_consistency" and "视觉编码" in compact:
+        if item["route"] == "paper_visual_consistency" and not checking and (
+                "视觉编码" in compact or ("统一配色" in compact and any(
+                    term in compact for term in ("几张图", "所有图", "多张图", "多幅图", "整篇", "同一样品")))):
             hits.append("visual_encoding")
             item = dict(item, priority=5)
-        if hits and not negations:
+        if hits:
             score = item["priority"] * 1000 + max(len(_normalise(pattern)[0]) for pattern in hits) * 100 + len(hits)
             candidates.append((score, -order, item, hits))
     if not candidates:
-        return None, constraints
+        return None
     candidates.sort(key=lambda value: (value[0], value[1]), reverse=True)
     suggestions = [_route_summary(item, hits, score) for score, _, item, hits in candidates]
-    primary = suggestions[0]
-    result = {
-        "matched": True,
-        "advisory": True,
-        "query": query_text,
-        "route": primary["route"],
-        "primary": primary["primary"],
-        "entry": primary["primary"],
-        "secondary": primary["secondary"],
-        "documents": primary["documents"],
-        "matched_triggers": primary["matched_triggers"],
-        "required_mode": primary["required_mode"],
-        "verification": primary["verification"],
-        "forbid_full_slide_picture": primary["forbid_full_slide_picture"],
-        "constraints": sorted(set(constraints)),
-        "suggestions": suggestions,
-        "matches": matches,
-        "capability_ids": primary["capability_ids"],
-        "iteration_entry": "scripts/iteration_preview.py",
-        "performance_mode": "cached_batch_preview",
-        "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
-        "contract_entry": "scripts/figure_task_contract.py",
-        "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
-        "contract_required": primary["route"] in _CONTRACT_ROUTES,
-        "load_order": ["task_router.py", "query_capabilities.py", primary["primary"], *primary["documents"]],
-        "instruction": "这是组合工作流建议，不是能力限制。先查询完整能力目录，再按所有相关建议组合已有入口。未完成查询前不要手写替代脚本。",
-    }
-    return result, constraints
+    return _advice(query_text, suggestions, constraints, matches,
+                   "这是组合工作流建议，不是能力限制。先查询完整能力目录，再按所有相关建议组合已有入口。未完成查询前不要手写替代脚本。")
 
 
 def route(text: str) -> dict:
@@ -707,17 +657,20 @@ def route(text: str) -> dict:
     source, compact = _normalise(text)
     explicit_attachment = any(_present(term, source, compact) for term in
                               ("参考附件ppt", "根据附件ppt重绘", "照参考图重绘", "按参考图重绘"))
-    matches, aliases = _catalog_matches(text)
-    if "chemdraw" in compact and any(word in compact for word in ("改", "替换", "颜色", "edit", "recolor")):
+    blocked = route_constraints(compact)
+    constraints = sorted({hit for hits in blocked.values() for hit in hits})
+    top = route_task(text, _blocked=blocked)
+    matches, aliases = _catalog_matches(text, top_route=top)
+    if ("chemdraw_revision" not in blocked and "chemdraw" in compact
+            and any(word in compact for word in ("改", "替换", "颜色", "edit", "recolor"))):
         return assess_route({
             "route": "chemdraw_revision", "matched": True, "advisory": True,
             "entry": "scripts/chemdraw_update.py", "primary": "scripts/chemdraw_update.py",
-            "documents": ["references/chemdraw-ole.md"], "matches": matches,
+            "documents": ["references/chemdraw-ole.md"], "matches": matches, "constraints": constraints,
             "suggestions": [], "capability_ids": ["C069"], "required_mode": "hybrid",
             "load_order": ["task_router.py", "query_capabilities.py", "scripts/chemdraw_update.py"],
         }, text)
-    local, constraints = _local_route(text, matches, aliases)
-    top = route_task(text)
+    local = _local_route(text, matches, aliases, blocked, constraints)
     if not explicit_attachment and top.get("route") != "scientific_ppt_illustration":
         # A plain reflow request with a negated redraw/color condition should
         # remain a reflow plan. High-risk article/reference wording keeps the
