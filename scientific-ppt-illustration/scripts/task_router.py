@@ -25,6 +25,7 @@ from query_capabilities import (  # noqa: E402
     read_catalog,
     route_task,
 )
+from route_support import assess_route  # noqa: E402
 
 
 ROUTES = (
@@ -450,15 +451,15 @@ def route(text: str) -> dict:
         result["contract_policy"] = "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑"
         result["contract_required"] = True
         result["instruction"] = "这是高风险任务的主入口建议，不是能力限制。继续查看 matches 后组合其他已有入口。"
-        return result
+        return assess_route(result, text)
 
     if local is not None:
-        return local
+        return assess_route(local, text)
 
     fallback = _catalog_fallback(text, constraints)
     if fallback is not None:
-        return fallback
-    return {
+        return assess_route(fallback, text)
+    return assess_route({
         "matched": False,
         "query": text,
         "advisory": True,
@@ -475,7 +476,7 @@ def route(text: str) -> dict:
         "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
         "contract_required": False,
         "instruction": "路由未给出高置信建议时继续查询完整能力目录，不要据此判断项目不支持该任务。",
-    }
+    }, text)
 
 
 def main(argv=None):
