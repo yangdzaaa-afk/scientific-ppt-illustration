@@ -26,11 +26,26 @@ def plan_with_route(route="local"):
 
 
 def test_registry_reports_missing_route_action():
-    report = ActionRegistry().inspect_plan(plan_with_route())
+    registry = ActionRegistry(include_route_handoffs=False)
+    report = registry.inspect_plan(plan_with_route())
     assert report["missing_actions"] == ["route:local"]
     assert report["execution_ready"] is False
     with pytest.raises(MissingWorkflowAction, match="route:local"):
-        ActionRegistry().bind(plan_with_route())
+        registry.bind(plan_with_route())
+
+
+def test_default_route_handoff_is_registered_but_keeps_host_execution_pending():
+    registry = ActionRegistry()
+    report = registry.inspect_plan(plan_with_route())
+    assert report["missing_actions"] == []
+    assert report["default_handoff_actions"] == ["route:local"]
+    assert report["execution_ready"] is False
+    state = registry.execute(plan_with_route())
+    assert state["status"] == "succeeded"
+    assert state["completion_claim"] == "requires_output_and_review_evidence"
+    result = state["artifacts"]["result"]["metadata"]
+    assert result["status"] == "handoff_pending_host_execution"
+    assert result["host_started"] is False
 
 
 def test_registered_route_executes_core_and_delivery_actions():
@@ -110,7 +125,7 @@ def test_external_registration_module_is_explicitly_loaded(tmp_path):
 
 
 def test_non_strict_execution_records_missing_action_failure():
-    state = ActionRegistry().execute(plan_with_route(), strict=False)
+    state = ActionRegistry(include_route_handoffs=False).execute(plan_with_route(), strict=False)
     assert state["status"] == "failed"
     route = next(row for row in state["nodes"] if row["id"] == "route")
     assert route["status"] == "failed"
