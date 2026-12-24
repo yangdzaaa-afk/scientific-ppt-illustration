@@ -168,14 +168,14 @@ def evaluate(config, *, root, previous=None):
     """Compare a source snapshot and verify explicit cross-file object identities."""
     required = {"sources", "objects", "documents"}
     if not isinstance(config, dict) or not required <= config.keys() <= required | {
-        "cells",
+        "cells", "semantics", "lint", "spec",
         "colors",
         "quantities",
         "samples",
         "citations",
     }:
         raise ValueError(
-            "Supply sources, objects, documents and optional cells, colors, quantities, samples or citations"
+            "Supply sources, objects, documents and optional cells, colors, quantities, samples, citations, semantics or lint"
         )
     sources, objects, documents = (
         config[k] for k in ("sources", "objects", "documents")
@@ -305,6 +305,44 @@ def evaluate(config, *, root, previous=None):
         "cells": _cell_checks(root, hashes, config.get("cells", [])),
         "colors": _color_checks(root, hashes, config.get("colors", [])),
     }
+    selected_documents = config.get("semantics", config.get("lint", []))
+    if selected_documents:
+        if selected_documents is True:
+            selected_documents = list(documents)
+        elif isinstance(selected_documents, dict):
+            selected_documents = selected_documents.get("documents", list(documents))
+        if (
+            not isinstance(selected_documents, list)
+            or any(key not in documents for key in selected_documents)
+            or len(set(selected_documents)) != len(selected_documents)
+        ):
+            raise ValueError("semantics and lint documents must name distinct declared documents")
+    if config.get("semantics"):
+        from manuscript_semantics import build_index
+
+        checks["semantics"] = [
+            {
+                "document": key,
+                "status": "found",
+                "report": build_index(root / documents[key]["source"]),
+            }
+            for key in selected_documents
+        ]
+    if config.get("lint"):
+        from manuscript_lint import lint
+
+        lint_options = config["lint"] if isinstance(config["lint"], dict) else {}
+        spec = config.get("spec")
+        if spec is not None and not isinstance(spec, str):
+            raise ValueError("spec must be a JSON path relative to the review manifest")
+        checks["lint"] = []
+        for key in selected_documents:
+            report = lint(
+                root / documents[key]["source"],
+                spec=(root / spec).resolve(strict=True) if spec else None,
+                spec_name=lint_options.get("spec_name"),
+            )
+            checks["lint"].append({"document": key, **report})
     if "quantities" in config:
         from manuscript_quantities import check_quantities
 

@@ -137,7 +137,7 @@ python scripts/reference_reconstruction.py build request.json output_folder
 | PPTX 局部编辑、单原子改色、语义色板绑定、编组、已有 Figure 重排和导出 | `scripts/edit_native.py`、`scripts/figure_styles.py`、`scripts/figure_panels.py` | `references/local-editing.md`、`references/semantic-palette.md`、`references/quality-gates.md` |
 | 多轮改稿、单面板增量重绘、Origin 曲线换数据、面板换序及正文、SI、汇报联动 | `scripts/paper_series.py` 的 `artwork` 按实验键换图或换原生组，`semantic_palette` 记录版本化实体映射 | `references/paper-series.md` |
 | 已有多面板 PPT 按印刷宽度导出 PDF、PNG、TIFF，保留原图像素或只重导修改页 | `scripts/origin_figures.py print`，重复导出加 `--reuse 上轮目录` | [整页投稿图](references/figure-print.md) |
-| 检查科研论文格式一致性，核对正文、SI、图注和图内的名称、缩写、符号、单位与空格 | 先用 `scripts/manuscript_objects.py inspect` 盘点 DOCX，再用 `scripts/manuscript_review.py` 和 `scripts/office_documents.py text` 核对已识别规则 | `references/scientific-review.md` |
+| 检查科研论文格式一致性，核对正文、SI、图注和图内的名称、缩写、符号、单位与空格 | 先用 `scripts/manuscript_semantics.py` 建立只读语义索引，再用 `scripts/manuscript_lint.py`、`scripts/manuscript_review.py` 和 `scripts/office_documents.py text` 核对规则 | `references/manuscript-semantics-lint.md`、`references/scientific-review.md` |
 | 联合分析正文、图注、SI 与已有 PPT 的科学实体和 Figure 关系 | `scripts/manuscript_visual_semantics.py`，或 `paper_series.py register` 的 `visual_semantics` | `references/manuscript-visual-semantics.md` |
 | 按作者确认的规则统一正文、SI 和可编辑图版，必要时替换 Word 图稿并核对投稿 PDF | `scripts/office_documents.py text`、`scripts/figure_revision.py`；已有多轮绑定用 `scripts/paper_series.py` | `references/manuscript-workflow.md` |
 | Origin 专业谱学或定量分析 | `scripts/origin_figures.py` | `references/origin-research.md` |
@@ -158,6 +158,7 @@ eferences/semantic-palette.md |
 | 按批注或文字生成 Word 修订、逐条接受或拒绝 | `scripts/manuscript_objects.py` | `references/tracked-edits.md` |
 | Origin、ChemDraw、PPT 与正文/SI 联动修订、子图标号核查 | `scripts/figure_revision.py` | `references/manuscript-workflow.md` |
 | 原生 Word 题注、交叉引用、OMML、三线表及正文、SI、工作簿量值核查 | `scripts/manuscript_objects.py`、`scripts/manuscript_review.py` | `references/manuscript-objects.md` |
+| Word 段落角色、表格结构、题注编号和引用顺序检查 | `scripts/manuscript_semantics.py`、`scripts/manuscript_lint.py`、`presets/*.json` | `references/manuscript-semantics-lint.md` |
 | Word 合并表头、长公式、批注与审稿回复 | `scripts/manuscript_objects.py` | `references/word-revisions.md` |
 | 样品名、FE、收率、选择性与 Zotero 域核查 | `scripts/manuscript_review.py` | `references/scientific-review.md` |
 | 论文 PDF 质量、Word 对照和原图恢复 | `scripts/paper_pdf_review.py`、`scripts/paper_pdf_restore.py` | `references/pdf-review.md` |

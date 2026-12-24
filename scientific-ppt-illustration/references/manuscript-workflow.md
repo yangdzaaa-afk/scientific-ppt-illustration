@@ -34,6 +34,10 @@ python scripts/figure_revision.py request.json new_revision
 - 纯核查文档记录于报告。带修改的文档输出到同一新目录。报告保存源文件指纹、Origin 前后指纹和已修改的文档部件。
 - [局部编辑](local-editing.md)的 `atom_rgb`、`group`、`fit_mm` 和 `ungroup` 可放入 `native_edits`。修订报告会记录对象 ID，以及相应的材质基色、成员 ID 或组框变化。
 
+## 论文语义索引与格式检查
+
+在跨文件改稿前，可以先运行[论文语义索引与格式检查](manuscript-semantics-lint.md)，记录正文、SI 和图稿中的对象角色、表格结构、题注编号与正文引用。该步骤只读，不会改变原稿。
+
 ## 按面板身份核对图注和 SI
 
 把[现有 Figure 重排](local-editing.md)操作写入 `native_edits`，指定同一页 `preview_slide`。在每份文档中按需加入下列配置。例子只做核查。

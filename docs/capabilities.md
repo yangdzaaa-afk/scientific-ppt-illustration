@@ -327,6 +327,7 @@ implemented **18** · partial **76** · planned **9** · workflow **27**
 | 带字体来源记录的 FreeType/RAQM 文本度量估算 | typography | powerpoint-case-passed | [scripts/font_metrics.py:measure_text](../scientific-ppt-illustration/scripts/font_metrics.py) · [examples/build_labels_routing_benchmark.py](../scientific-ppt-illustration/examples/build_labels_routing_benchmark.py) |
 | 已有 Origin 曲线定向换数据与正文 SI 量值复核 | workflow | powerpoint-case-passed | [scripts/paper_series.py:step](../scientific-ppt-illustration/scripts/paper_series.py) · [references/paper-series.md](../scientific-ppt-illustration/references/paper-series.md) · [examples/origin_panel_update.json](../scientific-ppt-illustration/examples/origin_panel_update.json) |
 | 公开科研组图复现与原生工程交付 | workflow | windows-powerpoint-native-export-and-origin-roundtrip | [../docs/gallery/rebuild.py](../scientific-ppt-illustration/../docs/gallery/rebuild.py) · [../docs/gallery/output/electro/figure.pptx](../scientific-ppt-illustration/../docs/gallery/output/electro/figure.pptx) |
+| 论文语义索引与题注引用检查 | workflow | automated-tests-passed | [scripts/manuscript_semantics.py:build_index](../scientific-ppt-illustration/scripts/manuscript_semantics.py) · [references/manuscript-semantics-lint.md](../scientific-ppt-illustration/references/manuscript-semantics-lint.md) |
 | 检查文章格式一致性 | workflow | automated-tests-passed | [scripts/manuscript_review.py:evaluate](../scientific-ppt-illustration/scripts/manuscript_review.py) · [references/scientific-review.md](../scientific-ppt-illustration/references/scientific-review.md) · [references/scientific-review.md](../scientific-ppt-illustration/references/scientific-review.md) |
 | 科研稿件版本比较和综合审计 | workflow | automated-tests-passed | [scripts/document_audit.py:audit](../scientific-ppt-illustration/scripts/document_audit.py) · [references/document-audit.md](../scientific-ppt-illustration/references/document-audit.md) |
 | 提取科研 PPT 母版与角色字体 | workflow | automated-tests-passed | [scripts/template_profile.py:learn](../scientific-ppt-illustration/scripts/template_profile.py) · [references/template-learning.md](../scientific-ppt-illustration/references/template-learning.md) |
@@ -365,16 +366,19 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/compare_reference.py](../scientific-ppt-illustration/scripts/compare_reference.py)
 - [scripts/compile_svg.py](../scientific-ppt-illustration/scripts/compile_svg.py)
 - [scripts/delivery_check.py](../scientific-ppt-illustration/scripts/delivery_check.py)
+- [scripts/delivery_protocol.py](../scientific-ppt-illustration/scripts/delivery_protocol.py)
 - [scripts/device_fonts.py](../scientific-ppt-illustration/scripts/device_fonts.py)
 - [scripts/device_review.py](../scientific-ppt-illustration/scripts/device_review.py)
 - [scripts/dimension_annotations.py](../scientific-ppt-illustration/scripts/dimension_annotations.py)
 - [scripts/document_audit.py](../scientific-ppt-illustration/scripts/document_audit.py)
 - [scripts/edit_native.py](../scientific-ppt-illustration/scripts/edit_native.py)
 - [scripts/emf_native.py](../scientific-ppt-illustration/scripts/emf_native.py)
+- [scripts/entity_source_scanner.py](../scientific-ppt-illustration/scripts/entity_source_scanner.py)
 - [scripts/figure_panels.py](../scientific-ppt-illustration/scripts/figure_panels.py)
 - [scripts/figure_reconstruction.py](../scientific-ppt-illustration/scripts/figure_reconstruction.py)
 - [scripts/figure_revision.py](../scientific-ppt-illustration/scripts/figure_revision.py)
 - [scripts/figure_styles.py](../scientific-ppt-illustration/scripts/figure_styles.py)
+- [scripts/figure_task_contract.py](../scientific-ppt-illustration/scripts/figure_task_contract.py)
 - [scripts/font_pack.py](../scientific-ppt-illustration/scripts/font_pack.py)
 - [scripts/graphical_abstract.py](../scientific-ppt-illustration/scripts/graphical_abstract.py)
 - [scripts/iteration_preview.py](../scientific-ppt-illustration/scripts/iteration_preview.py)
@@ -410,6 +414,7 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/scene_resolution.py](../scientific-ppt-illustration/scripts/scene_resolution.py)
 - [scripts/scene_update.py](../scientific-ppt-illustration/scripts/scene_update.py)
 - [scripts/scene_versions.py](../scientific-ppt-illustration/scripts/scene_versions.py)
+- [scripts/scientific_entity_graph.py](../scientific-ppt-illustration/scripts/scientific_entity_graph.py)
 - [scripts/scientific_ppt.py](../scientific-ppt-illustration/scripts/scientific_ppt.py)
 - [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py)
 - [scripts/semantic_registry.py](../scientific-ppt-illustration/scripts/semantic_registry.py)
@@ -419,4 +424,6 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/vesta_plan.py](../scientific-ppt-illustration/scripts/vesta_plan.py)
 - [scripts/vesta_revise.py](../scientific-ppt-illustration/scripts/vesta_revise.py)
 - [scripts/vesta_si.py](../scientific-ppt-illustration/scripts/vesta_si.py)
+- [scripts/workflow_actions.py](../scientific-ppt-illustration/scripts/workflow_actions.py)
 - [scripts/workflow_benchmark.py](../scientific-ppt-illustration/scripts/workflow_benchmark.py)
+- [scripts/workflow_engine.py](../scientific-ppt-illustration/scripts/workflow_engine.py)
