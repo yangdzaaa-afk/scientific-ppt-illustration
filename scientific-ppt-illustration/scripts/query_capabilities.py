@@ -32,6 +32,9 @@ def route_task(text):
     """
     source = unicodedata.normalize('NFKC', str(text or '')).casefold()
     compact = re.sub(r'\s+', '', source)
+    reconstruction_negated = any(term in source or term.replace(' ', '') in compact for term in (
+        '不重绘', '不要重绘', '无需重绘', '不需要重绘',
+    ))
     matched = []
     for phrase in _STRONG_RECONSTRUCTION_TERMS:
         normalized = phrase.casefold()
@@ -43,7 +46,7 @@ def route_task(text):
             and any(word in compact for word in ("文章", "图稿", "图表", "图标"))
             and any(word in compact for word in ("附件", "参考", "ppt", "pptx", "论文", "文章"))):
         matched.append("article-figure-rebuild")
-    if matched:
+    if matched and not reconstruction_negated:
         return {
             'route': 'reference_figure_reconstruction',
             'entry': 'scripts/reference_reconstruction.py',
@@ -64,6 +67,16 @@ def route_task(text):
             'forbid_full_slide_picture': False,
             'matched_terms': ['image placement'],
             'review_required': False,
+        }
+    if reconstruction_negated:
+        return {
+            'route': 'scientific_ppt_illustration',
+            'entry': 'scripts/query_capabilities.py',
+            'required_mode': 'task_dependent',
+            'forbid_full_slide_picture': False,
+            'matched_terms': ['negated-reconstruction'],
+            'review_required': False,
+            'negated_route': 'reference_figure_reconstruction',
         }
     return {
         'route': 'scientific_ppt_illustration',
@@ -109,7 +122,7 @@ def _validate_powerpoint_evidence(record, root, proofs):
                 raise ValueError('PowerPoint evidence stage is not pass: '+identity+' / '+case_id+' / '+stage)
 
 
-def read_catalog(root=ROOT):
+def _read_catalog_uncached(root=ROOT):
     root = Path(root).resolve()
     checked, proofs = set(), {}
     data = json.loads((root/'assets/capabilities.json').read_text(encoding='utf-8'))
@@ -167,6 +180,15 @@ def read_catalog(root=ROOT):
                     raise ValueError('Missing or out-of-package reference: '+relative)
                 checked.add(relative)
     return records
+
+
+def read_catalog(root=ROOT):
+    """Load and validate the catalog for each routing operation.
+
+    Validation also reads referenced evidence files, so callers must not reuse
+    a cached result after an evidence record changes.
+    """
+    return _read_catalog_uncached(root)
 
 
 def read_techniques(root=ROOT):

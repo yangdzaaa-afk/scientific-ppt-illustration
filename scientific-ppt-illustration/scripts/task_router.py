@@ -330,10 +330,18 @@ def _catalog_fallback(query_text, constraints):
         rows.sort(key=lambda row: signal_ids.index(row["id"]) if row["id"] in signal_ids else len(signal_ids))
     elif not rows:
         return None
+    blocked_routes = set()
+    constraint_text = " ".join(str(item) for item in constraints)
+    if any(term in constraint_text for term in ("不同步", "不要同步", "无需同步", "不联动", "不要联动", "不更新正文")):
+        blocked_routes.add("paper_linked_revision")
+    if any(term in constraint_text for term in ("不重绘", "不要重绘", "无需重绘")):
+        blocked_routes.add("reference_figure_reconstruction")
     suggestions = []
     for rank, row in enumerate(rows[:8]):
         item = by_capability.get(row.get("id"))
         if item is None:
+            continue
+        if item["route"] in blocked_routes:
             continue
         hits = list(row.get("matched_terms", []))[:6]
         score = max(100, 800 - rank * 35)
@@ -379,10 +387,15 @@ def _local_route(query_text):
     document_terms = ("正文", "si", "supporting information", "word", "汇报", "talk")
     artwork_terms = ("figure", "图", "图稿", "面板", "ppt", "图版")
     action_terms = ("同步", "联动", "替换", "更新", "修改", "换图")
+    link_negations = (
+        "不同步", "不要同步", "无需同步", "不联动", "不要联动",
+        "不更新正文", "不要更新正文", "仅修改图稿", "只修改图稿",
+    )
     if (not any(word in source for word in ("重绘", "复刻", "参考", "文章"))
             and any(_present(term, source, compact) for term in document_terms)
             and any(_present(term, source, compact) for term in artwork_terms)
-            and any(_present(term, source, compact) for term in action_terms)):
+            and any(_present(term, source, compact) for term in action_terms)
+            and not any(_present(term, source, compact) for term in link_negations)):
         item = next(row for row in ROUTES if row["route"] == "paper_linked_revision")
         hit = ["composite_document_link"]
         return {
