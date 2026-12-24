@@ -65,6 +65,21 @@ def test_freeze_action_records_input_source_fingerprints(tmp_path):
     assert metadata["sources"][0]["sha256"]
 
 
+def test_resolve_entities_scans_explicit_source_artifacts(tmp_path):
+    source = tmp_path / "notes.txt"
+    source.write_text("Sample Cu catalyst\n", encoding="utf-8")
+    plan = plan_with_route()
+    plan["workflow"]["artifacts"]["source_1"] = str(source)
+    plan["workflow"]["nodes"][0]["inputs"].append("source_1")
+    registry = ActionRegistry()
+    registry.register_route("local", lambda context: {"result": {"kind": "value"}})
+    state = registry.execute(plan)
+    metadata = state["artifacts"]["entity_resolution"]["metadata"]
+    assert metadata["status"] == "resolved"
+    assert metadata["candidates"][0]["entity"] == "Cu"
+    assert metadata["candidates"][0]["sha256"]
+
+
 def test_delivery_gate_can_publish_hash_guarded_candidates(tmp_path):
     candidate = tmp_path / "candidate.txt"
     destination = tmp_path / "result.txt"

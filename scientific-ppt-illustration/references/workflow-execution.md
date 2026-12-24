@@ -29,6 +29,8 @@ python scripts/workflow_actions.py plan.json --execute --actions-module my_actio
 
 使用 `scripts/scientific_entity_graph.py` 建立跨文件来源登记。每条来源包含文件 SHA-256、文件类型和对象定位。实体解析只接受显式别名、metadata 或人工绑定。文件名和图片外观不能单独证明两个对象是同一科研实体。
 
+已有正文、PPT、Excel、PDF、CSV 或 VESTA 来源可以先用 `scripts/entity_source_scanner.py` 做只读候选扫描。扫描结果只产生 `unique`、`ambiguous` 和 `pending` 候选，不会直接写入实体图。确认后的结果再通过人工 binding 写入来源图。
+
 ```json
 {
   "entities": [

@@ -43,6 +43,7 @@ def test_unified_entry_emits_declared_resumable_workflow_without_claiming_execut
     assert "delivery_gate" in node_ids
     route_nodes = [row for row in workflow["nodes"] if row["id"].startswith("route_")]
     assert route_nodes
+    assert route_nodes[0]["metadata"]["support"]["required_inputs"]
     assert all(row["status"] == "pending" for row in workflow["nodes"])
 
 
@@ -57,6 +58,21 @@ def test_unified_entry_freezes_real_source_artifacts(tmp_path):
     assert freeze["inputs"] == ["request", "source_1"]
     assert workflow["artifacts"]["source_1"]["path"] == str(source.resolve())
     assert workflow["artifacts"]["source_1"]["sha256"]
+
+
+def test_unified_entry_passes_explicit_entity_labels_to_resolver(tmp_path):
+    source = tmp_path / "notes.txt"
+    source.write_text("Sample-A\n", encoding="utf-8")
+    plan = plan_request(
+        "确认样品身份",
+        sources=[source],
+        entity_labels=["Sample-A"],
+        entity_aliases={"Cu-1": ["Sample-A"]},
+        limit=3,
+    )
+    resolve = next(row for row in plan["workflow"]["nodes"] if row["id"] == "resolve_entities")
+    assert resolve["metadata"]["labels"] == ["Sample-A"]
+    assert resolve["metadata"]["aliases"] == {"Cu-1": ["Sample-A"]}
 
 
 def test_execute_plan_requires_explicit_route_action():
