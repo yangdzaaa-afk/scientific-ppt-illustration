@@ -789,6 +789,11 @@
         "OPJU",
         "曲线",
         "晶面标注",
+        "XRD 自动标注晶面",
+        "XANES",
+        "谱图局部样式",
+        "对数轴联动放大图",
+        "断轴联动放大图",
         "曲线下填充",
         "放大圈",
         "取样圈",
@@ -864,6 +869,8 @@
         "scripts/origin_pie.c",
         "scripts/origin_lens.py",
         "scripts/origin_lens.c",
+        "scripts/origin_spectra.py",
+        "scripts/origin_spectra.c",
         "scripts/origin_series.py",
         "scripts/origin_legend.py",
         "scripts/origin_pdf.py",
@@ -882,6 +889,7 @@
       "dependencies": [
         "Windows OriginPro",
         "requirements-origin.txt",
+        "SciPy for XRD peak matching",
         "Windows PowerPoint for native OLE builds"
       ],
       "examples": [
@@ -5763,6 +5771,8 @@
         "SVG 对象改色",
         "ChemDraw 局部改色",
         "语义批量改色",
+        "全文科学实体自动识别",
+        "自动建立跨软件配色绑定",
         "元素颜色映射",
         "填充模型配色",
         "基底配色",
@@ -5775,6 +5785,7 @@
       "implementation": [
         "scripts/semantic_palette.py",
         "scripts/palette_assets.py",
+        "scripts/paper_entities.py",
         "scripts/scientific_scales.py",
         "scripts/origin_figures.py",
         "scripts/origin_palette.py",
@@ -5979,6 +5990,11 @@
         "联合语义分析",
         "论文语义索引",
         "识别全文结构",
+        "检索期刊规范",
+        "解析投稿指南",
+        "Word 复杂表格",
+        "章节页眉页脚",
+        "自动目录",
         "提取摘要关键词",
         "Word 原生样式",
         "统一 Word 格式",
@@ -5997,6 +6013,8 @@
         "scripts/manuscript_semantics.py",
         "scripts/manuscript_lint.py",
         "scripts/manuscript_format.py",
+        "scripts/word_layout.py",
+        "scripts/journal_guidelines.py",
         "references/manuscript-semantics-lint.md",
         "scripts/paper_series.py",
         "references/manuscript-visual-semantics.md"
@@ -6008,9 +6026,12 @@
       "dependencies": [
         "Python standard library",
         "lxml",
-        "python-docx"
+        "python-docx",
+        "requests for online guides, PyMuPDF for PDF guides",
+        "Windows Word for TOC refresh"
       ],
       "examples": [
+        "tests/test_extended_workflows.py",
         "tests/test_manuscript_visual_semantics.py",
         "tests/test_manuscript_format.py"
       ],

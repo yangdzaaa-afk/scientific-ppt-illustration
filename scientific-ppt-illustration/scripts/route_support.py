@@ -12,12 +12,24 @@ from typing import Any
 
 
 ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
+    "journal_guidelines": {
+        "implementation_status": "partial", "required_inputs": ["journal search JSON or guide", "new JSON"],
+        "produces": ["evidenced Word role rules"], "execution": "journal_guidelines.generate",
+        "host_boundary": "仅保存明确的排版规则，冲突和适用稿型需复核。",
+        "evidence_level": "guide extraction", "missing_defaults": ["journal or guide"],
+    },
+    "origin_spectra": {
+        "implementation_status": "partial", "required_inputs": ["OPJU", "JSON", "--allow-host", "new OPJU"],
+        "produces": ["native spectrum and readback"], "execution": "origin_spectra.edit",
+        "host_boundary": "单图层数据集，晶面按明确参考峰表匹配。",
+        "evidence_level": "synthetic spectrum", "missing_defaults": ["dataset and reference or style"],
+    },
     "origin_lens": {
         "implementation_status": "partial",
         "required_inputs": ["JSON: source (shared-X CSV), region [xmin,xmax,ymin,ymax], window [left,top,width] %",
                             "--allow-host", "new OPJU path"],
         "produces": ["Origin graph with independent sampling and detail window drag events"],
-        "host_boundary": "白底线性 XY 折线图，在 Origin 内拖动。PPT 使用带工作表的 Origin OLE，另验收嵌入稿。",
+        "host_boundary": "白底共用 X 的线性或 log10 折线图，可设主图断轴。在 Origin 内拖动，PPT 使用带工作表的 Origin OLE，另验收嵌入稿。",
         "execution": "origin_lens.build or origin_lens.upgrade for existing SPI OPJU",
         "evidence_level": "synthetic shared-X curves",
         "missing_defaults": ["CSV data", "confirmed region", "clear window placement"],

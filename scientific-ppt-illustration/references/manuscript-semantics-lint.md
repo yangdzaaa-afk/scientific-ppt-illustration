@@ -16,6 +16,25 @@ python scripts/scientific_ppt.py --brief --execute --request "保护 Zotero 引�
 
 普通段落派生原生样式并写入 Word 格式修订。混合段落按文字片段改字体、字号、粗斜体，保留 Zotero 域及跨段结果、图片、公式、上下标、链接、显式字符样式和已有修订。混合段中的段落级属性保留并列在 `deferred`。表格内部及已有段落格式修订跳过。查看 `applied` 和 `protected`。输出前模拟撤销并比对文档 XML、原样式和其他包部件。Word 中按作者 Scientific PPT Illustration 逐条接受或拒绝。拒绝后新增的样式定义可能仍在样式列表，完整回退可用保留的原稿。
 
+## 查刊和复用
+
+```powershell
+python scripts/scientific_ppt.py --execute --request "检索期刊规范并生成规则" --source search.json --output journal.json
+python scripts/scientific_ppt.py --execute --request "按规范统一 Word 全文排版" --source article.docx --source journal.json --output revised.docx
+```
+
+`search.json` 可用 `{"journal":"PLOS ONE"}`，或加 `url` 指定官方 HTTPS 指南。也可将第一条命令的输入换成指南 HTML、PDF、DOCX、TXT、Markdown。按精确刊名或 ISSN 从 OpenAlex 定位官网并寻找唯一投稿链接，遇到限流、多解或动态页面时用出版方原文。核对出处、日期、稿型、原句和 `review`。自动提取常见字体、字号和行距，空规则不能用于自动排版。确认后的规范可直接复用或通过 `extends` 继承。
+
+## 分节、目录和复杂表头
+
+在规范 JSON 顶层添加 `layout`。以下规则按 1 起算选择节、顶层表和正文直接段落。章节需逐字核对原文，表内段落不计入章节序号。
+
+```json
+{"layout":{"sections":[{"index":1,"header":"Draft","page_number":true,"margins_mm":[20,20,20,20]},{"index":2,"header":"Results","start":1}],"tables":[{"index":1,"header_rows":2,"keep_rows":true}],"chapters":[{"paragraph":1,"level":1,"text":"Introduction","page_break":true}],"toc":3}}
+```
+
+页边距按上右下左排列。现有独立页眉页脚保留并追加文字。为继承节明确指定文字会新建独立的默认页眉或页脚。原生目录存在时沿用其配置，否则插入目录域。加 `--allow-host` 在私有 Word 中更新目录和页码，否则交付待更新域。结构修改用原稿回退，不能依靠拒绝格式修订还原。逐页检查分页、首奇偶页差异和域内容。
+
 ## 一次执行图稿和文档修改
 
 按照 [论文系列](paper-series.md) 登记图页、面板、正文与 SI 的图片位置及角色 main 和 si。助手根据实际登记对象和已核准的颜色准备修改请求。例中 data 为登记面板名，Book2_B 为 Origin 数据集，EntityKey 为 PPT 原生图形。重复图层中相同数据集使用同一颜色。不同文稿可分别用内置规范或相对请求文件的 JSON 路径。
