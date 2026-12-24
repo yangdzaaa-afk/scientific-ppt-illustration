@@ -446,7 +446,7 @@ def _inspect(state, folder):
     return deck, page, panels, docs, findings
 
 
-def _document(src, dest, item, work, figure, page, panels, order, png, edits):
+def _document(src, dest, item, work, figure, page, panels, order, png, edits, *, formatting=None):
     work.mkdir()
     current = src
     _fields(edits, (), ("replacements", "manuscript_edits"))
@@ -503,6 +503,13 @@ def _document(src, dest, item, work, figure, page, panels, order, png, edits):
         if not changes["review"]:
             item["marks"][i] = new
         current = target
+    if formatting:
+        from manuscript_format import apply_styles
+
+        formatted = work / "formatted.docx"
+        detail["formatting"] = apply_styles(current, formatting.get("spec"), formatted,
+                                            profile=formatting.get("profile"))
+        current = formatted
     dest.write_bytes(current.read_bytes())
     if "manuscript" in detail:
         from manuscript_objects import inspect
@@ -652,6 +659,8 @@ def step(manifest, changes, output, *, _session_stack=None):
             "donor",
             "panels",
             "origin_data",
+            "origin_palette",
+            "word_styles",
             "artwork",
             "auto_bind_semantics",
             "native_edits",
@@ -684,6 +693,21 @@ def step(manifest, changes, output, *, _session_stack=None):
         (folder / item["source"]).resolve(strict=True)
         for item in state["documents"].values()
     )
+    formatting = {}
+    for name, choice in request.get("word_styles", {}).items():
+        if name not in state["documents"] or not name.lower().endswith(".docx"):
+            raise ValueError("Select registered DOCX outputs for word_styles")
+        if not isinstance(choice, str) or not choice.strip():
+            raise ValueError("Supply a profile name or JSON file per Word output")
+        if choice.lower().endswith(".json"):
+            path = (changes.parent / choice).resolve(strict=True)
+            sources.add(path)
+            formatting[name] = {"spec": path}
+        else:
+            from manuscript_spec import load_spec
+
+            load_spec(name=choice)
+            formatting[name] = {"profile": choice}
     replacements = request.get("artwork", {})
     if not isinstance(replacements, dict) or replacements.keys() - state["panels"].keys():
         raise ValueError("Select artwork by registered panel key")
@@ -746,6 +770,12 @@ def step(manifest, changes, output, *, _session_stack=None):
         if pins[graph_path] != registered_graph.get("sha256"):
             raise ValueError("Registered entity graph changed; submit an explicit update")
     active_palette = palette_update if palette_update is not None else registered_palette
+    if "origin_palette" in request:
+        from origin_panel_data import bind_colors
+
+        if "donor" in request:
+            raise ValueError("Use embedded Origin palette bindings or a donor, not both")
+        bind_colors(request["origin_palette"], state["panels"], active_palette, data_updates)
     locked_entities = _guard_locked_palette(registered_palette, palette_update) if palette_update is not None else []
     bindings = request.get("palette_bindings", state.get("palette_bindings", []))
     if not isinstance(bindings, list):
@@ -1021,6 +1051,7 @@ def step(manifest, changes, output, *, _session_stack=None):
                 order,
                 stage / "figure.png",
                 request.get("documents", {}).get(name, {}),
+                formatting=formatting.get(name),
             )
             report["documents"][name] = detail
             detail["status"] = ("review" if detail["review"] else
@@ -1028,6 +1059,18 @@ def step(manifest, changes, output, *, _session_stack=None):
             detail["source_sha256"] = source_hash
             detail["sha256"] = doc["sha256"]
             report["review"].extend(dict(f, document=name) for f in detail["review"])
+        if formatting:
+            from manuscript_lint import lint_index
+            from manuscript_semantics import build_index
+
+            indexes = {name: build_index(stage / name) for name in state["documents"]
+                       if name.lower().endswith(".docx")}
+            for name, index in indexes.items():
+                index["source"] = name
+                check = lint_index(index, companions=[v for k, v in indexes.items() if k != name])
+                report["documents"][name]["lint"] = check
+                if check["findings"]:
+                    report["review"].append({"document": name, "reason": "manuscript_lint"})
         if data_records:
             checks = _origin_claims(data_records, stage, new, state["documents"])
             report["quantity_checks"] = checks
@@ -1086,6 +1129,7 @@ def step(manifest, changes, output, *, _session_stack=None):
                 (str(row[key]), pins[row[key]])
                 for row in data_updates.values()
                 for key in ("project", "data")
+                if key in row
             )
         if rename_ops or data_records:
             (stage / "revision.json").write_text(

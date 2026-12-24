@@ -601,6 +601,19 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                   and _present(a, source, compact)]
     chemistry = [a for a in aliases["C069"] if _present(a, source, compact)]
     task = _source_task(compact)
+    if (not comparing and not checking and not pdf and "paper_linked_revision" not in blocked
+            and (not task or word and "同步" in compact)
+            and (word or "正文" in compact or "全文" in compact)
+            and re.search("格式|排版|样式|字体", compact) and re.search("配色|改色|统一颜色", compact)
+            and re.search("统一|修改|调整|同步|联动|改色|排版", positive_actions)
+            and not re.search("不.{0,4}(?:改|配色|统一|排版)|禁止|无需|只改", compact)
+            and (ppt or "origin" in compact or "si" in compact or "图稿" in compact)):
+        choices = [_route_summary(next(item for item in ROUTES if item["route"] == name),
+                                  ["linked_styles"], 8000 - i)
+                   for i, name in enumerate(("paper_linked_revision", "manuscript_format",
+                                             "paper_visual_consistency"))]
+        return _advice(query_text, choices, constraints, matches,
+                       "一次执行已绑定的曲线和图形配色、换图、Word 原生样式及正文与 SI 联查。")
     if not comparing and not pdf and not ppt:
         scope = word or any(t in compact for t in ("全文", "论文", "文稿", "稿件", "zotero", "正文"))
         selection = None
@@ -626,8 +639,8 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 return _advice(query_text, choices, constraints, matches,
                                "按首项执行，其他项需独立绑定和验收。期刊规则以已确认的规范为准。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
-            and re.search(r"小圈|小圆|取样圈|放大镜|放大窗|放大图|放大圈|联动放大", compact)
-            and re.search(r"跟着变|随动|联动|动态放大|拖动.*更新|实时放大", compact)
+            and re.search(r"小圈|小圆|取样圈|放大镜|放大窗|放大图|放大圈|大圈|联动放大", compact)
+            and re.search(r"跟着变|随动|联动|动态放大|拖动.*更新|实时放大|圈动线不动|拖.*(?:大圈|放大圈).*曲线", compact)
             and not re.search(r"不要联动|禁止联动|不联动|无需联动|只移动", compact)):
         item = {"route": "origin_lens", "primary": "scripts/origin_lens.py",
                     "documents": ("references/origin-figures.md",),

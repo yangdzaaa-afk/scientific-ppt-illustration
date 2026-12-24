@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 
 BUILTINS = {
@@ -40,6 +41,32 @@ BUILTINS = {
         "lint": {"require_caption_references": True, "check_units": True},
     },
 }
+
+
+BUILTINS["jacs_article"] = {
+    "schema": "scientific-manuscript-spec-v1", "name": "jacs_article",
+    "provenance": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat",
+        "guideline_date": "2026-12-18",
+        "scope": "JACS Article without a template. Typography only.",
+        "choices": "Times for text, retain Symbol. Selected 1.5 of 1.5 or double spacing. Preserve size.",
+    },
+    "roles": {role: {"font_candidates": ["Times", "Symbol"], "line_spacing": 1.5}
+              for role in ("title", "author", "abstract", "abstract_heading", "keywords", "body",
+                           "references_heading", "reference_item", "acknowledgement", "Figure", "Table",
+                           "Scheme", "Equation", *(f"heading{i}" for i in range(1, 10)))},
+}
+
+
+def journal_profile(request):
+    """Resolve supported names without passing off generic SCI rules as journal rules."""
+    text = request.casefold()
+    if not re.search(r"(?<![a-z])jacs(?![a-z])|journal of the american chemical society|美国化学会志", text):
+        return None
+    text = re.sub("不用模板|未用模板|不使用模板|无模板|without a template", "", text)
+    if re.search(r"communication|通讯|快报|综述|review|perspective|模板|template|jacs\s*au|不按|不要用", text):
+        return None
+    return "jacs_article"
 
 
 def _merge(base, update):

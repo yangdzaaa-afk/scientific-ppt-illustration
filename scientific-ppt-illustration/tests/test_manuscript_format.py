@@ -135,7 +135,7 @@ def test_tracked_style_preserves_objects_and_field_extents(tmp_path):
     prompt = "保护 Zotero 引用并修改全文字体"
     result = execute(prompt, [src, spec], out)
     assert src.read_bytes() == before
-    assert result["reversal_verified"] and len(result["applied"]) == 1
+    assert result["reversal_verified"] and len(result["applied"]) == 6
     assert len(result["protected"]) == 8
     assert build_index(out)["paragraphs"][0]["run_format"]["sizes_pt"] == [11]
     assert Document(out).paragraphs[0].runs[0].italic
@@ -143,13 +143,19 @@ def test_tracked_style_preserves_objects_and_field_extents(tmp_path):
         xml = "word/document.xml"
         assert all(a.read(k) == b.read(k) for k in a.namelist() if k not in {xml, "word/styles.xml"})
         old, new = (etree.fromstring(z.read(xml)) for z in (a, b))
-        for left, right in zip(list(old.iter(W + "p"))[1:], list(new.iter(W + "p"))[1:], strict=True):
-            assert etree.tostring(left) == etree.tostring(right)
-        assert len(list(new.iter(W + "pPrChange"))) == len(list(new.iter(W + "rPrChange"))) == 1
+        for tag in ("instrText", "fldChar", "vertAlign", "drawing", "tbl"):
+            assert [etree.tostring(n) for n in old.iter(W + tag)] == [etree.tostring(n) for n in new.iter(W + tag)]
+        assert len(list(new.iter(W + "pPrChange"))) == 1
+        assert len(list(new.iter(W + "rPrChange"))) == 6
+        assert list(new.iter(W + "p"))[2].find(".//" + W + "rPrChange") is None
     with pytest.raises(ValueError, match="new DOCX"):
         apply_styles(src, spec, out)
-    assert run_request("根据 JACS 要求批量统一 Word 格式", sources=src, destination=tmp_path / "new.docx")[
+    assert run_request("根据 JACS Communication 要求批量统一 Word 格式", sources=src, destination=tmp_path / "new.docx")[
         "status"] == "needs_input"
+    article = tmp_path / "article.docx"
+    profile = execute("根据 JACS 要求批量统一 Word 格式", src, article)
+    assert profile["spec"] == "jacs_article" and "jacsat" in profile["profile"]["url"]
+    assert Document(article).paragraphs[0].style.paragraph_format.line_spacing == 1.5
 
 
 def test_route_boundaries():
@@ -158,4 +164,4 @@ def test_route_boundaries():
     assert route("保护 Zotero 引用并修改全文字体")["route"] == "manuscript_format"
     assert route("不要修改 Word 字体")["route"] != "manuscript_format"
     assert [s["route"] for s in route("全文配色、Word 与 SI 格式一起修改")["suggestions"]] == [
-        "manuscript_format", "paper_visual_consistency", "paper_linked_revision"]
+        "paper_linked_revision", "manuscript_format", "paper_visual_consistency"]

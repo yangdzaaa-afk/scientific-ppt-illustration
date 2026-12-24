@@ -133,6 +133,12 @@ def _check_format(index, spec):
         if not expected or not row["text"].strip():
             continue
         actual = row["run_format"]
+        line = row["format"].get("line")
+        if spec.get("name") == "jacs_article" and line and (
+                line not in {"360", "480"} or row["format"].get("line_rule") not in {None, "auto"}):
+            findings.append(_finding("line_spacing_mismatch", "warning",
+                "JACS non-template Article allows 1.5 or double spacing",
+                paragraph=row["paragraph"], observed=line))
         candidates = expected.get("font_candidates")
         if candidates and actual["fonts"] and not set(actual["fonts"]) & set(candidates):
             findings.append(_finding("font_mismatch", "warning",

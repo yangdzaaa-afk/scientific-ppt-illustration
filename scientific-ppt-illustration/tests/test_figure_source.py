@@ -180,6 +180,7 @@ def test_dynamic_zoom_requires_source_and_explicit_window(tmp_path):
 
     request_text = "不能做成圈我拖动圈曲线的小圈，大圈数据视图也跟着变化的吗"
     assert route(request_text)["route"] == "origin_lens"
+    assert route("拖住放大圈不行，只有圈动线不动")["route"] == "origin_lens"
     assert route("小圈往下移，不要联动放大窗")["route"] != "origin_lens"
     assert run_request(request_text)["status"] == "needs_input"
     csv = tmp_path / "data.csv"

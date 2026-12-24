@@ -16,9 +16,9 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "implementation_status": "partial",
         "required_inputs": ["JSON: source (shared-X CSV), region [xmin,xmax,ymin,ymax], window [left,top,width] %",
                             "--allow-host", "new OPJU path"],
-        "produces": ["Origin graph with a draggable selection and fixed detail layer"],
+        "produces": ["Origin graph with independent sampling and detail window drag events"],
         "host_boundary": "白底线性 XY 折线图，在 Origin 内拖动。PPT 使用带工作表的 Origin OLE，另验收嵌入稿。",
-        "execution": "origin_lens.build",
+        "execution": "origin_lens.build or origin_lens.upgrade for existing SPI OPJU",
         "evidence_level": "synthetic shared-X curves",
         "missing_defaults": ["CSV data", "confirmed region", "clear window placement"],
     },
@@ -67,7 +67,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "implementation_status": "partial",
         "required_inputs": ["DOCX", "confirmed JSON role spec", "new DOCX path"],
         "produces": ["Word paragraph styles and tracked format changes"],
-        "host_boundary": "只改已配置角色，跳过含域、公式、上下标等受保护段落。需复核分页。",
+        "host_boundary": "只改已配置角色，混合段只改安全文字，保留域、公式、上下标等对象。需复核分页。",
         "execution": "manuscript_format.apply_styles",
         "evidence_level": "DOCX file tests", "missing_defaults": ["DOCX", "confirmed style spec"],
     },
@@ -371,6 +371,18 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
     domains = _domains(request)
     suggestions = result.get("suggestions") or []
     status = str(spec.get("implementation_status", "unknown"))
+    if route in {"manuscript_format", "manuscript_lint"}:
+        from manuscript_spec import journal_profile
+
+        if journal_profile(request):
+            required = ["DOCX", "JACS Article without template, typography only"]
+            missing = ["DOCX"]
+            if route == "manuscript_format":
+                required.append("new DOCX path")
+                missing.append("new DOCX path")
+    if "linked_styles" in result.get("matched_triggers", []):
+        required.extend(["word_styles per DOCX", "semantic_palette and target bindings",
+                         "origin_palette for Origin curves"])
     if route == "figure_source_inspection":
         task = (result.get("matched_triggers") or ["unspecified_position"])[0]
         required.append({

@@ -64,6 +64,8 @@ def _missing_parameters(action, execution):
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
     fields = ["source", *source_fields(route, args.get("source"))]
+    if route == "manuscript_format" and args.get("profile"):
+        fields.remove("spec")
     if route == "experimental_device_scene" and args.get("device") in ("h_cell", "flow_cell", "three_electrode"):
         fields.remove("source")
     if route == "organic_mechanism" and args.get("smiles"):
@@ -487,11 +489,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from manuscript_format import apply_styles
 
         target = destination
-        report = apply_styles(source, source_path("spec"), target)
+        report = apply_styles(source, source_path("spec") if args.get("spec") else None,
+                              target, profile=args.get("profile"))
     elif route == "manuscript_lint":
         from manuscript_lint import lint
 
         report = lint(source, spec=source_path("spec") if args.get("spec") else None,
+                      spec_name=args.get("profile"),
                       companion=source_path("companion") if args.get("companion") else None)
         if report["status"] == "review":
             report["review_required"] = True
@@ -517,7 +521,18 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         destination = Path(args["destination"])
         request = manifest.metadata["request_text"].casefold()
-        documents = json.loads(source.read_text("utf-8-sig"))["documents"]
+        baseline = json.loads(source.read_text("utf-8-sig"))
+        documents = baseline["documents"]
+        if "linked_styles" in context.node.metadata.get("matched_triggers", []):
+            updates = json.loads(source_path("changes").read_text("utf-8-sig"))
+            styles = updates.get("word_styles", {})
+            if not styles or any(name not in styles for name in documents if name.lower().endswith(".docx")):
+                raise ValueError("Bind a word_styles rule for each registered Word document")
+            if not (updates.get("origin_palette") or updates.get("palette_bindings", baseline.get("palette_bindings"))
+                    or updates.get("auto_bind_semantics")):
+                raise ValueError("Bind the requested scientific palette")
+            if "origin" in request and not updates.get("origin_palette"):
+                raise ValueError("Supply origin_palette bindings for the requested Origin series")
         roles = {d.get("role", "talk" if name.lower().endswith(".pptx") else "main")
                  for name, d in documents.items() if d.keys() & {"links", "image", "origin"}}
         required = {role for role, cue in {
@@ -558,11 +573,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         report.update(review_required=True, scope="inventory_only",
                       required_inputs=context.node.metadata["support"]["required_inputs"])
     elif route == "origin_lens":
-        from origin_lens import build
+        from origin_lens import build, upgrade
 
-        spec = json.loads(source.read_text("utf-8-sig"))
         target = destination
-        report = build(source.parent / spec["source"], target, spec["region"], spec["window"])
+        if source.suffix.lower() == ".opju":
+            report = upgrade(source, target)
+        else:
+            spec = json.loads(source.read_text("utf-8-sig"))
+            report = build(source.parent / spec["source"], target, spec["region"], spec["window"])
     elif route == "origin_pie":
         from origin_pie import build
 
