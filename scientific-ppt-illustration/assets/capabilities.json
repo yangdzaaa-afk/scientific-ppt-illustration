@@ -3341,6 +3341,12 @@
         "多肽",
         "大环分子",
         "配位化合物",
+        "桥联配体",
+        "桥联配合物",
+        "配位几何",
+        "η/κ/μ 配位标记",
+        "cis/trans",
+        "fac/mer",
         "天然产物"
       ],
       "trigger": "检查 SMILES、反应步骤、ChemDraw OLE、天然产物、构象或已有结构的局部修改。",
@@ -3381,6 +3387,7 @@
         "relink source.pptx new.pptx [--slide 1]",
         "electron_style, print_mm, hydrogens, sites, contacts, transition_state",
         "events, balance, particle, near, square_planar",
+        "coordination entries, ligand label/notation, stereochemistry, bridges with explicit site indices",
         "cbyd_route.py: source JSON, --start, --steps, public provenance",
         "route condition text uses editable native chemical baselines"
       ],
@@ -3396,6 +3403,7 @@
         "examples/complex-structures.json",
         "examples/literature-route.json",
         "examples/biomolecules.json",
+        "examples/coordination-bridges.json",
         "examples/organic-events.json",
         "examples/organic-rapamycin.json"
       ],

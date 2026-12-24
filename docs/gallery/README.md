@@ -97,6 +97,12 @@
 <strong>桥环与多自由基</strong><br><a href="chemistry.md">案例</a> · <a href="output/organic-complex/figure.pptx">下载</a>
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+<a href="output/organic-coordination/page-1.png"><img src="output/organic-coordination/page-1.png" width="100%" alt="桥联配体与配位异构"></a><br>
+<strong>桥联配体与配位异构</strong><br><a href="chemistry.md">案例</a> · <a href="output/organic-coordination/figure.pptx">下载</a>
+</td>
+</tr>
 </table>
 
 ### 计算结果与三维结构
