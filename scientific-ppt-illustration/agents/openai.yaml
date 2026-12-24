@@ -1,6 +1,6 @@
 interface:
   display_name: "科研绘图与 Figure 改稿"
-  short_description: "pptskill 参考图重建、可拆分 PPT 与视觉验收，Origin 曲线、VESTA 批量构型、PPT 精修与组图，联动 Word 正文、SI 和学术汇报"
+  short_description: "pptskill 科研组图与局部改稿，Origin 曲线、饼图和嵌入对象，参考图重建、VESTA 与正文、SI 联动"
 
 policy:
   allow_implicit_invocation: true

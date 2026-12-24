@@ -262,6 +262,20 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
 
 def _brief_result(state):
     artifact = state["artifacts"].get("result_1")
+    if artifact and state["metadata"]["route"] == "figure_source_inspection":
+        meta = dict(artifact["metadata"])
+        report = dict(meta["report"])
+        if "slides" in report:
+            report["slides"] = [
+                {"slide": page["slide"], "objects": len(page["shapes"]),
+                 "origin": [row["name"] for row in page["shapes"]
+                            if row.get("ole", {}).get("prog_id", "").lower().startswith("origin")],
+                 "ellipses": [row["name"] for row in page["shapes"] if row.get("geometry") == "ellipse"
+                              and row["type"] == "sp"],
+                 "pictures": sum(row["type"] == "pic" for row in page["shapes"])}
+                for page in report["slides"]]
+            report["details"] = "edit_native.py inventory SOURCE --slide N, origin_figures.py inspect SOURCE --full"
+        artifact = dict(artifact, metadata=dict(meta, report=report))
     if artifact and artifact.get("path"):
         meta = dict(artifact["metadata"])
         report = meta.get("report")

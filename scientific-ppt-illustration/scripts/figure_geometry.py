@@ -166,6 +166,32 @@ def _read_endpoints(xf):
     return [(x + dx, y + dy), (x + width - dx, y + height - dy)]
 
 
+def move_inset_marker(root, slide, spec):
+    """Move only the native sampling marker, preserving the separate zoom window."""
+    if not isinstance(spec, dict) or set(spec) != {"marker", "window", "delta_mm"}:
+        raise ValueError("Supply marker, window and delta_mm")
+    rows = list(_shapes(root))
+    marker, _ = _target(rows, spec["marker"], slide)
+    window, node = _target(rows, spec["window"], slide)
+    if marker["type"] != "sp" or marker.get("geometry") != "ellipse":
+        raise ValueError("Select a native ellipse marker, not a picture or OLE frame")
+    if (marker["shape_id"] == window["shape_id"] or window["type"] == "cxnSp"
+            or not window["bounds_emu"] or any(
+                p["shape_id"] == window["shape_id"] for p in marker["parent_path"])):
+        raise ValueError("Select a separate magnified window with explicit bounds")
+    if marker["parent_path"] == window["parent_path"] and marker["bounds_emu"] and any(
+            a >= b for a, b in zip(marker["bounds_emu"][2:], window["bounds_emu"][2:])):
+        raise ValueError("Expected the marker to be smaller than the magnified window")
+    frozen = E.tostring(node)
+    report = move_connected(root, slide, [{"select": spec["marker"], "delta_mm": spec["delta_mm"]}])
+    if E.tostring(node) != frozen:
+        raise ValueError("Zoom window changed during marker movement")
+    report["fields"] = ["move_inset_marker"]
+    report["fixed_window"] = {"shape_id": window["shape_id"], "bounds_emu": window["bounds_emu"]}
+    report["zoom_data"] = "unchanged; review correspondence to marked region"
+    return report
+
+
 def move_connected(root, slide, specs):
     """Move selected shapes and repair incident connectors in one slide transaction."""
     if not isinstance(specs, list) or not specs:

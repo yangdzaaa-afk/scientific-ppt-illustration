@@ -8,7 +8,7 @@ import math
 import os
 import re
 import time
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from statistics import median
 
@@ -361,7 +361,33 @@ def redraw(op, items, settings):
             return result
 
 
+@contextmanager
+def workbook_copy(graph, op):
+    """Override saved page and session choices only for the private copy operation."""
+    graph.activate()
+    keys = ["page.savewks", "@SOW"]
+    if op.lt_float("@V") >= 10.35:
+        keys.extend(("@SOWA", "@SOWO"))
+    previous = {key: op.lt_float(key) for key in keys}
+    if not all(value in (0, 1, 2) for value in previous.values()):
+        raise RuntimeError("Cannot verify Origin workbook embedding settings")
+    try:
+        op.lt_exec("".join(f"{key}=1;" for key in keys))
+        if any(op.lt_float(key) != 1 for key in keys):
+            raise RuntimeError("Origin did not enable full worksheet embedding")
+        yield
+    finally:
+        op.lt_exec("".join(f"{key}={int(value)};" for key, value in reversed(previous.items())))
+
+
 def transfer(graph, slide, item, state):
+    import originpro as op
+
+    with workbook_copy(graph, op):
+        return _transfer(graph, slide, item, state)
+
+
+def _transfer(graph, slide, item, state):
     seq = ctypes.windll.user32.GetClipboardSequenceNumber
     for _ in range(3):
         before = seq()
@@ -1249,7 +1275,30 @@ def build(config, folder, purpose=None):
         dump(folder / "index.json", index)
 
 
-def inventory(project, *, session=None, summary=False):
+def _plot_summary(op, name):
+    """Read simple named Y datasets, including hidden data in embedded graphs."""
+    result = {"dataset": name}
+    if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9]*_[a-zA-Z0-9_]+", name):
+        return result
+    for field, func in (("valid_count", "count"), ("minimum", "min"), ("maximum", "max")):
+        value = op.lt_float(f"{func}({name})")
+        if not math.isfinite(value) or (field == "valid_count" and value <= 0):
+            break
+        result[field] = value
+    return result
+
+
+def _worksheet_summary(op):
+    from origin_projects import column_formulas
+
+    return [
+        {"book": book.name, "sheet": sheet.name, "rows": sheet.rows, "columns": sheet.cols,
+         "formula_columns": [i for i, fx in enumerate(column_formulas(sheet), 1) if fx]}
+        for book in op.pages("w") for sheet in book
+    ]
+
+
+def inventory(project, *, session=None, summary=False, objects=False):
     """List graph names, layers and dataset references in a disposable project."""
     import shutil
     import tempfile
@@ -1266,6 +1315,8 @@ def inventory(project, *, session=None, summary=False):
             op.new()
             if not op.open(str(path)):
                 raise ValueError("Origin could not open the project copy")
+            if objects:
+                worksheets = _worksheet_summary(op)
             for g in op.graph_list("p"):
                 if summary:
                     found.append(
@@ -1296,6 +1347,14 @@ def inventory(project, *, session=None, summary=False):
                             if p.group == 1
                         ],
                     )
+                    if objects:
+                        record["plot_data"] = [_plot_summary(op, name) for name in record["plots"]]
+                        record["xlim"] = list(l.xlim)
+                        record["ylim"] = list(l.ylim)
+                        record["objects"] = [
+                            {"name": o.Name, "text": o.Text, "box": [o.Left, o.Top, o.Width, o.Height]}
+                            for o in l.obj.GraphObjects
+                        ]
                     if op.lt_float("layer.unit") != 7:
                         op.lt_exec("layer.unit=1;")
                         record["layer_percent"] = [
@@ -1307,7 +1366,7 @@ def inventory(project, *, session=None, summary=False):
                 found.append(dict(graph=g.name, layers=layers))
             if session is not None:
                 op.new()
-    return found
+    return {"graphs": found, "worksheets": worksheets} if objects else found
 
 
 def batch_inventory(projects, *, summary=True):
@@ -1410,9 +1469,33 @@ def inspect_deck(path, *, full=False, find=None, slide=None, limit=12, summary=F
         return {"hits": hits, "matches": matches}
 
 
-def compare(before, after):
+def extract_panel(pptx, key, expected, output):
+    """Extract one fingerprinted embedded project without activating Office or Origin."""
+    from tempfile import TemporaryDirectory
+    from zipfile import ZipFile
+
+    from origin_package import contents
+
+    if output.suffix.lower() != ".opju" or output.exists() or output.is_symlink():
+        raise ValueError("Provide a new OPJU path")
+    row = scan(pptx).get(key)
+    if row is None or row["contents_sha256"] != expected:
+        raise ValueError("Unknown panel or stale contents_sha256. Inspect the current deck.")
+    with ZipFile(pptx) as package:
+        binary = contents(package.read(row["ole"]))
+    if digest(binary) != expected or not binary.startswith(b"CPYUA"):
+        raise ValueError("Panel changed or unsupported Origin project storage")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as folder:
+        candidate = Path(folder) / "extracted.opju"
+        candidate.write_bytes(binary)
+        os.link(candidate, output)
+    return {"key": key, "contents_sha256": expected, "project": str(output), "data_verified": False}
+
+
+def compare(before, after, *, preserve=False, edited=()):
     a, b = scan(before), scan(after)
-    return {
+    changes = {
         key: ["added"]
         if key not in a
         else ["removed"]
@@ -1424,6 +1507,19 @@ def compare(before, after):
         ]
         for key in sorted(a.keys() | b.keys())
     }
+    if preserve or edited:
+        allowed = set(edited)
+        if not a:
+            raise ValueError("No original Origin objects. Check the pre-edit source.")
+        if allowed - a.keys():
+            raise ValueError(f"Unknown original Origin keys: {sorted(allowed - a.keys())}")
+        for key, fields in changes.items():
+            if fields and (key not in allowed or set(fields) - {"contents_sha256", "ole_sha256", "emf_sha256"}):
+                raise ValueError(f"Unexpected Origin change: {key} {fields}")
+        for key in allowed:
+            if not {"contents_sha256", "emf_sha256"}.issubset(changes[key]):
+                raise ValueError(f"Expected both Origin project and preview to change: {key}")
+    return changes
 
 
 def recover(folder, output):
@@ -1495,6 +1591,7 @@ def main():
         ("export", "project folder"),
         ("inventory", "project"),
         ("extract-style", "project output"),
+        ("extract-panel", "pptx output"),
         ("compare", "before after"),
         ("build", "config folder"),
         ("projects", "config folder"),
@@ -1543,6 +1640,9 @@ def main():
             granularity.add_argument(
                 "--full", action="store_true", help="Full Origin bindings and metadata"
             )
+            if name == "inventory":
+                granularity.add_argument("--objects", action="store_true",
+                                         help="Inspect layers, objects and worksheets in one project")
         if name == "print":
             p.add_argument(
                 "--slide",
@@ -1589,6 +1689,12 @@ def main():
             p.add_argument(
                 "--roundtrip", action="store_true", help="Also save a PowerPoint copy."
             )
+        if name == "extract-panel":
+            p.add_argument("--key", required=True, help="Slide/object key from inspect --full")
+            p.add_argument("--contents-sha256", required=True)
+        if name == "compare":
+            p.add_argument("--preserve", action="store_true", help="Require unchanged original Origin objects")
+            p.add_argument("--edited", action="append", default=[], help="Only these panel keys may change project and preview")
         if name == "inspect":
             p.add_argument(
                 "--find", help="Find native objects by name, text, or semantic ID"
@@ -1774,14 +1880,18 @@ def main():
             a.layout,
         )
     elif a.action == "inventory":
-        result = batch_inventory(a.project, summary=not a.full)
+        if a.objects and len(a.project) != 1:
+            parser.error("--objects requires one project")
+        result = inventory(a.project[0], objects=True) if a.objects else batch_inventory(a.project, summary=not a.full)
         print(json.dumps(result, ensure_ascii=False, indent=2 if a.full else None))
     elif a.action == "extract-style":
         from origin_style import extract
 
         extract(a.project, a.output, a.graph, a.layer, a.include_colors)
+    elif a.action == "extract-panel":
+        print(json.dumps(extract_panel(a.pptx, a.key, a.contents_sha256, a.output)))
     elif a.action == "compare":
-        print(json.dumps(compare(a.before, a.after), ensure_ascii=False, indent=2))
+        print(json.dumps(compare(a.before, a.after, preserve=a.preserve, edited=a.edited), ensure_ascii=False, indent=2))
     elif a.action == "build":
         build(a.config, a.folder, a.purpose)
     elif a.action == "recover":

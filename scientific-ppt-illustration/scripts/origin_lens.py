@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: MIT
+"""Native draggable circular magnifier for a shared-X Origin line plot."""
+
+import argparse
+import csv
+import json
+import math
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from origin_session import origin_session
+
+EVENT = "".join(
+    f"layer2.{axis}.{edge}=SampleRing.{axis}{sign}SampleRing.d{axis}/2;"
+    for axis in "xy" for edge, sign in (("from", "-"), ("to", "+"))
+)
+
+
+def read_xy(source):
+    with source.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream)
+        header = next(reader, [])
+        data = [list(map(float, row)) for row in reader]
+    if (not 2 <= len(header) <= 9 or len(data) < 2 or any(not s.strip() for s in header)
+            or any(len(row) != len(header) or not all(map(math.isfinite, row)) for row in data)):
+        raise ValueError("Supply a header and complete finite shared-X CSV with 1 to 8 Y columns")
+    return header, list(zip(*data))
+
+
+def install(op, graph, sheet, region, window):
+    """Install the event into a newly generated linear Cartesian graph."""
+    left, top, diameter = window
+    x1, x2, y1, y2 = region
+    graph.activate()
+    main = graph[0]
+    main.activate()
+    if len(graph) != 1 or not (main.xlim[0] <= x1 < x2 <= main.xlim[1]
+                              and main.ylim[0] <= y1 < y2 <= main.ylim[1]):
+        raise ValueError("Supply an ordered region within the main linear axes")
+    op.set_lt_str("spiLensFile", str(Path(__file__).resolve().with_suffix(".c")))
+    if op.lt_float('run.LoadOC("%(spiLensFile$)",16)') != 0:
+        raise RuntimeError("Cannot load Origin shape helper")
+    op.set_lt_str("spiLensFile", "")
+    detail = graph.add_layer()
+    detail.activate()
+    for i, plot in enumerate(main.plot_list(), 1):
+        clone = detail.add_plot(sheet, coly=i, colx=0, type="l")
+        clone.color = plot.color
+        clone.set_float("line.width", 2.5)
+    height = diameter * graph.get_float("width") / graph.get_float("height")
+    if not (0 < diameter < 100 and 0 <= left <= 100 - diameter and 0 <= top <= 100 - height):
+        raise ValueError("Detail window exceeds graph page")
+    detail.lt_exec(f"layer.unit=1;layer.left={left};layer.top={top};"
+                   f"layer.width={diameter};layer.height={height};")
+    detail.set_xlim(0, 1, 0.2)
+    detail.set_ylim(0, 1, 0.2)
+    if op.lt_float("spi_lens_corners()") != 1 or op.lt_float('spi_lens_ellipse("DetailRing")') != 1:
+        raise RuntimeError("Cannot create circular detail window")
+    detail.lt_exec("DetailRing.attach=0;DetailRing.dx=1;DetailRing.dy=1;"
+                   "DetailRing.x=0.5;DetailRing.y=0.5;DetailRing.color=1;DetailRing.linewidth=2.5;"
+                   "layer.x.showaxes=0;layer.y.showaxes=0;layer.x.showlabels=0;layer.y.showlabels=0;"
+                   "layer.border=0;layer.x.ticks=0;layer.y.ticks=0;XB.show=0;YL.show=0;")
+    main.activate()
+    if op.lt_float('spi_lens_ellipse("SampleRing")') != 1:
+        raise RuntimeError("Cannot create draggable region")
+    main.lt_exec(f"SampleRing.attach=2;SampleRing.dx={x2-x1};SampleRing.dy={y2-y1};"
+                 f"SampleRing.x={(x1+x2)/2};SampleRing.y={(y1+y2)/2};"
+                 "SampleRing.color=1;SampleRing.linewidth=2.5;"
+                 f'SampleRing.script$="{EVENT}";SampleRing.script=4;SampleRing.run();')
+    return verify(graph)
+
+
+def verify(graph):
+    main, detail = graph[0], graph[1]
+    main.activate()
+    ring = main.label("SampleRing")
+    if not ring or ring.get_int("script") != 4 or ring.get_str("script").strip() != EVENT:
+        raise ValueError("Missing or changed native move/resize event")
+    if [p.name for p in main.plot_list()] != [p.name for p in detail.plot_list()]:
+        raise ValueError("The two layers must use identical datasets")
+    result = []
+    for axis, bounds in (("x", detail.xlim), ("y", detail.ylim)):
+        center = ring.get_float(axis)
+        half = ring.get_float("d" + axis) / 2
+        if not half > 0 or any(abs(a - b) > half * 0.01 for a, b in zip(
+                bounds[:2], (center - half, center + half))):
+            raise ValueError(f"Magnifier {axis} range did not follow the sampling ring")
+        result.extend(bounds[:2])
+    return result
+
+
+def build(source, output, region, window):
+    header, columns = read_xy(source)
+    if output.suffix.lower() != ".opju" or output.exists() or output.is_symlink():
+        raise ValueError("Supply a new OPJU path")
+    if not all(math.isfinite(n) for n in (*region, *window)):
+        raise ValueError("Supply finite coordinates")
+    output = output.absolute()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        candidate = Path(tmp) / "lens.opju"
+        with origin_session() as op:
+            op.new()
+            sheet = op.new_sheet("w")
+            sheet.cols = len(header)
+            for i, values in enumerate(columns):
+                sheet.from_list(i, list(values), header[i], axis="Y" if i else "X")
+            graph = op.new_graph()
+            main = graph[0]
+            colors = ("#205491", "#CC6915", "#127B78", "#953E77",
+                      "#555555", "#795438", "#64812B", "#6976C4")
+            for i in range(1, len(columns)):
+                p = main.add_plot(sheet, coly=i, colx=0, type="l")
+                p.color = colors[i-1]
+                p.set_float("line.width", 3)
+            main.rescale()
+            main.lt_exec("layer.x.showaxes=3;layer.y.showaxes=3;layer.x2.ticks=0;"
+                         "layer.y2.ticks=0;legend -r;doc -uw;")
+            install(op, graph, sheet, region, window)
+            main.lt_exec("Legend.x=layer.x.from+0.43*(layer.x.to-layer.x.from);"
+                         "Legend.y=layer.y.from+0.88*(layer.y.to-layer.y.from);")
+            name = graph.name
+            if not op.save(str(candidate)):
+                raise RuntimeError("Cannot save Origin magnifier")
+            op.new()
+            if not op.open(str(candidate)):
+                raise RuntimeError("Cannot reopen Origin magnifier")
+            graph = op.find_graph(name)
+            graph.activate()
+            initial = verify(graph)
+            detail = graph[1]
+            geometry = ("left", "top", "width", "height")
+            fixed = [detail.get_float(k) for k in geometry]
+            graph[0].lt_exec("SampleRing.x=SampleRing.x+SampleRing.dx*0.1;")
+            shifted = verify(graph)
+            if shifted[0] <= initial[0]:
+                raise ValueError("Native drag event failed after reopen")
+            graph[0].lt_exec("SampleRing.dx=SampleRing.dx*0.8;SampleRing.dy=SampleRing.dy*0.8;")
+            resized = verify(graph)
+            if any(resized[i+1] - resized[i] >= shifted[i+1] - shifted[i] for i in (0, 2)):
+                raise ValueError("Native resize event failed after reopen")
+            if fixed != [detail.get_float(k) for k in geometry]:
+                raise ValueError("Detail window moved during selection change")
+        os.link(candidate, output)
+    return {"graph": name, "region": initial, "series": len(columns)-1, "move_test": "passed"}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--region", type=float, nargs=4, required=True, metavar=("XMIN", "XMAX", "YMIN", "YMAX"))
+    parser.add_argument("--window", type=float, nargs=3, required=True, metavar=("LEFT", "TOP", "WIDTH"))
+    args = parser.parse_args()
+    print(json.dumps(build(args.source, args.output, args.region, args.window)))

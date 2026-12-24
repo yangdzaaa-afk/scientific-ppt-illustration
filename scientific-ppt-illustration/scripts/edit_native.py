@@ -227,6 +227,14 @@ def _shape_row(node, parents):
            "fill": _fill_summary(node),
            "metadata": _metadata(identity),
            "alt_text": identity.get("descr", "")}
+    if row["type"] == "graphicFrame":
+        ole = node.find(".//p:oleObj", N)
+        if ole is not None:
+            row["ole"] = {"prog_id": ole.get("progId", ""),
+                          "linked": ole.find("p:link", N) is not None}
+    geometry = node.find("p:spPr/a:prstGeom", N)
+    if geometry is not None:
+        row["geometry"] = geometry.get("prst")
     line = node.find("p:spPr/a:ln", N)
     if line is not None:
         row["line"] = {
@@ -1063,6 +1071,14 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             continue
         if operation.keys() == {"slide", "group"}:
             changes.append(_make_group(root, slide, operation["group"]))
+            changed.add(part)
+            continue
+        if operation.keys() == {"slide", "move_inset_marker"}:
+            from figure_geometry import move_inset_marker
+
+            if len(operations) != 1:
+                raise ValueError("Use one isolated marker move to preserve the fixed window")
+            changes.append(move_inset_marker(root, slide, operation["move_inset_marker"]))
             changed.add(part)
             continue
         if operation.keys() == {"slide", "move_connected"}:

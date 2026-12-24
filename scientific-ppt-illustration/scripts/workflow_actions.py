@@ -25,9 +25,10 @@ from workflow_engine import Artifact, NodeContext, WorkflowEngine
 Action = Callable[[NodeContext], Any]
 _PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow"}
 _ORIGIN = {"scientific_data_plot", "origin_curve_analysis"}
-_HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk", "chemdraw_revision"}
+_HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk", "chemdraw_revision",
+                          "origin_pie", "origin_lens"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route"}
-_READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit",
+_READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
               "manuscript_lint", "entity_provenance", "review_response_mapping"}
 
 
@@ -70,7 +71,8 @@ def _missing_parameters(action, execution):
         fields.append("destination")
     if _is_patch(route, args.get("source")):
         fields.append("operations")
-    if route in _HOST_BUILDS:
+    if route in _HOST_BUILDS or (route == "figure_source_inspection"
+                                 and Path(str(args.get("source"))).suffix.lower() in {".opj", ".opju"}):
         fields.append("allow_host")
     return [key for key in fields if not args.get(key)
             or (key == "allow_host" and args[key] is not True)]
@@ -443,7 +445,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         destination = Path(args["destination"])
         if destination.exists() or destination.is_symlink():
             raise FileExistsError(destination)
-        bundles = (_HOST_BUILDS - {"chemdraw_revision"}) | {
+        bundles = (_HOST_BUILDS - {"chemdraw_revision", "origin_lens", "origin_pie"}) | {
             "microscopy", "field_panels", "reference_figure_reconstruction", "paper_visual_consistency"
         }
         if destination.suffix.lower() == ".pptx" and (assembled or route in bundles):
@@ -529,6 +531,30 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         renderer = args.get("renderer", "direct")
         report = build(source, destination, renderer=renderer)
         target = destination / "SI_Figures.pptx"
+    elif route == "figure_source_inspection":
+        from edit_native import read_inventory
+        from origin_figures import inventory
+
+        if source.suffix.lower() == ".pptx":
+            report = read_inventory(source)
+        elif source.suffix.lower() in {".opj", ".opju"}:
+            report = inventory(source, objects=True)
+            report["source_sha256"] = frozen[source]
+        else:
+            raise ValueError("Inspect the original PPTX, OPJ or OPJU, not a rendered copy")
+        report.update(review_required=True, scope="inventory_only",
+                      required_inputs=context.node.metadata["support"]["required_inputs"])
+    elif route == "origin_lens":
+        from origin_lens import build
+
+        spec = json.loads(source.read_text("utf-8-sig"))
+        target = destination
+        report = build(source.parent / spec["source"], target, spec["region"], spec["window"])
+    elif route == "origin_pie":
+        from origin_pie import build
+
+        target = destination
+        report = build(source, destination, request=manifest.metadata["request_text"])
     elif route in _ORIGIN:
         target = _origin_build(source, Path(args["destination"]).absolute())
         report = {"edit_writeback": "not tested", "visual_validation": "not_run"}
@@ -678,9 +704,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         metadata.update(review_required=True, completion_claim="entity_candidates_only")
     if assembled:
         metadata.update(bundle=True, host_started=report["host_started"])
+    elif route == "figure_source_inspection":
+        metadata.update(host_started="graphs" in report, completion_claim="source_inventory_only")
     elif route == "reference_figure_reconstruction":
         metadata.update(bundle=True, host_started=bool(spec.get("visual_review")))
-    elif route == "chemdraw_revision":
+    elif route in {"chemdraw_revision", "origin_pie", "origin_lens"}:
         metadata.update(host_started=True, review_required=True)
     elif route not in _HOST_BUILDS:
         metadata["host_started"] = False
