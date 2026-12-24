@@ -292,3 +292,55 @@ def test_prepared_panels_are_not_published_figures(tmp_path, route):
     assert meta["route"] == route and meta["status"] == "prepared"
     assert meta["bundle"] and not state["deliverable_ready"]
     assert (out / expected).is_file()
+
+
+def test_unified_entry_executes_reconstruction_path_scene_and_palette(tmp_path):
+    import json
+    from hashlib import sha256
+    from PIL import Image
+    from pptx import Presentation
+    from scientific_ppt import run_request
+
+    image = tmp_path / "reference.png"
+    Image.new("RGB", (160, 100), "white").save(image)
+    spec = {
+        "source": image.name,
+        "sha256": sha256(image.read_bytes()).hexdigest(),
+        "region_px": [0, 0, 160, 100], "width_mm": 80,
+        "objects": [{"id": "box", "kind": "rect", "box_px": [10, 10, 120, 70],
+                     "stroke": "315965", "width_pt": 0.8}],
+    }
+    request = tmp_path / "reconstruct.json"
+    request.write_text(json.dumps(spec), encoding="utf-8")
+    result = run_request("重绘参考图", sources=request, destination=tmp_path / "reconstructed")
+    assert result["status"] == "succeeded", result["nodes"]
+    assert (tmp_path / "reconstructed" / "figure.pptx").is_file()
+
+    scene = tmp_path / "scene.json"
+    scene.write_text(json.dumps({"slides": [{"components": [{"kind": "h_cell"}]}]}), encoding="utf-8")
+    result = run_request("画一个电催化 H 型池", sources=scene, destination=tmp_path / "scene")
+    assert result["status"] == "succeeded", result["nodes"]
+    assert Presentation(tmp_path / "scene" / "scenes.pptx").slides
+
+    palette = tmp_path / "palette.json"
+    palette.write_text(json.dumps({"entities": [{"id": "Cu", "role": "catalyst"},
+                                                  {"id": "Ag", "role": "catalyst"}]}), encoding="utf-8")
+    result = run_request("全文图稿配色统一", sources=palette, destination=tmp_path / "palette-result.json")
+    assert result["status"] == "succeeded", result["nodes"]
+    assert json.loads((tmp_path / "palette-result.json").read_text(encoding="utf-8"))["colors"]
+
+
+def test_unified_entry_executes_native_path_text(tmp_path):
+    import json
+    from pptx import Presentation
+    from scientific_ppt import run_request
+
+    source = tmp_path / "path-text.json"
+    source.write_text(json.dumps({"page": [600, 400], "labels": [{
+        "id": "flow", "text": "CO2 flow", "points": [[80, 280], [240, 180], [460, 250]],
+        "size": 16, "spacing": 3,
+    }]}), encoding="utf-8")
+    result = run_request("让流路标签沿折线保持可编辑", sources=source,
+                         destination=tmp_path / "path-text.pptx")
+    assert result["status"] == "succeeded", result["nodes"]
+    assert len(Presentation(tmp_path / "path-text.pptx").slides[0].shapes) == 8
