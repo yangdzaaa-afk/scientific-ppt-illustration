@@ -169,6 +169,46 @@ def test_style_batch_recolors_one_explicit_selector_set_and_reports_timings(tmp_
         assert colors.count("A0522D") == 2
 
 
+def test_batch_edit_except_uses_final_expected_count_and_preserves_excluded_object(tmp_path):
+    src = make(tmp_path / "batch-except-source.pptx")
+    prs = Presentation(src)
+    for name, x in [("batch_label_1", 10), ("batch_label_2", 55)]:
+        extra = prs.slides[0].shapes.add_shape(
+            MSO_SHAPE.RECTANGLE, Mm(x), Mm(85), Mm(30), Mm(8)
+        )
+        extra.name = name
+        extra.fill.solid()
+        extra.fill.fore_color.rgb = RGBColor.from_string("123456")
+    prs.save(src)
+    out = tmp_path / "batch-except-out.pptx"
+    result = patch_pptx(
+        src,
+        out,
+        [{
+            "slide": 1,
+            "batch_edit": {
+                "select": {"name_prefix": "batch_label"},
+                "expected": 1,
+                "except": {"name": "batch_label_2"},
+                "except_expected": 1,
+                "set": {"fill_rgb": "A0522D"},
+            },
+        }],
+    )
+    assert result["changes"][0]["count"] == 1
+    assert result["changes"][0]["excluded_count"] == 1
+    with ZipFile(out) as package:
+        root = etree.fromstring(package.read("ppt/slides/slide1.xml"))
+        colors = {
+            name: root.xpath(
+                f"//p:sp[p:nvSpPr/p:cNvPr[@name='{name}']]/p:spPr/a:solidFill/a:srgbClr/@val",
+                namespaces=N,
+            )[0]
+            for name in ("batch_label_1", "batch_label_2")
+        }
+    assert colors == {"batch_label_1": "A0522D", "batch_label_2": "123456"}
+
+
 def test_style_batch_expected_count_rejects_without_publishing(tmp_path):
     src = make(tmp_path / "batch-source.pptx")
     out = tmp_path / "batch-failed.pptx"
