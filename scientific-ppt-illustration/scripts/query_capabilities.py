@@ -29,8 +29,13 @@ _STRONG_RECONSTRUCTION_TERMS = (
 
 # Kept here so catalog discovery and primary routing obey the same restrictions.
 _NEGATION = r"(?:不需要|不要|不用|不能|无需|禁止|别|不)"
+_REDRAW = r"(?:重绘|重画|重新绘制|复刻|重建)"
+_REFERENCE = r"(?:附件(?:中|里)?(?:的)?(?:参考图|图片|图稿|图)|参考图|这张图)"
 _FORBIDDEN = {
-    "reference_figure_reconstruction": _NEGATION + r"(?:再)?(?:重绘|重画|重新绘制|复刻|重建)",
+    "reference_figure_reconstruction": (
+        _NEGATION + r"(?:再)?(?:(?:按|照着?|根据|把)?(?:" + _REFERENCE + r"|附件|图))?" + _REDRAW
+        + "|" + _NEGATION + r"(?:按|照着?|根据)" + _REFERENCE
+    ),
     "image_placement": _NEGATION + r"(?:再)?(?:插入图片|整页图片|把图片放到ppt|把整页变成图片)",
     "localized_style_edit": _NEGATION + r"(?:修改|改|换|重新配)(?:任何|所有)?(?:原子|基底|分子)?(?:颜色|色)",
     "figure_local_revision": _NEGATION + r"(?:修改|改动|改|碰|动)(?:figure|图稿|图版|图[0-9])",
@@ -70,6 +75,9 @@ def route_task(text, *, _blocked=None):
             matched.append(phrase)
     if "pptskill" in compact and any(t in compact for t in ("这个图", "这张图", "参考图", "复刻")):
         matched.append("pptskill")
+    if re.search(_REFERENCE + _REDRAW + "|" + _REDRAW + r"(?:这份|这张)?" + _REFERENCE
+                 + r"|(?:按|照着?|根据)附件复刻|把图" + _REDRAW + r"成可编辑", compact):
+        matched.append("reference-redraw")
     if (any(word in compact for word in ("重绘", "重新组织", "整理"))
             and any(word in compact for word in ("文章", "图稿", "图表", "图标"))
             and any(word in compact for word in ("附件", "参考", "ppt", "pptx", "论文", "文章"))):

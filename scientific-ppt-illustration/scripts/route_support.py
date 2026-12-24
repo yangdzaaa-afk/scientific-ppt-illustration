@@ -12,6 +12,14 @@ from typing import Any
 
 
 ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
+    "image_placement": {
+        "implementation_status": "implemented",
+        "required_inputs": ["PNG or JPEG", "new PPTX path"],
+        "produces": ["single-picture PPTX"],
+        "host_boundary": "image pixels remain fixed, PowerPoint review is separate",
+        "execution": "explicit picture placement without reconstruction",
+        "evidence_level": "bounded file tests", "missing_defaults": ["image", "new PPTX path"],
+    },
     "research_talk": {
         "implementation_status": "partial",
         "required_inputs": ["talk JSON with outline, artwork and manuscript bindings", "new directory"],
@@ -294,7 +302,7 @@ def inline_inputs(route_id, request):
         match = re.fullmatch(
             r"(?:请|帮我)?(?:画|绘制|生成)(?:一个|个|一张)?(?:可编辑的?)?(?:电催化)?"
             r"(H型电解池|H型池|H-cell|流动池|三电极池)(?:示意图|装置图)?"
-            r"(?:[，,]?(?:放在|放到|做成|生成)(?:一页|1页)?(?:可编辑的?)?PPTX?[里中]?)?[。.]?",
+            r"(?:[，,]?(?:(?:放在|放到|做成|生成)(?:一页|1页)?(?:可编辑的?)?PPTX?[里中]?|要求可编辑))?[。.]?",
             "".join(request.split()), re.I)
         if match:
             args["device"] = {"流动池": "flow_cell", "三电极池": "three_electrode"}.get(match[1], "h_cell")
