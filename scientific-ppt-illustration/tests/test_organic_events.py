@@ -53,6 +53,18 @@ def chlorination():
     }
 
 
+@pytest.mark.parametrize("page,step,alias", [
+    (2, 1, "single electron transfer"),
+    (2, 2, "proton-coupled electron transfer"),
+    (3, 1, "LigandExchange"),
+])
+def test_long_names_keep_the_same_chemistry(page, step, alias):
+    data = row(page, step)
+    expected = resolve(data)["arrows"]
+    data["events"][0]["type"] = alias
+    assert resolve(data)["arrows"] == expected
+
+
 def test_hat_represents_each_electron_and_distinguishes_equivalent_hydrogens():
     step = chlorination()
     original = deepcopy(step)
@@ -399,9 +411,10 @@ def elementary_step(name, reactants, products, **event):
     )["steps"][0]
 
 
-def test_oxidative_addition_and_reductive_elimination_are_graph_rewrites():
+@pytest.mark.parametrize("addition", ["oxidative_addition", "OxidativeAddition"])
+def test_oxidative_addition_and_reductive_elimination_are_graph_rewrites(addition):
     step = elementary_step(
-        "oxidative_addition",
+        addition,
         [species("complex", "P->[Pd]<-P"), species("rxn", "CBr")],
         [species("product", "C[Pd](Br)(<-P)<-P")],
         metal={"mol": "complex", "metal": 1},

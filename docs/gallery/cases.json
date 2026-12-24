@@ -118,6 +118,13 @@
         "preview": "docs/gallery/output/organic-complex/page-1.png",
         "guide": "docs/gallery/chemistry.md",
         "download": "docs/gallery/output/organic-complex/figure.pptx"
+      },
+      {
+        "zh": "桥联配体与配位异构",
+        "en": "Bridging ligands and geometric isomers",
+        "preview": "docs/gallery/output/organic-coordination/page-1.png",
+        "guide": "docs/gallery/chemistry.md",
+        "download": "docs/gallery/output/organic-coordination/figure.pptx"
       }
     ]
   },

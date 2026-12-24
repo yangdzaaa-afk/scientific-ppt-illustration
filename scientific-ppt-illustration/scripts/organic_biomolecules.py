@@ -7,7 +7,7 @@ from math import hypot
 from chemdraw_ole import SchemeScale
 from native_diagrams import group
 from organic_projections import BACK, INK, PT, _extent, _text
-from pptx_primitives import U
+from pptx_primitives import U, el
 from scientific_components import polygon
 from visual_scenes import rounded_path
 
@@ -369,10 +369,60 @@ def _peptide(c, page, pt, lw, accent):
     )
 
 
+def _bridge(c, name, a, b, label, pt, lw, accent):
+    """Clip a dashed native path to the two ligand text boxes and label its side."""
+    x, y, w, h = a
+    dx, dy = b[0] - x, b[1] - y
+    distance = hypot(dx, dy)
+    if distance == 0:
+        raise ValueError("Coincident bridge endpoints")
+    u, v = dx / distance, dy / distance
+
+    def trim(width, height):
+        return min(width / abs(u) if u else distance, height / abs(v) if v else distance) / 2 + 3
+
+    start, end = trim(w, h), distance - trim(*b[2:])
+    if end - start < 10:
+        raise ValueError("Shorten ligand labels to leave room for a bridge")
+    points = [(x + t * u, y + t * v) for t in (start, end)]
+    line = _line(c, name, points, max(1.2, lw * 0.8), accent)
+    line._element.spPr.ln.append(el("prstDash", val="dash"))
+    size = max(10, pt * 0.82)
+    width, height = _extent(label, size)
+    offset = (abs(v) * width + abs(u) * height) / 2 + 6
+    if u < 0 or (not u and v < 0):
+        offset = -offset
+    mx = x + dx / 2 + offset * v
+    my = y + dy / 2 - offset * u
+    if not width / 2 < mx < 800 - width / 2 or not 50 + height / 2 < my < 350 - height / 2:
+        raise ValueError("Bridge label exceeds the drawing area")
+    _text(c, name + " label", label, mx, my, size, accent, True)
+
+
+def _check_stereo(kind, labels, stereo):
+    """Check explicit labels for repeated sites without assigning an isomer."""
+    if stereo not in ("cis", "trans", "fac", "mer"):
+        raise ValueError("Use cis, trans, fac or mer stereochemistry")
+    if kind == "tetrahedral" or (kind != "octahedral" and stereo in ("fac", "mer")):
+        raise ValueError("Stereochemistry label incompatible with coordination geometry")
+    # Only check unambiguous repeated literal labels. Different names or binding
+    # notations are not treated as interchangeable chemical identities.
+    opposite = ((0, 2), (1, 3)) if kind == "square_planar" else ((0, 5), (1, 4), (2, 3))
+    count = 3 if stereo in ("fac", "mer") else 2
+    repeated = {label for label in labels if labels.count(label) == count}
+    if len(repeated) > 1 and len(set(labels)) > 2:
+        return
+    for label in repeated:
+        across = any(labels[i] == labels[j] == label for i, j in opposite)
+        if across != (stereo in ("trans", "mer")):
+            raise ValueError("Stereochemistry conflicts with ordered ligand positions")
+
+
 def _coordination(c, page, pt, lw, accent):
     entries = page["entries"]
-    if not 1 <= len(entries) <= 3:
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 3:
         raise ValueError("Use one to three metal centres")
+    slots = {}
     for i, entry in enumerate(entries):
         kind = entry["geometry"]
         ligands = entry["ligands"]
@@ -388,6 +438,22 @@ def _coordination(c, page, pt, lw, accent):
             raise ValueError(
                 "Supply a compatible geometry, ordered ligand list and explicit total charge"
             )
+        labels = []
+        for ligand in ligands:
+            if isinstance(ligand, str):
+                label, notation = ligand, ""
+            elif isinstance(ligand, dict):
+                if ligand.keys() - {"label", "notation"}:
+                    raise ValueError("Only label and notation are accepted for a ligand")
+                label, notation = ligand.get("label"), ligand.get("notation", "")
+                if not isinstance(label, str) or not isinstance(notation, str):
+                    raise TypeError("Ligand objects need string label and notation")
+            else:
+                raise TypeError("Ligands must be short labels or label/notation objects")
+            if (not label.strip() or len(label) > 22 or len(notation) > 12
+                    or notation and not notation.startswith(("η", "κ", "μ"))):
+                raise ValueError("Use short ligand labels and η/κ/μ notation")
+            labels.append(f"{notation} {label}".strip())
         cx = 400 + (i - (len(entries) - 1) / 2) * 255
         cy = 206
         with group(
@@ -397,7 +463,7 @@ def _coordination(c, page, pt, lw, accent):
             entry=entry,
         ):
             for j, ((x, y, z), label) in enumerate(
-                zip(GEOMETRIES[kind], ligands, strict=True), 1
+                zip(GEOMETRIES[kind], labels, strict=True), 1
             ):
                 d = hypot(x, y)
                 u, v = x / d, y / d
@@ -412,6 +478,7 @@ def _coordination(c, page, pt, lw, accent):
                     return cx + r * u - v * offset, cy + r * v + u * offset
 
                 name = f"Site {j}"
+                slots[i, j - 1] = (cx + x, cy + y, w, h)
                 if z == 0:
                     _line(c, name, [at(20), at(stop)], lw)
                 elif z > 0:
@@ -452,7 +519,72 @@ def _coordination(c, page, pt, lw, accent):
                     cy - extent,
                     pt,
                 )
-            _caption(c, "Geometry", kind.replace("_", " ").capitalize(), cx)
+            geometry = kind.replace("_", " ").capitalize()
+            stereochemistry = entry.get("stereochemistry")
+            if stereochemistry is not None:
+                _check_stereo(kind, labels, stereochemistry)
+                geometry += f" · {stereochemistry}"
+            _caption(c, "Geometry", geometry, cx)
+    bridges = page.get("bridges", [])
+    if not isinstance(bridges, list) or len(bridges) > 8:
+        raise ValueError("Use at most eight explicit coordination bridges")
+    if bridges:
+        seen = set()
+        with group(c, "Bridging ligands", role="coordination bridge", bridges=bridges):
+            for i, bridge in enumerate(bridges, 1):
+                if not isinstance(bridge, dict) or bridge.keys() - {"a", "b", "label"}:
+                    raise ValueError("Each coordination bridge must be an object")
+                a, b, label = bridge.get("a"), bridge.get("b"), bridge.get("label")
+                if (
+                    not isinstance(a, list)
+                    or not isinstance(b, list)
+                    or len(a) != 2
+                    or len(b) != 2
+                    or any(type(v) is not int for v in (*a, *b))
+                    or not isinstance(label, str)
+                    or not label.strip()
+                    or len(label) > 18
+                    or (a[0], a[1]) not in slots
+                    or (b[0], b[1]) not in slots
+                    or a[0] == b[0]
+                ):
+                    raise ValueError("Bridge endpoints use [entry_index, ligand_index] and a short label")
+                pair = frozenset((tuple(a), tuple(b)))
+                if pair in seen:
+                    raise ValueError("Duplicate coordination bridge")
+                seen.add(pair)
+                _bridge(c, f"Bridge {i}", slots[tuple(a)], slots[tuple(b)], label, pt, lw, accent)
+
+
+def verify_coordination(path, pages):
+    """Read back native groups, original endpoints, dashed paths and editable labels."""
+    from chemistry import formula_runs
+    from edit_native import _identity, _metadata
+    from pptx import Presentation
+
+    counts = []
+    for slide, page in zip(Presentation(path).slides, pages, strict=True):
+        groups = [s for s in slide.shapes if hasattr(s, "shapes")]
+        bridges = page.get("bridges", [])
+        expected = len(page["entries"]) + int(bool(bridges))
+        if len(groups) != expected or slide._element.xpath(".//p:pic|.//p:oleObj"):
+            raise ValueError("Expected editable native coordination groups")
+        for group_shape, entry in zip(groups[:len(page["entries"])], page["entries"], strict=True):
+            if _metadata(_identity(group_shape._element)).get("entry") != entry:
+                raise ValueError("Coordination sites changed")
+        if bridges:
+            group_shape = groups[-1]
+            if _metadata(_identity(group_shape._element)).get("bridges") != bridges:
+                raise ValueError("Bridge endpoints changed")
+            shapes = {s.name: s for s in group_shape.shapes}
+            for i, item in enumerate(bridges, 1):
+                line = shapes[f"Bridge {i}"]
+                label = shapes[f"Bridge {i} label"]
+                text = "".join(r.text for r in formula_runs(item["label"], auto_subscripts=False))
+                if label.text != text or not line._element.xpath(".//a:prstDash[@val='dash']"):
+                    raise ValueError("Native bridge line or label changed")
+        counts.append(expected)
+    return counts
 
 
 def render_biomolecules(canvas, page, scheme):

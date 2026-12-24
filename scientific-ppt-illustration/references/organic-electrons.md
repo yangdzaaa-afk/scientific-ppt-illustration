@@ -2,6 +2,8 @@
 
 ## 声明式机理事件
 
+事件名也接受 `single electron transfer`、`proton-coupled electron transfer`、`OxidativeAddition`、`ReductiveElimination`、`LigandExchange`、`MigratoryInsertion` 和 `β-H elimination` 等写法。它们使用与规范名称相同的位点、电子和产物检查。旧稿的事件名可复用，旧箭头和反应数据仍须符合当前规则。
+
 在 Skill 目录运行 `python scripts/origin_figures.py organic examples/organic-events.json ../work/events.pptx`。见[完整输入](../examples/organic-events.json)和[四页图稿与文献](../../docs/gallery/chemistry.md)。从 `4146e20` 升级时请重新生成原两页示例，旧版错误箭头不能靠更换标签修复。
 
 `mechanism.steps[]` 中的事件需要完整的 `reactants` 和 `products`，每个物种有唯一的 `id` 和 `smiles`。重复计量用多个独立记录。程序计入隐式氢、已展开的氢、同位素和形式电荷，报错差值按产物减反应物计算。HAT、SET、PCET、ligand_exchange、oxidative_addition、reductive_elimination、migratory_insertion 和 beta-H elimination 会在内存中按指定位置修改反应物副本，并将分子图、自由基状态、键级和化学计量与给定产物比较。photoexcitation 与 energy_transfer 检查参与者身份和光学态。完整步骤不能用手写箭头绕过这些规则。

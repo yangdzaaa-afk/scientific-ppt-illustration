@@ -32,6 +32,12 @@ Haworth 投影中环氧原子位于右后方，C1 在右侧。C2 至 C4 在 Fisc
 
 ## 配位几何 · `coordination`
 
+```powershell
+python scripts/scientific_ppt.py --brief --execute --request "画桥联配体和配位几何示意图" --source examples/coordination-bridges.json --output coordination.pptx
+```
+
+[三页示例](../examples/coordination-bridges.json)分别演示双中心桥联、平面四方顺反异构、八面体面式与经式异构。专用入口只接收配位页，直接生成原生 PowerPoint 组合。选中组合后再单击文字或虚线可编辑子对象。线条位置在生成时计算，手动移动中心后需要校对或重新生成桥联线。
+
 `entries` 可含 1 至 3 项。每项填写中心原子 `centre`、几何类型 `geometry`、按下表顺序排列的短标签 `ligands` 和 −9 至 +9 的整数总电荷 `charge`。实楔朝向读者，虚楔指向纸面后方。
 
 | 几何类型 | 配体顺序 |
@@ -39,5 +45,9 @@ Haworth 投影中环氧原子位于右后方，C1 在右侧。C2 至 C4 在 Fisc
 | `square_planar` | 上、右、下、左 |
 | `tetrahedral` | 右上和左上在纸面内，左下向后，右下向前 |
 | `octahedral` | 轴向上、右后、左后、右前、左前、轴向下 |
+
+`ligands` 中可用字符串，或 `{"label":"N","notation":"κ"}`、`{"label":"L","notation":"η^{2}"}` 等短标签。`notation` 以 η、κ 或 μ 开头。`stereochemistry` 可省略，平面四方支持 `cis`、`trans`，八面体另支持 `fac`、`mer`。对可明确比较的重复标签核对相对位置，不自动指定构型。
+
+页级 `bridges` 示例为 `[{"a":[0,1],"b":[1,3],"label":"μ-pyz"}]`，每个端点依次写中心序号、配体槽位，两者均从 0 开始。这条虚线连接第一个平面四方中心的右侧配体与第二个中心的左侧配体。每页最多 8 条，须跨中心，不能重复。虚线表示同一桥联配体的两个配位位点，不能据此推断键级。多桥、交叉或带电荷括号时需检查遮挡。
 
 自行调整配体标签，使配位原子靠近中心。例如羰基在左写 `OC`，在右写 `CO`。氨配体可写 `H_{3}N` 或 `NH_{3}`。示例给出 [PtCl₄]²⁻、Ni(CO)₄ 和 [Co(NH₃)₆]³⁺ 的理想化几何。绘制时不推断氧化态、价态、配位方式或异构体。参考 [OpenStax Chemistry 2e 第 19.2 节](https://openstax.org/books/chemistry-2e/pages/19-2-coordination-chemistry-of-transition-metals)和 [IUPAC 无机化学命名红皮书](https://iupac.org/what-we-do/books/redbook/)。

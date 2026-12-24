@@ -286,6 +286,15 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "evidence_level": "Windows ChemDraw/PowerPoint bounded cases",
         "missing_defaults": ["structure source", "explicit reaction steps", "arrow edits"],
     },
+    "coordination_diagram": {
+        "implementation_status": "partial",
+        "required_inputs": ["coordination page JSON", "new PPTX path"],
+        "produces": ["native editable metal centres, ligands, labels and optional bridge paths"],
+        "host_boundary": "二维配位示意，配体顺序、桥联端点与构型由输入指定。需检查遮挡。",
+        "execution": "organic_synthesis.build with coordination entries",
+        "evidence_level": "native PowerPoint coordination examples",
+        "missing_defaults": ["metal centres, geometry, ordered ligands, charge and explicit bridge endpoints"],
+    },
     "organic_synthesis_route": {
         "implementation_status": "partial",
         "required_inputs": ["confirmed structures", "ordered reaction steps", "conditions and yields"],

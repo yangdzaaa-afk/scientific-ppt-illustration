@@ -36,12 +36,24 @@ _EXPLICIT = {
 }
 
 
+_ALIASES = {
+    "hydrogen_atom_transfer": "hat",
+    "proton_coupled_electron_transfer": "pcet",
+    "single_electron_transfer": "set",
+    "oxidativeaddition": "oxidative_addition",
+    "reductiveelimination": "reductive_elimination",
+    "ligandexchange": "ligand_exchange",
+    "migratoryinsertion": "migratory_insertion",
+    "betahelimination": "beta_h_elimination",
+}
+
+
 def _name(event):
     if not isinstance(event, dict) or not isinstance(event.get("type"), str):
         raise TypeError("Each mechanism event needs a type")
     name = event["type"].strip().lower().replace("-", "_").replace(" ", "_")
-    if name == "hydrogen_atom_transfer":
-        name = "hat"
+    name = name.replace("β", "beta")
+    name = _ALIASES.get(name, name)
     if name not in _CHECKED | _EXPLICIT | _DECLARED:
         raise ValueError(f"Unsupported mechanism event: {name}")
     return name

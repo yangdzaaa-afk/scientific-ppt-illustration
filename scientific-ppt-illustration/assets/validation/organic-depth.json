@@ -53,6 +53,18 @@
       "slides": 4,
       "embedded_drawings": 0
     },
+    "organic-coordination": {
+      "date": "2026-12-25",
+      "render": "pass",
+      "visual_inspection": "pass",
+      "save_reopen": "pass",
+      "source": "docs/gallery/output/organic-coordination/figure.pptx",
+      "sha256": "e22374f337e4ff890757dfc6bddd65bdea9d18989d7685835ae0154aae3ace9d",
+      "slides": 3,
+      "embedded_drawings": 0,
+      "native_groups": [3, 2, 2],
+      "edit_probe": "PowerPoint 16.0 saved and reopened a copy with the bridge label edited and the dashed line set to 2.75 pt. Public rebuild matched all three slide XML parts and rendered pixels."
+    },
     "organic-mechanism": {
       "render": "pass",
       "visual_inspection": "pass",

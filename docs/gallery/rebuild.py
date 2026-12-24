@@ -20,6 +20,7 @@ ORGANIC = {
     "organic-events": EXAMPLES / "organic-events.json",
     "organic-complex": EXAMPLES / "complex-structures.json",
     "organic-bio": EXAMPLES / "biomolecules.json",
+    "organic-coordination": EXAMPLES / "coordination-bridges.json",
     "organic-route": EXAMPLES / "literature-route.json",
     "organic-rapamycin": EXAMPLES / "organic-rapamycin.json",
 }

@@ -29,6 +29,10 @@ from query_capabilities import (  # noqa: E402
 from route_support import assess_route  # noqa: E402
 
 
+_COORDINATION_TERMS = ("桥联配体", "桥联配合物", "配位几何", "配位示意图", "配位标记",
+                       "配位化合物示意图", "bridging ligand", "bridging ligands",
+                       "coordination diagram", "coordination geometry")
+
 ROUTES = (
     {
         "route": "journal_guidelines",
@@ -418,6 +422,15 @@ ROUTES = (
         "priority": 1,
     },
     {
+        "route": "coordination_diagram",
+        "patterns": _COORDINATION_TERMS,
+        "primary": "scripts/organic_biomolecules.py:render_biomolecules",
+        "documents": ("references/organic-biomolecules.md",),
+        "secondary": ("scripts/organic_synthesis.py",),
+        "verification": "scientific", "required_mode": "native",
+        "forbid_full_slide_picture": True, "capability_ids": ("C069",), "priority": 6,
+    },
+    {
         "route": "organic_synthesis_route",
         "patterns": (
             "天然产物多步全合成", "多步全合成路线", "天然产物全合成",
@@ -620,6 +633,15 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                   and _present(a, source, compact)]
     chemistry = [a for a in aliases["C069"] if _present(a, source, compact)]
     task = _source_task(compact)
+    coordination = (
+        re.search("配合物|配位化合物|配位图|双核|多核|配位中心|metalcomplex", compact)
+        and re.search("桥联|氯桥|氧桥|μ[-−]|η/κ|cis/trans|fac/mer|平面四方|四方平面|八面体|四面体|顺反异构|面式|经式", compact)
+        or any(_present(term, source, compact) for term in _COORDINATION_TERMS)
+    )
+    if coordination and (checking or "只读" in compact) and not (word or pdf or comparing):
+        choice = next(item for item in ROUTES if item["route"] == "style_audit")
+        return _advice(query_text, [_route_summary(choice, ["inspect_style"], 9000)],
+                       constraints, matches, "只读清点原生对象，配位关系需对照输入核实。")
     if (not checking and re.search("只读|只看|核对|不要|禁止|不改|不修改|无需|别改|inspect|readonly", compact)
             and re.search("xrd|xps|xanes|exafs|晶面标注|谱图修改", compact)):
         item = {"route": "figure_source_inspection", "primary": "scripts/origin_figures.py",
@@ -738,7 +760,12 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             continue
         if item["route"] in blocked:
             continue
+        if item["route"] in {"coordination_diagram", "organic_mechanism"} and coordination and (
+                checking or comparing or re.search("只读|不要画|不绘制|无需绘制|禁止绘制|配位多面体|晶体结构|cif|poscar|vesta|三维|3d", compact)):
+            continue
         hits = [pattern for pattern in item["patterns"] if _present(pattern, source, compact)]
+        if item["route"] == "coordination_diagram" and coordination and not hits:
+            hits = ["coordination"]
         if item["route"] == "manuscript_lint" and checking and not pdf and not comparing and (
                 word or "论文" in compact or "正文" in compact or "补充材料" in compact
                 or _present("si", source, compact) or "supportinginformation" in compact) and any(term in compact for term in (

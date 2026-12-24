@@ -1,0 +1,51 @@
+{
+  "style": "illustration",
+  "pages": [
+    {
+      "kind": "biomolecules",
+      "view": "coordination",
+      "title": "Pyrazine bridge between two Pd(II) centres",
+      "source": "Original coordination schematic with explicit donor sites. No measured coordinates.",
+      "entries": [
+        {
+          "geometry": "square_planar",
+          "centre": "Pd",
+          "ligands": ["Cl", {"label": "N", "notation": "κ"}, "Cl", "H_{3}N"],
+          "charge": 0,
+          "stereochemistry": "trans"
+        },
+        {
+          "geometry": "square_planar",
+          "centre": "Pd",
+          "ligands": ["Cl", "NH_{3}", "Cl", {"label": "N′", "notation": "κ"}],
+          "charge": 0,
+          "stereochemistry": "trans"
+        }
+      ],
+      "bridges": [{"a": [0, 1], "b": [1, 3], "label": "μ-pyz"}],
+      "note": "pyz = pyrazine. The dashed line links the two donor sites of one bridging ligand."
+    },
+    {
+      "kind": "biomolecules",
+      "view": "coordination",
+      "title": "Square planar isomers of PtCl_{2}(NH_{3})_{2}",
+      "source": "Idealized ligand positions around Pt(II).",
+      "entries": [
+        {"geometry": "square_planar", "centre": "Pt", "ligands": ["Cl", "Cl", "NH_{3}", "H_{3}N"], "charge": 0, "stereochemistry": "cis"},
+        {"geometry": "square_planar", "centre": "Pt", "ligands": ["Cl", "NH_{3}", "Cl", "H_{3}N"], "charge": 0, "stereochemistry": "trans"}
+      ],
+      "note": "The two chloride ligands are adjacent in the cis isomer and opposite in the trans isomer."
+    },
+    {
+      "kind": "biomolecules",
+      "view": "coordination",
+      "title": "Octahedral isomers of CoCl_{3}(NH_{3})_{3}",
+      "source": "Idealized ligand positions around Co(III).",
+      "entries": [
+        {"geometry": "octahedral", "centre": "Co", "ligands": ["Cl", "Cl", "Cl", "NH_{3}", "H_{3}N", "NH_{3}"], "charge": 0, "stereochemistry": "fac"},
+        {"geometry": "octahedral", "centre": "Co", "ligands": ["Cl", "Cl", "H_{3}N", "NH_{3}", "H_{3}N", "Cl"], "charge": 0, "stereochemistry": "mer"}
+      ],
+      "note": "The three chloride ligands define a face in the fac isomer and a meridian in the mer isomer."
+    }
+  ]
+}

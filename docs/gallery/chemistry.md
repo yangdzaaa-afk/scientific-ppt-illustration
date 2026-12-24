@@ -65,6 +65,12 @@ Condition annotations are native PowerPoint text runs. Formula digits in source 
 | [三篇论文选段 / Synthesis excerpts](output/organic-pressure/figure.pptx) | [Structures, original papers and SI](organic-pressure-study/README.md). Includes selected steps towards tutin, cephanolide A and arbornamine. |
 | [机理与投影 / Mechanisms and projections](output/organic-mechanism/figure.pptx) | [Seven-page guide](organic-mechanism-study/README.md). The revised acyl substitution includes chloride as a single-atom CDX. |
 
+## 桥联与配位几何 · Coordination diagrams
+
+[下载三页可编辑 PPT](output/organic-coordination/figure.pptx) · [桥联配体](output/organic-coordination/page-1.png) · [顺反异构](output/organic-coordination/page-2.png) · [面式与经式](output/organic-coordination/page-3.png) · [输入配置](../../scientific-ppt-illustration/examples/coordination-bridges.json)
+
+桥联示例用虚线连接同一吡嗪配体的两个氮供体位点。每个金属中心各自成组，虚线和桥联标记另成一组。三页均可直接在 PowerPoint 内修改文字和线条。配体顺序、供体和异构体标签由输入指定。
+
 ## 如何核对 · Reading the evidence
 
 - Clayden 等《有机化学》第 2 版第 5 章正文 118–121 页把负电荷、孤对和已有键区分为三类箭尾来源。第 119 页的溴离子与硼氢化物示例说明为什么要检查具体供电子部位。第 15 章的取代与第 20 章的质子转移用于检查哪一根 σ 键断裂。程序只解析声明的电子移动。参考图不进入软件包。
@@ -78,7 +84,7 @@ Condition annotations are native PowerPoint text runs. Formula digits in source 
 
 ```sh
 python -m pip install -r scientific-ppt-illustration/requirements-chemdraw.txt
-python docs/gallery/rebuild.py work/chemistry --only organic-electrons organic-plate organic-route organic-complex organic-bio organic-mechanism organic-rapamycin --roundtrip
+python docs/gallery/rebuild.py work/chemistry --only organic-electrons organic-plate organic-route organic-complex organic-bio organic-coordination organic-mechanism organic-rapamycin --roundtrip
 ```
 
 Windows output was inspected in PowerPoint 16 and edited in ChemDraw 26. The macOS evidence covers an earlier six-molecule probe. No new Mac editing claim is made. The project [license](../../LICENSE) covers original code and artwork. See each source for data terms. Figures are generated from chemical graphs, explicit relationships or symbolic inputs. Book pages, article figures and supplementary PDFs are not redistributed.

@@ -27,7 +27,7 @@ _PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow"}
 _ORIGIN = {"scientific_data_plot", "origin_curve_analysis"}
 _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk", "chemdraw_revision",
                           "origin_pie", "origin_lens", "origin_spectra"}
-_ORGANIC = {"organic_mechanism", "organic_synthesis_route"}
+_ORGANIC = {"organic_mechanism", "organic_synthesis_route", "coordination_diagram"}
 _READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
               "manuscript_semantics", "manuscript_lint", "entity_provenance", "review_response_mapping"}
 
@@ -625,8 +625,18 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 report = {"slides": 1, "molecules": 1}
             else:
                 spec = json.loads(source.read_text("utf-8-sig"))
+                if route == "coordination_diagram" and any(
+                        p.get("kind") != "biomolecules" or p.get("view") != "coordination"
+                        for p in spec["pages"]):
+                    raise ValueError("Expected native coordination pages")
                 report = build(spec, candidate, root=source.parent)
-            report["drawings"] = inspect_presentation(candidate)
+            if route == "coordination_diagram":
+                from organic_biomolecules import verify_coordination
+
+                report.update(native_coordination=True, review_required=True,
+                              native_groups=verify_coordination(candidate, spec["pages"]))
+            else:
+                report["drawings"] = inspect_presentation(candidate)
             os.link(candidate, target)
     elif route in {"graphical_abstract", "image_placement"}:
         from graphical_abstract import build

@@ -178,6 +178,7 @@ eferences/semantic-palette.md |
 | Graphical Abstract、图文摘要和已有面板组合 | `scripts/graphical_abstract.py` | `references/graphical-abstract.md` |
 | PDF 图表定位、显示比对及可编辑科研汇报 | `scripts/paper_pdf_regions.py`、`scripts/academic_talk.py` | `references/manuscript-objects.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
+| 桥联配体、配位几何、η/κ/μ、cis/trans 和 fac/mer | `coordination_diagram` 生成 PowerPoint 原生组合，按给定槽位连线 | [配位示意与端点顺序](references/organic-biomolecules.md) |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |
 | VTK 分子、晶体、吸附、Cube | `scripts/rendered_structure.py`、`scripts/rendered_structures.py`、`scripts/rendered_fields.py` | `references/rendered-3d.md` |
 | 其他几何或材料插图 | `scripts/query_capabilities.py --query "关键词"` | 只读查询结果指向的文档 |
