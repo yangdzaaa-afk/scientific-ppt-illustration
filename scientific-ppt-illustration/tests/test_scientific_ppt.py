@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from scientific_ppt import plan_request
 
@@ -42,3 +44,25 @@ def test_unified_entry_emits_declared_resumable_workflow_without_claiming_execut
     route_nodes = [row for row in workflow["nodes"] if row["id"].startswith("route_")]
     assert route_nodes
     assert all(row["status"] == "pending" for row in workflow["nodes"])
+
+
+def test_unified_entry_freezes_real_source_artifacts(tmp_path):
+    source = tmp_path / "input.csv"
+    source.write_text("x,y\n1,2\n", encoding="utf-8")
+    plan = plan_request("用给定表格生成曲线", sources=[source], limit=3)
+    assert plan["sources"] == [str(source.resolve())]
+    workflow = plan["workflow"]
+    assert workflow["metadata"]["source_count"] == 1
+    freeze = next(row for row in workflow["nodes"] if row["id"] == "freeze_sources")
+    assert freeze["inputs"] == ["request", "source_1"]
+    assert workflow["artifacts"]["source_1"]["path"] == str(source.resolve())
+    assert workflow["artifacts"]["source_1"]["sha256"]
+
+
+def test_execute_plan_requires_explicit_route_action():
+    from scientific_ppt import execute_plan
+    from workflow_actions import MissingWorkflowAction
+
+    plan = plan_request("用给定表格生成曲线", limit=3)
+    with pytest.raises(MissingWorkflowAction):
+        execute_plan(plan)

@@ -17,6 +17,8 @@ python scripts/scientific_ppt.py --request "修改 Figure 3 后同步正文、SI
 
 输出中的 `workflow` 字段遵循 `scientific-ppt-workflow-v1`。真正执行时，调用方必须为节点注册宿主动作，再用 `scripts/workflow_engine.py` 的 `WorkflowEngine.run()` 执行。缺少动作、输出文件或依赖时，节点会进入 `failed` 或 `blocked`，不会形成成功状态。
 
+Python 调用方也可以使用 `scientific_ppt.execute_plan(plan, registry=registry)`。`ActionRegistry` 的严格模式会在执行前拒绝缺失的 route action。非严格模式会记录失败节点，适合生成待人工处理的恢复报告。
+
 ## 实体来源图
 
 使用 `scripts/scientific_entity_graph.py` 建立跨文件来源登记。每条来源包含文件 SHA-256、文件类型和对象定位。实体解析只接受显式别名、metadata 或人工绑定。文件名和图片外观不能单独证明两个对象是同一科研实体。
@@ -34,6 +36,17 @@ python scripts/scientific_ppt.py --request "修改 Figure 3 后同步正文、SI
 ```
 
 `paper_series.py register` 可以通过 `entity_graph` 字段把来源图固定到论文系列 manifest。后续改稿会检查来源图是否变化。来源图变化后必须重新登记或明确提交新的人工确认。
+
+## 多文件交付
+
+宿主适配器应先生成 candidate，再交给 `scripts/delivery_protocol.py`。`DeliveryTransaction` 会记录 candidate 和目标文件的哈希、目标修改前状态、逐文件状态和事务事件。
+
+```powershell
+python scripts/delivery_protocol.py prepare entries.json delivery.json --mode atomic
+python scripts/delivery_protocol.py publish delivery.json
+```
+
+`atomic` 模式在任一文件失败时恢复已发布文件。`best_effort` 模式允许独立文件先发布，并把失败文件留在 manifest 中供恢复。两种模式都要求重新核对 candidate 哈希，不能把部分发布报告为整批成功。
 
 ## 交付声明
 

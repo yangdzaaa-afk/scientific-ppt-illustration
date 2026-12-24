@@ -155,6 +155,14 @@ class ActionRegistry:
         state["action_registry"] = self.inspect_plan(plan)
         state["plan_only"] = False
         state["execution_ready"] = not bool(state["action_registry"]["missing_actions"])
+        delivery = state.get("artifacts", {}).get("delivery_report", {})
+        delivery_status = (delivery.get("metadata") or {}).get("status")
+        state["deliverable_ready"] = delivery_status == "published"
+        state["completion_claim"] = (
+            "files_published_hash_verified"
+            if state["deliverable_ready"]
+            else "requires_output_and_review_evidence"
+        )
         return state
 
 
@@ -165,9 +173,25 @@ def _value_artifact(artifact_id: str, metadata: Mapping[str, Any]) -> Artifact:
 def _freeze_sources(context: NodeContext) -> dict[str, Artifact]:
     request = context.inputs.get("request")
     text = (request.metadata or {}).get("text") if request else None
+    source_rows = []
+    for artifact_id, artifact in sorted(context.inputs.items()):
+        if artifact_id == "request":
+            continue
+        source_rows.append({
+            "id": artifact_id,
+            "path": artifact.path,
+            "sha256": artifact.sha256,
+            "kind": artifact.kind,
+        })
     return {"source_manifest": _value_artifact(
         "source_manifest",
-        {"frozen": True, "request_text": text, "source_paths": [], "requires_input_manifest": True},
+        {
+            "frozen": True,
+            "request_text": text,
+            "source_paths": [row["path"] for row in source_rows if row["path"]],
+            "sources": source_rows,
+            "requires_input_manifest": not bool(source_rows),
+        },
     )}
 
 
@@ -185,14 +209,44 @@ def _resolve_entities(context: NodeContext) -> dict[str, Artifact]:
 
 
 def _delivery_gate(context: NodeContext) -> dict[str, Artifact]:
-    return {"delivery_report": _value_artifact(
-        "delivery_report",
-        {
+    delivery = context.node.metadata.get("delivery")
+    if delivery is not None:
+        if not isinstance(delivery, Mapping):
+            raise ValueError("delivery metadata must be an object")
+        from delivery_protocol import DeliveryTransaction
+
+        entries = delivery.get("entries")
+        manifest = delivery.get("manifest")
+        if not isinstance(entries, list) or not entries:
+            raise ValueError("delivery.entries must be a nonempty list")
+        if not isinstance(manifest, (str, Path)):
+            raise ValueError("delivery.manifest must be a path")
+        transaction = DeliveryTransaction.prepare(
+            entries,
+            manifest,
+            mode=delivery.get("mode", "atomic"),
+        )
+        report = transaction.publish()
+        if report.get("status") != "published":
+            raise RuntimeError(
+                "delivery transaction failed: " + "; ".join(report.get("errors", []))
+            )
+        metadata = {
+            "status": "published",
+            "transaction_manifest": str(Path(manifest).resolve()),
+            "entry_count": len(entries),
+            "completion_claim": "files_published_hash_verified",
+        }
+    else:
+        metadata = {
             "status": "pending_review",
             "input_artifacts": sorted(context.inputs),
             "host_visual_review": "required_for_host_outputs",
             "completion_claim": "requires_output_and_review_evidence",
-        },
+        }
+    return {"delivery_report": _value_artifact(
+        "delivery_report",
+        metadata,
     )}
 
 

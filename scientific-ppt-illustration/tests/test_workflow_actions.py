@@ -47,6 +47,40 @@ def test_registered_route_executes_core_and_delivery_actions():
     assert calls == ["route"]
     assert state["action_registry"]["execution_ready"] is True
     assert state["artifacts"]["delivery_report"]["metadata"]["status"] == "pending_review"
+    assert state["deliverable_ready"] is False
+    assert state["completion_claim"] == "requires_output_and_review_evidence"
+
+
+def test_freeze_action_records_input_source_fingerprints(tmp_path):
+    source = tmp_path / "input.csv"
+    source.write_text("x,y\n1,2\n", encoding="utf-8")
+    plan = plan_with_route()
+    plan["workflow"]["artifacts"]["source_1"] = str(source)
+    plan["workflow"]["nodes"][0]["inputs"].append("source_1")
+    registry = ActionRegistry()
+    registry.register_route("local", lambda context: {"result": {"kind": "value"}})
+    state = registry.execute(plan)
+    metadata = state["artifacts"]["source_manifest"]["metadata"]
+    assert metadata["source_paths"] == [str(source.resolve())]
+    assert metadata["sources"][0]["sha256"]
+
+
+def test_delivery_gate_can_publish_hash_guarded_candidates(tmp_path):
+    candidate = tmp_path / "candidate.txt"
+    destination = tmp_path / "result.txt"
+    candidate.write_text("published", encoding="utf-8")
+    plan = plan_with_route()
+    plan["workflow"]["nodes"][-1].setdefault("metadata", {})["delivery"] = {
+        "manifest": str(tmp_path / "delivery.json"),
+        "entries": [{"id": "result", "candidate": str(candidate), "destination": str(destination)}],
+    }
+    registry = ActionRegistry()
+    registry.register_route("local", lambda context: {"result": {"kind": "value"}})
+    state = registry.execute(plan)
+    assert state["status"] == "succeeded"
+    assert destination.read_text(encoding="utf-8") == "published"
+    assert state["artifacts"]["delivery_report"]["metadata"]["status"] == "published"
+    assert state["deliverable_ready"] is True
 
 
 def test_non_strict_execution_records_missing_action_failure():
