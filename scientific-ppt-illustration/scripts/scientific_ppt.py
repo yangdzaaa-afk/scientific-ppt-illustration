@@ -153,13 +153,20 @@ def execute_plan(plan: dict, *, registry=None, strict: bool = True,
     be registered by the caller, which keeps desktop software startup and file
     write-back explicit and auditable.
     """
-    from workflow_actions import ActionRegistry
+    from workflow_actions import ActionRegistry, MissingWorkflowAction
 
     if not isinstance(plan, dict):
         raise ValueError("plan must be an object returned by plan_request")
     active = registry if registry is not None else ActionRegistry()
     if not isinstance(active, ActionRegistry):
         raise TypeError("registry must be an ActionRegistry")
+    if strict:
+        report = active.inspect_plan(plan)
+        if report["default_handoff_actions"]:
+            raise MissingWorkflowAction(
+                "Explicit route actions required: "
+                + ", ".join(report["default_handoff_actions"])
+            )
     return active.execute(plan, strict=strict, retry_failed=retry_failed)
 
 
