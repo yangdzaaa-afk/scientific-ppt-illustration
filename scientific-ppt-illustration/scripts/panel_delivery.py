@@ -165,7 +165,9 @@ def _chart(canvas, panel, names, values, w, h):
         XL_CHART_TYPE as ChartType,
     )
     from pptx.enum.chart import (
+        XL_AXIS_CROSSES,
         XL_MARKER_STYLE,
+        XL_TICK_LABEL_POSITION,
         XL_TICK_MARK,
     )
     from pptx.oxml.xmlchemy import OxmlElement
@@ -225,6 +227,9 @@ def _chart(canvas, panel, names, values, w, h):
         axis.axis_title.text_frame.text = label
         axis.axis_title.text_frame.paragraphs[0].font.size = Pt(22 * style)
         axis.tick_labels.font.size = Pt(18 * style)
+        axis.tick_label_position = XL_TICK_LABEL_POSITION.LOW
+        if kind != "column":
+            axis.crosses = XL_AXIS_CROSSES.MINIMUM
         axis.has_major_gridlines = False
         axis.major_tick_mark = XL_TICK_MARK.OUTSIDE
         axis.minor_tick_mark = XL_TICK_MARK.OUTSIDE

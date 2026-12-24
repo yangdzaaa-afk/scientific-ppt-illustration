@@ -101,6 +101,7 @@ def _relationship_source(name):
 
 def _relationships(xml, members, out):
     by_source = {}
+    embedded = {}
     for name, root in xml.items():
         if not name.endswith('.rels'):
             continue
@@ -130,6 +131,8 @@ def _relationships(xml, members, out):
             resolved = posixpath.normpath(resolved) if target_path else source
             if resolved not in members:
                 out['errors'].append(f'{name}: {rid}: missing internal Target: {resolved}')
+            elif relation.get("Type") == N["r"] + "/oleObject":
+                embedded[source, rid] = resolved
     for name, root in xml.items():
         if name.endswith('.rels'):
             continue
@@ -139,6 +142,30 @@ def _relationships(xml, members, out):
                 rid = node.get('{' + N['r'] + '}' + attr)
                 if rid is not None and rid not in relations:
                     out['errors'].append(f'{name}: {_local(node)} r:{attr} references unknown relationship: {rid!r}')
+    return embedded
+
+
+def _embedded_objects(archive, name, frames, embedded):
+    """Recognize compound files behind previews without launching an OLE server."""
+    objects = {}
+    # PowerPoint may share one relationship across two distinct displayed
+    # frames and repeat the same embedding in Choice and Fallback per frame.
+    for index, frame in enumerate(frames):
+        if frame.xpath("./p:nvGraphicFramePr/p:cNvPr[@hidden='1' or @hidden='true']", namespaces=N):
+            continue
+        for node in frame.findall(".//p:oleObj", N):
+            rid = node.get("{" + N["r"] + "}id")
+            part = embedded.get((name, rid))
+            if not part or node.find("p:embed", N) is None or node.find("p:link", N) is not None:
+                continue
+            if archive.getinfo(part).file_size < 512:
+                continue
+            with archive.open(part) as stream:
+                if stream.read(8) == bytes.fromhex("D0CF11E0A1B11AE1"):
+                    objects[index] = {"part": part, "program": node.get("progId"),
+                                      "host_edit_verified": False}
+                    break
+    return list(objects.values())
 
 
 def _drawingml_checks(name, root, out):
@@ -281,7 +308,9 @@ def _delivery_summary(out, slide_pictures, *, mode=None, require_split=False):
     visible = [slide for slide in out["slides"] if not slide["hidden"]]
     native = sum(slide["editable_leaves"] for slide in visible)
     media = any(slide["image_content"] for slide in visible) or bool(out["background_picture_fills"])
-    observed = ("Hybrid" if native else "Rendered") if media else ("Native" if native else None)
+    embedded = sum(len(slide["embedded_objects"]) for slide in visible)
+    out["visible_embedded_count"] = embedded
+    observed = ("Hybrid" if native or embedded else "Rendered") if media else ("Native" if native else None)
     out["rendered_only_candidate"] = observed == "Rendered"
     out["picture_coverage_unknown"] = unknown
     out["requested_mode"] = mode
@@ -333,7 +362,7 @@ def audit(path, *, require_native=False, delivery_mode=None, require_split=False
                             resolve_entities=False, no_network=True))
                     except E.XMLSyntaxError as error:
                         out['errors'].append(f'{name}: XML parse error: {error}')
-            _relationships(xml, members, out)
+            embedded = _relationships(xml, members, out)
             for name, root in xml.items():
                 if name.endswith('.xml'):
                     _drawingml_checks(name, root, out)
@@ -407,6 +436,7 @@ def audit(path, *, require_native=False, delivery_mode=None, require_split=False
                     'counts': counts,
                     'shapes': shapes,
                     'hidden': hidden, 'editable_leaves': leaves,
+                    'embedded_objects': _embedded_objects(archive, name, frames, embedded),
                     'image_content': bool(counts["p:pic"] or fills or frames),
                     'unresolved_images': bool(fills or counts["p:pic"] > len(pictures) or frames),
                     'top_level_pictures': pictures,
@@ -433,8 +463,9 @@ def audit(path, *, require_native=False, delivery_mode=None, require_split=False
                 'package_xml':{tag:sum(len(root.findall('.//a:'+tag,N)) for root in xml.values()) for tag in THREE_D_TAGS},
                 'slides':{tag:sum(len(xml[name].findall('.//a:'+tag,N)) for name in names) for tag in THREE_D_TAGS},
             }
-            if require_native and (any(out['package_image_usage'].values()) or out['media_files']):
-                out['errors'].append('Native-only output contains picture objects, picture fills, blips or presentation media')
+            if require_native and (any(out['package_image_usage'].values()) or out['media_files']
+                                   or out["visible_embedded_count"]):
+                out['errors'].append('Native-only output contains picture objects, picture fills, blips, embedded objects or presentation media')
             out['group_scenes']=[]
             for name in names:
                 for group in xml[name].findall('.//p:grpSp',N):

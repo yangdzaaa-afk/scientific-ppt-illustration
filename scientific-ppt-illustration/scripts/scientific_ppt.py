@@ -164,7 +164,7 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             "module": "scripts.workflow_actions",
             "class": "ActionRegistry",
             "strict_default": True,
-            "host_startup": "linked revision, talk, Origin and PowerPoint-backed VESTA builds require --allow-host",
+            "host_startup": "linked revision, talk, Origin, ChemDraw edits and VESTA builds require --allow-host",
         },
         "instruction": "Review all relevant capabilities and combine existing workflows before writing custom code.",
     }
@@ -206,7 +206,7 @@ def _named_atom_edit(request, source):
     return [{"slide": slides[0]["slide"], "batch_edit": change}]
 
 
-def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False):
+def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False, assemble=False, renderer=None):
     """Run the primary task with frozen inputs in user-supplied order."""
     plan = plan_request(request, sources=sources)
     paths = plan["sources"]
@@ -214,28 +214,37 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     args = {}
     if paths:
         args["source"] = paths[0]
-    second = {"document_comparison": "revised", "paper_linked_revision": "changes",
-              "manuscript_lint": "spec", "word_document_revision": "changes",
-              "scientific_text_formatting": "changes",
-              "publication_pdf_review": "word", "review_response_mapping": "revised"}.get(route_id)
-    third = {"review_response_mapping": "request"}.get(route_id)
-    max_sources = 3 if third else (2 if second else 1)
-    if route_id != "entity_provenance" and len(paths) > max_sources:
+    from workflow_actions import _READ_ONLY, _OPTIONAL_SOURCES, _is_patch, source_fields
+
+    extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
+    if route_id != "entity_provenance" and len(paths) > 1 + len(extras):
         raise ValueError("unexpected extra source for " + route_id)
-    if len(paths) == 2 and second:
-        args[second] = paths[1]
-    if len(paths) == 3 and third:
-        args[third] = paths[2]
+    args.update(zip(extras, paths[1:]))
+    if assemble:
+        args["assemble"] = True
+    if renderer is not None:
+        if route_id != "vesta_batch_si" or renderer not in ("direct", "powerpoint"):
+            raise ValueError("renderer applies only to VESTA plates")
+        args["renderer"] = renderer
+    if not paths:
+        from route_support import inline_inputs
+
+        args.update(inline_inputs(route_id, request))
     if destination is not None:
-        if route_id in {"document_comparison", "style_audit", "publication_pdf_review",
-                        "manuscript_lint", "entity_provenance", "review_response_mapping"}:
+        if route_id in _READ_ONLY:
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
     if operations is None and paths and destination and route_id == "localized_style_edit":
         operations = _named_atom_edit(request, paths[0])
+    if operations is None and paths and route_id == "scientific_text_formatting" and _is_patch(route_id, paths[0]):
+        match = re.fullmatch(
+            r"(?:请)?(?:把|将)第([1-9]\d*)页的?[“\"]([^”\"\n]+)[”\"]改为"
+            r"([A-Za-z0-9()+−-]*(?:[_^]\{[A-Za-z0-9+−-]+\}[A-Za-z0-9()+−-]*)+)"
+            r"[，,]使用原生上下标[。.]?", request.strip())
+        if match:
+            operations = [{"slide": int(match[1]), "name": match[2], "formula": match[3]}]
     if operations is not None:
-        from workflow_actions import _PATCH
-        if route_id not in _PATCH:
+        if not _is_patch(route_id, args.get("source")) or len(paths) > 1:
             raise ValueError("operations require a native PPTX edit route")
         args["operations"] = operations
     if allow_host:
@@ -251,6 +260,24 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     return state
 
 
+def _brief_result(state):
+    artifact = state["artifacts"].get("result_1")
+    if artifact and artifact.get("path"):
+        meta = dict(artifact["metadata"])
+        report = meta.get("report")
+        if isinstance(report, dict) and len(json.dumps(report, ensure_ascii=False)) > 1600:
+            summary = {k: report[k] for k in (
+                "slides", "molecules", "backend", "visual_validation", "editability", "review_required"
+            ) if k in report}
+            summary["details"] = "omit --brief for the complete report"
+            meta["report"] = summary
+            artifact = dict(artifact, metadata=meta)
+    return {"status": state["status"], "route": state["metadata"]["route"],
+            "result": artifact, "errors": [n["error"] for n in state["nodes"] if n.get("error")],
+            "deliverable_ready": state["deliverable_ready"],
+            "missing": state["action_registry"]["missing_parameters"]}
+
+
 def main(argv=None):
     configure_utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -259,14 +286,16 @@ def main(argv=None):
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--output", type=Path, help="new candidate path or new output directory")
     parser.add_argument("--operations", type=Path, help="edit_native operations JSON list")
-    parser.add_argument("--allow-host", action="store_true", help="permit trusted linked, talk, Origin or PowerPoint-backed VESTA jobs")
+    parser.add_argument("--allow-host", action="store_true", help="permit trusted linked, talk, Origin, ChemDraw edits or VESTA jobs")
+    parser.add_argument("--assemble", action="store_true", help="assemble field, microscopy or 3-D panels into a PPTX bundle")
+    parser.add_argument("--renderer", choices=("direct", "powerpoint"), help="VESTA plate export backend")
     parser.add_argument("--limit", type=int, default=8)
     parser.add_argument("--source", action="append", default=[], help="source file to freeze in the workflow plan")
     parser.add_argument("--entity-label", action="append", default=[], help="label to resolve during source scanning")
     parser.add_argument("--entity-aliases", type=Path, help="JSON mapping of entity IDs to aliases")
     args = parser.parse_args(argv)
     if args.brief and not args.execute:
-        if args.source or args.operations or args.output or args.entity_label or args.entity_aliases or args.allow_host:
+        if args.source or args.operations or args.output or args.entity_label or args.entity_aliases or args.allow_host or args.assemble or args.renderer:
             parser.error("brief discovery takes request and limit only")
         if args.limit < 1:
             parser.error("limit must be positive")
@@ -287,19 +316,14 @@ def main(argv=None):
         if args.operations and (not isinstance(operations, list) or not operations):
             parser.error("--operations must contain a nonempty JSON list")
         state = run_request(args.request, sources=args.source, destination=args.output,
-                            operations=operations, allow_host=args.allow_host)
-        result = state
-        if args.brief:
-            result = {"status": state["status"], "route": state["metadata"]["route"],
-                      "result": state["artifacts"].get("result_1"),
-                      "errors": [n["error"] for n in state["nodes"] if n.get("error")],
-                      "deliverable_ready": state["deliverable_ready"],
-                      "missing": state["action_registry"]["missing_parameters"]}
+                            operations=operations, allow_host=args.allow_host,
+                            assemble=args.assemble, renderer=args.renderer)
+        result = _brief_result(state) if args.brief else state
         print(json.dumps(result, ensure_ascii=False, indent=2))
         if state["status"] != "succeeded":
             raise SystemExit(2)
         return
-    if args.output or args.operations or args.allow_host:
+    if args.output or args.operations or args.allow_host or args.assemble or args.renderer:
         parser.error("execution options require --execute")
     aliases = None
     if args.entity_aliases:

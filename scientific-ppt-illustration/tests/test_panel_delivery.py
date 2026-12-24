@@ -55,6 +55,9 @@ def test_neb_and_matrix_are_editable(tmp_path):
     chart = deck.slides[0].shapes[0].chart
     assert list(chart.series[0].values) == [0, 3, -2]
     assert chart.value_axis.axis_title.text_frame.text == "Relative energy (eV)"
+    from pptx.enum.chart import XL_AXIS_CROSSES, XL_TICK_LABEL_POSITION
+    assert chart.category_axis.crosses == XL_AXIS_CROSSES.MINIMUM
+    assert chart.category_axis.tick_label_position == XL_TICK_LABEL_POSITION.LOW
     with ZipFile(out / "figures.pptx") as archive:
         assert any(name.endswith(".xlsx") for name in archive.namelist())
         assert b"0.4" in archive.read("ppt/charts/chart1.xml")
