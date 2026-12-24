@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import quote, urljoin, urlsplit
 
 from lxml import html
+from manuscript_constraints import context_line, parse
 
 LIMIT = 12_000_000
 GUIDE = re.compile(
@@ -97,137 +98,59 @@ def discover(name):
     return "https://" + link[7:] if link.startswith("http://") else link
 
 
+def _table_lines(rows, heading):
+    if not rows:
+        return
+    headers = rows[0]
+    for idx, row in enumerate(rows):
+        if idx and len(headers) == len(row) and len(row) > 1:
+            for column, cell in zip(headers[1:], row[1:]):
+                yield context_line(heading, context_line(row[0], context_line(column, cell)))
+        else:
+            yield context_line(heading, " ".join(row))
+
+
 def extract(raw, suffix):
+    lines, heading = [], ""
     if raw.startswith(b"%PDF-"):
         import pymupdf
 
         with pymupdf.open(stream=raw, filetype="pdf") as pdf:
-            return "\n".join(page.get_text() for page in pdf)
+            return "\n".join(" ".join(block[4].split()) for page in pdf
+                             for block in page.get_text("blocks", sort=True) if block[6] == 0)
     if suffix == ".docx":
         from io import BytesIO
 
         from docx import Document
+        from docx.table import Table
 
         doc = Document(BytesIO(raw))
-        return "\n".join(
-            [p.text for p in doc.paragraphs]
-            + [
-                " ".join(c.text for c in row.cells)
-                for t in doc.tables
-                for row in t.rows
-            ]
-        )
+        for item in doc.iter_inner_content():
+            if isinstance(item, Table):
+                lines.extend(_table_lines([[c.text for c in r.cells] for r in item.rows], heading))
+                continue
+            if (item.style.name or "").casefold().startswith(("heading", "标题")):
+                heading = item.text
+            lines.append(context_line(heading, item.text))
+        return "\n".join(lines)
     if suffix in {".txt", ".md"}:
         return raw.decode("utf-8-sig")
     root = html.fromstring(raw.decode("utf-8", "replace"))
     for n in root.xpath("//script|//style|//nav|//footer|//noscript"):
         n.drop_tree()
-    return "\n".join(
-        " ".join(n.text_content().split())
-        for n in root.xpath("//p|//li[not(.//p)]|//tr[not(.//p)]|//h2|//h3")
-    )
-
-
-def parse(text):
-    evidence, review, candidates = [], [], {}
-    for line in dict.fromkeys(
-        re.split(r"[\r\n]+|(?<=[。；])|(?<=\.)\s+(?=[A-Z])", text)
-    ):
-        line = " ".join(line.split())
-        if not line or len(line) > 1500:
+    for n in root.xpath("//p|//li[not(.//p)]|//table|//h1|//h2|//h3|//h4|//h5|//h6"):
+        if n.xpath("ancestor::table"):
             continue
-        fields = {}
-        fonts = re.findall(
-            r"\b(?:Times New Roman|Times|Calibri|Arial|Helvetica|Cambria|Georgia|Verdana|Garamond|Courier New|Symbol)\b|宋体|黑体|仿宋",
-            line,
-            re.IGNORECASE,
-        )
-        if any(f.casefold() == "symbol" for f in fonts):
-            review.append(line)
+        if n.tag == "table":
+            rows = [[" ".join(c.text_content().split()) for c in row.xpath("./th|./td")]
+                    for row in n.xpath(".//tr")]
+            lines.extend(_table_lines(rows, heading))
             continue
-        if fonts and (
-            all(f.casefold() != "times" for f in fonts)
-            or re.search(r"\bfont|typeface|正文|字体", line, re.IGNORECASE)
-        ):
-            fields["font_candidates"] = [list(dict.fromkeys(fonts))]
-        sizes = re.findall(
-            r"(?<![\d.])(\d{1,2}(?:\.5)?)\s*[- ]?(?:pt\b|points?\b|磅)",
-            line,
-            re.IGNORECASE,
-        )
-        if sizes:
-            fields["size_pt"] = [float(v) for v in sizes if 5 <= float(v) <= 48]
-        spacing = [
-            v
-            for pat, v in (
-                (r"double[- ]spac|double line spacing|双倍行距", 2),
-                (r"1\.5\s*(?:倍|lines?|spacing|or double)", 1.5),
-                (r"single[- ]spac|单倍行距", 1),
-            )
-            if re.search(pat, line, re.IGNORECASE)
-        ]
-        if spacing:
-            fields["line_spacing"] = spacing
-        if not fields:
-            continue
-        if re.search(
-            r"\b(?:not|never|if|unless|except|may|optional|preferably|can)\b|recommend|suggest|"
-            r"avoid|at least|minimum|maximum|between|e\.g\.|不得|至少|不超过|不可|例如|建议|不宜|可选|禁止|"
-            r"不使用|不要|若|推荐|无需|不要求|至多|一般|可用|可使用|可采用|或|"
-            r"\d\s*[-–~至]\s*\d|artwork|axis|illustration|figure lettering|脚注|图内|图中|坐标轴",
-            line,
-            re.IGNORECASE,
-        ):
-            review.append(line)
-            continue
-        roles = [
-            r
-            for pat, r in (
-                ("abstract|摘要", "abstract"),
-                ("figure caption|图注", "Figure"),
-                ("table caption|表题", "Table"),
-                ("title|标题", "title"),
-                ("headings?|章标题", "heading1"),
-                ("references|参考文献", "reference_item"),
-                ("body text|正文|main text", "body"),
-            )
-            if re.search(pat, line, re.IGNORECASE)
-        ]
-        if (
-            len(roles) > 1
-            or len(set(fonts)) > 1
-            or (
-                not roles
-                and (
-                    re.search(
-                        "figure|table|legend|footnote|表格|图例", line, re.IGNORECASE
-                    )
-                    or not re.search(
-                        r"manuscript|document|text|font|spacing|spaced|全文|字体|行距",
-                        line,
-                        re.IGNORECASE,
-                    )
-                )
-            )
-        ):
-            review.append(line)
-            continue
-        role = roles[0] if roles else "body"
-        for key, values in fields.items():
-            for value in values:
-                evidence.append(
-                    {"role": role, "property": key, "value": value, "quote": line}
-                )
-                candidates.setdefault((role, key), {})[str(value)] = value
-    rules = {}
-    for (role, key), choices in candidates.items():
-        if len(choices) == 1:
-            rules.setdefault(role, {})[key] = next(iter(choices.values()))
-        else:
-            review.append(
-                {"role": role, "conflict": key, "options": list(choices.values())}
-            )
-    return rules, evidence, review
+        line = " ".join(n.text_content().split())
+        if n.tag.startswith("h"):
+            heading = line
+        lines.append(context_line(heading, line))
+    return "\n".join(lines)
 
 
 def generate(source, output):
@@ -254,6 +177,7 @@ def generate(source, output):
         "schema": "scientific-manuscript-spec-v1",
         "name": name,
         "roles": roles,
+        "constraints": [{k: v for k, v in row.items() if k != "quote"} for row in evidence],
         "provenance": {
             "source": origin,
             "sha256": hashlib.sha256(raw).hexdigest(),
@@ -271,5 +195,6 @@ def generate(source, output):
         "pending": review,
         "source": origin,
         "review_required": True,
-        "usable": bool(roles),
+        "usable": any(r["strength"] in {"required", "recommended", "prohibited"}
+                      and r["kind"] != "unspecified" and not r.get("conflict") for r in evidence),
     }

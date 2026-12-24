@@ -10,8 +10,9 @@ from collections import defaultdict
 from itertools import pairwise
 from pathlib import Path
 
+from manuscript_constraints import accepts, by_role, paragraph_values
 from manuscript_semantics import _CAPTION, build_index
-from manuscript_spec import load_spec, role_format
+from manuscript_spec import load_spec
 
 _LABEL = re.compile(r"\b(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?)\s+(S?\d+[A-Za-z]?|[A-Z])(?![A-Za-z0-9])", re.IGNORECASE)
 _UNIT = re.compile(r"(?<![A-Za-z])\d(?:[\d,.]*\d)?(°C|°F|K|mV|V|A|mA|μA|uA|nA|nm|μm|um|mm|cm|mL|μL|uL|L|mg|g|kg|mol|mmol|μmol|%)\b")
@@ -105,7 +106,10 @@ def _check_references(index, captions, require=True, companions=()):
 def _check_text(index, check_units=True):
     findings = []
     for row in index["paragraphs"]:
-        text = row["text"]
+        if row["role"] in {"reference_item", "references_heading"}:
+            continue
+        text = re.sub(r"https?://\S+|\b10\.\d{4,9}/\S+|(?:[a-z]:\\|/)\S+|\S+\.(?:docx|opju|csv|tsv|txt|xlsx|png|tiff?)\b",
+                      "", row["text"], flags=re.IGNORECASE)
         if not text.strip():
             continue
         latin = bool(re.search(r"[A-Za-z]{3,}", text))
@@ -128,43 +132,52 @@ def _check_format(index, spec):
     findings = []
     if not spec:
         return findings
+    fields = by_role(spec)
+    words = defaultdict(int)
+    labels = {"size_pt": "font_size_mismatch", "font_candidates": "font_mismatch",
+              "line_spacing": "line_spacing_mismatch", "bold": "bold_missing"}
     for row in index["paragraphs"]:
-        expected = role_format(spec, row["role"])
-        if not expected or not row["text"].strip():
+        role = row["role"]
+        if not row["text"].strip() or role not in fields:
             continue
+        if "words" in fields[role]:
+            content = re.sub(r"^(abstract|摘要)\s*[:：]\s*", "", row["text"].strip(), flags=re.IGNORECASE)
+            words[role] += len(re.findall(r"[\w]+(?:[-’'][\w]+)*", content))
         actual = row["run_format"]
-        line = row["format"].get("line")
-        if spec.get("name") == "jacs_article" and line and (
-                line not in {"360", "480"} or row["format"].get("line_rule") not in {None, "auto"}):
-            findings.append(_finding("line_spacing_mismatch", "warning",
-                "JACS non-template Article allows 1.5 or double spacing",
-                paragraph=row["paragraph"], observed=line))
-        candidates = expected.get("font_candidates")
-        if candidates and actual["fonts"] and not set(actual["fonts"]) & set(candidates):
-            findings.append(_finding("font_mismatch", "warning",
-                f"{row['role']} font is outside the selected spec",
-                paragraph=row["paragraph"], role=row["role"],
-                expected=candidates, observed=actual["fonts"]))
-        size = expected.get("size_pt")
-        if size is not None and actual["sizes_pt"] and size not in actual["sizes_pt"]:
-            findings.append(_finding("font_size_mismatch", "warning",
-                f"{row['role']} size differs from the selected spec",
-                paragraph=row["paragraph"], role=row["role"],
-                expected=size, observed=actual["sizes_pt"]))
-        if expected.get("bold") is True and not actual.get("all_bold", actual["bold"]):
-            findings.append(_finding("bold_missing", "warning",
-                f"{row['role']} should be bold", paragraph=row["paragraph"], role=row["role"]))
+        observed = {"font_candidates": actual["fonts"], "size_pt": actual["sizes_pt"],
+                    "line_spacing": [paragraph_values(row)["line_spacing"]],
+                    "bold": [actual.get("all_bold", actual["bold"])]}
+        for key, values in observed.items():
+            rule = fields[role].get(key)
+            if not rule or rule["strength"] not in {"required", "prohibited", "recommended"}:
+                continue
+            if key == "bold" and not rule["value"]:
+                values = [actual["bold"]]
+            if any(accepts(v, rule) is False for v in values):
+                findings.append(_finding(labels[key], "warning",
+                    f"{role} {key} differs from the selected spec", paragraph=row["paragraph"],
+                    role=role, expected=rule["value"], observed=values,
+                    kind=rule["kind"], strength=rule["strength"]))
+    for role, total in words.items():
+        rule = fields[role]["words"]
+        if rule["strength"] in {"required", "recommended", "prohibited"} and accepts(total, rule) is False:
+            findings.append(_finding("word_count_mismatch", "warning", f"Check the {role} word count",
+                                     role=role, expected=rule["value"], observed=total,
+                                     kind=rule["kind"], strength=rule["strength"]))
     return findings
 
 
-def lint(source, *, spec=None, spec_name=None, companion=None):
+def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=None):
     index = build_index(source)
     selected = load_spec(spec, name=spec_name) if spec is not None or spec_name else None
     if companion is None:
         return lint_index(index, selected)
     other = build_index(companion)
     result = lint_index(index, selected, companions=[other])
-    linked = lint_index(other, selected, companions=[index])
+    companion_spec = companion_spec or (selected or {}).get("supplement_spec")
+    linked_spec = (load_spec(name=companion_spec) if isinstance(companion_spec, str)
+                   else load_spec(companion_spec) if companion_spec else None)
+    linked = lint_index(other, linked_spec, companions=[index])
     result["companion"] = linked
     if linked["findings"]:
         result["status"] = "review"

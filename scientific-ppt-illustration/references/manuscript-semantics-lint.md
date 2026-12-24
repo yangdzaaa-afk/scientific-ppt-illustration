@@ -12,7 +12,22 @@ python scripts/scientific_ppt.py --brief --execute --request "保护 Zotero 引�
 
 排版始终使用新的 DOCX。按角色指定 `font_candidates`（应用首选字体）、`size_pt`、`bold`、`italic`、`alignment`（left、right、center、both）、`line_spacing`（倍数）、`before_pt`、`after_pt` 和首行或悬挂缩进 `first_line_indent_pt`、`hanging_indent_pt`。仅配置希望调整的角色及属性，继承预设时先核对合并后的全部规则。匹配的角色包括 body、title、author、abstract、keywords、heading1 至 heading9、Figure、Table、references_heading、reference_item 等。
 
-仅给 JACS 名称时按无模板 Article 的字体和行距规则处理并说明假设。依据 [ACS 作者指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat) 2026-12-18 版，默认正文 Times，保留显式 Symbol，选用 1.5 倍行距，检查也接受双倍。字号沿用原稿。已有模板、Communication、其他文章类型或其他期刊，优先从原稿或最新官方要求提取明确规则，保留出处，按角色生成 JSON。明确提供的规范优先。排版结果仍需检查字体替换及投稿要求。
+仅给 JACS 名称时按无模板 Article 的字体和行距规则处理并说明假设。依据 [ACS 作者指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat) 2026-12-18 版，默认正文 Times，保留显式 Symbol，原稿 1.5 倍和双倍行距均保留。字号沿用原稿。其他类型按匹配的期刊规范处理，明确提供的规范优先。排版结果仍需检查字体替换及投稿要求。
+
+## 合规判断
+
+正文、短标题、图注、图中标签分别识别。标题和表格列名可为不含角色名称的指南条款提供上下文。生成的规范保留原句、约束类别和强制程度。以下示例对正文接受两个字号，只检查摘要字数。字数使用按词估计的结果，投稿系统可能有不同的计算口径。
+
+~~~json
+{
+  "constraints": [
+    {"role":"body","property":"size_pt","kind":"allowed","value":[11,12],"strength":"required"},
+    {"role":"abstract","property":"words","kind":"maximum","value":250,"strength":"required"}
+  ]
+}
+~~~
+
+固定值、允许集合、闭区间、上下限分别用 fixed、allowed、range、minimum、maximum。检查和修改共用同一套判断。只自动改有明确强制要求的可执行属性，同段混用 11 和 12 磅时均保留，超限字号按最近的合法值修正。建议只提示，条件、例外、冲突、禁用项和作用范围不明的条款保留复核。继承时按角色和属性覆盖。联查默认只将主稿规范用于第一份文档，第二份可用 supplement_spec 指定单独的内置规范名或 JSON 对象。
 
 普通段落派生原生样式并写入 Word 格式修订。混合段落按文字片段改字体、字号、粗斜体，保留 Zotero 域及跨段结果、图片、公式、上下标、链接、显式字符样式和已有修订。混合段中的段落级属性保留并列在 `deferred`。表格内部及已有段落格式修订跳过。查看 `applied` 和 `protected`。输出前模拟撤销并比对文档 XML、原样式和其他包部件。Word 中按作者 Scientific PPT Illustration 逐条接受或拒绝。拒绝后新增的样式定义可能仍在样式列表，完整回退可用保留的原稿。
 

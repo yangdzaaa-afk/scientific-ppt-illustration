@@ -17,7 +17,15 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.shared import Pt
 from lxml import etree
-from manuscript_semantics import M, W, build_index
+from manuscript_constraints import by_role, correction, paragraph_values
+from manuscript_semantics import (
+    M,
+    W,
+    _cascade,
+    _properties,
+    build_index,
+    run_properties,
+)
 from manuscript_spec import load_spec
 
 _PARTS = ("word/document.xml", "word/styles.xml")
@@ -182,14 +190,17 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
     if destination.suffix.lower() != ".docx" or destination.exists() or destination.is_symlink():
         raise ValueError("Supply a new DOCX path")
     selected = load_spec(spec, name=profile)
-    rules = selected.get("roles", {})
+    rules = by_role(selected)
+    for role, fields in selected.get("roles", {}).items():
+        if fields.keys() - (_PARA | _RUN.keys()):
+            raise ValueError(f"Unsupported formatting rule for {role}")
     index = build_index(source)
     raw = source.read_bytes()
     if hashlib.sha256(raw).hexdigest() != index["source_sha256"]:
         raise ValueError("Source changed during inspection")
     layout = None
     if "layout" in selected:
-        from manuscript_semantics import _cascade, _paragraphs, _styles
+        from manuscript_semantics import _paragraphs, _styles
         from word_layout import apply_layout
 
         raw, layout = apply_layout(raw, selected["layout"])
@@ -197,6 +208,8 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
             index["paragraphs"] = _paragraphs(etree.fromstring(archive.read(_PARTS[0])),
                                               _styles(archive), *_cascade(archive))
     document = Document(BytesIO(raw))
+    with ZipFile(BytesIO(raw)) as archive:
+        cascade, _ = _cascade(archive)
     root = document.element
     blocked, safe = _protected(root)
     styles = {style.style_id: style for style in document.styles if style.type == WD_STYLE_TYPE.PARAGRAPH}
@@ -217,37 +230,69 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
         revisions[key] = existed
 
     applied = []
+    matched = 0
     validated = set()
     for row, p in zip(index["paragraphs"], list(root.iter(W + "p")), strict=True):
         i, role = row["paragraph"], row["role"]
         if not row["text"].strip() or role not in rules:
             continue
+        matched += 1
         base = styles.get(row["style_id"]) if row["style_id"] else default
         if base is None:
             blocked[i] = "unknown style"
             continue
-        key = role, base.style_id
-        rule = rules[role]
-        if i in blocked:
-            if (p.getparent().tag != W + "body" or not safe[i] or not rule.keys() & _RUN.keys()
-                    or p.find(W + "pPr/" + W + "pPrChange") is not None):
+        fields = rules[role]
+        actual = paragraph_values(row)
+        rule = {k: value for k, constraint in fields.items() if k in _PARA
+                and (value := correction(actual[k], constraint)) is not None}
+        if p.getparent().tag != W + "body" or p.find(W + "pPr/" + W + "pPrChange") is not None:
+            continue
+        inherited = cascade.get(None, {}) | cascade.get(base.style_id, {})
+        effective = inherited | _properties(p)
+        changes = {}
+        for run in safe[i]:
+            observed = run_properties(run, effective, cascade)
+            changes[run] = {k: value for k, constraint in fields.items() if k in _RUN
+                            and (value := correction(observed[k], constraint)) is not None}
+        if not rule and not any(changes.values()):
+            continue
+        if i not in blocked and changes:
+            # A single native style may repair every run, but never flatten
+            # multiple legal sizes or fonts in the same paragraph.
+            for field in fields.keys() & _RUN.keys():
+                targets = [change.get(field) for change in changes.values()]
+                target = targets[0]
+                if target is not None and all(v == target for v in targets):
+                    rule[field] = target
+                    for change in changes.values():
+                        del change[field]
+            fixed = fields.get("size_pt")
+            if (rule and fixed and fixed["kind"] == "fixed" and fixed["strength"] == "required"
+                    and not fixed.get("conflict") and "size_pt" not in rule
+                    and not any("size_pt" in change for change in changes.values())):
+                rule["size_pt"] = fixed["value"]
+        count = 0
+        for run, change in changes.items():
+            if not change:
                 continue
-            # Validate the rule without adding a new style to the document.
-            if role not in validated:
-                _format_style(Document().styles["Normal"], rule)
-                validated.add(role)
-            count = 0
-            for run in safe[i]:
-                existed = run.rPr is not None
-                previous = deepcopy(run.get_or_add_rPr())
-                _format_run(run, rule)
-                if _xml(run.rPr) != _xml(previous):
-                    mark(run.rPr, previous, existed)
-                    count += 1
+            signature = repr(change)
+            if signature not in validated:
+                _format_style(Document().styles["Normal"], change)
+                validated.add(signature)
+            existed = run.rPr is not None
+            previous = deepcopy(run.get_or_add_rPr())
+            if rule and i not in blocked:
+                _clear_overrides(run.rPr, rule)
+            _format_run(run, change)
+            if _xml(run.rPr) != _xml(previous):
+                mark(run.rPr, previous, existed)
+                count += 1
+        if i in blocked or not rule:
             if count:
                 applied.append({"paragraph": i, "role": role, "plain_runs": count,
-                                "preserved": blocked[i], "deferred": sorted(rule.keys() & _PARA)})
+                                "preserved": blocked.get(i), "deferred": sorted(rule.keys() & _PARA)})
             continue
+        key = role, base.style_id, repr(sorted(rule.items()))
         if key not in fresh:
             name = "SPI " + re.sub("[^a-zA-Z0-9]", "", role) + " " + str(len(fresh) + 1)
             while name in document.styles or name.replace(" ", "") in used:
@@ -257,7 +302,11 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
                 raise ValueError("Style ID conflict")
             used.add(style.style_id)
             style.base_style = base
-            _format_style(style, rule)
+            native = dict(rule)
+            for flag, toggle in (("bold", "b"), ("italic", "i")):
+                if flag in native and inherited.get(toggle):
+                    native[flag] = not native[flag]
+            _format_style(style, native)
             fresh[key] = style.style_id
         existed = p.pPr is not None
         props = p.get_or_add_pPr()
@@ -266,6 +315,8 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
         _clear_overrides(props, rule)
         mark(props, previous, existed)
         for run in p.findall(W + "r"):
+            if changes.get(run):
+                continue
             props = run.find(W + "rPr")
             if props is not None:
                 previous = deepcopy(props)
@@ -273,7 +324,7 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
                 if _xml(props) != _xml(previous):
                     mark(props, previous, True)
         applied.append({"paragraph": i, "role": role, "style": fresh[key]})
-    if not applied and not layout:
+    if not matched and not layout and not selected.get("constraints") and not selected.get("policies"):
         raise ValueError("No unprotected paragraphs match the supplied role rules")
     buf = BytesIO()
     with ZipFile(BytesIO(raw)) as src, ZipFile(buf, "w") as dst:
@@ -289,7 +340,7 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
                 data = src.read(key)
             dst.writestr(deepcopy(src.getinfo(key)), data)
     _verify(raw, buf.getvalue(), revisions, set(fresh.values()))
-    candidate = buf.getvalue()
+    candidate = buf.getvalue() if revisions else raw
     refreshed = bool(allow_host and layout and layout["toc"])
     if refreshed:
         from word_layout import refresh_toc
@@ -301,6 +352,7 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
     with destination.open("xb") as out:
         out.write(candidate)
     return {"applied": applied, "protected": blocked, "revisions": len(revisions),
+            "matched_paragraphs": matched, "unchanged": not revisions and not layout,
             "reversal_verified": not layout, "format_reversal_verified": not refreshed, "layout": layout,
             "review_required": True, "spec": selected["name"],
             "source_sha256": index["source_sha256"], "profile": selected.get("provenance")}

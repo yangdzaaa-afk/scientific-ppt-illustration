@@ -120,7 +120,7 @@ def _points(twips):
     return int(twips) / 20 if twips and twips.lstrip("-").isdigit() else None
 
 
-def _properties(node, *, defaults=False):
+def _properties(node, *, defaults=False, theme=None):
     values = {}
     if node is None:
         return values
@@ -137,6 +137,11 @@ def _properties(node, *, defaults=False):
             elif prop.tag in {W + s for s in ("rFonts", "sz", "spacing", "ind", "jc")}:
                 for attr, value in prop.items():
                     values[prop.tag[len(W):] + "." + attr[len(W):]] = value
+                if theme and prop.tag == W + "rFonts":
+                    for key in ("ascii", "hAnsi", "eastAsia"):
+                        name = theme.get(prop.get(W + key + "Theme"))
+                        if name:
+                            values["rFonts." + key] = name
     return values
 
 
@@ -147,7 +152,14 @@ def _cascade(archive):
     styles = {s.get(W + "styleId"): s for s in root.findall(W + "style") if s.get(W + "styleId")}
     default = next((key for key, s in styles.items() if s.get(W + "type") == "paragraph"
                     and s.get(W + "default") in {"1", "true"}), None)
-    resolved = {None: _properties(root.find(W + "docDefaults"), defaults=True)}
+    theme = {}
+    if "word/theme/theme1.xml" in archive.namelist():
+        colors = etree.fromstring(archive.read("word/theme/theme1.xml"))
+        for font in ("major", "minor"):
+            node = colors.find(".//" + A + font + "Font/" + A + "latin")
+            if node is not None and node.get("typeface"):
+                theme.update({font + key: node.get("typeface") for key in ("Ascii", "HAnsi")})
+    resolved = {None: _properties(root.find(W + "docDefaults"), defaults=True, theme=theme)}
     for key in styles:
         visited, chain = set(), []
         current = key
@@ -157,13 +169,28 @@ def _cascade(archive):
             current = _attr(styles[current], "basedOn")
         fmt = {}
         for node in reversed(chain):
-            local = _properties(node)
+            local = _properties(node, theme=theme)
             for toggle in ("b", "i"):
                 if toggle in local:
                     local[toggle] = local[toggle] != fmt.get(toggle, False)
             fmt.update(local)
         resolved[key] = fmt
     return resolved, default
+
+
+def run_properties(run, base, cascade):
+    char = _attr(run, "rPr/rStyle")
+    inherited = cascade.get(char, {}) if char else {}
+    fmt = base | inherited
+    for toggle in ("b", "i"):
+        fmt[toggle] = base.get(toggle, False) != inherited.get(toggle, False)
+    fmt.update(_properties(run))
+    text = "".join(t.text or "" for t in run.findall(W + "t"))
+    font = fmt.get("rFonts.ascii") or fmt.get("rFonts.hAnsi")
+    if re.search(r"[\u3400-\u9fff]", text):
+        font = fmt.get("rFonts.eastAsia") or font
+    size = int(fmt["sz.val"]) / 2 if fmt.get("sz.val", "").isdigit() else None
+    return {"font_candidates": font, "size_pt": size, "bold": fmt["b"], "italic": fmt["i"]}
 
 
 def _run_format(paragraph, base, cascade):
@@ -175,18 +202,13 @@ def _run_format(paragraph, base, cascade):
     for run in runs:
         if run.find(W + "t") is None:
             continue
-        char = _attr(run, "rPr/rStyle")
-        inherited = cascade.get(char, {}) if char else {}
-        fmt = base | inherited
-        for toggle in ("b", "i"):
-            fmt[toggle] = base.get(toggle, False) != inherited.get(toggle, False)
-        fmt.update(_properties(run))
-        fonts.extend(fmt["rFonts." + key] for key in ("ascii", "hAnsi", "eastAsia", "cs")
-                     if fmt.get("rFonts." + key))
-        if fmt.get("sz.val", "").isdigit():
-            sizes.append(int(fmt["sz.val"]) / 2)
-        bold.append(fmt["b"])
-        italic.append(fmt["i"])
+        fmt = run_properties(run, base, cascade)
+        if fmt["font_candidates"]:
+            fonts.append(fmt["font_candidates"])
+        if fmt["size_pt"] is not None:
+            sizes.append(fmt["size_pt"])
+        bold.append(fmt["bold"])
+        italic.append(fmt["italic"])
     return {"fonts": sorted(set(fonts)), "sizes_pt": sorted(set(sizes)),
             "bold": any(bold), "italic": any(italic), "all_bold": bool(bold) and all(bold)}
 
@@ -201,6 +223,16 @@ def _role(text, style, has_math, has_picture, standalone_math=False):
     if match:
         return _CAPTION_KIND[match[1].casefold().rstrip(".")], 0.98, "caption prefix"
     style_id = (style.get("id") or "").casefold()
+    for role, pattern in (
+        ("running_title", r"running (?:title|head)|short title|短标题|页眉标题"),
+        ("subtitle", r"subtitle|副标题"),
+        ("corresponding_author", r"correspond(?:ing authors?|ence(?: to)?)|通讯作者|通信作者"),
+        ("affiliation", r"affiliations?|author affiliations?|作者单位|单位"),
+    ):
+        if re.fullmatch(pattern, style_name) or re.match(rf"^(?:{pattern})\s*[:：]", lower):
+            return role, 0.97, "front matter marker or style"
+    if re.match(r"^[*†\d\s]*(?:department of|school of|institute of|faculty of)\b", lower):
+        return "affiliation", 0.9, "institutional prefix"
     if _ABSTRACT.match(text):
         return "abstract_heading", 0.97, "abstract marker"
     if re.match(r"^(abstract|摘要)\s*[:：]\s*\S", lower) or style_name in {"abstract", "摘要"}:
@@ -215,6 +247,11 @@ def _role(text, style, has_math, has_picture, standalone_math=False):
         return "title", 0.95, "paragraph style"
     if level := re.fullmatch(r"(?:heading|标题)\s*([1-9])", style_name or style_id):
         return f"heading{level[1]}", 0.98, "heading style"
+    if re.fullmatch(r"(?:introduction|results(?: and discussion)?|discussion|conclusions?|methods|"
+                    r"materials and methods|experimental section|author contributions|data availability"
+                    r"(?: statement)?|conflicts? of interest|supp(?:orting|lementary) information|"
+                    r"引言|实验部分|结果与讨论|结论|补充材料)\s*[:：]?", lower):
+        return "heading1", 0.96, "standard section name"
     if (style_name in {"reference", "references", "bibliography", "参考文献"}
             or (_REF_ITEM.match(text) and (text.startswith("[")
                 or re.search(r"\b(?:19|20)\d\d\b|doi:|et al\.|\b[A-Z]\.\s+[A-Z]", text)))):
@@ -278,6 +315,7 @@ def _paragraphs(root, styles, cascade, default):
             "line_rule": effective.get("spacing.lineRule"),
             "left": effective.get("ind.left"),
             "first_line": effective.get("ind.firstLine"),
+            "hanging": effective.get("ind.hanging"),
         }
         rows.append({
             "paragraph": number, "text": text, "style_id": style_id,
@@ -340,7 +378,8 @@ def build_index(source):
             role: [re.sub(r"^(?:abstract|摘要|keywords?|关键词|authors?|作者(?:信息)?)\s*[:：]\s*",
                           "", row["text"].strip(), flags=re.IGNORECASE)
                    for row in paragraphs if row["role"] == role]
-            for role in ("title", "author", "abstract", "keywords")
+            for role in ("title", "running_title", "subtitle", "author", "affiliation",
+                         "corresponding_author", "abstract", "keywords")
         },
         "tables": tables,
         "styles": list(styles.values()),
