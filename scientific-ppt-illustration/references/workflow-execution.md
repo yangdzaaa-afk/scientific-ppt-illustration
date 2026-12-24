@@ -25,7 +25,7 @@ python scripts/scientific_ppt.py --execute --brief --request "修改 Figure 3 �
 
 - 一句话改色要求单页或指定页、对象名如 O/1、数量准确且填充可直接修改。复杂选区请用 `--operations` 传入非空操作数组。
 - 论文编号检查可追加第二个 `--source` 指定规范。只读报告输出到标准输出。Word 修改需提供原件、修改清单和新输出路径。
-- 论文系列登记时给补充材料指定 `role: si`，正文和汇报分别使用 `main` 和 `talk`。联动、汇报、Origin 和 VESTA 构建需要 `--allow-host`。显微图和场数据处理只准备面板。
+- 论文系列登记时给补充材料指定 `role: si`，正文和汇报分别使用 `main` 和 `talk`。联动、汇报、Origin 和 PowerPoint-backed VESTA 构建需要 `--allow-host`。VESTA 默认使用 direct 渲染，可在无桌面宿主时生成独立 SI 候选。显微图和场数据处理只准备面板。
 - 缺参或未绑定的动作不会报告执行成功。候选生成后仍需核对视觉效果。工作流交付只接受上游输出且哈希匹配的单文件，整套输出或待复核结果须另行验收。
 
 公开分享前检查 Office 属性。默认最后修改者取本机用户名，可在生成前设置 `$env:SPI_AUTHOR = "Research Group"` 指定署名。

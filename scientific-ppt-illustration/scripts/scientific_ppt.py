@@ -164,7 +164,7 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             "module": "scripts.workflow_actions",
             "class": "ActionRegistry",
             "strict_default": True,
-            "host_startup": "linked revision, talk, VESTA and Origin builds require --allow-host",
+            "host_startup": "linked revision, talk, Origin and PowerPoint-backed VESTA builds require --allow-host",
         },
         "instruction": "Review all relevant capabilities and combine existing workflows before writing custom code.",
     }
@@ -259,7 +259,7 @@ def main(argv=None):
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--output", type=Path, help="new candidate path or new output directory")
     parser.add_argument("--operations", type=Path, help="edit_native operations JSON list")
-    parser.add_argument("--allow-host", action="store_true", help="permit trusted linked, talk, Origin or VESTA jobs")
+    parser.add_argument("--allow-host", action="store_true", help="permit trusted linked, talk, Origin or PowerPoint-backed VESTA jobs")
     parser.add_argument("--limit", type=int, default=8)
     parser.add_argument("--source", action="append", default=[], help="source file to freeze in the workflow plan")
     parser.add_argument("--entity-label", action="append", default=[], help="label to resolve during source scanning")

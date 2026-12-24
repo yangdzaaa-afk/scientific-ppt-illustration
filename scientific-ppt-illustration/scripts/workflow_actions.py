@@ -51,7 +51,9 @@ def _missing_parameters(action, execution):
         "paper_visual_consistency": ("source", "destination"),
         "rendered_3d_scene": ("source", "destination"),
     }.get(route)
-    if route in _HOST_BUILDS and fields is None:
+    if route == "vesta_batch_si":
+        fields = ("source", "destination")
+    elif route in _HOST_BUILDS and fields is None:
         fields = ("source", "destination", "allow_host")
     if route in _ORGANIC or route in {"field_panels", "microscopy"}:
         fields = ("source", "destination")
@@ -473,7 +475,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from vesta_si import build
 
         destination = Path(args["destination"])
-        report = build(source, destination)
+        renderer = args.get("renderer", "direct")
+        if renderer != "direct" and args.get("allow_host") is not True:
+            raise ValueError("PowerPoint-backed VESTA output requires allow_host=true")
+        report = build(source, destination, renderer=renderer)
         target = destination / "SI_Figures.pptx"
     elif route in _ORIGIN:
         target = _origin_build(source, Path(args["destination"]).absolute())
