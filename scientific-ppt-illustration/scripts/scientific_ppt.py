@@ -117,10 +117,10 @@ def execute_plan(plan: dict, *, registry=None, strict: bool = True,
                  retry_failed: bool = False, require_host_actions: bool = False) -> dict:
     """Execute a plan through registered actions or safe direct-entry handoffs.
 
-    The default registry records the selected script, missing task inputs and
-    host boundary without starting desktop software.  A caller that needs real
-    file edits registers the route callable explicitly.  ``require_host_actions``
-    keeps a hard gate for batch jobs that must refuse handoff-only execution.
+    Unbound plans report missing inputs. The default registry runs built-in
+    actions with explicit execution parameters, including desktop work when
+    permitted. Custom actions can replace the defaults. Set require_host_actions
+    to reject incomplete built-in bindings before execution.
     """
     from workflow_actions import ActionRegistry, MissingWorkflowAction
 

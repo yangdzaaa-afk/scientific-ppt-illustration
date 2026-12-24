@@ -71,6 +71,20 @@ def test_compute_top_route_once(monkeypatch):
     detect.assert_called_once()
 
 
+@pytest.mark.parametrize("prompt", ["照附件复刻", "请重建附件参考图", "请把附件中的图重画成可编辑的PPT"])
+def test_attachment_reconstruction_and_negation(prompt):
+    assert router.route(prompt)["route"] == "reference_figure_reconstruction"
+    negative = router.route("不要" + prompt.removeprefix("请") + "，只检查配色")
+    assert negative["route"] == "style_audit" and negative["constraints"]
+    assert all(row["route"] != "reference_figure_reconstruction" for row in negative["suggestions"])
+
+
+def test_attachment_alone_does_not_imply_an_image():
+    assert router.route("请重建附件中的Word目录")["route"] != "reference_figure_reconstruction"
+    assert router.route("不要照着这张图画，只检查配色")["route"] == "style_audit"
+    assert router.route("把图重绘成可编辑的PPT")["route"] == "reference_figure_reconstruction"
+
+
 def test_validate_directory_once_and_recheck_each_call(tmp_path, monkeypatch):
     assets = tmp_path / "assets"
     assets.mkdir()
