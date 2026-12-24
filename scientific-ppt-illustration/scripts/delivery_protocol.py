@@ -135,6 +135,8 @@ class DeliveryTransaction:
         path = Path(manifest).expanduser().resolve()
         if mode not in MODES:
             raise ValueError("delivery mode must be atomic or best_effort")
+        if path.exists():
+            raise FileExistsError(path)
         rows = [_clean_entry(row, index, path) for index, row in enumerate(entries)]
         if not rows:
             raise ValueError("delivery requires at least one candidate")

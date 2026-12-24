@@ -143,3 +143,16 @@ def test_finalize_cleans_backups_only_after_success(tmp_path):
     assert finalized["backup_dir"] is None
     assert not backup_dir.exists()
 
+
+def test_prepare_does_not_overwrite_existing_manifest(tmp_path):
+    candidate = tmp_path / "candidate.txt"
+    destination = tmp_path / "destination.txt"
+    manifest = tmp_path / "delivery.json"
+    candidate.write_text("ready", encoding="utf-8")
+    manifest.write_text("keep", encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        DeliveryTransaction.prepare(
+            [{"id": "one", "candidate": candidate, "destination": destination}], manifest
+        )
+    assert manifest.read_text(encoding="utf-8") == "keep"
+
