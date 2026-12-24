@@ -49,17 +49,28 @@ BUILTINS["jacs_article"] = {
         "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat",
         "guideline_date": "2026-12-18",
         "scope": "JACS Article without a template. Typography only.",
-        "choices": "Times for text, retain Symbol. Selected 1.5 of 1.5 or double spacing. Preserve size.",
+        "choices": "Times for text, retain Symbol. Preserve 1.5 or double spacing and font size.",
     },
     "roles": {role: {"font_candidates": ["Times", "Symbol"], "line_spacing": 1.5}
               for role in ("title", "author", "abstract", "abstract_heading", "keywords", "body",
                            "references_heading", "reference_item", "acknowledgement", "Figure", "Table",
                            "Scheme", "Equation", *(f"heading{i}" for i in range(1, 10)))},
 }
+BUILTINS["jacs_article"]["constraints"] = [
+    {"role": role, "property": "line_spacing", "kind": "allowed", "value": [1.5, 2], "strength": "required"}
+    for role in BUILTINS["jacs_article"]["roles"]
+]
 
 
 def journal_profile(request):
     """Resolve supported names without passing off generic SCI rules as journal rules."""
+    try:
+        from journal_library import profile
+    except ModuleNotFoundError as exc:
+        if exc.name != "journal_library":
+            raise
+    else:
+        return profile(request)
     text = request.casefold()
     if not re.search(r"(?<![a-z])jacs(?![a-z])|journal of the american chemical society|美国化学会志", text):
         return None
@@ -93,17 +104,27 @@ def load_spec(source=None, *, name=None, search_paths=(), _parents=()):
     """Load a built-in or JSON spec and recursively resolve ``extends``."""
     if source is not None and name is not None:
         raise ValueError("Choose a spec source or a built-in name")
+    if isinstance(name, dict):
+        source = name
     if source is None:
         name = name or "sci_manuscript"
         if name not in BUILTINS:
             candidates = [Path(item) / f"{name}.json" for item in search_paths]
             path = next((item for item in candidates if item.is_file()), None)
             if path is None:
-                raise ValueError(f"Unknown manuscript spec {name!r}")
-            source = path
+                source = journal_profile(name)
+                if source is None:
+                    raise ValueError(f"Unknown manuscript spec {name!r}")
+                if isinstance(source, str):
+                    return copy.deepcopy(BUILTINS[source])
+            else:
+                source = path
         else:
             return copy.deepcopy(BUILTINS[name])
-    path, payload = _read(source)
+    if isinstance(source, dict):
+        path, payload = Path("inline.json"), copy.deepcopy(source)
+    else:
+        path, payload = _read(source)
     if path in _parents:
         raise ValueError(f"Circular manuscript spec inheritance: {path.name}")
     payload.setdefault("name", path.stem)
@@ -111,11 +132,17 @@ def load_spec(source=None, *, name=None, search_paths=(), _parents=()):
     if "extends" in payload:
         if not isinstance(parent, str) or not parent.strip():
             raise ValueError("spec extends must be a string")
-        if parent in BUILTINS:
-            base = copy.deepcopy(BUILTINS[parent])
+        if parent in BUILTINS or not parent.lower().endswith(".json"):
+            base = load_spec(name=parent, _parents=(*_parents, path))
         else:
             base_path = path.parent / parent
             base = load_spec(base_path, _parents=(*_parents, path))
+        replaced = {(role, key) for role, fields in payload.get("roles", {}).items() for key in fields}
+        replaced.update((row["role"], row["property"]) for row in payload.get("constraints", []))
+        if "constraints" in base:
+            payload["constraints"] = [
+                row for row in base["constraints"] if (row["role"], row["property"]) not in replaced
+            ] + payload.get("constraints", [])
         payload = _merge(base, payload)
     payload.setdefault("schema", "scientific-manuscript-spec-v1")
     if payload["schema"] != "scientific-manuscript-spec-v1":
@@ -123,6 +150,12 @@ def load_spec(source=None, *, name=None, search_paths=(), _parents=()):
     roles = payload.get("roles", {})
     if not isinstance(roles, dict) or not all(isinstance(row, dict) for row in roles.values()):
         raise TypeError("spec roles must map role names to objects")
+    for row in payload.get("constraints", []):
+        if (not isinstance(row, dict) or not {"role", "property", "value", "kind", "strength"} <= row.keys()
+                or row["kind"] not in {"allowed", "fixed", "range", "minimum", "maximum", "unspecified"}
+                or row["strength"] not in {"required", "recommended", "optional", "prohibited", "conditional",
+                                          "exception", "unspecified"}):
+            raise ValueError("Invalid manuscript constraint")
     lint = payload.get("lint", {})
     if (not isinstance(lint, dict) or lint.keys() - {"require_caption_references", "check_units"}
             or any(type(value) is not bool for value in lint.values())):
