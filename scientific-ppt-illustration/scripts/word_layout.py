@@ -13,7 +13,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.shared import Mm
 from lxml import etree
-from manuscript_semantics import M, W, _visible_text
+from manuscript_semantics import _CAPTION, M, W, _visible_text
 from word_tables import three_line
 
 
@@ -43,6 +43,19 @@ def protected(root):
         "fldSimple",
         "bookmarkStart",
         "bookmarkEnd",
+        "commentRangeStart",
+        "commentRangeEnd",
+        "commentReference",
+        "rPrChange",
+        "pPrChange",
+        "sectPrChange",
+        "ins",
+        "del",
+        "moveFrom",
+        "moveTo",
+        "hyperlink",
+        "footnoteReference",
+        "endnoteReference",
     )
     watched = {W + tag for tag in tags} | {M + "oMath"}
     return [
@@ -87,26 +100,115 @@ def refresh_toc(data):
         M + "oMath",
         W + "vertAlign",
         W + "sectPr",
+        W + "commentReference",
+        W + "footnoteReference",
+        W + "endnoteReference",
+        W + "ins",
+        W + "del",
+        W + "pPrChange",
+        W + "rPrChange",
     ]:
         if len(list(before.element.iter(tag))) != len(list(after.element.iter(tag))):
             raise ValueError("Unexpected document object change after TOC update")
 
     def citations(d):
-        return [s for s in d.element.itertext(W + "instrText") if "ZOTERO" in s]
+        # Long citation payloads may span several instrText runs.
+        codes, stack = [], []
+        for node in d.element.iter(W + "fldChar", W + "instrText", W + "fldSimple"):
+            if node.tag == W + "fldSimple":
+                codes.append(node.get(W + "instr", ""))
+            elif node.tag == W + "instrText" and stack:
+                stack[-1].append(node.text or "")
+            elif node.get(W + "fldCharType") == "begin":
+                stack.append([])
+            elif node.get(W + "fldCharType") == "end" and stack:
+                codes.append("".join(stack.pop()))
+        return [s.strip() for s in codes if re.match(r"\s*(ADDIN|CITATION|BIBLIOGRAPHY|REF)\b", s, re.IGNORECASE)]
 
     if citations(before) != citations(after):
         raise ValueError("Citation field changed during TOC update")
+    with ZipFile(BytesIO(data)) as src, ZipFile(BytesIO(updated)) as dst:
+        for part in src.namelist():
+            if part.startswith("word/embeddings/") and (part not in dst.namelist() or src.read(part) != dst.read(part)):
+                raise ValueError("Embedded object changed during TOC update")
     return updated
 
 
+def _pagination(doc, rules):
+    if (not isinstance(rules, dict) or rules.keys() - {"keep_captions", "widow_control", "center_figures"}
+            or any(type(value) is not bool for value in rules.values())):
+        raise ValueError("Invalid pagination rules")
+    changed = []
+    for number, p in enumerate(doc.paragraphs, 1):
+        node = p._p
+        if node.find(W + "pPr/" + W + "pPrChange") is not None:
+            continue
+        original = etree.tostring(node)
+        fmt = p.paragraph_format
+        if "widow_control" in rules:
+            fmt.widow_control = rules["widow_control"]
+        picture = node.find(".//" + W + "drawing") is not None and not _visible_text(node).strip()
+        if picture and rules.get("center_figures"):
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if rules.get("keep_captions"):
+            following = node.getnext()
+            if following is not None and picture and following.tag == W + "p":
+                caption = _CAPTION.match(_visible_text(following))
+                if caption and caption[1].casefold().startswith(("fig", "scheme")):
+                    fmt.keep_with_next = True
+            if caption := _CAPTION.match(_visible_text(node)):
+                fmt.keep_together = True
+                if following is not None and following.tag == W + "tbl" and caption[1].casefold() == "table":
+                    fmt.keep_with_next = True
+        if original != etree.tostring(node):
+            changed.append(number)
+    return changed
+
+
+def _section_page(section, spec):
+    if "page_mm" in spec:
+        width, height = spec["page_mm"]
+        if not all(type(v) in (int, float) and 20 <= v <= 550 for v in (width, height)):
+            raise ValueError("Invalid page dimensions")
+        section.page_width, section.page_height = Mm(width), Mm(height)
+        section._sectPr.find(W + "pgSz").set(W + "orient", "landscape" if width > height else "portrait")
+    prop = section._sectPr
+    if "columns" in spec:
+        count = spec["columns"]
+        if type(count) is not int or not 1 <= count <= 12:
+            raise ValueError("Invalid column count")
+        cols = prop.find(W + "cols")
+        if cols is None:
+            cols = OxmlElement("w:cols")
+            prop.insert_element_before(cols, "w:formProt", "w:vAlign", "w:docGrid", "w:sectPrChange")
+        if cols.find(W + "col") is not None:
+            raise ValueError("Preserve custom column widths")
+        cols.set(W + "num", str(count))
+    if "line_numbers" in spec:
+        step = spec["line_numbers"]
+        if type(step) is not int or not 0 <= step <= 100:
+            raise ValueError("Invalid line number step")
+        numbers = prop.find(W + "lnNumType")
+        if numbers is None and step:
+            numbers = OxmlElement("w:lnNumType")
+            prop.insert_element_before(numbers, "w:pgNumType", "w:cols", "w:docGrid", "w:sectPrChange")
+        if step:
+            numbers.set(W + "countBy", str(step))
+            numbers.set(W + "restart", "continuous")
+        elif numbers is not None:
+            prop.remove(numbers)
+
+
 def apply_layout(raw, rules):
-    if not rules or rules.keys() - {"sections", "tables", "chapters", "toc"}:
+    if not rules or rules.keys() - {"sections", "tables", "chapters", "toc", "pagination"}:
         raise ValueError("Unknown or empty layout rules")
     doc = Document(BytesIO(raw))
     root = doc.element
     before = protected(root)
     text = _visible_text(root)
     report = {"tables": [], "sections": [], "chapters": [], "toc": None}
+    if "pagination" in rules:
+        report["pagination"] = _pagination(doc, rules["pagination"])
     seen = set()
     for spec in rules.get("sections", []):
         i = spec["index"]
@@ -115,11 +217,13 @@ def apply_layout(raw, rules):
             or i in seen
             or not 1 <= i <= len(doc.sections)
             or spec.keys()
-            - {"index", "margins_mm", "header", "footer", "page_number", "start"}
+            - {"index", "margins_mm", "header", "footer", "page_number", "start",
+               "line_numbers", "page_mm", "columns"}
         ):
             raise ValueError("Use distinct one-based sections")
         seen.add(i)
         section = doc.sections[i - 1]
+        _section_page(section, spec)
         if "margins_mm" in spec:
             for side, v in zip(
                 ("top", "right", "bottom", "left"), spec["margins_mm"], strict=True
@@ -127,11 +231,11 @@ def apply_layout(raw, rules):
                 if type(v) not in (float, int) or not 0 <= v <= 100:
                     raise ValueError("Invalid margins")
                 setattr(section, side + "_margin", Mm(v))
-            if (
-                section.left_margin + section.right_margin >= section.page_width
-                or section.top_margin + section.bottom_margin >= section.page_height
-            ):
-                raise ValueError("No printable area")
+        if ("page_mm" in spec or "margins_mm" in spec) and (
+            (section.left_margin or 0) + (section.right_margin or 0) >= (section.page_width or Mm(210))
+            or (section.top_margin or 0) + (section.bottom_margin or 0) >= (section.page_height or Mm(297))
+        ):
+            raise ValueError("No printable area")
         for kind in ("header", "footer"):
             number = kind == "footer" and spec.get("page_number")
             if kind not in spec and not number:

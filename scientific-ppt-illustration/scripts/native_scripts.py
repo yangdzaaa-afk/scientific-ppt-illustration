@@ -3,11 +3,12 @@
 
 import argparse
 import json
+import re
+import unicodedata
 from copy import deepcopy
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
-import unicodedata
 from zipfile import ZipFile
 
 from lxml import etree as ET
@@ -33,6 +34,39 @@ def script_char(ch):
 
 def has_scripts(text):
     return bool(text and not text.isascii() and any(script_char(c)[1] for c in text))
+
+
+_REFERENCE_ELECTRODE = re.compile(r"(?<![\w./])V_(RHE|SHE|NHE|SCE|Ag/AgCl)(?![\w/]|[.]\w)")
+_IDENTIFIER = re.compile(r"https?://|10\.\d{4,9}/|\S+\.(?:docx|pptx|csv|txt|xlsx|opju|tiff?|png)\b", re.IGNORECASE)
+
+
+def _scientific_runs(text, braced):
+    split = scientific_segments if braced else segments
+    start = 0
+    for match in _REFERENCE_ELECTRODE.finditer(text):
+        yield from split(text[start:match.start()] + "V")
+        yield match[1], -25000
+        start = match.end()
+    yield from split(text[start:])
+
+
+def protected_runs(root, *, editing_revisions=False):
+    """Protect complete multi-paragraph field results and tracked Word edits."""
+    blocked = set()
+    depth = 0
+    tags = {W + name for name in ("ins", "del", "moveFrom", "moveTo", "fldSimple", "sdt")}
+    for run in root.iter(W + "r", A + "r"):
+        if depth or (not editing_revisions and any(parent.tag in tags for parent in run.iterancestors())):
+            blocked.add(run)
+        for marker in run.findall(W + "fldChar"):
+            blocked.add(run)
+            kind = marker.get(W + "fldCharType")
+            depth += (kind == "begin") - (kind == "end")
+            if depth < 0:
+                raise ValueError("Field end without beginning")
+    if depth:
+        raise ValueError("Unclosed field in scientific text")
+    return blocked
 
 
 def segments(text):
@@ -95,12 +129,16 @@ def apply_measured_run(run, metric, scale=1):
     return props
 
 
-def normalize_runs(root, *, braced=False):
+def normalize_runs(root, *, braced=False, excluded=()):
     """Split w:r or a:r in place. Keep non-text children once, in document order."""
     changed = 0
+    blocked = protected_runs(root)
+    blocked.update(excluded)
     for run in list(root.iter(A+'r', W+'r')):
         ns = A if run.tag == A+'r' else W
-        if not any(has_scripts(t.text) or (braced and t.text and
+        if run in blocked or any(_IDENTIFIER.search(t.text or "") for t in run.findall(ns + 't')):
+            continue
+        if not any(has_scripts(t.text) or _REFERENCE_ELECTRODE.search(t.text or "") or (braced and t.text and
                      ('_{' in t.text or '^{' in t.text)) for t in run.findall(ns+'t')):
             continue
         if any(p.tag in (M+'oMath', M+'oMathPara') for p in run.iterancestors()):
@@ -114,8 +152,7 @@ def normalize_runs(root, *, braced=False):
             if child is props:
                 continue
             is_text = child.tag == ns+'t' and child.text
-            split = scientific_segments if braced else segments
-            pieces = split(child.text) if is_text else [(None, None)]
+            pieces = _scientific_runs(child.text, braced) if is_text else [(None, None)]
             for value, level in pieces:
                 new = ET.Element(run.tag, attrib=run.attrib)
                 if props is not None:
@@ -157,7 +194,8 @@ def check_document(source, output=None, *, review=None, choices=None):
             if not name.startswith(('word/', 'ppt/')) or not name.endswith('.xml'):
                 continue
             tree = ET.parse(BytesIO(src.read(name)), ET.XMLParser(resolve_entities=False, no_network=True))
-            count = count_scripts(tree)
+            count = sum(bool(has_scripts(t.text) or _REFERENCE_ELECTRODE.search(t.text or ""))
+                        for t in tree.iter(W + "t", A + "t", M + "t"))
             fixed = False
             if review is not None or choices is not None:
                 from script_review import review_part
@@ -167,9 +205,11 @@ def check_document(source, output=None, *, review=None, choices=None):
             elif not fixed:
                 continue
             if output is not None:
-                normalize_runs(tree)
-                if count_scripts(tree):
+                changed = normalize_runs(tree)
+                if not changed and not fixed and any(has_scripts(t.text) for t in tree.iter(M + "t")):
                     raise ValueError(f'{name}: review field, math or revision content in the native editor')
+                if not changed and not fixed:
+                    continue
                 updates[name] = ET.tostring(tree, encoding='UTF-8', xml_declaration=True)
         if review is not None:
             review.update(candidates)

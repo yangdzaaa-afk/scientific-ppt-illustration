@@ -969,8 +969,21 @@ def apply(source, request, output):
                 "Use a DOCX package with unique parts and no digital signature"
             )
         root = xml(archive.read(MAIN))
-        tracked = _edit(root, request, archive)
+        normalize = isinstance(request, dict) and request.get("normalize_scripts") is True
+        if normalize:
+            request = {k: v for k, v in request.items() if k != "normalize_scripts"}
+        tracked = _edit(root, request, archive) if request or not normalize else []
+        if normalize:
+            from manuscript_semantics import _cascade, _paragraphs, _styles
+            from native_scripts import count_scripts, normalize_runs
+
+            rows = _paragraphs(root, _styles(archive), *_cascade(archive))
+            excluded = {r for p, row in zip(root.iter(W + "p"), rows, strict=True)
+                        if row["role"] == "reference_item" for r in p.iter(W + "r")}
+            changed = normalize_runs(root, excluded=excluded)
         result = _objects(root)
+        if normalize:
+            result["native_scripts"] = {"converted_runs": changed, "review_text_nodes": count_scripts(root)}
         if tracked:
             result["tracked_edits"] = tracked
         replacements = {MAIN: serialize(root)}
