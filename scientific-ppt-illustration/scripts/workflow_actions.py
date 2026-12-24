@@ -20,6 +20,26 @@ from workflow_engine import Artifact, NodeContext, WorkflowEngine
 
 
 Action = Callable[[NodeContext], Any]
+_PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow", "scientific_text_formatting"}
+
+
+def _missing_parameters(action, execution):
+    route = action.removeprefix("route:")
+    fields = {
+        "paper_linked_revision": ("source", "changes", "destination", "allow_host"),
+        "document_comparison": ("source", "revised"),
+        "graphical_abstract": ("source", "destination"),
+        "native_scene": ("source", "destination"),
+        "style_audit": ("source",),
+        "publication_pdf_review": ("source",),
+    }.get(route)
+    if route in _PATCH:
+        fields = ("source", "destination", "operations")
+    if fields is None:
+        return ["explicit action or direct script required"]
+    args = execution if isinstance(execution, Mapping) else {}
+    return [key for key in fields if not args.get(key)
+            or (key == "allow_host" and args[key] is not True)]
 
 
 class MissingWorkflowAction(KeyError):
@@ -119,12 +139,7 @@ class ActionRegistry:
         return result
 
     def _ensure_route_handoffs(self, plan: Mapping[str, Any]) -> None:
-        """Register safe direct-entry handoffs for unbound route nodes.
-
-        A handoff records the selected script and its support boundary.  It
-        deliberately stops before host execution, so a caller can inspect the
-        artifact or replace the default with a real registered action.
-        """
+        """Bind built-ins lazily. Missing inputs are handled before execution."""
         if not self._include_route_handoffs:
             return
         workflow = plan.get("workflow", plan)
@@ -147,6 +162,7 @@ class ActionRegistry:
         missing = [name for name in required if name not in self._actions]
         workflow = plan.get("workflow", plan)
         pending_defaulted = set()
+        missing_parameters = {}
         if isinstance(workflow, Mapping):
             for node in workflow.get("nodes", []):
                 if not isinstance(node, Mapping):
@@ -156,7 +172,9 @@ class ActionRegistry:
                     node_metadata = node.get("metadata", {})
                     execution = (node_metadata.get("execution")
                                  if isinstance(node_metadata, Mapping) else None)
-                    if not isinstance(execution, Mapping):
+                    missing_fields = _missing_parameters(action, execution)
+                    if missing_fields:
+                        missing_parameters[node["id"]] = missing_fields
                         pending_defaulted.add(action)
         defaulted = [name for name in registered if name in pending_defaulted]
         hosts = sorted({self._actions[name].host for name in registered if self._actions[name].host})
@@ -165,6 +183,7 @@ class ActionRegistry:
             "registered_actions": registered,
             "missing_actions": missing,
             "default_handoff_actions": defaulted,
+            "missing_parameters": missing_parameters,
             "execution_ready": not missing and not defaulted,
             "registered_hosts": hosts,
             "completion_claim": (
@@ -202,13 +221,24 @@ class ActionRegistry:
             artifacts=workflow.get("artifacts", {}),
             metadata=workflow.get("metadata", {}),
         )
+        report = self.inspect_plan(plan)
+        if report["default_handoff_actions"]:
+            # Do not execute a partial set of writes or advance the delivery gate.
+            state = engine.snapshot()
+            state.update(status="needs_input", plan_only=True, execution_ready=False,
+                         deliverable_ready=False, action_registry=report,
+                         completion_claim="direct_script_handoff_only")
+            return state
+        conflicts = engine.validate_artifacts()
+        if conflicts:
+            raise ValueError("; ".join(conflicts))
         state = engine.run(actions, retry_failed=retry_failed)
-        state["action_registry"] = self.inspect_plan(plan)
+        state["action_registry"] = report
         state["plan_only"] = False
         state["execution_ready"] = bool(state["action_registry"]["execution_ready"])
         delivery = state.get("artifacts", {}).get("delivery_report", {})
         delivery_status = (delivery.get("metadata") or {}).get("status")
-        state["deliverable_ready"] = delivery_status == "published"
+        state["deliverable_ready"] = state["status"] == "succeeded" and delivery_status == "published"
         state["completion_claim"] = (
             "files_published_hash_verified"
             if state["deliverable_ready"]
@@ -225,7 +255,7 @@ def _freeze_sources(context: NodeContext) -> dict[str, Artifact]:
     request = context.inputs.get("request")
     text = (request.metadata or {}).get("text") if request else None
     source_rows = []
-    for artifact_id, artifact in sorted(context.inputs.items()):
+    for artifact_id, artifact in context.inputs.items():
         if artifact_id == "request":
             continue
         source_rows.append({
@@ -253,7 +283,7 @@ def _resolve_entities(context: NodeContext) -> dict[str, Artifact]:
     labels = list(context.node.metadata.get("labels") or [])
     aliases = context.node.metadata.get("aliases")
     scan = None
-    if paths:
+    if paths and not context.node.metadata.get("skip_scan"):
         from entity_source_scanner import scan_sources
 
         scan = scan_sources(paths, aliases=aliases, labels=labels, include_pending=bool(labels))
@@ -315,54 +345,79 @@ def _delivery_gate(context: NodeContext) -> dict[str, Artifact]:
 
 
 def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
-    """Run a safe native adapter when parameters are present, else hand off."""
-    output_ids = list(context.node.outputs)
-    if len(output_ids) != 1:
-        raise ValueError("route handoff requires exactly one declared output")
-    support = context.node.metadata.get("support")
-    support = support if isinstance(support, Mapping) else {}
-    route = context.node.metadata.get("route")
-    execution = context.node.metadata.get("execution")
-    if route in {"localized_style_edit", "figure_local_revision", "figure_reflow"}:
-        if execution is not None and not isinstance(execution, Mapping):
-            raise ValueError("route execution metadata must be an object")
-        if isinstance(execution, Mapping):
-            source = execution.get("source")
-            destination = execution.get("destination")
-            operations = execution.get("operations")
-            if not isinstance(source, (str, Path)) or not isinstance(destination, (str, Path)):
-                raise ValueError("native route execution needs source and destination PPTX paths")
-            if not isinstance(operations, list) or not operations:
-                raise ValueError("native route execution needs a nonempty operations list")
-            from edit_native import patch_pptx
+    """Only dispatch a supported, explicitly parameterized operation."""
+    route = context.node.action.removeprefix("route:")
+    if _missing_parameters(context.node.action, context.node.metadata.get("execution")):
+        raise MissingWorkflowAction(route)
+    args = context.node.metadata["execution"]
+    if context.node.metadata.get("route", route) != route or len(context.node.outputs) != 1:
+        raise ValueError("route metadata and action must agree and declare one output")
+    output_id = context.node.outputs[0]
+    manifest = context.inputs.get("source_manifest")
+    frozen = {Path(row["path"]): row["sha256"] for row in
+              (manifest.metadata["sources"] if manifest else []) if row["path"]}
 
-            report = patch_pptx(
-                source,
-                destination,
-                operations,
-                expected_sha256=execution.get("expected_sha256"),
-            )
-            return {output_ids[0]: _value_artifact(output_ids[0], {
-                "status": "executed_native",
-                "route": route,
-                "entry": context.node.metadata.get("entry", "scripts/edit_native.py"),
-                "output": str(Path(destination).resolve()),
-                "report": report,
-                "completion_claim": "native_file_written_structurally_checked",
-                "host_started": False,
-            })}
-    metadata = {
-        "status": "handoff_pending_host_execution",
-        "route": route,
-        "entry": context.node.metadata.get("entry"),
-        "required_inputs": list(support.get("required_inputs") or []),
-        "missing_inputs": list(support.get("missing_inputs") or []),
-        "host_boundary": support.get("host_boundary"),
-        "execution_boundary": support.get("execution_boundary"),
-        "completion_claim": "direct_script_handoff_only",
-        "host_started": False,
-    }
-    return {output_ids[0]: _value_artifact(output_ids[0], metadata)}
+    def source_path(key):
+        path = Path(args[key]).resolve(strict=True)
+        if path not in frozen or not frozen[path]:
+            raise ValueError(f"{key} must be a frozen source")
+        return path
+
+    source = source_path("source")
+    target = None
+    if route in _PATCH:
+        from edit_native import patch_pptx
+
+        if args.get("expected_sha256", frozen[source]) != frozen[source]:
+            raise ValueError("source SHA256 conflict")
+        target = Path(args["destination"])
+        report = patch_pptx(source, target, args["operations"], expected_sha256=frozen[source])
+    elif route == "paper_linked_revision":
+        from paper_series import step
+
+        destination = Path(args["destination"])
+        report = step(source, source_path("changes"), destination)
+        target = destination / "series.json"
+    elif route == "graphical_abstract":
+        from graphical_abstract import build
+
+        target = Path(args["destination"])
+        report = build(source, target)
+    elif route == "native_scene":
+        from visual_scenes import run
+
+        target = run(source, Path(args["destination"]))
+        report = {"visual_validation": "not_run"}
+    elif route == "document_comparison":
+        revised = source_path("revised")
+        if source.suffix.lower() != revised.suffix.lower():
+            raise ValueError("comparison needs two documents of the same type")
+        if source.suffix.lower() == ".docx":
+            from manuscript_objects import compare
+        else:
+            from presentation_compare import compare
+        report = compare(source, revised)
+    elif route == "publication_pdf_review":
+        from paper_pdf_review import review
+
+        report = review(source, word=source_path("word") if args.get("word") else None)
+    elif route == "style_audit":
+        from edit_native import read_inventory
+        from figure_styles import template_inventory
+
+        report = {"objects": read_inventory(source), "theme": template_inventory(source),
+                  "scope": "PPTX inventory only, no consistency verdict"}
+    else:
+        raise MissingWorkflowAction(route)
+    metadata = {"route": route, "report": report, "status": "inspected",
+                "completion_claim": "structural_report_only"}
+    if route != "paper_linked_revision":
+        metadata["host_started"] = False
+    if target is None:
+        return {output_id: _value_artifact(output_id, metadata)}
+    metadata.update(output=str(target.resolve()), status="executed_native",
+                    completion_claim="candidate_written_review_pending")
+    return {output_id: Artifact(output_id, path=str(target.resolve()), metadata=metadata)}
 
 
 def _load_plan(path: Path) -> dict[str, Any]:
@@ -414,6 +469,8 @@ def main(argv: list[str] | None = None) -> None:
     else:
         result = registry.inspect_plan(plan)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.execute and result["status"] != "succeeded":
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":

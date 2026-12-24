@@ -1,11 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Unified, lightweight entry point for planning a scientific figure task.
-
-This command combines advisory routing and capability discovery in one process.
-It does not import Office, Origin, VESTA, RDKit or optional 3-D backends.  The
-returned plan is an aid for the agent and does not prevent using another
-existing capability after reviewing the complete catalog.
-"""
+"""Discover scientific figure tools or execute a supported, parameterized task."""
 
 from __future__ import annotations
 
@@ -14,7 +8,6 @@ import json
 from pathlib import Path
 
 from cli_runtime import configure_utf8_output
-from query_capabilities import _summary, discover, read_catalog
 from task_router import route
 from workflow_engine import WorkflowEngine
 
@@ -47,19 +40,8 @@ def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), ent
     here, so a plan cannot accidentally claim that PowerPoint, Origin, VESTA
     or Word work has already run.
     """
-    suggestions = []
-    for row in routed.get("suggestions", []):
-        if isinstance(row, dict) and row.get("route"):
-            suggestions.append(row)
-    if not suggestions and routed.get("route"):
-        suggestions = [routed]
-    unique = []
-    seen = set()
-    for row in suggestions:
-        route_id = str(row["route"])
-        if route_id not in seen:
-            unique.append(row)
-            seen.add(route_id)
+    # Discovery alternatives are not independent instructions to write files.
+    unique = [routed]
 
     source_paths = list(sources)
     source_ids = [f"source_{index + 1}" for index in range(len(source_paths))]
@@ -182,16 +164,7 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
     routed = route(request)
-    # task_router already performs the validated catalog lookup and returns
-    # bounded matches. Reuse them to avoid a second discovery pass in the
-    # unified entry. If a custom router result omits matches, fall back to the
-    # direct catalog query.
-    matches = routed.get("matches")
-    if (not isinstance(matches, list) or
-            not any(isinstance(row, dict) and "matched_terms" in row for row in matches)):
-        records = read_catalog()
-        matches = discover(records, request)
-    capabilities = [_summary(row, request.casefold().split()) for row in matches[:limit]]
+    capabilities = routed["matches"][:limit]
     return {
         "schema": "scientific-ppt-task-plan-v1",
         "request": request,
@@ -205,21 +178,92 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             "module": "scripts.workflow_actions",
             "class": "ActionRegistry",
             "strict_default": True,
-            "host_startup": "explicitly registered actions only",
+            "host_startup": "linked revision requires --allow-host, other hosts require custom actions",
         },
         "instruction": "Review all relevant capabilities and combine existing workflows before writing custom code.",
     }
+
+
+def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False):
+    """Run the primary task with frozen inputs in user-supplied order."""
+    plan = plan_request(request, sources=sources)
+    paths = plan["sources"]
+    route_id = plan["route"]["route"]
+    args = {}
+    if paths:
+        args["source"] = paths[0]
+    second = {"document_comparison": "revised", "paper_linked_revision": "changes",
+              "publication_pdf_review": "word"}.get(route_id)
+    if len(paths) > (2 if second else 1):
+        raise ValueError("unexpected extra source for " + route_id)
+    if len(paths) == 2:
+        args[second] = paths[1]
+    if destination is not None:
+        if route_id in {"document_comparison", "style_audit", "publication_pdf_review"}:
+            raise ValueError("read-only reports go to stdout")
+        args["destination"] = str(Path(destination).expanduser().absolute())
+    if operations is not None:
+        from workflow_actions import _PATCH
+        if route_id not in _PATCH:
+            raise ValueError("operations require a native PPTX edit route")
+        args["operations"] = operations
+    if allow_host:
+        args["allow_host"] = True
+    for node in plan["workflow"]["nodes"]:
+        if node["action"].startswith("route:"):
+            node["metadata"]["execution"] = args
+        elif node["action"] == "resolve_entities":
+            node["metadata"]["skip_scan"] = True
+    return execute_plan(plan)
 
 
 def main(argv=None):
     configure_utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", required=True)
+    parser.add_argument("--brief", action="store_true", help="show only relevant entries or execution results")
+    parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--output", type=Path, help="new candidate path or new output directory")
+    parser.add_argument("--operations", type=Path, help="edit_native operations JSON list")
+    parser.add_argument("--allow-host", action="store_true", help="permit paper_series host execution")
     parser.add_argument("--limit", type=int, default=8)
     parser.add_argument("--source", action="append", default=[], help="source file to freeze in the workflow plan")
     parser.add_argument("--entity-label", action="append", default=[], help="label to resolve during source scanning")
     parser.add_argument("--entity-aliases", type=Path, help="JSON mapping of entity IDs to aliases")
     args = parser.parse_args(argv)
+    if args.brief and not args.execute:
+        if args.source or args.operations or args.output or args.entity_label or args.entity_aliases or args.allow_host:
+            parser.error("brief discovery takes request and limit only")
+        if args.limit < 1:
+            parser.error("limit must be positive")
+        routed = route(args.request)
+        print(json.dumps({
+            "route": routed["route"], "entry": routed.get("primary"),
+            "documents": routed.get("documents", []), "constraints": routed.get("constraints", []),
+            "boundary": routed["support"]["host_boundary"],
+            "candidates": [{k: row[k] for k in ("id", "entry", "doc", "command") if k in row}
+                           for row in routed["matches"][:args.limit]],
+        }, ensure_ascii=False))
+        return
+    if args.execute:
+        if args.entity_label or args.entity_aliases:
+            parser.error("use the entity resolver separately before explicit edits")
+        operations = json.loads(args.operations.read_text("utf-8-sig")) if args.operations else None
+        state = run_request(args.request, sources=args.source, destination=args.output,
+                            operations=operations, allow_host=args.allow_host)
+        result = state
+        if args.brief:
+            result = {"status": state["status"], "route": state["metadata"]["route"],
+                      "result": state["artifacts"].get("result_1"),
+                      "errors": [n["error"] for n in state["nodes"] if n.get("error")],
+                      "deliverable_ready": state["deliverable_ready"],
+                      "missing": state["action_registry"]["missing_parameters"]}
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if state["status"] != "succeeded":
+            raise SystemExit(2)
+        return
+    if args.output or args.operations or args.allow_host:
+        parser.error("execution options require --execute")
     aliases = None
     if args.entity_aliases:
         aliases = json.loads(args.entity_aliases.read_text(encoding="utf-8-sig"))
