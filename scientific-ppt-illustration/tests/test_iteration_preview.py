@@ -38,3 +38,32 @@ def test_iteration_preview_cache_key_changes_with_source(tmp_path):
     item_a = {"source": first, "slides": [1], "width_px": 1600, "roundtrip": False}
     item_b = {"source": second, "slides": [1], "width_px": 1600, "roundtrip": False}
     assert iteration_preview._key(item_a) != iteration_preview._key(item_b)
+
+
+def test_corrupt_partial_duplicate_and_renderer_change(tmp_path, monkeypatch):
+    source = tmp_path / "input.pptx"
+    source.write_bytes(b"source")
+    config = tmp_path / "decks.json"
+    config.write_text(json.dumps({"decks": [{"source": source.name, "slides": [1, 3],
+                                             "roundtrip": True}] * 2}))
+    def render(config, folder):
+        assert len(json.loads(config.read_text())["decks"]) == 1
+        deck = folder / "deck-01"
+        deck.mkdir(parents=True)
+        for name in ("page-1.png", "page-3.png", "powerpoint-roundtrip.pptx"):
+            (deck / name).write_bytes(b"preview")
+    monkeypatch.setattr("figure_panels.preview_batch", render)
+    def run(i):
+        return iteration_preview.preview(config, tmp_path / str(i))
+    first = run(1)
+    assert first["rendered_jobs"] == 1
+    cache = tmp_path / ".preview-cache" / first["decks"][0]["cache_key"]
+    assert run(2)["cache_hits"] == 2
+    (cache / "page-3.png").unlink()
+    assert run(3)["rendered_jobs"] == 1
+    (cache / "page-1.png").write_bytes(b"corrupt")
+    assert run(4)["rendered_jobs"] == 1
+    (cache / "powerpoint-roundtrip.pptx").unlink()
+    assert run(5)["rendered_jobs"] == 1
+    monkeypatch.setenv("SPI_PREVIEW_ENV", "fonts-changed")
+    assert run(6)["rendered_jobs"] == 1
