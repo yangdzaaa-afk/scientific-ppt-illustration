@@ -178,7 +178,7 @@ implemented **18** · partial **76** · planned **9** · workflow **27**
 
 | ID | 能力 · Capability | 细粒度术语 · Terms | 状态 · Status | 验证 · Validation | 入口 · Entry |
 | --- | --- | --- | --- | --- | --- |
-| C017 | Origin 科研曲线、坐标轴与图例 | Origin, OriginPro, OPJU, 曲线, 配色, 图例, 坐标轴, 折线图, 散点图, 科研曲线, 多曲线, 误差棒, 出版质量, 期刊级, LSV, CV, marker_every, legend_policy, series_styles, axis_options, 科研数据图表, Tafel, Tafel slope, EIS, DRT, Cdl, ECSA, RRDE, GITT, Mott–Schottky, Mott-Schottky, FE, Faradaic efficiency, 产率, 选择性, BET, BET 吸脱附等温线, 吸脱附等温线, adsorption isotherm, XRD, XRD 图, EXAFS, EXAFS 小波变换, 小波变换图, DFT, DFT 自由能图, 自由能图, XPS, 分峰拟合, 峰拟合, 峰分离, 论文图稿, COHP, DOS, PDOS, 能带, 谱图, 电化学, 光谱 | partial | windows-origin-sample-and-regression | [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) · [references/origin-figures.md](../scientific-ppt-illustration/references/origin-figures.md) |
+| C017 | Origin 科研曲线、坐标轴与图例 | Origin, OriginPro, OPJU, 曲线, 晶面标注, 曲线下填充, 放大圈, 取样圈, 联动放大图, 拖动小圈, 饼状图, 饼图, 配色, 图例, 坐标轴, 折线图, 散点图, 科研曲线, 多曲线, 误差棒, 出版质量, 期刊级, LSV, CV, marker_every, legend_policy, series_styles, axis_options, 科研数据图表, Tafel, Tafel slope, EIS, DRT, Cdl, ECSA, RRDE, GITT, Mott–Schottky, Mott-Schottky, FE, Faradaic efficiency, 产率, 选择性, BET, BET 吸脱附等温线, 吸脱附等温线, adsorption isotherm, XRD, XRD 图, EXAFS, EXAFS 小波变换, 小波变换图, DFT, DFT 自由能图, 自由能图, XPS, 分峰拟合, 峰拟合, 峰分离, 论文图稿, COHP, DOS, PDOS, 能带, 谱图, 电化学, 光谱 | partial | windows-origin-sample-and-regression | [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) · [references/origin-figures.md](../scientific-ppt-illustration/references/origin-figures.md) |
 | C019 | 科研参数化对象 | — | partial | powerpoint-case-passed | [scripts/scientific_components.py](../scientific-ppt-illustration/scripts/scientific_components.py) · [scripts/material_architectures.py](../scientific-ppt-illustration/scripts/material_architectures.py) |
 | C030 | 科学场可视化 | 流线, 矢量场, 切片, 场分布, vector field, streamline, slice, 科学场 | partial | powerpoint-case-passed | [scripts/scalar_fields.py](../scientific-ppt-illustration/scripts/scalar_fields.py) · [references/scalar-fields.md](../scientific-ppt-illustration/references/scalar-fields.md) |
 | C031 | 等值面与体数据 | ELF, 等值面, 体数据, Gaussian Cube, Cube, 差分电荷密度, 电荷密度, isosurface, volume data | partial | powerpoint-case-passed | [scripts/cube_data.py](../scientific-ppt-illustration/scripts/cube_data.py) · [scripts/volume_geometry.py](../scientific-ppt-illustration/scripts/volume_geometry.py) |
@@ -393,6 +393,8 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/office_output.py](../scientific-ppt-illustration/scripts/office_output.py)
 - [scripts/origin_delivery.py](../scientific-ppt-illustration/scripts/origin_delivery.py)
 - [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py)
+- [scripts/origin_lens.py](../scientific-ppt-illustration/scripts/origin_lens.py)
+- [scripts/origin_pie.py](../scientific-ppt-illustration/scripts/origin_pie.py)
 - [scripts/paper_pdf_regions.py](../scientific-ppt-illustration/scripts/paper_pdf_regions.py)
 - [scripts/paper_pdf_restore.py](../scientific-ppt-illustration/scripts/paper_pdf_restore.py)
 - [scripts/paper_pdf_review.py](../scientific-ppt-illustration/scripts/paper_pdf_review.py)

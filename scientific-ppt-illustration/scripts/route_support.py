@@ -12,6 +12,34 @@ from typing import Any
 
 
 ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
+    "origin_lens": {
+        "implementation_status": "partial",
+        "required_inputs": ["JSON: source (shared-X CSV), region [xmin,xmax,ymin,ymax], window [left,top,width] %",
+                            "--allow-host", "new OPJU path"],
+        "produces": ["Origin graph with a draggable selection and fixed detail layer"],
+        "host_boundary": "白底线性 XY 折线图，在 Origin 内拖动。PPT 使用带工作表的 Origin OLE，另验收嵌入稿。",
+        "execution": "origin_lens.build",
+        "evidence_level": "synthetic shared-X curves",
+        "missing_defaults": ["CSV data", "confirmed region", "clear window placement"],
+    },
+    "figure_source_inspection": {
+        "implementation_status": "partial",
+        "required_inputs": ["当前 PPTX 或可信 OPJ/OPJU（工程另加 --allow-host）"],
+        "produces": ["source object inventory only"],
+        "host_boundary": "只读定位。Word 图片不能证明源图不可编辑。禁止用整图平移或位图替换冒充图内修改。",
+        "execution": "inspect PPTX objects or inventory a disposable Origin project copy",
+        "evidence_level": "object identity and geometry only",
+        "missing_defaults": ["current figure source", "confirmed object or layer"],
+    },
+    "origin_pie": {
+        "implementation_status": "partial",
+        "required_inputs": ["JSON with categories, counts, colors and dimension", "--allow-host", "new OPJU path"],
+        "produces": ["Origin pie project"],
+        "host_boundary": "先核对分类、分母和版本。仅生成 Origin 工程，PPT 嵌入和实机预览另行验证。",
+        "execution": "origin_pie.build",
+        "evidence_level": "bounded Origin recipe",
+        "missing_defaults": ["confirmed category counts", "pie recipe", "new OPJU path"],
+    },
     "image_placement": {
         "implementation_status": "implemented",
         "required_inputs": ["PNG or JPEG", "new PPTX path"],
@@ -328,6 +356,18 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
     domains = _domains(request)
     suggestions = result.get("suggestions") or []
     status = str(spec.get("implementation_status", "unknown"))
+    if route == "figure_source_inspection":
+        task = (result.get("matched_triggers") or ["unspecified_position"])[0]
+        required.append({
+            "data_window": "按数值和单位定位原始数据区间，核对所有系列、取样圈和放大窗的实际范围。平移标记不能改变放大数据。",
+            "unspecified_position": "结合前文或截图确认移动对象、固定对象和方向，不凭图号或元素名猜测目标。",
+            "inset": "分别定位取样圈、放大窗和引线，检查是否由辅助层 XY 曲线绘制。确认改取样范围还是移动窗口，近边可能指吸收边。",
+            "peak_labels": "核对参考谱图层、峰位、晶面对应和坐标范围，仅标指定峰。",
+            "plot_fill": "区分曲线填充、分区背景与线条，核对目标系列。",
+            "plot_style": "区分谱线、分峰填充、标注与 PPT 字体，按参照图逐项映射。",
+        }.get(task, "核对所选图层与对象。"))
+        if any(s["route"] == "paper_linked_revision" for s in suggestions):
+            required.append("先验收源图，再按明确范围同步 Word 或 SI。")
     support = {
         "route": route,
         "advisory": True,

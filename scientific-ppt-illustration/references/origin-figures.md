@@ -2,6 +2,66 @@
 
 所有调用均遵循 [后台会话保护及原生工程操作](origin-research.md)。多工程组图、原生工程精调、专业分析和投稿导出按需采用对应子命令。
 
+## 既有谱图的源对象和放大范围
+
+粘贴时 `workbook_copy` 在私有实例覆盖 `page.savewks` 和 `@SOW`，2026b 起同时开启 `@SOWA`、`@SOWO`，复制后恢复。按[Origin 系统变量说明](https://www.originlab.com/doc/LabTalk/ref/sys-var-list)保存关联源工作簿。交付前检查未绘制列、其他工作表及敏感内容，必要时在副本整理成仅包含授权数据及依赖的工作簿。复用既有 OLE 时保留原对象，不能凭开关推断补回缺失数据。
+
+先以用户最后指定的目录和当前保存稿为准。Word 里的 PNG 只说明 Word 的嵌入方式。查 PPT 的原生形状、组合、图片和 OLE，再比对嵌入工程与独立 OPJU 的图例、坐标和实际预览。不能从独立工程只有一层推断另一份内嵌工程或整张 PPT 中没有可编辑对象。
+
+```powershell
+python scripts/scientific_ppt.py --brief --execute --request "下移谱图取样圈，放大窗不动" --source current.pptx
+python scripts/edit_native.py inventory current.pptx --slide 2
+python scripts/origin_figures.py inspect current.pptx --full
+python scripts/origin_figures.py extract-panel current.pptx current.opju --key "2/ChartA" --contents-sha256 HASH
+python scripts/origin_figures.py inventory current.opju --objects
+python scripts/scientific_ppt.py --brief --execute --request "下移谱图取样圈，放大窗不动" --source current.opju --allow-host
+```
+
+对可信工程用 `inventory --objects` 回读 `worksheets`，核对工作簿、工作表、行列数及从 1 开始的公式列号。空列表表示未读到源工作表。清单只证明表结构，交付前还要按曲线绑定逐列核对原值和必要公式，禁止以存在任意一张表代替核对。
+
+统一入口在此只输出清单。按实查结果选后续操作。页码从 1 开始，Origin 图层从 0 开始。用 `inspect --full` 返回的键和 `contents_sha256` 替换示例键与 HASH。提取不启动宿主，不代表内嵌工程含完整原始数据。普通形状名与层内对象名不能互换。项目清单的对象框是 Origin 原生位置，不能直接当成数据坐标。找不到曲线数据时回查匹配的源工程或表格，不从截图描线、拟合或补点。
+
+- **主图取样圈**标明放大的数据。**放大窗**是显示细节的位置。**引线**连接两者。XANES 中的“近边”优先核对吸收边和上升段。用户说“圈低一点”时保留窗口、主图及缩放，不能推断要把窗口移到页面边缘。指代不清时结合截图或并排标示两个候选再确认。只教操作时先确认所在软件、实际图层和对象，不能凭截图猜 Layer 2 或锁定状态。
+- **指定能量范围**时按原始 X 值和单位检查每条曲线，包括边界及上升段弯曲位置。已有独立放大层用 `origin_figures.py edit` 的目标层 `x.range` 和必要的 `y.range`，检查链接对主层的影响。缺少放大层时从原数据构建独立可编辑子图。新建单系列矩形放大图可用 `origin_analysis` 的 `inset` 和 `limits=[xmin,xmax,ymin,ymax]`。不能将单系列结果冒充多系列，也不能把旧图像素放大或移圈当作重新取样。核对主图小圈、引线和窗内各系列的一致性。
+- **只移动已有 PPT 原生小圆**且放大内容仍正确时，使用下例。先从清单替换示例选择器、页码和偏移，传给 `edit_native.py patch` 的 `--operations` 和原稿 `--expected-sha256`。该操作只移动椭圆并更新已附着的连接线，保留独立放大窗，不重采样。检查未附着的引线、遮挡和真实覆盖区域。仅有合并图时回查源数据或更早的可编辑版本。
+
+```json
+[{"slide":2,"move_inset_marker":{"marker":{"name":"sample ring"},"window":{"name":"detail"},"delta_mm":[0,2]}}]
+```
+
+XRD 晶面标注先确认参考谱、图层和各峰实际横坐标，再添加指定峰的原生标签，并复查竖线、卡号和相邻层。去曲线下方渐变时区分系列填充、背景分区、分隔线和 PPT 覆盖物。脚本未支持的内部属性须用受控 Origin 会话单独修改和重开验证，明确说明额外步骤。
+
+原稿含 Origin 嵌入图时，用最初的可编辑稿和候选稿核对。只改 PPT 标记用 `python scripts/origin_figures.py compare original.pptx candidate.pptx --preserve`。确需修改指定 Origin 图内部时改用 `--edited "2/ChartA"`，可重复指定。后者要求项目和预览同时改变，并保护对象键、类型、位置和其他嵌入图。该检查适用于同版面局部改图。再检查 PowerPoint 导出页和图内实际变化。丢失 OLE、预览未更新、源稿已变或文件占用时不得覆盖原稿。
+
+若看得到圆和箭头，清单却没有同名图形，检查每层的 `plots` 和 `plot_data`。圆、引线和放大曲线可能都是辅助层 XY 数据系列。即使没有可见工作表，嵌入工程也可能保留隐藏数据集。简单数据集的有效值数和最小、最大值仅用于定位，需结合 X/Y 绑定和预览区分实测与辅助数据，不凭点数定性。辅助层坐标可能经过变换，不能直接填入主轴能量值。此时应教用户改对应的工作表参数或坐标列。若制作可调工程，分别设置取样中心和放大起止值，验证重算、重开后的圆心、引线端点和各系列映射，保留原始谱线。
+
+## Origin 联动放大图
+
+用户要求拖动小圈更新大圈时，优先使用可移动的原生椭圆 `SampleRing` 和固定的第二图层。两层共享工作表，图内 LabTalk 移动及缩放事件只改第二层的 X/Y 范围，无需交付外部脚本。支持白底、线性坐标、首列共用 X、1 至 8 条完整有限值折线的 CSV，第一行含列名。已有复杂工程先比对数据、样式及映射，不能用新建通用图直接覆盖。数据缺口、对数轴、断轴或矩阵图需单独处理。
+
+```powershell
+python scripts/origin_lens.py curves.csv zoom.opju --region 1.23 2.03 2.33 2.60 --window 68 17 17
+```
+
+区域顺序为 xmin、xmax、ymin、ymax，单位为数据坐标。窗口位置用图页百分比给出左、上和直径（相对于页宽）。也可用统一入口的 `--execute --allow-host`，传入 `{"source":"curves.csv","region":[1.23,2.03,2.33,2.60],"window":[68,17,17]}` 及新 OPJU 输出。自行按数据和留白替换示例范围。为保证图面无损，大圈连同外接正方形要避开所有曲线、文字及图框，圆外四角使用白色原生遮罩。核对图例、曲线单位、双层线色和最终预览。用下文组图方法嵌入，保留图页和源表。
+
+在 Windows 桌面 PowerPoint 普通编辑视图双击图进入 Origin，选中第 1 层，用指针拖动小圈的边线，松手后查看大圈。拖动控制点调整放大范围。更新嵌入对象并返回 PPT，保存 PPT，再打开验证。若图内事件被本机策略限制，报告实际情况。仅验证嵌入内容回读和事件调用时，不宣称已完成鼠标双击与回写测试。
+
+## Origin 分类饼图
+
+表格和旧图总数不一致时先确认数据版本。只展开明确合并的分类单元格，按记录标识检查重复、缺失和合计。由助手按已确认的顺序整理下列 JSON，不从旧图反推计数。示例为合成数据。
+
+```json
+{"categories":["Alpha","Beta","Gamma","Delta"],"counts":[20,12,12,6],"colors":["#182F4A","#E89E19","#337FB4","#C4E2F7"],"dimension":"3d"}
+```
+
+```powershell
+python scripts/scientific_ppt.py --brief --execute --request "用 Origin 绘制立体饼图" --source pie.json --output pie.opju --allow-host
+python scripts/origin_figures.py build panels.json bundle
+```
+
+第一步支持 2 至 26 个正整数计数和 `2d` 或 `3d`，重开核对工作表及格式。图中以字母和百分比区分扇区。按返回的 `key` 逐项对应全名、计数和百分比，在图旁配原生表格或图注。检查 `review_color_pairs` 的低辨识度组合与实际标签，必要时换色重绘。用户限制红绿时单独核对选色。第二步仅在需要 PPT 时执行。按下文组图格式将面板的 `source` 指向 pie.opju，`graph` 用返回的图页名。保留工程作为 Origin OLE，核对扇区和表格顺序、相同比例类别、宿主预览及指纹。已有 PPT 仅替换获准对象，不能用新建单页覆盖原有多页稿。
+
 ## 接手时先判断
 
 先读用户当前要求、同一工作的定稿意见和实际文件。用户只要讨论时只交付规划。区分新建、整理现有组图、局部替换和数据追溯，明确正文或 SI、页码、子图及不可改部分。不要要求用户填写 JSON。由助手收集信息、推断可推断的参数并生成任务配置。

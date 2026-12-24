@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from query_capabilities import (  # noqa: E402
     _summary,
     discover,
+    origin_pie_request,
     read_catalog,
     route_constraints,
     route_task,
@@ -409,6 +410,7 @@ ROUTES = (
 )
 
 _CONTRACT_ROUTES = frozenset({
+    "figure_source_inspection",
     "reference_figure_reconstruction", "localized_style_edit", "figure_reflow",
     "paper_linked_revision", "paper_visual_consistency", "article_figure_workflow",
     "publication_pdf_review", "scientific_ppt_illustration",
@@ -539,6 +541,26 @@ def _advice(query_text, suggestions, constraints, matches, instruction):
     }
 
 
+def _source_task(compact):
+    """Identify internal plot edits before treating Figure/SI as layout or sync."""
+    if re.search(r"放大|圈选|取样|图中图|inset", compact) and re.search(
+            r"\d(?:ev|kev)?(?:至|到|[-–—~−])\d", compact):
+        return "data_window"
+    if re.search(r"放大[图窗圆圈框区]|圈住的地方|圈选区|图中图|inset|取样框|小圆标记|取样圈", compact) and re.search(
+            r"移|拖|调整|往[上下左右]|位置|圈住|向[上下左右]|近边|选不", compact):
+        return "inset"
+    if re.search(r"晶面|米勒指数|hkl|衍射峰", compact) and re.search(r"标记|标注|标出|加标", compact):
+        return "peak_labels"
+    if re.search(r"曲线|线条下|峰下|分峰|谱线", compact) and re.search(r"渐变|填充", compact):
+        return "plot_fill"
+    if re.search(r"xps|xanes|exafs", compact) and re.search(r"统一|跟随|改色|调整配色", compact):
+        return "plot_style"
+    if re.search(r"正文|补充材料|(?<![a-z])si(?![a-z])|figure", compact) and re.search(
+            r"移动到(?:下面|上面|左边|右边)|太靠近中间", compact):
+        return "unspecified_position"
+    return None
+
+
 def _local_route(query_text, matches, aliases, blocked, constraints):
     source, compact = _normalise(query_text)
     candidates = []
@@ -560,7 +582,45 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                   if a.isascii() and a.casefold() not in {"origin", "originpro", "opju", "fe"}
                   and _present(a, source, compact)]
     chemistry = [a for a in aliases["C069"] if _present(a, source, compact)]
-    if (not comparing and not any(word in source for word in ("重绘", "复刻", "参考", "文章", "题注", "图表目录", "交叉引用", "图注"))
+    task = _source_task(compact)
+    if (not comparing and not checking and "scientific_data_plot" not in blocked
+            and re.search(r"小圈|小圆|取样圈|放大镜|放大窗|放大图|放大圈|联动放大", compact)
+            and re.search(r"跟着变|随动|联动|动态放大|拖动.*更新|实时放大", compact)
+            and not re.search(r"不要联动|禁止联动|不联动|无需联动|只移动", compact)):
+        item = {"route": "origin_lens", "primary": "scripts/origin_lens.py",
+                    "documents": ("references/origin-figures.md",),
+                    "secondary": ("scripts/origin_figures.py",), "verification": "scientific",
+                    "required_mode": "native_or_hybrid", "forbid_full_slide_picture": True,
+                    "capability_ids": ("C017",)}
+        return _advice(query_text, [_route_summary(item, ["draggable_zoom"], 8000)], constraints,
+                       matches, "按原始曲线建双层联动放大图，重开验证取样圈的移动和缩放。")
+    if not comparing and not checking and "scientific_data_plot" not in blocked:
+        pie = origin_pie_request(compact, blocked)
+        if pie or task:
+            item = {
+                "route": "origin_pie" if pie else "figure_source_inspection",
+                "primary": "scripts/origin_pie.py" if pie else "scripts/origin_figures.py",
+                "documents": ("references/origin-figures.md",),
+                "secondary": ("scripts/origin_figures.py", "scripts/semantic_palette.py") if pie
+                else ("scripts/edit_native.py", "scripts/presentation_compare.py"),
+                "verification": "scientific", "required_mode": "native_or_hybrid",
+                "forbid_full_slide_picture": True, "capability_ids": ("C017", "C123" if pie else "C117"),
+            }
+            hit = _route_summary(item, ["origin_pie" if pie else task], 8000)
+            suggestions = [hit]
+            if "paper_linked_revision" not in blocked and re.search(
+                    r"(?:同步|更新|替换).{0,12}(?:word|docx|正文|si|补充材料)", positive_actions):
+                linked = next(row for row in ROUTES if row["route"] == "paper_linked_revision")
+                suggestions.append(_route_summary(linked, ["after_source_review"], 1000))
+            return _advice(query_text, suggestions, constraints, matches,
+                           "先核对来源和可编辑对象。目标预览通过后，才按授权范围联动下游文件。")
+    if (word and not checking and not comparing and "paper_linked_revision" not in blocked
+            and re.search(r"更新|同步|替换", positive_actions) and "图注" in compact
+            and (ppt or "手动调整" in compact or "手改" in compact or "换图" in compact)):
+        item = next(row for row in ROUTES if row["route"] == "paper_linked_revision")
+        return _advice(query_text, [_route_summary(item, ["manual_artwork_and_caption"], 7000)],
+                       constraints, matches, "以当前手调稿为准，核对版本和图号后同步图片与图注。")
+    if (not comparing and not any(word in source for word in ("重绘", "复刻", "参考", "文章", "题注", "图表目录", "交叉引用", "图片引用", "图注"))
             and any(_present(term, source, compact) for term in document_terms)
             and any(_present(term, source, compact) for term in artwork_terms)
             and any(term in positive_actions for term in action_terms)
@@ -603,7 +663,7 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 item["primary"] = "scripts/manuscript_objects.py"
         if item["route"] == "word_document_revision" and not checking and not comparing and (
                 word or "题注" in compact or "表号" in compact) and any(
-                token in compact for token in ("题注", "图注", "公式", "化学式", "上下标", "表号", "omml")):
+                token in compact for token in ("题注", "图注", "公式", "化学式", "上下标", "表号", "omml", "图片引用", "交叉引用")):
             hits = ["word_structure"]
             item = dict(item, priority=6)
         if item["route"] == "experimental_device_scene" and "h型池" in compact:

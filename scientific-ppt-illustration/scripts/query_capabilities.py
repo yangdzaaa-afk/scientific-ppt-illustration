@@ -57,6 +57,13 @@ def route_constraints(compact):
             if (hits := re.findall(pattern, compact))}
 
 
+def origin_pie_request(compact, blocked):
+    return ("scientific_data_plot" not in blocked and "origin" in compact
+            and any(word in compact for word in ("饼图", "饼状图", "piechart"))
+            and not re.search(_NEGATION + r"(?:再)?(?:重绘|重画|重新绘制)", compact)
+            and not re.search(_NEGATION + r"(?:再)?(?:画|绘制|用|做|重绘)(?:立体|3d)?饼", compact))
+
+
 def route_task(text, *, _blocked=None):
     """Return a deterministic top-level route for high-risk PPT requests.
 
@@ -78,7 +85,8 @@ def route_task(text, *, _blocked=None):
     if re.search(_REFERENCE + _REDRAW + "|" + _REDRAW + r"(?:这份|这张)?" + _REFERENCE
                  + r"|(?:按|照着?|根据)附件复刻|把图" + _REDRAW + r"成可编辑", compact):
         matched.append("reference-redraw")
-    if (any(word in compact for word in ("重绘", "重新组织", "整理"))
+    if (not origin_pie_request(compact, blocked)
+            and any(word in compact for word in ("重绘", "重新组织", "整理"))
             and any(word in compact for word in ("文章", "图稿", "图表", "图标"))
             and any(word in compact for word in ("附件", "参考", "ppt", "pptx", "论文", "文章"))):
         matched.append("article-figure-rebuild")
