@@ -126,3 +126,20 @@ def test_recover_reconciles_interrupted_publish(tmp_path):
     assert recovered["status"] == "published"
     assert recovered["entries"][0]["status"] == "published"
 
+
+def test_finalize_cleans_backups_only_after_success(tmp_path):
+    candidate = tmp_path / "candidate.txt"
+    destination = tmp_path / "destination.txt"
+    manifest = tmp_path / "delivery.json"
+    candidate.write_text("ready", encoding="utf-8")
+    tx = DeliveryTransaction.prepare(
+        [{"id": "one", "candidate": candidate, "destination": destination}], manifest
+    )
+    tx.publish()
+    backup_dir = Path(tx.payload["backup_dir"])
+    assert backup_dir.is_dir()
+    finalized = tx.finalize()
+    assert finalized["status"] == "published"
+    assert finalized["backup_dir"] is None
+    assert not backup_dir.exists()
+
