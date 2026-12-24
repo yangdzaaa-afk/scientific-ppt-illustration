@@ -15,13 +15,13 @@ description: pptskill。用户说“用pptskill做一个这个图”、照参考
 
 ## 统一主入口与完整能力感知
 
-Agent 首次接到科研绘图或科研文档请求时，先运行统一入口。它只做轻量路由和能力发现，不限制后续组合工作流，也不替代专业软件执行。
+Agent 首次接到科研绘图或科研文档请求时，先运行统一入口。先用 --brief 查主入口和必需输入。来源明确且参数齐全时，可直接用 --execute 生成候选文件或检查报告。
 
 ```powershell
-python scripts/scientific_ppt.py --request "用户原话"
+python scripts/scientific_ppt.py --brief --request "用户原话"
 ```
 
-统一入口会返回强触发任务路由、完整能力目录候选、组合工作流、所需文档和 Native、Hybrid、Rendered 交付边界。路由结果是建议，遇到复合任务、否定条件或首次未命中的自然语言，应继续查看 `capabilities`、`matches` 和相关分类，不得据此判断项目不支持。只有在目录、入口脚本和参考文档均未提供可复用路径时，才考虑写新的小脚本。
+省略 --brief 可返回强触发任务路由、完整能力目录候选、组合工作流、所需文档和 Native、Hybrid、Rendered 交付边界。路由结果是建议，遇到复合任务、否定条件或首次未命中的自然语言，应继续查看 `capabilities`、`matches` 和相关分类，不得据此判断项目不支持。只有在目录、入口脚本和参考文档均未提供可复用路径时，才考虑写新的小脚本。
 
 实际使用时必须区分 Skill 入口和临时脚本。只有命令真正调用本目录的
 `scientific_ppt.py`、`task_router.py` 或对应 `scripts/*.py`，才能把结果记为

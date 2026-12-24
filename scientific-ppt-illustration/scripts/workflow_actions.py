@@ -12,6 +12,9 @@ import argparse
 import importlib
 import importlib.util
 import json
+import os
+import re
+from tempfile import TemporaryDirectory
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping
@@ -21,6 +24,9 @@ from workflow_engine import Artifact, NodeContext, WorkflowEngine
 
 Action = Callable[[NodeContext], Any]
 _PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow", "scientific_text_formatting"}
+_ORIGIN = {"scientific_data_plot", "origin_curve_analysis"}
+_HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk"}
+_ORGANIC = {"organic_mechanism", "organic_synthesis_route"}
 
 
 def _missing_parameters(action, execution):
@@ -32,7 +38,14 @@ def _missing_parameters(action, execution):
         "native_scene": ("source", "destination"),
         "style_audit": ("source",),
         "publication_pdf_review": ("source",),
+        "manuscript_lint": ("source",),
+        "entity_provenance": ("source",),
+        "word_document_revision": ("source", "changes", "destination"),
     }.get(route)
+    if route in _HOST_BUILDS and fields is None:
+        fields = ("source", "destination", "allow_host")
+    if route in _ORGANIC or route in {"field_panels", "microscopy"}:
+        fields = ("source", "destination")
     if route in _PATCH:
         fields = ("source", "destination", "operations")
     if fields is None:
@@ -283,7 +296,8 @@ def _resolve_entities(context: NodeContext) -> dict[str, Artifact]:
     labels = list(context.node.metadata.get("labels") or [])
     aliases = context.node.metadata.get("aliases")
     scan = None
-    if paths and not context.node.metadata.get("skip_scan"):
+    skipped = context.node.metadata.get("skip_scan") is True
+    if paths and not skipped:
         from entity_source_scanner import scan_sources
 
         scan = scan_sources(paths, aliases=aliases, labels=labels, include_pending=bool(labels))
@@ -292,12 +306,13 @@ def _resolve_entities(context: NodeContext) -> dict[str, Artifact]:
     return {"entity_resolution": _value_artifact(
         "entity_resolution",
         {
-            "status": "review_required" if requires_review else ("resolved" if candidates else "pending"),
+            "status": "not_requested" if skipped else (
+                "review_required" if requires_review else ("resolved" if candidates else "pending")),
             "source_manifest": source_metadata,
             "source_scan": scan,
             "candidates": candidates,
             "automatic_confirmation": False,
-            "review_required": requires_review or not candidates,
+            "review_required": not skipped and (requires_review or not candidates),
         },
     )}
 
@@ -315,8 +330,24 @@ def _delivery_gate(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError("delivery.entries must be a nonempty list")
         if not isinstance(manifest, (str, Path)):
             raise ValueError("delivery.manifest must be a path")
+        outputs = {Path(a.path).resolve(): a for a in context.inputs.values()
+                   if a.producer and a.path and a.sha256}
+        sources = {Path(a.path).resolve() for a in context.artifacts.values()
+                   if a.path and not a.producer}
+        checked = []
+        for row in entries:
+            candidate = Path(row["candidate"]).expanduser().resolve(strict=True)
+            target = Path(row["destination"]).expanduser().resolve()
+            if candidate in sources or target in sources:
+                raise ValueError("delivery must preserve frozen sources")
+            artifact = outputs.get(candidate)
+            if artifact is None:
+                raise ValueError("delivery candidate must be an upstream file result")
+            if artifact.metadata.get("bundle") or artifact.metadata.get("review_required"):
+                raise ValueError("review the full bundle before publishing")
+            checked.append(dict(row, expected_sha256=artifact.sha256))
         transaction = DeliveryTransaction.prepare(
-            entries,
+            checked,
             manifest,
             mode=delivery.get("mode", "atomic"),
         )
@@ -372,12 +403,74 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError("source SHA256 conflict")
         target = Path(args["destination"])
         report = patch_pptx(source, target, args["operations"], expected_sha256=frozen[source])
+    elif route == "entity_provenance":
+        from entity_source_scanner import scan_sources
+
+        report = scan_sources(list(frozen))
+        report["automatic_confirmation"] = False
+    elif route == "research_talk":
+        from research_talk import build
+
+        destination = Path(args["destination"])
+        report = build(source, destination)
+        target = destination / "talk.pptx"
+    elif route == "word_document_revision":
+        from manuscript_objects import apply
+
+        target = Path(args["destination"])
+        report = apply(source, json.loads(source_path("changes").read_text("utf-8-sig")), target)
+    elif route == "manuscript_lint":
+        from manuscript_lint import lint
+
+        report = lint(source, spec=source_path("spec") if args.get("spec") else None)
     elif route == "paper_linked_revision":
         from paper_series import step
 
         destination = Path(args["destination"])
+        request = manifest.metadata["request_text"].casefold()
+        documents = json.loads(source.read_text("utf-8-sig"))["documents"]
+        roles = {d.get("role", "talk" if name.lower().endswith(".pptx") else "main")
+                 for name, d in documents.items() if d.keys() & {"links", "image", "origin"}}
+        required = {role for role, cue in {
+            "si": r"(?<![a-z0-9])si(?![a-z0-9])|supporting information|补充材料",
+            "talk": r"汇报|(?<![a-z])talk(?![a-z])", "main": "正文",
+        }.items() if re.search(cue, request)}
+        if required - roles:
+            raise ValueError("Missing linked document roles: " + ", ".join(sorted(required - roles)))
         report = step(source, source_path("changes"), destination)
         target = destination / "series.json"
+    elif route in {"field_panels", "microscopy"}:
+        if route == "field_panels":
+            from visual_fields import run
+        else:
+            from visual_micro import run
+        destination = Path(args["destination"])
+        run(source, destination)
+        target = destination / ("fields.json" if route == "field_panels" else "measurements.json")
+        report = {"files": sorted(p.name for p in destination.iterdir()), "visual_validation": "not_run"}
+    elif route == "vesta_batch_si":
+        from vesta_si import build
+
+        destination = Path(args["destination"])
+        report = build(source, destination)
+        target = destination / "SI_Figures.pptx"
+    elif route in _ORIGIN:
+        target = _origin_build(source, Path(args["destination"]).absolute())
+        report = {"edit_writeback": "not tested", "visual_validation": "not_run"}
+    elif route in _ORGANIC:
+        from organic_synthesis import build
+        from check_chemdraw import inspect_presentation
+
+        target = Path(args["destination"])
+        spec = json.loads(source.read_text("utf-8-sig"))
+        if target.suffix.lower() != ".pptx" or target.exists() or target.is_symlink():
+            raise ValueError("supply a new PPTX output")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=target.parent) as tmp:
+            candidate = Path(tmp) / "chemistry.pptx"
+            report = build(spec, candidate, root=source.parent)
+            report["drawings"] = inspect_presentation(candidate)
+            os.link(candidate, target)
     elif route == "graphical_abstract":
         from graphical_abstract import build
 
@@ -390,7 +483,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         report = {"visual_validation": "not_run"}
     elif route == "document_comparison":
         revised = source_path("revised")
-        if source.suffix.lower() != revised.suffix.lower():
+        if source.suffix.lower() not in {".docx", ".pptx"} or source.suffix.lower() != revised.suffix.lower():
             raise ValueError("comparison needs two documents of the same type")
         if source.suffix.lower() == ".docx":
             from manuscript_objects import compare
@@ -411,13 +504,49 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         raise MissingWorkflowAction(route)
     metadata = {"route": route, "report": report, "status": "inspected",
                 "completion_claim": "structural_report_only"}
-    if route != "paper_linked_revision":
+    if route == "entity_provenance":
+        metadata.update(review_required=True, completion_claim="entity_candidates_only")
+    if route not in _HOST_BUILDS:
         metadata["host_started"] = False
+    elif target.suffix.lower() != ".opju":
+        metadata["bundle"] = True
+    if isinstance(report, dict) and (report.get("review") or report.get("pending") or report.get("findings")):
+        metadata["review_required"] = True
     if target is None:
         return {output_id: _value_artifact(output_id, metadata)}
+    if not target.is_file() or not target.stat().st_size:
+        raise ValueError("expected nonempty candidate file was not produced")
     metadata.update(output=str(target.resolve()), status="executed_native",
                     completion_claim="candidate_written_review_pending")
+    if route in {"field_panels", "microscopy"}:
+        metadata.update(bundle=True, status="prepared", completion_claim="panel_preparation_only")
     return {output_id: Artifact(output_id, path=str(target.resolve()), metadata=metadata)}
+
+
+def _origin_build(source, destination):
+    """Keep a failed desktop build out of the requested output path."""
+    from origin_figures import build
+
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(destination)
+    if destination.suffix.lower() == ".opju":
+        build(source, destination)
+        return destination
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination.parent) as tmp:
+        stage = Path(tmp) / "figures"
+        build(source, stage)
+        index = stage / "index.json"
+        data = json.loads(index.read_text("utf-8-sig"))
+        data["source_base"] = (os.path.relpath(source.parent, destination)
+                               if source.drive == destination.drive else str(source.parent))
+        index.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        if not (stage / "figures.pptx").is_file() or not (stage / "figures.pptx").stat().st_size:
+            raise RuntimeError("Origin build did not produce figures.pptx")
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(destination)
+        stage.rename(destination)
+    return destination / "figures.pptx"
 
 
 def _load_plan(path: Path) -> dict[str, Any]:

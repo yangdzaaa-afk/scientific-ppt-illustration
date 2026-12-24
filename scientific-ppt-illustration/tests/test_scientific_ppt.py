@@ -142,3 +142,153 @@ def test_changed_source_aborts_before_edit(tmp_path):
     with pytest.raises(ValueError, match="artifact changed"):
         execute_plan(plan)
     assert not output.exists()
+
+
+def test_exact_atom_request_with_exclusion_and_refusals(tmp_path):
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Mm
+    from scientific_ppt import run_request
+    from edit_native import read_inventory
+
+    src = tmp_path / "original.pptx"
+    out = tmp_path / "changed.pptx"
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    for i in range(25):
+        shape = slide.shapes.add_shape(MSO_SHAPE.OVAL, Mm(5 + 8*i), Mm(20), Mm(6), Mm(6))
+        shape.name = f"O / {i+1}" if i < 24 else "Cu / 1"
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = RGBColor.from_string("123456")
+    deck.save(src)
+    original = src.read_bytes()
+    request = "把 24 个氧原子改成 #0055BB，保留 O / 24 不变"
+    state = run_request(request, sources=src, destination=out)
+    assert state["status"] == "succeeded", state["nodes"]
+    result = state["artifacts"]["result_1"]["metadata"]["report"]["changes"][0]
+    assert (result["selected_count"], result["count"], result["excluded_count"]) == (24, 23, 1)
+    assert src.read_bytes() == original
+    expected = read_inventory(src)["slides"][0]["shapes"]
+    for row in expected[:23]:
+        row["fill"].update(rgb="0055BB", color_value="0055BB")
+    assert read_inventory(out)["slides"][0]["shapes"] == expected
+    bad = tmp_path / "rejected.pptx"
+    for text in [request.replace("24 个", "25 个"), request.replace("O / 24", "O / 25"),
+                 request + "，但不要改颜色", request + "，再改线宽"]:
+        assert run_request(text, sources=src, destination=bad)["status"] == "needs_input"
+        assert not bad.exists()
+    from pptx.enum.dml import MSO_THEME_COLOR
+    slide.shapes[22].fill.fore_color.theme_color = MSO_THEME_COLOR.ACCENT_1
+    themed = tmp_path / "theme.pptx"
+    deck.save(themed)
+    assert run_request(request, sources=themed, destination=bad)["status"] == "needs_input"
+    operations = [{"slide": 1, "batch_edit": {"select": {"element": "O"}, "expected": 24,
+                                               "set": {"fill_rgb": "224466"}}}]
+    state = run_request("批量改色", sources=themed, destination=bad, operations=operations)
+    assert state["status"] == "failed" and not bad.exists()
+
+
+def test_word_action_lint_and_comparison(tmp_path):
+    import json
+    from docx import Document
+    from scientific_ppt import run_request
+    source, revised = tmp_path / "before.docx", tmp_path / "after.docx"
+    document = Document()
+    document.add_paragraph("@caption")
+    document.add_paragraph("See Figure 2.")
+    document.save(source)
+    changes = tmp_path / "changes.json"
+    changes.write_text(json.dumps({"objects": [{"id": "fig", "kind": "Figure",
+                                                "anchor": "@caption", "caption": "Results."}]}))
+    state = run_request("修改 Word 图注", sources=[source, changes], destination=revised)
+    assert state["status"] == "succeeded", state["nodes"]
+    checked = run_request("检查 Word 题注和交叉引用", sources=revised)
+    meta = checked["artifacts"]["result_1"]["metadata"]
+    assert meta["report"]["summary"]["errors"] and meta["review_required"]
+    assert not checked["deliverable_ready"]
+    comparison = run_request("比较两版 Word 的图注", sources=[source, revised])
+    assert comparison["status"] == "succeeded", comparison["nodes"]
+
+
+def test_compact_cli_loads_catalog_once_and_never_reports_missing_input_as_success(monkeypatch, capsys):
+    import json
+    import task_router
+    from scientific_ppt import main
+    from unittest.mock import Mock
+    reader = Mock(wraps=task_router.read_catalog)
+    monkeypatch.setattr(task_router, "read_catalog", reader)
+    main(["--request", "检查 Word 题注", "--brief"])
+    data = json.loads(capsys.readouterr().out)
+    assert data["entry"] == "scripts/manuscript_lint.py" and "workflow" not in data
+    reader.assert_called_once()
+    with pytest.raises(SystemExit) as error:
+        main(["--request", "批量改色", "--brief", "--execute"])
+    assert error.value.code == 2
+    data = json.loads(capsys.readouterr().out)
+    assert data["status"] == "needs_input" and data["missing"] and not data["result"]
+
+
+def test_molecule_roundtrip_without_desktop(tmp_path):
+    import json
+    from scientific_ppt import run_request
+    chem = pytest.importorskip("rdkit.Chem")
+    if not getattr(chem, "HasChemDrawCDXSupport", lambda: False)():
+        pytest.skip("requires CDX support")
+    pytest.importorskip("olefile")
+    config = tmp_path / "scope.json"
+    config.write_text(json.dumps({"pages": [{"title": "Scope", "kind": "scope",
+        "entries": [{"id": "A", "smiles": "CC(=O)N"}, {"id": "B", "smiles": "CCO"}]}]}))
+    state = run_request("按给定 SMILES 绘制分子结构", sources=config, destination=tmp_path / "scope.pptx")
+    assert state["status"] == "succeeded", state["nodes"]
+    report = state["artifacts"]["result_1"]["metadata"]["report"]
+    assert sorted(report["drawings"]) == ["1/Compound A", "1/Compound B"]
+    json.dumps(state)
+
+
+def test_origin_build_requires_permission_and_leaves_no_partial_output(tmp_path, monkeypatch):
+    from scientific_ppt import run_request
+    import origin_figures
+    calls = []
+    def reject(source, destination):
+        calls.append(source)
+        destination.mkdir()
+        (destination / "figures.pptx").write_bytes(b"partial")
+        raise RuntimeError("host rejected write")
+    monkeypatch.setattr(origin_figures, "build", reject)
+    recipe = tmp_path / "recipe.json"
+    recipe.write_text("{}")
+    out = tmp_path / "build"
+    text = "用 Nyquist 数据绘制 EIS 图"
+    assert run_request(text, sources=recipe, destination=out)["status"] == "needs_input"
+    assert not calls
+    state = run_request(text, sources=recipe, destination=out, allow_host=True)
+    assert calls == [recipe] and state["status"] == "failed"
+    assert not out.exists() and not state["deliverable_ready"]
+
+
+@pytest.mark.parametrize("route", ["microscopy", "field_panels"])
+def test_prepared_panels_are_not_published_figures(tmp_path, route):
+    import json
+    from PIL import Image
+    from scientific_ppt import run_request
+
+    if route == "microscopy":
+        request = "为显微图添加比例尺"
+        Image.new("L", (80, 40)).save(tmp_path / "source.png")
+        recipe = dict(source="source.png", roi=[10, 0, 40, 40], step=0.1, unit="nm", bar=2)
+        expected = "microscopy.pptx"
+    else:
+        request = "准备 NEB 能量路径"
+        (tmp_path / "e.csv").write_text("d,E\n0,2\n1,4\n2,1\n")
+        recipe = {"jobs": [dict(id="e", mode="neb", source="e.csv", coordinate="d", energy_eV="E")]}
+        expected = "request.json"
+    source = tmp_path / "job.json"
+    source.write_text(json.dumps(recipe))
+    out = tmp_path / "prepared"
+    state = run_request(request, sources=source, destination=out)
+    assert state["status"] == "succeeded", state["nodes"]
+    meta = state["artifacts"]["result_1"]["metadata"]
+    assert meta["route"] == route and meta["status"] == "prepared"
+    assert meta["bundle"] and not state["deliverable_ready"]
+    assert (out / expected).is_file()

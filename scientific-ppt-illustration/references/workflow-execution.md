@@ -8,18 +8,29 @@
 
 1. `freeze_sources` 冻结输入路径和来源指纹。
 2. `resolve_entities` 解析唯一别名，并保留 `review`、`pending` 和 `ambiguous` 状态。
-3. 一个或多个 `route:*` 节点接收前两步的 artifact。
+3. 只执行主路由，其他候选仅供检索。
 4. `delivery_gate` 汇总每个文件的成功、失败、待确认和阻断状态。
 
 ```powershell
 python scripts/scientific_ppt.py --request "修改 Figure 3 后同步正文、SI 和汇报"
 ```
 
-输出中的 `workflow` 字段遵循 `scientific-ppt-workflow-v1`。真正执行时，调用方必须为节点注册宿主动作，再用 `scripts/workflow_engine.py` 的 `WorkflowEngine.run()` 执行。缺少动作、输出文件或依赖时，节点会进入 `failed` 或 `blocked`，不会形成成功状态。
+输出中的 `workflow` 字段遵循 `scientific-ppt-workflow-v1`。使用 `--execute --brief` 直接运行内置动作，省略 `--brief` 可查看完整记录。
 
-Python 调用方也可以使用 `scientific_ppt.execute_plan(plan, registry=registry)`。默认执行会为未注册的 `route:*` 生成安全的直接入口交接记录，保留脚本入口、缺失输入和宿主边界，不启动专业软件，也不伪称文件已完成。对已有参数的原生 PPT 局部编辑，内置适配器可直接调用 `edit_native.patch_pptx`。需要实际宿主或自定义工作流时，显式注册 route action，批处理可用 `require_host_actions=True` 拒绝 handoff-only 计划。
+```powershell
+python scripts/scientific_ppt.py --execute --brief --request "把24个氧原子改为#CC3344，保留O/2不变" --source input.pptx --output revised.pptx
+python scripts/scientific_ppt.py --execute --brief --request "论文编号检查" --source article.docx
+python scripts/scientific_ppt.py --execute --brief --request "修改 Figure 3 后同步正文、SI 和汇报" --source series.json --source changes.json --output round2 --allow-host
+```
 
-命令行执行需要显式提供动作注册模块。注册模块必须暴露 `register(registry)`，不会因为路由名称自动启动任何宿主软件。
+- 一句话改色要求单页或指定页、对象名如 O/1、数量准确且填充可直接修改。复杂选区请用 `--operations` 传入非空操作数组。
+- 论文编号检查可追加第二个 `--source` 指定规范。只读报告输出到标准输出。Word 修改需提供原件、修改清单和新输出路径。
+- 论文系列登记时给补充材料指定 `role: si`，正文和汇报分别使用 `main` 和 `talk`。联动、汇报、Origin 和 VESTA 构建需要 `--allow-host`。显微图和场数据处理只准备面板。
+- 缺参或未绑定的动作不会报告执行成功。候选生成后仍需核对视觉效果。工作流交付只接受上游输出且哈希匹配的单文件，整套输出或待复核结果须另行验收。
+
+公开分享前检查 Office 属性。默认最后修改者取本机用户名，可在生成前设置 `$env:SPI_AUTHOR = "Research Group"` 指定署名。
+
+自定义动作可通过 Python 的 `scientific_ppt.execute_plan(plan, registry=registry)` 注入。使用独立命令行加载注册模块时，模块应暴露 `register(registry)`。
 
 ```powershell
 python scripts/workflow_actions.py plan.json --execute --actions-module my_actions.py
