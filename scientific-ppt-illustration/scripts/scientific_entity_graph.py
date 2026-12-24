@@ -238,7 +238,15 @@ class EntityGraph:
         path = Path(destination).expanduser().resolve()
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = json.dumps(self.manifest(verify=verify), ensure_ascii=False, indent=2) + "\n"
-        path.write_text(payload, encoding="utf-8")
+        # Publish the manifest atomically so an interrupted write cannot leave
+        # a partially valid identity map for a later linked revision.
+        temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        try:
+            temporary.write_text(payload, encoding="utf-8")
+            os.replace(temporary, path)
+        finally:
+            if temporary.exists():
+                temporary.unlink()
         return path
 
     @classmethod
