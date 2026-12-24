@@ -15,6 +15,55 @@ EVENT = "".join(
     f"layer2.{axis}.{edge}=SampleRing.{axis}{sign}SampleRing.d{axis}/2;"
     for axis in "xy" for edge, sign in (("from", "-"), ("to", "+"))
 )
+EDGE_EVENT = ("layer2.x.from=SampleRing.x1;layer2.x.to=SampleRing.x2;"
+              "layer2.y.from=SampleRing.y2;layer2.y.to=SampleRing.y1;")
+
+
+def axes_config(axes, columns, region=None):
+    if not isinstance(axes, dict) or axes.keys() - {"x", "y"}:
+        raise ValueError("Expected x/y axes")
+    for axis, opts in axes.items():
+        if not isinstance(opts, dict) or not isinstance(opts.get("breaks", []), list):
+            raise ValueError("Use an axis object with an optional list of break pairs")
+        bounds = () if region is None else (region[:2] if axis == "x" else region[2:])
+        values = columns[0] if axis == "x" else [v for col in columns[1:] for v in col]
+        scale = opts.get("scale", "linear")
+        if opts.keys() - {"scale", "breaks"} or scale not in ("linear", "log10"):
+            raise ValueError("Use linear or log10 axes and optional breaks")
+        end = min(values)
+        if scale == "log10" and (end <= 0 or any(v <= 0 for v in bounds)):
+            raise ValueError("Logarithmic axes need positive source values")
+        for a, b in opts.get("breaks", []):
+            if (any(type(v) not in (int, float) for v in (a, b))
+                    or not end < a < b < max(values) or any(a <= v <= b for v in bounds)):
+                raise ValueError("Breaks must be ordered, disjoint and inside the data range")
+            end = b
+
+
+def _axes(graph, axes, *, check=False):
+    for axis, opts in axes.items():
+        scale = 2 if opts.get("scale") == "log10" else 1
+        for layer in graph:
+            layer.activate()
+            if not check:
+                layer.lt_exec(f"layer.{axis}.type={scale};")
+                layer.rescale()
+            if int(layer.axis(axis).scale) != scale:
+                raise ValueError("Scale mismatch")
+        main = graph[0]
+        main.activate()
+        breaks = opts.get("breaks", [])
+        if not check and breaks:
+            main.lt_exec(f"layer.{axis}.breaks.count={len(breaks)};")
+        if main.get_int(f"{axis}.breaks.count") != len(breaks):
+            raise ValueError("Axis break count mismatch")
+        for i, pair in enumerate(breaks, 1):
+            for edge, v in zip(("from", "to"), pair, strict=True):
+                prop = f"{axis}.break{i}.{edge}"
+                if not check:
+                    main.lt_exec(f"layer.{prop}={v};")
+                if not math.isclose(main.get_float(prop), v, rel_tol=1e-6):
+                    raise ValueError("Axis break readback mismatch")
 
 # The frame-relative ellipse is translated by Origin when its layer moves.
 # Put it back at the old layer origin first, or the drag is counted twice.
@@ -74,9 +123,14 @@ def check_window_drag(graph):
     if (abs(moved[0] - old[0]) < old[2] * 0.1 or moved[2:] != old[2:]
             or verify(graph) != initial):
         raise ValueError("Moving the zoom window failed or changed the sampled data")
-    graph[0].lt_exec("SampleRing.x=SampleRing.x+SampleRing.dx*0.1;")
+    _move_sample(graph[0])
     if verify(graph) == initial or _window_box(detail) != moved:
         raise ValueError("The sampling ring reset the moved detail window")
+
+
+def _move_sample(main):
+    main.activate()
+    main.lt_exec("SampleRing.x=SampleRing.x+(SampleRing.x2-SampleRing.x1)*0.05;")
 
 
 def read_xy(source):
@@ -90,16 +144,15 @@ def read_xy(source):
     return header, list(zip(*data))
 
 
-def install(op, graph, sheet, region, window):
-    """Install the event into a newly generated linear Cartesian graph."""
+def install(op, graph, sheet, region, window, axes=None):
+    """Install the event into a newly generated Cartesian graph."""
     left, top, diameter = window
     x1, x2, y1, y2 = region
     graph.activate()
     main = graph[0]
     main.activate()
-    if len(graph) != 1 or not (main.xlim[0] <= x1 < x2 <= main.xlim[1]
-                              and main.ylim[0] <= y1 < y2 <= main.ylim[1]):
-        raise ValueError("Supply an ordered region within the main linear axes")
+    if len(graph) != 1 or not (x1 < x2 and y1 < y2):
+        raise ValueError("Supply an ordered selection for a single main layer")
     op.set_lt_str("spiLensFile", str(Path(__file__).resolve().with_suffix(".c")))
     if op.lt_float('run.LoadOC("%(spiLensFile$)",16)') != 0:
         raise RuntimeError("Cannot load Origin shape helper")
@@ -123,13 +176,19 @@ def install(op, graph, sheet, region, window):
                    "DetailRing.x=0.5;DetailRing.y=0.5;DetailRing.color=1;DetailRing.linewidth=2.5;"
                    "layer.x.showaxes=0;layer.y.showaxes=0;layer.x.showlabels=0;layer.y.showlabels=0;"
                    "layer.border=0;layer.x.ticks=0;layer.y.ticks=0;XB.show=0;YL.show=0;")
+    if axes:
+        _axes(graph, axes)
     main.activate()
+    if not (main.xlim[0] <= x1 < x2 <= main.xlim[1] and main.ylim[0] <= y1 < y2 <= main.ylim[1]):
+        raise ValueError("Supply a region within the main axes")
     if op.lt_float('spi_lens_ellipse("SampleRing")') != 1:
         raise RuntimeError("Cannot create draggable region")
-    main.lt_exec(f"SampleRing.attach=2;SampleRing.dx={x2-x1};SampleRing.dy={y2-y1};"
-                 f"SampleRing.x={(x1+x2)/2};SampleRing.y={(y1+y2)/2};"
+    position = (f"SampleRing.x1={x1};SampleRing.x2={x2};SampleRing.y1={y2};SampleRing.y2={y1};"
+                if axes else f"SampleRing.dx={x2-x1};SampleRing.dy={y2-y1};"
+                f"SampleRing.x={(x1+x2)/2};SampleRing.y={(y1+y2)/2};")
+    main.lt_exec(f"SampleRing.attach=2;{position}"
                  "SampleRing.color=1;SampleRing.linewidth=2.5;"
-                 f'SampleRing.script$="{EVENT}";SampleRing.script=4;SampleRing.run();')
+                 f'SampleRing.script$="{EDGE_EVENT if axes else EVENT}";SampleRing.script=4;SampleRing.run();')
     return bind_window(graph)
 
 
@@ -139,7 +198,7 @@ def verify(graph, *, window=True):
         _window_box(detail)
     main.activate()
     ring = main.label("SampleRing")
-    if not ring or ring.get_int("script") != 4 or ring.get_str("script").strip() != EVENT:
+    if not ring or ring.get_int("script") != 4 or ring.get_str("script").strip() not in (EVENT, EDGE_EVENT):
         raise ValueError("Missing or changed native move/resize event")
     if [p.name for p in main.plot_list()] != [p.name for p in detail.plot_list()]:
         raise ValueError("The two layers must use identical datasets")
@@ -147,6 +206,9 @@ def verify(graph, *, window=True):
     for axis, bounds in (("x", detail.xlim), ("y", detail.ylim)):
         center = ring.get_float(axis)
         half = ring.get_float("d" + axis) / 2
+        if ring.get_str("script").strip() == EDGE_EVENT:
+            a, b = sorted(ring.get_float(axis + suffix) for suffix in ("1", "2"))
+            center, half = (a+b)/2, (b-a)/2
         if not half > 0 or any(abs(a - b) > half * 0.01 for a, b in zip(
                 bounds[:2], (center - half, center + half))):
             raise ValueError(f"Magnifier {axis} range did not follow the sampling ring")
@@ -188,11 +250,13 @@ def upgrade(source, output):
     return {"graph": name, "region": initial, "window_drag": "passed"}
 
 
-def build(source, output, region, window):
+def build(source, output, region, window, *, axes=None):
     header, columns = read_xy(source)
+    axes_config({} if axes is None else axes, columns, region)
     if output.suffix.lower() != ".opju" or output.exists() or output.is_symlink():
         raise ValueError("Supply a new OPJU path")
-    if not all(math.isfinite(n) for n in (*region, *window)):
+    if len(region) != 4 or len(window) != 3 or not all(
+            type(n) in (float, int) and math.isfinite(n) for n in (*region, *window)):
         raise ValueError("Supply finite coordinates")
     output = output.absolute()
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -215,7 +279,7 @@ def build(source, output, region, window):
             main.rescale()
             main.lt_exec("layer.x.showaxes=3;layer.y.showaxes=3;layer.x2.ticks=0;"
                          "layer.y2.ticks=0;legend -r;doc -uw;")
-            install(op, graph, sheet, region, window)
+            install(op, graph, sheet, region, window, axes)
             main.lt_exec("Legend.x=layer.x.from+0.43*(layer.x.to-layer.x.from);"
                          "Legend.y=layer.y.from+0.88*(layer.y.to-layer.y.from);")
             name = graph.name
@@ -226,15 +290,23 @@ def build(source, output, region, window):
                 raise RuntimeError("Cannot reopen Origin magnifier")
             graph = op.find_graph(name)
             graph.activate()
+            _axes(graph, axes or {}, check=True)
             initial = verify(graph)
+            if any(abs(a-b) > 0.02 * (region[i|1]-region[i & ~1])
+                   for i, (a, b) in enumerate(zip(initial, region, strict=True))):
+                raise ValueError("The reopened sampling region differs from the request")
             detail = graph[1]
             geometry = ("left", "top", "width", "height")
             fixed = [detail.get_float(k) for k in geometry]
-            graph[0].lt_exec("SampleRing.x=SampleRing.x+SampleRing.dx*0.1;")
+            _move_sample(graph[0])
             shifted = verify(graph)
             if shifted[0] <= initial[0]:
                 raise ValueError("Native drag event failed after reopen")
-            graph[0].lt_exec("SampleRing.dx=SampleRing.dx*0.8;SampleRing.dy=SampleRing.dy*0.8;")
+            if axes:
+                graph[0].lt_exec("SampleRing.x2=SampleRing.x2-(SampleRing.x2-SampleRing.x1)*0.2;"
+                                 "SampleRing.y1=SampleRing.y1-(SampleRing.y1-SampleRing.y2)*0.2;")
+            else:
+                graph[0].lt_exec("SampleRing.dx=SampleRing.dx*0.8;SampleRing.dy=SampleRing.dy*0.8;")
             resized = verify(graph)
             if any(resized[i+1] - resized[i] >= shifted[i+1] - shifted[i] for i in (0, 2)):
                 raise ValueError("Native resize event failed after reopen")
@@ -242,7 +314,7 @@ def build(source, output, region, window):
                 raise ValueError("Detail window moved during selection change")
             check_window_drag(graph)
         os.link(candidate, output)
-    return {"graph": name, "region": initial, "series": len(columns)-1,
+    return {"graph": name, "region": initial, "series": len(columns)-1, "axes": axes or {},
             "move_test": "passed", "window_drag": "passed"}
 
 

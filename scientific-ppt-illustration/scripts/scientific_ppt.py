@@ -151,6 +151,11 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
     routed = route(request)
+    if (routed["route"] == "figure_source_inspection" and len(source_paths) == 2
+            and not re.search(r"只读|只看|看看|检查|核对|核查|不要|不改|不修改|禁止|无需|别改|inspect|read.only", request, re.I)
+            and source_paths[0].suffix.lower() == ".opju" and source_paths[1].suffix.lower() == ".json"
+            and set(routed["matched_triggers"]) & {"plot_fill", "plot_style", "peak_labels"}):
+        routed = route("执行谱图修改")
     capabilities = routed["matches"][:limit]
     return {
         "schema": "scientific-ppt-task-plan-v1",

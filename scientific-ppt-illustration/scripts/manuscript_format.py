@@ -177,7 +177,7 @@ def _verify(original, candidate, changed, created):
                 raise ValueError(f"Formatting reversal mismatch in {part}")
 
 
-def apply_styles(source, spec, destination, *, profile=None):
+def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
     source, destination = Path(source), Path(destination)
     if destination.suffix.lower() != ".docx" or destination.exists() or destination.is_symlink():
         raise ValueError("Supply a new DOCX path")
@@ -187,6 +187,15 @@ def apply_styles(source, spec, destination, *, profile=None):
     raw = source.read_bytes()
     if hashlib.sha256(raw).hexdigest() != index["source_sha256"]:
         raise ValueError("Source changed during inspection")
+    layout = None
+    if "layout" in selected:
+        from manuscript_semantics import _cascade, _paragraphs, _styles
+        from word_layout import apply_layout
+
+        raw, layout = apply_layout(raw, selected["layout"])
+        with ZipFile(BytesIO(raw)) as archive:
+            index["paragraphs"] = _paragraphs(etree.fromstring(archive.read(_PARTS[0])),
+                                              _styles(archive), *_cascade(archive))
     document = Document(BytesIO(raw))
     root = document.element
     blocked, safe = _protected(root)
@@ -264,7 +273,7 @@ def apply_styles(source, spec, destination, *, profile=None):
                 if _xml(props) != _xml(previous):
                     mark(props, previous, True)
         applied.append({"paragraph": i, "role": role, "style": fresh[key]})
-    if not applied:
+    if not applied and not layout:
         raise ValueError("No unprotected paragraphs match the supplied role rules")
     buf = BytesIO()
     with ZipFile(BytesIO(raw)) as src, ZipFile(buf, "w") as dst:
@@ -280,10 +289,18 @@ def apply_styles(source, spec, destination, *, profile=None):
                 data = src.read(key)
             dst.writestr(deepcopy(src.getinfo(key)), data)
     _verify(raw, buf.getvalue(), revisions, set(fresh.values()))
-    Document(BytesIO(buf.getvalue()))
+    candidate = buf.getvalue()
+    refreshed = bool(allow_host and layout and layout["toc"])
+    if refreshed:
+        from word_layout import refresh_toc
+
+        candidate = refresh_toc(candidate)
+        layout["toc_updated"] = True
+    Document(BytesIO(candidate))
     destination.parent.mkdir(parents=True, exist_ok=True)
     with destination.open("xb") as out:
-        out.write(buf.getvalue())
+        out.write(candidate)
     return {"applied": applied, "protected": blocked, "revisions": len(revisions),
-            "reversal_verified": True, "review_required": True, "spec": selected["name"],
+            "reversal_verified": not layout, "format_reversal_verified": not refreshed, "layout": layout,
+            "review_required": True, "spec": selected["name"],
             "source_sha256": index["source_sha256"], "profile": selected.get("provenance")}

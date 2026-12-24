@@ -83,6 +83,10 @@ python scripts/paper_series.py step baseline.json 01.json round-01
 python scripts/paper_series.py step round-01/series.json 02.json round-02
 ~~~
 
+## 从正文与 SI 自动绑定颜色
+
+完成登记后，在改动 JSON 中用 `{"auto_bind_manuscript":true}`，可同时给 `word_styles`。通过统一入口执行“全文科学实体自动识别并自动绑定配色”，输入登记文件、改动文件和新目录，加 `--allow-host`。扫描正文和 SI 的段落证据、化学式、登记别名、样品名称，匹配目标页有明确 RGB 填充的原生形状名称、文字、替代文字以及 Origin 工作表列长名。在现有色板中匹配，或按命中实体生成色板。歧义对象保留原色。查看 `changes.json` 中的 `manuscript_bindings`，逐项检查来源和漏配项。不要和手动绑定同时请求。
+
 ## 逐轮改动
 
 `01.json` 给出改名、新顺序和一个 Origin 供图位置。只换一张图时仅保留 `donor` 和 `panels`。参照[供图流程](manuscript-workflow.md)从原始数据准备原生图，供图文件相对本轮请求定位。长宽比变化时等比放入原框，另行检查绘图区、字号和边距。

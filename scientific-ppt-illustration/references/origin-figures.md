@@ -37,7 +37,19 @@ XRD 晶面标注先确认参考谱、图层和各峰实际横坐标，再添加�
 
 ## Origin 联动放大图
 
-默认使用两个原生椭圆。拖动或缩放小圈 `SampleRing` 只改变第二层的 X/Y 范围。拖大圈 `DetailRing` 的边线移动整个放大图层，保留尺寸和取样范围。两层共享工作表，事件随图保存。支持白底、线性坐标、首列共用 X、1 至 8 条完整有限值折线的 CSV，第一行含列名。已有复杂工程先比对数据、样式及映射，不能用新建通用图直接覆盖。数据缺口、对数轴、断轴或矩阵图需单独处理。
+默认使用两个原生椭圆。拖动或缩放小圈 `SampleRing` 只改变第二层的 X/Y 范围。拖大圈 `DetailRing` 的边线移动整个放大图层，保留尺寸和取样范围。两层共享工作表，事件随图保存。支持白底、线性或 log10 坐标、可选 X/Y 断轴、首列共用 X、1 至 8 条完整有限值折线的 CSV，第一行含列名。已有复杂工程先比对数据、样式及映射，不能用新建通用图直接覆盖。数据缺口和矩阵图需单独处理。
+
+`python scripts/scientific_ppt.py --execute --allow-host --request "制作对数轴联动放大图" --source zoom.json --output zoom.opju`
+
+`zoom.json` 示例为 `{"source":"curves.csv","region":[1,2,1.05,1.25],"window":[68,17,17],"axes":{"x":{"scale":"log10"},"y":{"breaks":[[1.4,1.6]]}}}`。对数轴数值须为正，断轴按递增、不重叠的区间给出。采样端点须落在可见区间内部。小圈跨越断轴时，放大窗连续显示两端之间的原数据。保存后重开检查轴型、断轴和双圈事件。
+
+## XRD 晶面和谱图局部修改
+
+`python scripts/scientific_ppt.py --execute --allow-host --request "XRD 自动标注晶面" --source original.opju --source edit.json --output revised.opju`
+
+`edit.json` 示例为 `{"technique":"XRD","layer":0,"dataset":"Book1_B","references":[{"label":"Test (111)","angle":38.1}],"tolerance":0.2,"prominence":3,"reference_source":"synthetic example"}`。按实际来源替换示例峰表、辐射条件和 2θ 容差，显著度用曲线纵轴单位。仅对单调扫描中唯一匹配的峰添加原生文字。无匹配或多候选列入 pending，完全没有可执行修改时停止。检查标签重叠及归属，不由图形推断物相。
+
+同一命令可用请求“修改 XPS 局部样式”和 `{"technique":"XPS","dataset":"Book1_B","plot":{"line_pt":2,"color":"#336699"},"fill":{"enabled":false}}`。也支持 XANES、EXAFS。`graph` 指定图页名，`layer` 从 0 起算，`style`、`x`、`y` 沿用 Origin 工程编辑参数。填充指数据曲线下方区域。改后重开核对数据、标签和指定属性，回写 PPT 另验 OLE 和预览。
 
 旧版 Skill 联动图若只能拖动大圈外框，先在副本提取 OPJU，再运行 `python scripts/origin_lens.py old.opju upgraded.opju --upgrade`。限单图页、双层且含原小圈事件的工程。已有位置分离时以原图层为准对齐边框。重开验证两种拖动互不干扰后再嵌入新 PPT。普通静态圈和手写事件需单独确认。
 

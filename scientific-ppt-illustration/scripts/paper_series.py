@@ -663,6 +663,7 @@ def step(manifest, changes, output, *, _session_stack=None):
             "word_styles",
             "artwork",
             "auto_bind_semantics",
+            "auto_bind_manuscript",
             "native_edits",
             "documents",
             "chemdraw",
@@ -770,6 +771,22 @@ def step(manifest, changes, output, *, _session_stack=None):
         if pins[graph_path] != registered_graph.get("sha256"):
             raise ValueError("Registered entity graph changed; submit an explicit update")
     active_palette = palette_update if palette_update is not None else registered_palette
+    auto = None
+    if request.get("auto_bind_manuscript") is True:
+        from paper_entities import plan
+
+        if "origin_palette" in request or "palette_bindings" in request or request.get("auto_bind_semantics"):
+            raise ValueError("Select manuscript discovery or explicit bindings")
+        deck, page, panels, docs, findings = _inspect(state, folder)
+        if state["sha256"] != pins[deck] or findings:
+            raise ValueError("Re-register the current figure before automatic discovery")
+        auto = plan(deck, page, panels, docs, active_palette, _rows(deck, page))
+        if active_palette is None:
+            active_palette, _ = _palette_record(auto["palette"], changes.parent)
+            palette_update = active_palette
+        request["palette_bindings"] = auto["palette_bindings"]
+        if auto["origin_palette"]:
+            request["origin_palette"] = auto["origin_palette"]
     if "origin_palette" in request:
         from origin_panel_data import bind_colors
 
@@ -990,6 +1007,9 @@ def step(manifest, changes, output, *, _session_stack=None):
                 if new[k] != previous[k]
             },
         }
+        if auto:
+            report["manuscript_bindings"] = auto
+            report["review"].extend(auto["review"])
         if palette_update is not None or "palette_bindings" in request or (
             palette_plan and palette_plan["operations"]
         ):

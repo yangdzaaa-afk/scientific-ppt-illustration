@@ -26,7 +26,7 @@ Action = Callable[[NodeContext], Any]
 _PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow"}
 _ORIGIN = {"scientific_data_plot", "origin_curve_analysis"}
 _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk", "chemdraw_revision",
-                          "origin_pie", "origin_lens"}
+                          "origin_pie", "origin_lens", "origin_spectra"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route"}
 _READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
               "manuscript_semantics", "manuscript_lint", "entity_provenance", "review_response_mapping"}
@@ -34,6 +34,7 @@ _READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit", "f
 
 _PANEL_ROUTES = {"field_panels", "microscopy", "rendered_3d_scene"}
 _EXTRA_SOURCES = {
+    "origin_spectra": ("spec",),
     "manuscript_format": ("spec",),
     "paper_linked_revision": ("changes",), "word_document_revision": ("changes",),
     "document_comparison": ("revised",), "review_response_mapping": ("revised", "request"),
@@ -44,6 +45,7 @@ _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
+    "journal_guidelines",
 }
 
 
@@ -448,7 +450,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         destination = Path(args["destination"])
         if destination.exists() or destination.is_symlink():
             raise FileExistsError(destination)
-        bundles = (_HOST_BUILDS - {"chemdraw_revision", "origin_lens", "origin_pie"}) | {
+        bundles = (_HOST_BUILDS - {"chemdraw_revision", "origin_lens", "origin_pie", "origin_spectra"}) | {
             "microscopy", "field_panels", "reference_figure_reconstruction", "paper_visual_consistency"
         }
         if destination.suffix.lower() == ".pptx" and (assembled or route in bundles):
@@ -481,6 +483,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = Path(args["destination"])
         report = apply(source, json.loads(source_path("changes").read_text("utf-8-sig")), target)
+    elif route == "journal_guidelines":
+        from journal_guidelines import generate
+
+        target = destination
+        report = generate(source, target)
+    elif route == "origin_spectra":
+        from origin_spectra import edit
+
+        target = destination
+        report = edit(source, json.loads(source_path("spec").read_text("utf-8-sig")), target)
     elif route == "manuscript_semantics":
         from manuscript_semantics import build_index
 
@@ -490,7 +502,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = destination
         report = apply_styles(source, source_path("spec") if args.get("spec") else None,
-                              target, profile=args.get("profile"))
+                              target, profile=args.get("profile"), allow_host=args.get("allow_host", False))
     elif route == "manuscript_lint":
         from manuscript_lint import lint
 
@@ -529,9 +541,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if not styles or any(name not in styles for name in documents if name.lower().endswith(".docx")):
                 raise ValueError("Bind a word_styles rule for each registered Word document")
             if not (updates.get("origin_palette") or updates.get("palette_bindings", baseline.get("palette_bindings"))
-                    or updates.get("auto_bind_semantics")):
+                    or updates.get("auto_bind_semantics") or updates.get("auto_bind_manuscript")):
                 raise ValueError("Bind the requested scientific palette")
-            if "origin" in request and not updates.get("origin_palette"):
+            if "origin" in request and not (updates.get("origin_palette") or updates.get("auto_bind_manuscript")):
                 raise ValueError("Supply origin_palette bindings for the requested Origin series")
         roles = {d.get("role", "talk" if name.lower().endswith(".pptx") else "main")
                  for name, d in documents.items() if d.keys() & {"links", "image", "origin"}}
@@ -580,7 +592,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             report = upgrade(source, target)
         else:
             spec = json.loads(source.read_text("utf-8-sig"))
-            report = build(source.parent / spec["source"], target, spec["region"], spec["window"])
+            report = build(source.parent / spec["source"], target, spec["region"], spec["window"],
+                           axes=spec.get("axes"))
     elif route == "origin_pie":
         from origin_pie import build
 
@@ -739,7 +752,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         metadata.update(host_started="graphs" in report, completion_claim="source_inventory_only")
     elif route == "reference_figure_reconstruction":
         metadata.update(bundle=True, host_started=bool(spec.get("visual_review")))
-    elif route in {"chemdraw_revision", "origin_pie", "origin_lens"}:
+    elif route in {"chemdraw_revision", "origin_pie", "origin_lens", "origin_spectra"}:
+        metadata.update(host_started=True, review_required=True)
+    elif route == "manuscript_format" and (report.get("layout") or {}).get("toc_updated"):
         metadata.update(host_started=True, review_required=True)
     elif route not in _HOST_BUILDS:
         metadata["host_started"] = False

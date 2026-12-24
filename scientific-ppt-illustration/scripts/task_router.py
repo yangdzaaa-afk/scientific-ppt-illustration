@@ -31,6 +31,25 @@ from route_support import assess_route  # noqa: E402
 
 ROUTES = (
     {
+        "route": "journal_guidelines",
+        "patterns": ("期刊规范检索", "检索期刊", "生成期刊规范", "解析期刊", "期刊指南提取",
+                     "提取期刊", "检索投稿指南", "journal guidelines"),
+        "primary": "scripts/journal_guidelines.py",
+        "documents": ("references/manuscript-semantics-lint.md",),
+        "secondary": ("scripts/manuscript_spec.py",),
+        "verification": "review", "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False, "capability_ids": ("C126",), "priority": 7,
+    },
+    {
+        "route": "origin_spectra",
+        "patterns": ("origin spectra edit", "执行晶面标注", "执行谱图修改"),
+        "primary": "scripts/origin_spectra.py",
+        "documents": ("references/origin-figures.md",),
+        "secondary": ("scripts/origin_figures.py",),
+        "verification": "scientific", "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": True, "capability_ids": ("C017",), "priority": 7,
+    },
+    {
         "route": "research_talk",
         "patterns": ("组会汇报", "文献汇报", "学术汇报", "开题汇报", "答辩汇报"),
         "primary": "scripts/research_talk.py",
@@ -601,6 +620,32 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                   and _present(a, source, compact)]
     chemistry = [a for a in aliases["C069"] if _present(a, source, compact)]
     task = _source_task(compact)
+    if (not checking and re.search("只读|只看|核对|不要|禁止|不改|不修改|无需|别改|inspect|readonly", compact)
+            and re.search("xrd|xps|xanes|exafs|晶面标注|谱图修改", compact)):
+        item = {"route": "figure_source_inspection", "primary": "scripts/origin_figures.py",
+                "documents": ("references/origin-figures.md",), "secondary": (),
+                "verification": "scientific", "required_mode": "native_or_hybrid",
+                "forbid_full_slide_picture": True, "capability_ids": ("C017",)}
+        return _advice(query_text, [_route_summary(item, ["inspect"], 9000)], constraints,
+                       matches, "只核对原始图和数据，不写入谱图。")
+    if (not comparing and not checking and "paper_linked_revision" not in blocked
+            and re.search("实体|样品", compact) and re.search("自动绑定|自动配色|自动建立|自动识别", compact)
+            and re.search("配色|颜色", compact) and not re.search("不要|禁止|无需|不修改", compact)):
+        choice = next(item for item in ROUTES if item["route"] == "paper_linked_revision")
+        return _advice(query_text, [_route_summary(choice, ["auto_bind_manuscript"], 9000)],
+                       constraints, matches, "全文实体证据与原生形状、Origin 列长名交叉匹配。")
+    if not comparing and not checking and re.search(r"检索|获取|解析|生成|查找|抽取|提取", compact) and re.search(
+            r"期刊规范|期刊指南|投稿指南|作者指南|期刊排版规范|投稿规范", compact):
+        choice = next(item for item in ROUTES if item["route"] == "journal_guidelines")
+        return _advice(query_text, [_route_summary(choice, ["journal_guidelines"], 9000)],
+                       constraints, matches, "提取可追溯的期刊规则并复核冲突。")
+    if (not comparing and not checking and "scientific_data_plot" not in blocked
+            and not re.search("不改|不要|无需|禁止", compact)
+            and (re.search("执行晶面标注|自动标注晶面|自动匹配晶面|晶面自动标注|执行谱图修改", compact)
+                 or re.search("xps|xanes|exafs", compact) and re.search("线宽|填充|线型|局部样式|修改颜色|坐标范围|峰色", compact))):
+        choice = next(item for item in ROUTES if item["route"] == "origin_spectra")
+        return _advice(query_text, [_route_summary(choice, ["origin_spectra"], 9000)],
+                       constraints, matches, "按实际数据集和参考峰表编辑工程副本。")
     if (not comparing and not checking and not pdf and "paper_linked_revision" not in blocked
             and (not task or word and "同步" in compact)
             and (word or "正文" in compact or "全文" in compact)
@@ -622,8 +667,8 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         elif scope and re.search(r"识别|提取|解析|抽取", compact) and re.search(
                 r"摘要|关键词|文档结构|全文结构|段落角色|论文结构", compact):
             selection = "manuscript_semantics"
-        elif (scope and not checking and not task and re.search("排版|格式|字体|字号|行距|原生样式", compact)
-              and re.search("统一|调整|修改|批量|排版|更改|应用|替换", positive_actions)
+        elif (scope and not checking and not task and re.search("排版|格式|字体|字号|行距|原生样式|页眉|页脚|章节|自动目录|复杂表格", compact)
+              and re.search("统一|调整|修改|批量|排版|更改|应用|替换|生成|设置", positive_actions)
               and not re.search(r"(?:别|禁止|不要|无需|不)(?:再)?(?:改|修改|排版|调整|统一)", compact)
               and not re.search("化学式|上下标|题注|图注|换图|跨图|图表字体|图内字体", compact)):
             selection = "manuscript_format"
