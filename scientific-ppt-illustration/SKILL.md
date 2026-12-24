@@ -15,11 +15,15 @@ description: pptskill。用户说“用pptskill做一个这个图”、照参考
 
 ## 统一主入口与完整能力感知
 
-Agent 首次接到科研绘图或科研文档请求时，先运行统一入口。先用 --brief 查主入口和必需输入。来源明确且参数齐全时，可直接用 --execute 生成候选文件或检查报告。
+Agent 首次接到科研绘图或科研文档请求时，先运行统一入口。材料齐全就用 `--brief --execute` 一次生成候选文件或检查报告。只有需要查入口和材料时才单用 `--brief`。不要为已支持的任务另写调用脚本。
 
 ```powershell
 python scripts/scientific_ppt.py --brief --request "用户原话"
+python scripts/scientific_ppt.py --brief --execute --request "画一张 H 型电解池示意图，放在一页可编辑的 PPT 里。" --output cell.pptx
+python scripts/scientific_ppt.py --brief --execute --request "用 SMILES CC(=O)N 画分子结构" --output molecule.pptx
 ```
+
+H 型池、三电极池和流动池可直接生成带中文标注的概念图。用户指定尺寸或额外部件时，提供场景配置。单个明确的 SMILES 可直接生成 ChemDraw 嵌入对象，合成路线仍须提供结构和步骤。显微图、场数据和三维构型需成稿时加 `--assemble` 并指定新目录。跨图配色、审稿回复、ChemDraw 替换及桌面软件权限见[统一执行示例](references/workflow-execution.md)。
 
 省略 --brief 可返回强触发任务路由、完整能力目录候选、组合工作流、所需文档和 Native、Hybrid、Rendered 交付边界。路由结果是建议，遇到复合任务、否定条件或首次未命中的自然语言，应继续查看 `capabilities`、`matches` 和相关分类，不得据此判断项目不支持。只有在目录、入口脚本和参考文档均未提供可复用路径时，才考虑写新的小脚本。
 

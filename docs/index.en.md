@@ -20,6 +20,16 @@ python scripts/origin_figures.py scenes assets/visual-scenes-example.json ../wor
 
 Open the two slides in `../work/device/scenes.pptx`. Choose a fresh output directory for each run. Relative input paths in JSON resolve from the directory containing the configuration file.
 
+### Generate a candidate from a short request
+
+Run this Chinese example in the inner folder to create a one-slide H-cell diagram with editable electrode labels.
+
+```sh
+python scripts/scientific_ppt.py --brief --execute --request "画一张 H 型电解池示意图，放在一页可编辑的 PPT 里。" --output cell.pptx
+```
+
+Omit `--execute` and `--output` to inspect the inputs first. See the [execution guide](../scientific-ppt-illustration/references/workflow-execution.md) and [Windows validation notes](../evidence/unified-execution-20261224.md) in Chinese.
+
 ### Using Codex
 
 Copy the entire inner folder containing [SKILL.md](../scientific-ppt-illustration/SKILL.md), `scripts`, `assets` and `references` to `~/.codex/skills/scientific-ppt-illustration/` and restart Codex. Preserve local changes if you already have a copy. You can also use the CLI independently. Neither route requires MCP registration.
