@@ -10,11 +10,30 @@ python scripts/scientific_ppt.py --brief --execute --request "保护 Zotero 引�
 
 语义结果的 `front_matter` 保留标题、作者、摘要和关键词原文。作者行、数字标题及参考文献依赖样式和文字线索，先复核分类。格式检查结合文档默认值、段落及字符样式继承和直接格式。主题字体、表格条件样式与字体回退仍需 Word 复核。联查可省略规范或第二份 DOCX，第二份结果在 `companion` 中。两份稿件共享引用和题注匹配，分开检查各自的重复与跳号。只查一份时不会猜测另一份的内容。
 
-排版始终使用新的 DOCX。按角色指定 `font_candidates`（应用首选字体）、`size_pt`、`bold`、`italic`、`alignment`（left、right、center、both）、`line_spacing`（倍数）、`before_pt`、`after_pt` 和首行或悬挂缩进 `first_line_indent_pt`、`hanging_indent_pt`。仅配置希望调整的角色及属性，继承预设时先核对合并后的全部规则。匹配的角色包括 body、title、author、abstract、keywords、heading1 至 heading9、Figure、Table、references_heading、reference_item 等。期刊名本身不提供规则。
+排版始终使用新的 DOCX。按角色指定 `font_candidates`（应用首选字体）、`size_pt`、`bold`、`italic`、`alignment`（left、right、center、both）、`line_spacing`（倍数）、`before_pt`、`after_pt` 和首行或悬挂缩进 `first_line_indent_pt`、`hanging_indent_pt`。仅配置希望调整的角色及属性，继承预设时先核对合并后的全部规则。匹配的角色包括 body、title、author、abstract、keywords、heading1 至 heading9、Figure、Table、references_heading、reference_item 等。
 
-执行器按原样式派生段落样式，清理所选属性的直接覆盖并写入 Word 格式修订。跳过表内段落、域及跨段域结果、含公式、图片、上下标、字符样式和已有修订等段落。检查 `applied` 和 `protected`，不可将跳过项计为完成。提交前模拟撤销并比对文档 XML、原样式和其他包部件。Word 中用“审阅”按本轮作者 Scientific PPT Illustration 逐条接受或拒绝，保留其他修订。拒绝后新增的样式定义可能仍在样式列表。需要逐字节回退时使用保留的源稿。
+仅给 JACS 名称时按无模板 Article 的字体和行距规则处理并说明假设。依据 [ACS 作者指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat) 2026-12-18 版，默认正文 Times，保留显式 Symbol，选用 1.5 倍行距，检查也接受双倍。字号沿用原稿。已有模板、Communication、其他文章类型或其他期刊，优先从原稿或最新官方要求提取明确规则，保留出处，按角色生成 JSON。明确提供的规范优先。排版结果仍需检查字体替换及投稿要求。
 
-组合任务中，统一入口只执行首项。正文和 SI 分别排版后重做联查，图表配色及换图按明确对象绑定独立执行并复核，不能用排版结果证明图稿已同步。
+普通段落派生原生样式并写入 Word 格式修订。混合段落按文字片段改字体、字号、粗斜体，保留 Zotero 域及跨段结果、图片、公式、上下标、链接、显式字符样式和已有修订。混合段中的段落级属性保留并列在 `deferred`。表格内部及已有段落格式修订跳过。查看 `applied` 和 `protected`。输出前模拟撤销并比对文档 XML、原样式和其他包部件。Word 中按作者 Scientific PPT Illustration 逐条接受或拒绝。拒绝后新增的样式定义可能仍在样式列表，完整回退可用保留的原稿。
+
+## 一次执行图稿和文档修改
+
+按照 [论文系列](paper-series.md) 登记图页、面板、正文与 SI 的图片位置及角色 main 和 si。助手根据实际登记对象和已核准的颜色准备修改请求。例中 data 为登记面板名，Book2_B 为 Origin 数据集，EntityKey 为 PPT 原生图形。重复图层中相同数据集使用同一颜色。不同文稿可分别用内置规范或相对请求文件的 JSON 路径。
+
+```json
+{
+  "semantic_palette":{"schema":"scientific-ppt-semantic-palette-v1","colors":{"A":"#C77E29"}},
+  "palette_bindings":[{"entity":"A","select":{"names":["EntityKey"]},"expected":1}],
+  "origin_palette":{"data":{"Book2_B":"A"}},
+  "word_styles":{"main.docx":"jacs_article","SI.docx":"sci_manuscript"}
+}
+```
+
+```powershell
+python scripts/scientific_ppt.py --execute --brief --allow-host --request "统一 Origin、PPT 全文配色，Word 正文与 SI 格式一起修改" --source series.json --source changes.json --output revised
+```
+
+主流程回读已改工程和嵌入对象，导出 PPT 指定页，回填已绑定图片，再应用格式并联查题注。可同时传 `origin_data` 更新原始数值。需要匹配原图框比例和源数据，不接受与外来 donor 混用。遇到错误整批停止，核查提示见新目录 `changes.json`。自动化覆盖已绑定图页，未登记对象不自动改色。
 
 也可直接调用只读脚本。
 

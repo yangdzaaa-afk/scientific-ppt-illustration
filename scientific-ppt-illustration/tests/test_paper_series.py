@@ -651,6 +651,38 @@ def test_series_updates_only_registered_slide_and_both_word_pictures(tmp_path, c
     assert r2["reused_render"] and len(calls) == 1
 
 
+def test_one_execution_formats_word_and_si_and_refreshes_figure(tmp_path, calls):
+    from scientific_ppt import run_request
+
+    _bound_series(tmp_path)
+    path = tmp_path / "bound-cfg.json"
+    config = json.loads(path.read_text())
+    config["documents"]["SI.docx"]["role"] = "si"
+    doc = Document(tmp_path / "SI.docx")
+    doc.add_paragraph("Supplementary text.")
+    doc.save(tmp_path / "SI.docx")
+    manifest = tmp_path / "linked.json"
+    register(save(tmp_path / "registered.json", config), manifest)
+    dest = tmp_path / "bundle"
+    request = "全文配色、Word 与 SI 格式一起修改"
+    changes = save(tmp_path / "revision.json", {"word_styles": {
+        "article.docx": "jacs_article", "SI.docx": "sci_manuscript"}})
+    state = run_request(request, sources=[manifest, changes], destination=dest, allow_host=True)
+    assert state["status"] == "succeeded", state["nodes"]
+    report = json.loads((dest / "changes.json").read_text())
+    assert len(report["semantic_palette"]["operations"]) == 1
+    for name in ("article.docx", "SI.docx"):
+        assert report["documents"][name]["formatting"]["reversal_verified"]
+        assert "lint" in report["documents"][name]
+        with ZipFile(dest / name) as z:
+            assert z.read("word/media/image1.png") == (dest / "figure.png").read_bytes()
+    failed = tmp_path / "failed"
+    bad = save(tmp_path / "bad-spec.json", {"roles": {"body": {"line_spacing": -1}}})
+    save(changes, {"word_styles": {"article.docx": "jacs_article", "SI.docx": bad.name}})
+    state = run_request(request, sources=[manifest, changes], destination=failed, allow_host=True)
+    assert state["status"] == "failed" and not failed.exists()
+
+
 def test_auto_palette_binding_applies_unique_matches_and_reports_unbound_objects(tmp_path):
     from paper_series import _palette_plan
     from pptx.dml.color import RGBColor

@@ -72,6 +72,7 @@ def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), ent
         "outputs": ["result_1"],
         "metadata": {
             "route": route_id,
+            "matched_triggers": routed.get("matched_triggers", []),
             "entry": routed.get("primary") or routed.get("entry"),
             "capability_ids": list(routed.get("capability_ids", [])),
             "required_mode": routed.get("required_mode"),
@@ -222,6 +223,10 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if route_id != "entity_provenance" and len(paths) > 1 + len(extras):
         raise ValueError("unexpected extra source for " + route_id)
     args.update(zip(extras, paths[1:]))
+    if route_id in {"manuscript_format", "manuscript_lint"} and not args.get("spec"):
+        from manuscript_spec import journal_profile
+
+        args["profile"] = journal_profile(request)
     if assemble:
         args["assemble"] = True
     if renderer is not None:

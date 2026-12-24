@@ -67,8 +67,8 @@ def _format_style(style, rule):
 
 
 def _protected(root):
-    """Mark the complete extent of fields, including multi-paragraph results."""
-    blocked = {}
+    """Track field depth across paragraphs and whitelist only direct plain runs."""
+    blocked, safe = {}, {}
     depth = 0
     tags = {W + name for name in (
         "drawing", "object", "pict", "vertAlign", "position", "rStyle", "ins", "del", "moveFrom",
@@ -78,9 +78,20 @@ def _protected(root):
     for i, p in enumerate(root.iter(W + "p"), 1):
         if p.getparent().tag != W + "body":
             blocked[i] = "nested"
+        safe[i] = []
         if depth:
             blocked[i] = "field"
         for node in p.iter():
+            if node.tag == W + "r" and node.getparent() is p:
+                fonts = node.find(W + "rPr/" + W + "rFonts")
+                symbol = fonts is not None and any(v.lower() in {"symbol", "wingdings", "webdings"}
+                                                   for v in fonts.attrib.values())
+                if symbol:
+                    blocked.setdefault(i, "symbol")
+                if (not depth and not symbol and node.find(W + "t") is not None
+                        and all(c.tag in {W + "t", W + "rPr"} for c in node)
+                        and not any(child.tag in tags for child in node.iter())):
+                    safe[i].append(node)
             if node.tag == W + "fldChar":
                 if next(node.iterancestors(W + "p")) is not p:
                     continue
@@ -93,7 +104,26 @@ def _protected(root):
                 blocked.setdefault(i, etree.QName(node).localname)
     if depth:
         raise ValueError("Unclosed Word field")
-    return blocked
+    return blocked, safe
+
+
+def _format_run(run, rule):
+    """Apply only character properties in mixed content, leaving its base style intact."""
+    from docx.text.run import Run
+
+    native = Run(run, None)
+    props = run.get_or_add_rPr()
+    if "font_candidates" in rule:
+        fonts = props.get_or_add_rFonts()
+        for name in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme"):
+            fonts.attrib.pop(W + name, None)
+        native.font.name = rule["font_candidates"][0]
+        fonts.set(W + "eastAsia", rule["font_candidates"][0])
+    if "size_pt" in rule:
+        native.font.size = Pt(rule["size_pt"])
+    for flag in ("bold", "italic"):
+        if flag in rule:
+            setattr(native.font, flag, rule[flag])
 
 
 def _clear_overrides(props, rule):
@@ -147,11 +177,11 @@ def _verify(original, candidate, changed, created):
                 raise ValueError(f"Formatting reversal mismatch in {part}")
 
 
-def apply_styles(source, spec, destination):
+def apply_styles(source, spec, destination, *, profile=None):
     source, destination = Path(source), Path(destination)
     if destination.suffix.lower() != ".docx" or destination.exists() or destination.is_symlink():
         raise ValueError("Supply a new DOCX path")
-    selected = load_spec(spec)
+    selected = load_spec(spec, name=profile)
     rules = selected.get("roles", {})
     index = build_index(source)
     raw = source.read_bytes()
@@ -159,7 +189,7 @@ def apply_styles(source, spec, destination):
         raise ValueError("Source changed during inspection")
     document = Document(BytesIO(raw))
     root = document.element
-    blocked = _protected(root)
+    blocked, safe = _protected(root)
     styles = {style.style_id: style for style in document.styles if style.type == WD_STYLE_TYPE.PARAGRAPH}
     default = document.styles.default(WD_STYLE_TYPE.PARAGRAPH)
     used = {s.style_id for s in document.styles}
@@ -178,9 +208,10 @@ def apply_styles(source, spec, destination):
         revisions[key] = existed
 
     applied = []
+    validated = set()
     for row, p in zip(index["paragraphs"], list(root.iter(W + "p")), strict=True):
         i, role = row["paragraph"], row["role"]
-        if i in blocked or not row["text"].strip() or role not in rules:
+        if not row["text"].strip() or role not in rules:
             continue
         base = styles.get(row["style_id"]) if row["style_id"] else default
         if base is None:
@@ -188,6 +219,26 @@ def apply_styles(source, spec, destination):
             continue
         key = role, base.style_id
         rule = rules[role]
+        if i in blocked:
+            if (p.getparent().tag != W + "body" or not safe[i] or not rule.keys() & _RUN.keys()
+                    or p.find(W + "pPr/" + W + "pPrChange") is not None):
+                continue
+            # Validate the rule without adding a new style to the document.
+            if role not in validated:
+                _format_style(Document().styles["Normal"], rule)
+                validated.add(role)
+            count = 0
+            for run in safe[i]:
+                existed = run.rPr is not None
+                previous = deepcopy(run.get_or_add_rPr())
+                _format_run(run, rule)
+                if _xml(run.rPr) != _xml(previous):
+                    mark(run.rPr, previous, existed)
+                    count += 1
+            if count:
+                applied.append({"paragraph": i, "role": role, "plain_runs": count,
+                                "preserved": blocked[i], "deferred": sorted(rule.keys() & _PARA)})
+            continue
         if key not in fresh:
             name = "SPI " + re.sub("[^a-zA-Z0-9]", "", role) + " " + str(len(fresh) + 1)
             while name in document.styles or name.replace(" ", "") in used:
@@ -235,4 +286,4 @@ def apply_styles(source, spec, destination):
         out.write(buf.getvalue())
     return {"applied": applied, "protected": blocked, "revisions": len(revisions),
             "reversal_verified": True, "review_required": True, "spec": selected["name"],
-            "source_sha256": index["source_sha256"]}
+            "source_sha256": index["source_sha256"], "profile": selected.get("provenance")}

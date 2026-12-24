@@ -213,17 +213,65 @@ def _prepare(op, spec, project, baseline, appearance):
     )
 
 
+def bind_colors(bindings, panels, palette, updates):
+    """Map each named dataset to one approved color, including repeated detail layers."""
+    if not isinstance(bindings, dict) or not bindings or not palette:
+        raise ValueError("Supply Origin panel bindings and a semantic palette")
+    for key, mapping in bindings.items():
+        if ("origin" not in panels.get(key, {}) or not isinstance(mapping, dict) or not mapping
+                or any(not DATASET.fullmatch(name) or not isinstance(entity, str)
+                       or entity not in palette["colors"] for name, entity in mapping.items())):
+            raise ValueError(f"Unknown Origin panel, dataset or entity: {key}")
+        updates.setdefault(key, {})["series_colors"] = {
+            name: "#" + palette["colors"][entity].lstrip("#").upper() for name, entity in mapping.items()
+        }
+
+
+def _plot_colors(graph):
+    return [(i, p.name, "#" + bytes(p.color).hex().upper())
+            for i, layer in enumerate(graph) for p in layer.plot_list()]
+
+
+def _recolor(op, graph, project, colors):
+    from origin_native import select_graph
+    from origin_projects import fingerprint
+
+    before = fingerprint(op)
+    original = _plot_colors(graph)
+    if colors.keys() - {row[1] for row in original}:
+        raise ValueError("Palette dataset missing from embedded panel")
+    expected = [(i, name, colors.get(name, color)) for i, name, color in original]
+    graph_name = graph.name
+    for layer in graph:
+        layer.activate()
+        for plot in layer.plot_list():
+            if plot.name in colors:
+                plot.color = colors[plot.name]
+    graph[0].activate()
+    if not op.save(str(project)):
+        raise ValueError("Origin could not save recolored project")
+    op.new()
+    if not op.open(str(project)):
+        raise ValueError("Cannot reopen the recolored Origin project")
+    graph = select_graph(op, graph_name)
+    if _plot_colors(graph) != expected or fingerprint(op) != before:
+        raise ValueError("Recolor changed data, formulas, bindings or unselected colors")
+    return graph, expected
+
+
 def stage_updates(deck, page, panels, updates, work):
     """Return a checked donor, destination mapping, and reports for revised projects."""
     from office_session import powerpoint_session
     from origin_decks import opened
     from origin_figures import clipboard_snapshot, restore, transfer
+    from origin_projects import worksheet_rows
     from origin_session import origin_session
 
     work.mkdir()
     rows = scan(deck)
     donor = work / "donor.pptx"
     pairs, records, expected_plots, appearances = {}, {}, {}, {}
+    colors, sheets = {}, {}
     sequence = ctypes.windll.user32.GetClipboardSequenceNumber
     with origin_session() as op:
         with powerpoint_session() as app:
@@ -238,9 +286,19 @@ def stage_updates(deck, page, panels, updates, work):
                         old = opened(op, package, rows[target], work)
                         appearance = _appearance(op, old)
                         project = work / f"panel-{i}.opju"
-                        graph, expected, report = _prepare(
-                            op, spec, project, _plots(op, old), appearance
-                        )
+                        baseline = _plots(op, old)
+                        if "data" in spec:
+                            graph, expected, report = _prepare(op, spec, project, baseline, appearance)
+                        else:
+                            graph, expected, report = old, baseline, {"claims": []}
+                        if "series_colors" in spec:
+                            graph, wanted = _recolor(op, graph, project, spec["series_colors"])
+                            appearance = _appearance(op, graph)
+                            report["series_colors"] = spec["series_colors"]
+                        saved = {tuple(row[:2]): json.dumps(row[2:], default=str) for row in worksheet_rows(op)}
+                        if not saved:
+                            raise ValueError("Origin source contains no worksheets")
+                        graph.activate()
                         size = [op.lt_float("page.width"), op.lt_float("page.height")]
                         title = f"Panel{i}"
                         slide = doc.Slides.Add(i, 12)
@@ -248,6 +306,9 @@ def stage_updates(deck, page, panels, updates, work):
                         pasted.Name = title
                         del pasted, slide
                         pair = f"{i}/{title}"
+                        sheets[pair] = saved
+                        if "series_colors" in spec:
+                            colors[pair] = wanted
                         pairs[target] = pair
                         expected_plots[pair] = expected
                         appearances[pair] = appearance
@@ -265,6 +326,11 @@ def stage_updates(deck, page, panels, updates, work):
         with ZipFile(donor) as package:
             for pair, expected in expected_plots.items():
                 graph = opened(op, package, incoming[pair], work)
+                embedded = {tuple(row[:2]): json.dumps(row[2:], default=str) for row in worksheet_rows(op)}
+                if not embedded or any(sheets[pair].get(k) != v for k, v in embedded.items()):
+                    raise ValueError(f"{pair}: worksheet values or formulas changed during embedding")
+                if pair in colors and _plot_colors(graph) != colors[pair]:
+                    raise ValueError(f"{pair}: embedded Origin series colors differ")
                 if (
                     not _same_plots(expected, _plots(op, graph))
                     or _appearance(op, graph) != appearances[pair]
