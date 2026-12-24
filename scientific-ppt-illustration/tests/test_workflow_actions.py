@@ -66,6 +66,45 @@ def test_registered_route_executes_core_and_delivery_actions():
     assert state["completion_claim"] == "requires_output_and_review_evidence"
 
 
+def test_default_native_route_adapter_executes_guarded_pptx_edit(tmp_path):
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Mm
+
+    source = tmp_path / "source.pptx"
+    destination = tmp_path / "edited.pptx"
+    presentation = Presentation()
+    slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(10), Mm(10), Mm(20), Mm(10))
+    shape.name = "target"
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = RGBColor.from_string("123456")
+    presentation.save(source)
+    plan = plan_with_route("localized_style_edit")
+    route = next(row for row in plan["workflow"]["nodes"] if row["id"] == "route")
+    route["metadata"] = {
+        "route": "localized_style_edit",
+        "entry": "scripts/edit_native.py",
+        "execution": {
+            "source": str(source),
+            "destination": str(destination),
+            "operations": [{
+                "slide": 1,
+                "name": "target",
+                "style": {"fill_rgb": "A0522D"},
+            }],
+        },
+    }
+    state = ActionRegistry().execute(plan)
+    assert state["status"] == "succeeded"
+    assert state["execution_ready"] is True
+    result = state["artifacts"]["result"]["metadata"]
+    assert result["status"] == "executed_native"
+    assert destination.is_file()
+    assert result["host_started"] is False
+
+
 def test_freeze_action_records_input_source_fingerprints(tmp_path):
     source = tmp_path / "input.csv"
     source.write_text("x,y\n1,2\n", encoding="utf-8")

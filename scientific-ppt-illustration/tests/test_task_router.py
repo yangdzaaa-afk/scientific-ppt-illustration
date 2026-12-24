@@ -73,6 +73,26 @@ def test_negative_reconstruction_does_not_trigger_reference_rebuild():
     assert result["route"] != "reference_figure_reconstruction"
 
 
+@pytest.mark.parametrize(("query_text", "expected"), [
+    ("把整张图片转成可编辑 PPT", "reference_figure_reconstruction"),
+    ("按这张图重画可编辑科研机理图", "reference_figure_reconstruction"),
+    ("天然产物多步全合成路线", "organic_synthesis_route"),
+    ("化学式设置原生上下标", "scientific_text_formatting"),
+    ("画一个电催化 H 型池", "experimental_device_scene"),
+    ("在 Word 里整理图表目录", "word_document_revision"),
+    ("整理数据并计算误差棒", "scientific_data_plot"),
+    ("读取 Excel 生成图表，不改原始数据", "scientific_data_plot"),
+    ("不要重绘文章图表，只检查配色", "style_audit"),
+    ("修改 Figure 3，但不要同步正文和 SI", "figure_local_revision"),
+    ("比较两个 PPT 版本的对象变化", "document_comparison"),
+    ("将审稿意见映射到论文修改位置", "review_response_mapping"),
+])
+def test_domain_routes_choose_specific_existing_entry(query_text, expected):
+    result = route(query_text)
+    assert result["route"] == expected
+    assert result["primary"]
+
+
 def test_entity_identity_requests_use_provenance_entry():
     result = route("正文、图稿和 Origin 中的同一对象身份如何确认")
     assert result["route"] == "entity_provenance"

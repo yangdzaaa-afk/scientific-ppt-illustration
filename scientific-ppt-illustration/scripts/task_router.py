@@ -64,10 +64,41 @@ ROUTES = (
         "priority": 2,
     },
     {
+        "route": "style_audit",
+        "patterns": (
+            "检查配色", "检查颜色", "配色是否统一", "颜色是否统一",
+            "检查字体和线宽", "检查字体线宽", "视觉一致性检查",
+        ),
+        "primary": "scripts/semantic_palette.py",
+        "documents": ("references/semantic-palette.md", "references/manuscript-visual-semantics.md"),
+        "secondary": ("scripts/figure_styles.py", "scripts/document_audit.py"),
+        "verification": "review",
+        "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C123", "C125", "C126"),
+        "priority": 3,
+    },
+    {
+        "route": "figure_local_revision",
+        "patterns": (
+            "修改 figure", "只修改图稿", "仅修改图稿", "只改图稿",
+            "修改单个面板", "只修改一个面板", "局部修改图稿",
+        ),
+        "primary": "scripts/figure_revision.py",
+        "documents": ("references/paper-series.md", "references/local-editing.md"),
+        "secondary": ("scripts/edit_native.py", "scripts/panel_refresh.py"),
+        "verification": "native",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C118",),
+        "priority": 3,
+    },
+    {
         "route": "figure_reflow",
         "patterns": (
             "重新排列figure", "重新排列图", "调整子图顺序", "多面板组图",
-            "整理面板", "整理图表", "重新组织图表", "图稿重排", "重新分栏",
+            "整理面板", "整理组图", "整理图表", "重新组织组图", "重新组织图表",
+            "图稿重排", "重新分栏",
             "面板间距", "出版排版", "按印刷字号调整",
         ),
         "primary": "scripts/figure_reflow.py",
@@ -78,6 +109,97 @@ ROUTES = (
         "forbid_full_slide_picture": True,
         "capability_ids": ("C116", "C124"),
         "priority": 1,
+    },
+    {
+        "route": "word_document_revision",
+        "patterns": (
+            "图表目录", "整理图表目录", "更新图表目录", "图号和表号",
+            "题注和交叉引用", "交叉引用", "原生 omml", "word 公式",
+            "word 化学式", "word 上下标",
+        ),
+        "primary": "scripts/manuscript_objects.py",
+        "documents": ("references/scientific-review.md", "references/document-audit.md"),
+        "secondary": ("scripts/manuscript_review.py", "scripts/office_documents.py"),
+        "verification": "review",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C016",),
+        "priority": 3,
+    },
+    {
+        "route": "scientific_text_formatting",
+        "patterns": (
+            "化学式", "上下标", "价态", "电荷格式", "晶面格式", "同位素格式",
+            "科学符号格式", "原生上下标",
+        ),
+        "primary": "scripts/chemistry.py",
+        "documents": ("references/chemistry.md", "references/scientific-review.md"),
+        "secondary": ("scripts/manuscript_objects.py", "scripts/office_documents.py"),
+        "verification": "review",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C016",),
+        "priority": 2,
+    },
+    {
+        "route": "scientific_data_plot",
+        "patterns": (
+            "误差棒", "误差条", "整理实验数据", "数据整理成图", "科学数据图",
+            "统计数据绘图", "数据绘图", "读取 excel 生成图表", "读取表格生成图表",
+        ),
+        "primary": "scripts/origin_figures.py",
+        "documents": ("references/origin-figures.md", "references/origin-curves.md"),
+        "secondary": ("scripts/origin_analysis.py", "scripts/semantic_palette.py"),
+        "verification": "scientific",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C017",),
+        "priority": 1,
+    },
+    {
+        "route": "document_comparison",
+        "patterns": (
+            "比较两个 ppt", "比较两版 ppt", "比较两个 powerpoint", "对象变化",
+            "版本比较", "比较两版 word", "比较文档变化",
+        ),
+        "primary": "scripts/presentation_compare.py",
+        "documents": ("references/document-audit.md",),
+        "secondary": ("scripts/manuscript_objects.py", "scripts/document_audit.py"),
+        "verification": "review",
+        "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False,
+        "capability_ids": (),
+        "priority": 2,
+    },
+    {
+        "route": "review_response_mapping",
+        "patterns": (
+            "审稿意见", "审稿意见映射", "修订清单", "待人工确认的修订",
+            "reviewer comments", "review response",
+        ),
+        "primary": "scripts/manuscript_objects.py",
+        "documents": ("references/scientific-review.md",),
+        "secondary": ("scripts/scientific_review.py", "scripts/document_audit.py"),
+        "verification": "review",
+        "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False,
+        "capability_ids": (),
+        "priority": 2,
+    },
+    {
+        "route": "experimental_device_scene",
+        "patterns": (
+            "h 型电解池", "h型电解池", "h-cell", "电解池装置", "实验装置",
+            "流动池", "反应器示意",
+        ),
+        "primary": "scripts/scientific_components.py",
+        "documents": ("references/glassware.md",),
+        "secondary": ("scripts/dimension_annotations.py", "scripts/scene_optical.py"),
+        "verification": "review",
+        "required_mode": "native",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C091",),
+        "priority": 2,
     },
     {
         "route": "paper_linked_revision",
@@ -208,6 +330,21 @@ ROUTES = (
         "forbid_full_slide_picture": True,
         "capability_ids": ("C069",),
         "priority": 1,
+    },
+    {
+        "route": "organic_synthesis_route",
+        "patterns": (
+            "天然产物多步全合成", "多步全合成路线", "天然产物全合成",
+            "全合成路线", "合成路线", "synthetic route", "total synthesis",
+        ),
+        "primary": "scripts/organic_routes.py:render_routes",
+        "documents": ("references/organic-synthesis.md",),
+        "secondary": ("scripts/organic_synthesis.py", "scripts/chemical_layout.py"),
+        "verification": "review",
+        "required_mode": "native",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C069",),
+        "priority": 2,
     },
     {
         "route": "graphical_abstract",
@@ -425,6 +562,12 @@ def _local_route(query_text):
             "instruction": "这是按数据域组合识别出的论文联动建议，仍需核对注册 manifest、面板绑定和宿主边界。",
         }, constraints
     for order, item in enumerate(ROUTES):
+        # Document structure requests use the Word entry even when they contain
+        # the broad phrase “整理图表”. Keep that phrase available for genuine
+        # figure reflow and exclude only the document-specific context.
+        if (item["route"] == "figure_reflow"
+                and any(word in source for word in ("word", "目录", "题注", "交叉引用"))):
+            continue
         negations = [phrase for phrase in _NEGATIONS.get(item["route"], ())
                      if _present(phrase, source, compact)]
         constraints.extend(negations)
