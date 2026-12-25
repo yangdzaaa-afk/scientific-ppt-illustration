@@ -93,26 +93,43 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
     substrate_names = list(substrate) if substrate else []
     plot_phases = list(dict.fromkeys([p for p in selected if p not in substrate_names] + substrate_names))
 
-    # ---- Native Origin plot (from the raw data, private copy) ----
-    workdir = Path(keep_intermediate) if keep_intermediate else output.parent
-    workdir.mkdir(parents=True, exist_ok=True)
-    csv_path = workdir / (scan.stem + "_plotdata.csv")
-    _write_csv(csv_path, x, y)
-    plot_spec = origin_plot or {
-        "journal": {"width": 85},
-        "figures": [{"panels": [{
-            "id": "xrd", "title": scan.stem + " XRD", "source": str(csv_path),
-            "x": {"label": "2θ (degree)", "unit": "degree"}, "y": {"label": "Intensity (a.u.)"}}]}],
-    }
-    plot_file = workdir / (output.stem + "_plot.json")
-    plot_file.write_text(json.dumps(plot_spec, ensure_ascii=False, indent=2), encoding="utf-8")
-    base = workdir / (output.stem + "_base.opju")
-    if base.exists():
-        base.unlink()
-    from origin_figures import build as origin_build
+    # ---- Native Origin plot (from the raw data, private working copy) ----
+    # Intermediates (plot CSV, plot request, unlabelled base project) are written
+    # to a private temporary directory and removed after the final project exists;
+    # nothing next to the destination is created, overwritten or deleted.
+    # ``keep_intermediate`` (explicit directory) copies them out only when asked.
+    import shutil
+    import tempfile
 
-    origin_build(plot_file, base)
-    graph_name = plot_list or _single_graph_name(base)
+    if keep_intermediate:
+        workdir = Path(keep_intermediate)
+        workdir.mkdir(parents=True, exist_ok=True)
+        if any(workdir.iterdir()):
+            raise FileExistsError(f"keep_intermediate directory must be new or empty: {workdir}")
+        keep_dir = workdir
+    else:
+        keep_dir = None
+        workdir = Path(tempfile.mkdtemp(prefix="spi-xrd-"))
+    try:
+        csv_path = workdir / (scan.stem + "_plotdata.csv")
+        _write_csv(csv_path, x, y)
+        plot_spec = origin_plot or {
+            "journal": {"width": 85},
+            "figures": [{"panels": [{
+                "id": "xrd", "title": scan.stem + " XRD", "source": str(csv_path),
+                "x": {"label": "2θ (degree)", "unit": "degree"}, "y": {"label": "Intensity (a.u.)"}}]}],
+        }
+        plot_file = workdir / (output.stem + "_plot.json")
+        plot_file.write_text(json.dumps(plot_spec, ensure_ascii=False, indent=2), encoding="utf-8")
+        base = workdir / (output.stem + "_base.opju")
+        from origin_figures import build as origin_build
+
+        origin_build(plot_file, base)
+        graph_name = plot_list or _single_graph_name(base)
+    except Exception:
+        if keep_dir is None:
+            shutil.rmtree(workdir, ignore_errors=True)
+        raise
 
     # ---- Native labels + reference sticks on the Origin copy ----
     # Sample phases and the substrate are looked up in ONE multi-phase call so
@@ -135,7 +152,11 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
             edit_spec[key] = value
     if sticks:
         edit_spec["sticks"] = {"phases": plot_phases, "height": 0.1, "row_step": 0.14}
-    report = edit(base, edit_spec, output)
+    try:
+        report = edit(base, edit_spec, output)
+    finally:
+        if keep_dir is None:
+            shutil.rmtree(workdir, ignore_errors=True)
     final_phases = [p for p in plot_phases if p]
     return {
         "technique": "XRD",
@@ -156,7 +177,9 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
                                  "由原始扫描自动筛出的支持物相，候选只是证据不是结论；请核对组成与全部峰。" if not fallback else
                                  "未得到受支持物相，仅以最高分候选绘图，须人工确认。"),
         "origin_report": report,
-        "intermediate": {"data": str(csv_path), "plot_request": str(plot_file), "base_opju": str(base)},
+        "intermediate": ({"data": str(csv_path), "plot_request": str(plot_file), "base_opju": str(base)}
+                         if keep_dir is not None else
+                         {"kept": False, "note": "intermediates lived in a private temp dir; pass keep_intermediate=<new dir> to keep them"}),
     }
 
 

@@ -948,6 +948,20 @@ _RADIATION = re.compile(
 )
 _RADIATION_CN = {"铜": "Cu", "钴": "Co", "钼": "Mo", "铬": "Cr", "铁": "Fe"}
 _SAMPLE_STOP = r"(?=\s*(?:[，,。;；\n]|基底|衬底|substrate|使用|采用|radiation|扫描|测试|XRD|$))"
+# Natural phrasings that state a sample and a substrate without the keyword
+# "样品": "负载在 Ti 网基底上的 Ag", "把 Ag 负载在 Ti 上", "Ag on Ti", "Ti 网上的 Ag".
+_XRD_LOADED_SUBSTRATE = re.compile(
+    r"(?:负载|担载|沉积|生长|电沉积|生长在|支撑|原位生长|镀|涂覆|supported|loaded|deposited|grown)"
+    r"(?:在|于|onto|on|in)?\s*(?P<sub>[A-Za-z][A-Za-z0-9./-]{0,12}?)"
+    r"(?:\s*(?:网|网板|网架|泡沫|片|箔|膜|基底|衬底|mesh|foam|foil|sheet|substrate|net)){0,2}"
+    r"(?:上(?:(?:面|方|边))?|表面)?(?:的|(?=\s*(?:并|和|以及|，|,|。|$)))\s*(?P<sample>.+?)" + _SAMPLE_STOP,
+    re.I,
+)
+_XRD_ON_SUFFIX = re.compile(
+    r"(?<![A-Za-z])(?P<sample>[A-Z][A-Za-z0-9&/+.\-]*?)\s*(?:/|on|负载在|负载于|负载)\s*"
+    r"(?P<sub>[A-Z][A-Za-z0-9.+/-]{0,12}?)(?:\s*(?:网|泡沫|片|箔|mesh|foam|foil|sheet))?"
+    r"(?=\s*(?:基底|衬底|substrate|上|的|[，,。;；]|$))"
+)
 _SAMPLE_CLAUSE = re.compile(
     r"(?:样品|试样|sample)\s*(?:是|为|is|包括|含|：|:|=)\s*(?P<body>.+?)" + _SAMPLE_STOP
     + r"|(?:物相|sample)\s+(?=[A-Za-z])(?P<body_ascii>.+?)" + _SAMPLE_STOP
@@ -1102,6 +1116,81 @@ def _xrd_request_spec(text: str) -> dict[str, Any]:
             spec["composition"] = parsed["composition"]
     spec["phases"] = list(dict.fromkeys(spec["phases"]))
 
+    # Natural phrasing fallback: "负载在 Ti 网基底上的 Ag" / "Ag on Ti" / "Ti 网上的 Ag".
+    # Front style first: "<sample> 负载在 <sub> 上/上/泡沫/网..." e.g. "Ag 负载在泡沫镍上", "Pt/C 负载在碳布上"
+    if not spec["phases"] and not spec["composition"]:
+        front = re.search(r"(?P<sample>[A-Za-z][A-Za-z0-9&/+.\-]{0,20})\s*负载\s*(?:在|于)?\s*", source + " ", re.I)
+        if front is not None:
+            parsed = None
+            try:
+                parsed = _parse_sample_body(front.group("sample"))
+            except ValueError:
+                parsed = None
+            # "load" phrasing: substrate token = ASCII phase word after 负载在,
+            # or a common substrate noun right after the verb.
+            after = source[front.end():]
+            sub_word = None
+            m = re.match(r"\s*([A-Za-z][A-Za-z0-9./-]{0,12})", after)
+            if m and _phase_rows_for(m.group(1)):
+                sub_word = m.group(1)
+            else:
+                for word, phase in (("泡沫镍", "Ni"), ("泡沫铜", "Cu"), ("泡沫铁", "Fe"), ("钛网", "Ti"),
+                                    ("碳布", "C (graphite)"), ("碳纸", "C (graphite)"), ("铜箔", "Cu"),
+                                    ("镍网", "Ni"), ("不锈钢", "Fe")):
+                    if after.lstrip().startswith(word):
+                        sub_word = phase
+                        break
+            sub_rows = _phase_rows_for(sub_word) if sub_word else []
+            if parsed and sub_rows:
+                if parsed.get("phases"):
+                    spec["phases"].extend(parsed["phases"])
+                else:
+                    spec["composition"] = parsed.get("composition")
+                spec["substrate"].extend(row["name"] for row in sub_rows)
+    if not spec["phases"] and not spec["composition"]:
+        for pattern in (_XRD_LOADED_SUBSTRATE, _XRD_ON_SUFFIX):
+            found = False
+            for match in pattern.finditer(source):
+                sub_body, sample_body = match.group("sub"), match.group("sample")
+                # Match the sample token group only (the whole sentence is not
+                # a material; keep the first plausible formula/phrase).
+                candidates = []
+                for cand in (sample_body, sample_body.split("，")[0], sample_body.split(" ")[0], sample_body.split("的")[-1]):
+                    cand = cand.strip(" 的")
+                    if cand and cand not in candidates:
+                        candidates.append(cand)
+                parsed = None
+                for cand in candidates:
+                    try:
+                        parsed = _parse_sample_body(cand)
+                    except ValueError:
+                        parsed = None
+                    if parsed:
+                        break
+                if not parsed:
+                    continue
+                sub_rows = _phase_rows_for(sub_body)
+                if not sub_rows:
+                    continue
+                if parsed.get("phases"):
+                    spec["phases"].extend(parsed["phases"])
+                else:
+                    spec["composition"] = parsed.get("composition")
+                spec["substrate"].extend(row["name"] for row in sub_rows)
+                found = True
+            if found:
+                break
+    # "基底" may also be implied by common substrate nouns (网/泡沫镍/碳布...).
+    if not spec["substrate"]:
+        for word, phase in (("泡沫镍", "Ni"), ("nickel foam", "Ni"), ("钛网", "Ti"), ("碳布", "C (graphite)"),
+                            ("carbon cloth", "C (graphite)"), ("碳纸", "C (graphite)"), ("铜箔", "Cu"), ("copper foil", "Cu")):
+            if word in source.casefold():
+                rows = _phase_rows_for(phase)
+                if rows:
+                    spec["substrate"].extend(row["name"] for row in rows)
+        spec["substrate"] = list(dict.fromkeys(spec["substrate"]))
+    spec["phases"] = list(dict.fromkeys(spec["phases"]))
+
     substrate_tokens = []
     for match in _SUBSTRATE_CLAUSE.finditer(source):
         substrate_tokens.extend(
@@ -1243,10 +1332,30 @@ def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
         question = "feature"
     elif focus == "near_edge":
         question = "overall"
-    if question == "difference" and reference is None:
+    # "差异/突出样品差异" with a single multi-column CSV: the difference region
+    # is computed between the samples in the file (optionally naming a column as
+    # the reference, e.g. "以 Ag foil 为参考/基准"); only a one-sample CSV needs
+    # a separate reference file.
+    difference_names = None
+    if question == "difference" and reference is None and len(table["columns"]) <= 2:
         raise ValueError(
-            "“差异/对比”放大需要一份参考谱：请把参考 CSV 作为第二个 source 一起传入（sources=[样品.csv, 参考.csv]）"
+            "“差异/对比”放大需要多样品或参考谱：请在同一个 CSV 中提供多列样品曲线，"
+            "或把参考 CSV 作为第二个 source 一起传入（sources=[样品.csv, 参考.csv]）"
         )
+    if question == "difference" and reference is None and len(table["columns"]) > 2:
+        # Map a named column (e.g. "Ag foil" / "Ag 箔") in the request to a column index.
+        headers = [str(h) for h in table["header"]]
+        reference_column = None
+        low_compact = compact
+        for idx, name in enumerate(headers[1:], start=1):
+            key = re.sub(r"\s+", "", unicodedata.normalize("NFKC", name)).casefold()
+            if len(key) >= 2 and key in low_compact:
+                reference_column = idx
+                difference_names = {"reference_column": idx, "reference_name": headers[idx]}
+                break
+        if reference_column is not None:
+            # explicit column subset: X + the named reference (origin_lens handles the rest)
+            columns = list(columns) if columns else None
 
     region = None
     span = _energy_span(text)
@@ -1292,6 +1401,8 @@ def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
         "margin": 2.0,
         "page_ratio": 0.75,
         "prefer": None,
+        **({"reference_column": difference_names["reference_column"],
+            "reference_name": difference_names["reference_name"]} if difference_names else {}),
     }
 
 

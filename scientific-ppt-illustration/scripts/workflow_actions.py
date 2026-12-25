@@ -750,13 +750,20 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                     if cleanup is not None:
                         cleanups.append(cleanup)
                 columns = args.get("columns")
+                # When the request names one column of the same CSV as the reference
+                # (e.g. "以 Ag foil 为参考"), pass it to the multi-sample analysis
+                # without drawing it twice: reference name travels in the spec.
+                spec_opt = None
+                if args.get("reference_name"):
+                    spec_opt = {"reference_series": args["reference_name"]}
                 report = magnify_from_data(
                     data, target, technique=args.get("technique") or "XANES",
                     question=args.get("question"), reference=reference,
                     columns=tuple(columns) if columns else None,
                     diameter=args.get("diameter", 28.0), margin=args.get("margin", 2.0),
                     page_ratio=args.get("page_ratio", 0.75), prefer=args.get("prefer"),
-                    region=args.get("region"), window=args.get("window"), axes=args.get("axes"))
+                    region=args.get("region"), window=args.get("window"), axes=args.get("axes"),
+                    spec=spec_opt)
             finally:
                 for cleanup in cleanups:
                     cleanup.cleanup()

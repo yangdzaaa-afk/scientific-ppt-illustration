@@ -451,6 +451,16 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
             option["question"] = question
         ref = None
         refs = None
+        # A series of the same CSV named in the request (e.g. "以 Ag foil 为参考")
+        # becomes the reference spectrum; it is compared but never drives the
+        # sample difference region (per analyze_xanes_multi contract).
+        ref_name = option.pop("reference_series", None)
+        if ref_name:
+            matches = [k for k in picked[1:] if header[k].strip().casefold() == str(ref_name).strip().casefold()]
+            if matches:
+                k = matches[0]
+                ref = ([float(v) for v in table[picked[0]]], [float(v) for v in table[k]])
+                refs = [(header[k], ref[0], ref[1])]
         if reference is not None:
             ref_header, ref_columns = read_xy(Path(reference))
             ref = ([float(v) for v in ref_columns[0]], [float(v) for v in ref_columns[1]])
@@ -481,6 +491,8 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
             }
         analysis = zoom.get("analysis")
         region = list(zoom["lens_region"])
+        if ref_name:
+            mapping["reference_series"] = ref_name
         mapping.update({
             "question": zoom.get("question"),
             "inferred_question": bool(zoom.get("inferred")),
