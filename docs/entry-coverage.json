@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 296,
-    "handler_closure_scripts": 233,
-    "uncatalogued_scripts": 89,
+    "script_files": 297,
+    "handler_closure_scripts": 234,
+    "uncatalogued_scripts": 90,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -178,6 +178,7 @@
       "presentation_compare",
       "reaction_plate",
       "reference_arc_marks",
+      "reference_chart_figure",
       "reference_scene_bridge",
       "reference_style",
       "render_pptx",
@@ -1227,6 +1228,7 @@
           "test_presentation_compare.py",
           "test_publication_layout.py",
           "test_query_capabilities.py",
+          "test_reference_chart_figure.py",
           "test_reference_relations.py",
           "test_reference_workflow.py",
           "test_route_discovery.py",
@@ -1255,7 +1257,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 50,
+        "file_count": 51,
         "run_request_examples": [
           {
             "test": "test_scientific_ppt.py",
@@ -2796,7 +2798,7 @@
           "reference_reconstruction",
           "reference_style"
         ],
-        "closure_size": 192
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2808,6 +2810,7 @@
           "test_figure_source.py",
           "test_query_capabilities.py",
           "test_raster_crystal_route.py",
+          "test_reference_chart_figure.py",
           "test_reference_composition.py",
           "test_reference_relations.py",
           "test_reference_style.py",
@@ -2817,7 +2820,7 @@
           "test_scientific_ppt.py",
           "test_task_router.py"
         ],
-        "file_count": 13,
+        "file_count": 14,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
@@ -2830,6 +2833,10 @@
           {
             "test": "test_direct_execution.py",
             "request": "把参考图拆成可编辑 PPT"
+          },
+          {
+            "test": "test_reference_chart_figure.py",
+            "request": "按参考图重建可编辑PPT"
           },
           {
             "test": "test_reference_style.py",

@@ -58,6 +58,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         "style_instruction":"Match the observed visual treatment by default. Flat fills, line art and plain paper schematics stay flat. Measured gentle shading need not be made glossy. Recreate visible lighting on the relevant objects only. Explicit enhancement is a separate requested change, never implied by a material name or by a stress-test example.",
         "plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],
                           "width_mm": 160, "delivery_mode": "Native", "objects": []},
+        "chart_plan_template": {"style_policy":{"mode":"preserve"},"source":str(path.resolve()),"sha256":inspected["sha256"],"delivery_mode":"Native","width_mm":180,"chart_figure":{"panels":[]}},
         "advanced_plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],
                                    "delivery_mode": "Native", "scene_ir": {"schema_version": 1, "page": scene_page, "objects": []}},
         "capability_handoffs": [
@@ -65,6 +66,11 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "entry":"scripts/reference_reconstruction.py", "parameters":["rect", "ellipse", "path", "stroke", "width_pt", "style_policy.mode=preserve"],
              "doc":"references/figure-reconstruction.md",
              "boundary":"Start with the simplest source-matching native paint; no unobserved shadows, glossy highlights or bevels."},
+            {"visual_feature":"flat measured line, scatter and column panels with editable underlying values",
+             "entry":"scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT",
+             "parameters":["chart_figure", "source-pinned original CSV, panel boxes, axes, category/XY series"],
+             "doc":"references/figure-reconstruction.md",
+             "boundary":"Use actual numeric tables, never estimated pixels; native PPT charts have embedded workbooks, not Origin OLE."},
             {"visual_feature": "shaded particles, surfaces, metal/oxide roles and material light direction",
              "entry": "scripts/reference_reconstruction.py", "parameters": ["sphere", "surface", "appearance=auto", "light_from", "particle_fields"],
              "doc": "references/figure-reconstruction.md"},
@@ -95,7 +101,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "parameters": ["reconstruction.json", "semantic_id", "saved PPTX", "Scene IR"],
              "doc": "references/local-editing.md"},
         ],
-        "next_action": "Inspect the actual image and preserve its visual style unless enhancement was explicitly requested; build an explicit object/Scene IR plan with the applicable existing tools. Preserve source hash, object roles, depth, lighting, occlusion, verified connections and editable boundaries. Compare the actual exported candidate against the reference before final delivery. The agent prepares the plan; ask the user only about unresolved scientific intent, not routine JSON syntax.",
+        "next_action": "Inspect the actual image and preserve its visual style unless enhancement was explicitly requested; build an explicit object/Scene IR plan with the applicable existing tools. Preserve source hash, object roles, depth, lighting, occlusion, verified connections and editable boundaries. For quantitative plots, bind original numeric tables and verified axes instead of tracing or estimating values. Compare the actual exported candidate against the reference before final delivery. The agent prepares the plan; ask the user only about unresolved scientific intent, not routine JSON syntax.",
         "automatic_reconstruction": "Only exact separated flat primitives may be recovered without a reviewed plan; never infer a molecular or 3D structure solely from a reference image.",
     }
     from reference_style import reviewed_enhancement_candidate
@@ -156,6 +162,14 @@ def plan(request: Path, destination: Path | None = None) -> dict:
 
 
 def _plan(request, spec, destination=None, *, shortlist=None):
+    if "chart_figure" in spec:
+        from reference_chart_figure import chart_plan
+        result = chart_plan(request, spec)
+        if destination is not None:
+            destination=Path(destination)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with destination.open("x",encoding="utf8") as f: json.dump(result,f,ensure_ascii=False,indent=2)
+        return result
     if "scene_ir" in spec:
         from reference_scene_bridge import plan_scene_reference
         result = plan_scene_reference(request, spec)
@@ -222,6 +236,9 @@ def build(request: Path, output: Path, *, spec_override=None) -> dict:
     """Execute the same reviewed reconstruction pipeline from CLI or unified entry."""
     request = Path(request)
     spec = _load_request(request) if spec_override is None else _normalise_request(spec_override)
+    if "chart_figure" in spec:
+        from reference_chart_figure import build_chart_reference
+        return build_chart_reference(request, output, spec)
     if "scene_ir" in spec:
         from reference_scene_bridge import build_scene_reference
         return build_scene_reference(request, output, spec)
@@ -338,6 +355,8 @@ def main(argv=None):
     elif args.action == "refresh":
         from reference_update import refresh
         prior = json.loads(args.report.read_text(encoding="utf-8-sig"))
+        if prior.get("backend") == "native_chart_figure":
+            raise ValueError("Use PowerPoint Edit Data on the native chart or edit_native for scoped shape edits, not legacy geometry refresh")
         if prior.get("backend") == "scene_ir":
             raise ValueError("Scene IR reconstruction retains scene.source.json; use scene_workflow for source updates or edit_native for semantic patches")
         full = refresh(args.pptx, args.report, args.changes, args.output)

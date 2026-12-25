@@ -657,6 +657,11 @@ def _edit(shape, row, operation):
         dx, dy = (_number(value, "move_mm") for value in move)
         scale_x, scale_y = _group_scale(shape)
         transform = shape.find("p:grpSpPr/a:xfrm", N) if row["group"] else shape.find("p:spPr/a:xfrm", N)
+        if (transform is None and _local(shape) == "graphicFrame"
+                and shape.find("a:graphic/a:graphicData/{http://schemas.openxmlformats.org/drawingml/2006/chart}chart", N) is not None):
+            # PowerPoint stores a native chart frame's position directly in p:xfrm.
+            # Deliberately do not treat an embedded Origin OLE or preview as a chart.
+            transform = shape.find("p:xfrm", N)
         if transform is None:
             raise ValueError("Shape has no explicit native transform")
         offset = transform.find("a:off", N)

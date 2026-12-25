@@ -262,10 +262,11 @@ def _chart(canvas, panel, names, values, w, h):
                 series.format.line.width = Pt(3 * style)
             if kind in ("line_symbol", "scatter"):
                 series.marker.style = XL_MARKER_STYLE.CIRCLE
-                series.marker.size = round(9 * style)
+                series.marker.size = max(2, round(9 * style))
                 series.marker.format.fill.solid()
                 series.marker.format.fill.fore_color.rgb = rgb
                 series.marker.format.line.color.rgb = rgb
+    return shape
 
 
 def _portable(folder, deck, panels):

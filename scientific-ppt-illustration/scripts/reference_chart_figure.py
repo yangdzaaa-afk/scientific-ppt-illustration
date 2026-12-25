@@ -1,0 +1,270 @@
+# SPDX-License-Identifier: MIT
+"""Rebuild a reviewed quantitative reference with real native PowerPoint charts.
+
+Only supplied numerical tables can seed a chart. The reference image is layout
+evidence, never a source of estimated points or an embedded page background.
+"""
+import csv
+import json
+import math
+import re
+from hashlib import sha256
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+def _box(v):
+    if not isinstance(v, list) or len(v) != 4 or any(type(x) not in (int, float)
+            or not math.isfinite(x) for x in v):
+        raise ValueError("Supply a normalized panel box [x,y,w,h]")
+    x,y,w,h = v
+    if min(x,y) < 0 or min(w,h) <= 0 or x+w > 1+1e-9 or y+h > 1+1e-9:
+        raise ValueError("Chart or legend box lies outside the reference")
+    return v
+
+
+def _text(v):
+    if not isinstance(v, str) or not 0 < len(v.strip()) <= 128 or any(ord(c)<32 for c in v):
+        raise ValueError("Use short, legible chart labels")
+    return v
+
+
+def _read_table(table):
+    if not isinstance(table,dict) or set(table) != {"csv","sha256","provenance"}:
+        raise ValueError("Supply inline UTF-8 CSV, sha256 and provenance; do not infer data from pixels")
+    raw = table["csv"]
+    if (table["provenance"] not in ("provided","public","synthetic") or not isinstance(raw,str)
+            or len(raw)>2_000_000 or sha256(raw.encode()).hexdigest()!=table["sha256"]):
+        raise ValueError("Chart table provenance or SHA256 mismatch")
+    reader = csv.reader(StringIO(raw.lstrip("\ufeff"), newline=""),strict=True)
+    header = next(reader, [])
+    if (not 2 <= len(header) <= 25 or len(set(header)) != len(header)
+            or any(_text(n).lstrip().startswith(("=", "{=")) for n in header)):
+        raise ValueError("Use one named numeric X and distinct labeled numeric Y columns")
+    rows = []
+    for row in reader:
+        if len(row)!=len(header) or len(rows)>=10_000:
+            raise ValueError("Expected a bounded rectangular CSV with no missing rows")
+        nums = [float(x) for x in row]
+        if not all(map(math.isfinite,nums)):raise ValueError("Original numeric rows must be finite, without gaps")
+        rows.append(nums)
+    if len(rows)<2:raise ValueError("A chart needs at least two numeric rows")
+    return header,rows
+
+
+def _prepare(request,spec):
+    from reference_reconstruction import inspect_reference
+    if (set(spec)-{"source","sha256","chart_figure","width_mm","delivery_mode","embed_reference","require_split","visual_review","style_policy"}
+            or not isinstance(spec.get("source"),str) or spec["delivery_mode"]!="Native" or spec["embed_reference"]):
+        raise ValueError("Use a Native chart_figure plan without legacy objects or embedded reference pixels")
+    from reference_style import contract
+    if contract(spec.get("style_policy"))["mode"] != "preserve":
+        raise ValueError("Native chart_figure supports reviewed flat chart styling, not an unbound enhancement effect")
+    source = (Path(request).parent / spec["source"]).resolve(strict=True)
+    reference=inspect_reference(source)
+    if spec.get("sha256")!=reference["sha256"]:raise ValueError("Reference hash changed")
+    width=spec.get("width_mm",180)
+    if type(width) not in (int,float) or not 45 <= width <= 480:raise ValueError("Chart figure width_mm outside 45..480")
+    config=spec["chart_figure"]
+    if not isinstance(config,dict) or set(config)-{"panels","shared_legend","style"}:
+        raise ValueError("Unknown chart figure setting")
+    style=config.get("style",{})
+    if (not isinstance(style,dict) or set(style)-{"body_pt","line_pt","mark_pt"}
+            or any(type(v) not in (int,float) or not math.isfinite(v) or not 0<v<=72 for v in style.values())):
+        raise ValueError("Use positive physical body_pt, line_pt and mark_pt up to 72pt")
+    panels=config.get("panels")
+    if not isinstance(panels,list) or not 1<=len(panels)<=16:raise ValueError("Expected 1–16 editable chart panels")
+    seen=set(); compiled=[]; total=0
+    for p in panels:
+        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","colors","table","ranges","frame"}:
+            raise ValueError("Unknown chart panel setting")
+        if (not isinstance(p.get("id"),str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",p["id"])
+                or seen.intersection((p["id"],p["id"]+"_mark"))):
+            raise ValueError("Use unique chart panel IDs")
+        seen.update((p["id"],p["id"]+"_mark")); _text(p["mark"]); _box(p["box"])
+        if p.get("kind") not in {"line","line_symbol","scatter","column"}:raise ValueError("Unsupported native chart type")
+        if p.get("frame","axes") not in ("axes","box"):raise ValueError("Use axes or box")
+        if not isinstance(p.get("axes"),list) or len(p["axes"])!=2:raise ValueError("Supply both axis labels with known units")
+        for name in p["axes"]:_text(name)
+        if not isinstance(p.get("ranges",{}),dict):raise ValueError("Ranges must be an axis mapping")
+        for dim,vals in p.get("ranges",{}).items():
+            if (dim not in ("x","y") or (dim=="x" and p["kind"]=="column") or
+                    not isinstance(vals,list) or len(vals)!=3 or any(type(v) not in (int,float)
+                    or not math.isfinite(v) for v in vals) or not vals[0]<vals[1] or vals[2]<=0
+                    or (vals[1]-vals[0])/vals[2]>1000):
+                raise ValueError("Ranges require an ascending finite numeric range and a positive tick increment")
+        header,rows=_read_table(p["table"]);total+=len(rows)*(len(header)-1)
+        if total>100_000:raise ValueError("Chart figure point budget exceeded")
+        if not isinstance(p.get("colors"),list) or len(p["colors"])!=len(header)-1 or any(
+                not isinstance(s,str) or not re.fullmatch("#[A-Fa-f0-9]{6}",s) for s in p["colors"]):
+            raise ValueError("Supply one explicit RGB color per measured series")
+        compiled.append((p,header,rows))
+    legend=config.get("shared_legend")
+    if legend is not None:
+        _box(legend)
+        if any(h[1:]!=compiled[0][1][1:] or p["colors"]!=panels[0]["colors"] for p,h,_ in compiled):
+            raise ValueError("Shared legend requires exactly the same ordered series identities and colors")
+    boxes=[p["box"] for p,_,_ in compiled]+([legend] if legend is not None else [])
+    for i,(x,y,w,h) in enumerate(boxes):
+        for a,b,c,d in boxes[:i]:
+            if min(x+w,a+c)-max(x,a)>1e-8 and min(y+h,b+d)-max(y,b)>1e-8:
+                raise ValueError("Chart and shared legend boxes must not overlap; insets need a separate plan")
+    return source,reference,width,compiled,legend
+
+
+def chart_plan(request,spec):
+    _,ref,width,entries,legend=_prepare(request,spec)
+    return _summary(ref,width,entries,legend)
+
+
+def _summary(ref,width,entries,legend):
+    return {"workflow":"reference_figure_reconstruction","backend":"native_chart_figure",
+            "source_sha256":ref["sha256"],"size_px":ref["size_px"],"width_mm":width,
+            "delivery_mode":"Native","panels":[{"id":p["id"],"mark":p["mark"],"kind":p["kind"],
+               "series":headers[1:],"rows":len(data),"table_sha256":p["table"]["sha256"],
+               "provenance":p["table"]["provenance"],"box":p["box"]} for p,headers,data in entries],
+            "shared_legend":"editable labels; not cross-chart style-linked" if legend else None,
+            "next_edit":"PowerPoint Edit Data opens each chart's embedded workbook; stable slide shape IDs support scoped edits."}
+
+
+def build_chart_reference(request,output,spec):
+    import numpy as np
+    from pptx.util import Pt
+    from pptx_primitives import Canvas,U
+    from panel_delivery import _chart
+    from edit_native import set_semantic_metadata
+    from audit_pptx import validate_delivery_mode
+    from cli_runtime import publish_new_directory
+
+    out=Path(output)
+    if out.exists() or out.is_symlink():raise FileExistsError(out)
+    source,ref,width,panels,legend=_prepare(request,spec)
+    w=width*36000/U;h=w*ref["size_px"][1]/ref["size_px"][0]
+    if not 90<=h<=5040:raise ValueError("Chart page is too small or large for a readable projection")
+    c=Canvas(w,h,portable=True)
+    style=spec["chart_figure"].get("style",{})
+    body_pt=style.get("body_pt",max(5,min(10,width/21)))
+    line_pt=style.get("line_pt",1.5)
+    from pptx.dml.color import RGBColor
+    from pptx.enum.chart import XL_TICK_MARK
+    from native_scripts import normalize_runs
+    def diagram_box(v):return tuple(a*b for a,b in zip(v,(w,h,w,h)))
+    for p,header,rows in panels:
+        x,y,pw,ph=diagram_box(p["box"])
+        if min(pw,ph)<80:raise ValueError("Panel too small for a chart, labels and native workbook")
+        inputs={"id":p["id"],"kind":p["kind"],"axes":p["axes"],"colors":p["colors"],
+                "legend":"hide" if legend else "auto","drawing":{k+"lim":v for k,v in p.get("ranges",{}).items()}}
+        chart_shape=_chart(c,inputs,header,np.array(rows),pw,ph)
+        chart_shape.left,chart_shape.top=round(x*U),round(y*U)
+        chart_shape.width,chart_shape.height=round(pw*U),round(ph*U)
+        chart=chart_shape.chart
+        # Figure typography is set in final physical points, not scaled down a
+        # second time because a chart occupies half a page. Suppress the default
+        # template's bold titles and unsolicited minor marks on flat journal plots.
+        for axis in (chart.category_axis, chart.value_axis):
+            axis.minor_tick_mark=XL_TICK_MARK.NONE
+            axis.tick_labels.font.size=Pt(body_pt)
+            axis.tick_labels.font.color.rgb=RGBColor.from_string("202020")
+            axis.format.line.width=Pt(.8)
+            axis.format.line.color.rgb=RGBColor.from_string("202020")
+            frame=axis.axis_title.text_frame
+            for paragraph in frame.paragraphs:
+                paragraph.font.size=Pt(body_pt)
+                paragraph.font.bold=False
+                for run in paragraph.runs:
+                    run.font.name="Arial";run.font.size=Pt(body_pt);run.font.bold=False
+                    run.font.color.rgb=RGBColor.from_string("202020")
+            normalize_runs(frame._txBody,braced=True)
+        if p["kind"] in ("line","line_symbol"):
+            for series in chart.series:series.format.line.width=Pt(line_pt)
+        set_semantic_metadata(chart_shape,{"id":p["id"],"role":"quantitative_chart","table_sha256":p["table"]["sha256"]})
+        if p.get("frame","axes")=="axes":
+            frame=chart_shape.chart._chartSpace.chart.plotArea
+            for prop in frame.xpath("./c:spPr"):frame.remove(prop)
+        mark=c.text(p["id"]+" / panel mark",p["mark"],x,y,pw*.13,ph*.095,
+                    size=style.get("mark_pt",body_pt*1.34),bold=True,font_name="Arial")
+        set_semantic_metadata(mark,{"id":p["id"]+"_mark","role":"panel_mark"})
+    if legend:
+        x,y,lw,lh=diagram_box(legend);p,header,_=panels[0]
+        slot=lw/(len(header)-1)
+        for i,(name,color) in enumerate(zip(header[1:],p["colors"])):
+            ox=x+i*slot
+            c.path(f"legend {i+1} sample",[("M",ox,y+lh*.53),("L",ox+slot*.18,y+lh*.53)],None,color[1:],1.6)
+            c.text(f"legend {i+1} label",name,ox+slot*.21,y,slot*.78,lh,
+                   size=body_pt,font_name="Arial")
+    out.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as td:
+        stage=Path(td)/"figure";stage.mkdir()
+        deck=stage/"figure.pptx";c.save(deck)
+        audit=validate_delivery_mode(deck,"Native",require_split=spec["require_split"])
+        if audit["errors"]:raise ValueError(f"Native data chart audit failed: {audit['errors']}")
+        verified = verify_chart_tables(deck,panels)
+        report=_summary(ref,width,panels,legend)
+        report.update(sha256=ref["sha256"],figure_sha256=sha256(deck.read_bytes()).hexdigest(),
+                      reference_image_used=False,split_editable=True,delivery_status="draft_pending_visual_review",
+                      powerpoint_validation="not_run",visual_validation="not_run",
+                      data_boundary="Supplied numerical tables only. Excel workbooks embedded; no Origin OLE or inferred points.")
+        report.update(region_px=[0,0,*ref["size_px"]],
+                      review_regions={p["id"]:[v*ref["size_px"][j%2] for j,v in enumerate(p["box"])]
+                                      for p,_,_ in panels},
+                      delivery_boundary={"mode":"Native","chart_count":len(panels),
+                                         "reference_image_used":False,"rendered_components":[]},
+                      native_workbook_readback=verified, objects=[],powerpoint_review=None,
+                      review_required=["Compare native chart labels, frame spacing, data and legend against the reference"],
+                      quality_gate={"visual_risks":[],"label_feedback":{"status":"not_run"},
+                                    "scientific_fidelity":"supplied data and chart caches verified; visual review required"})
+        if spec.get("visual_review"):
+            from powerpoint_visual_review import review
+            checked=review(deck,stage/"review")
+            report["powerpoint_validation"]=checked.get("powerpoint_reopen","not_run")
+            report["powerpoint_review"]={**checked,"output_dir":"review","file":"figure.pptx"}
+        (stage/"reconstruction.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+        if sha256(source.read_bytes()).hexdigest()!=ref["sha256"]:raise ValueError("Reference changed during build")
+        publish_new_directory(stage,out)
+    return report
+
+def verify_chart_tables(deck,entries):
+    """Verify the data cache AND the referenced cells in each embedded workbook."""
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from openpyxl.utils.cell import range_boundaries
+    from pptx import Presentation
+
+    prs=Presentation(deck)
+    if len(prs.slides)!=1:raise ValueError("Expected one multi-panel slide")
+    shapes=[sh for sh in prs.slides[0].shapes if sh.has_chart]
+    if [s.name for s in shapes]!=[p["id"] for p,_,_ in entries]:
+        raise ValueError("Native chart panel order or identities changed")
+    results={}
+    for shape,(p,header,rows) in zip(shapes,entries,strict=True):
+        chart=shape.chart
+        if [s.name for s in chart.series]!=header[1:]:raise ValueError("Series bindings changed")
+        with BytesIO(chart.part.chart_workbook.xlsx_part.blob) as f:
+            book=load_workbook(f,read_only=False,data_only=False)
+            for n,series in enumerate(chart.series,1):
+                ct="{http://schemas.openxmlformats.org/drawingml/2006/chart}"
+                label_formula=series._element.findtext(ct+"tx/"+ct+"strRef/"+ct+"f")
+                label_sheet,label_cell=label_formula.split("!",1)
+                if book[label_sheet.strip("'")][label_cell.replace("$","")].value != header[n]:
+                    raise ValueError("Native workbook series label differs from chart cache")
+                keys=("cat","val") if p["kind"]=="column" else ("xVal","yVal")
+                for role,col in zip(keys,(0,n),strict=True):
+                    ref=series._element.xpath("./c:"+role+"/*")[0]
+                    formula=ref.findtext(ct+"f")
+                    sheet,cell_range=formula.split("!",1)
+                    col1,row1,col2,row2=range_boundaries(cell_range)
+                    if col1!=col2 or row2-row1+1!=len(rows):raise ValueError("Workbook range changed")
+                    actual=[v[0] for v in book[sheet.strip("'")].iter_rows(min_col=col1,max_col=col1,
+                                      min_row=row1,max_row=row2,values_only=True)]
+                    pts=ref.findall("./*/"+ct+"pt")
+                    if [int(v.get("idx")) for v in pts]!=list(range(len(rows))):
+                        raise ValueError("Chart cache indices changed")
+                    for data_row,cell,pt in zip(rows,actual,pts,strict=True):
+                        wanted=data_row[col]
+                        if not all(math.isclose(float(v),wanted,rel_tol=2e-14,abs_tol=1e-15)
+                                   for v in (cell,pt.findtext(ct+"v"))):
+                            raise ValueError("Native workbook/cache differs from supplied data")
+            book.close()
+        results[p["id"]]={"rows":len(rows),"series":len(header)-1,"cache_and_workbook_rows_match":True}
+    return results
