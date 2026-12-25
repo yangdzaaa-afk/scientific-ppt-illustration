@@ -534,11 +534,11 @@ def _device_recipe(kind):
     return {"slides": [slide]}
 
 
-def _compile_scene_ir(scene, destination, *, title=None):
+def _compile_scene_ir(scene, destination, *, title=None, portable_spheres=False):
     """Compatibility entry point used by the existing route handlers."""
     from scene_delivery import compile_scene_ir
 
-    return compile_scene_ir(scene, destination, title=title)
+    return compile_scene_ir(scene, destination, title=title, **({"portable_spheres":True} if portable_spheres else {}))
 
 
 def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
@@ -1184,7 +1184,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if not (isinstance(loaded, dict) and loaded.get("schema_version") == 1
                 and "objects" in loaded and "page" in loaded):
             raise ValueError("scene_compile requires Scene IR JSON (schema_version 1 with page and objects)")
-        target, report = _compile_scene_ir(loaded, destination)
+        target, report = _compile_scene_ir(loaded, destination, **({"portable_spheres":True} if args.get("portable_spheres") is True else {}))
         if source.suffix.lower() == ".svg":
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")

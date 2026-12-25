@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-def compile_scene_ir(scene, destination, *, title=None):
+def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False):
     """Compile a Scene IR dict to one editable PPTX via the extended registry.
 
     Returns ``(path, report)``.  ``destination`` may be a ``.pptx`` file or a
@@ -25,7 +25,13 @@ def compile_scene_ir(scene, destination, *, title=None):
     single = destination.suffix.lower() == ".pptx"
     faces = scene_font_faces(scene) or {}
     registry = extended_registry(fonts=faces)
+    if type(portable_spheres) is not bool:raise ValueError("portable_spheres must be boolean")
+    capture=None
+    if portable_spheres:
+        from sphere_portable_issue import Capture
+        capture=Capture();registry=capture.wrap(registry)
     compiled = SceneCompiler(registry=registry).compile(scene)
+    portable=capture.seal(compiled) if capture is not None else None
     report = {
         "mode": "scene_ir",
         "objects": {key: shape.name for key, shape in compiled.objects.items()},
@@ -34,6 +40,7 @@ def compile_scene_ir(scene, destination, *, title=None):
         "generator_kinds": sorted(registry.kinds),
         "registry_fonts": font_registry_receipt(faces),
     }
+    if portable:report["portable_sphere_issuance"]=portable
     if compiled.sidecar_records:
         report["sidecar_required"] = True
         report["sidecar_object_count"] = len(compiled.sidecar_records)
@@ -55,6 +62,9 @@ def compile_scene_ir(scene, destination, *, title=None):
             (stage / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         candidate = stage / "deck.pptx"
         compiled.canvas.save(candidate)
+        if portable:
+            from sphere_portable_issue import verify_saved
+            verify_saved(candidate)  # serialized Open XML, before atomic publication
         if not single:
             destination.mkdir(exist_ok=False)
         made = []

@@ -453,6 +453,13 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if group_move or shape_fill:
         routed=route('局部样式修改')
         routed.update(query=request,source_context='scoped_group_move' if group_move else 'scoped_shape_fill')
+    from sphere_portable import request_edit as requested_sphere_paint,request_issue as requested_portable_scene
+    portable_issue=(not chain and not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.json'
+                    and requested_portable_scene(request))
+    sphere_edit=requested_sphere_paint(request) if saved_scope else None
+    if portable_issue or sphere_edit:
+        routed=route('编译 Scene IR' if portable_issue else '局部样式修改')
+        routed.update(query=request,source_context='portable_sphere_issue' if portable_issue else 'portable_sphere_edit')
     from named_label_edit import requested_edit as requested_label_edit
     label_edit=requested_label_edit(request) if saved_scope else None
     if liquid_edit or arrow_edit or label_edit:
@@ -502,6 +509,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
         **({"native_group_move":group_move} if group_move else {}),
         **({"native_shape_fill":shape_fill} if shape_fill else {}),
+        **({"portable_sphere_issue":True} if portable_issue else {}),
+        **({"portable_sphere_edit":sphere_edit} if sphere_edit else {}),
         **({"native_arrow_edit":arrow_edit} if arrow_edit else {}),
         **({"native_label_edit":label_edit} if label_edit else {}),
         **({"bound_scale_edit":raw_scale_edit} if raw_scale_edit else {}),
@@ -528,7 +537,11 @@ def _source_args(plan):
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
-    if plan.get("optical_liquid_edit") or plan.get("native_arrow_edit") or plan.get("native_label_edit") or plan.get("native_group_move") or plan.get("native_shape_fill"):
+    if plan.get("portable_sphere_issue"):
+        from sphere_portable import declared_source
+        try:args.update(portable_spheres=True,portable_declared_owners=declared_source(paths[0]))
+        except (OSError,ValueError,TypeError) as err:args["source_role_issue"]=str(err)
+    if plan.get("optical_liquid_edit") or plan.get("native_arrow_edit") or plan.get("native_label_edit") or plan.get("native_group_move") or plan.get("native_shape_fill") or plan.get("portable_sphere_edit"):
         from zipfile import BadZipFile
         from lxml.etree import XMLSyntaxError
         if plan.get("optical_liquid_edit"):
@@ -538,6 +551,9 @@ def _source_args(plan):
             from named_label_edit import bind_saved_label as bind
             edit=plan["native_label_edit"]; key="native_label_binding"
 
+        elif plan.get("portable_sphere_edit"):
+            from sphere_portable import bind_saved_sphere as bind
+            edit=plan["portable_sphere_edit"]; key="portable_sphere_binding"
         elif plan.get("native_shape_fill"):
             from named_shape_fill import bind_saved_fill as bind
             edit=plan["native_shape_fill"]; key="native_shape_fill_binding"
@@ -653,6 +669,10 @@ def _describe_source(plan, args=None):
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]="Inspect a single saved native text box; only explicitly supplied glyphs and requested native script runs change."
 
+            if mode in ("portable_sphere_edit","portable_sphere_issue"):
+                routed["parameters"]=binding.get("parameters",{})
+                routed["documents"]=["references/portable-native-spheres.md","references/local-editing.md"]
+                support["host_boundary"]="Opt-in new sphere plans; read-only verification, no geometry replay on the editing host."
             if mode == "native_shape_fill":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
@@ -832,7 +852,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if route_id in _READ_ONLY:
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
-    scoped_edit=next((k for k in ("optical_liquid_edit","native_arrow_edit","native_label_edit","native_group_move","native_shape_fill") if plan.get(k)),None)
+    scoped_edit=next((k for k in ("optical_liquid_edit","native_arrow_edit","native_label_edit","native_group_move","native_shape_fill","portable_sphere_edit") if plan.get(k)),None)
     if scoped_edit and paths and destination:
         bound=args.get("operations")
         if scoped_edit=="native_shape_fill" and operations is not None and bound:
@@ -843,6 +863,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
                                       else "Explicit operations conflict with the named label edit" if plan.get("native_label_edit")
                                       else "Explicit operations conflict with the named group move" if plan.get("native_group_move")
                                       else "Explicit operations conflict with the named shape fill edit" if plan.get("native_shape_fill")
+                                      else "Explicit operations conflict with the portable sphere edit" if plan.get("portable_sphere_edit")
                                       else "Explicit operations conflict with the named arrow stroke edit")
         operations=bound if not args.get("source_role_issue") else None
     elif operations is None and paths and destination and route_id == "localized_style_edit":

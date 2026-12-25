@@ -1214,7 +1214,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         row, shape = _select(indexes[part].candidates(operation), operation, slide)
         if fields & {"ungroup", "rename", "merge", "inset", "replace_panel"}:
             indexes.pop(part)
-        elif fields == {"atom_rgb"}:
+        elif fields in ({"atom_rgb"},{"portable_sphere_rgb"}):
             indexes[part].metadata.clear()
         elif fields & {"text", "run", "formula", "style"}:
             indexes[part].texts.pop(shape, None)
@@ -1231,8 +1231,16 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             from figure_styles import apply_style
 
             change.update(apply_style(row, shape, operation["style"]))
-        elif fields == {"atom_rgb"}:
-            change.update(_recolor_atom(shape, row, operation["atom_rgb"]))
+        elif fields in ({"atom_rgb"},{"portable_sphere_rgb"}):
+            from sphere_portable import marked,recolor
+            if "portable_sphere_rgb" in fields or marked(shape,members["ppt/presentation.xml"]):
+                if slide!=1:raise ValueError("Portable sphere receipt is scoped to its one issued slide")
+                if "atom_rgb" in fields and row["metadata"].get("kind") not in {"ball_stick_atom","cylinder_bond_atom"}:
+                    raise ValueError("atom_rgb requires one issued atom, not a standalone sphere")
+                change.update(recolor(members["ppt/presentation.xml"],root,row["shape_id"],
+                                      _rgb(operation[next(iter(fields))],next(iter(fields)))))
+            else:
+                change.update(_recolor_atom(shape, row, operation["atom_rgb"]))
         elif fields == {"replace_panel"}:
             from panel_refresh import replace_group
 
