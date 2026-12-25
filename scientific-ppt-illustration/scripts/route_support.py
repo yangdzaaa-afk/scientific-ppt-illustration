@@ -1651,6 +1651,20 @@ def raw_spectra_plan(request: str, sources, route: str) -> dict[str, Any] | None
     return _lens_raw_plan(str(request or ""), paths)
 
 
+def pdf_type_parameters(text):
+    """Bind only a user-supplied, strict lower-type review of a final PDF at its own size."""
+    if (not re.search(r'PDF',text,re.I) or not re.search(r'文字|字号|字体|字形|文本|font|text',text,re.I)
+            or not re.search(r'(?:低于|小于|不超过|至少|below|under)\s*[-+]?\d|\d+(?:\.\d+)?\s*(?:pt|px|磅|点)\s*以下',text,re.I)):
+        return None
+    pattern=(r'\s*(?:请)?(?:检查|核查|核对|审查)\s*(?:这份|该)?\s*(?:最终|投稿|出版)?\s*(?:figure|图版)?\s*PDF'
+             r'\s*[，,]?\s*(?:列出|查找|找出)\s*(?:所有)?(?:字号)?(?:低于|小于)\s*(\d{1,3}(?:\.\d{1,4})?)\s*pt'
+             r'\s*的(?:可提取)?(?:文字|文本|字形)(?:\s*[，,]\s*不修改(?:原)?文件)?[。.]?\s*')
+    m=re.fullmatch(pattern,text,re.I)
+    if not m or float(m[1])<=0:
+        return {'issue':'Use one explicit positive threshold in pt for all extractable text in the supplied PDF at its actual page size; no subset, second condition or editing is inferred'}
+    return {'min_pt':float(m[1]),'relation':'strictly_below','pages':'all'}
+
+
 def figure_print_parameters(text: str) -> dict[str, Any]:
     """Print/export options stated in a figure_print request.
 

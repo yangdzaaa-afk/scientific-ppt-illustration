@@ -1374,7 +1374,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "publication_pdf_review":
         from paper_pdf_review import review
 
-        report = review(source, word=source_path("word") if args.get("word") else None)
+        if args.get("pdf_type_review"):
+            from route_support import pdf_type_parameters
+            stated=pdf_type_parameters(manifest.metadata.get("request_text",""))
+            if stated!=args["pdf_type_review"] or not stated or 'min_pt' not in stated or set(frozen)!={source}:
+                raise ValueError("Use one explicitly bound threshold and one final PDF")
+            report=review(source,min_pt=stated["min_pt"])
+            if report["source_sha256"]!=frozen[source] or frozen[source]!=args["pdf_type_binding"]["source_sha256"]:
+                raise ValueError("The PDF source changed between inspection and measurement")
+        else:
+            report = review(source, word=source_path("word") if args.get("word") else None)
     elif route == "style_audit":
         from edit_native import read_inventory
         from figure_styles import template_inventory

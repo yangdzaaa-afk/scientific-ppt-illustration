@@ -35,7 +35,7 @@ def _image(info):
     }
 
 
-def _runs(page):
+def _runs(page, *, measured=False):
     payload = page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)
     for block in payload["blocks"]:
         for line in block["lines"]:
@@ -60,7 +60,7 @@ def _runs(page):
                     box_pt=span["bbox"],
                     font=span["font"],
                     family=family,
-                    size_pt=size,
+                    size_pt=span["size"] if measured else size,
                     bold=bold,
                     rgb=f"{span['color']:06X}",
                     position_hint=position,
@@ -271,6 +271,17 @@ def _compare(word, text, hints, operators, doc, report, figures):
     }
 
 
+def type_source(path, expected):
+    raw=Path(path).read_bytes();digest=sha256(raw).hexdigest()
+    if digest!=expected:raise ValueError("PDF bytes changed after source freeze")
+    try:
+        with pymupdf.open(stream=raw,filetype="pdf") as doc:
+            if not doc.is_pdf or doc.needs_pass or not doc.page_count:raise ValueError("Supply a readable, unlocked final PDF")
+            return {"source_sha256":digest,"page_count":doc.page_count}
+    except (RuntimeError,pymupdf.FileDataError) as exc:
+        raise ValueError("Supply a readable, unlocked final PDF") from exc
+
+
 def review(
     path,
     *,
@@ -300,6 +311,8 @@ def review(
     }
     if figures is not None and not word:
         raise ValueError("Figure review requires a Word manuscript")
+    if min_pt is not None:
+        report["type_review_scope"]="User threshold, all pages at this PDF's own physical size. Compare unrounded extracted span point sizes; smaller scripts may be intentional. Outlined/raster text, visual legibility and source-to-host font substitution are not assessed."
     operators = []
     text = []
     hints = Counter()
@@ -318,11 +331,11 @@ def review(
                 "Extraction requires existing one-based pages and a new folder"
             )
         for number, page in enumerate(doc, 1):
-            runs = list(_runs(page))
+            runs = list(_runs(page,measured=min_pt is not None))
             if word:
                 operators.extend(_limits(page, runs))
             drawings = page.get_cdrawings()
-            counts = Counter((s["family"], s["size_pt"]) for s in runs)
+            counts = Counter((s["family"], round(s["size_pt"],1)) for s in runs)
             fonts = [
                 dict(xref=xref, name=name, format=ext, embedded=ext not in ("", "n/a"))
                 for xref, ext, _, name, *_ in page.get_fonts()
@@ -344,6 +357,11 @@ def review(
                 ),
                 images=images,
             )
+            if min_pt is not None:
+                sizes=[s["size_pt"] for s in runs]
+                record.update(page_mm=[round(n*25.4/72,4) for n in (page.rect.width,page.rect.height)],
+                              extractable_spans=len(sizes),smallest_measured_pt=min(sizes,default=None),
+                              below_user_threshold=sum(n<min_pt for n in sizes))
             report["pages"].append(record)
             notes = report["review"]
             if not runs:
@@ -360,7 +378,7 @@ def review(
                     hints[run["position_hint"], token] += 1
                 if re.search(r"[\uFFFD\x00\uE000-\uF8FF]", token):
                     notes.append(dict(page=number, issue="check_glyph", span=run))
-                if min_pt and run["size_pt"] < min_pt:
+                if min_pt is not None and run["size_pt"] < min_pt:
                     notes.append(dict(page=number, issue="small_type", span=run))
             for image in images:
                 if None in image["ppi"] or (min_ppi and min(image["ppi"]) < min_ppi):
