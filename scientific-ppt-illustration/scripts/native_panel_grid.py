@@ -8,6 +8,56 @@ from statistics import median
 from tempfile import TemporaryDirectory
 
 
+def _filename_order(text,paths,rows,columns):
+    """Only a complete named permutation can override attachment order."""
+    quoted=r'(?:“[^“”"\r\n]{1,255}”|"[^“”"\r\n]{1,255}")'
+    # Direction words *inside a filename* are data, not an ordering command.
+    plain=re.sub(quoted,lambda m:' '*len(m[0]),text)
+    cue=r'(?:从|由)(?:左[到至]右|右[到至]左|上[到至]下|下[到至]上)|(?:按行)?阅读顺序(?:为|是|[:：])|(?:文件|面板)顺序(?:为|是|[:：])'
+    marks=list(re.finditer(cue,plain))
+    incompatible=r'(?:倒序|逆序|逆向顺序|相反顺序|(?:放|排|置|在)在?(?:最)?[左右](?:边|侧)|[左右](?:边|侧|栏|列)(?:放|排|用|是))'
+    if not marks and not re.search(incompatible,plain):
+        mentions=[v[0][1:-1] for v in re.finditer(quoted,text) if v[0][1:-1].lower().endswith('.pptx')]
+        if mentions and mentions!=[Path(p).name for p in paths]:
+            raise ValueError('Named donors are partial or not in attachment order; give a complete explicit filename order')
+        # Do not imply a prose/English filename permutation was honoured just
+        # because this parser only implements finite, quoted source clauses.
+        if re.search(r'\.pptx',text,re.I) and re.search(r'(?:倒序|交换顺序|先.{0,120}(?:再|后)|left.to.right|top.to.bottom|row.major order|in (?:this|the following) order|reverse order)',plain,re.I):
+            raise ValueError('State a single complete quoted filename order; do not guess a requested source permutation')
+        return None
+    if len(marks)!=1 or re.search(incompatible,plain):
+        raise ValueError('Ambiguous panel order: give one complete ordered list of quoted exact PPTX filenames')
+    m=marks[0];prefix=plain[:m.start()]
+    if m[0] in ('从左到右','由左至右','从左至右','由左到右'):
+        valid=rows==1
+    elif m[0] in ('从上到下','由上至下','从上至下','由上到下'):
+        valid=columns==1
+    else:valid=('顺序' in m[0])
+    if not valid:raise ValueError('Panel order conflicts with grid direction; use a single row/column or state the complete row-major reading order')
+    tail=text[m.end():]
+    names=re.fullmatch(r'\s*(?:(?:依次|顺序)?(?:排列|排)?(?:为|是))?\s*[:：]?\s*('+quoted+
+                       r'(?:\s*[、,，]\s*'+quoted+r')*)\s*[。.]?\s*',tail)
+    if not names:
+        # Merely stating the assembly direction, without declaring a new
+        # list, is not a permutation; the ordinary donor order stays in force.
+        if (not re.search(quoted,text) and not re.search(r'\.pptx',text,re.I) and '顺序' not in m[0]
+                and re.match(r'\s*(?:按附件顺序)?(?:排成|排列成|组装(?:成|为)|拼成|组合成)',tail)):return None
+        raise ValueError('End the order clause with all quoted exact PPTX filenames; do not infer order from roles or a partial list')
+    order=[v[0][1:-1] for v in re.finditer(quoted,names[1])]
+    _ordered_paths(paths,order)
+    if re.search(r'(?:按|依|按照)(?:照)?(?:所附|附件|上传|输入)(?:文件)?顺序',prefix) and order!=[Path(p).name for p in paths]:
+        raise ValueError('The stated attachment order conflicts with the explicitly named reading order')
+    return order
+
+
+def _ordered_paths(paths,names):
+    by_name={Path(p).name:p for p in paths}
+    if (not isinstance(names,list) or any(not isinstance(k,str) for k in names) or len(by_name)!=len(paths)
+            or len(names)!=len(paths) or len(set(names))!=len(names) or set(names)!=set(by_name)):
+        raise ValueError('Each supplied one-slide PPTX must have a unique complete filename and be named exactly once')
+    return [by_name[name] for name in names]
+
+
 def request_grid(text,paths):
     if len(paths)<2 or not all(Path(p).suffix.lower()=='.pptx' for p in paths):return None
     if not re.search(r'文章|论文|[Ff]igure|组图|面板|子图|multi.panel',text,re.I):return None
@@ -36,7 +86,11 @@ def request_grid(text,paths):
         else:width_mm=next(iter(converted))
     if re.search(r'(?:并(?:且)?|同时|and)\s*(?:修改|改动|重绘|替换|改变|更新|统一|change|edit|replace)\s*(?:原始)?(?:数据|曲线|图例|颜色|字体|坐标轴|data|series|legend|font)',text,re.I):
         msg='Assemble the existing panels first; apply separately specified data/style edits afterwards'
-    return {'rows':n,'columns':m,'labels':labels,'uppercase':upper,**({'width_mm':width_mm} if width_mm is not None else {}),**({'missing':msg} if msg else {})}
+    order=None
+    if not msg:
+        try:order=_filename_order(text,paths,n,m)
+        except ValueError as err:msg=str(err)
+    return {'rows':n,'columns':m,'labels':labels,'uppercase':upper,**({'width_mm':width_mm} if width_mm is not None else {}),**({'source_filename_order':order} if order else {}),**({'missing':msg} if msg else {})}
 
 
 def requested_edit(text):
@@ -91,6 +145,8 @@ def build_grid(paths,target,grid,frozen):
         type(grid.get('labels')) is not bool or type(grid.get('uppercase')) is not bool or
         not 2<=n*m==len(paths)<=26 or len(set(paths))!=len(paths) or grid.get('missing') or target.suffix.lower()!='.pptx'):
         raise ValueError('Expected a complete native PPTX rectangular grid and a new PPTX destination')
+    if 'source_filename_order' in grid:
+        paths=_ordered_paths(paths,grid['source_filename_order'])
     sizes=[]
     for p in paths:
         if p.suffix.lower()!='.pptx' or frozen.get(p)!=_digest(p):raise ValueError('Panel source changed or was not frozen')
@@ -135,7 +191,7 @@ def build_grid(paths,target,grid,frozen):
             item['chart_evidence']=evidence
             if _digest(p)!=frozen[p]:raise ValueError('Source changed during native panel assembly')
         report={'mode':'native_publication_grid','delivery_mode':'Native','grid':[n,m],'page_mm':page,
-                'visual_validation':'not_run','theme':'shared donor theme and effective colour map','panel_order':'explicit source order, row major','panels':[
+                'visual_validation':'not_run','theme':'shared donor theme and effective colour map','panel_order':('explicit filename order, row major' if 'source_filename_order' in grid else 'explicit source order, row major'),'panels':[
                 {'id':i['id'],'label':i['label'] if grid['labels'] else None,'source':p.name,'source_sha256':frozen[p],
                  'art_box_mm':i['page_box_mm'],'label_box_mm':labels[i['id']] if grid['labels'] else None,
                  'native_objects':i['native_objects'],'charts':i['chart_evidence']} for i,p in zip(panels,paths,strict=True)]}
