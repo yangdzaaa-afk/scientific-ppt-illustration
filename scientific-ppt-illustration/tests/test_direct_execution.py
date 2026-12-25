@@ -90,7 +90,17 @@ def test_separate_exact_components_and_reject_unexplained_pixels(tmp_path):
     draw.line((1, 1, 50, 50), fill="black")
     image.save(source)
     bad = tmp_path / "unrecognized"
-    assert run_request("重绘参考图", sources=source, destination=bad)["status"] == "failed"
+    # An unexplained pixel pattern cannot become an automatic native drawing.
+    # It now has a recoverable handoff, not a failed opaque reconstruction.
+    import hashlib
+    original = source.read_bytes()
+    refusal = run_request("重绘参考图", sources=source, destination=bad)
+    assert refusal["status"] == "needs_input" and not refusal["deliverable_ready"]
+    inspection = refusal["reference_inspection"]
+    assert inspection["sha256"] == hashlib.sha256(original).hexdigest()
+    assert inspection["advanced_plan_template"]["sha256"] == inspection["sha256"]
+    assert inspection["capability_handoffs"]
+    assert source.read_bytes() == original
     assert not bad.exists()
     meta = result(run_request("不要重绘，直接插入图片", sources=source, destination=tmp_path / "image.pptx"))
     assert meta["status"] == "placed"

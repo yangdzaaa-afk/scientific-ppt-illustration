@@ -569,6 +569,23 @@ def _advanced_reference_fixture(folder):
     config.write_text(json.dumps(spec));return image,config,spec
 
 
+def test_reference_build_is_independent_of_unified_dispatch(monkeypatch, tmp_path):
+    # A direct build must not import the high-level dispatcher or implicitly
+    # reach unrelated handlers. Both entry points publish via scene_delivery.
+    from reference_reconstruction import build
+    from edit_native import read_inventory
+
+    image, config, _ = _advanced_reference_fixture(tmp_path)
+    before = image.read_bytes()
+    monkeypatch.setitem(sys.modules, 'workflow_actions', None)
+    out = tmp_path / 'direct-native'
+    report = build(config, out)
+    assert report['backend'] == 'scene_ir' and report['reference_image_used'] is False
+    assert (out/'scene.record.json').is_file()
+    assert all(s['type'] != 'pic' for s in read_inventory(out/'figure.pptx')['slides'][0]['shapes'])
+    assert image.read_bytes() == before
+
+
 def test_reference_scene_bridge_advanced_output_and_actual_next_edit(tmp_path):
     from scientific_ppt import run_request
     from edit_native import patch_pptx, read_inventory

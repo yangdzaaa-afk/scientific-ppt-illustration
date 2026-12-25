@@ -150,7 +150,11 @@ class CatalogTests(unittest.TestCase):
     def test_reconstruction_and_fill_model_aliases_are_discoverable(self):
         records = read_catalog()
         reconstruction = query(records, text='参考附件 PPT 重绘文章图稿')
-        assert reconstruction and reconstruction[0]['id'] == 'C041'
+        # C128 is the executable reconstruction pipeline. The attachment
+        # guide remains discoverable, but it cannot execute a reconstruction.
+        assert [item['id'] for item in reconstruction[:2]] == ['C128', 'C041']
+        assert reconstruction[0]['top_level_route'] == 'reference_figure_reconstruction'
+        assert 'reference_reconstruction.py build' in reconstruction[0]['command']
         recolor = query(records, text='按填充模型修改分子颜色')
         assert recolor and recolor[0]['id'] == 'C117'
 
