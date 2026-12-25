@@ -1240,6 +1240,7 @@
           "test_scene_curve_arrows.py",
           "test_scene_diff.py",
           "test_scene_diff_classification.py",
+          "test_scene_han_registry.py",
           "test_scene_label.py",
           "test_scene_mesh.py",
           "test_scene_mesh_visibility.py",
@@ -1258,7 +1259,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 52,
+        "file_count": 53,
         "run_request_examples": [
           {
             "test": "test_scientific_ppt.py",
@@ -2818,12 +2819,13 @@
           "test_reference_style_route.py",
           "test_reference_workflow.py",
           "test_route_discovery.py",
+          "test_scene_han_registry.py",
           "test_scene_workflow.py",
           "test_scientific_ppt.py",
           "test_signed_reference_guidance.py",
           "test_task_router.py"
         ],
-        "file_count": 16,
+        "file_count": 17,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
@@ -2872,6 +2874,10 @@
           {
             "test": "test_reference_workflow.py",
             "request": "用 pptskill 按参考图做一个可拆分编辑的 PPT"
+          },
+          {
+            "test": "test_scene_han_registry.py",
+            "request": "按参考图重绘成可编辑原生 PPT，保留中文、希腊字母与科学上下标"
           },
           {
             "test": "test_scientific_ppt.py",
@@ -3213,6 +3219,10 @@
           {
             "test": "test_scene_delivery_controls.py",
             "request": "用场景 JSON 编译出可编辑 PPTX"
+          },
+          {
+            "test": "test_scene_han_registry.py",
+            "request": "compile scene IR into editable PPTX"
           },
           {
             "test": "test_scene_workflow.py",

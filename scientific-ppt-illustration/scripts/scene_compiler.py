@@ -753,7 +753,7 @@ def main(argv=None):
     parser.add_argument('--list-kinds',action='store_true',help='show actual available native/optional scene kinds')
     args=parser.parse_args(argv)
     if args.registry=='extended':
-        from scene_registry import extended_registry, default_sans_faces
+        from scene_registry import extended_registry, default_sans_faces, scene_font_faces, font_registry_receipt
         faces=default_sans_faces() or {}
         registry=extended_registry(fonts=faces or None)
     else:
@@ -762,17 +762,15 @@ def main(argv=None):
         if args.scene or args.output or args.validate_only:parser.error('--list-kinds is discovery only')
         print(json.dumps({'registry':args.registry,'kinds':sorted(registry.kinds),
                           'availability_note':'Registered kinds only; optional scientific/rendering dependencies are checked at preparation time.',
-                          'font_faces':{key:{'family':face.family,'requested':face.requested_family,'fallback':face.fallback}
-                                        for key,face in faces.items()}},ensure_ascii=False))
+                          'font_faces':font_registry_receipt(faces) if args.registry=='extended' else {}},ensure_ascii=False))
         return
     if args.scene is None:parser.error('--scene is required unless --list-kinds')
     if args.scene.stat().st_size>2000000:raise ValueError('scene exceeds file size budget')
     scene=json.loads(args.scene.read_text(),object_pairs_hook=_unique_pairs)
-    exact_family=(scene.get('metadata') or {}).get('registry_sans_family')
-    if exact_family is not None:
-        if args.registry!='extended':raise ValueError('registry_sans_family requires extended registry')
-        faces=default_sans_faces(exact_family)
-        registry=extended_registry(fonts=faces)
+    meta=scene.get('metadata') or {}
+    if any(meta.get(k) is not None for k in ('registry_sans_family','registry_han_family')):
+        if args.registry!='extended':raise ValueError('registry_sans_family/registry_han_family require extended registry')
+        registry=extended_registry(fonts=scene_font_faces(scene) or {})
     compiler=SceneCompiler(registry=registry)
     if args.validate_only:
         prepared=compiler.prepare(scene);print('Scene valid; source SHA-256 '+prepared[-1]);return
