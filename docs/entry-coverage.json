@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 293,
-    "handler_closure_scripts": 233,
-    "uncatalogued_scripts": 86,
+    "script_files": 294,
+    "handler_closure_scripts": 234,
+    "uncatalogued_scripts": 87,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -177,6 +177,7 @@
       "porous_shell",
       "presentation_compare",
       "reaction_plate",
+      "reference_arc_marks",
       "reference_scene_bridge",
       "render_pptx",
       "route_support",
@@ -2793,7 +2794,7 @@
           "figure_reconstruction",
           "reference_reconstruction"
         ],
-        "closure_size": 233
+        "closure_size": 234
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,

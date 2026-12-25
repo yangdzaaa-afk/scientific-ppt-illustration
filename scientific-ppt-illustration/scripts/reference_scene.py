@@ -32,30 +32,118 @@ def _runs(values, predicate):
             yield indices[0], indices[-1]+1
 
 
-def _cuts(mask):
-    """Project columns. Require ink on both sides of a narrow rule or whitespace."""
+def _rule_context(mask, a, b):
+    """A board rule is usually isolated; an axis, bond or slab often isn't."""
+    w, h = mask.size
+    pad = max(2, round(.012*min(w, h)))
+    def occupied(l, r):
+        strip = mask.crop((max(0,l), 0, min(w,r), h))
+        return strip.resize((1,h), Image.Resampling.BOX).tobytes()
+    mid = occupied(a,b)
+    left, right = occupied(a-pad-1, a), occupied(b, b+pad+1)
+    ink = sum(v > 96 for v in mid)
+    if not ink:
+        return 0.,0.,0.,0.
+    crossing = sum(m>96 and l>128 and r>128 for m,l,r in zip(mid,left,right))/ink
+    isolated = sum(m>96 and l<50 and r<50 for m,l,r in zip(mid,left,right))/ink
+    uninterrupted = max((j-i for i,j in _runs(mid, lambda v: v>96)), default=0)/h
+    return ink/h, crossing, isolated, uninterrupted
+
+
+def _panel_signature(mask):
+    """Evidence for a separately framed/axis-bearing plot or rectangular tile.
+
+    Whitespace between sparse unlabeled illustration parts is fundamentally
+    ambiguous. It remains a suggested cut, never proof of separate panels.
+    """
+    bounds = mask.getbbox()
+    if not bounds:
+        return False
+    patch = mask.crop(bounds)
+    w,h = patch.size
+    if min(w,h) < 10:
+        return False
+    def profile(image):
+        columns = image.resize((image.width,1),Image.Resampling.BOX).tobytes()
+        high = list(_runs(columns, lambda v:v >= 142))
+        # Narrow, long-range ink embedded in a nonuniform profile: e.g. an
+        # axis/frame with small tick marks rather than an entire filled blob.
+        return any(b-a <= max(4,.08*image.width) and
+                   (min(columns[max(0,a-5):a], default=255)<112 or
+                    min(columns[b:b+5], default=255)<112)
+                   for a,b in high)
+    if profile(patch) and profile(patch.transpose(Image.Transpose.TRANSPOSE)):
+        return True
+    # Photographic/solid rectangular panels have ink at their outer edges
+    # as well as inside. An isolated disk can fill its bounding box at its
+    # middle but does not satisfy both pairs of edge strips.
+    cols = patch.resize((w,1),Image.Resampling.BOX).tobytes()
+    rows = patch.resize((1,h),Image.Resampling.BOX).tobytes()
+    return (sum(cols)/(255*w) > .68 and
+            all(d[int(.04*(len(d)-1))]>155 and d[int(.96*(len(d)-1))]>155 for d in (cols,rows)))
+
+
+def _cuts(mask, hypotheses):
+    """Only promote a supported cut to default review regions."""
     w, h = mask.size
     if min(w, h) < 12:
         return []
     density = list(mask.resize((w, 1), Image.Resampling.BOX).tobytes())
     cuts = []
-    for kind, predicate in (("divider", lambda v: v > 185), ("gutter", lambda v: v < 1)):
-        for a, b in _runs(density, predicate):
+    # Exempt narrow uninterrupted near-edge common axes from gutter projection
+    # only. A mid-body connector or interrupted trace is never removed.
+    # Require independent plot evidence on each side to promote any gutter.
+    gutter_mask = mask
+    rows = mask.resize((1,h),Image.Resampling.BOX).tobytes()
+    for top,bottom in _runs(rows, lambda v: v>=205):
+        if not (bottom-top <= max(2,.015*h) and (bottom<=.12*h or top>=.83*h)):
+            continue
+        if gutter_mask is mask:
+            gutter_mask=mask.copy()
+        gutter_mask.paste(0,(0,top,w,bottom))
+    gutters = list(gutter_mask.resize((w,1),Image.Resampling.BOX).tobytes())
+    for kind, values, predicate in (("divider",density,lambda v:v>185),("gutter",gutters,lambda v:v<1)):
+        for a, b in _runs(values, predicate):
             middle = (a+b)//2
             if not .14*w < middle < .86*w or min(a, w-b) < 2:
                 continue
             if min(sum(density[:a]), sum(density[b:])) < w*4:
                 continue
-            if kind == "divider":
-                if b-a > max(3, w*.02):
-                    continue
-            elif b-a < max(3, w*.04):
+            if kind == "divider" and b-a > max(3,w*.02):
                 continue
-            cuts.append((kind, middle))
+            if kind == "gutter" and b-a < max(3,w*.04):
+                continue
+            row = {"evidence":kind,"middle":middle,"width":b-a}
+            if kind == "divider":
+                coverage,crossing,isolated,continuity = _rule_context(mask,a,b)
+                supported = crossing <= .12 and isolated >= .62 and continuity >= .68
+                row.update(rule_coverage=round(coverage,3),uninterrupted_fraction=round(continuity,3),crossing_fraction=round(crossing,3),
+                           isolated_fraction=round(isolated,3))
+                reason = ("isolated_rule" if supported else "discontinuous_line_fragments" if continuity < .68
+                          else "foreground_crosses_or_adjoins_rule")
+                if supported and continuity < .92:
+                    left = _panel_signature(mask.crop((0,0,a,h)))
+                    right = _panel_signature(mask.crop((b,0,w,h)))
+                    row.update(left_panel_evidence=left,right_panel_evidence=right)
+                    if not (left and right):
+                        supported,reason=False,"short_rule_without_independent_flanking_panels"
+            else:
+                left = _panel_signature(gutter_mask.crop((0,0,a,h)))
+                right = _panel_signature(gutter_mask.crop((b,0,w,h)))
+                supported = left and right
+                row.update(left_panel_evidence=left,right_panel_evidence=right)
+                reason = "independent_plot_or_tile_geometry" if supported else "blank_gap_alone_is_ambiguous"
+            row.update(status="eligible" if supported else "review_only",reason=reason)
+            hypotheses.append(row)
+            if supported:
+                cuts.append((kind,middle,row))
     chosen = []
-    for kind, mid in cuts:
+    for kind, mid, row in cuts:
         if len(chosen) < 3 and all(abs(mid-p) > w*.16 for _, p in chosen):
             chosen.append((kind, mid))
+            row["status"] = "used"
+        else:
+            row.update(status="review_only",reason="near_other_cut_or_budget")
     return sorted(chosen, key=lambda pair: pair[1])
 
 
@@ -82,6 +170,23 @@ def _components(mask):
         yield ("annotation_candidate" if b-t < .11*h else "subject_candidate", l, t, r, b)
 
 
+def _axis_end_attachment(mask,start,stop):
+    """A long orthogonal stroke at a rule endpoint may be its plot y-axis."""
+    w,h=mask.size
+    ink=mask.crop((0,start,w,stop)).resize((w,1),Image.Resampling.BOX).tobytes()
+    runs=list(_runs(ink,lambda x:x>96))
+    if not runs:return False
+    l,r=max(runs,key=lambda pair:pair[1]-pair[0])
+    length=max(8,round(.10*h))
+    if start<length:return False
+    for edge in (l,r-1):
+        for x in range(max(0,edge-2),min(w,edge+3)):
+            line=mask.crop((x,start-length,x+1,start)).tobytes()
+            if sum(v>96 for v in line)>=.9*length:
+                return True
+    return False
+
+
 def decompose(source):
     with Image.open(source) as raw:
         width, height = raw.size
@@ -91,11 +196,26 @@ def decompose(source):
     mask = _foreground(image).point(lambda v: 255 if v > 52 else 0)
     # A full-width rule near the foot often belongs to a shared legend.
     rows = mask.resize((1, h), Image.Resampling.BOX).tobytes()
-    end = next((i for i, v in enumerate(rows) if .78*h < i < .955*h and v > 145
-                and min(rows[max(0, i-5):i]) < 65 and max(rows[i+2:], default=0) > 20), h)
+    end = h
+    band_hypotheses=[]
+    for start, stop in _runs(rows,lambda v:v>145):
+        if not (.78*h < start < .955*h and stop-start <= max(3,.018*h)
+                and min(rows[max(0,start-5):start],default=255)<65
+                and max(rows[stop:],default=0)>20):
+            continue
+        _,crossing,isolated,length = _rule_context(mask.transpose(Image.Transpose.TRANSPOSE),start,stop)
+        attached = _axis_end_attachment(mask,start,stop)
+        used = length>=.78 and crossing<=.12 and isolated>=.55 and not attached
+        band_hypotheses.append({"at_y_px":round(start*height/h),"status":"used" if used else "review_only",
+                                "reason":"isolated_footer_rule" if used else
+                                         "possible_plot_axis" if attached else "interrupted_or_connected_rule"})
+        if used:
+            end=start
+            break
     body = mask.crop((0, 0, w, end))
-    cols = _cuts(body)
-    bands = _cuts(body.transpose(Image.Transpose.TRANSPOSE))
+    x_proposals, y_proposals = [], []
+    cols = _cuts(body, x_proposals)
+    bands = _cuts(body.transpose(Image.Transpose.TRANSPOSE), y_proposals)
     regions = {}
     blocks = []
 
@@ -112,7 +232,20 @@ def decompose(source):
             regions[name] = box(l, t, r, b)
             for kind, x0, y0, x1, y1 in _components(body.crop((l, t, r, b))):
                 blocks.append({"region": name, "kind": kind, "box_px": box(l+x0, t+y0, l+x1, t+y1)})
+    from reference_arc_marks import circular_arc_hints
     return {"review_regions": regions, "blocks": blocks, "requires_review": True,
+            "mark_detection": {"round_candidates": "isolated chromatic components only",
+                               "circular_arc_hints": "bounded contrast-arc geometry only",
+                               "counts_are_an_object_inventory": False,
+                               "warning": "Candidates may overlap, miss occluded/neutral marks or include false positives. Inspect the original; geometry does not assign an element, bond or number of sites."},
+            "circular_arc_hints": circular_arc_hints(image,mask,(width,height),regions),
+            "partition_status": ("supported_cut_candidates" if cols or bands else "whole_body_for_review"),
+            "shared_band_hypotheses": band_hypotheses,
+            "cut_hypotheses": [dict(axis=axis, at_px=round(row["middle"]*ratio),
+                                    span_px=round(row["width"]*ratio),
+                                    **{k:v for k,v in row.items() if k not in ("middle","width")})
+                               for axis,ratio,rows in (("x",width/w,x_proposals),("y",height/h,y_proposals))
+                               for row in rows],
             **_round_marks(image, mask, regions, box),
             "cuts": [{"axis": axis, "at_px": round(pos*ratio), "evidence": kind}
                      for axis, ratio, cuts in (("x", width/w, cols), ("y", height/h, bands))
