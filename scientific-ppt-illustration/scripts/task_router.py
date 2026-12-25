@@ -115,7 +115,8 @@ ROUTES = (
     },
     {
         "route": "microscopy",
-        "patterns": ("显微图", "micrograph", "EDS mapping"),
+        "patterns": ("显微图", "micrograph", "EDS mapping", "比例尺", "标尺", "scale bar",
+                     "放大区域", "晶格条纹"),
         "primary": "scripts/visual_micro.py:run",
         "documents": ("references/visual-micro.md", "references/micrograph-scale.md"),
         "secondary": ("scripts/micrograph_scale.py", "scripts/panel_delivery.py"),
@@ -414,7 +415,15 @@ ROUTES = (
     },
     {
         "route": "origin_curve_analysis",
-        "patterns": ("tafel", "lsv", "cv", "eis", "xps分峰", "origin曲线"),
+        "patterns": ("tafel", "lsv", "cv", "eis", "xps分峰", "origin曲线",
+                     "分峰", "峰拟合", "分峰拟合", "峰面积", "shirley", "背景扣除", "基线扣除",
+                     "drt", "弛豫时间", "arrhenius", "阿伦尼乌斯", "活化能", "火山图",
+                     "rietveld", "精修", "tauc", "kubelka", "mott-schottky",
+                     "operando", "原位拉曼", "原位红外", "原位xps", "原位xrd", "原位光谱", "原位表征",
+                     "sisso", "pca", "主成分", "t-sne", "umap", "自由能", "台阶图",
+                     "dos", "pdos", "能带", "eis拟合", "阻抗拟合", "等效电路",
+                     "xps拟合", "拟合峰", "残差图", "shap", "gitt", "小波", "wt-exafs",
+                     "正态分布", "箱线图", "小提琴图", "raincloud"),
         "primary": "scripts/origin_figures.py",
         "documents": ("references/origin-figures.md", "references/origin-research.md"),
         "secondary": ("scripts/origin_analysis.py", "scripts/semantic_palette.py"),
@@ -471,6 +480,37 @@ ROUTES = (
         "forbid_full_slide_picture": True,
         "capability_ids": ("C122",),
         "priority": 1,
+    },
+    {
+        "route": "figure_print",
+        "patterns": (
+            "整页导出", "印刷宽度", "投稿图导出", "导出投稿图", "print figures",
+            "按宽度导出", "按 mm 导出", "每页导出", "幻灯片导出", "ppt 导出", "pptx 导出",
+            "导出投稿", "印刷分辨率",
+        ),
+        "primary": "scripts/figure_print.py",
+        "documents": ("references/figure-print.md", "references/export-policy.md"),
+        "secondary": ("scripts/figure_pdf.py", "scripts/origin_figures.py", "scripts/paper_pdf_review.py"),
+        "verification": "review",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C075",),
+        "priority": 2,
+    },
+    {
+        "route": "powerpoint_motion",
+        "patterns": (
+            "运动路径", "路径动画", "motion path", "motion paths", "添加动画", "加上动画",
+            "加入动画", "动画效果", "电子转移动画", "分子运动动画", "科研动画",
+        ),
+        "primary": "scripts/powerpoint_motion.py",
+        "documents": ("references/powerpoint-motion.md",),
+        "secondary": ("scripts/edit_native.py", "scripts/office_session.py"),
+        "verification": "review",
+        "required_mode": "native",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C092",),
+        "priority": 2,
     },
 )
 
@@ -637,6 +677,31 @@ def _manuscript_figure_target(compact):
         re.search(r"正文|si|补充材料|supportinginformation|图稿|figure", compacted))
 
 
+# Origin analysis jobs (`origin_figures analyze` -> `origin_figures.build`):
+# peak deconvolution, distribution of relaxation times, Arrhenius activation
+# energy, volcano plots, Rietveld refinement, Tauc/Kubelka-Munk, operando maps,
+# PCA/SISSO, free-energy steps, DOS/bands, EIS equivalent-circuit fits and
+# parity/residual diagrams.  These share the Origin figures entry but consume
+# a jobs JSON ({"jobs": [{"id", "mode", "source", ...}]}) instead of figures.
+_ORIGIN_ANALYSIS_CUES = re.compile(
+    r"分峰|峰拟合|峰面积|解卷积|deconvolut\w*|shirley|背景扣除|基线扣除|"
+    r"(?<![a-z0-9])drt(?![a-z0-9])|弛豫时间|(?<![a-z0-9])arrhenius(?![a-z0-9])|阿伦尼乌斯|活化能|"
+    r"火山图|(?<![a-z0-9])volcano(?![a-z0-9])|"
+    r"(?<![a-z0-9])rietveld(?![a-z0-9])|(?:xrd|衍射|晶体|结构|谱)[^，,。；;]{0,8}精修|精修(?:结构|xrd|衍射)|"
+    r"(?<![a-z0-9])tauc(?![a-z0-9])|kubelka|mott[- ]?schottky|"
+    r"(?<![a-z0-9])operando(?![a-z0-9])|"
+    r"原位(?:拉曼|红外|xps|xrd|光谱|raman|ir|表征|吸收|荧光|电化学|电镜|tem|sem|xanes|测试)|"
+    r"(?<![a-z0-9])sisso(?![a-z0-9])|(?<![a-z0-9])pca(?![a-z0-9])|主成分|t-sne|(?<![a-z0-9])umap(?![a-z0-9])|"
+    r"自由能|台阶图|"
+    r"(?<![a-z0-9])pdos(?![a-z0-9])|(?<![a-z0-9])dos(?![a-z0-9])|能带|"
+    r"eis\s*拟合|阻抗拟合|等效电路|xps\s*拟合|拟合峰|残差图|"
+    r"(?<![a-z0-9])parity(?![a-z0-9])|(?<![a-z0-9])shap(?![a-z0-9])|(?<![a-z0-9])gitt(?![a-z0-9])|小波|wt[- ]?exafs|"
+    r"正态分布|箱线图|小提琴图|raincloud",
+    re.I)
+_ANALYSIS_NEGATION = re.compile(
+    r"(?:不要|别|不用|无需|禁止|不做|不进行|不拟合|不分析)[^，,。；;]{0,8}(?:分峰|拟合|分析|精修|扣除|处理)")
+
+
 def _journal_blocked(compact):
     """A refused journal instruction is not permission to apply one.
 
@@ -688,6 +753,30 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 "forbid_full_slide_picture": True, "capability_ids": ("C017",)}
         return _advice(query_text, [_route_summary(item, ["inspect"], 9000)], constraints,
                        matches, "只核对原始图和数据，不写入谱图。")
+    # Native Origin project edits driven by a patch JSON (colour, line width,
+    # legend position, axis ranges).  "换数据" stays with the data-curve route;
+    # PPT-only colour edits stay with localized_style_edit.
+    if (not comparing and not checking and "origin_spectra" not in blocked
+            and re.search(r"origin|opju|originpro", compact)
+            and re.search(r"曲线|图例|坐标轴|线宽|颜色|配色|换数据|改图例|样式|图页|图层|轴标题|坐标范围", compact)
+            and re.search(r"改|换|调整|调|设置|设为|移动|挪|移|统一|修改|编辑|重新|变", compact)
+            and not re.search(r"xrd|xps|xanes|exafs|晶面|谱图|放大|饼图", compact)
+            and not re.search(r"画出|绘制|画一张|画张|生成|作图|build|新建", compact)
+            and not re.search(r"(?:不要|别|禁止|不)(?:改|动|用)", compact)):
+        item = {"route": "origin_curve_style", "primary": "scripts/origin_figures.py",
+                "documents": ("references/origin-research.md", "references/origin-figures.md"),
+                "secondary": ("scripts/origin_projects.py",), "verification": "scientific",
+                "required_mode": "native_or_hybrid", "forbid_full_slide_picture": True,
+                "capability_ids": ("C017",)}
+        hits = ["origin_native_style"]
+        if re.search(r"图例", compact):
+            hits.append("legend_position")
+        if re.search(r"线宽|颜色|样式", compact):
+            hits.append("plot_style")
+        if re.search(r"坐标轴|坐标范围|轴标题|range|range".replace("range|range","range"), compact):
+            hits.append("axis_range")
+        return _advice(query_text, [_route_summary(item, hits, 8700)], constraints, matches,
+                       "使用 origin_figures.py edit 的补丁 JSON 修改副本 OPJU（plots/legend/x/y 字段）；先用 inventory 核对图层与数据集名，保留原工程。")
     if (not comparing and not checking and "paper_linked_revision" not in blocked
             and re.search("实体|样品", compact) and re.search("自动绑定|自动配色|自动建立|自动识别", compact)
             and re.search("配色|颜色", compact) and not re.search("不要|禁止|无需|不修改", compact)):
@@ -867,6 +956,65 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         return _advice(query_text, [_route_summary(item, ["figure_panel_replacement"], 7000)],
                        constraints, matches,
                        "只在指定图版内替换目标面板并保留其他对象；替换后核对面板绑定、图内文字与来源指纹，需要时再单独同步正文和 SI。")
+    # Whole-page print/export (figure_print): a deck plus an export verb and a
+    # physical width / dpi / print spec.  Origin-only exports stay with the
+    # Origin routes; checking an already exported PDF stays publication_pdf_review.
+    if (not comparing and "figure_print" not in blocked
+            and re.search(r"pptx|ppt|powerpoint|幻灯片", compact)
+            and re.search(r"导出|export|输出|另存", compact)
+            and re.search(r"dpi|印刷|投稿|tiff?|tif|位图|整页|每页|分辨率|宽度|"
+                          r"\d+(?:\.\d+)?(?:mm|毫米|cm|厘米)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "figure_print")
+        hits = ["整页导出"]
+        if re.search(r"dpi", compact):
+            hits.append("dpi")
+        if re.search(r"宽度|\d+(?:\.\d+)?(?:mm|毫米|cm|厘米)", compact):
+            hits.append("width_mm")
+        if re.search(r"tiff?|tif|png|位图", compact):
+            hits.append("raster_formats")
+        return _advice(query_text, [_route_summary(item, hits, 8700)], constraints, matches,
+                       "把 PPTX 整页按印刷宽度导出：figure_print.print_figures 由 PowerPoint 宿主渲染每页，"
+                       "回填原图像素并按 width_mm/dpi/formats 输出 PDF/PNG/TIFF 与 print.json；需 --allow-host。")
+    # Micrograph scale bars / inset bindings (micrograph_scale for a PPTX):
+    # native scale bars bound to a calibrated embedded image, not a recolour.
+    if (not comparing and "microscopy" not in blocked
+            and re.search(r"比例尺|标尺|scale\s*bar", compact)):
+        item = next(row for row in ROUTES if row["route"] == "microscopy")
+        hits = ["比例尺"]
+        if re.search(r"放大|局部|区域|inset|绑定|框", compact):
+            hits.append("放大区域")
+        return _advice(query_text, [_route_summary(item, hits, 8700)], constraints, matches,
+                       "显微图比例尺：源为 PPTX 时走 micrograph_scale.run（原生比例尺/标签绑定到校准过的嵌入显微图，"
+                       "未给校准 JSON 时只读清点，给了就写新的 PPTX）；源为显微配置 JSON 时仍走 visual_micro.run。")
+    # Native PowerPoint motion paths (powerpoint_motion): a talk that merely
+    # animates stays with research_talk.
+    if (not comparing and "powerpoint_motion" not in blocked
+            and re.search(r"运动路径|路径动画|motion\s*path|动画", compact)
+            and re.search(r"pptx|ppt|powerpoint|幻灯片|slide|对象|分子|原子|电子|离子|形状|示意", compact)
+            and not re.search(r"汇报|talk|答辩|开题|组会", compact)):
+        item = next(row for row in ROUTES if row["route"] == "powerpoint_motion")
+        hits = [hit for hit in ("运动路径", "路径动画", "动画") if hit in compact] or ["motion"]
+        return _advice(query_text, [_route_summary(item, hits, 8700)], constraints, matches,
+                       "powerpoint_motion.apply 由 PowerPoint 写入原生运动路径时间线并只把 timing XML 移植回原包，"
+                       "输出新 PPTX；需要动作请求 JSON（slide、一个形状选择器、points_mm）和 --allow-host。")
+    # Analysis jobs JSON for the Origin figures entry (XPS peak fit, DRT, ...).
+    # Cues are matched on the spaced and the compact text: ASCII words keep
+    # their boundaries ("Tauc plot") while spaced Chinese still joins ("分 峰").
+    analysis_text = source + "\n" + compact
+    if (not comparing and not checking and "origin_curve_analysis" not in blocked
+            and not _ANALYSIS_NEGATION.search(compact)
+            and _ORIGIN_ANALYSIS_CUES.search(analysis_text)):
+        item = {"route": "origin_curve_analysis", "primary": "scripts/origin_figures.py",
+                "documents": ("references/origin-figures.md", "references/origin-research.md"),
+                "secondary": ("scripts/origin_analysis.py", "scripts/semantic_palette.py"),
+                "verification": "scientific", "required_mode": "native_or_hybrid",
+                "forbid_full_slide_picture": False, "capability_ids": ("C017", "C121")}
+        hits = list(dict.fromkeys(m.group(0).casefold()
+                                  for m in _ORIGIN_ANALYSIS_CUES.finditer(analysis_text)))[:6]
+        return _advice(query_text, [_route_summary(item, hits, 8600)], constraints, matches,
+                       "这是 Origin 分析链：jobs 配置（{\"jobs\":[{\"id\",\"mode\",\"source\",…}]}）先由 "
+                       "origin_analysis.analyze 计算并派生建图请求，再交 origin_figures.build 用 Origin 原生建图；"
+                       "峰数、基线端点、模型与单位必须由用户确认，需 --allow-host。")
     for order, item in enumerate(ROUTES):
         # Document structure requests use the Word entry even when they contain
         # the broad phrase “整理图表”. Keep that phrase available for genuine
@@ -875,6 +1023,8 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 and any(word in source for word in ("word", "目录", "题注", "交叉引用"))):
             continue
         if item["route"] in blocked:
+            continue
+        if item["route"] == "origin_curve_analysis" and _ANALYSIS_NEGATION.search(compact):
             continue
         if item["route"] in {"coordination_diagram", "organic_mechanism"} and coordination and (
                 checking or comparing or re.search("只读|不要画|不绘制|无需绘制|禁止绘制|配位多面体|晶体结构|cif|poscar|vesta|三维|3d", compact)):

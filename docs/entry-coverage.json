@@ -1,0 +1,6306 @@
+{
+  "schema": "entry-coverage-audit-v1",
+  "sources": {
+    "task_router": "scientific-ppt-illustration/scripts/task_router.py",
+    "workflow_actions": "scientific-ppt-illustration/scripts/workflow_actions.py",
+    "catalog": "scientific-ppt-illustration/assets/capabilities.json",
+    "tests": "scientific-ppt-illustration/tests"
+  },
+  "summary": {
+    "script_files": 285,
+    "handler_closure_scripts": 212,
+    "uncatalogued_scripts": 82,
+    "capabilities_total": 130,
+    "capabilities_by_status": {
+      "implemented": 18,
+      "partial": 76,
+      "planned": 9,
+      "workflow": 27
+    },
+    "capabilities_by_category": {
+      "3d-structures": 4,
+      "design": 10,
+      "editing": 6,
+      "geometry": 15,
+      "import": 5,
+      "information": 7,
+      "material": 16,
+      "publication": 6,
+      "quality": 14,
+      "scene": 7,
+      "science": 18,
+      "spatial": 13,
+      "typography": 3,
+      "workflow": 6
+    },
+    "capabilities_planned": 9,
+    "capabilities_impl_files_missing": 0,
+    "capabilities_referenced_declared": 20,
+    "capabilities_referenced_any": 22,
+    "capabilities_unreferenced_declared": 110,
+    "tier_A_route": 22,
+    "tier_B_indirect": 63,
+    "tier_C_script_only": 11,
+    "tier_D_planned_or_no_script": 34,
+    "routes_declared": 34,
+    "routes_inline": 5,
+    "routes_route_task": 1,
+    "routes_advisory": 1,
+    "routes_executable": 40,
+    "routes_run_request": 40,
+    "routes_run_request_without_dispatch": 0,
+    "routes_dispatch_not_runnable": 0,
+    "routes_not_run_request": [
+      "scientific_ppt_illustration"
+    ],
+    "route_primary_missing": 0,
+    "route_primary_not_executed": 1,
+    "route_primary_unmapped": 6,
+    "route_primary_missing_routes": [],
+    "route_primary_not_executed_routes": [
+      "vesta_batch_si"
+    ],
+    "route_primary_unmapped_routes": [
+      "document_comparison",
+      "entity_provenance",
+      "native_scene",
+      "publication_pdf_review",
+      "review_response_mapping",
+      "word_document_revision"
+    ],
+    "routes_run_request_without_dispatch_ids": [],
+    "routes_dispatch_not_runnable_ids": [],
+    "routes_without_tests": [],
+    "routes_without_run_request_example": [
+      "chemdraw_revision",
+      "entity_provenance",
+      "figure_local_revision",
+      "figure_reflow",
+      "graphical_abstract",
+      "manuscript_semantics",
+      "native_scene",
+      "organic_synthesis_route",
+      "origin_curve_style",
+      "origin_pie",
+      "publication_pdf_review",
+      "rendered_3d_scene",
+      "research_talk",
+      "review_response_mapping",
+      "scientific_data_plot",
+      "style_audit"
+    ],
+    "science_unreferenced": 11,
+    "science_unreferenced_ids": [
+      "C019",
+      "C031",
+      "C043",
+      "C067",
+      "C070",
+      "C072",
+      "C076",
+      "C090",
+      "C095",
+      "C097",
+      "C121"
+    ],
+    "workflow_unreferenced_ids": [
+      "C127",
+      "C128",
+      "C129",
+      "C130"
+    ],
+    "uncatalogued_script_names": [
+      "apparatus_detail",
+      "catalyst_states",
+      "chemdraw_identity",
+      "chemdraw_measure",
+      "cli_runtime",
+      "compare_reference",
+      "delivery_check",
+      "delivery_protocol",
+      "device_fonts",
+      "device_review",
+      "document_audit",
+      "electrode_diagrams",
+      "emf_native",
+      "entity_source_scanner",
+      "figure_geometry",
+      "font_pack",
+      "manuscript_constraints",
+      "manuscript_objects",
+      "manuscript_quantities",
+      "manuscript_review",
+      "manuscript_spec",
+      "material_identity",
+      "molecules",
+      "native_diagrams",
+      "native_scripts",
+      "neb_projection",
+      "office_documents",
+      "office_output",
+      "office_zip",
+      "origin_advanced",
+      "origin_algorithms",
+      "origin_analysis",
+      "origin_cells",
+      "origin_changes",
+      "origin_combo",
+      "origin_curves",
+      "origin_decks",
+      "origin_delivery",
+      "origin_distributions",
+      "origin_domains",
+      "origin_electronic",
+      "origin_emf",
+      "origin_layers",
+      "origin_measurements",
+      "origin_operando",
+      "origin_panel_data",
+      "origin_projects",
+      "origin_revision",
+      "origin_session",
+      "origin_sisso",
+      "origin_special",
+      "origin_specialty",
+      "origin_style",
+      "origin_typography",
+      "panel_mentions",
+      "paper_pdf_figures",
+      "paper_pdf_regions",
+      "paper_pdf_restore",
+      "paper_pdf_review",
+      "paper_scope",
+      "paper_visual",
+      "periodic_solid",
+      "periodic_symmetry",
+      "porous_shell",
+      "presentation_compare",
+      "reaction_plate",
+      "render_pptx",
+      "route_support",
+      "scene_spatial_sweep",
+      "scientific_entity_graph",
+      "scientific_review",
+      "screening_results",
+      "script_review",
+      "semantic_bindings",
+      "smooth_surface",
+      "spatial_sweep_surface",
+      "surface_shading",
+      "visual_scenes",
+      "word_math",
+      "word_tables",
+      "word_tracked_edits",
+      "workflow_engine"
+    ],
+    "dispatch_branches": 32
+  },
+  "routes": [
+    {
+      "route": "coordination_diagram",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/organic_biomolecules.py:render_biomolecules",
+      "primary_script": "scripts/organic_biomolecules.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C069"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C069"
+      ],
+      "priority": 6,
+      "trigger_patterns": 10,
+      "secondary": [
+        "scripts/organic_synthesis.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          798
+        ],
+        "modules": [
+          "check_chemdraw",
+          "chemdraw_ole",
+          "organic_biomolecules",
+          "organic_synthesis",
+          "pptx_primitives"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_organic_biomolecules.py"
+        ],
+        "file_count": 1,
+        "run_request_examples": [
+          {
+            "test": "test_organic_biomolecules.py",
+            "request": "绘制桥联配体和配位几何示意图"
+          },
+          {
+            "test": "test_organic_biomolecules.py",
+            "request": "绘制桥联配体"
+          }
+        ]
+      }
+    },
+    {
+      "route": "document_comparison",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/presentation_compare.py",
+      "primary_script": "scripts/presentation_compare.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 2,
+      "trigger_patterns": 7,
+      "secondary": [
+        "scripts/manuscript_objects.py",
+        "scripts/document_audit.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [
+          "revised"
+        ],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "revised"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          927
+        ],
+        "modules": [
+          "manuscript_objects",
+          "presentation_compare"
+        ],
+        "closure_size": 142
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_presentation_compare.py",
+          "test_route_discovery.py",
+          "test_task_router.py"
+        ],
+        "file_count": 3,
+        "run_request_examples": [
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "比较两个 PPT 版本的对象变化"
+          },
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "比较两版 Word 的图注"
+          }
+        ]
+      }
+    },
+    {
+      "route": "entity_provenance",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/scientific_entity_graph.py",
+      "primary_script": "scripts/scientific_entity_graph.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 4,
+      "trigger_patterns": 12,
+      "secondary": [
+        "scripts/scientific_entities.py",
+        "scripts/entity_source_scanner.py",
+        "scripts/semantic_registry.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          511
+        ],
+        "modules": [
+          "entity_source_scanner"
+        ],
+        "closure_size": 5
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_material_identity.py",
+          "test_paper_series.py",
+          "test_scientific_entity_graph.py",
+          "test_task_router.py"
+        ],
+        "file_count": 4,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "experimental_device_scene",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/scientific_components.py",
+      "primary_script": "scripts/scientific_components.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C091"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C013",
+        "C015",
+        "C019",
+        "C032",
+        "C091"
+      ],
+      "priority": 2,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/visual_scenes.py",
+        "scripts/dimension_annotations.py",
+        "scripts/scene_optical.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [
+          "device"
+        ],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          859
+        ],
+        "modules": [
+          "visual_scenes"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_edit_native.py",
+          "test_route_discovery.py",
+          "test_scientific_components.py",
+          "test_source_region_views.py",
+          "test_task_router.py"
+        ],
+        "file_count": 5,
+        "run_request_examples": [
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "画一个电催化 H 型池"
+          }
+        ]
+      }
+    },
+    {
+      "route": "field_panels",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/visual_fields.py:run",
+      "primary_script": "scripts/visual_fields.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C030"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C030"
+      ],
+      "priority": 3,
+      "trigger_patterns": 4,
+      "secondary": [
+        "scripts/panel_delivery.py",
+        "scripts/origin_figures.py",
+        "scripts/neb_projection.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          499,
+          680
+        ],
+        "modules": [
+          "micrograph_scale",
+          "panel_delivery",
+          "visual_fields",
+          "visual_micro"
+        ],
+        "closure_size": 162
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_panel_delivery.py",
+          "test_scientific_ppt.py",
+          "test_visual_fields.py"
+        ],
+        "file_count": 3,
+        "run_request_examples": [
+          {
+            "test": "test_direct_execution.py",
+            "request": "准备 NEB 能量路径"
+          }
+        ]
+      }
+    },
+    {
+      "route": "figure_local_revision",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/figure_revision.py",
+      "primary_script": "scripts/figure_revision.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C118"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C118",
+        "C123"
+      ],
+      "priority": 3,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/edit_native.py",
+        "scripts/panel_refresh.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": true,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "operations"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          504
+        ],
+        "modules": [
+          "edit_native"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_chem_scheme.py",
+          "test_cross_document_update.py",
+          "test_edit_native.py",
+          "test_figure_maintenance.py",
+          "test_figure_reflow.py",
+          "test_goal_commands_routing.py",
+          "test_origin_figures.py",
+          "test_panel_refresh.py",
+          "test_route_discovery.py",
+          "test_task_router.py"
+        ],
+        "file_count": 10,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "figure_print",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/figure_print.py",
+      "primary_script": "scripts/figure_print.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C075"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C075"
+      ],
+      "priority": 2,
+      "trigger_patterns": 13,
+      "secondary": [
+        "scripts/figure_pdf.py",
+        "scripts/origin_figures.py",
+        "scripts/paper_pdf_review.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [
+          "spec"
+        ],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          532
+        ],
+        "modules": [
+          "figure_print"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_wired.py",
+          "test_figure_print.py",
+          "test_paper_series.py"
+        ],
+        "file_count": 3,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "把 PPT 每页导出成 300 dpi TIFF 用于投稿"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "把 figures.pptx 按 180 mm 宽导出 PDF 和 600 dpi PNG，检查分辨率"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "把 PPT 每页导出成 300 dpi TIFF 用于投稿"
+          }
+        ]
+      }
+    },
+    {
+      "route": "figure_reflow",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/figure_reflow.py",
+      "primary_script": "scripts/figure_reflow.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C116",
+        "C124"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C116",
+        "C124"
+      ],
+      "priority": 1,
+      "trigger_patterns": 14,
+      "secondary": [
+        "scripts/figure_panels.py",
+        "scripts/figure_styles.py",
+        "scripts/evidence_layout.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": true,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "operations"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          504
+        ],
+        "modules": [
+          "edit_native"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_figure_reflow.py",
+          "test_origin_print_flow.py",
+          "test_route_discovery.py",
+          "test_scientific_ppt.py",
+          "test_task_router.py"
+        ],
+        "file_count": 5,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "graphical_abstract",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/graphical_abstract.py",
+      "primary_script": "scripts/graphical_abstract.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C122"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C122"
+      ],
+      "priority": 1,
+      "trigger_patterns": 2,
+      "secondary": [
+        "scripts/figure_panels.py",
+        "scripts/semantic_palette.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          834
+        ],
+        "modules": [
+          "graphical_abstract"
+        ],
+        "closure_size": 142
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_graphical_abstract.py"
+        ],
+        "file_count": 1,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "journal_guidelines",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/journal_guidelines.py",
+      "primary_script": "scripts/journal_guidelines.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C126"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C126"
+      ],
+      "priority": 7,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/manuscript_spec.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          527
+        ],
+        "modules": [
+          "journal_guidelines"
+        ],
+        "closure_size": 3
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_extended_workflows.py",
+          "test_journal_constraints.py",
+          "test_journal_library.py",
+          "test_journal_semantics.py"
+        ],
+        "file_count": 4,
+        "run_request_examples": [
+          {
+            "test": "test_extended_workflows.py",
+            "request": "检索期刊规范"
+          }
+        ]
+      }
+    },
+    {
+      "route": "localized_style_edit",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/edit_native.py",
+      "primary_script": "scripts/edit_native.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C117"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C039",
+        "C047",
+        "C079",
+        "C105",
+        "C117",
+        "C130"
+      ],
+      "priority": 2,
+      "trigger_patterns": 13,
+      "secondary": [
+        "scripts/figure_styles.py",
+        "scripts/semantic_palette.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": true,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "operations"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          504
+        ],
+        "modules": [
+          "edit_native"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_edit_native.py",
+          "test_entry_gaps_wired.py",
+          "test_figure_maintenance.py",
+          "test_figure_panels.py",
+          "test_figure_reconstruction.py",
+          "test_figure_reflow.py",
+          "test_figure_source.py",
+          "test_goal_commands_routing.py",
+          "test_material_identity.py",
+          "test_micrograph_scale.py",
+          "test_office_output.py",
+          "test_office_zip.py",
+          "test_organic_depth.py",
+          "test_panel_flow.py",
+          "test_panel_refresh.py",
+          "test_paper_series.py",
+          "test_periodic_solid.py",
+          "test_powerpoint_motion.py",
+          "test_presentation_compare.py",
+          "test_publication_layout.py",
+          "test_query_capabilities.py",
+          "test_reference_relations.py",
+          "test_reference_workflow.py",
+          "test_route_discovery.py",
+          "test_scene_baseline.py",
+          "test_scene_compiler.py",
+          "test_scene_curve_arrows.py",
+          "test_scene_diff.py",
+          "test_scene_diff_classification.py",
+          "test_scene_label.py",
+          "test_scene_mesh.py",
+          "test_scene_mesh_visibility.py",
+          "test_scene_resolution.py",
+          "test_scene_resolution_adversarial.py",
+          "test_scene_update.py",
+          "test_scene_versions.py",
+          "test_scientific_ppt.py",
+          "test_task_router.py",
+          "test_template_profile.py",
+          "test_variable_arrows.py",
+          "test_workflow_actions.py"
+        ],
+        "file_count": 41,
+        "run_request_examples": [
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "批量改色"
+          }
+        ]
+      }
+    },
+    {
+      "route": "manuscript_format",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/manuscript_format.py",
+      "primary_script": "scripts/manuscript_format.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C126"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C126"
+      ],
+      "priority": 5,
+      "trigger_patterns": 1,
+      "secondary": [
+        "scripts/manuscript_spec.py",
+        "scripts/manuscript_lint.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [
+          "spec"
+        ],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "spec",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          622
+        ],
+        "modules": [
+          "manuscript_format"
+        ],
+        "closure_size": 13
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_goal_commands_routing.py",
+          "test_journal_constraints.py",
+          "test_journal_semantics.py",
+          "test_manuscript_format.py",
+          "test_word_scientific_objects.py"
+        ],
+        "file_count": 5,
+        "run_request_examples": [
+          {
+            "test": "test_extended_workflows.py",
+            "request": "设置 Word 页眉页脚和自动目录"
+          },
+          {
+            "test": "test_extended_workflows.py",
+            "request": "批量统一 Word 全文排版"
+          },
+          {
+            "test": "test_manuscript_format.py",
+            "request": "根据 JACS Communication 要求批量统一 Word 格式"
+          }
+        ]
+      }
+    },
+    {
+      "route": "manuscript_lint",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/manuscript_lint.py",
+      "primary_script": "scripts/manuscript_lint.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C126"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C126"
+      ],
+      "priority": 5,
+      "trigger_patterns": 3,
+      "secondary": [
+        "scripts/manuscript_semantics.py",
+        "scripts/manuscript_review.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [
+          "spec",
+          "companion"
+        ],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          628
+        ],
+        "modules": [
+          "manuscript_lint"
+        ],
+        "closure_size": 6
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_goal_commands_routing.py",
+          "test_journal_constraints.py",
+          "test_journal_semantics.py",
+          "test_manuscript_format.py",
+          "test_manuscript_semantics_lint.py",
+          "test_route_discovery.py",
+          "test_scientific_ppt.py",
+          "test_task_router.py",
+          "test_word_scientific_objects.py"
+        ],
+        "file_count": 9,
+        "run_request_examples": [
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "检查 Word 题注和交叉引用"
+          }
+        ]
+      }
+    },
+    {
+      "route": "manuscript_semantics",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/manuscript_semantics.py",
+      "primary_script": "scripts/manuscript_semantics.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C126"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C126"
+      ],
+      "priority": 5,
+      "trigger_patterns": 1,
+      "secondary": [
+        "scripts/manuscript_lint.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          618
+        ],
+        "modules": [
+          "manuscript_semantics"
+        ],
+        "closure_size": 1
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_journal_constraints.py",
+          "test_journal_semantics.py",
+          "test_manuscript_format.py",
+          "test_manuscript_semantics_lint.py",
+          "test_word_scientific_objects.py"
+        ],
+        "file_count": 5,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "microscopy",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/visual_micro.py:run",
+      "primary_script": "scripts/visual_micro.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C119"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C055",
+        "C119"
+      ],
+      "priority": 2,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/micrograph_scale.py",
+        "scripts/panel_delivery.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [
+          "spec"
+        ],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          499,
+          680
+        ],
+        "modules": [
+          "micrograph_scale",
+          "panel_delivery",
+          "visual_fields",
+          "visual_micro"
+        ],
+        "closure_size": 162
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_wired.py",
+          "test_micro_profiles.py",
+          "test_micrograph_scale.py",
+          "test_panel_delivery.py",
+          "test_scientific_ppt.py",
+          "test_visual_micro.py"
+        ],
+        "file_count": 6,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "给 TEM 图把比例尺从 50 nm 改成 100 nm 并绑定放大区域"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "给 TEM 图把比例尺从 50 nm 改成 100 nm 并绑定放大区域"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "给 TEM 图把比例尺从 50 nm 改成 100 nm 并绑定放大区域"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "给 TEM 图把比例尺从 50 nm 改成 100 nm 并绑定放大区域"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "给 TEM 图把比例尺从 50 nm 改成 100 nm 并绑定放大区域"
+          }
+        ]
+      }
+    },
+    {
+      "route": "native_scene",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/visual_scenes.py:run",
+      "primary_script": "scripts/visual_scenes.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 2,
+      "trigger_patterns": 4,
+      "secondary": [
+        "scripts/origin_figures.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          859
+        ],
+        "modules": [
+          "visual_scenes"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_audit_pptx.py",
+          "test_contour_geometry.py",
+          "test_native3d.py",
+          "test_native_diagrams.py",
+          "test_reaction_plate.py",
+          "test_visual_scenes.py"
+        ],
+        "file_count": 6,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "organic_mechanism",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/organic_arrows.py:render_mechanism",
+      "primary_script": "scripts/organic_arrows.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C069"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C069"
+      ],
+      "priority": 1,
+      "trigger_patterns": 6,
+      "secondary": [
+        "scripts/organic_routes.py",
+        "scripts/organic_synthesis.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [
+          "smiles"
+        ],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          798
+        ],
+        "modules": [
+          "check_chemdraw",
+          "chemdraw_ole",
+          "organic_biomolecules",
+          "organic_synthesis",
+          "pptx_primitives"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_query_capabilities.py",
+          "test_route_discovery.py"
+        ],
+        "file_count": 2,
+        "run_request_examples": [
+          {
+            "test": "test_direct_execution.py",
+            "request": "请用 SMILES: C[C@H](O)F 画分子结构"
+          },
+          {
+            "test": "test_direct_execution.py",
+            "request": "用 SMILES C1CCC 画分子结构"
+          },
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "按给定 SMILES 绘制分子结构"
+          }
+        ]
+      }
+    },
+    {
+      "route": "organic_synthesis_route",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/organic_routes.py:render_routes",
+      "primary_script": "scripts/organic_routes.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C069"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C069"
+      ],
+      "priority": 2,
+      "trigger_patterns": 7,
+      "secondary": [
+        "scripts/organic_synthesis.py",
+        "scripts/chemical_layout.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          798
+        ],
+        "modules": [
+          "check_chemdraw",
+          "chemdraw_ole",
+          "organic_biomolecules",
+          "organic_synthesis",
+          "pptx_primitives"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_organic_routes.py",
+          "test_query_capabilities.py",
+          "test_task_router.py"
+        ],
+        "file_count": 3,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "origin_curve_analysis",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/origin_figures.py",
+      "primary_script": "scripts/origin_figures.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [
+        "C121"
+      ],
+      "primary_capabilities": [
+        "C017",
+        "C055",
+        "C075",
+        "C116",
+        "C119",
+        "C121",
+        "C123"
+      ],
+      "priority": 1,
+      "trigger_patterns": 55,
+      "secondary": [
+        "scripts/origin_analysis.py",
+        "scripts/semantic_palette.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          786
+        ],
+        "modules": [
+          "origin_analysis",
+          "origin_figures"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_wired.py",
+          "test_figure_panels.py",
+          "test_figure_source.py",
+          "test_natural_rawdata_e2e.py",
+          "test_origin_curves.py",
+          "test_origin_decks.py",
+          "test_origin_defaults.py",
+          "test_origin_figures.py",
+          "test_panel_delivery.py",
+          "test_panel_flow.py",
+          "test_publication_styles.py",
+          "test_query_capabilities.py",
+          "test_route_discovery.py",
+          "test_route_support.py",
+          "test_scientific_ppt.py",
+          "test_spectral_pipelines.py",
+          "test_vector_palette.py"
+        ],
+        "file_count": 17,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "对 XPS 数据做 Shirley 背景扣除和分峰"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "对电化学数据做 DRT 分析"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "用 Origin 对 XPS 的 C1s 谱做分峰拟合，给出峰面积和残差图"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "用 Nyquist 数据绘制 EIS 图"
+          }
+        ]
+      }
+    },
+    {
+      "route": "origin_spectra",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/origin_spectra.py",
+      "primary_script": "scripts/origin_spectra.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C017"
+      ],
+      "priority": 7,
+      "trigger_patterns": 3,
+      "secondary": [
+        "scripts/origin_figures.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "spec",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          566
+        ],
+        "modules": [
+          "origin_spectra",
+          "xrd_pipeline"
+        ],
+        "closure_size": 146
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_extended_workflows.py",
+          "test_goal_commands_routing.py",
+          "test_natural_rawdata_e2e.py",
+          "test_spectra_analysis.py",
+          "test_spectral_pipelines.py",
+          "test_xanes_multisample.py",
+          "test_xrd_library.py",
+          "test_xrd_overlap.py"
+        ],
+        "file_count": 8,
+        "run_request_examples": [
+          {
+            "test": "test_figure_source.py",
+            "request": "XRD标注晶面"
+          },
+          {
+            "test": "test_natural_rawdata_e2e.py",
+            "request": "读取原始 XRD 数据，自动识别物相并生成晶面标注和参考棒图的 Origin 工程，样品是 Xx2O3"
+          }
+        ]
+      }
+    },
+    {
+      "route": "paper_linked_revision",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/paper_series.py",
+      "primary_script": "scripts/paper_series.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C118"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C118",
+        "C123",
+        "C126"
+      ],
+      "priority": 2,
+      "trigger_patterns": 12,
+      "secondary": [
+        "scripts/figure_revision.py",
+        "scripts/panel_refresh.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [
+          "changes"
+        ],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "changes",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          653
+        ],
+        "modules": [
+          "paper_series"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_extended_workflows.py",
+          "test_figure_source.py",
+          "test_goal_commands_routing.py",
+          "test_manuscript_format.py",
+          "test_panel_refresh.py",
+          "test_paper_series.py",
+          "test_query_capabilities.py",
+          "test_route_discovery.py",
+          "test_task_router.py"
+        ],
+        "file_count": 9,
+        "run_request_examples": [
+          {
+            "test": "test_paper_series.py",
+            "request": "修改 Figure 3 后同步正文、SI 和汇报"
+          }
+        ]
+      }
+    },
+    {
+      "route": "paper_visual_consistency",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/semantic_palette.py",
+      "primary_script": "scripts/semantic_palette.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C123",
+        "C125",
+        "C126"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C123",
+        "C125"
+      ],
+      "priority": 2,
+      "trigger_patterns": 13,
+      "secondary": [
+        "scripts/palette_apply.py",
+        "scripts/paper_series.py",
+        "scripts/figure_styles.py",
+        "scripts/manuscript_visual_semantics.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          894
+        ],
+        "modules": [
+          "palette_apply",
+          "semantic_palette"
+        ],
+        "closure_size": 175
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_figure_maintenance.py",
+          "test_goal_commands_routing.py",
+          "test_manuscript_format.py",
+          "test_material_identity.py",
+          "test_origin_design.py",
+          "test_origin_figures.py",
+          "test_palette_apply.py",
+          "test_palette_assets.py",
+          "test_paper_series.py",
+          "test_route_discovery.py",
+          "test_semantic_palette.py",
+          "test_task_router.py",
+          "test_vector_palette.py",
+          "test_vesta_palette.py",
+          "test_vesta_plan.py"
+        ],
+        "file_count": 15,
+        "run_request_examples": [
+          {
+            "test": "test_direct_execution.py",
+            "request": "跨图统一配色"
+          },
+          {
+            "test": "test_direct_execution.py",
+            "request": "跨图统一配色"
+          },
+          {
+            "test": "test_direct_execution.py",
+            "request": "跨图统一配色"
+          },
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "全文图稿配色统一"
+          }
+        ]
+      }
+    },
+    {
+      "route": "path_text_edit",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/path_text.py",
+      "primary_script": "scripts/path_text.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C057"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C057"
+      ],
+      "priority": 1,
+      "trigger_patterns": 9,
+      "secondary": [
+        "scripts/edit_native.py",
+        "scripts/semantic_registry.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          889
+        ],
+        "modules": [
+          "path_text"
+        ],
+        "closure_size": 13
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_path_text.py",
+          "test_task_router.py"
+        ],
+        "file_count": 2,
+        "run_request_examples": [
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "让流路标签沿折线保持可编辑"
+          }
+        ]
+      }
+    },
+    {
+      "route": "powerpoint_motion",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/powerpoint_motion.py",
+      "primary_script": "scripts/powerpoint_motion.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C092"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C092"
+      ],
+      "priority": 2,
+      "trigger_patterns": 11,
+      "secondary": [
+        "scripts/edit_native.py",
+        "scripts/office_session.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [
+          "changes"
+        ],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "changes",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          551
+        ],
+        "modules": [
+          "powerpoint_motion"
+        ],
+        "closure_size": 142
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_wired.py",
+          "test_powerpoint_motion.py"
+        ],
+        "file_count": 2,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "给 PPT 里的分子加上运动路径动画"
+          },
+          {
+            "test": "test_entry_gaps_wired.py",
+            "request": "给 PPT 里的分子加上运动路径动画"
+          }
+        ]
+      }
+    },
+    {
+      "route": "publication_pdf_review",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/paper_pdf_review.py",
+      "primary_script": "scripts/paper_pdf_review.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C075"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 2,
+      "trigger_patterns": 10,
+      "secondary": [
+        "scripts/figure_pdf.py",
+        "scripts/figure_print.py",
+        "scripts/document_audit.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [
+          "word"
+        ],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          936
+        ],
+        "modules": [
+          "paper_pdf_review"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_paper_pdf_review.py",
+          "test_route_discovery.py",
+          "test_task_router.py"
+        ],
+        "file_count": 3,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "reference_figure_reconstruction",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/figure_reconstruction.py",
+      "primary_script": "scripts/figure_reconstruction.py",
+      "primary_exists": true,
+      "alt_primaries": [
+        "scripts/reference_reconstruction.py"
+      ],
+      "capability_ids": [
+        "C041"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [
+        "C128"
+      ],
+      "primary_capabilities": [
+        "C128"
+      ],
+      "priority": 3,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/figure_styles.py",
+        "scripts/figure_panels.py",
+        "scripts/paper_series.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          877
+        ],
+        "modules": [
+          "figure_reconstruction"
+        ],
+        "closure_size": 183
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_figure_reconstruction.py",
+          "test_figure_source.py",
+          "test_query_capabilities.py",
+          "test_reference_workflow.py",
+          "test_route_discovery.py",
+          "test_scientific_ppt.py",
+          "test_task_router.py"
+        ],
+        "file_count": 7,
+        "run_request_examples": [
+          {
+            "test": "test_direct_execution.py",
+            "request": "重绘参考图"
+          },
+          {
+            "test": "test_direct_execution.py",
+            "request": "把参考图拆成可编辑 PPT"
+          },
+          {
+            "test": "test_direct_execution.py",
+            "request": "重绘参考图"
+          },
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "重绘参考图"
+          }
+        ]
+      }
+    },
+    {
+      "route": "rendered_3d_scene",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/rendered_scientific_3d.py:render_scientific_3d_png",
+      "primary_script": "scripts/rendered_scientific_3d.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C113"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C113"
+      ],
+      "priority": 1,
+      "trigger_patterns": 5,
+      "secondary": [
+        "scripts/panel_delivery.py",
+        "scripts/scientific_lighting.py",
+        "scripts/scene_rendered_structures.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          499,
+          911
+        ],
+        "modules": [
+          "panel_delivery",
+          "rendered_scientific_3d"
+        ],
+        "closure_size": 161
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_panel_delivery.py",
+          "test_query_capabilities.py",
+          "test_rendered_scientific_3d.py",
+          "test_scene_compiler.py"
+        ],
+        "file_count": 4,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "research_talk",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/research_talk.py",
+      "primary_script": "scripts/research_talk.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C120"
+      ],
+      "priority": 1,
+      "trigger_patterns": 5,
+      "secondary": [
+        "scripts/academic_talk.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          516
+        ],
+        "modules": [
+          "research_talk"
+        ],
+        "closure_size": 142
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_research_talk.py"
+        ],
+        "file_count": 1,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "review_response_mapping",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/manuscript_objects.py",
+      "primary_script": "scripts/manuscript_objects.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 2,
+      "trigger_patterns": 6,
+      "secondary": [
+        "scripts/scientific_review.py",
+        "scripts/document_audit.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [
+          "revised",
+          "request"
+        ],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "revised",
+          "request"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          636
+        ],
+        "modules": [
+          "manuscript_objects"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_journal_constraints.py",
+          "test_manuscript_objects.py",
+          "test_paper_series.py",
+          "test_research_roadmap.py",
+          "test_research_talk.py",
+          "test_scientific_review.py",
+          "test_task_router.py",
+          "test_tracked_edits.py",
+          "test_word_revisions.py",
+          "test_word_scientific_objects.py"
+        ],
+        "file_count": 10,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "scientific_data_plot",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/origin_figures.py",
+      "primary_script": "scripts/origin_figures.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C017",
+        "C055",
+        "C075",
+        "C116",
+        "C119",
+        "C121",
+        "C123"
+      ],
+      "priority": 1,
+      "trigger_patterns": 9,
+      "secondary": [
+        "scripts/origin_analysis.py",
+        "scripts/semantic_palette.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          786
+        ],
+        "modules": [
+          "origin_analysis",
+          "origin_figures"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_wired.py",
+          "test_figure_panels.py",
+          "test_figure_source.py",
+          "test_natural_rawdata_e2e.py",
+          "test_origin_curves.py",
+          "test_origin_decks.py",
+          "test_origin_defaults.py",
+          "test_origin_figures.py",
+          "test_panel_delivery.py",
+          "test_panel_flow.py",
+          "test_publication_styles.py",
+          "test_query_capabilities.py",
+          "test_route_discovery.py",
+          "test_scientific_ppt.py",
+          "test_spectral_pipelines.py",
+          "test_task_router.py",
+          "test_vector_palette.py"
+        ],
+        "file_count": 17,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "scientific_text_formatting",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/chemistry.py",
+      "primary_script": "scripts/chemistry.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C016"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C016"
+      ],
+      "priority": 2,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/manuscript_objects.py",
+        "scripts/office_documents.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "changes",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          522
+        ],
+        "modules": [
+          "manuscript_objects"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_ball_stick_scene.py",
+          "test_chemistry.py",
+          "test_molecules.py",
+          "test_scene_rendered_structure.py",
+          "test_structure_chemistry.py",
+          "test_task_router.py",
+          "test_vector_palette.py"
+        ],
+        "file_count": 7,
+        "run_request_examples": [
+          {
+            "test": "test_direct_execution.py",
+            "request": "化学式设置原生上下标"
+          }
+        ]
+      }
+    },
+    {
+      "route": "style_audit",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/figure_styles.py",
+      "primary_script": "scripts/figure_styles.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C123",
+        "C125",
+        "C126"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C102",
+        "C117",
+        "C123"
+      ],
+      "priority": 3,
+      "trigger_patterns": 7,
+      "secondary": [
+        "scripts/semantic_palette.py",
+        "scripts/document_audit.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          940
+        ],
+        "modules": [
+          "edit_native",
+          "figure_styles"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_figure_maintenance.py",
+          "test_figure_source.py",
+          "test_organic_biomolecules.py",
+          "test_route_discovery.py",
+          "test_task_router.py"
+        ],
+        "file_count": 5,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "vesta_batch_si",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/vesta_plan.py",
+      "primary_script": "scripts/vesta_plan.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C115"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C115",
+        "C123"
+      ],
+      "priority": 1,
+      "trigger_patterns": 7,
+      "secondary": [
+        "scripts/vesta_si.py",
+        "scripts/vesta_revise.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          711
+        ],
+        "modules": [
+          "vesta_si"
+        ],
+        "closure_size": 148
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": false,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_route_discovery.py",
+          "test_route_support.py",
+          "test_task_router.py",
+          "test_vesta_plan.py"
+        ],
+        "file_count": 4,
+        "run_request_examples": [
+          {
+            "test": "test_direct_execution.py",
+            "request": "批量 VESTA 构型加入 SI"
+          }
+        ]
+      }
+    },
+    {
+      "route": "word_document_revision",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/manuscript_objects.py",
+      "primary_script": "scripts/manuscript_objects.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C016"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 3,
+      "trigger_patterns": 11,
+      "secondary": [
+        "scripts/manuscript_review.py",
+        "scripts/office_documents.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [
+          "changes"
+        ],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "changes",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          522
+        ],
+        "modules": [
+          "manuscript_objects"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_figure_source.py",
+          "test_journal_constraints.py",
+          "test_manuscript_objects.py",
+          "test_paper_series.py",
+          "test_research_roadmap.py",
+          "test_research_talk.py",
+          "test_scientific_review.py",
+          "test_task_router.py",
+          "test_tracked_edits.py",
+          "test_word_revisions.py",
+          "test_word_scientific_objects.py"
+        ],
+        "file_count": 11,
+        "run_request_examples": [
+          {
+            "test": "test_scientific_ppt.py",
+            "request": "修改 Word 图注"
+          }
+        ]
+      }
+    },
+    {
+      "route": "chemdraw_revision",
+      "declared": false,
+      "source": "inline",
+      "primary": "scripts/chemdraw_update.py",
+      "primary_script": "scripts/chemdraw_update.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C069"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C069"
+      ],
+      "priority": null,
+      "trigger_patterns": 0,
+      "secondary": [],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [
+          "cdx",
+          "changes"
+        ],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "cdx",
+          "changes",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          645
+        ],
+        "modules": [
+          "check_chemdraw",
+          "chemdraw_update"
+        ],
+        "closure_size": 17
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_chem_scheme.py",
+          "test_figure_panels.py",
+          "test_organic_synthesis.py",
+          "test_reaction_plate.py"
+        ],
+        "file_count": 4,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "figure_source_inspection",
+      "declared": false,
+      "source": "inline",
+      "primary": "scripts/origin_figures.py",
+      "primary_script": "scripts/origin_figures.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017",
+        "C117",
+        "C123"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C017",
+        "C055",
+        "C075",
+        "C116",
+        "C119",
+        "C121",
+        "C123"
+      ],
+      "priority": null,
+      "trigger_patterns": 0,
+      "secondary": [],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          718
+        ],
+        "modules": [
+          "edit_native",
+          "origin_figures"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_wired.py",
+          "test_extended_workflows.py",
+          "test_figure_panels.py",
+          "test_figure_source.py",
+          "test_goal_commands_routing.py",
+          "test_natural_rawdata_e2e.py",
+          "test_origin_curves.py",
+          "test_origin_decks.py",
+          "test_origin_defaults.py",
+          "test_origin_figures.py",
+          "test_panel_delivery.py",
+          "test_panel_flow.py",
+          "test_publication_styles.py",
+          "test_query_capabilities.py",
+          "test_scientific_ppt.py",
+          "test_spectral_pipelines.py",
+          "test_vector_palette.py",
+          "test_xrd_library.py"
+        ],
+        "file_count": 18,
+        "run_request_examples": [
+          {
+            "test": "test_figure_source.py",
+            "request": "放大圆不动，取样圈下移"
+          }
+        ]
+      }
+    },
+    {
+      "route": "image_placement",
+      "declared": false,
+      "source": "route_task",
+      "primary": "scripts/graphical_abstract.py",
+      "primary_script": "scripts/graphical_abstract.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C122"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C122"
+      ],
+      "priority": null,
+      "trigger_patterns": 0,
+      "secondary": [],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          834
+        ],
+        "modules": [
+          "graphical_abstract"
+        ],
+        "closure_size": 142
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_graphical_abstract.py",
+          "test_reference_workflow.py",
+          "test_route_discovery.py"
+        ],
+        "file_count": 3,
+        "run_request_examples": [
+          {
+            "test": "test_direct_execution.py",
+            "request": "不要重绘，直接插入图片"
+          }
+        ]
+      }
+    },
+    {
+      "route": "origin_curve_style",
+      "declared": false,
+      "source": "inline",
+      "primary": "scripts/origin_figures.py",
+      "primary_script": "scripts/origin_figures.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C017",
+        "C055",
+        "C075",
+        "C116",
+        "C119",
+        "C121",
+        "C123"
+      ],
+      "priority": null,
+      "trigger_patterns": 0,
+      "secondary": [],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [
+          "spec"
+        ],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "spec",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          558
+        ],
+        "modules": [
+          "origin_projects"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_wired.py",
+          "test_figure_panels.py",
+          "test_figure_source.py",
+          "test_natural_rawdata_e2e.py",
+          "test_origin_curves.py",
+          "test_origin_decks.py",
+          "test_origin_defaults.py",
+          "test_origin_figures.py",
+          "test_panel_delivery.py",
+          "test_panel_flow.py",
+          "test_publication_styles.py",
+          "test_query_capabilities.py",
+          "test_scientific_ppt.py",
+          "test_spectral_pipelines.py",
+          "test_vector_palette.py"
+        ],
+        "file_count": 15,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "origin_lens",
+      "declared": false,
+      "source": "inline",
+      "primary": "scripts/origin_lens.py",
+      "primary_script": "scripts/origin_lens.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C017"
+      ],
+      "priority": null,
+      "trigger_patterns": 0,
+      "secondary": [],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [
+          "reference"
+        ],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          731
+        ],
+        "modules": [
+          "origin_lens",
+          "route_support"
+        ],
+        "closure_size": 145
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_extended_workflows.py",
+          "test_figure_source.py",
+          "test_goal_commands_routing.py",
+          "test_natural_rawdata_e2e.py",
+          "test_spectra_analysis.py",
+          "test_spectral_pipelines.py",
+          "test_xanes_multisample.py"
+        ],
+        "file_count": 7,
+        "run_request_examples": [
+          {
+            "test": "test_natural_rawdata_e2e.py",
+            "request": "把 Ag K-edge XANES 吸收边位移放大，保留 Origin 原生联动。"
+          },
+          {
+            "test": "test_natural_rawdata_e2e.py",
+            "request": "把 Ag K-edge XANES 在 25512 至 25522 eV 放大，保留 Origin 原生联动"
+          },
+          {
+            "test": "test_natural_rawdata_e2e.py",
+            "request": "把 Ag K-edge XANES 白线放大，用第3列，保留 Origin 原生联动"
+          },
+          {
+            "test": "test_natural_rawdata_e2e.py",
+            "request": "把 Ag K-edge XANES 与 foil 差异对比放大，保留 Origin 原生联动"
+          },
+          {
+            "test": "test_natural_rawdata_e2e.py",
+            "request": "把 Ag K-edge XANES 近边区域放大，保留 Origin 原生联动"
+          },
+          {
+            "test": "test_spectral_pipelines.py",
+            "request": "把 Cu K-edge XANES 白线放大，保留 Origin 原生联动"
+          }
+        ]
+      }
+    },
+    {
+      "route": "origin_pie",
+      "declared": false,
+      "source": "inline",
+      "primary": "scripts/origin_pie.py",
+      "primary_script": "scripts/origin_pie.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017",
+        "C117",
+        "C123"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C017"
+      ],
+      "priority": null,
+      "trigger_patterns": 0,
+      "secondary": [],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          781
+        ],
+        "modules": [
+          "origin_pie"
+        ],
+        "closure_size": 142
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_figure_source.py"
+        ],
+        "file_count": 1,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "scientific_ppt_illustration",
+      "declared": false,
+      "source": "advisory",
+      "primary": "scripts/query_capabilities.py",
+      "primary_script": "scripts/query_capabilities.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C080",
+        "C101",
+        "C108",
+        "C125"
+      ],
+      "priority": null,
+      "trigger_patterns": 0,
+      "secondary": [],
+      "run_request": {
+        "accepted": false,
+        "read_only": false,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "explicit action or direct script required"
+        ]
+      },
+      "dispatch": {
+        "present": false,
+        "lines": [],
+        "modules": [],
+        "closure_size": 0
+      },
+      "primary_in_dispatch": false,
+      "primary_in_handler_closure": false,
+      "reachable": false,
+      "tests": {
+        "files": [
+          "test_capability_catalog.py",
+          "test_path_text.py",
+          "test_query_capabilities.py",
+          "test_reference_workflow.py",
+          "test_route_discovery.py",
+          "test_route_support.py",
+          "test_task_router.py",
+          "test_workflow_lookup.py"
+        ],
+        "file_count": 8,
+        "run_request_examples": []
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "C001",
+      "name": "原生形状建模",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/pptx_primitives.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/pptx_primitives.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C002",
+      "name": "自由路径与贝塞尔曲线",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/pptx_primitives.py",
+        "scripts/contour_geometry.py",
+        "scripts/path_geometry.py",
+        "scripts/svg_paths.py",
+        "scripts/scene_svg_paths.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/contour_geometry.py",
+        "scripts/path_geometry.py",
+        "scripts/pptx_primitives.py",
+        "scripts/scene_svg_paths.py",
+        "scripts/svg_paths.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C003",
+      "name": "二维布尔几何",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/planar_geometry.py",
+        "scripts/scene_regions.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/planar_geometry.py",
+        "scripts/scene_regions.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C004",
+      "name": "原生三维旋转",
+      "category": "spatial",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/native3d.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/native3d.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C005",
+      "name": "三维拉伸与独立倒角",
+      "category": "spatial",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/native3d.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/native3d.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C006",
+      "name": "统一空间投影",
+      "category": "spatial",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/spatial_geometry.py",
+        "scripts/scene_mesh.py",
+        "scripts/mesh_visibility.py",
+        "scripts/scene_diff_mesh.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/mesh_visibility.py",
+        "scripts/scene_diff_mesh.py",
+        "scripts/scene_mesh.py",
+        "scripts/spatial_geometry.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C007",
+      "name": "填充与渐变",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/pptx_primitives.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/pptx_primitives.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C008",
+      "name": "原生三维材质",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/native3d.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/native3d.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C009",
+      "name": "光照",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/native3d.py",
+        "scripts/material_compiler.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/material_compiler.py",
+        "scripts/native3d.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C010",
+      "name": "阴影",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/advanced_drawingml.py",
+        "scripts/planar_shadows.py",
+        "scripts/scene_planar_shadows.py",
+        "scripts/shadow_feather.py",
+        "scripts/scene_shadow_feather.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/advanced_drawingml.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C011",
+      "name": "高级视觉效果",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/advanced_drawingml.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/advanced_drawingml.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C012",
+      "name": "描边与端点",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/advanced_drawingml.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/advanced_drawingml.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C013",
+      "name": "科研箭头",
+      "category": "information",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scientific_components.py",
+        "scripts/projected_illustration.py",
+        "scripts/route_paths.py",
+        "scripts/curve_arrows.py",
+        "scripts/scene_label.py",
+        "scripts/scene_curve_arrows.py",
+        "scripts/curve_route_planner.py",
+        "scripts/variable_arrows.py",
+        "scripts/scene_variable_arrows.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "experimental_device_scene"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/curve_arrows.py",
+        "scripts/curve_route_planner.py",
+        "scripts/projected_illustration.py",
+        "scripts/route_paths.py",
+        "scripts/scene_curve_arrows.py",
+        "scripts/scene_label.py",
+        "scripts/scientific_components.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C014",
+      "name": "对象树与分组",
+      "category": "scene",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/pptx_primitives.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/pptx_primitives.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C015",
+      "name": "裁剪与遮挡",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scientific_components.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "experimental_device_scene"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/scientific_components.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C016",
+      "name": "科研文字与化学式",
+      "category": "typography",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/chemistry.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "scientific_text_formatting",
+        "word_document_revision"
+      ],
+      "routes_any": [
+        "scientific_text_formatting",
+        "word_document_revision"
+      ],
+      "primary_routes": [
+        "scientific_text_formatting"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/chemistry.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C017",
+      "name": "Origin 科研曲线、坐标轴与图例",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/origin_figures.py",
+        "scripts/origin_batch.py",
+        "scripts/origin_pie.py",
+        "scripts/origin_lens.py",
+        "scripts/origin_spectra.py",
+        "scripts/origin_series.py",
+        "scripts/origin_legend.py",
+        "scripts/origin_pdf.py",
+        "scripts/origin_publication.py",
+        "scripts/origin_layout.py",
+        "scripts/origin_native.py",
+        "scripts/origin_package.py",
+        "scripts/xrd_library.py",
+        "scripts/xrd_pipeline.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "origin_curve_analysis",
+        "origin_spectra",
+        "scientific_data_plot"
+      ],
+      "routes_any": [
+        "figure_source_inspection",
+        "origin_curve_analysis",
+        "origin_curve_style",
+        "origin_lens",
+        "origin_pie",
+        "origin_spectra",
+        "scientific_data_plot"
+      ],
+      "primary_routes": [
+        "figure_source_inspection",
+        "origin_curve_analysis",
+        "origin_curve_style",
+        "origin_lens",
+        "origin_pie",
+        "origin_spectra",
+        "scientific_data_plot"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/origin_batch.py",
+        "scripts/origin_figures.py",
+        "scripts/origin_layout.py",
+        "scripts/origin_legend.py",
+        "scripts/origin_lens.py",
+        "scripts/origin_native.py",
+        "scripts/origin_package.py",
+        "scripts/origin_pdf.py",
+        "scripts/origin_pie.py",
+        "scripts/origin_publication.py",
+        "scripts/origin_series.py",
+        "scripts/origin_spectra.py",
+        "scripts/xrd_library.py",
+        "scripts/xrd_pipeline.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C018",
+      "name": "外部资源导入",
+      "category": "import",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/svg_paths.py",
+        "scripts/scene_svg_paths.py",
+        "scripts/svg_import.py",
+        "scripts/svg_transforms.py",
+        "scripts/svg_paint.py",
+        "scripts/svg_clip.py",
+        "scripts/compile_svg.py",
+        "scripts/structure_data.py",
+        "scripts/periodic_structure.py",
+        "scripts/scene_periodic_structure.py",
+        "scripts/rendered_structures.py",
+        "scripts/scene_rendered_structures.py",
+        "scripts/vesta_palette.py",
+        "scripts/structure_chemistry.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/periodic_structure.py",
+        "scripts/rendered_structures.py",
+        "scripts/scene_rendered_structures.py",
+        "scripts/scene_svg_paths.py",
+        "scripts/structure_chemistry.py",
+        "scripts/structure_data.py",
+        "scripts/svg_paths.py",
+        "scripts/vesta_palette.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C019",
+      "name": "科研参数化对象",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scientific_components.py",
+        "scripts/material_architectures.py",
+        "scripts/structure_data.py",
+        "scripts/structure_chemistry.py",
+        "scripts/vesta_palette.py",
+        "scripts/structure_styles.py",
+        "scripts/ball_stick_scene.py",
+        "scripts/scene_ball_stick.py",
+        "scripts/cylinder_bonds.py",
+        "scripts/bond_layout.py",
+        "scripts/scene_rendered_structure.py",
+        "scripts/scene_cylinder_bonds.py",
+        "scripts/rendered_structure.py",
+        "scripts/render_structure.py",
+        "scripts/rendered_fields.py",
+        "scripts/rendered_structures.py",
+        "scripts/scene_rendered_structures.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "experimental_device_scene"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/ball_stick_scene.py",
+        "scripts/bond_layout.py",
+        "scripts/cylinder_bonds.py",
+        "scripts/material_architectures.py",
+        "scripts/rendered_fields.py",
+        "scripts/rendered_structure.py",
+        "scripts/rendered_structures.py",
+        "scripts/scene_ball_stick.py",
+        "scripts/scene_rendered_structure.py",
+        "scripts/scene_rendered_structures.py",
+        "scripts/scientific_components.py",
+        "scripts/structure_chemistry.py",
+        "scripts/structure_data.py",
+        "scripts/structure_styles.py",
+        "scripts/vesta_palette.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C020",
+      "name": "布局与排版",
+      "category": "information",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/font_metrics.py",
+        "scripts/label_layout.py",
+        "scripts/route_paths.py",
+        "scripts/scene_label.py",
+        "scripts/scene_curve_arrows.py",
+        "scripts/curve_route_planner.py",
+        "scripts/crystal_annotations.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/curve_route_planner.py",
+        "scripts/font_metrics.py",
+        "scripts/label_layout.py",
+        "scripts/route_paths.py",
+        "scripts/scene_curve_arrows.py",
+        "scripts/scene_label.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C021",
+      "name": "参数化几何与动态控制柄",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/advanced_drawingml.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/advanced_drawingml.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C022",
+      "name": "曲面放样与旋转体扫掠",
+      "category": "spatial",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/sweep_geometry.py",
+        "scripts/spatial_geometry.py",
+        "scripts/curved_sweep.py",
+        "scripts/scene_curved_sweep.py",
+        "scripts/hollow_revolution.py",
+        "scripts/scene_hollow_revolution.py",
+        "scripts/hollow_surface.py",
+        "scripts/scene_hollow_surface.py",
+        "scripts/curved_color_field.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/spatial_geometry.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C023",
+      "name": "非线性形变",
+      "category": "spatial",
+      "status": "planned",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C024",
+      "name": "程序化纹理",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/projected_illustration.py",
+        "scripts/procedural_texture.py",
+        "scripts/grain_texture.py",
+        "scripts/surface_texture.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/projected_illustration.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C025",
+      "name": "阵列与实例化",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/instance_arrays.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C026",
+      "name": "高级路径操作",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/path_algorithms.py",
+        "scripts/path_geometry.py",
+        "scripts/path_regions.py",
+        "scripts/planar_geometry.py",
+        "scripts/scene_regions.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/path_geometry.py",
+        "scripts/path_regions.py",
+        "scripts/planar_geometry.py",
+        "scripts/scene_regions.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C027",
+      "name": "多层材质",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/optical_layers.py",
+        "scripts/material_compiler.py",
+        "scripts/scene_material.py",
+        "scripts/procedural_texture.py",
+        "scripts/visual_region.py",
+        "scripts/scene_visual.py",
+        "scripts/surface_texture.py",
+        "scripts/sphere_material.py",
+        "scripts/scene_sphere_material.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/material_compiler.py",
+        "scripts/sphere_material.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C028",
+      "name": "环境遮蔽近似",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/projected_illustration.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/projected_illustration.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C029",
+      "name": "透明介质光学近似",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/optical_layers.py",
+        "scripts/scene_optical.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C030",
+      "name": "科学场可视化",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scalar_fields.py",
+        "scripts/visual_fields.py",
+        "scripts/panel_delivery.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "field_panels"
+      ],
+      "routes_any": [
+        "field_panels"
+      ],
+      "primary_routes": [
+        "field_panels"
+      ],
+      "catalog_fallback_route": "field_panels",
+      "scripts_in_handler_closure": [
+        "scripts/panel_delivery.py",
+        "scripts/scalar_fields.py",
+        "scripts/visual_fields.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C031",
+      "name": "等值面与体数据",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/cube_data.py",
+        "scripts/volume_geometry.py",
+        "scripts/mesh_processing.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/cube_data.py",
+        "scripts/mesh_processing.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C032",
+      "name": "智能组件",
+      "category": "scene",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scientific_components.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "experimental_device_scene"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/scientific_components.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C033",
+      "name": "装配约束",
+      "category": "scene",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scene_layout.py",
+        "scripts/scene_compiler.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/scene_compiler.py",
+        "scripts/scene_layout.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C034",
+      "name": "工程尺寸标注",
+      "category": "information",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/dimension_annotations.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C035",
+      "name": "多尺度放大",
+      "category": "information",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/source_region_views.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C036",
+      "name": "原生连接与动态跟随",
+      "category": "scene",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/native_connections.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/native_connections.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C037",
+      "name": "颜色变换",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/native3d.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/native3d.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C038",
+      "name": "样式与主题",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/pptx_primitives.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/pptx_primitives.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C039",
+      "name": "语义元数据与编辑保护",
+      "category": "scene",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/edit_native.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "localized_style_edit"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/edit_native.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C040",
+      "name": "SmartArt与其他原生对象",
+      "category": "import",
+      "status": "planned",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C041",
+      "name": "参考图解析与重建",
+      "category": "design",
+      "status": "workflow",
+      "implementation_scripts": [
+        "scripts/catalog_native3d.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "reference_figure_reconstruction"
+      ],
+      "routes_any": [
+        "reference_figure_reconstruction"
+      ],
+      "primary_routes": [],
+      "catalog_fallback_route": "reference_figure_reconstruction",
+      "scripts_in_handler_closure": [],
+      "tier": "A_route"
+    },
+    {
+      "id": "C042",
+      "name": "多方案构图",
+      "category": "design",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C043",
+      "name": "科研语义关系",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scientific_process_graph.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/scientific_process_graph.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C044",
+      "name": "审美评价与迭代",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C045",
+      "name": "按科学内容设计",
+      "category": "design",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C046",
+      "name": "可编辑性等级",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C047",
+      "name": "保留人工修改的往返编辑",
+      "category": "editing",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/edit_native.py",
+        "scripts/scene_diff.py",
+        "scripts/scene_diff_mesh.py",
+        "scripts/scene_update.py",
+        "scripts/scene_baseline.py",
+        "scripts/scene_versions.py",
+        "scripts/scene_resolution.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "localized_style_edit"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/edit_native.py",
+        "scripts/scene_baseline.py",
+        "scripts/scene_diff.py",
+        "scripts/scene_diff_mesh.py",
+        "scripts/scene_resolution.py",
+        "scripts/scene_update.py",
+        "scripts/scene_versions.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C048",
+      "name": "文件体积与性能",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [
+        "scripts/projected_illustration.py",
+        "scripts/mesh_processing.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/mesh_processing.py",
+        "scripts/projected_illustration.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C049",
+      "name": "跨平台兼容性",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C050",
+      "name": "绘图能力基准",
+      "category": "quality",
+      "status": "partial",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C051",
+      "name": "渐变网格近似",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/native_color_field.py",
+        "scripts/oblique_tube_surface.py",
+        "scripts/curved_color_field.py",
+        "scripts/hollow_surface.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/native_color_field.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C052",
+      "name": "矢量混合与形态插值",
+      "category": "geometry",
+      "status": "planned",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C053",
+      "name": "可变宽度路径",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/path_algorithms.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C054",
+      "name": "曲线连续性",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C055",
+      "name": "显微区域轮廓追踪",
+      "category": "import",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/micro_profiles.py",
+        "scripts/visual_micro.py",
+        "scripts/origin_figures.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "figure_source_inspection",
+        "microscopy",
+        "origin_curve_analysis",
+        "origin_curve_style",
+        "scientific_data_plot"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/micro_profiles.py",
+        "scripts/origin_figures.py",
+        "scripts/visual_micro.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C056",
+      "name": "多路径填充与拓扑",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/planar_geometry.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/planar_geometry.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C057",
+      "name": "沿路径文字",
+      "category": "typography",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/path_text.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "path_text_edit"
+      ],
+      "routes_any": [
+        "path_text_edit"
+      ],
+      "primary_routes": [
+        "path_text_edit"
+      ],
+      "catalog_fallback_route": "path_text_edit",
+      "scripts_in_handler_closure": [
+        "scripts/path_text.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C058",
+      "name": "高级效果树",
+      "category": "material",
+      "status": "planned",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C059",
+      "name": "图片填充变换",
+      "category": "import",
+      "status": "planned",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C060",
+      "name": "非破坏性图片处理",
+      "category": "import",
+      "status": "planned",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C061",
+      "name": "组合坐标系",
+      "category": "scene",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/native3d.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/native3d.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C062",
+      "name": "旋转中心与基准",
+      "category": "spatial",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/spatial_geometry.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/spatial_geometry.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C063",
+      "name": "文本边界与度量",
+      "category": "typography",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/font_metrics.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/font_metrics.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C064",
+      "name": "精确隐线与遮挡",
+      "category": "spatial",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/mesh_visibility.py",
+        "scripts/scene_mesh.py",
+        "scripts/scene_diff_mesh.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/mesh_visibility.py",
+        "scripts/scene_diff_mesh.py",
+        "scripts/scene_mesh.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C065",
+      "name": "轮廓边界提取",
+      "category": "spatial",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/mesh_visibility.py",
+        "scripts/scene_mesh.py",
+        "scripts/scene_diff_mesh.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/mesh_visibility.py",
+        "scripts/scene_diff_mesh.py",
+        "scripts/scene_mesh.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C066",
+      "name": "曲面UV映射",
+      "category": "spatial",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/surface_coordinates.py",
+        "scripts/surface_texture.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C067",
+      "name": "程序化形态",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/grain_texture.py",
+        "scripts/procedural_texture.py",
+        "scripts/visual_region.py",
+        "scripts/scene_visual.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C068",
+      "name": "自适应曲面细分",
+      "category": "spatial",
+      "status": "planned",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C069",
+      "name": "二维化学结构",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/chemdraw_ole.py",
+        "scripts/chemdraw_storage.py",
+        "scripts/chemdraw_preview.py",
+        "scripts/check_chemdraw.py",
+        "scripts/chemical_layout.py",
+        "scripts/organic_synthesis.py",
+        "scripts/organic_routes.py",
+        "scripts/organic_arrows.py",
+        "scripts/organic_projections.py",
+        "scripts/chemdraw_update.py",
+        "scripts/organic_network.py",
+        "scripts/organic_events.py",
+        "scripts/organic_balance.py",
+        "scripts/organic_electrons.py",
+        "scripts/organic_sites.py",
+        "scripts/organic_links.py",
+        "scripts/organic_print.py",
+        "scripts/organic_biomolecules.py",
+        "scripts/organic_elementary.py",
+        "scripts/cbyd_route.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "coordination_diagram",
+        "organic_mechanism",
+        "organic_synthesis_route"
+      ],
+      "routes_any": [
+        "chemdraw_revision",
+        "coordination_diagram",
+        "organic_mechanism",
+        "organic_synthesis_route"
+      ],
+      "primary_routes": [
+        "chemdraw_revision",
+        "coordination_diagram",
+        "organic_mechanism",
+        "organic_synthesis_route"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/check_chemdraw.py",
+        "scripts/chemdraw_ole.py",
+        "scripts/chemdraw_preview.py",
+        "scripts/chemdraw_storage.py",
+        "scripts/chemdraw_update.py",
+        "scripts/chemical_layout.py",
+        "scripts/organic_arrows.py",
+        "scripts/organic_balance.py",
+        "scripts/organic_biomolecules.py",
+        "scripts/organic_electrons.py",
+        "scripts/organic_elementary.py",
+        "scripts/organic_events.py",
+        "scripts/organic_links.py",
+        "scripts/organic_network.py",
+        "scripts/organic_print.py",
+        "scripts/organic_projections.py",
+        "scripts/organic_routes.py",
+        "scripts/organic_sites.py",
+        "scripts/organic_synthesis.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C070",
+      "name": "晶体学表达",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/crystal_geometry.py",
+        "scripts/crystal_annotations.py",
+        "scripts/periodic_structure.py",
+        "scripts/scene_periodic_structure.py",
+        "scripts/vesta_palette.py",
+        "scripts/structure_chemistry.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/crystal_geometry.py",
+        "scripts/periodic_structure.py",
+        "scripts/structure_chemistry.py",
+        "scripts/vesta_palette.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C071",
+      "name": "科研网络布局",
+      "category": "information",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/label_layout.py",
+        "scripts/route_paths.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/label_layout.py",
+        "scripts/route_paths.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C072",
+      "name": "数据到视觉映射",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scalar_fields.py",
+        "scripts/cube_data.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/cube_data.py",
+        "scripts/scalar_fields.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C073",
+      "name": "最终尺寸可读性",
+      "category": "publication",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C074",
+      "name": "出版色彩管理",
+      "category": "publication",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C075",
+      "name": "PowerPoint 整页投稿图导出与分辨率检查",
+      "category": "publication",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/figure_print.py",
+        "scripts/figure_pdf.py",
+        "scripts/origin_figures.py",
+        "scripts/render_powerpoint.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "figure_print",
+        "publication_pdf_review"
+      ],
+      "routes_any": [
+        "figure_print",
+        "publication_pdf_review"
+      ],
+      "primary_routes": [
+        "figure_print",
+        "figure_source_inspection",
+        "origin_curve_analysis",
+        "origin_curve_style",
+        "scientific_data_plot"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/figure_pdf.py",
+        "scripts/figure_print.py",
+        "scripts/origin_figures.py",
+        "scripts/render_powerpoint.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C076",
+      "name": "科学来源追踪",
+      "category": "science",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C077",
+      "name": "通用图形DSL",
+      "category": "scene",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scene_compiler.py",
+        "scripts/scene_layout.py",
+        "scripts/scene_regions.py",
+        "scripts/scene_svg_paths.py",
+        "scripts/svg_import.py",
+        "scripts/svg_clip.py",
+        "scripts/scene_mesh.py",
+        "scripts/mesh_processing.py",
+        "scripts/scene_diff.py",
+        "scripts/scene_diff_mesh.py",
+        "scripts/scene_update.py",
+        "scripts/scene_baseline.py",
+        "scripts/scene_versions.py",
+        "scripts/mesh_visibility.py",
+        "scripts/scene_visual.py",
+        "scripts/visual_region.py",
+        "scripts/scene_curve_arrows.py",
+        "scripts/curve_route_planner.py",
+        "scripts/scene_curved_sweep.py",
+        "scripts/scene_hollow_revolution.py",
+        "scripts/scene_planar_shadows.py",
+        "scripts/scene_ball_stick.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/curve_route_planner.py",
+        "scripts/mesh_processing.py",
+        "scripts/mesh_visibility.py",
+        "scripts/scene_ball_stick.py",
+        "scripts/scene_baseline.py",
+        "scripts/scene_compiler.py",
+        "scripts/scene_curve_arrows.py",
+        "scripts/scene_diff.py",
+        "scripts/scene_diff_mesh.py",
+        "scripts/scene_layout.py",
+        "scripts/scene_mesh.py",
+        "scripts/scene_regions.py",
+        "scripts/scene_svg_paths.py",
+        "scripts/scene_update.py",
+        "scripts/scene_versions.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C078",
+      "name": "技法探索",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C079",
+      "name": "语义选择与局部重绘",
+      "category": "editing",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/edit_native.py",
+        "scripts/scene_diff.py",
+        "scripts/scene_diff_mesh.py",
+        "scripts/scene_update.py",
+        "scripts/scene_baseline.py",
+        "scripts/scene_versions.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "localized_style_edit"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/edit_native.py",
+        "scripts/scene_baseline.py",
+        "scripts/scene_diff.py",
+        "scripts/scene_diff_mesh.py",
+        "scripts/scene_update.py",
+        "scripts/scene_versions.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C080",
+      "name": "渐进加载与调度",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [
+        "scripts/query_capabilities.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "scientific_ppt_illustration"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C081",
+      "name": "混合模式近似",
+      "category": "material",
+      "status": "planned",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C082",
+      "name": "高光形状建模",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/projected_illustration.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/projected_illustration.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C083",
+      "name": "接触面与相交边界",
+      "category": "spatial",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/projected_illustration.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/projected_illustration.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C084",
+      "name": "视觉深度提示",
+      "category": "design",
+      "status": "partial",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C085",
+      "name": "渐变坐标空间",
+      "category": "material",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/pptx_primitives.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/pptx_primitives.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C086",
+      "name": "面片接缝处理",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/spatial_geometry.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/spatial_geometry.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C087",
+      "name": "内外与多重描边",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/planar_geometry.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/planar_geometry.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C088",
+      "name": "解析曲面",
+      "category": "spatial",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/spatial_geometry.py",
+        "scripts/oblique_tube_surface.py",
+        "scripts/curved_sweep.py",
+        "scripts/scene_curved_sweep.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/spatial_geometry.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C089",
+      "name": "三维实体布尔",
+      "category": "spatial",
+      "status": "planned",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C090",
+      "name": "多相界面",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/material_architectures.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/material_architectures.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C091",
+      "name": "液体液滴气泡",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/scientific_components.py",
+        "scripts/optical_layers.py",
+        "scripts/scene_optical.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "experimental_device_scene"
+      ],
+      "routes_any": [
+        "experimental_device_scene"
+      ],
+      "primary_routes": [
+        "experimental_device_scene"
+      ],
+      "catalog_fallback_route": "experimental_device_scene",
+      "scripts_in_handler_closure": [
+        "scripts/scientific_components.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C092",
+      "name": "PowerPoint 科研动画与运动路径",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/powerpoint_motion.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "powerpoint_motion"
+      ],
+      "routes_any": [
+        "powerpoint_motion"
+      ],
+      "primary_routes": [
+        "powerpoint_motion"
+      ],
+      "catalog_fallback_route": "powerpoint_motion",
+      "scripts_in_handler_closure": [
+        "scripts/powerpoint_motion.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C093",
+      "name": "科学视觉语法",
+      "category": "information",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C094",
+      "name": "图例同步",
+      "category": "information",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C095",
+      "name": "跨学科科学符号",
+      "category": "science",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C096",
+      "name": "文章级视觉一致性",
+      "category": "design",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C097",
+      "name": "真实尺度与显示尺度",
+      "category": "science",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C098",
+      "name": "光学对齐",
+      "category": "design",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C099",
+      "name": "视觉细节预算",
+      "category": "design",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C100",
+      "name": "多种表现方式协调",
+      "category": "design",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C101",
+      "name": "原生属性枚举",
+      "category": "quality",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/drawingml.py",
+        "scripts/query_capabilities.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "scientific_ppt_illustration"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/drawingml.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C102",
+      "name": "学习期刊风格、PPT 母版与课题组样式",
+      "category": "quality",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/template_profile.py",
+        "scripts/paper_pdf_style.py",
+        "scripts/publication_styles.py",
+        "scripts/figure_styles.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "style_audit"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/figure_styles.py",
+        "scripts/paper_pdf_style.py",
+        "scripts/publication_styles.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C103",
+      "name": "属性差分学习",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [
+        "scripts/catalog_native3d.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C104",
+      "name": "原生组件移植",
+      "category": "editing",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C105",
+      "name": "人工编辑辅助",
+      "category": "editing",
+      "status": "workflow",
+      "implementation_scripts": [
+        "scripts/edit_native.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "localized_style_edit"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/edit_native.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C106",
+      "name": "单对象调试",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C107",
+      "name": "渲染能力与替代策略",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C108",
+      "name": "技法检索",
+      "category": "quality",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/query_capabilities.py",
+        "scripts/task_router.py",
+        "scripts/scientific_ppt.py",
+        "scripts/workflow_actions.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "scientific_ppt_illustration"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C109",
+      "name": "开放绘图接口",
+      "category": "geometry",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/pptx_primitives.py",
+        "scripts/spatial_geometry.py",
+        "scripts/scene_compiler.py",
+        "scripts/scene_mesh.py",
+        "scripts/path_geometry.py",
+        "scripts/mesh_visibility.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/mesh_visibility.py",
+        "scripts/path_geometry.py",
+        "scripts/pptx_primitives.py",
+        "scripts/scene_compiler.py",
+        "scripts/scene_mesh.py",
+        "scripts/spatial_geometry.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C110",
+      "name": "技法版本管理",
+      "category": "quality",
+      "status": "workflow",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C111",
+      "name": "VTK 周期晶体与 VESTA 风格标注",
+      "category": "3d-structures",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/rendered_structures.py",
+        "scripts/scene_rendered_structures.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/rendered_structures.py",
+        "scripts/scene_rendered_structures.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C112",
+      "name": "催化剂吸附差异化成键",
+      "category": "3d-structures",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/rendered_structures.py",
+        "scripts/adsorption_scene.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/adsorption_scene.py",
+        "scripts/rendered_structures.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C113",
+      "name": "结构与标量场统一混合渲染",
+      "category": "3d-structures",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/rendered_scientific_3d.py",
+        "scripts/scientific_lighting.py",
+        "scripts/scene_rendered_structures.py",
+        "scripts/rendered_fields.py",
+        "scripts/panel_delivery.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "rendered_3d_scene"
+      ],
+      "routes_any": [
+        "rendered_3d_scene"
+      ],
+      "primary_routes": [
+        "rendered_3d_scene"
+      ],
+      "catalog_fallback_route": "rendered_3d_scene",
+      "scripts_in_handler_closure": [
+        "scripts/panel_delivery.py",
+        "scripts/rendered_fields.py",
+        "scripts/rendered_scientific_3d.py",
+        "scripts/scene_rendered_structures.py",
+        "scripts/scientific_lighting.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C114",
+      "name": "Native 与 Rendered 三维作品库",
+      "category": "3d-structures",
+      "status": "implemented",
+      "implementation_scripts": [],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "D_planned_or_no_script"
+    },
+    {
+      "id": "C115",
+      "name": "VESTA 批量构型排版与 SI 插图",
+      "category": "science",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/vesta_si.py",
+        "scripts/vesta_revise.py",
+        "scripts/vesta_plate.py",
+        "scripts/vesta_cache.py",
+        "scripts/vesta_native.py",
+        "scripts/vesta_plan.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "vesta_batch_si"
+      ],
+      "routes_any": [
+        "vesta_batch_si"
+      ],
+      "primary_routes": [
+        "vesta_batch_si"
+      ],
+      "catalog_fallback_route": "vesta_batch_si",
+      "scripts_in_handler_closure": [
+        "scripts/vesta_cache.py",
+        "scripts/vesta_native.py",
+        "scripts/vesta_plate.py",
+        "scripts/vesta_si.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C116",
+      "name": "多面板 Figure 智能组图与已有图稿重排",
+      "category": "publication",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/origin_figures.py",
+        "scripts/figure_reflow.py",
+        "scripts/panel_flow.py",
+        "scripts/origin_layout.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "figure_reflow"
+      ],
+      "routes_any": [
+        "figure_reflow"
+      ],
+      "primary_routes": [
+        "figure_reflow",
+        "figure_source_inspection",
+        "origin_curve_analysis",
+        "origin_curve_style",
+        "scientific_data_plot"
+      ],
+      "catalog_fallback_route": "figure_reflow",
+      "scripts_in_handler_closure": [
+        "scripts/figure_reflow.py",
+        "scripts/origin_figures.py",
+        "scripts/origin_layout.py",
+        "scripts/panel_flow.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C117",
+      "name": "已有 PPT 精确局部修改与单原子改色",
+      "category": "editing",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/edit_native.py",
+        "scripts/figure_styles.py",
+        "scripts/native_connections.py",
+        "scripts/semantic_registry.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "localized_style_edit"
+      ],
+      "routes_any": [
+        "figure_source_inspection",
+        "localized_style_edit",
+        "origin_pie"
+      ],
+      "primary_routes": [
+        "localized_style_edit",
+        "style_audit"
+      ],
+      "catalog_fallback_route": "localized_style_edit",
+      "scripts_in_handler_closure": [
+        "scripts/edit_native.py",
+        "scripts/figure_styles.py",
+        "scripts/native_connections.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C118",
+      "name": "PPT、Word 正文、SI 与汇报图稿联动",
+      "category": "editing",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/paper_series.py",
+        "scripts/figure_revision.py",
+        "scripts/panel_refresh.py",
+        "scripts/office_pictures.py",
+        "scripts/office_text.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "figure_local_revision",
+        "paper_linked_revision"
+      ],
+      "routes_any": [
+        "figure_local_revision",
+        "paper_linked_revision"
+      ],
+      "primary_routes": [
+        "figure_local_revision",
+        "paper_linked_revision"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/figure_revision.py",
+        "scripts/office_pictures.py",
+        "scripts/office_text.py",
+        "scripts/panel_refresh.py",
+        "scripts/paper_series.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C119",
+      "name": "显微图排版、局部放大与比例尺",
+      "category": "science",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/micrograph_scale.py",
+        "scripts/visual_micro.py",
+        "scripts/origin_figures.py",
+        "scripts/panel_delivery.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "microscopy"
+      ],
+      "routes_any": [
+        "microscopy"
+      ],
+      "primary_routes": [
+        "figure_source_inspection",
+        "microscopy",
+        "origin_curve_analysis",
+        "origin_curve_style",
+        "scientific_data_plot"
+      ],
+      "catalog_fallback_route": "microscopy",
+      "scripts_in_handler_closure": [
+        "scripts/micrograph_scale.py",
+        "scripts/origin_figures.py",
+        "scripts/panel_delivery.py",
+        "scripts/visual_micro.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C120",
+      "name": "从科研图稿编排学术汇报",
+      "category": "publication",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/research_talk.py",
+        "scripts/academic_talk.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "research_talk"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/academic_talk.py",
+        "scripts/research_talk.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C121",
+      "name": "科研数据筛选与模型结果图",
+      "category": "science",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/origin_screening.py",
+        "scripts/origin_figures.py",
+        "scripts/origin_publication.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [
+        "origin_curve_analysis"
+      ],
+      "primary_routes": [
+        "figure_source_inspection",
+        "origin_curve_analysis",
+        "origin_curve_style",
+        "scientific_data_plot"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/origin_figures.py",
+        "scripts/origin_publication.py",
+        "scripts/origin_screening.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C122",
+      "name": "Graphical Abstract 与已有科研面板组合",
+      "category": "publication",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/graphical_abstract.py",
+        "scripts/figure_panels.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "graphical_abstract"
+      ],
+      "routes_any": [
+        "graphical_abstract",
+        "image_placement"
+      ],
+      "primary_routes": [
+        "graphical_abstract",
+        "image_placement"
+      ],
+      "catalog_fallback_route": "graphical_abstract",
+      "scripts_in_handler_closure": [
+        "scripts/figure_panels.py",
+        "scripts/graphical_abstract.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C123",
+      "name": "论文级语义配色与视觉编码",
+      "category": "design",
+      "status": "workflow",
+      "implementation_scripts": [
+        "scripts/semantic_palette.py",
+        "scripts/palette_assets.py",
+        "scripts/paper_entities.py",
+        "scripts/scientific_scales.py",
+        "scripts/origin_figures.py",
+        "scripts/origin_palette.py",
+        "scripts/figure_styles.py",
+        "scripts/vesta_plan.py",
+        "scripts/vesta_si.py",
+        "scripts/vesta_revise.py",
+        "scripts/vector_palette.py",
+        "scripts/compile_svg.py",
+        "scripts/organic_synthesis.py",
+        "scripts/paper_series.py",
+        "scripts/figure_revision.py",
+        "scripts/origin_profiles.py",
+        "scripts/vesta_palette.py",
+        "scripts/palette_apply.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "paper_visual_consistency",
+        "style_audit"
+      ],
+      "routes_any": [
+        "figure_source_inspection",
+        "origin_pie",
+        "paper_visual_consistency",
+        "style_audit"
+      ],
+      "primary_routes": [
+        "figure_local_revision",
+        "figure_source_inspection",
+        "origin_curve_analysis",
+        "origin_curve_style",
+        "paper_linked_revision",
+        "paper_visual_consistency",
+        "scientific_data_plot",
+        "style_audit",
+        "vesta_batch_si"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/figure_revision.py",
+        "scripts/figure_styles.py",
+        "scripts/organic_synthesis.py",
+        "scripts/origin_figures.py",
+        "scripts/origin_palette.py",
+        "scripts/origin_profiles.py",
+        "scripts/palette_apply.py",
+        "scripts/palette_assets.py",
+        "scripts/paper_entities.py",
+        "scripts/paper_series.py",
+        "scripts/scientific_scales.py",
+        "scripts/semantic_palette.py",
+        "scripts/vesta_palette.py",
+        "scripts/vesta_si.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C124",
+      "name": "科学证据感知 Figure 排版",
+      "category": "design",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/evidence_layout.py",
+        "scripts/figure_reflow.py",
+        "scripts/publication_layout.py",
+        "scripts/panel_flow.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "figure_reflow"
+      ],
+      "routes_any": [
+        "figure_reflow"
+      ],
+      "primary_routes": [
+        "figure_reflow"
+      ],
+      "catalog_fallback_route": "figure_reflow",
+      "scripts_in_handler_closure": [
+        "scripts/evidence_layout.py",
+        "scripts/figure_reflow.py",
+        "scripts/panel_flow.py",
+        "scripts/publication_layout.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C125",
+      "name": "科研实体统一身份与别名注册",
+      "category": "workflow",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/scientific_entities.py",
+        "scripts/semantic_palette.py",
+        "scripts/query_capabilities.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "paper_visual_consistency",
+        "style_audit"
+      ],
+      "routes_any": [
+        "paper_visual_consistency",
+        "style_audit"
+      ],
+      "primary_routes": [
+        "paper_visual_consistency",
+        "scientific_ppt_illustration"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/scientific_entities.py",
+        "scripts/semantic_palette.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C126",
+      "name": "正文、图注、SI 与 PPT 联合语义分析",
+      "category": "workflow",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/manuscript_visual_semantics.py",
+        "scripts/manuscript_semantics.py",
+        "scripts/manuscript_lint.py",
+        "scripts/manuscript_format.py",
+        "scripts/word_layout.py",
+        "scripts/journal_guidelines.py",
+        "scripts/paper_series.py",
+        "scripts/journal_library.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [
+        "journal_guidelines",
+        "manuscript_format",
+        "manuscript_lint",
+        "manuscript_semantics",
+        "paper_visual_consistency",
+        "style_audit"
+      ],
+      "routes_any": [
+        "journal_guidelines",
+        "manuscript_format",
+        "manuscript_lint",
+        "manuscript_semantics",
+        "paper_visual_consistency",
+        "style_audit"
+      ],
+      "primary_routes": [
+        "journal_guidelines",
+        "manuscript_format",
+        "manuscript_lint",
+        "manuscript_semantics",
+        "paper_linked_revision"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/journal_guidelines.py",
+        "scripts/journal_library.py",
+        "scripts/manuscript_format.py",
+        "scripts/manuscript_lint.py",
+        "scripts/manuscript_semantics.py",
+        "scripts/manuscript_visual_semantics.py",
+        "scripts/paper_series.py",
+        "scripts/word_layout.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C127",
+      "name": "科研工作流端到端性能与源 Token 基准",
+      "category": "workflow",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/workflow_benchmark.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [],
+      "tier": "C_script_only"
+    },
+    {
+      "id": "C128",
+      "name": "参考图可拆分重建与交付边界验收",
+      "category": "workflow",
+      "status": "partial",
+      "implementation_scripts": [
+        "scripts/reference_reconstruction.py",
+        "scripts/reference_scene.py",
+        "scripts/reference_feedback.py",
+        "scripts/reference_relations.py",
+        "scripts/reference_update.py",
+        "scripts/reference_composition.py",
+        "scripts/preview_layout.py",
+        "scripts/task_router.py",
+        "scripts/projected_illustration.py",
+        "scripts/figure_reconstruction.py",
+        "scripts/audit_pptx.py",
+        "scripts/powerpoint_visual_review.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [
+        "reference_figure_reconstruction"
+      ],
+      "primary_routes": [
+        "reference_figure_reconstruction"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/audit_pptx.py",
+        "scripts/figure_reconstruction.py",
+        "scripts/powerpoint_visual_review.py",
+        "scripts/preview_layout.py",
+        "scripts/projected_illustration.py",
+        "scripts/reference_feedback.py",
+        "scripts/reference_relations.py",
+        "scripts/reference_scene.py",
+        "scripts/reference_update.py"
+      ],
+      "tier": "A_route"
+    },
+    {
+      "id": "C129",
+      "name": "科研图稿迭代预览缓存与批量软件会话复用",
+      "category": "workflow",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/iteration_preview.py",
+        "scripts/figure_panels.py",
+        "scripts/office_session.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/figure_panels.py",
+        "scripts/office_session.py"
+      ],
+      "tier": "B_indirect"
+    },
+    {
+      "id": "C130",
+      "name": "科研图稿任务契约与三维材质边界",
+      "category": "workflow",
+      "status": "implemented",
+      "implementation_scripts": [
+        "scripts/figure_task_contract.py",
+        "scripts/semantic_registry.py",
+        "scripts/edit_native.py",
+        "scripts/reference_reconstruction.py",
+        "scripts/audit_pptx.py",
+        "scripts/powerpoint_visual_review.py"
+      ],
+      "implementation_missing": [],
+      "routes_declared": [],
+      "routes_any": [],
+      "primary_routes": [
+        "localized_style_edit"
+      ],
+      "catalog_fallback_route": null,
+      "scripts_in_handler_closure": [
+        "scripts/audit_pptx.py",
+        "scripts/edit_native.py",
+        "scripts/powerpoint_visual_review.py"
+      ],
+      "tier": "B_indirect"
+    }
+  ],
+  "dispatch_branches": [
+    {
+      "line": 499,
+      "routes": [
+        "field_panels",
+        "microscopy",
+        "rendered_3d_scene"
+      ],
+      "modules": [
+        "panel_delivery"
+      ]
+    },
+    {
+      "line": 504,
+      "routes": [
+        "figure_local_revision",
+        "figure_reflow",
+        "localized_style_edit"
+      ],
+      "modules": [
+        "edit_native"
+      ]
+    },
+    {
+      "line": 511,
+      "routes": [
+        "entity_provenance"
+      ],
+      "modules": [
+        "entity_source_scanner"
+      ]
+    },
+    {
+      "line": 516,
+      "routes": [
+        "research_talk"
+      ],
+      "modules": [
+        "research_talk"
+      ]
+    },
+    {
+      "line": 522,
+      "routes": [
+        "scientific_text_formatting",
+        "word_document_revision"
+      ],
+      "modules": [
+        "manuscript_objects"
+      ]
+    },
+    {
+      "line": 527,
+      "routes": [
+        "journal_guidelines"
+      ],
+      "modules": [
+        "journal_guidelines"
+      ]
+    },
+    {
+      "line": 532,
+      "routes": [
+        "figure_print"
+      ],
+      "modules": [
+        "figure_print"
+      ]
+    },
+    {
+      "line": 551,
+      "routes": [
+        "powerpoint_motion"
+      ],
+      "modules": [
+        "powerpoint_motion"
+      ]
+    },
+    {
+      "line": 558,
+      "routes": [
+        "origin_curve_style"
+      ],
+      "modules": [
+        "origin_projects"
+      ]
+    },
+    {
+      "line": 566,
+      "routes": [
+        "origin_spectra"
+      ],
+      "modules": [
+        "origin_spectra",
+        "xrd_pipeline"
+      ]
+    },
+    {
+      "line": 618,
+      "routes": [
+        "manuscript_semantics"
+      ],
+      "modules": [
+        "manuscript_semantics"
+      ]
+    },
+    {
+      "line": 622,
+      "routes": [
+        "manuscript_format"
+      ],
+      "modules": [
+        "manuscript_format"
+      ]
+    },
+    {
+      "line": 628,
+      "routes": [
+        "manuscript_lint"
+      ],
+      "modules": [
+        "manuscript_lint"
+      ]
+    },
+    {
+      "line": 636,
+      "routes": [
+        "review_response_mapping"
+      ],
+      "modules": [
+        "manuscript_objects"
+      ]
+    },
+    {
+      "line": 645,
+      "routes": [
+        "chemdraw_revision"
+      ],
+      "modules": [
+        "check_chemdraw",
+        "chemdraw_update"
+      ]
+    },
+    {
+      "line": 653,
+      "routes": [
+        "paper_linked_revision"
+      ],
+      "modules": [
+        "paper_series"
+      ]
+    },
+    {
+      "line": 680,
+      "routes": [
+        "field_panels",
+        "microscopy"
+      ],
+      "modules": [
+        "micrograph_scale",
+        "visual_fields",
+        "visual_micro"
+      ]
+    },
+    {
+      "line": 711,
+      "routes": [
+        "vesta_batch_si"
+      ],
+      "modules": [
+        "vesta_si"
+      ]
+    },
+    {
+      "line": 718,
+      "routes": [
+        "figure_source_inspection"
+      ],
+      "modules": [
+        "edit_native",
+        "origin_figures"
+      ]
+    },
+    {
+      "line": 731,
+      "routes": [
+        "origin_lens"
+      ],
+      "modules": [
+        "origin_lens",
+        "route_support"
+      ]
+    },
+    {
+      "line": 781,
+      "routes": [
+        "origin_pie"
+      ],
+      "modules": [
+        "origin_pie"
+      ]
+    },
+    {
+      "line": 786,
+      "routes": [
+        "origin_curve_analysis",
+        "scientific_data_plot"
+      ],
+      "modules": [
+        "origin_analysis",
+        "origin_figures"
+      ]
+    },
+    {
+      "line": 798,
+      "routes": [
+        "coordination_diagram",
+        "organic_mechanism",
+        "organic_synthesis_route"
+      ],
+      "modules": [
+        "check_chemdraw",
+        "chemdraw_ole",
+        "organic_biomolecules",
+        "organic_synthesis",
+        "pptx_primitives"
+      ]
+    },
+    {
+      "line": 834,
+      "routes": [
+        "graphical_abstract",
+        "image_placement"
+      ],
+      "modules": [
+        "graphical_abstract"
+      ]
+    },
+    {
+      "line": 859,
+      "routes": [
+        "experimental_device_scene",
+        "native_scene"
+      ],
+      "modules": [
+        "visual_scenes"
+      ]
+    },
+    {
+      "line": 877,
+      "routes": [
+        "reference_figure_reconstruction"
+      ],
+      "modules": [
+        "figure_reconstruction"
+      ]
+    },
+    {
+      "line": 889,
+      "routes": [
+        "path_text_edit"
+      ],
+      "modules": [
+        "path_text"
+      ]
+    },
+    {
+      "line": 894,
+      "routes": [
+        "paper_visual_consistency"
+      ],
+      "modules": [
+        "palette_apply",
+        "semantic_palette"
+      ]
+    },
+    {
+      "line": 911,
+      "routes": [
+        "rendered_3d_scene"
+      ],
+      "modules": [
+        "rendered_scientific_3d"
+      ]
+    },
+    {
+      "line": 927,
+      "routes": [
+        "document_comparison"
+      ],
+      "modules": [
+        "manuscript_objects",
+        "presentation_compare"
+      ]
+    },
+    {
+      "line": 936,
+      "routes": [
+        "publication_pdf_review"
+      ],
+      "modules": [
+        "paper_pdf_review"
+      ]
+    },
+    {
+      "line": 940,
+      "routes": [
+        "style_audit"
+      ],
+      "modules": [
+        "edit_native",
+        "figure_styles"
+      ]
+    }
+  ]
+}

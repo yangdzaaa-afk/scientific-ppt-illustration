@@ -1630,7 +1630,7 @@ def analyze_xanes(x, y, spec=None, reference=None):
     return analysis
 
 
-def xanes_zoom(x, y, spec=None, reference=None):
+def xanes_zoom(x, y=None, spec=None, reference=None):
     """Recommend a zoom region for a specific XANES question.
 
     ``spec["question"]`` is one of ``edge_shift``, ``white_line``, ``feature``,
@@ -1638,7 +1638,15 @@ def xanes_zoom(x, y, spec=None, reference=None):
     window; the region never comes from the geometric centre or a fixed
     fraction of the axis.  With no question, the choice is inferred from the
     observed features and reported as inferred.
+
+    For several spectra call ``xanes_zoom(names_and_spectra, None, spec)``
+    where ``names_and_spectra`` is ``[(x, y), ...]`` or ``{name: (x, y)}``;
+    that dispatches to :func:`xanes_zoom_multi` and never falls back to the
+    single-spectrum path.  With a single spectrum ``y`` is required and the
+    behaviour is unchanged.
     """
+    if y is None:
+        return xanes_zoom_multi(None, x, spec, reference)
     spec = dict(spec or {})
     xa, ya, _ = _prepare_xy(x, y, minimum=20)
     question = spec.get("question")
@@ -1797,6 +1805,778 @@ def xanes_zoom(x, y, spec=None, reference=None):
         "lens_note": "Pass lens_region [xlo, xhi, ylo, yhi] as origin_lens 'region' and choose the "
                      "detail window with origin_lens.window_for_region(region, xlim=..., ylim=...), "
                      "which returns the [left, top, diameter] window away from the selected data.",
+    }
+
+
+# ---------------------------------------------------------------------------
+# XANES multi-sample: common grid, edge/white-line/feature comparison,
+# difference region and one zoom window covering every sample
+# ---------------------------------------------------------------------------
+
+XANES_SHIFT_REFERENCES = ("first", "mean", "lowest")
+XANES_MULTI_DEFAULTS = {
+    "shift_reference": "first",
+    "feature_tolerance": 8.0,
+    "difference_floor": 0.05,
+    "difference_fraction": 0.3,
+    "difference_noise_sigmas": 5.0,
+    "difference_gap_eV": 0.8,
+    "difference_pad": 0.15,
+    "difference_tail": 0.02,
+    "max_difference_regions": 3,
+    "pre_edge_pad": 2.0,
+    "envelope_smoothing": "auto",
+    "y_pad": 0.10,
+}
+XANES_MULTI_INFER = {"white_line_step_fraction_range": 0.2, "edge_span_eV": 0.3}
+_XANES_LENS_NOTE = (
+    "Pass lens_region [xlo, xhi, ylo, yhi] as origin_lens 'region' and choose the "
+    "detail window with origin_lens.window_for_region(region, xlim=..., ylim=...), "
+    "which returns the [left, top, diameter] window away from the selected data."
+)
+
+
+def _xanes_multi_constants(spec):
+    """Validate and resolve the multi-sample constants (all overridable in spec)."""
+    spec = dict(spec or {})
+    ref = spec.get("shift_reference", XANES_MULTI_DEFAULTS["shift_reference"])
+    if ref not in XANES_SHIFT_REFERENCES:
+        raise ValueError("shift_reference must be one of " + ", ".join(XANES_SHIFT_REFERENCES))
+    out = {"shift_reference": ref}
+    limits = {
+        "feature_tolerance": (0.05, 100.0),
+        "difference_floor": (0.0, 1.0),
+        "difference_fraction": (0.01, 1.0),
+        "difference_noise_sigmas": (0.0, 100.0),
+        "difference_gap_eV": (0.0, 50.0),
+        "difference_pad": (0.0, 1.0),
+        "difference_tail": (0.0, 1.0),
+        "pre_edge_pad": (0.0, 50.0),
+        "y_pad": (0.0, 1.0),
+    }
+    for key, (lo, hi) in limits.items():
+        out[key] = _number(spec.get(key, XANES_MULTI_DEFAULTS[key]), lo, hi, key)
+    regions = spec.get("max_difference_regions", XANES_MULTI_DEFAULTS["max_difference_regions"])
+    if type(regions) is not int or not 1 <= regions <= 8:
+        raise ValueError("max_difference_regions must be an integer in [1, 8]")
+    out["max_difference_regions"] = regions
+    out["envelope_smoothing"] = spec.get(
+        "envelope_smoothing", XANES_MULTI_DEFAULTS["envelope_smoothing"]
+    )
+    return out
+
+
+def _normalize_multi(names, spectra):
+    """Validate multi-sample input into ``(names, [(x, y), ...])``.
+
+    Accepted forms: ``(names, [(x, y), ...])``, ``(names, {name: (x, y)})``,
+    ``({name: (x, y)}, )``, ``([(x, y), ...], )`` and
+    ``([(name, x, y), ...], )``.  Names are stripped; 2 or more spectra are
+    required and names must be unique, non-empty strings.
+    """
+    if spectra is None:
+        if isinstance(names, dict):
+            spectra, names = names, None
+        elif isinstance(names, (list, tuple)) and names and all(
+            isinstance(item, (list, tuple)) and len(item) in (2, 3) for item in names
+        ):
+            spectra, names = names, None
+        else:
+            raise ValueError("spectra must be a list of (x, y) arrays or a {name: (x, y)} mapping")
+    if isinstance(spectra, dict):
+        items = list(spectra.items())
+        for key, _ in items:
+            if not isinstance(key, str) or not key.strip():
+                raise ValueError("Sample names must be non-empty strings")
+        if names is not None and list(names) != [key for key, _ in items]:
+            raise ValueError("names must match the keys of the spectra mapping")
+        names = [key for key, _ in items]
+        spectra = [value for _, value in items]
+    if not isinstance(spectra, (list, tuple)) or len(spectra) == 0:
+        raise ValueError("spectra must be a non-empty list of (x, y) pairs")
+    if names is None:
+        if all(
+            isinstance(item, (list, tuple)) and len(item) == 2 and isinstance(item[0], str)
+            and _is_xy_pair(item[1])
+            for item in spectra
+        ):
+            names = [item[0] for item in spectra]
+            spectra = [item[1] for item in spectra]
+        elif all(
+            isinstance(item, (list, tuple)) and len(item) == 3 and isinstance(item[0], str)
+            for item in spectra
+        ):
+            names = [item[0] for item in spectra]
+            spectra = [item[1:] for item in spectra]
+        else:
+            names = [f"Sample {k + 1}" for k in range(len(spectra))]
+    if not isinstance(names, (list, tuple)) or len(names) != len(spectra):
+        raise ValueError("names and spectra must be lists of the same length")
+    clean = []
+    for name in names:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Sample names must be non-empty strings")
+        if name.strip() in clean:
+            raise ValueError(f"Duplicate sample name {name.strip()!r}; names must be unique")
+        clean.append(name.strip())
+    if len(spectra) < 2:
+        raise ValueError(
+            "Multi-sample XANES analysis needs at least two samples "
+            "(a shared-X table with an X column plus two or more sample columns)"
+        )
+    pairs = []
+    for name, item in zip(clean, spectra):
+        if not (isinstance(item, (list, tuple)) and len(item) == 2):
+            raise ValueError(f"Spectrum {name!r} must be an (x, y) pair")
+        pairs.append((item[0], item[1]))
+    return clean, pairs
+
+
+def _xanes_columns(columns, count, *, maximum=9):
+    """Validate a 0-based column pick: X column first, then 1..8 Y columns."""
+    if (
+        not isinstance(columns, (list, tuple))
+        or not 2 <= len(columns) <= maximum
+        or any(type(c) is not int or not 0 <= c < count for c in columns)
+        or len(set(columns)) != len(columns)
+    ):
+        raise ValueError(
+            f"columns must be 2 to {maximum} distinct 0-based indices: an X column followed by "
+            f"1 to {maximum - 1} Y columns inside a table with {count} columns"
+        )
+    return list(columns)
+
+
+def _xanes_table(path, columns=None):
+    """Read a shared-X XANES delimited table into ``(names, [X, Y1, ...])``.
+
+    The header row is optional (generated names otherwise).  ``columns`` is
+    ``None`` for every column or a 0-based pick with the X column first.
+    """
+    path = Path(path)
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        raise ValueError("Multi-sample XANES tables must be delimited text (CSV, TSV or TXT)") from None
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if not lines:
+        raise ValueError("Empty scan file")
+    first = lines[0]
+    counts = {d: first.count(d) for d in (",", "\t", ";")}
+    best = max(counts, key=lambda d: counts[d])
+    delimiter = best if counts[best] else None
+    rows = [ln.split(delimiter) if delimiter else ln.split() for ln in lines]
+    try:
+        [float(v) for v in rows[0]]
+        header, data = None, rows
+    except ValueError:
+        header, data = [cell.strip() for cell in rows[0]], rows[1:]
+    cells = len(rows[0])
+    if header is None:
+        header = ["X"] + [f"Y{k}" for k in range(1, cells)]
+    if (len(header) != cells or any(not name for name in header)
+            or any(len(row) != cells for row in data)):
+        raise ValueError("Supply a complete shared-X table: one non-empty header per column and no ragged rows")
+    if len(data) < 2:
+        raise ValueError("Expected at least two data rows")
+    try:
+        table = [[float(row[k]) for row in data] for k in range(cells)]
+    except ValueError:
+        raise ValueError("Non-numeric XANES table cell") from None
+    if not all(math.isfinite(v) for col in table for v in col):
+        raise ValueError("Non-finite XANES table value")
+    picked = list(range(cells)) if columns is None else _xanes_columns(columns, cells)
+    return [header[k] for k in picked], [table[k] for k in picked]
+
+
+def analyze_xanes_multi(names, spectra=None, spec=None, reference=None):
+    """Analyse several XANES spectra on a common energy grid and compare them.
+
+    ``names`` / ``spectra`` are as accepted by :func:`_normalize_multi`
+    (e.g. ``analyze_xanes_multi(["A", "B"], [(x1, y1), (x2, y2)])`` or
+    ``analyze_xanes_multi({"A": (x1, y1), "B": (x2, y2)})``).  Spectra on
+    different grids are linearly resampled onto a common grid *on private
+    copies*; the inputs are never modified.  ``reference`` accepts foil
+    spectrum(s) exactly like :func:`analyze_xanes` and is compared with every
+    sample but does not drive the sample difference region.
+
+    Returns per-sample edge (derivative maximum, onset, steep-rise end),
+    white-line energy/height and feature list; edge shifts against the
+    ``shift_reference`` sample (first / mean / lowest); white-line height
+    ordering and change; feature groups matched across samples within
+    ``feature_tolerance``; the data-derived ``difference`` region where the
+    max-min envelope of the step-normalised samples is largest inside the
+    near-edge band; and foil comparisons.  All constants are listed in
+    ``XANES_MULTI_DEFAULTS`` and can be overridden through ``spec``.
+    """
+    from scipy.signal import savgol_filter
+
+    spec = dict(spec or {})
+    names, pairs = _normalize_multi(names, spectra)
+    const = _xanes_multi_constants(spec)
+    sub_spec = {k: spec[k] for k in ("smoothing", "near_edge_width") if k in spec}
+
+    xs, ys = [], []
+    for name, (x, y) in zip(names, pairs):
+        xa, ya, _ = _prepare_xy(x, y, minimum=20)
+        xs.append(xa)
+        ys.append(ya)
+
+    lo = max(float(x[0]) for x in xs)
+    hi = min(float(x[-1]) for x in xs)
+    if not hi > lo:
+        raise ValueError("Spectra do not overlap in energy")
+    same_grid = all(
+        len(x) == len(xs[0]) and bool(np.allclose(x, xs[0], rtol=0, atol=1e-9)) for x in xs[1:]
+    )
+    if same_grid:
+        grid = xs[0].copy()
+        values = [y.copy() for y in ys]
+    else:
+        m = min(max(len(x) for x in xs), 2001)
+        grid = np.linspace(lo, hi, m)
+        values = [np.interp(grid, x, y) for x, y in zip(xs, ys)]
+    m = len(grid)
+    if m < 20:
+        raise ValueError("Spectra overlap too little for a common energy grid (need at least 20 points)")
+    step = float(np.median(np.diff(grid)))
+    if not step > 0:
+        raise ValueError("Common energy grid is not increasing")
+
+    series = []
+    for name, gy in zip(names, values):
+        item = analyze_xanes(grid, gy, sub_spec)
+        item["name"] = name
+        series.append(item)
+    by_name = dict(zip(names, series))
+    stack = np.vstack(
+        [(gy - an["pre_edge_mean"]) / an["edge_step"] for gy, an in zip(values, series)]
+    )
+
+    # --- edge positions and shifts -----------------------------------------
+    edge_e = {n: float(by_name[n]["edge"]["energy"]) for n in names}
+    onsets = {n: float(by_name[n]["edge"]["onset"]) for n in names}
+    ends = {n: float(by_name[n]["edge"]["end"]) for n in names}
+    choice = const["shift_reference"]
+    if choice == "first":
+        ref_name, ref_edge = names[0], edge_e[names[0]]
+    elif choice == "lowest":
+        ref_name = min(names, key=lambda n: edge_e[n])
+        ref_edge = edge_e[ref_name]
+    else:
+        ref_name, ref_edge = "mean", float(np.mean(list(edge_e.values())))
+    edges = {
+        "energy": {n: round(edge_e[n], 4) for n in names},
+        "onset": {n: round(onsets[n], 4) for n in names},
+        "end": {n: round(ends[n], 4) for n in names},
+        "shift_reference": choice,
+        "reference": ref_name,
+        "reference_energy": round(ref_edge, 4),
+        "shift_vs_reference": {n: round(edge_e[n] - ref_edge, 4) for n in names},
+        "span_eV": round(max(edge_e.values()) - min(edge_e.values()), 4),
+        "ordering": sorted(names, key=lambda n: (edge_e[n], names.index(n))),
+    }
+
+    # --- white lines --------------------------------------------------------
+    wl = {n: by_name[n]["white_line"] for n in names}
+    present = [n for n in names if wl[n]]
+    missing = [n for n in names if not wl[n]]
+    if present:
+        wl_e = {n: float(wl[n]["energy"]) for n in present}
+        wl_sf = {n: wl[n].get("step_fraction") for n in present}
+        wl_ok = [n for n in present if wl_sf[n] is not None]
+        if choice == "mean" and wl_ok:
+            wl_ref_name, wl_ref_e = "mean", float(np.mean([wl_e[n] for n in wl_ok]))
+            wl_ref_sf = float(np.mean([wl_sf[n] for n in wl_ok]))
+        else:
+            wl_ref_name = ref_name if ref_name in present else present[0]
+            wl_ref_e = wl_e[wl_ref_name]
+            wl_ref_sf = wl_sf[wl_ref_name]
+        ordering = sorted(
+            wl_ok, key=lambda n: (-wl_sf[n], wl_e[n], names.index(n))
+        ) if wl_ok else []
+        white_lines = {
+            "present": present,
+            "missing": missing,
+            "energy": {n: round(wl_e[n], 4) for n in present},
+            "shift_vs_reference": {n: round(wl_e[n] - wl_ref_e, 4) for n in present},
+            "step_fraction": {n: wl_sf[n] for n in present},
+            "step_fraction_change_vs_reference": {
+                n: round(wl_sf[n] - wl_ref_sf, 4) if wl_sf[n] is not None and wl_ref_sf is not None else None
+                for n in present
+            },
+            "height_above_pre_edge": {n: wl[n].get("height_above_pre_edge") for n in present},
+            "fwhm": {n: wl[n].get("fwhm") for n in present},
+            "reference": wl_ref_name,
+            "reference_energy": round(wl_ref_e, 4),
+            "reference_step_fraction": wl_ref_sf,
+            "ordering_by_height": ordering,
+            "tallest": ordering[0] if ordering else None,
+            "shortest": ordering[-1] if ordering else None,
+            "step_fraction_range": [wl_sf[ordering[-1]], wl_sf[ordering[0]]] if len(ordering) >= 2 else None,
+        }
+    else:
+        white_lines = {
+            "present": [], "missing": missing, "energy": {}, "shift_vs_reference": {},
+            "step_fraction": {}, "step_fraction_change_vs_reference": {},
+            "height_above_pre_edge": {}, "fwhm": {}, "reference": None,
+            "reference_energy": None, "reference_step_fraction": None,
+            "ordering_by_height": [], "tallest": None, "shortest": None,
+            "step_fraction_range": None,
+        }
+
+    # --- features matched across samples ------------------------------------
+    tolerance = const["feature_tolerance"]
+    raw_groups = []
+    for name in names:
+        for f in sorted(by_name[name]["features"], key=lambda item: item["energy"]):
+            best = None
+            for g in raw_groups:
+                if g["role"] != f["role"]:
+                    continue
+                gap = abs(f["energy"] - g["center"])
+                if gap <= tolerance and (best is None or gap < best[0]):
+                    best = (gap, g)
+            if best is None:
+                group = {"role": f["role"], "energy": {}, "intensity": {}, "fwhm": {}, "center": 0.0}
+                raw_groups.append(group)
+            else:
+                group = best[1]
+            group["energy"][name] = float(f["energy"])
+            group["intensity"][name] = (
+                f.get("step_fraction") if f["role"] == "white_line" else f.get("normalized_prominence")
+            )
+            if f.get("fwhm") is not None:
+                group["fwhm"][name] = float(f["fwhm"])
+            group["center"] = float(np.mean(list(group["energy"].values())))
+    groups = []
+    for g in raw_groups:
+        ens = g["energy"]
+        first = next(n for n in names if n in ens)
+        vals = [v for v in g["intensity"].values() if v is not None]
+        groups.append({
+            "role": g["role"],
+            "energy": {n: round(e, 4) for n, e in ens.items()},
+            "mean_energy": round(float(np.mean(list(ens.values()))), 4),
+            "energy_range_eV": round(max(ens.values()) - min(ens.values()), 4),
+            "shift_vs_first_present": {n: round(e - ens[first], 4) for n, e in ens.items()},
+            "intensity": {n: v for n, v in g["intensity"].items()},
+            "intensity_range": round(max(vals) - min(vals), 4) if len(vals) >= 2 else 0.0,
+            "fwhm": {n: round(v, 4) for n, v in g["fwhm"].items()},
+            "samples": [n for n in names if n in ens],
+        })
+    groups.sort(key=lambda g: (g["mean_energy"], g["role"]))
+
+    # --- difference region from the max-min envelope ------------------------
+    spread = stack.max(axis=0) - stack.min(axis=0)
+    env = const["envelope_smoothing"]
+    if env == "auto":
+        win_e = _auto_savgol_window(m, cap=11)
+    elif env in (0, False, None):
+        win_e = 0
+    elif type(env) is int and env >= 5 and env % 2 and env <= m:
+        win_e = env
+    else:
+        raise ValueError("envelope_smoothing must be 'auto', 0 or an odd sample count >= 5")
+    spread_s = savgol_filter(spread, win_e, 3, mode="interp") if win_e else spread
+    sigma_env = max(_noise_sigma(spread), 1e-12)
+    min_onset = min(onsets.values())
+    max_rise = max(ends[n] - onsets[n] for n in names)
+    near_hi = max(min(float(grid[-1]), by_name[n]["regions"]["near_edge"][1]) for n in names)
+    band_lo = max(float(grid[0]), min_onset - max(const["pre_edge_pad"], 0.25 * max_rise))
+    band = (grid >= band_lo) & (grid <= near_hi)
+    band_idx = np.flatnonzero(band)
+    difference = {
+        "region": None,
+        "regions": [],
+        "max_difference": None,
+        "max_difference_energy": None,
+        "driving_pair": None,
+        "threshold": None,
+        "noise_sigma": float(sigma_env),
+        "band": [round(float(grid[band_idx[0]]), 4), round(float(grid[band_idx[-1]]), 4)] if band_idx.size else None,
+        "floor": const["difference_floor"],
+        "envelope_window": win_e or None,
+        "method": (
+            "max-min envelope of the step-normalised sample curves, smoothed like the spectra; "
+            "contiguous runs at or above max(difference_floor, difference_fraction * peak, "
+            "difference_noise_sigmas * envelope sigma) inside the near-edge band, ranked by "
+            "envelope area with weight 1.0 after the earliest onset tapering to 0.5 at the band start"
+        ),
+        "note": None,
+    }
+    if band_idx.size >= 5:
+        peak = float(spread_s[band].max())
+        k_peak = int(band_idx[int(np.argmax(spread_s[band_idx]))])
+        thr = max(
+            const["difference_floor"],
+            const["difference_fraction"] * peak,
+            const["difference_noise_sigmas"] * sigma_env,
+        )
+        difference.update({
+            "max_difference": round(peak, 4),
+            "max_difference_energy": round(float(grid[k_peak]), 4),
+            "driving_pair": [
+                names[int(np.argmin(stack[:, k_peak]))], names[int(np.argmax(stack[:, k_peak]))]
+            ],
+            "threshold": round(float(thr), 4),
+        })
+        marked = band_idx[spread_s[band_idx] >= thr]
+        runs = []
+        if marked.size:
+            gap = max(1, int(round(const["difference_gap_eV"] / step)))
+            start = prev = int(marked[0])
+            for kk in marked[1:]:
+                kk = int(kk)
+                if kk - prev <= gap:
+                    prev = kk
+                    continue
+                runs.append((start, prev))
+                start = prev = kk
+            runs.append((start, prev))
+        weight = np.ones(m)
+        pre = grid < min_onset
+        span_pre = max(min_onset - band_lo, 1e-9)
+        weight[pre] = 0.5 + 0.5 * np.clip((grid[pre] - band_lo) / span_pre, 0.0, 1.0)
+        tail = max(const["difference_tail"], 2.0 * sigma_env)
+        scored = []
+        for a, b in runs:
+            lo_i, hi_i = a, b
+            while lo_i - 1 >= int(band_idx[0]) and spread_s[lo_i - 1] >= tail:
+                lo_i -= 1
+            while hi_i + 1 <= int(band_idx[-1]) and spread_s[hi_i + 1] >= tail:
+                hi_i += 1
+            seg = slice(lo_i, hi_i + 1)
+            score = float(np.sum(spread_s[seg] * weight[seg])) * step
+            k = lo_i + int(np.argmax(spread_s[seg]))
+            scored.append({
+                "region": [round(float(grid[lo_i]), 4), round(float(grid[hi_i]), 4)],
+                "width_eV": round(float(grid[hi_i] - grid[lo_i]), 4),
+                "score": round(score, 4),
+                "max_difference": round(float(spread_s[k]), 4),
+                "max_difference_energy": round(float(grid[k]), 4),
+                "driving_pair": [
+                    names[int(np.argmin(stack[:, k]))], names[int(np.argmax(stack[:, k]))]
+                ],
+            })
+        scored.sort(key=lambda r: (-r["score"], r["region"][0]))
+        kept = scored[: const["max_difference_regions"]]
+        if kept:
+            difference["region"] = list(kept[0]["region"])
+            difference["regions"] = kept
+        if peak < const["difference_floor"]:
+            difference["note"] = (
+                f"max-min envelope peaks at {peak:.3f} normalized units, below difference_floor "
+                f"{const['difference_floor']}; the samples are not distinguishable near the edge"
+            )
+        elif not kept:
+            difference["note"] = "no contiguous run reached the envelope threshold"
+    else:
+        difference["note"] = "near-edge band holds fewer than five points on the common grid"
+
+    # --- reference foils -----------------------------------------------------
+    foils = []
+    for foil_name, rx, ry in _reference_list(reference):
+        rxa, rya, _ = _prepare_xy(rx, ry, minimum=20)
+        ref_an = analyze_xanes(rxa, rya, sub_spec)
+        olo = max(float(grid[0]), float(rxa[0]))
+        ohi = min(float(grid[-1]), float(rxa[-1]))
+        if not ohi > olo:
+            raise ValueError("Spectra do not overlap in energy")
+        mask = (grid >= olo) & (grid <= ohi)
+        sub_grid = grid[mask]
+        r_norm = (np.interp(sub_grid, rxa, rya) - ref_an["pre_edge_mean"]) / ref_an["edge_step"]
+        per = {}
+        for i, name in enumerate(names):
+            delta = stack[i][mask] - r_norm
+            j = int(np.argmax(np.abs(delta)))
+            wl_s, wl_r = by_name[name]["white_line"], ref_an["white_line"]
+            per[name] = {
+                "edge_shift_eV": round(edge_e[name] - ref_an["edge"]["energy"], 4),
+                "white_line_shift_eV": round(wl_s["energy"] - wl_r["energy"], 4) if wl_s and wl_r else None,
+                "white_line_step_fraction_change": round(wl_s["step_fraction"] - wl_r["step_fraction"], 4)
+                if wl_s and wl_r else None,
+                "max_normalized_difference": round(float(abs(delta[j])), 4),
+                "max_difference_energy": round(float(sub_grid[j]), 4),
+            }
+        foils.append({
+            "name": foil_name,
+            "edge_energy": ref_an["edge"]["energy"],
+            "white_line": ref_an["white_line"],
+            "edge_step": ref_an["edge_step"],
+            "common_grid": [round(olo, 4), round(ohi, 4)],
+            "samples": per,
+            "note": "sample minus foil; normalized by each spectrum's own edge step on the overlap grid",
+        })
+
+    return {
+        "samples": names,
+        "series": series,
+        "grid": {
+            "common_range": [round(float(grid[0]), 4), round(float(grid[-1]), 4)],
+            "overlap": [round(lo, 4), round(hi, 4)],
+            "points": m,
+            "step": step,
+            "same_grid": same_grid,
+            "resampled": not same_grid,
+            "source_ranges": {n: [float(x[0]), float(x[-1])] for n, x in zip(names, xs)},
+            "source_points": {n: int(len(x)) for n, x in zip(names, xs)},
+            "note": (
+                "identical energy grid, no interpolation"
+                if same_grid
+                else "linear interpolation onto the common overlap grid for comparison only; inputs are unchanged"
+            ),
+        },
+        "edges": edges,
+        "white_lines": white_lines,
+        "features": {
+            "groups": groups,
+            "per_sample": {n: by_name[n]["features"] for n in names},
+            "pre_edge": {n: by_name[n]["pre_edge_features"] for n in names},
+        },
+        "difference": difference,
+        "foils": foils,
+        "constants": const,
+        "inference_thresholds": dict(XANES_MULTI_INFER),
+        "review_required": True,
+    }
+
+
+def xanes_zoom_multi(names, spectra=None, spec=None, reference=None):
+    """Recommend one zoom region for several XANES spectra.
+
+    ``spec["question"]`` selects the window from all samples together:
+
+    * ``edge_shift`` - earliest onset to latest steep-rise end plus padding,
+      so every sample's edge position is visible side by side;
+    * ``white_line`` - outermost white-line positions +/- 2 half-widths (the
+      widest measured FWHM), so the lines can be compared in height and shift;
+    * ``feature`` - the secondary near-edge feature whose height varies most
+      between samples (or ``spec["feature_energy"]``);
+    * ``difference`` - the multi-sample difference region plus
+      ``difference_pad``; needs a difference region above ``difference_floor``;
+    * ``overall`` - whole common near-edge region.
+
+    With no question the choice is inferred from the comparison and flagged
+    ``inferred``.  The region is clamped to the common energy range, never the
+    axis centre, and ``y_range`` covers every sample (and reference) inside the
+    window padded by ``y_pad``.
+    """
+    spec = dict(spec or {})
+    names, pairs = _normalize_multi(names, spectra)
+    const = _xanes_multi_constants(spec)
+    question = spec.get("question")
+    analysis = analyze_xanes_multi(names, pairs, spec, reference)
+    prepared = [_prepare_xy(x, y, minimum=20)[:2] for x, y in pairs]
+
+    series = analysis["series"]
+    by_name = dict(zip(names, series))
+    edges = analysis["edges"]
+    wls = analysis["white_lines"]
+    diff = analysis["difference"]
+    feat_groups = analysis["features"]["groups"]
+    xmin, xmax = (float(v) for v in analysis["grid"]["common_range"])
+    step = float(analysis["grid"]["step"])
+    span = xmax - xmin
+    edge_e, onsets, ends = edges["energy"], edges["onset"], edges["end"]
+    min_onset = min(onsets.values())
+    min_edge, max_edge = min(edge_e.values()), max(edge_e.values())
+    max_end = max(ends.values())
+    rise = max(max_end - min_onset, 1.0)
+    near_hi = max(min(xmax, by_name[n]["regions"]["near_edge"][1]) for n in names)
+    inferred = False
+    wl_range = wls.get("step_fraction_range")
+    wl_change = (wl_range[1] - wl_range[0]) if wl_range else 0.0
+    if question is None:
+        inferred = True
+        if diff.get("region"):
+            question = "difference"
+        elif wl_change >= XANES_MULTI_INFER["white_line_step_fraction_range"]:
+            question = "white_line"
+        elif edges["span_eV"] >= XANES_MULTI_INFER["edge_span_eV"]:
+            question = "edge_shift"
+        elif any(g["role"] != "white_line" for g in feat_groups):
+            question = "feature"
+        else:
+            question = "overall"
+    if question not in XANES_QUESTIONS:
+        raise ValueError("question must be one of " + ", ".join(XANES_QUESTIONS))
+
+    if question == "edge_shift":
+        pad = max(3.0, 0.5 * rise)
+        lo = min_onset - pad
+        hi = max_end + max(pad, rise)
+        reason = (
+            f"edge positions of the {len(names)} samples span {min_edge:.2f}-{max_edge:.2f} eV "
+            f"(Delta = {edges['span_eV']:.2f} eV); window runs from the earliest onset ({min_onset:.2f} eV) "
+            f"minus {pad:.1f} eV to the latest steep-rise end ({max_end:.2f} eV) plus {max(pad, rise):.1f} eV "
+            "so every edge sits between its own pre-edge baseline and plateau"
+        )
+        evidence = {
+            "edge_energy": dict(edge_e),
+            "edge_shift_vs_reference": dict(edges["shift_vs_reference"]),
+            "edge_span_eV": edges["span_eV"],
+            "reference": edges["reference"],
+            "onset": dict(onsets),
+            "steep_rise_end": dict(ends),
+        }
+    elif question == "white_line":
+        present = wls.get("present") or []
+        if not present:
+            raise ValueError("No near-edge maximum above the edge for a white-line zoom; "
+                             "use edge_shift, feature or overall")
+        ens = wls["energy"]
+        half_widths = {}
+        for n in present:
+            fwhm = wls["fwhm"].get(n)
+            half_widths[n] = 0.5 * fwhm if fwhm and fwhm > 0 else None
+        known = [h for h in half_widths.values() if h]
+        spread_wl = max(ens.values()) - min(ens.values())
+        if known:
+            half = max(known)
+            basis = f"widest measured FWHM {2.0 * half:.2f} eV"
+        else:
+            half = max(1.0, 0.5 * max(spread_wl, 2.0))
+            basis = f"no measurable FWHM; half-width from the white-line spread ({half:.2f} eV)"
+        lo = min(ens.values()) - 2.0 * half
+        hi = max(ens.values()) + 2.0 * half
+        reason = (
+            f"white lines lie at {min(ens.values()):.2f}-{max(ens.values()):.2f} eV across "
+            f"{len(present)} sample(s) ({basis}); window is +/-2 half-widths around the outermost lines "
+            "to compare height, width and shift"
+        )
+        evidence = {
+            "white_line_energy": dict(ens),
+            "white_line_step_fraction": dict(wls["step_fraction"]),
+            "white_line_fwhm": dict(wls["fwhm"]),
+            "white_line_ordering_by_height": list(wls["ordering_by_height"]),
+            "tallest": wls["tallest"],
+            "shortest": wls["shortest"],
+            "half_width": round(half, 4),
+            "missing": list(wls["missing"]),
+        }
+    elif question == "feature":
+        target = spec.get("feature_energy")
+        pool = [g for g in feat_groups if g["role"] != "white_line"]
+        chosen = None
+        if target is not None:
+            target = _finite(target, "feature_energy")
+            if pool:
+                nearest = min(pool, key=lambda g: abs(g["mean_energy"] - target))
+                chosen = nearest if abs(nearest["mean_energy"] - target) <= 15.0 else None
+        elif pool:
+            chosen = max(pool, key=lambda g: (g["intensity_range"], g["energy_range_eV"], -g["mean_energy"]))
+        elif wls.get("present"):
+            chosen = next((g for g in feat_groups if g["role"] == "white_line"), None)
+        if target is not None and chosen is None:
+            energies = [target]
+            fwhm_map, role, intensity = {}, "requested", {}
+        elif chosen is not None:
+            energies = list(chosen["energy"].values())
+            fwhm_map, role, intensity = chosen["fwhm"], chosen["role"], chosen["intensity"]
+        else:
+            raise ValueError("No secondary near-edge feature found in any sample; "
+                             "supply feature_energy or choose another question")
+        fmin, fmax = min(energies), max(energies)
+        halves = [0.5 * v for v in fwhm_map.values() if v and v > 0]
+        if halves:
+            half = max(halves)
+            basis = f"widest measured FWHM {2.0 * half:.2f} eV"
+        else:
+            mid = 0.5 * (fmin + fmax)
+            bounds = [min_onset, max_end, near_hi] + [
+                g["mean_energy"] for g in feat_groups
+                if g is not chosen and abs(g["mean_energy"] - mid) > 0.5
+            ]
+            near = min((b for b in bounds if abs(b - mid) > 0.5), key=lambda b: abs(b - mid))
+            half = max(1.0, 0.5 * abs(near - mid), 0.5 * (fmax - fmin))
+            basis = f"no measurable FWHM; half-width from the neighbouring feature/edge ({half:.2f} eV)"
+        lo = fmin - 2.0 * half
+        hi = fmax + 2.0 * half
+        reason = (
+            f"feature at {fmin:.2f}-{fmax:.2f} eV across samples (role {role}, {basis}); window is "
+            "+/-2 half-widths around the group to compare its position, splitting and intensity"
+        )
+        evidence = {
+            "feature_energy": {n: float(e) for n, e in (chosen or {}).get("energy", {}).items()},
+            "requested_feature_energy": target if role == "requested" else None,
+            "role": role,
+            "feature_fwhm": dict(fwhm_map),
+            "half_width": round(half, 4),
+            "intensity": dict(intensity),
+        }
+    elif question == "difference":
+        if not diff.get("region"):
+            raise ValueError("No multi-sample difference region at or above difference_floor; "
+                             "choose edge_shift, white_line, feature or overall")
+        dl, dh = diff["region"]
+        pad = const["difference_pad"] * (dh - dl)
+        lo, hi = dl - pad, dh + pad
+        pair = diff.get("driving_pair") or ["", ""]
+        reason = (
+            f"the samples differ most between {dl:.2f} and {dh:.2f} eV: max-min envelope "
+            f"{diff['max_difference']:.2f} normalized units at {diff['max_difference_energy']:.2f} eV "
+            f"({pair[0]} vs {pair[1]}); window adds {round(100 * const['difference_pad']):.0f}% padding"
+        )
+        evidence = {
+            "difference_region": [dl, dh],
+            "difference_regions": [r["region"] for r in diff["regions"]],
+            "max_difference": diff["max_difference"],
+            "max_difference_energy": diff["max_difference_energy"],
+            "driving_pair": diff["driving_pair"],
+            "threshold": diff["threshold"],
+        }
+    else:  # overall common near-edge
+        pad = max(2.0, 0.25 * rise)
+        lo = min_onset - pad
+        hi = near_hi
+        reason = (
+            f"whole near-edge region common to the samples: {pad:.2f} eV before the earliest onset "
+            f"({min_onset:.2f} eV) to the latest near-edge end ({near_hi:.2f} eV), covering pre-edge, "
+            "edge rise and near-edge features of every sample"
+        )
+        evidence = {"onset": dict(onsets), "near_edge_end": near_hi}
+
+    lo = max(xmin, float(lo))
+    hi = min(xmax, float(hi))
+    if not hi - lo > 0:
+        raise ValueError("Computed zoom window is empty after clamping to the measured range")
+    if hi - lo < 4.0 * step:
+        mid = 0.5 * (lo + hi)
+        lo = max(xmin, mid - 2.0 * step)
+        hi = min(xmax, mid + 2.0 * step)
+    vals = []
+    points = {}
+    for name, (px, py) in zip(names, prepared):
+        mask = (px >= lo) & (px <= hi)
+        points[name] = int(mask.sum())
+        if mask.any():
+            vals.append(py[mask])
+    for _, rx, ry in _reference_list(reference):
+        rxa, rya, _ = _prepare_xy(rx, ry, minimum=20)
+        mask = (rxa >= lo) & (rxa <= hi)
+        if mask.any():
+            vals.append(rya[mask])
+    if not vals or sum(v.size for v in vals) < 2:
+        raise ValueError("Zoom window contains fewer than two data points")
+    allv = np.concatenate(vals)
+    vlo, vhi = float(allv.min()), float(allv.max())
+    pad_y = const["y_pad"] * (vhi - vlo) if vhi > vlo else max(abs(vlo) * 0.05, 1e-9)
+    y_lo, y_hi = vlo - pad_y, vhi + pad_y
+    return {
+        "question": question,
+        "inferred": inferred,
+        "samples": names,
+        "region": [round(lo, 4), round(hi, 4)],
+        "y_range": [round(y_lo, 6), round(y_hi, 6)],
+        "lens_region": [round(lo, 4), round(hi, 4), round(y_lo, 6), round(y_hi, 6)],
+        "window_fraction_of_span": round((hi - lo) / span, 4),
+        "points_in_window": points,
+        "reason": reason,
+        "evidence": evidence,
+        "analysis": analysis,
+        "review_required": True,
+        "lens_note": _XANES_LENS_NOTE,
     }
 
 
@@ -2801,13 +3581,22 @@ def edit(source, spec, output):
                 "max_peaks": spec.get("max_peaks", 8),
             }
             sub_names_found = set()
+            # Sample phases AND a declared substrate mean the figure carries
+            # several phases, so each label keeps its phase name ("Ag (111)",
+            # "Ti (10-10) (substrate)"); a substrate-only or lone-phase figure
+            # keeps the plain "(hkl)" form.
+            multi_phase = bool(phases_given or cifs_given)
             if sub_names:
                 subd = reference_peaks({"phases": sub_names, **common})
                 sub_names_found = {p["name"].casefold() for p in subd["phases"]}
                 for ref in subd["references"]:
                     item = dict(ref)
                     item["substrate"] = True
-                    item["label"] = f"{ref['label']} (substrate)"
+                    label = ref["label"]
+                    phase = str(ref.get("phase_name") or "")
+                    if multi_phase and phase and not label.casefold().startswith(phase.casefold() + " "):
+                        label = f"{phase} {label}"
+                    item["label"] = f"{label} (substrate)"
                     if len(item["label"]) > 64:
                         raise ValueError("Substrate label exceeds 64 characters; reduce max_peaks")
                     sub_refs.append(item)
@@ -2823,6 +3612,11 @@ def edit(source, spec, output):
                     r for r in sd["references"]
                     if not (r.get("phase_name") and r["phase_name"].casefold() in sub_names_found)
                 ]
+                if sub_names:
+                    for r in sample_refs:
+                        phase = str(r.get("phase_name") or "")
+                        if phase and not r["label"].casefold().startswith(phase.casefold() + " "):
+                            r["label"] = f"{phase} {r['label']}"
                 source_note = sd["reference_source"]
             sample_names = list(dict.fromkeys(r["phase_name"] for r in sample_refs if r.get("phase_name")))
             sub_resolved = list(dict.fromkeys(r["phase_name"] for r in sub_refs if r.get("phase_name")))
@@ -3314,6 +4108,8 @@ def main(argv=None):
     xp.add_argument("--spec", type=Path)
     xp.add_argument("--reference", type=Path)
     xp.add_argument("--question")
+    xp.add_argument("--columns", type=int, nargs="+", metavar="COL",
+                    help="X column followed by one or more Y columns (0-based); default: all columns of a shared-X CSV")
     xp.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     spec = json.loads(args.spec.read_text(encoding="utf-8-sig")) if args.spec else {}
@@ -3332,7 +4128,23 @@ def main(argv=None):
         if args.question is not None:
             spec["question"] = args.question
         reference = read_xy(args.reference) if args.reference else None
-        result = xanes_zoom(x, y, spec, reference)
+        result = None
+        if args.columns is not None or args.scan.suffix.lower() not in (".xlsx", ".xls"):
+            try:
+                names, table = _xanes_table(args.scan, args.columns)
+            except ValueError:
+                if args.columns is not None:
+                    raise
+                names, table = None, None
+            if table is not None and len(table) > 2:
+                xs = table[0]
+                result = xanes_zoom(
+                    {names[k]: (xs, table[k]) for k in range(1, len(table))}, None, spec, reference
+                )
+            elif table is not None:
+                x, y = read_xy(args.scan, columns=(0, 1) if args.columns is None else tuple(args.columns))
+        if result is None:
+            result = xanes_zoom(x, y, spec, reference)
     if args.output:
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))

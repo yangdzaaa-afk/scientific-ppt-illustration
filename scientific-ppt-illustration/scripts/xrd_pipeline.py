@@ -18,43 +18,18 @@ SAMPLE_FORMATS = (".opju", ".csv", ".tsv", ".txt", ".xy", ".dat", ".xlsx")
 
 def _read_scan(path: Path, columns: tuple[int, int] = (0, 1)) -> tuple[list[float], list[float]]:
     path = Path(path)
-    suffix = path.suffix.lower()
-    if suffix in {".opju", ".opj"}:
+    if path.suffix.lower() in {".opju", ".opj"}:
         from origin_lens import read_xy
 
         header, cols = read_xy(path)
         return [float(v) for v in cols[columns[0]]], [float(v) for v in cols[columns[1]]]
-    if suffix in {".xlsx", ".xls"}:
-        from openpyxl import load_workbook
+    # CSV/TSV/TXT/XY/DAT/XLSX share the validating raw-table reader so headers,
+    # delimiters and non-numeric cells give one clear error message.
+    from route_support import _read_raw_table
 
-        wb = load_workbook(path, read_only=True, data_only=True)
-        ws = wb.active
-        rows = [r for r in ws.iter_rows(values_only=True) if r and r[0] is not None and r[1] is not None]
-        wb.close()
-        xs, ys = [], []
-        for r in rows:
-            try:
-                xs.append(float(r[columns[0]])); ys.append(float(r[columns[1]]))
-            except (TypeError, ValueError):
-                continue
-        return xs, ys
-    xs, ys = [], []
-    with path.open(encoding="utf-8-sig", newline="", errors="replace") as fh:
-        text = fh.read()
-    lines = [ln for ln in text.splitlines() if ln.strip()]
-    delimiter = None
-    for cand in ("\t", ",", ";", " "):
-        if len(lines) > 1 and cand in lines[1]:
-            delimiter = cand; break
-    rows = [ln.split(delimiter) if delimiter else ln.split() for ln in lines]
-    for r in rows:
-        try:
-            xs.append(float(r[columns[0]].strip())); ys.append(float(r[columns[1]].strip()))
-        except (IndexError, ValueError, AttributeError):
-            continue
-    if len(xs) < 5:
-        raise ValueError(f"No numerical XY rows in {path.name}")
-    return xs, ys
+    table = _read_raw_table(path)
+    cols = table["columns"]
+    return list(cols[columns[0]]), list(cols[columns[1]])
 
 
 def _write_csv(path: Path, xs, ys, header=("2theta", "Intensity")):
@@ -140,9 +115,13 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
     graph_name = plot_list or _single_graph_name(base)
 
     # ---- Native labels + reference sticks on the Origin copy ----
+    # Sample phases and the substrate are looked up in ONE multi-phase call so
+    # every native label keeps its phase name (Ag (111), ...); the substrate
+    # role is still declared separately, so its lines stay a grey (substrate)
+    # row and are discounted from sample-phase evidence by identify_scan.
     edit_spec: dict[str, Any] = {
         "technique": "XRD", "graph": graph_name, "layer": 0, "dataset": _first_dataset(base),
-        "phases": selected, "annotate": bool(annotate), "max_peaks": int(max_peaks),
+        "phases": plot_phases, "annotate": bool(annotate), "max_peaks": int(max_peaks),
     }
     # A flat-top peak has two local maxima within the tolerance; when the user gave
     # no tolerance, "nearest" (with the alternative kept in pending) suits noisy scans.
@@ -170,6 +149,7 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
         "plotted_phases": final_phases,
         "plotted_phase_fallback": fallback,
         "labels_added": [m.get("label") for m in report.get("labels", [])],
+        "composite_labels": [m.get("label") for m in report.get("labels", []) if m.get("composite")],
         "sticks": bool(sticks),
         "review_required": True,
         "phase_selection_note": ("用户指定物相，直接标注。" if phases else

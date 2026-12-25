@@ -238,10 +238,28 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if route_id != "entity_provenance" and len(paths) > 1 + len(extras):
         raise ValueError("unexpected extra source for " + route_id)
     args.update(zip(extras, paths[1:]))
+    if paths and route_id in {"origin_lens", "origin_spectra"}:
+        # Raw experimental data needs no user-written JSON: the table's columns
+        # decide XANES vs XRD and the request text supplies the phases,
+        # substrate, radiation, question or energy window.  JSON specs and
+        # OPJU projects are left on their existing paths (plan is None).
+        from route_support import raw_spectra_plan
+
+        raw = raw_spectra_plan(request, paths, route_id)
+        if raw:
+            args.update(raw)
     if route_id in {"manuscript_format", "manuscript_lint"} and not args.get("spec"):
         from manuscript_spec import journal_profile
 
         args["profile"] = journal_profile(request)
+    if route_id == "figure_print":
+        # Print width, dpi, formats and slides stated in the request text (an
+        # optional spec JSON second source overrides them in the handoff).
+        from route_support import figure_print_parameters
+
+        stated = figure_print_parameters(request)
+        if stated:
+            args["figure_print"] = stated
     if route_id == "origin_spectra" and args.get("spec") and not args.get("source"):
         # A spectra spec JSON carries its own path; expose it as the frozen source.
         args["source"] = args.pop("spec")

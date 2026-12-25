@@ -14,10 +14,12 @@ import importlib.util
 import json
 import os
 import re
+import time
 from tempfile import TemporaryDirectory
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping
+from zipfile import BadZipFile
 
 from workflow_engine import Artifact, NodeContext, WorkflowEngine
 
@@ -26,21 +28,25 @@ Action = Callable[[NodeContext], Any]
 _PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow"}
 _ORIGIN = {"scientific_data_plot", "origin_curve_analysis"}
 _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk", "chemdraw_revision",
-                          "origin_pie", "origin_lens", "origin_spectra"}
+                          "origin_pie", "origin_lens", "origin_spectra", "origin_curve_style",
+                          "figure_print", "powerpoint_motion"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route", "coordination_diagram"}
 _READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
               "manuscript_semantics", "manuscript_lint", "entity_provenance", "review_response_mapping"}
 
 
 _PANEL_ROUTES = {"field_panels", "microscopy", "rendered_3d_scene"}
+_FIGURE_PRINT_OPTIONS = {"slides", "width_mm", "formats", "dpi"}
 _EXTRA_SOURCES = {
+    "origin_curve_style": ("spec",),
     "origin_spectra": (),
     "manuscript_format": ("spec",),
     "paper_linked_revision": ("changes",), "word_document_revision": ("changes",),
     "document_comparison": ("revised",), "review_response_mapping": ("revised", "request"),
-    "chemdraw_revision": ("cdx", "changes"),
+    "chemdraw_revision": ("cdx", "changes"), "powerpoint_motion": ("changes",),
 }
-_OPTIONAL_SOURCES = {"manuscript_lint": ("spec", "companion"), "publication_pdf_review": ("word",)}
+_OPTIONAL_SOURCES = {"manuscript_lint": ("spec", "companion"), "publication_pdf_review": ("word",),
+                     "origin_lens": ("reference",), "microscopy": ("spec",), "figure_print": ("spec",)}
 _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
@@ -91,6 +97,10 @@ def _missing_parameters(action, execution):
     if route == "origin_spectra" and _spec_is_pipeline(args):
         # A pipeline spec is the frozen source itself; only destination and host are needed.
         fields = []
+    if route in {"origin_spectra", "origin_lens"} and args.get("raw"):
+        # Raw table + request-derived plan: the frozen raw file is the source,
+        # no JSON spec is needed.
+        fields = ["source"]
     if route == "manuscript_format" and args.get("profile"):
         fields.remove("spec")
     if route == "experimental_device_scene" and args.get("device") in ("h_cell", "flow_cell", "three_electrode"):
@@ -468,6 +478,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
     source = source_path("source") if args.get("source") else (source_path("spec") if args.get("spec") and route == "origin_spectra" and _spec_is_pipeline(args) else None)
     target = None
+    scale_only = False
     assembled = args.get("assemble") is True
     if assembled and route not in _PANEL_ROUTES:
         raise ValueError("Assembly requires microscopy, field panels or a 3-D scene")
@@ -475,10 +486,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         destination = Path(args["destination"])
         if destination.exists() or destination.is_symlink():
             raise FileExistsError(destination)
-        bundles = (_HOST_BUILDS - {"chemdraw_revision", "origin_lens", "origin_pie", "origin_spectra"}) | {
+        bundles = (_HOST_BUILDS - {"chemdraw_revision", "origin_lens", "origin_pie", "origin_spectra",
+                                   "powerpoint_motion"}) | {
             "microscopy", "field_panels", "reference_figure_reconstruction", "paper_visual_consistency"
         }
-        if destination.suffix.lower() == ".pptx" and (assembled or route in bundles):
+        # A PPTX under microscopy is a micrograph_scale deck (new PPTX output or
+        # read-only inspection), not a panel bundle directory.
+        scale_deck = (route == "microscopy" and not assembled and source is not None
+                      and source.suffix.lower() == ".pptx")
+        if destination.suffix.lower() == ".pptx" and not scale_deck and (assembled or route in bundles):
             raise ValueError("This job produces a bundle. Supply a new output directory, without .pptx")
     if assembled:
         from panel_delivery import build
@@ -513,38 +529,92 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = destination
         report = generate(source, target)
+    elif route == "figure_print":
+        from figure_print import print_figures
+
+        options = dict(args.get("figure_print") or {})
+        if args.get("spec"):
+            supplied = json.loads(source_path("spec").read_text("utf-8-sig"))
+            if not isinstance(supplied, dict):
+                raise ValueError("figure_print spec must be a JSON object")
+            unknown = set(supplied) - _FIGURE_PRINT_OPTIONS
+            if unknown:
+                raise ValueError("Unknown figure_print options: " + ", ".join(sorted(unknown)))
+            options.update({key: value for key, value in supplied.items() if value is not None})
+        target = destination / "print.json"
+        report = print_figures(
+            source, destination,
+            slides=options.get("slides"), width_mm=options.get("width_mm"),
+            formats=tuple(options.get("formats") or ("pdf",)), dpi=options.get("dpi", 600),
+        )
+        report["print_record"] = target.name
+    elif route == "powerpoint_motion":
+        from powerpoint_motion import apply as add_motion
+
+        target = Path(args["destination"])
+        report = add_motion(
+            source, json.loads(source_path("changes").read_text("utf-8-sig")), target
+        )
+    elif route == "origin_curve_style":
+        from origin_projects import edit as origin_edit
+
+        target = destination
+        config_file = source_path("spec") if args.get("spec") else None
+        if config_file is None:
+            raise MissingWorkflowAction(route)
+        report = origin_edit(source, json.loads(config_file.read_text("utf-8-sig")), target, base=config_file.parent)
     elif route == "origin_spectra":
         from origin_spectra import edit
 
         target = destination
-        spec_file = source_path("spec") if args.get("spec") else source
-        spec = json.loads(spec_file.read_text("utf-8-sig"))
-        if isinstance(spec, dict) and (spec.get("screening") or spec.get("pipeline") or spec.get("phases_from_scan")):
-            # Raw scan -> peak finding -> phase screening -> native Origin labels/sticks.
+        if args.get("raw"):
+            # Raw scan + request-derived plan (no user JSON): peak finding ->
+            # phase screening -> native Origin labels/sticks from the frozen scan.
             from xrd_pipeline import run as xrd_pipeline_run
 
-            scan = Path(spec.get("scan") or args.get("scan") or spec.get("source"))
-            if not scan.is_absolute():
-                scan = (spec_file.parent / scan).resolve()
-            # The scan may be a sibling of the frozen pipeline spec; accept that
-            # explicit relative reference, but never an arbitrary path.
-            if scan not in frozen and scan != spec_file.resolve():
-                if scan.parent != spec_file.parent:
-                    raise ValueError("scan must be a frozen source")
-            pipeline = xrd_pipeline_run(
-                scan, target, phases=spec.get("phases"), composition=spec.get("composition"),
-                substrate=spec.get("substrate"), radiation=spec.get("radiation"),
-                tolerance=spec.get("tolerance"), shift=spec.get("shift"),
-                zero_shift=spec.get("zero_shift"), top=spec.get("top"),
-                annotate=spec.get("annotate", True), sticks=spec.get("sticks", True),
-                max_peaks=spec.get("max_peaks", 8), label_pt=spec.get("label_pt"),
-                print_width_mm=spec.get("print_width_mm"), rotation=spec.get("rotation", 0),
-                colors=spec.get("colors"), origin_plot=spec.get("origin_plot"),
-                plot_list=spec.get("plot_list"), keep_intermediate=spec.get("keep_intermediate"),
+            report = xrd_pipeline_run(
+                source_path("raw"), target, phases=args.get("phases"),
+                composition=args.get("composition"), substrate=args.get("substrate"),
+                radiation=args.get("radiation"), tolerance=args.get("tolerance"),
+                shift=args.get("shift"), zero_shift=args.get("zero_shift"), top=args.get("top"),
+                annotate=args.get("annotate", True), sticks=args.get("sticks", True),
+                max_peaks=args.get("max_peaks", 8), label_pt=args.get("label_pt"),
+                print_width_mm=args.get("print_width_mm"), rotation=args.get("rotation", 0),
+                colors=args.get("colors"), resolve=args.get("resolve"), co_label=args.get("co_label"),
             )
-            report = pipeline
+            if args.get("sample_source"):
+                report["sample_source"] = args["sample_source"]
+            if args.get("sample_elements"):
+                report["sample_elements"] = list(args["sample_elements"])
         else:
-            report = edit(source, spec, target)
+            spec_file = source_path("spec") if args.get("spec") else source
+            spec = json.loads(spec_file.read_text("utf-8-sig"))
+            if isinstance(spec, dict) and (spec.get("screening") or spec.get("pipeline") or spec.get("phases_from_scan")):
+                # Raw scan -> peak finding -> phase screening -> native Origin labels/sticks.
+                from xrd_pipeline import run as xrd_pipeline_run
+
+                scan = Path(spec.get("scan") or args.get("scan") or spec.get("source"))
+                if not scan.is_absolute():
+                    scan = (spec_file.parent / scan).resolve()
+                # The scan may be a sibling of the frozen pipeline spec; accept that
+                # explicit relative reference, but never an arbitrary path.
+                if scan not in frozen and scan != spec_file.resolve():
+                    if scan.parent != spec_file.parent:
+                        raise ValueError("scan must be a frozen source")
+                pipeline = xrd_pipeline_run(
+                    scan, target, phases=spec.get("phases"), composition=spec.get("composition"),
+                    substrate=spec.get("substrate"), radiation=spec.get("radiation"),
+                    tolerance=spec.get("tolerance"), shift=spec.get("shift"),
+                    zero_shift=spec.get("zero_shift"), top=spec.get("top"),
+                    annotate=spec.get("annotate", True), sticks=spec.get("sticks", True),
+                    max_peaks=spec.get("max_peaks", 8), label_pt=spec.get("label_pt"),
+                    print_width_mm=spec.get("print_width_mm"), rotation=spec.get("rotation", 0),
+                    colors=spec.get("colors"), origin_plot=spec.get("origin_plot"),
+                    plot_list=spec.get("plot_list"), keep_intermediate=spec.get("keep_intermediate"),
+                )
+                report = pipeline
+            else:
+                report = edit(source, spec, target)
     elif route == "manuscript_semantics":
         from manuscript_semantics import build_index
 
@@ -610,12 +680,34 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route in {"field_panels", "microscopy"}:
         if route == "field_panels":
             from visual_fields import run
+
+            destination = Path(args["destination"])
+            run(source, destination)
+            target = destination / "fields.json"
+            report = {"files": sorted(p.name for p in destination.iterdir()), "visual_validation": "not_run"}
+        elif source.suffix.lower() == ".pptx":
+            # A deck is handled by micrograph_scale: a calibration spec JSON
+            # binds native scale bars into a new PPTX; without one, only the
+            # embedded micrographs are inspected (no output is written).
+            from micrograph_scale import run as run_scale
+
+            scale_only = True
+            spec_file = source_path("spec") if args.get("spec") else None
+            try:
+                if spec_file is None:
+                    report = run_scale(source)
+                else:
+                    target = Path(args["destination"])
+                    report = run_scale(source, json.loads(spec_file.read_text("utf-8-sig")), target)
+            except BadZipFile as error:
+                raise ValueError("micrograph_scale needs a readable PowerPoint .pptx source") from error
         else:
             from visual_micro import run
-        destination = Path(args["destination"])
-        run(source, destination)
-        target = destination / ("fields.json" if route == "field_panels" else "measurements.json")
-        report = {"files": sorted(p.name for p in destination.iterdir()), "visual_validation": "not_run"}
+
+            destination = Path(args["destination"])
+            run(source, destination)
+            target = destination / "measurements.json"
+            report = {"files": sorted(p.name for p in destination.iterdir()), "visual_validation": "not_run"}
     elif route == "vesta_batch_si":
         from vesta_si import build
 
@@ -638,19 +730,48 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                       required_inputs=context.node.metadata["support"]["required_inputs"])
     elif route == "origin_lens":
         from origin_lens import build, magnify_from_data, upgrade
+        from route_support import spectral_csv
 
         target = destination
         if source.suffix.lower() == ".opju":
             report = upgrade(source, target)
+        elif args.get("raw"):
+            # Raw shared-X spectrum + request-derived plan (no user JSON): the
+            # XANES region/question comes from the data, the window from the
+            # main axes; non-CSV tables are normalized in a private temp dir.
+            cleanups = []
+            try:
+                data, cleanup = spectral_csv(source_path("raw"))
+                if cleanup is not None:
+                    cleanups.append(cleanup)
+                reference = None
+                if args.get("reference"):
+                    reference, cleanup = spectral_csv(source_path("reference"))
+                    if cleanup is not None:
+                        cleanups.append(cleanup)
+                columns = args.get("columns")
+                report = magnify_from_data(
+                    data, target, technique=args.get("technique") or "XANES",
+                    question=args.get("question"), reference=reference,
+                    columns=tuple(columns) if columns else None,
+                    diameter=args.get("diameter", 28.0), margin=args.get("margin", 2.0),
+                    page_ratio=args.get("page_ratio", 0.75), prefer=args.get("prefer"),
+                    region=args.get("region"), window=args.get("window"), axes=args.get("axes"))
+            finally:
+                for cleanup in cleanups:
+                    cleanup.cleanup()
         else:
             spec = json.loads(source.read_text("utf-8-sig"))
+            reference = (source_path("reference") if args.get("reference") else
+                         source.parent / spec["reference"] if spec.get("reference") else None)
             if spec.get("xanes") or (spec.get("technique") or "").upper() == "XANES" and spec.get("region") is None:
                 # XANES region recommendation -> Origin magnifier in one chain.
                 report = magnify_from_data(
                     source.parent / spec["source"], target,
                     technique="XANES", question=spec.get("question"), spec=spec.get("xanes_spec"),
-                    reference=source.parent / spec["reference"] if spec.get("reference") else None,
-                    columns=tuple(spec.get("columns", (0, 1))), diameter=spec.get("diameter", 28.0),
+                    reference=reference,
+                    columns=tuple(spec["columns"]) if spec.get("columns") else None,
+                    diameter=spec.get("diameter", 28.0),
                     margin=spec.get("margin", 2.0), page_ratio=spec.get("page_ratio", 0.75),
                     prefer=spec.get("prefer"), region=spec.get("region"), window=spec.get("window"),
                     axes=spec.get("axes"))
@@ -663,8 +784,17 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         target = destination
         report = build(source, destination, request=manifest.metadata["request_text"])
     elif route in _ORIGIN:
-        target = _origin_build(source, Path(args["destination"]).absolute())
-        report = {"edit_writeback": "not tested", "visual_validation": "not_run"}
+        destination = Path(args["destination"]).absolute()
+        if not _is_origin_analysis(source):
+            target = _origin_build(source, destination)
+            report = {"edit_writeback": "not tested", "visual_validation": "not_run"}
+        else:
+            # Analysis jobs JSON: analyze() computes the peak fit / DRT / DOS ...
+            # analysis and derives a figures request, then Origin builds it.
+            from origin_analysis import analyze
+            from origin_figures import build
+
+            target, report = _origin_analysis_build(source, destination, analyze, build)
     elif route in _ORGANIC:
         from organic_synthesis import build
         from check_chemdraw import inspect_presentation
@@ -825,7 +955,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         metadata.update(host_started="graphs" in report, completion_claim="source_inventory_only")
     elif route == "reference_figure_reconstruction":
         metadata.update(bundle=True, host_started=bool(spec.get("visual_review")))
-    elif route in {"chemdraw_revision", "origin_pie", "origin_lens", "origin_spectra"}:
+    elif route in {"chemdraw_revision", "origin_pie", "origin_lens", "origin_spectra", "origin_curve_style",
+                   "figure_print", "powerpoint_motion"}:
         metadata.update(host_started=True, review_required=True)
     elif route == "manuscript_format" and (report.get("layout") or {}).get("toc_updated"):
         metadata.update(host_started=True, review_required=True)
@@ -857,9 +988,77 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         metadata.update(status="rendered", completion_claim="raster_only")
     if route == "image_placement":
         metadata.update(status="placed", completion_claim="picture_placement_only")
-    if route in {"field_panels", "microscopy"} and not assembled:
+    if route == "powerpoint_motion":
+        # A single new deck with transplanted native motion timelines, not a bundle.
+        metadata.update(bundle=False, review_required=True,
+                        completion_claim="candidate_written_review_pending")
+    if route == "figure_print":
+        metadata.update(bundle=True, review_required=True)
+    if scale_only:
+        # micrograph_scale writes one new PPTX (or only inspects without a spec).
+        metadata.update(bundle=False, review_required=True)
+    if route in {"field_panels", "microscopy"} and not assembled and not scale_only:
         metadata.update(bundle=True, status="prepared", completion_claim="panel_preparation_only")
     return {output_id: Artifact(output_id, path=str(target.resolve()), metadata=metadata)}
+
+
+def _is_origin_analysis(source):
+    """True for an analysis jobs JSON (``jobs`` list, no ``figures`` request)."""
+    if source is None or Path(source).suffix.lower() != ".json":
+        return False
+    try:
+        data = json.loads(Path(source).read_text("utf-8-sig"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and "jobs" in data and "figures" not in data
+
+
+def _rename_stage(stage, destination, *, attempts=60, delay=0.25):
+    """Rename a finished stage folder; Origin may hold a file handle briefly."""
+    for attempt in range(attempts):
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(destination)
+        try:
+            stage.rename(destination)
+            return
+        except PermissionError:
+            if attempt + 1 == attempts:
+                raise
+            time.sleep(delay)
+
+
+def _origin_analysis_build(source, destination, analyze, build):
+    """analyze(jobs) -> derived request.json -> Origin build, as one bundle.
+
+    The derived tables (``analysis/``: analysis.json, request.json and the
+    derived CSVs) stay inside the delivered folder so index.json's relative
+    ``source_base`` ("analysis") keeps resolving after the stage is renamed.
+    """
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(destination)
+    if destination.suffix.lower() == ".opju":
+        raise ValueError("Origin analysis produces a bundle directory, not an OPJU file")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination.parent) as tmp:
+        root = Path(tmp)
+        derived = root / "derived"
+        analyze(source, derived)
+        stage = root / "figures"
+        build(derived / "request.json", stage)
+        if not (stage / "figures.pptx").is_file() or not (stage / "figures.pptx").stat().st_size:
+            raise RuntimeError("Origin build did not produce figures.pptx")
+        analysis = json.loads((derived / "analysis.json").read_text("utf-8-sig"))
+        # Keep the derived tables in the delivered folder and point index.json at
+        # them, so the relative source_base stays valid after the stage rename.
+        index = stage / "index.json"
+        data = json.loads(index.read_text("utf-8-sig"))
+        data["source_base"] = "analysis"
+        index.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        derived.rename(stage / "analysis")
+        _rename_stage(stage, destination)
+    report = {"edit_writeback": "not tested", "visual_validation": "not_run",
+              "analysis": analysis, "derived": "analysis", "jobs": sorted(analysis)}
+    return destination / "figures.pptx", report
 
 
 def _origin_build(source, destination):
@@ -882,9 +1081,7 @@ def _origin_build(source, destination):
         index.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         if not (stage / "figures.pptx").is_file() or not (stage / "figures.pptx").stat().st_size:
             raise RuntimeError("Origin build did not produce figures.pptx")
-        if destination.exists() or destination.is_symlink():
-            raise FileExistsError(destination)
-        stage.rename(destination)
+        _rename_stage(stage, destination)
     return destination / "figures.pptx"
 
 
