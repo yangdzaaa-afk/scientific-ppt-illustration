@@ -216,11 +216,14 @@ def test_scenario2_raw_xrd_scan_needs_only_request_and_file(tmp_path, monkeypatc
     assert execution["annotate"] is True and execution["sticks"] is True and execution["max_peaks"] == 8
     assert "spec" not in execution
     assert raw.read_bytes() == original
-    # Only pipeline intermediates next to the destination; no hand-written spec JSON.
+    # Intermediates live in a private temp dir and are removed: nothing next to
+    # the raw scan or the destination is created.  The output dir only gains the
+    # requested OPJU (plus the Origin edit receipt written by origin_projects.edit).
     names = sorted(p.name for p in tmp_path.iterdir())
-    assert names == sorted([raw.name, out.name, "Ag_on_Ti_CuKa_plotdata.csv",
-                            "Ag_on_Ti_xrd_plot.json", "Ag_on_Ti_xrd_base.opju"])
-    assert "scan" not in json.loads((tmp_path / "Ag_on_Ti_xrd_plot.json").read_text(encoding="utf-8"))
+    assert names == sorted([raw.name, out.name])
+    assert not (tmp_path / "Ag_on_Ti_CuKa_plotdata.csv").exists()
+    assert not (tmp_path / "Ag_on_Ti_xrd_plot.json").exists()
+    assert not (tmp_path / "Ag_on_Ti_xrd_base.opju").exists()
 
 
 def test_raw_tsv_is_normalized_in_private_temp_and_cleaned(tmp_path, monkeypatch):
