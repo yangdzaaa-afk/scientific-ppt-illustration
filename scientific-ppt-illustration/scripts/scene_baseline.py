@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
-import ctypes
 from dataclasses import dataclass
 import hashlib
 import importlib.metadata
@@ -17,11 +16,11 @@ import os
 import platform
 from pathlib import Path
 import shutil
-import sys
 import tempfile
 
 from lxml import etree as E
 
+from cli_runtime import publish_new_directory as _rename_exclusive
 from edit_native import _load
 from pptx_primitives import U
 from scene_compiler import SceneCompiler
@@ -319,26 +318,6 @@ def load_bundle(path, *, allow_stale=False):
     if not allow_stale and bundle.manifest['versions'] != version_state():
         raise ValueError('stale bundle versions; inspect migration and explicitly migrate to a new bundle')
     return bundle
-
-
-def _rename_exclusive(source, destination):
-    """Atomic directory publication without replacing any existing directory."""
-    if os.name == 'nt':
-        # Windows rename fails if the destination already exists.
-        os.rename(source, destination)
-        return
-    libc = ctypes.CDLL(None, use_errno=True)
-    if sys.platform == 'darwin':
-        function = libc.renamex_np
-        args = (os.fsencode(source), os.fsencode(destination), 4)  # RENAME_EXCL
-    elif hasattr(libc, 'renameat2'):
-        function = libc.renameat2
-        args = (-100, os.fsencode(source), -100, os.fsencode(destination), 1)  # RENAME_NOREPLACE
-    else:
-        raise RuntimeError('exclusive atomic directory rename is unavailable')
-    if function(*args) != 0:
-        error = ctypes.get_errno()
-        raise OSError(error, os.strerror(error), str(destination))
 
 
 def _identity_review(actor, reason):

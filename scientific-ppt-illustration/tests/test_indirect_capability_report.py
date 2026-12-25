@@ -236,3 +236,20 @@ def test_runtime_evidence_never_inherits_historical_rating(tmp_path):
 def test_cli_subset_returns_failure_for_blocked_probe(tmp_path, monkeypatch):
     monkeypatch.setattr(probe, "run_probes", lambda root, only: [{"run_status": "failed", "runtime_verdict": "environment_blocked"}])
     assert probe.main(["--only", "C129", "--workroot", str(tmp_path)]) != 0
+
+
+def test_saved_results_separate_environment_and_output_evidence():
+    data = report()
+    assert data["observed_runtime"] == probe.runtime_summary(data["capabilities"])
+    snapshots = {row["snapshot"] for row in data["capabilities"]}
+    assert len(snapshots) == 1 and len(next(iter(snapshots))) == 64
+    for row in data["capabilities"]:
+        verified = row["runtime_verdict"] == "verified"
+        assert (row["feature_evidence"] == "yes") == verified
+        if row["runtime_verdict"] == "environment_blocked":
+            assert row["feature_evidence"] == "no"
+        if verified:
+            result = row["observed_artifact"]
+            assert row["run_status"] == "succeeded"
+            assert result["name"] == Path(result["name"]).name
+            assert result["bytes"] > 0 and len(result["sha256"]) == 64
