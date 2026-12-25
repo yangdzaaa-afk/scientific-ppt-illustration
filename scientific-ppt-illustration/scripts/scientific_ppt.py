@@ -324,15 +324,24 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         source_role_issue = ("CIF/POSCAR supplies crystal coordinates; the image is a visual reference. "
                              "A bound dual-source reconstruction is not supported. Build from the structure "
                              "alone then compare to the image, or use the image plus a reviewed Scene IR plan.")
+    if (not pending_chain and has_raster and any(p.suffix.lower() == ".pptx" for p in source_paths)
+            and routed["route"] in {"localized_style_edit", "figure_local_revision", "organic_mechanism",
+                                    "organic_synthesis_route", "reference_figure_reconstruction", "chemdraw_revision"}):
+        # Neither positional order makes a saved deck a reviewed image plan, or
+        # a raster an editable deck/patch. Do not silently discard either one.
+        source_role_issue = ("The PPTX is an existing editable deck; the PNG/JPEG is a visual reference. "
+                             "For a local revision use the deck with scoped object edits reviewed against the image. "
+                             "For a separate rebuild use the image with its source-bound reviewed plan. "
+                             "No combined image-to-deck edit is bound; neither file was changed.")
     if (not pending_chain and not source_role_issue and source_paths and source_paths[0].suffix.lower() in raster_types):
         # A raster attachment tells us the role when the text-only route
         # mistook a depicted crystal for a coordinate file. "Don't infer
         # coordinates" and "don't redraw" negate different operations.
         q = _unquoted_text(request)
-        clauses = [x.strip() for x in re.split(r"[，,。;；]", q) if x.strip()]
+        clauses = [x.strip() for x in re.split(r"[，,。;；]|(?:但是?|而)(?=不|别|勿)", q) if x.strip()]
         negative = r"(?:不要|无需|不需要|禁止|不必|不用|别|勿|不)"
         draw = r"(?:重绘|复原|复刻|重画|重建|重构|还原|绘制|画|做|制作|绘出|draw|reconstruct|recreate)"
-        ref = r"(?:参考(?:图|这张图)|这张图|这个图|附件|附图|reference(?: image)?|attached image)"
+        ref = r"(?:参考(?:图|这张图)|这[张个幅]图|图[中里]|附件|附图|reference(?: image)?|attached image)"
         positive = [x for x in clauses if not re.match(negative, x, re.I)]
         style_veto = re.compile(negative+r".{0,8}(?:加|引入|使用|改成|做成).{0,8}(?:立体|3d|渐变|光泽|高光|纹理|阴影|特效)",re.I)
         consent_to_draw = not any(re.search(negative+r".{0,12}"+draw,x,re.I) and
@@ -358,12 +367,31 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
                            any(style_veto.search(x)
                                or re.search(r"(?:保留|保持|沿用).{0,8}(?:原|参考).{0,6}(?:风格|样式|配色|字体|线宽)",x,re.I)
                                for x in clauses))
-        candidate = route_id in raster_routes or (route_id == "localized_style_edit" and
-                                                   explicit_ref_draw and (negated_coordinates or preserve_redraw))
-        local_only = any(re.search(r"(?:只|仅)\s*(?:修改|改动|调整|改|把.{0,16}改)", x) for x in clauses)
+        # “可在 PPT 里改” describes the *output*, not a request to patch an
+        # existing deck. Only override these text-only routes for a depicted
+        # subject and an affirmative redraw. A coordinate/grid/table or a
+        # separately requested chemical model must retain its own contract.
+        visual_sources = (len(source_paths) == 1 or
+                          (len(source_paths) == 2 and source_paths[1].suffix.lower() == ".json"))
+        depicted_redraw = visual_sources and any(
+            re.search(ref, x, re.I) and re.search(r"重绘|重画|复原|复刻|重建|重构|重新(?:绘制|画)|(?:画|绘制|做)成|redraw|recreate|reconstruct", x, re.I)
+            for x in positive)
+        model_requested = any(re.search(
+            r"SMILES|ChemDraw|\bCDX(?:ML)?\b|(?:补全|推断|推测|反推|猜测|猜出).{0,12}(?:机理|中间体|分子(?:结构|身份)|键级|立体化学)"
+            r"|(?:修改|改变|更改|替换).{0,5}(?:化学键|键级|取代基|立体化学)", x, re.I)
+            for x in positive)
+        candidate = (route_id in raster_routes or
+                     (route_id == "localized_style_edit" and explicit_ref_draw and
+                      (negated_coordinates or preserve_redraw)) or
+                     (depicted_redraw and route_id in {"localized_style_edit", "organic_mechanism", "organic_synthesis_route"}))
+        local_only = any(re.search(r"(?:只|仅)\s*(?:修改|改动|调整|改|把.{0,16}改)|(?:单独|局部)(?:重绘|重画|重建)|(?:其[他余]|其余部分)不改|不(?:要)?改其[他余]", x) for x in clauses)
         if candidate and placement and (not consent_to_draw or not explicit_ref_draw) and not inspect_only:
             routed = route("只插入图片")
             routed["query"] = request
+        elif depicted_redraw and model_requested and (candidate or route_id == "chemdraw_revision"):
+            source_role_issue = ("Native drawing paths are not editable chemical structures. Use verified author "
+                                 "SMILES/CDX, atom/bond identities and electron-flow anchors for the organic "
+                                 "mechanism/synthesis workflow. Do not infer missing identities from this raster.")
         elif candidate and local_only:
             source_role_issue = "A localized edit was requested; supply editable objects or a bounded local edit. No full reconstruction."
         elif candidate and (inspect_only or not consent_to_draw):
@@ -382,7 +410,13 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
                 routed["source_context"] = "raster_reference"
         if routed["route"] == "crystal_structure" and not source_role_issue:
             source_role_issue = "The supplied raster is not a CIF/POSCAR; no crystal coordinates will be inferred."
-        if routed["route"] == "reference_figure_reconstruction" and not source_role_issue:
+        if chain and routed["route"] == "reference_figure_reconstruction":
+            # After source-aware disambiguation the producer is a reviewed
+            # bundle, not the single-deck local patch required by _print_chain.
+            pending_chain = [{"request": chain[0], "route": routed["route"]},
+                             {"request": chain[1], "route": "figure_print"}]
+            chain = None
+        if routed["route"] == "reference_figure_reconstruction" and not source_role_issue and not pending_chain:
             from reference_reconstruction import reconstruction_handoff
             reference_inspection = reconstruction_handoff(source_paths[0], request)
     from native_panel_grid import request_grid,requested_edit
@@ -504,6 +538,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if re.search(r"透明|translucen|transparen|可旋转|交互.{0,4}三维|rotatable",display_conditions,re.I):
             args["cube_boundary"]="Native Cube output is opaque fixed-view geometry, not a transparent or interactive solid. Select an opaque fixed view or explicitly request a Rendered/Hybrid scene."
     reference_inspection = plan.get("reference_inspection")
+    if reference_inspection and (reference_inspection.get("chemistry_handoff") or {}).get("require_split_native"):
+        args["scheme_split_native"] = True
     if reference_inspection and not args.get("reference_plan"):
         # A plain reference is an inspection input, not a scientific object plan.
         # Recover the narrowly supported exact flat shapes only; complex artwork
@@ -511,6 +547,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if reference_inspection.get("review_enhancement_request"):
             args["reference_plan_required"] = True
             reference_inspection["automatic_limit"] = "Exact flat recovery would ignore the requested change of finish; prepare a reviewed enhancement plan."
+        elif reference_inspection.get("chemistry_handoff"):
+            args["reference_plan_required"] = True
+            reference_inspection["automatic_limit"] = "Flat primitives do not establish molecular identity, bond order or electron flow; review the author source before drawing."
         elif Path(paths[0]).suffix.lower() == ".png":
             from figure_reconstruction import flat_objects
             try:
@@ -625,7 +664,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             r"[，,]使用原生上下标[。.]?", request.strip())
         if match:
             operations = [{"slide": int(match[1]), "name": match[2], "formula": match[3]}]
-    if operations is not None:
+    if operations is not None and not plan.get("source_role_issue"):
         if not _is_patch(route_id, args.get("source")) or len(paths) > 1:
             raise ValueError("operations require a native PPTX edit route")
         args["operations"] = operations

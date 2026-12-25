@@ -397,7 +397,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1320
+          1324
         ],
         "modules": [
           "document_audit"
@@ -460,7 +460,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1336
+          1340
         ],
         "modules": [
           "manuscript_objects",
@@ -894,9 +894,10 @@
           "test_entry_gaps_round2.py",
           "test_entry_gaps_wired.py",
           "test_figure_print.py",
-          "test_paper_series.py"
+          "test_paper_series.py",
+          "test_raster_mechanism_route.py"
         ],
-        "file_count": 6,
+        "file_count": 7,
         "run_request_examples": [
           {
             "test": "test_entry_gaps_wired.py",
@@ -1244,6 +1245,7 @@
           "test_presentation_compare.py",
           "test_publication_layout.py",
           "test_query_capabilities.py",
+          "test_raster_mechanism_route.py",
           "test_reference_chart_figure.py",
           "test_reference_relations.py",
           "test_reference_workflow.py",
@@ -1274,7 +1276,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 55,
+        "file_count": 56,
         "run_request_examples": [
           {
             "test": "test_native_cube_surface.py",
@@ -1514,7 +1516,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1324
+          1328
         ],
         "modules": [
           "manuscript_review"
@@ -1836,9 +1838,10 @@
       "tests": {
         "files": [
           "test_query_capabilities.py",
+          "test_raster_mechanism_route.py",
           "test_route_discovery.py"
         ],
-        "file_count": 2,
+        "file_count": 3,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
@@ -2201,7 +2204,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1330
+          1334
         ],
         "modules": [
           "origin_delivery"
@@ -2437,7 +2440,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1308
+          1312
         ],
         "modules": [
           "paper_visual"
@@ -2521,7 +2524,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1265
+          1269
         ],
         "modules": [
           "palette_apply",
@@ -2612,7 +2615,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1260
+          1264
         ],
         "modules": [
           "path_text"
@@ -2748,7 +2751,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1345
+          1349
         ],
         "modules": [
           "paper_pdf_review"
@@ -2836,6 +2839,7 @@
           "test_figure_source.py",
           "test_query_capabilities.py",
           "test_raster_crystal_route.py",
+          "test_raster_mechanism_route.py",
           "test_reference_chart_figure.py",
           "test_reference_composition.py",
           "test_reference_relations.py",
@@ -2849,7 +2853,7 @@
           "test_signed_reference_guidance.py",
           "test_task_router.py"
         ],
-        "file_count": 17,
+        "file_count": 18,
         "run_request_examples": [
           {
             "test": "test_author_scheme_svg.py",
@@ -2959,7 +2963,7 @@
         "present": true,
         "lines": [
           589,
-          1292
+          1296
         ],
         "modules": [
           "panel_delivery",
@@ -3646,7 +3650,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1349
+          1353
         ],
         "modules": [
           "edit_native",
@@ -4199,7 +4203,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1282
+          1286
         ],
         "modules": [
           "native_cube_surface"
@@ -7943,7 +7947,7 @@
       ]
     },
     {
-      "line": 1260,
+      "line": 1264,
       "routes": [
         "path_text_edit"
       ],
@@ -7952,7 +7956,7 @@
       ]
     },
     {
-      "line": 1265,
+      "line": 1269,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -7962,7 +7966,7 @@
       ]
     },
     {
-      "line": 1282,
+      "line": 1286,
       "routes": [
         "native_cube_surface"
       ],
@@ -7971,7 +7975,7 @@
       ]
     },
     {
-      "line": 1292,
+      "line": 1296,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -7980,26 +7984,26 @@
       ]
     },
     {
-      "line": 1308,
+      "line": 1312,
       "routes": [
         "paper_visual"
       ],
       "modules": [
         "paper_visual"
-      ]
-    },
-    {
-      "line": 1320,
-      "routes": [
-        "document_audit"
-      ],
-      "modules": [
-        "document_audit"
       ]
     },
     {
       "line": 1324,
       "routes": [
+        "document_audit"
+      ],
+      "modules": [
+        "document_audit"
+      ]
+    },
+    {
+      "line": 1328,
+      "routes": [
         "manuscript_review"
       ],
       "modules": [
@@ -8007,7 +8011,7 @@
       ]
     },
     {
-      "line": 1330,
+      "line": 1334,
       "routes": [
         "origin_delivery"
       ],
@@ -8016,7 +8020,7 @@
       ]
     },
     {
-      "line": 1336,
+      "line": 1340,
       "routes": [
         "document_comparison"
       ],
@@ -8026,7 +8030,7 @@
       ]
     },
     {
-      "line": 1345,
+      "line": 1349,
       "routes": [
         "publication_pdf_review"
       ],
@@ -8035,7 +8039,7 @@
       ]
     },
     {
-      "line": 1349,
+      "line": 1353,
       "routes": [
         "style_audit"
       ],
