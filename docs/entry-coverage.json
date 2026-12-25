@@ -1214,6 +1214,7 @@
           "test_figure_source.py",
           "test_goal_commands_routing.py",
           "test_material_identity.py",
+          "test_mesh_component_edit.py",
           "test_micrograph_scale.py",
           "test_office_output.py",
           "test_office_zip.py",
@@ -1254,7 +1255,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 49,
+        "file_count": 50,
         "run_request_examples": [
           {
             "test": "test_scientific_ppt.py",
@@ -3271,6 +3272,10 @@
         ],
         "file_count": 3,
         "run_request_examples": [
+          {
+            "test": "test_mesh_component_edit.py",
+            "request": "把 caption 的文字改成“surface model”"
+          },
           {
             "test": "test_reference_workflow.py",
             "request": "把 dot 的填充改成浅蓝"
