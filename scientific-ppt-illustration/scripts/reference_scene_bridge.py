@@ -25,7 +25,7 @@ def plan_scene_reference(request, spec):
 
     request = Path(request)
     allowed = {'source','sha256','scene_ir','width_mm','region_px','review_regions',
-               'delivery_mode','require_split','embed_reference','visual_review','style_policy'}
+               'delivery_mode','require_split','embed_reference','visual_review','style_policy','portable_spheres'}
     if set(spec)-allowed or not isinstance(spec.get('source'),str) or not isinstance(spec.get('scene_ir'),dict):
         raise ValueError('Scene IR reference plan needs source, sha256 and one explicit scene_ir; do not mix legacy objects or composition')
     if spec.get('embed_reference'):
@@ -39,6 +39,16 @@ def plan_scene_reference(request, spec):
     scene = spec['scene_ir']
     if scene.get('schema_version') != 1 or not isinstance(scene.get('page'),dict) or not isinstance(scene.get('objects'),list) or not scene['objects']:
         raise ValueError('Provide actual Scene IR schema_version 1, page and objects')
+    portable=spec.get("portable_spheres",False)
+    if type(portable) is not bool:raise ValueError("portable_spheres must be boolean")
+    if portable:
+        if spec["delivery_mode"]!="Native":raise ValueError("Portable reference spheres require Native delivery")
+        from sphere_portable import declared_scene
+        owners=declared_scene(scene)
+        # These emit coordinated gradients even for a ball_stick owner: a
+        # visibly plain preserve-policy source already excludes this issuance.
+        if style_policy["plain_native_guard"]:
+            raise ValueError("Preserve reference style: portable sphere lighting is not present in a flat/line-art source")
     params = Parameters(scene.get('parameters',{}))
     page = tuple(params.numeric(scene['page'][key]) for key in ('width','height'))
     if any(not 90 <= x <= 5040 for x in page):
@@ -81,23 +91,40 @@ def plan_scene_reference(request, spec):
             'source':spec['source'],'source_sha256':inspected['sha256'],'region_px':region,'review_regions':regions,
             'size_px':inspected['size_px'],'width_mm':width_mm,'delivery_mode':spec['delivery_mode'],
             'selected_generator_kinds':sorted(used),'available_generator_kinds':sorted(registry.kinds),
+            **({'portable_spheres':True, 'declared_sphere_owners':owners} if portable else {}),
             'scene_candidates':inspected['scene_candidates'],'object_count':len(identities),'object_ids':identities,
             'review_required':['Compare actual image with candidate render; explicit scene is not a scientific structure inference'],
             'next_edit':{'source':'scene.source.json','entry':'scripts/scene_workflow.py or scripts/scientific_ppt.py scene_workflow',
                          'native_patches':'scripts/edit_native.py semantic_id or within_semantic_id'}}
 
 
-def build_scene_reference(request, output, spec):
+def build_scene_reference(request, output, spec, *, expected_plan_sha256=None):
     from scene_delivery import compile_scene_ir
 
     request,output=Path(request),Path(output)
     if output.exists() or output.is_symlink():raise FileExistsError(output)
+    portable=spec.get("portable_spheres") is True
+    if portable:
+        # A stored plan digest must refer to the actual authored file, not a
+        # caller-supplied replacement dict. Only missing host-review defaults may differ.
+        from reference_reconstruction import _normalise_request
+        data=request.read_bytes()
+        reviewed_sha=sha256(data).hexdigest()
+        if expected_plan_sha256 is not None and reviewed_sha!=expected_plan_sha256:
+            raise ValueError("Reviewed reference plan changed")
+        authored=json.loads(data.decode("utf-8-sig"))
+        if not isinstance(authored,dict):raise ValueError("Reviewed reference plan is not a JSON object")
+        if "visual_review" not in authored:authored["visual_review"]=spec["visual_review"]
+        def encoded(value):
+            return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False)
+        if encoded(_normalise_request(authored))!=encoded(spec):
+            raise ValueError("Portable reference issuance needs the exact reviewed plan, not replacement scene data")
     planned=plan_scene_reference(request,spec)
     source=(request.parent/spec['source']).resolve(strict=True)
     output.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as folder:
         stage=Path(folder)/'result';stage.mkdir()
-        deck,compiled=compile_scene_ir(spec['scene_ir'],stage/'compiled')
+        deck,compiled=compile_scene_ir(spec['scene_ir'],stage/'compiled',**({'portable_spheres':True} if portable else {}))
         figure=stage/'figure.pptx';deck.rename(figure)
         for name in ('scene.record.json','scene.sidecar.json'):
             member=stage/'compiled'/name
@@ -139,6 +166,12 @@ def build_scene_reference(request, output, spec):
                                 'scientific_fidelity':'requires_human_review'},
                 'scene_source':'scene.source.json','scene_record':'scene.record.json',
                 'scene_sidecar':'scene.sidecar.json' if (stage/'scene.sidecar.json').exists() else None}
+        if portable:
+            if sha256(request.read_bytes()).hexdigest()!=reviewed_sha:
+                raise ValueError("Reviewed reference plan changed during build")
+            report.update(reviewed_plan_sha256=reviewed_sha,portable_sphere_issuance=compiled["portable_sphere_issuance"])
+            report["native_editability"]["portable_sphere_scope"]="Embedded plans bind the authored scene. This bundle links the raster and reviewed plan hashes to this exact figure; no coordinates are inferred from pixels."
+            report["next_edit"]["portable_sphere"]="Use figure.pptx and an explicit slide plus sphere name, or molecule and atom number; see references/portable-native-spheres.md."
         (stage/'reconstruction.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         if sha256(source.read_bytes()).hexdigest()!=planned['source_sha256']:raise ValueError('Reference source changed during build')
         if output.exists() or output.is_symlink():raise FileExistsError(output)

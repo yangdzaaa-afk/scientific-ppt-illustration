@@ -15,3 +15,15 @@ python scripts/scientific_ppt.py --brief --execute --request '把第1页“Water
 * 支持顶层协同光照球体，以及一页 Scene IR 原生球棍/圆柱键内的球。不授权任意既有渐变、Office 原生金属预设、平面 projected-gloss 或嵌套/手画球。每次最多 16 个拥有者、32 颗球，原始记录上限 2 MB、压缩上限 512 KB；超限拒绝，不降质替代。
 * 所选球所在组必须保留原布局、备注标记、透明度、层、键与深度关系。外部装饰对象的局部修改可以保留；增删或重排顶层对象、改页尺寸、改所选分子里的几何/样式均会拒绝。不要移除隐藏的扩展数据：某些编辑器另存（实测 LibreOffice PPTX 另存）会删它。保留签发原件；丢失记录后请从可信原场景重新生成，而非给旧文件补盖标记。
 * 内嵌摘要用于一致性校验，不是签名、作者证明或对恶意同步改写多个字段的保证。完整 CLI 仍需要安装正常发行包才能检查能力目录，但用这一约束编辑器改色不调用原几何生成器。没有保证任意 PowerPoint 版本打开再保存都保留扩展；实际 Windows PowerPoint UI 尚需单独验证。
+
+## 从参考 PNG/JPEG 一次生成可再改色的原生 PPTX
+
+不必把参考流程的 Scene IR 手动导出再另编译。将参考图交给代理时可说“按参考图重建为支持跨环境球体改色的原生PPTX”。单张图只能先检查；代理必须另有作者提供或审过的球体/成键几何，不能把像素解读为实验结构。保留参考哈希与原图路径，采用检查结果里的 `advanced_plan_template`；在**已审计划顶层**设置 `"portable_spheres": true`（与 `scene_ir` 并列）。这不是开启阴影/光泽的选项。仅支持 Native 来源绑定的高级场景；普通电路线稿、椭圆或 `projected_gloss` 不能为“可改色”偷偷换模型。
+
+```bash
+python scripts/scientific_ppt.py --brief --request '按参考图重建为支持跨环境球体改色的原生PPTX' --source reference.png --source reviewed.json
+python scripts/scientific_ppt.py --brief --execute --request '按参考图重建为支持跨环境球体改色的原生PPTX' --source reference.png --source reviewed.json --output candidate
+python scripts/scientific_ppt.py --brief --execute --request '把第1页“CO2-model”内编号2原子的基色改为 #D28420' --source candidate/figure.pptx --output revised.pptx
+```
+
+`reconstruction.json` 联系原图、实际已审计划、场景及这份候选 PPTX 的摘要；PPTX 内记录绑定已发出的原生场景与原始计划，不单独认证参考图或作者身份。通过可编辑性校验不代表视觉逼真度、化学解释或 PowerPoint 桌面验证合格。未启用时，参考工作流不添加此记录。

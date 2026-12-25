@@ -196,7 +196,20 @@ def describe_binding(mode, plan, args, *, inspect_content):
         elif mode == "reference_figure_reconstruction":
             if args.get("reference_plan") and inspect_content:
                 from reference_reconstruction import bound_reference_plan
-                spec = bound_reference_plan(Path(args["reference_plan"]),path,digest)
+                config=Path(args["reference_plan"])
+                plan_sha=(plan["workflow"]["artifacts"].get("source_2") or {}).get("sha256")
+                spec = bound_reference_plan(config,path,digest,expected_plan_sha256=plan_sha,require_portable=args.get("require_portable_reference") is True)
+                if "portable_spheres" in spec:
+                    from reference_reconstruction import _normalise_request
+                    normalized=_normalise_request(spec)
+                    if normalized["portable_spheres"]:
+                        from reference_scene_bridge import plan_scene_reference
+                        from reference_style import bind_enhancement_request
+                        bind_enhancement_request(normalized.get("style_policy"),plan["request"])
+                        binding=plan_scene_reference(config,normalized)
+                        receipt.update(source_sha256=digest,reviewed_plan_sha256=plan_sha,
+                                       delivery_boundary="Declared source-bound native sphere owners; actual issuance, shape/size/style checks and visual review remain separate.")
+                        parameters={"portable_spheres":True,"declared_sphere_owners":binding["declared_sphere_owners"]}
                 receipt["plan_kind"] = ("scene_ir" if "scene_ir" in spec else
                                         "chart_figure" if "chart_figure" in spec else "object plan")
             elif args.get("reference_spec"):

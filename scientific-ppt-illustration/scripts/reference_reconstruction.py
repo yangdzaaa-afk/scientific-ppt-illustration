@@ -79,6 +79,11 @@ def _all_scheme_parts_editable(request):
     return False
 
 
+def requested_portable_reference(text):
+    """One explicit request, never infer an edit protocol from a caption or a sphere's subject."""
+    return bool(re.fullmatch(r"\s*(?:请)?(?:按|根据)(?:这张)?参考图(?:重建|复刻)(?:为|成)支持跨环境球体改色的原生\s*PPTX[。.]?\s*",text,re.I))
+
+
 def reconstruction_handoff(path: Path, request: str = "") -> dict:
     """Give the calling agent evidence and concrete existing routes, not guessed science."""
     path = Path(path)
@@ -133,7 +138,11 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "doc": "references/figure-reconstruction.md"},
             {"visual_feature": "native projected 2.5D solids, hollow pipes, periodic cells, editable paths and grouped structures",
              "entry": "scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT (scene_ir; extended registry)", "parameters": ["sphere_material", "hollow_revolution", "hollow_surface", "spatial_sweep", "periodic_structure", "ball_stick", "visual_region"],
-             "doc": "references/scene-compiler.md"},
+             "doc": "references/scene-compiler.md",
+             "optional_native_reedit": {"reviewed_plan_field": {"portable_spheres": True},
+                 "requires":"Native advanced scene_ir with author-reviewed coordinated sphere or atom/bond geometry; no coordinates or light are inferred from this PNG.",
+                 "effect":"Keep identical native appearance; capture original sphere plans for later scoped base-color edits. Not for flat or projected-gloss substitutes.",
+                 "doc":"references/portable-native-spheres.md"}},
             {"visual_feature": "glossy projected particles from a screen-space reference, separately editable reflection and light direction",
              "entry": "scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT (scene_ir, sphere_material)",
              "parameters": ["appearance.kind=projected_gloss", "aspect_y", "light_from", "rim_light_from"],
@@ -191,6 +200,10 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     if change:
         packet['review_enhancement_request']={'mode':'enhance','requested_change':change}
         packet['next_action']="An explicit change of finish was requested. Preserve other regions, prepare a reviewed plan for the named change, and record that change separately from matching the source. " + packet['next_action']
+    if requested_portable_reference(request):
+        packet["portable_sphere_request"]="Supply the authored scene and its reviewed advanced plan with portable_spheres:true; the image alone cannot identify eligible spheres. Keep plain artwork plain."
+        if not style["plain_native_guard"]:
+            packet["advanced_plan_template"]["portable_spheres"]=True
     if style['plain_native_guard'] and not change:
         # Discovery is not a checklist. Keep layout/paths/labels/re-editing
         # active; make source-incompatible recipes discoverable but not the
@@ -203,14 +216,19 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     return packet
 
 
-def bound_reference_plan(config, source, source_sha256):
+def bound_reference_plan(config, source, source_sha256, *, expected_plan_sha256=None, require_portable=False):
     """Check attachment identity before parsing any plan geometry."""
     if config.suffix.lower() != ".json":
         raise ValueError("reference_plan must be a reviewed JSON file")
-    spec = json.loads(config.read_text("utf-8-sig"))
+    data = config.read_bytes()
+    if expected_plan_sha256 is not None and sha256(data).hexdigest() != expected_plan_sha256:
+        raise ValueError("Reviewed reference plan changed")
+    spec = json.loads(data.decode("utf-8-sig"))
     if (not isinstance(spec, dict) or not isinstance(spec.get("source"), str)
             or (config.parent / spec["source"]).resolve() != source.resolve()):
         raise ValueError("reviewed plan must identify the exact supplied reference image")
+    if require_portable and spec.get("portable_spheres") is not True:
+        raise ValueError("The requested portable sphere edit needs portable_spheres:true in the reviewed advanced plan")
     if spec.get("sha256") != source_sha256:
         raise ValueError("Reference hash changed")
     return spec
@@ -235,6 +253,12 @@ def _normalise_request(data) -> dict:
             "Use the image-placement workflow for a Rendered-only delivery."
         )
     data["delivery_mode"] = mode
+    if "portable_spheres" in data:
+        if type(data["portable_spheres"]) is not bool:
+            raise ValueError("portable_spheres must be boolean")
+        if data["portable_spheres"] and (mode != "Native" or not isinstance(data.get("scene_ir"),dict)
+                                         or "chart_figure" in data or "objects" in data):
+            raise ValueError("Portable sphere re-editing requires one reviewed Native scene_ir, not basic objects, charts or Hybrid")
     if "allow_reference_image" in data:
         if type(data["allow_reference_image"]) is not bool:
             raise ValueError("allow_reference_image must be boolean")
@@ -327,7 +351,7 @@ def _plan(request, spec, destination=None, *, shortlist=None):
     return result
 
 
-def build(request: Path, output: Path, *, spec_override=None) -> dict:
+def build(request: Path, output: Path, *, spec_override=None, expected_plan_sha256=None) -> dict:
     """Execute the same reviewed reconstruction pipeline from CLI or unified entry."""
     request = Path(request)
     spec = _load_request(request) if spec_override is None else _normalise_request(spec_override)
@@ -336,6 +360,8 @@ def build(request: Path, output: Path, *, spec_override=None) -> dict:
         return build_chart_reference(request, output, spec)
     if "scene_ir" in spec:
         from reference_scene_bridge import build_scene_reference
+        if spec.get("portable_spheres") is True:
+            return build_scene_reference(request,output,spec,expected_plan_sha256=expected_plan_sha256)
         return build_scene_reference(request, output, spec)
     shortlist = []
     planned = _plan(request, spec, shortlist=shortlist)

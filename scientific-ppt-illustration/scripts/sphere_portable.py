@@ -360,7 +360,11 @@ def declared_source(path):
     p = Path(path)
     if p.suffix.lower() != ".json" or not p.is_file() or p.stat().st_size > 2_000_000:
         raise ValueError("Supply one bounded authored Scene IR JSON")
-    sc = parse(p.read_text(encoding="utf-8-sig"))
+    return declared_scene(parse(p.read_text(encoding="utf-8-sig")))
+
+
+def declared_scene(sc):
+    """Inspect declared owner types only; actual serialized native plans are verified at issuance."""
     if not isinstance(sc, dict) or sc.get("schema_version") != 1 or not isinstance(sc.get("objects"), list):
         raise ValueError("An authored Scene IR is required")
     out = []
