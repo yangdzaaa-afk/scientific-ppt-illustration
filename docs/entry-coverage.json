@@ -1323,11 +1323,12 @@
           "test_journal_constraints.py",
           "test_journal_formatting_e2e.py",
           "test_journal_semantics.py",
+          "test_linked_word_revisions.py",
           "test_manuscript_format.py",
           "test_office_documents.py",
           "test_word_scientific_objects.py"
         ],
-        "file_count": 9,
+        "file_count": 10,
         "run_request_examples": [
           {
             "test": "test_document_review_controls.py",
@@ -1421,6 +1422,14 @@
         ],
         "file_count": 13,
         "run_request_examples": [
+          {
+            "test": "test_caption_reference_links.py",
+            "request": "按 JACS 的投稿要求检查正文和 SI"
+          },
+          {
+            "test": "test_caption_reference_links.py",
+            "request": "按 JACS 的投稿要求检查正文和 SI"
+          },
           {
             "test": "test_delivery_intent_contract.py",
             "request": "给 TEM 图加 100 nm 比例尺，然后检查 Word 稿件的题注编号"
@@ -1567,6 +1576,7 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_caption_reference_links.py",
           "test_document_review_controls.py",
           "test_journal_constraints.py",
           "test_journal_formatting_e2e.py",
@@ -1575,7 +1585,7 @@
           "test_manuscript_semantics_lint.py",
           "test_word_scientific_objects.py"
         ],
-        "file_count": 7,
+        "file_count": 8,
         "run_request_examples": []
       }
     },
@@ -2334,6 +2344,7 @@
           "test_extended_workflows.py",
           "test_figure_source.py",
           "test_goal_commands_routing.py",
+          "test_linked_word_revisions.py",
           "test_manuscript_format.py",
           "test_multi_step_revision_e2e.py",
           "test_panel_refresh.py",
@@ -2342,8 +2353,12 @@
           "test_route_discovery.py",
           "test_task_router.py"
         ],
-        "file_count": 11,
+        "file_count": 12,
         "run_request_examples": [
+          {
+            "test": "test_linked_word_revisions.py",
+            "request": "修改 Figure 3 后同步正文、SI 和汇报"
+          },
           {
             "test": "test_paper_series.py",
             "request": "修改 Figure 3 后同步正文、SI 和汇报"

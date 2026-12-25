@@ -107,9 +107,16 @@ def _check_references(index, captions, require=True, companions=()):
     findings, first_seen = [], {}
     rows_by_doc = ((doc, row) for doc in (index, *companions) for row in doc["paragraphs"])
     for doc, row in rows_by_doc:
-        if not row["text"].strip() or row["role"] in {"Figure", "Table", "Scheme", "Equation", "text_box"}:
+        text = row["text"].strip()
+        if not text or row["role"] == "text_box" or row.get("container") == "text_box":
             continue
-        for kind, label in _citation_labels(row["text"]):
+        # A caption's own number is a declaration, not a citation. Subsequent
+        # references in its prose (e.g. "see Fig. S4") still need real targets.
+        declaration = _CAPTION.match(text)
+        caption = bool(declaration or row["role"] in {"Figure", "Table", "Scheme", "Equation"})
+        if declaration:
+            text = text[declaration.end():]
+        for kind, label in _citation_labels(text):
             if kind == "pending_range":
                 if doc is index:
                     findings.append(_finding("citation_range_unverified", "warning",
@@ -120,11 +127,13 @@ def _check_references(index, captions, require=True, companions=()):
                 parent = (key[0], re.sub(r"(?<=\d)[a-z]$", "", key[1]))
                 if parent in known:
                     key = parent
-            first_seen.setdefault(key, row["paragraph"])
+            if not caption:
+                # Keep "cited in body text" distinct from "mentioned by a caption".
+                first_seen.setdefault(key, row["paragraph"])
             if doc is index and key not in known:
                 findings.append(_finding("missing_caption", "error",
                     f"{kind} {label} has no matching caption", paragraph=row["paragraph"],
-                    kind=key[0], label=label))
+                    kind=key[0], label=label, **({"context": "caption"} if caption else {})))
     if require:
         for kind, rows in captions.items():
             for row in rows:
