@@ -14,11 +14,10 @@ import hashlib
 import json
 import os
 import re
-import unicodedata
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from scientific_entities import canonicalize, extend_registry, normalize_text
+from scientific_entities import _key
 
 
 SCHEMA = "scientific-entity-graph-v1"
@@ -57,9 +56,7 @@ def _clean_method(value: Any) -> str:
 
 
 def _alias_key(value: str) -> str:
-    value = normalize_text(value)
-    # Preserve chemical punctuation while making common labels comparable.
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", value)).strip()
+    return _key(value)
 
 
 def _source_ref(source: Mapping[str, Any] | str | os.PathLike[str], *, object_ref=None,

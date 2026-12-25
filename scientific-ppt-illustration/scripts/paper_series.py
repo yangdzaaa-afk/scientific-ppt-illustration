@@ -42,6 +42,10 @@ def _palette_record(source, folder):
         palette = load_palette(source)
     record = {
         "schema": palette["schema"],
+        "background": palette.get("background", "#FFFFFF"),
+        "palette_family": palette.get("palette_family", "categorical"),
+        "warnings": palette.get("warnings", []),
+        "continuous_scales": palette.get("continuous_scales", {}),
         "colors": palette["colors"],
         "encodings": palette.get("encodings", {}),
         "entities": palette.get("entities", []),
@@ -664,6 +668,7 @@ def step(manifest, changes, output, *, _session_stack=None):
             "artwork",
             "auto_bind_semantics",
             "auto_bind_manuscript",
+            "sample_aliases",
             "native_edits",
             "documents",
             "chemdraw",
@@ -772,21 +777,43 @@ def step(manifest, changes, output, *, _session_stack=None):
             raise ValueError("Registered entity graph changed; submit an explicit update")
     active_palette = palette_update if palette_update is not None else registered_palette
     auto = None
+    deck, page, panels, docs, findings = _inspect(state, folder)
+    if "sample_aliases" in request:
+        from material_identity import alias_index
+
+        alias_index(request["sample_aliases"])
+        state["sample_aliases"] = request["sample_aliases"]
+    if "palette_bindings" in request:
+        state["explicit_palette_bindings"] = request["palette_bindings"]
     if request.get("auto_bind_manuscript") is True:
         from paper_entities import plan
 
-        if "origin_palette" in request or "palette_bindings" in request or request.get("auto_bind_semantics"):
-            raise ValueError("Select manuscript discovery or explicit bindings")
-        deck, page, panels, docs, findings = _inspect(state, folder)
+        if request.get("auto_bind_semantics"):
+            raise ValueError("Choose one automatic binding method")
         if state["sha256"] != pins[deck] or findings:
             raise ValueError("Re-register the current figure before automatic discovery")
-        auto = plan(deck, page, panels, docs, active_palette, _rows(deck, page))
-        if active_palette is None:
+        manual = state.setdefault("explicit_palette_bindings", state.get("palette_bindings", []))
+        if not isinstance(manual, list) or any(
+            not isinstance(b, dict) or not {"select", "entity"} <= b.keys() for b in manual
+        ):
+            raise ValueError("Invalid explicit palette bindings")
+        overrides = request.get("origin_palette", state.get("explicit_origin_palette", {}))
+        if not isinstance(overrides, dict) or any(not isinstance(v, dict) for v in overrides.values()):
+            raise ValueError("Invalid explicit Origin bindings")
+        state["explicit_origin_palette"] = overrides
+        auto = plan(deck, page, panels, docs, active_palette,
+                    read_inventory(deck, slide=page)["slides"][0]["shapes"],
+                    sample_aliases=state.get("sample_aliases"), explicit_shapes=manual,
+                    explicit_origin=overrides)
+        if active_palette != auto["palette"]:
             active_palette, _ = _palette_record(auto["palette"], changes.parent)
             palette_update = active_palette
-        request["palette_bindings"] = auto["palette_bindings"]
-        if auto["origin_palette"]:
-            request["origin_palette"] = auto["origin_palette"]
+        request["palette_bindings"] = [*manual, *auto["palette_bindings"]]
+        if overrides or auto["origin_changes"]:
+            request["origin_palette"] = {
+                key: {**auto["origin_changes"].get(key, {}), **overrides.get(key, {})}
+                for key in sorted(overrides.keys() | auto["origin_changes"].keys())
+            }
     if "origin_palette" in request:
         from origin_panel_data import bind_colors
 
@@ -797,7 +824,6 @@ def step(manifest, changes, output, *, _session_stack=None):
     bindings = request.get("palette_bindings", state.get("palette_bindings", []))
     if not isinstance(bindings, list):
         raise ValueError("palette_bindings must be a list")
-    deck, page, panels, docs, findings = _inspect(state, folder)
     original_deck = deck
     if state["sha256"] != pins[original_deck]:
         state.pop("artwork_sources", None)

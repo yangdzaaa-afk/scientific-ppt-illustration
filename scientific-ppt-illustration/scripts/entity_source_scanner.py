@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 from xml.etree import ElementTree as ET
 
-from scientific_entities import REGISTRY, extend_registry, find_entities, normalize_text
+from material_identity import alias_index, mentions
+from scientific_entities import REGISTRY, extend_registry
 from scientific_entity_graph import file_sha256
 
 
@@ -68,6 +69,18 @@ def _text_chunks(path: Path) -> tuple[list[dict[str, Any]], str | None]:
         return [{"text": line, "object": {"line": index + 1}}
                 for index, line in enumerate(text.splitlines()) if line.strip()], None
 
+    if suffix == ".cdxml":
+        # ChemDraw captions and atom labels are text spans. Do not infer a
+        # material or structure by concatenating different nodes.
+        root = ET.parse(path).getroot()
+        chunks = []
+        for node in root.iter():
+            if node.tag.rsplit("}", 1)[-1] == "t":
+                text = _xml_text(node)
+                if text:
+                    chunks.append({"text": text, "object": {"cdxml_id": node.get("id")}})
+        return chunks, None
+
     if suffix == ".docx":
         with zipfile.ZipFile(path) as archive:
             data = archive.read("word/document.xml")
@@ -99,7 +112,7 @@ def _text_chunks(path: Path) -> tuple[list[dict[str, Any]], str | None]:
                         if c_nv.get("descr"):
                             props["alt_text"] = c_nv.get("descr")
                     text = "".join(node.text or "" for node in shape.findall(f".//{{{_A}}}t"))
-                    search_text = " ".join(value for value in (props.get("name"), props.get("alt_text"), text) if value)
+                    search_text = " | ".join(value for value in (props.get("name"), props.get("alt_text"), text) if value)
                     if search_text.strip():
                         props["slide"] = slide_index
                         chunks.append({"text": search_text, "object": props})
@@ -142,15 +155,22 @@ def _text_chunks(path: Path) -> tuple[list[dict[str, Any]], str | None]:
 
 
 def _candidate_rows(path: Path, chunks: Iterable[Mapping[str, Any]], registry: Mapping[str, Any],
-                    labels: Iterable[str], include_pending: bool) -> list[dict[str, Any]]:
+                    labels: Iterable[str], include_pending: bool, digest: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     requested = [str(label).strip() for label in labels if str(label).strip()]
     matched_requested: set[str] = set()
+    index = alias_index(registry["canonical"])
+    requested_ids = {label: {item["id"] for item in mentions(label, index)} for label in requested}
     for chunk in chunks:
         text = str(chunk.get("text", "")).strip()
         if not text:
             continue
-        found = find_entities(text, registry)
+        found = {}
+        for item in mentions(text, index):
+            # E.g. "Cu1" can be an atom index, not a new sample.
+            if re.fullmatch(r"[A-Z][a-z]?1", item["id"]) and item["id"] not in registry["canonical"]:
+                continue
+            found.setdefault(item["id"], []).append(item["text"])
         if found:
             status = "unique" if len(found) == 1 else "ambiguous"
             entities = sorted(found)
@@ -162,12 +182,13 @@ def _candidate_rows(path: Path, chunks: Iterable[Mapping[str, Any]], registry: M
                     "candidates": entities,
                     "matched_aliases": aliases,
                     "source": str(path),
-                    "sha256": file_sha256(path),
+                    "sha256": digest,
                     "object": dict(chunk.get("object") or {}),
                     "evidence": text[:500],
-                    "reason": "unique_registered_alias" if status == "unique" else "multiple_registered_entities_in_context",
+                    "reason": ("multiple_entities_in_context" if status != "unique" else
+                               "unique_registered_alias" if entity in registry["canonical"] else "material_name"),
                 })
-            matched_requested.update(label for label in requested if normalize_text(label) in normalize_text(text))
+            matched_requested.update(label for label, ids in requested_ids.items() if ids and ids <= found.keys())
     if include_pending:
         for label in requested:
             if label not in matched_requested:
@@ -177,7 +198,7 @@ def _candidate_rows(path: Path, chunks: Iterable[Mapping[str, Any]], registry: M
                     "candidates": [],
                     "matched_aliases": [],
                     "source": str(path),
-                    "sha256": file_sha256(path),
+                    "sha256": digest,
                     "object": {},
                     "label": label,
                     "evidence": None,
@@ -190,13 +211,14 @@ def scan_file(path: str | Path, *, registry: Mapping[str, Any] | None = None,
               labels: Iterable[str] = (), include_pending: bool = False) -> dict[str, Any]:
     source = Path(path).expanduser().resolve(strict=True)
     chunks, skipped = _text_chunks(source)
+    digest = file_sha256(source)
     result = {
         "path": str(source),
-        "sha256": file_sha256(source),
+        "sha256": digest,
         "format": source.suffix.casefold().lstrip("."),
         "chunks": len(chunks),
         "skipped": skipped,
-        "candidates": _candidate_rows(source, chunks, registry or REGISTRY, labels, include_pending),
+        "candidates": _candidate_rows(source, chunks, registry or REGISTRY, labels, include_pending, digest),
     }
     return result
 

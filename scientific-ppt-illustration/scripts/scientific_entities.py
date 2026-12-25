@@ -11,8 +11,9 @@ import unicodedata
 _DEFAULT = {
     "Cu": ("cu", "copper", "铜", "cu site", "cu atom"),
     "Ag": ("ag", "silver", "银", "ag site", "ag atom"),
-    "Cu&Ag": ("铜银", "copper silver"),
-    "TiO₂/Ti": ("tio2/ti", "tio₂/ti", "tio2 ti", "titanium dioxide", "二氧化钛", "二氧化钛/钛"),
+    "Cu&Ag": ("铜银", "copper & silver"),
+    "TiO₂/Ti": ("tio2/ti", "tio₂/ti", "二氧化钛/钛"),
+    "TiO₂": ("tio2", "tio₂", "titanium dioxide", "二氧化钛"),
     "CO₂": ("co2", "co₂", "carbon dioxide", "二氧化碳"),
     "NO₃⁻": ("no3-", "no₃⁻", "nitrate", "硝酸根"),
     "H₂": ("h2", "h₂", "hydrogen", "氢气"),
@@ -39,12 +40,30 @@ def normalize_formula(value):
     return value
 
 
+def _key(value):
+    """Retain formula case when folding it would merge e.g. CO with Co."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Scientific entity identity must be nonempty text")
+    trimmed = unicodedata.normalize("NFKC", value).strip().translate(str.maketrans("−–—", "---"))
+    trimmed = re.sub(r"\s*/\s*", "/", trimmed)
+    if re.fullmatch(r"[A-Z][A-Za-z0-9&@/+.-]*", trimmed):
+        from structure_data import _ELEMENTS
+
+        atoms = re.findall(r"[A-Z][a-z]?", trimmed)
+        if all(a in _ELEMENTS for a in atoms) and (len(atoms) > 1 or
+                (len(trimmed) == 2 and all(c in _ELEMENTS for c in trimmed.upper()))):
+            return trimmed
+    return normalize_text(value)
+
+
 def build_registry(records=None, *, base=None):
     source = dict(_DEFAULT if base is None else base)
     if records is not None:
+        base_ids = {_key(k): k for k in source}
         if not isinstance(records, dict):
             raise ValueError("Entity registry must be a mapping")
         for identity, values in records.items():
+            identity = base_ids.get(_key(identity), identity)
             if not isinstance(values, (list, tuple)):
                 raise ValueError(f"Invalid aliases for {identity}")
             if identity in source:
@@ -61,8 +80,7 @@ def build_registry(records=None, *, base=None):
         identity = identity.strip()
         if not isinstance(values, (list, tuple)) or any(not isinstance(v, str) or not v.strip() for v in values):
             raise ValueError(f"Invalid aliases for {identity}")
-        keys = {normalize_text(identity), normalize_formula(identity),
-                *(normalize_text(v) for v in values), *(normalize_formula(v) for v in values)}
+        keys = {_key(identity), *(_key(v) for v in values)}
         for key in keys:
             previous = aliases.get(key)
             if previous is not None and previous != identity:
@@ -77,8 +95,8 @@ REGISTRY = build_registry()
 
 def canonicalize(value, registry=None):
     registry = registry or REGISTRY
-    key = normalize_text(value)
-    return registry["aliases"].get(normalize_formula(key), registry["aliases"].get(key, value.strip()))
+    key = _key(value)
+    return registry["aliases"].get(key, value.strip())
 
 
 def aliases_for(value, registry=None):
@@ -110,13 +128,15 @@ def find_entities(text, registry=None):
         raise ValueError("Entity text must be text")
     registry = registry or REGISTRY
     source = normalize_text(text)
+    original = unicodedata.normalize("NFKC", text).translate(str.maketrans("−–—", "---"))
+    original = re.sub(r"\s*/\s*", "/", original)
     found = {}
     for alias, identity in sorted(registry["aliases"].items(), key=lambda item: len(item[0]), reverse=True):
         if not alias:
             continue
         if alias.isascii():
-            pattern = r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])"
-            if not re.search(pattern, source):
+            pattern = r"(?<![A-Za-z0-9])" + re.escape(alias) + r"(?![A-Za-z0-9])"
+            if not any(_key(m.group()) == alias for m in re.finditer(pattern, original, re.I)):
                 continue
         elif alias not in source:
             continue

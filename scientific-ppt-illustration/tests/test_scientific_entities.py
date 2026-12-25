@@ -7,7 +7,8 @@ from scientific_entities import aliases_for, canonicalize, resolve_mapping, norm
 
 def test_common_aliases_resolve_to_one_identity():
     assert canonicalize(' copper ') == 'Cu'
-    assert canonicalize('二氧化钛') == 'TiO₂/Ti'
+    assert canonicalize('二氧化钛') == 'TiO₂'
+    assert canonicalize('二氧化钛/钛') == 'TiO₂/Ti'
     assert '银' in aliases_for('Ag')
 
 def test_alias_conflict_is_rejected():
