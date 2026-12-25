@@ -431,6 +431,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed=route("图文摘要" if native_grid else "局部样式修改")
         routed['query']=request
         routed['source_context']='native_panel_grid' if native_grid else 'scoped_panel_edit'
+    from optical_liquid_edit import requested_edit as requested_optical_edit
+    liquid_edit=(requested_optical_edit(request) if not chain and not pending_chain and len(source_paths)==1
+                 and source_paths[0].suffix.lower()=='.pptx' else None)
+    if liquid_edit:
+        routed=route('局部样式修改')
+        routed.update(query=request,source_context='scoped_optical_liquid_edit')
     raw_micro=None;raw_scale_edit=None
     if not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.pptx':
         from raw_micrograph import revision_request
@@ -471,6 +477,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"native_panel_grid":native_grid} if native_grid else {}),
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
+        **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
         **({"bound_scale_edit":raw_scale_edit} if raw_scale_edit else {}),
         **({"raw_micrograph":raw_micro} if raw_micro else {}),
         **({"source_role_issue": source_role_issue} if source_role_issue else {}),
@@ -495,6 +502,18 @@ def _source_args(plan):
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
+    if plan.get("optical_liquid_edit"):
+        from zipfile import BadZipFile
+        from lxml.etree import XMLSyntaxError
+        from optical_liquid_edit import bind_saved_liquid
+        try:
+            bound=bind_saved_liquid(paths[0],plan["optical_liquid_edit"])
+            frozen=(plan["workflow"]["artifacts"].get("source_1") or {}).get("sha256")
+            if frozen and frozen!=bound["source_sha256"]:raise ValueError("Source changed during optical inspection")
+            args.update(operations=bound["operations"],expected_sha256=bound["source_sha256"],
+                        optical_liquid_binding={k:v for k,v in bound.items() if k!="operations"})
+        except (ValueError, OSError, KeyError, BadZipFile, XMLSyntaxError) as err:
+            args["source_role_issue"]=str(err)
     if plan.get("bound_scale_edit"):args["bound_scale_edit"]=plan["bound_scale_edit"]
     if plan.get("raw_micrograph"):args["raw_micrograph"]=plan["raw_micrograph"]
     if plan.get("native_panel_grid"):
@@ -567,6 +586,10 @@ def _describe_source(plan, args=None):
             support = routed["support"]
             support.update(required_inputs=binding["required_inputs"], missing_inputs=binding["missing_inputs"],
                            execution_boundary=binding["executor"])
+            if mode == "optical_liquid_edit":
+                routed["parameters"]=binding["parameters"]
+                routed["documents"]=["references/optical-layers.md","references/local-editing.md"]
+                support["host_boundary"]="Read-only native role binding; execution writes a new PPTX and changes only target RGB values."
             if mode == "native_panel_grid":
                 routed["primary"] = routed["entry"] = "scripts/scientific_ppt.py"
                 routed["required_mode"] = "native"
@@ -734,7 +757,12 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if route_id in _READ_ONLY:
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
-    if operations is None and paths and destination and route_id == "localized_style_edit":
+    if plan.get("optical_liquid_edit") and paths and destination:
+        bound=args.get("operations")
+        if operations is not None and operations!=bound and not args.get("source_role_issue"):
+            args["source_role_issue"]="Explicit operations conflict with the scoped optical liquid edit"
+        operations=bound if not args.get("source_role_issue") else None
+    elif operations is None and paths and destination and route_id == "localized_style_edit":
         if plan.get('native_panel_edit'):
             from native_panel_grid import panel_operations
             operations=panel_operations(paths[0],plan['native_panel_edit'])
