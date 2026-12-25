@@ -1241,7 +1241,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if args.get("reference_plan"):
             config = source_path("reference_plan")
             from reference_reconstruction import bound_reference_plan
-            spec = bound_reference_plan(config,source,frozen[source])
+            spec = bound_reference_plan(config,source,frozen[source],expected_plan_sha256=frozen[config],require_portable=args.get("require_portable_reference") is True)
         elif source.suffix.lower() == ".png":
             from figure_reconstruction import flat_objects
             spec = args.get("reference_spec") or flat_objects(source)
@@ -1275,7 +1275,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         else:
             import sys
             spec.setdefault("visual_review", sys.platform == "win32")
-        report = build_reference(config, destination, spec_override=spec)
+        report = build_reference(config, destination, spec_override=spec,
+                                 **({"expected_plan_sha256":frozen[config]} if spec.get("portable_spheres") is True else {}))
         target = destination / "figure.pptx"
     elif route == "path_text_edit":
         from path_text import build

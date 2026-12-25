@@ -598,13 +598,18 @@ def _source_args(plan):
         if re.search(r"透明|translucen|transparen|可旋转|交互.{0,4}三维|rotatable",display_conditions,re.I):
             args["cube_boundary"]="Native Cube output is opaque fixed-view geometry, not a transparent or interactive solid. Select an opaque fixed view or explicitly request a Rendered/Hybrid scene."
     reference_inspection = plan.get("reference_inspection")
+    if reference_inspection and reference_inspection.get("portable_sphere_request"):
+        args["require_portable_reference"]=True
     if reference_inspection and (reference_inspection.get("chemistry_handoff") or {}).get("require_split_native"):
         args["scheme_split_native"] = True
     if reference_inspection and not args.get("reference_plan"):
         # A plain reference is an inspection input, not a scientific object plan.
         # Recover the narrowly supported exact flat shapes only; complex artwork
         # returns a useful next-step packet rather than a failed/shallow deck.
-        if reference_inspection.get("review_enhancement_request"):
+        if args.get("require_portable_reference"):
+            args["reference_plan_required"]=True
+            reference_inspection["automatic_limit"]=reference_inspection["portable_sphere_request"]
+        elif reference_inspection.get("review_enhancement_request"):
             args["reference_plan_required"] = True
             reference_inspection["automatic_limit"] = "Exact flat recovery would ignore the requested change of finish; prepare a reviewed enhancement plan."
         elif reference_inspection.get("chemistry_handoff"):
@@ -677,6 +682,9 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/portable-native-spheres.md","references/local-editing.md"]
                 support["host_boundary"]="Opt-in new sphere plans; read-only verification, no geometry replay on the editing host."
+            if mode=="reference_figure_reconstruction" and binding.get("parameters",{}).get("portable_spheres"):
+                routed["parameters"]=binding["parameters"]
+                routed["documents"]=["references/figure-reconstruction.md","references/portable-native-spheres.md"]
             if mode == "native_shape_fill":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
