@@ -269,16 +269,63 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             and set(routed["matched_triggers"]) & {"plot_fill", "plot_style", "peak_labels"}):
         routed = route("执行谱图修改")
     reference_inspection = None
-    if (not pending_chain and source_paths and source_paths[0].suffix.lower() in {".png", ".jpg", ".jpeg"}):
-        # A raster attachment provides context that text-only discovery lacks.
-        # Never turn placement-only or inspection-only intent into reconstruction.
-        if (routed["route"] in {"scientific_ppt_illustration", "rendered_3d_scene"}
-                and not re.search(r"(?:不要|无需|不需要|禁止|不)\s*(?:重绘|复原|复刻|重建)|插入图片|放到\s*ppt|只检查|只看|只分析", request, re.I)
-                and re.search(r"复原|复刻|重绘|重画|重建|(?:画|做)(?:出|成|一个|这张|这个)?(?:参考图|这张图|这个图)|照着?这张图|按这张图|可编辑.{0,4}ppt|native.{0,4}ppt", request, re.I)):
-            routed = route(request + "，按参考图重建可编辑 PPT")
+    source_role_issue = None
+    raster_types = {".png", ".jpg", ".jpeg"}
+    has_raster = any(p.suffix.lower() in raster_types for p in source_paths)
+    has_structure = any(p.suffix.lower() in {".cif", ".mcif", ".vasp", ".poscar"}
+                        or p.name.upper() in {"POSCAR", "CONTCAR"} for p in source_paths)
+    if (not pending_chain and has_raster and has_structure
+            and routed["route"] in {"crystal_structure", "reference_figure_reconstruction"}):
+        # Never silently ignore the reference image, infer coordinates from it,
+        # or consume CIF bytes as a reviewed image plan (regardless of order).
+        source_role_issue = ("CIF/POSCAR supplies crystal coordinates; the image is a visual reference. "
+                             "A bound dual-source reconstruction is not supported. Build from the structure "
+                             "alone then compare to the image, or use the image plus a reviewed Scene IR plan.")
+    if (not pending_chain and not source_role_issue and source_paths and source_paths[0].suffix.lower() in raster_types):
+        # A raster attachment tells us the role when the text-only route
+        # mistook a depicted crystal for a coordinate file. "Don't infer
+        # coordinates" and "don't redraw" negate different operations.
+        q = _unquoted_text(request)
+        clauses = [x.strip() for x in re.split(r"[，,。;；]", q) if x.strip()]
+        negative = r"(?:不要|无需|不需要|禁止|不必|不用|别|勿|不)"
+        draw = r"(?:重绘|复原|复刻|重画|重建|重构|还原|绘制|画|做|制作|绘出|draw|reconstruct|recreate)"
+        ref = r"(?:参考(?:图|这张图)|这张图|这个图|附件|附图|reference(?: image)?|attached image)"
+        positive = [x for x in clauses if not re.match(negative, x, re.I)]
+        consent_to_draw = not any(re.search(negative+r".{0,12}"+draw, x, re.I) for x in clauses)
+        explicit_ref_draw = any(re.search(ref, x, re.I) and re.search(draw, x, re.I) for x in positive)
+        placement = any(re.search(r"(?:插入|放到|放进|放入|置入|粘贴).{0,12}(?:图片|原图|PPT)|仅放原图|只放原图", x, re.I) for x in positive)
+        inspect_only = any(re.search(r"只(?:做)?(?:检查|看|分析|核对)|仅(?:检查|核对|分析)|inspect only|read.only", x, re.I) for x in clauses)
+        explicit_coords = any(re.search(r"(?:准确|精确|真实).{0,6}(?:原子坐标|晶格参数)|(?:恢复|还原|反推|提取|推断|导出|列出|给出).{0,6}原子坐标|(?:recover|infer).{0,10}coordinates|(?:从|依据|读取|使用)\s*(?:CIF|POSCAR|CONTCAR)", x, re.I) for x in positive)
+        route_id = routed["route"]
+        raster_routes = {"scientific_ppt_illustration", "rendered_3d_scene",
+                         "crystal_structure", "reference_figure_reconstruction"}
+        # An explicit positive redraw plus a negative inference clause can
+        # incorrectly look like a local style edit to the text-only router.
+        negated_coordinates = any(re.match(negative, x, re.I) and re.search(r"原子坐标|晶格参数|coordinates", x, re.I) for x in clauses)
+        candidate = route_id in raster_routes or (route_id == "localized_style_edit" and explicit_ref_draw and negated_coordinates)
+        local_only = any(re.search(r"(?:只|仅)\s*(?:修改|改动|调整|改|把.{0,16}改)", x) for x in clauses)
+        if candidate and placement and (not consent_to_draw or not explicit_ref_draw) and not inspect_only:
+            routed = route("只插入图片")
             routed["query"] = request
-            routed["source_context"] = "raster_reference"
-        if routed["route"] == "reference_figure_reconstruction":
+        elif candidate and local_only:
+            source_role_issue = "A localized edit was requested; supply editable objects or a bounded local edit. No full reconstruction."
+        elif candidate and (inspect_only or not consent_to_draw):
+            source_role_issue = "No reconstruction requested: preserve the raster; no PPTX will be written."
+        elif candidate and explicit_coords:
+            source_role_issue = "Crystal coordinates require an explicit CIF/POSCAR, not a reference raster."
+        elif candidate and (explicit_ref_draw or re.search(
+                r"复原|复刻|重绘|重画|重建|照着?这张图|按这张图|可编辑.{0,4}ppt|native.{0,4}ppt", q, re.I)):
+            if len(source_paths) == 1 or (len(source_paths) == 2 and source_paths[1].suffix.lower() == ".json"):
+                saved_constraints = routed.get("constraints", [])
+                # Appending words would still trigger the intentional
+                # text-only crystal priority. Keep the actual user request.
+                routed = route("按参考图重建可编辑 PPT")
+                routed["query"] = request
+                routed["constraints"] = saved_constraints
+                routed["source_context"] = "raster_reference"
+        if routed["route"] == "crystal_structure" and not source_role_issue:
+            source_role_issue = "The supplied raster is not a CIF/POSCAR; no crystal coordinates will be inferred."
+        if routed["route"] == "reference_figure_reconstruction" and not source_role_issue:
             from reference_reconstruction import reconstruction_handoff
             reference_inspection = reconstruction_handoff(source_paths[0], request)
     capabilities = routed["matches"][:limit]
@@ -301,6 +348,7 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         **({"unsupported_chain": pending_chain} if pending_chain else {}),
         **({"joint_journal": True} if joint_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
+        **({"source_role_issue": source_role_issue} if source_role_issue else {}),
         "executor": {
             "module": "scripts.workflow_actions",
             "class": "ActionRegistry",
@@ -371,7 +419,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         extras = ("companion",)
     if route_id == "manuscript_lint" and len(paths) > 1 and Path(paths[1]).suffix.lower() == ".docx":
         extras = ("companion", "spec")
-    if route_id != "entity_provenance" and len(paths) > 1 + len(extras):
+    if plan.get("source_role_issue"):
+        args["source_role_issue"] = plan["source_role_issue"]
+    elif route_id != "entity_provenance" and len(paths) > 1 + len(extras):
         raise ValueError("unexpected extra source for " + route_id)
     args.update(zip(extras, paths[1:]))
     reference_inspection = plan.get("reference_inspection")
@@ -622,6 +672,8 @@ def main(argv=None):
                      else routed["support"].get("missing_inputs"))
             if value:
                 brief[key] = value
+        if source_plan and source_plan.get("source_role_issue"):
+            brief["source_role_issue"] = source_plan["source_role_issue"]
         if source_plan and source_plan.get("reference_inspection"):
             brief["reference_inspection"] = source_plan["reference_inspection"]
         print(json.dumps(brief, ensure_ascii=False))
