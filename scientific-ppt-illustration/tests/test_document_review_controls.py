@@ -68,6 +68,35 @@ def test_default_scope_lint_routes_all_catalog_profiles(tmp_path):
             )
 
 
+def test_joint_journal_scope_is_not_a_license_to_format_si(tmp_path):
+    from task_router import route
+
+    request = "按 JACS 的投稿要求检查正文和 SI"
+    main = manuscript(tmp_path, [("Results", "Heading 1"), ("Unformatted text.", None)])
+    supplement = tmp_path / "SI.docx"
+    Document().save(supplement)
+    report = execute(request, [main, supplement])
+    assert report["spec"] == "jacs_article"
+    assert report["companion"]["spec"] == "jacsat"
+    output = tmp_path / "formatted.docx"
+    pending = run_request("按 JACS 投稿要求整理论文，正文和 SI 一起检查",
+                          sources=[main, supplement], destination=output)
+    assert pending["status"] == "needs_input" and not output.exists()
+    assert [d["status"] for d in pending["requested_deliverables"]] == ["pending", "pending"]
+    for part in ("SI", "supplementary materials"):
+        scope = route(f"按 JACS 的投稿要求检查 {part}")["parameters"]["journal"]
+        assert scope["parts"] == ["si"] and scope["profile"] is None
+    for query, label in [
+        (request, "JACS Article"),
+        ("按 JACS Communication 的投稿要求检查正文", "JACS Communication"),
+        ("按 Applied Catalysis B 的投稿要求检查正文", "Applied Catalysis B"),
+    ]:
+        result = route(query)
+        assert result["route"] == "manuscript_lint"
+        assert any(label in item and "checks" in item for item in result["support"]["required_inputs"])
+        assert not any("typography" in item for item in result["support"]["required_inputs"])
+
+
 @pytest.mark.parametrize(
     "rows,over", [([70, 60], True), ([0, 126], True), ([65, 60], False)]
 )

@@ -1,5 +1,7 @@
 # 统一入口间接导入能力逐项验证（WS13 / review P0）
 
+> **历史快照，不是本次验收。** 下文 64/64 来自早期运行记录和人工评级，未设置独立特征断言。本版重跑会区分执行、产物、功能断言与主机阻塞；缺断言不能标 yes，失败退出非零。旧数据不与新批次合并。
+
 **结论**：`docs/entry-coverage.json` 把快照中的能力归为 B 档（`B_indirect`），依据只是它们的实现脚本落在某条路由执行链的**导入闭包**里。本报告为这 64 条能力各构造一个真实统一入口任务（`scientific_ppt.run_request`），在干净子进程里用 `sys.monitoring` 记录能力实现模块中被真正进入的函数，逐条给出判定：**executed 64 条 / imported_only 0 条 / not_reached 0 条**（合计 64）。按「该能力标题功能是否真的跑了」的功能证据口径：**yes 64 条 / partial 0 条 / no 0 条**——也就是说 64 条 B 档里只有 64 条能确认统一入口真正执行了该能力的功能，0 条只是模块被导入、或只调到共用底座/辅助函数。
 
 **审计快照与并发变化**：本报告覆盖审计快照 `4934008` 的 B 档能力（含后续进入闭包的 C053）。探针运行时工作区 `docs/entry-coverage.json` 已被并发接线更新（声明路由 46 条、可执行 52 条、tier B 55 条）：`C047`（A_route，路由 `scene_workflow`）、`C070`（A_route，路由 `crystal_structure`）、`C077`（A_route，路由 `scene_compile`/`scene_workflow`）、`C079`（A_route，路由 `scene_workflow`）、`C102`（A_route，路由 `template_style`）、`C109`（A_route，路由 `scene_compile`）、`C120`（A_route，路由 `research_talk`）、`C129`（A_route，路由 `iteration_preview`）、`C130`（A_route，路由 `figure_contract`） 已升为 A 档，其余 55 条仍为 B 档。第 3 节「当前档位」列是探针运行时读取的 `tier_now`；C102、C130 的任务已改用新路由 `template_style`、`figure_contract`，C129 的 `iteration_preview` 路由以 `allow_host=True` 真实启动一次私有 PowerPoint 会话渲染预览，C120 走既有 `research_talk` 路由。

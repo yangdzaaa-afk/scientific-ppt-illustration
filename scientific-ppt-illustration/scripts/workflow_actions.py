@@ -53,7 +53,8 @@ _EXTRA_SOURCES = {
 _OPTIONAL_SOURCES = {"manuscript_lint": ("spec", "companion"), "publication_pdf_review": ("word",),
                      "origin_lens": ("reference",), "microscopy": ("spec",), "figure_print": ("spec",),
                      "paper_visual": ("previous",), "manuscript_review": ("previous",),
-                     "origin_decks": ("report",), "origin_batch": ("reuse",)}
+                     "origin_decks": ("report",), "origin_batch": ("reuse",),
+                     "scene_workflow": ("baseline_pptx", "edited_pptx")}
 _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
@@ -99,8 +100,15 @@ def source_fields(route, source):
 def _missing_parameters(action, execution):
     route = action.removeprefix("route:")
     args = execution if isinstance(execution, Mapping) else {}
+    if args.get("unsupported_followup"):
+        return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
+    if route == "scene_workflow" and args.get("source") and not source_fields_ok(args["source"]):
+        # A PPTX alone is not a Scene IR. Never try to decode a real deck as JSON.
+        return ["Scene IR or scene workflow JSON (PPTX alone does not identify the editable source scene)"]
+    if route == "scene_workflow" and args.get("baseline_pptx") and not args.get("edited_pptx"):
+        return ["supply both the original baseline_pptx and the actual edited_pptx after the Scene IR"]
     if route == "template_style":
         plan = args.get("template_style") if isinstance(args.get("template_style"), Mapping) else {}
         needed = {
@@ -124,6 +132,12 @@ def _missing_parameters(action, execution):
     if route == "origin_spectra" and _spec_is_pipeline(args):
         # A pipeline spec is the frozen source itself; only destination and host are needed.
         fields = []
+    if route == "scientific_data_plot" and args.get("raw_overlay_needs_spec"):
+        fields.append("Origin overlay plot specification JSON (columns, axes and output mapping)")
+    if route == "figure_print" and args.get("source_artifact") == "result_1":
+        fields = ["supported upstream PPTX output"] if args.get("missing_pptx_destination") else []
+    if route == "microscopy" and args.get("scale_intent") == "apply":
+        fields.append("spec")
     if route in {"origin_spectra", "origin_lens"} and args.get("raw"):
         # Raw table + request-derived plan: the frozen raw file is the source,
         # no JSON spec is needed.
@@ -567,6 +581,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         return path
 
     source = source_path("source") if args.get("source") else (source_path("spec") if args.get("spec") and route == "origin_spectra" and _spec_is_pipeline(args) else None)
+    if route == "figure_print" and args.get("source_artifact") == "result_1":
+        upstream = context.inputs.get("result_1")
+        if not upstream or not upstream.producer or not upstream.path or not upstream.sha256:
+            raise ValueError("Print needs an upstream, verified PPTX file")
+        source = Path(upstream.path).resolve(strict=True)
+        from workflow_engine import _digest
+        if source.suffix.lower() != ".pptx" or _digest(source) != upstream.sha256:
+            raise ValueError("Upstream PPTX identity changed or is not a presentation")
+
     target = None
     scale_only = False
     assembled = args.get("assemble") is True
@@ -637,6 +660,18 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             slides=options.get("slides"), width_mm=options.get("width_mm"),
             formats=tuple(options.get("formats") or ("pdf",)), dpi=options.get("dpi", 600),
         )
+        if args.get("source_artifact"):
+            record = json.loads(target.read_text("utf8"))
+            pages = record.get("pages") or []
+            requested = set(options.get("formats") or ["pdf"])
+            if not pages or (options.get("slides") and [row["slide"] for row in pages] != options["slides"]):
+                raise ValueError("Print branch did not deliver all selected slides")
+            for row in pages:
+                for fmt in requested:
+                    output = destination / f"page-{int(row['slide'])}.{fmt}"
+                    if (not output.is_file() or output.is_symlink() or not output.stat().st_size
+                            or _digest(output) != row.get("files", {}).get(fmt, {}).get("sha256")):
+                        raise ValueError(f"Missing or mismatched print output: {output.name}")
         report["print_record"] = target.name
     elif route == "powerpoint_motion":
         from powerpoint_motion import apply as add_motion
@@ -888,7 +923,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             scale_only = True
             spec_file = source_path("spec") if args.get("spec") else None
             try:
-                if spec_file is None:
+                if spec_file is None or args.get("scale_intent") == "inspect":
                     report = run_scale(source)
                 else:
                     target = Path(args["destination"])
@@ -1115,19 +1150,21 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         }
         report["request_options"] = options
     elif route == "scene_workflow":
-        from scene_workflow import plan_from_request, run as run_scene_workflow
+        from scene_workflow import _load_json, plan_from_request, preview_only_request, run as run_scene_workflow
 
-        loaded = json.loads(source.read_text("utf-8-sig"))
+        loaded = _load_json(source)
+        request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
+        decks = {k: source_path(k) for k in ("baseline_pptx", "edited_pptx") if args.get(k)}
         if (isinstance(loaded, dict) and loaded.get("schema_version") == 1
                 and "objects" in loaded and "page" in loaded):
             # Natural-language path: the source is a plain Scene IR; the finite
             # ops / acceptance / conflict decision come from the request text.
-            request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
             plan = plan_from_request(request_text, loaded)
             plan["scene"] = str(source)
-            result_path, report = run_scene_workflow(source, destination, spec_override=plan)
+            result_path, report = run_scene_workflow(source, destination, spec_override=plan, **decks)
         else:
-            result_path, report = run_scene_workflow(source, destination)
+            result_path, report = run_scene_workflow(source, destination, spec_override=loaded,
+                                                     preview_only=preview_only_request(request_text), **decks)
         target = result_path
     elif route == "reference_figure_reconstruction":
         from figure_reconstruction import reconstruct

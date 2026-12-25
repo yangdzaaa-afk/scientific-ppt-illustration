@@ -222,3 +222,17 @@ def test_probe_tables_cover_the_assigned_ids_and_reference_known_scenarios_and_m
         assert set(core) <= impl, (cap_id, sorted(set(core) - impl))
         assert probe.FEATURES[cap_id][0] in FEATURE_LEVELS, cap_id
     assert probe.check_reports() == 0
+
+
+def test_runtime_evidence_never_inherits_historical_rating(tmp_path):
+    failed = {"id": "C129", "run_status": "failed", "node_errors": ["Batch preview requires desktop PowerPoint"],
+              "characteristic_executed": ["iteration_preview"]}
+    assert probe._runtime_evidence(failed, {}, tmp_path/"preview")[:2] == ("environment_blocked", "no")
+    ok = dict(failed, run_status="succeeded", node_errors=[])
+    assert probe._runtime_evidence(ok, {"artifacts": {}}, tmp_path/"preview")[:2] == ("missing_artifact", "no")
+    assert not probe._accepted({"run_status": "failed", "feature_evidence": "yes", "runtime_verdict": "verified"})
+
+
+def test_cli_subset_returns_failure_for_blocked_probe(tmp_path, monkeypatch):
+    monkeypatch.setattr(probe, "run_probes", lambda root, only: [{"run_status": "failed", "runtime_verdict": "environment_blocked"}])
+    assert probe.main(["--only", "C129", "--workroot", str(tmp_path)]) != 0

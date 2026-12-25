@@ -32,7 +32,23 @@ def _normalise_sources(sources) -> list[Path]:
     return paths
 
 
-def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), entity_aliases=None) -> dict:
+_THEN = re.compile(r"[,，;；。]?\s*(?:然后|随后|接着|再把|[,，;；]\s*再|and then)\s*", re.I)
+
+
+def _print_chain(request):
+    """Separate a bounded second export intent; don't split 'apply then accept'."""
+    parts = _THEN.split(request)
+    if len(parts) != 2:
+        return None
+    first, second = map(str.strip, parts)
+    if (not first or not re.search(r"导出|输出|export", second, re.I)
+            or not re.search(r"pdf|png|tiff?|位图", second, re.I)
+            or re.search(r"(?:不要|不用|不再|禁止|别)\s*(?:再)?(?:导出|输出)", second)):
+        return None
+    return first, second
+
+
+def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), entity_aliases=None, print_request=None) -> dict:
     """Plan only the selected task. Alternatives are discovery hints."""
 
     source_paths = list(sources)
@@ -85,11 +101,19 @@ def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), ent
                 "composition_required") if key in support},
         },
     })
+    last_node = node_id
+    if print_request:
+        last_node = "route_2_figure_print"
+        nodes.append({
+            "id": last_node, "action": "route:figure_print", "depends_on": [node_id],
+            "inputs": ["result_1"], "outputs": ["result_2"],
+            "metadata": {"route": "figure_print", "request": print_request},
+        })
     nodes.append({
         "id": "delivery_gate",
         "action": "delivery_gate",
-        "depends_on": [node_id],
-        "inputs": ["entity_resolution", "result_1"],
+        "depends_on": [last_node],
+        "inputs": ["entity_resolution", "result_1"] + (["result_2"] if print_request else []),
         "outputs": ["delivery_report"],
         "metadata": {
             "purpose": "report per-file success, review, pending and failure states",
@@ -155,7 +179,28 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
     labels = [str(item).strip() for item in (entity_labels or []) if str(item).strip()]
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
-    routed = route(request)
+    chain = _print_chain(request)
+    routed = route(chain[0] if chain else request)
+    pending_chain = None
+    parts = [p.strip() for p in _THEN.split(request)]
+    if not chain and len(parts) >= 2 and all(parts):
+        stages = [route(p)["route"] for p in parts]
+        # Keep explicitly supported within-route workflows intact. For genuinely
+        # distinct deliverables, do not execute only the first and claim success.
+        if ("scientific_ppt_illustration" not in stages and len(set(stages)) > 1
+                and routed["route"] not in {"paper_linked_revision", "word_document_revision"}):
+            pending_chain = [{"request": p, "route": r} for p, r in zip(parts, stages)]
+            routed = route(parts[0])
+    params = routed.get("parameters", {})
+    if (not pending_chain and routed["route"] == "manuscript_format"
+            and {"main", "si"} <= set(params.get("documents", ()))
+            and "lint_manuscript" in params.get("operations", ())):
+        # A companion DOCX is not a format-spec JSON. Until the format-to-joint-
+        # lint handoff is bound, never run only the first requested operation.
+        pending_chain = [
+            {"request": request, "route": "manuscript_format"},
+            {"request": request, "route": "manuscript_lint"},
+        ]
     if (routed["route"] == "figure_source_inspection" and len(source_paths) == 2
             and not re.search(r"只读|只看|看看|检查|核对|核查|不要|不改|不修改|禁止|无需|别改|inspect|read.only", request, re.I)
             and source_paths[0].suffix.lower() == ".opju" and source_paths[1].suffix.lower() == ".json"
@@ -175,7 +220,10 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         "capabilities": capabilities,
         "sources": [str(path) for path in source_paths],
         "entity_labels": labels,
-        "workflow": _workflow_plan(request, routed, source_paths, labels, entity_aliases),
+        "workflow": _workflow_plan(request, routed, source_paths, labels, entity_aliases, chain[1] if chain else None),
+        **({"source_request": chain[0], "print_request": chain[1],
+            "requested_deliverables": ["edited_pptx", "print_exports"]} if chain else {}),
+        **({"unsupported_chain": pending_chain} if pending_chain else {}),
         "executor": {
             "module": "scripts.workflow_actions",
             "class": "ActionRegistry",
@@ -225,8 +273,17 @@ def _named_atom_edit(request, source):
 def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False, assemble=False, renderer=None):
     """Run the primary task with frozen inputs in user-supplied order."""
     plan = plan_request(request, sources=sources)
+    request = plan.get("source_request", request)
     paths = plan["sources"]
     route_id = plan["route"]["route"]
+    if plan.get("unsupported_chain"):
+        stages = plan["unsupported_chain"]
+        for node in plan["workflow"]["nodes"]:
+            if node["action"].startswith("route:"):
+                node["metadata"]["execution"] = {"unsupported_followup": [step["route"] for step in stages]}
+        state = execute_plan(plan)
+        state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
+        return state
     args = {}
     if paths:
         args["source"] = paths[0]
@@ -258,6 +315,13 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         from manuscript_spec import journal_profile
 
         args["profile"] = journal_profile(request)
+    if (route_id == "scientific_data_plot" and "spectral_overlay_without_inset" in plan["route"].get("matched_triggers", [])
+            and paths and Path(paths[0]).suffix.lower() not in {".json"}):
+        args["raw_overlay_needs_spec"] = True
+    if route_id == "microscopy" and paths and Path(paths[0]).suffix.lower() == ".pptx":
+        from route_support import microscopy_inspect_only
+
+        args["scale_intent"] = "inspect" if microscopy_inspect_only(request) else "apply"
     if route_id == "figure_print":
         # Print width, dpi, formats and slides stated in the request text (an
         # optional spec JSON second source overrides them in the handoff).
@@ -320,12 +384,49 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         args["operations"] = operations
     if allow_host:
         args["allow_host"] = True
+    followup = plan.get("print_request")
+    print_args = {}
+    if followup:
+        from route_support import figure_print_parameters
+
+        # A second print job consumes the verified output of the first, never the original.
+        print_args = {"source_artifact": "result_1", "figure_print": figure_print_parameters(followup),
+                      "allow_host": bool(allow_host)}
+        if not destination:
+            print_args["missing_pptx_destination"] = True
+        else:
+            dest = Path(destination).expanduser().absolute()
+            if dest.suffix.lower() == ".pptx":
+                deck, export = dest, dest.with_name(dest.stem + ".print")
+            elif not dest.suffix:
+                if dest.exists() or dest.is_symlink():
+                    raise FileExistsError(dest)
+                deck, export = dest / "candidate.pptx", dest / "print"
+            else:
+                raise ValueError("A combined edit and print requires a new .pptx or a new output folder")
+            if export.exists() or export.is_symlink() or deck.exists() or deck.is_symlink():
+                raise FileExistsError("Combined edit and print outputs must both be new")
+            args["destination"], print_args["destination"] = str(deck), str(export)
+        if (route_id not in {"scene_compile", "crystal_structure", "template_style", "figure_reflow",
+                             "localized_style_edit", "figure_local_revision", "powerpoint_motion",
+                             "scientific_text_formatting", "microscopy"}
+                or (route_id == "microscopy" and args.get("scale_intent") != "apply")
+                or (route_id == "template_style" and (args.get("template_style") or {}).get("mode")
+                    not in {"learn-apply", "apply", "reuse-master"})):
+            print_args["missing_pptx_destination"] = True
     for node in plan["workflow"]["nodes"]:
-        if node["action"].startswith("route:"):
+        if node["id"] == "route_2_figure_print":
+            node["metadata"]["execution"] = print_args
+        elif node["action"].startswith("route:"):
             node["metadata"]["execution"] = args
         elif node["action"] == "resolve_entities":
             node["metadata"]["skip_scan"] = True
     state = execute_plan(plan)
+    if followup:
+        state["requested_deliverables"] = [
+            {"kind": kind, "status": state["nodes"][i + 2]["status"],
+             "path": state["artifacts"].get("result_" + str(i + 1), {}).get("path")}
+            for i, kind in enumerate(plan["requested_deliverables"])]
     state["metadata"]["advisory"] = state["plan_only"]
     state["metadata"]["execution_ready"] = state["execution_ready"]
     return state
@@ -358,6 +459,7 @@ def _brief_result(state):
             meta["report"] = summary
             artifact = dict(artifact, metadata=meta)
     return {"status": state["status"], "route": state["metadata"]["route"],
+            **({"requested_deliverables": state["requested_deliverables"]} if "requested_deliverables" in state else {}),
             "result": artifact, "errors": [n["error"] for n in state["nodes"] if n.get("error")],
             "deliverable_ready": state["deliverable_ready"],
             "missing": state["action_registry"]["missing_parameters"]}

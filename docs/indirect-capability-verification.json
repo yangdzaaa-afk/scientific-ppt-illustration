@@ -1,5 +1,7 @@
 {
  "schema": "indirect-capability-verification-v1",
+ "historical_snapshot": true,
+ "evidence_scope": "Legacy manually curated judgments; not a fresh functional acceptance run.",
  "source_audit": "docs/entry-coverage.json",
  "audit_snapshot": "4934008",
  "tier": "B_indirect",

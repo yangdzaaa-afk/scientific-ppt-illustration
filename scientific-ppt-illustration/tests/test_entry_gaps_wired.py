@@ -368,8 +368,11 @@ def test_pptx_scale_spec_binds_native_bars_through_run_request(tmp_path):
 def test_pptx_without_spec_is_inspected_and_writes_nothing(tmp_path):
     source, _specs = _micro_deck(tmp_path)
     out = tmp_path / "inspect"
-    meta = _ok(run_request("给 TEM 图把比例尺从 50 nm 改成 100 nm 并绑定放大区域",
-                           sources=[source], destination=out))
+    refused = run_request("给 TEM 图把比例尺从 50 nm 改成 100 nm 并绑定放大区域",
+                          sources=[source], destination=out)
+    assert refused["status"] == "needs_input" and not out.exists()
+    assert "spec" in next(iter(refused["action_registry"]["missing_parameters"].values()))
+    meta = _ok(run_request("只读盘点 TEM 图的比例尺", sources=[source], destination=out))
     assert meta["route"] == "microscopy" and meta["status"] == "inspected"
     assert [(row["slide"], row["name"], row["size_px"]) for row in meta["report"]["panels"]] == [
         (1, "TEM", [800, 400]), (1, "detail", [800, 400])]
@@ -380,7 +383,7 @@ def test_pptx_source_is_never_read_as_json(tmp_path):
     bad = tmp_path / "broken.pptx"
     bad.write_text("not a presentation", encoding="utf-8")
     out = tmp_path / "out"
-    state = run_request("给 TEM 图把比例尺从 50 nm 改成 100 nm 并绑定放大区域",
+    state = run_request("只读盘点 TEM 图的比例尺",
                         sources=[bad], destination=out)
     assert state["status"] == "failed"
     errors = str(_errors(state))
@@ -388,7 +391,7 @@ def test_pptx_source_is_never_read_as_json(tmp_path):
     assert not out.exists()
     empty = tmp_path / "empty.pptx"
     Presentation().save(empty)
-    meta = _ok(run_request("给 TEM 图把比例尺从 50 nm 改成 100 nm 并绑定放大区域",
+    meta = _ok(run_request("只读盘点 TEM 图的比例尺",
                            sources=[empty], destination=tmp_path / "empty_out"))
     assert meta["report"]["panels"] == [] and meta["status"] == "inspected"
 

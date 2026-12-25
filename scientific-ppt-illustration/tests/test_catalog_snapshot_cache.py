@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MIT
+"""A long-running client must not share editable nested results or reuse stale plans."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import query_capabilities as qc
+import task_router
+
+
+def package(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    impl = tmp_path / "scripts" / "scientific_components.py"
+    impl.parent.mkdir()
+    impl.write_text("# H cell implementation", encoding="utf-8")
+    proof = assets / "test-proof.json"
+    proof.write_text(json.dumps({"cases": {"hcell": {"render": "pass", "visual_inspection": "pass",
+                                                    "save_reopen": "pass"}}}), encoding="utf-8")
+    row = {"id": "C001", "name": "H cell", "category": "design", "implementation_status": "implemented",
+           "validation": "powerpoint-case-passed", "implementation": ["scripts/scientific_components.py"],
+           "examples": [], "evidence": {"path": "assets/test-proof.json", "cases": ["hcell"]}}
+    # The router consults the spectroscopy and chemistry aliases for every request.
+    rows = [row, *(dict(row, id=key, aliases=[]) for key in ("C017", "C069", "C121"))]
+    (assets / "capabilities.json").write_text(json.dumps({"capabilities": rows}), encoding="utf-8")
+    (assets / "techniques.json").write_text(json.dumps({"techniques": [{"id": "demo", "aliases": ["H cell"]}]}),
+                                            encoding="utf-8")
+    return impl, proof
+
+
+def test_snapshot_isolation_and_stable_generation(tmp_path):
+    package(tmp_path)
+    original = qc.read_catalog(tmp_path)
+    generation = qc.catalog_generation(tmp_path)
+    original[0]["examples"].append("local annotation")
+    original[0]["evidence"]["cases"].clear()
+    fresh = qc.read_catalog(tmp_path)
+    assert fresh[0]["examples"] == []
+    assert fresh[0]["evidence"]["cases"] == ["hcell"]
+    assert qc.catalog_generation(tmp_path) is generation
+    qc.read_techniques(tmp_path)[0]["aliases"].clear()
+    assert qc.read_techniques(tmp_path)[0]["aliases"] == ["H cell"]
+
+
+def test_repeated_route_rechecks_package_dependencies(tmp_path, monkeypatch):
+    impl, proof = package(tmp_path)
+    # Point both readers at the same miniature package; exercise normal cache path.
+    def reader():
+        return qc.read_catalog(tmp_path)
+
+    monkeypatch.setattr(task_router, "ROOT", tmp_path)
+    monkeypatch.setattr(task_router, "read_catalog", reader)
+    monkeypatch.setattr(task_router, "_ORIGINAL_READ_CATALOG", reader)
+    request = "画一张 H 型电解池示意图，放在一页可编辑的 PPT 里。"
+    expected = task_router.route(request)
+    assert expected["entry"] == "scripts/scientific_components.py"
+    assert task_router.route(request) == expected
+    # These changes are outside the four router catalog files.
+    gone = impl.with_suffix(".bak")
+    impl.rename(gone)
+    with pytest.raises(ValueError, match="reference"):
+        task_router.route(request)
+    gone.rename(impl)
+    assert task_router.route(request) == expected
+    good = proof.read_text(encoding="utf-8")
+    proof.write_text(good.replace('"pass"', '"pending"', 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="evidence stage"):
+        task_router.route(request)
+    proof.write_text(good, encoding="utf-8")
+    assert task_router.route(request) == expected

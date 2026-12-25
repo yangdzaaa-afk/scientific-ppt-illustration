@@ -255,3 +255,16 @@ def test_vesta_palette_plan_and_conflicting_colors(tmp_path):
     with pytest.raises(ValueError, match="Unknown palette"):
         v.plan(src, tmp_path / "bad.json", semantic_palette=palette, palette_element=["Cu=Silver"])
     assert not (tmp_path / "bad.json").exists()
+
+
+def test_missing_palette_binding_produces_no_new_output_directory(tmp_path):
+    src = tmp_path / "input"
+    src.mkdir()
+    (src / "POSCAR").write_text("placeholder")
+    palette = tmp_path / "palette.json"
+    palette.write_text(json.dumps({
+        "schema": "scientific-ppt-semantic-palette-v1", "colors": {"Copper": "#C77E29"}
+    }))
+    with pytest.raises(ValueError, match="Unknown palette"):
+        v.plan(src, tmp_path / "new" / "job.json", semantic_palette=palette, palette_element=["Cu=Silver"])
+    assert not (tmp_path / "new").exists()

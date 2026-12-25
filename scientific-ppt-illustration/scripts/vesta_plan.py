@@ -276,7 +276,11 @@ def plan(
             _path(semantic_palette, output.parent.resolve()) if semantic_palette else None
         )
         job["palette_elements"] = bindings
-        bound_colors(job, output.parent)
+        # The job may live in a directory which does not exist until publication.
+        # Check the actual source now, but keep the relocatable path in the job.
+        validation_job = (dict(job, semantic_palette=str(Path(semantic_palette).resolve(strict=True)))
+                          if semantic_palette else job)
+        bound_colors(validation_job, output.parent)
     data = json.dumps(job, ensure_ascii=False, indent=2) + "\n"
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("x", encoding="utf-8", newline="\n") as stream:

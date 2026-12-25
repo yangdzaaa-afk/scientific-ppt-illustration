@@ -34,6 +34,7 @@ The worker mode is internal: ``--worker <capability-id> --work <fresh dir>``.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -228,8 +229,27 @@ def sc_scene_workflow_conflict(work: Path) -> dict:
     folder = work / "conflict"
     folder.mkdir(parents=True, exist_ok=True)
     _write_json(folder / "base.scene-ir.json", _simple_scene_ir())
+    from zipfile import ZipFile
+    from lxml import etree
+    from scene_compiler import SceneCompiler
+
+    baseline = folder / "baseline.pptx"
+    SceneCompiler().compile(_simple_scene_ir()).canvas.save(baseline)
+    ns = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+          "a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+    with ZipFile(baseline) as src, ZipFile(folder / "edited.pptx", "x") as dst:
+        for info in src.infolist():
+            data = src.read(info)
+            if info.filename == "ppt/slides/slide1.xml":
+                root = etree.fromstring(data)
+                color, = root.xpath('//p:sp[p:nvSpPr/p:cNvPr[@name="dot"]]/p:spPr/a:solidFill/a:srgbClr', namespaces=ns)
+                color.set("val", "8899AA")
+                data = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+            dst.writestr(info, data)
     spec = _write_json(folder / "workflow.json", {
         "scene": "base.scene-ir.json",
+        "baseline_pptx": "baseline.pptx", "edited_pptx": "edited.pptx",
+        "accept": {"actor": "reviewer", "reason": "Explicitly accept resolved fixture"},
         "ops": [{"op": "fill", "id": "dot", "rgb": "CC3344"}],
         "resolve": {"actor": "reviewer", "reason": "Explicit conflict on dot fill",
                     "choices": [{"property": "fill_rgb", "choice": "take_source"}]},
@@ -416,6 +436,42 @@ def sc_scene_mesh(work: Path) -> dict:
     shutil.copyfile(SKILL / "examples/scenes/mesh-polyhedra.json", source)
     return {"request": "用场景 JSON 编译出可编辑 PPTX", "sources": [source],
             "destination": work / "mesh-out.pptx"}
+
+
+def sc_mesh_visible_edges(work: Path) -> dict:
+    task = sc_scene_mesh(work)
+    path = task["sources"][0]
+    scene = json.loads(path.read_text("utf8"))
+    geometry = next(obj["geometry"] for obj in scene["objects"] if obj["type"] == "mesh_scene")
+    geometry.pop("seam_width", None)
+    geometry["opaque_visibility"] = {"mode": "local_depth", "edge_mode": "features"}
+    scene["objects"].append({
+        "id": "analytic", "type": "mesh_scene", "geometry": {
+            "camera": {"azimuth": 0, "elevation": 0, "origin": [200, 200], "scale": 50},
+            "opaque_visibility": {"mode": "local_depth", "edge_mode": "features"},
+            "layers": [
+                {"name": "Rear", "vertices": [[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]],
+                 "faces": [[0,1,2,3]]},
+                {"name": "Front", "vertices": [[-.5,-3,1],[.5,-3,1],[.5,3,1],[-.5,3,1]],
+                 "faces": [[0,1,2,3]], "fill": "BC7964"}]}})
+    _write_json(path, scene)
+    return task
+
+
+def sc_local_radial(work: Path) -> dict:
+    scene = {"schema_version": 1, "page": {"width": 400, "height": 300}, "objects": []}
+    for i, (kind, reach) in enumerate((("r80", .8), ("r25", .25), ("r50s", .5), ("linear", None))):
+        fill = {"stops": [[0, "lt1", 100], [100, "accent3", 100]]}
+        if reach is None:
+            fill["angle"] = 30
+        else:
+            fill["world"] = {"center": [.4, .35], "radius": reach,
+                             "scale": [.5, .5] if kind == "r50s" else [1, 1]}
+        scene["objects"].append({"id": kind, "type": "ellipse",
+                                 "geometry": {"x": 90*i, "y": 15, "width": 80, "height": 80},
+                                 "style": {"fill": fill}})
+    return {"request": "用场景 JSON 编译出可编辑 PPTX", "sources": [_write_json(work/"field.json", scene)],
+            "destination": work/"local-radial.pptx"}
 
 
 def sc_scene_mesh_processing(work: Path) -> dict:
@@ -748,6 +804,8 @@ SCENARIOS = {
     "scene_workflow_conflict": sc_scene_workflow_conflict,
     "path_text": sc_path_text,
     "scene_mesh": sc_scene_mesh,
+    "mesh_visible_edges": sc_mesh_visible_edges,
+    "local_radial": sc_local_radial,
     "scene_mesh_processing": sc_scene_mesh_processing,
     "scene_sweep": sc_scene_sweep,
     "crystal": sc_crystal,
@@ -835,8 +893,8 @@ PROBES = {
     "C061": ("scene_ir", ["native3d"]),
     "C062": ("scene_ir", ["spatial_geometry"]),
     "C063": ("h_cell", ["font_metrics"]),
-    "C064": ("scene_mesh", ["mesh_visibility", "scene_mesh", "scene_diff_mesh"]),
-    "C065": ("scene_mesh", ["mesh_visibility", "scene_mesh", "scene_diff_mesh"]),
+    "C064": ("mesh_visible_edges", ["mesh_visibility", "scene_mesh", "scene_diff_mesh"]),
+    "C065": ("mesh_visible_edges", ["mesh_visibility", "scene_mesh", "scene_diff_mesh"]),
     "C070": ("crystal", ["crystal_geometry", "crystal_annotations", "periodic_structure",
                          "scene_periodic_structure", "vesta_palette", "structure_chemistry"]),
     "C071": ("scene_ir", ["label_layout", "route_paths"]),
@@ -851,7 +909,7 @@ PROBES = {
                            "scene_baseline", "scene_versions"]),
     "C082": ("recon_surface", ["projected_illustration"]),
     "C083": ("scene_ir", ["projected_illustration"]),
-    "C085": ("scene_ir", ["pptx_primitives"]),
+    "C085": ("local_radial", ["pptx_primitives"]),
     "C086": ("scene_mesh", ["spatial_geometry"]),
     "C087": ("scene_ir", ["planar_geometry"]),
     "C088": ("scene_mesh", ["spatial_geometry", "oblique_tube_surface", "curved_sweep",
@@ -924,7 +982,7 @@ FEATURES = {
     "C079": ("yes", "edit_native._batch_edit/_apply_batch_values/patch_pptx 等批量局部改色执行"),
     "C082": ("yes", "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss）；SphereAppearance.validate 同步执行"),
     "C083": ("yes", "scene_compile：sphere_material 的 appearance=native_metal 执行 native_metal_sphere + contact_shadow（接触面阴影）"),
-    "C085": ("yes", "scene_compile：Scene IR 的 world 渐变（world.center/radius，编译为 DrawingML path gradient focus）与线性渐变 angle 均执行 gradient/radial_gradient/fill_node"),
+    "C085": ("yes", "scene_compile：历史人工评级：形状本地径向渐变与线性渐变。center 控制焦点；radius/等比 scale 控制停点分布，不代表任意变换。"),
     "C086": ("yes", "scene_mesh：spatial_geometry 执行"),
     "C087": ("yes", "scene_compile：region 的 stroke/offset 表达式执行 planar_geometry.stroke_to_region/offset"),
     "C088": ("yes", "scene_mesh/scene_sweep：curved_sweep 场景节点执行 oblique_tube_surface/curved_sweep"),
@@ -993,7 +1051,7 @@ NOTES = {
     "C079": "atom_edit 任务（按元素名批量改色、排除 O/2、expected 计数）执行 edit_native._batch_edit/_apply_batch_values/patch_pptx 等 18 个函数；scene_diff/update/baseline/versions 未触达。",
     "C082": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss + SphereAppearance.validate 外观校验）。",
     "C083": "scene_compile 场景：sphere_material 的 native_metal 外观执行 projected_illustration.native_metal_sphere + contact_shadow（接触面椭圆阴影），接触面边界由倒角球体与阴影叠合表达。",
-    "C085": "scene_compile 场景：Scene IR 的 world 渐变（world.center/radius/scale/rotation 编译为 fillToRect 圆形焦点）与线性渐变 angle 同时执行 gradient/radial_gradient/fill_node。",
+    "C085": "形状本地径向场：读取原生焦点、半径及等比缩放对应的渐变停点与线性角度；不支持旋转或非等比变换，不是共享页面坐标场。",
     "C086": "scene_mesh 任务：mesh_scene 场景编译执行 spatial_geometry。",
     "C087": "scene_compile 场景：region 节点的 stroke / offset 表达式执行 planar_geometry.stroke_to_region/offset（多重描边与内外偏移）；此前只执行布尔合并。",
     "C088": "scene_mesh/scene_sweep 任务：curved_sweep 场景节点执行 oblique_tube_surface/curved_sweep。",
@@ -1168,6 +1226,98 @@ def _loaded_module_files() -> set[str]:
     return loaded
 
 
+def _snapshot():
+    # Commit ids alone do not distinguish a developer's uncommitted fixes.
+    digest = hashlib.sha256()
+    for path in sorted([Path(__file__).resolve(), AUDIT, *SCRIPTS.glob("*.py")]):
+        digest.update(str(path.relative_to(REPO)).encode("utf8") + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def _runtime_evidence(result, state, destination):
+    """Distinguish a traced entry, a produced artifact and a tested feature."""
+    if result["run_status"] != "succeeded" or result["node_errors"]:
+        errors = " ".join([str(result.get("error") or ""), *result["node_errors"]]).lower()
+        boundary = any(x in errors for x in ("requires desktop powerpoint", "require windows desktop powerpoint",
+                                              "optional requirements-", "requires optional", "no module named"))
+        return ("environment_blocked" if boundary else "failed"), "no", errors or result["run_status"]
+    if not state:
+        return "failed", "no", "missing unified-entry state"
+    artifact = state.get("artifacts", {}).get("result_1", {})
+    path = Path(artifact["path"]) if artifact.get("path") else None
+    if destination is not None and (not path or not path.is_file() or path.stat().st_size == 0
+            or not (path == destination or destination in path.parents)):
+        return "missing_artifact", "no", "expected a nonempty new output at the requested destination"
+    if not result["characteristic_executed"]:
+        return "feature_not_reached", "no", "no characteristic module executed"
+    cap_id = result["id"]
+    if cap_id == "C129":
+        from PIL import Image
+
+        preview = destination / "deck-01" / "page-1.png"
+        manifest = json.loads((preview.parent / "preview.json").read_text("utf8"))
+        with Image.open(preview) as picture:
+            picture.load()
+            valid = picture.format == "PNG" and picture.width == 800 and picture.height > 0
+        if (not valid or manifest.get("files", {}).get(preview.name) != hashlib.sha256(preview.read_bytes()).hexdigest()
+                or not manifest.get("cache_key")):
+            return "feature_assertion_failed", "no", "preview PNG size or cache record did not match"
+        return "verified", "yes", "reopened 800 px page-1 PNG matches recorded cache key and digest"
+    if cap_id == "C047":
+        from pptx import Presentation
+
+        receipt = json.loads(path.read_text("utf8"))
+        accepted = destination / "accepted-1" / "baseline.pptx"
+        if receipt.get("accepted_bundle") != "accepted-1" or not accepted.is_file():
+            return "feature_assertion_failed", "no", "no accepted resolved baseline"
+        shapes = {obj.name: obj for obj in Presentation(accepted).slides[0].shapes}
+        if str(shapes["dot"].fill.fore_color.rgb) != "CC3344" or shapes["card"].left != 100*10160:
+            return "feature_assertion_failed", "no", "accepted edit or independent object position changed"
+        return "verified", "yes", "accepted explicit take-source result; reopened fill and protected card position matched"
+    if cap_id in ("C064", "C065"):
+        from edit_native import read_inventory
+
+        calls = set(result["entered_functions"].get("mesh_visibility", []))
+        required = {"prepare_opaque_scene", "emit_opaque_scene", "_visible_edges", "_segment_intervals"}
+        records = [shape.get("metadata", {}) for slide in read_inventory(path)["slides"]
+                   for shape in slide["shapes"]]
+        visible = [r for r in records if r.get("role") == "visible_source_edge" and r.get("visible_intervals")]
+        if not any(r.get("opaque_visibility_source") == ["Rear", 0, 1] and
+                   r["visible_intervals"] == [[0., .375], [.625, 1.]] for r in visible):
+            return "feature_assertion_failed", "no", "analytic occluder failed to hide the central quarter of rear edge"
+        if not required <= calls or not visible or not any("silhouette" in r.get("categories", []) for r in visible):
+            return "feature_assertion_failed", "no", "missing opaque visibility trace or native silhouette edges"
+        return "verified", "yes", "reopened rear edge excludes analytic .375–.625 occluded interval; native outline edges carry silhouette categories"
+    if cap_id == "C085":
+        from pptx import Presentation
+
+        shapes = {obj.name: obj._element for obj in Presentation(path).slides[0].shapes}
+        for name, end in (("r80", 80000), ("r25", 25000), ("r50s", 25000)):
+            grad = shapes[name].xpath("./p:spPr/a:gradFill")[0]
+            rect = grad.xpath(".//a:fillToRect")[0]
+            if ([int(rect.attrib[key]) for key in ("l","t","r","b")] != [40000,35000,60000,65000]
+                    or [int(n.get("pos")) for n in grad.xpath("./a:gsLst/a:gs")] != [0,end]
+                    or [n.get("val") for n in grad.xpath("./a:gsLst/a:gs/a:schemeClr")] != ["lt1","accent3"]):
+                return "feature_assertion_failed", "no", "local radial focus, effective stop reach or theme colors differ"
+        if int(shapes["linear"].xpath(".//a:gradFill/a:lin")[0].get("ang")) != 1800000:
+            return "feature_assertion_failed", "no", "linear gradient angle changed"
+        return "verified", "yes", "reopened native local radial centers, 0.8/0.25 reaches and uniform scale; linear 30° control"
+    if cap_id == "C105":
+        from pptx import Presentation
+
+        colors = {shape.name: str(shape.fill.fore_color.rgb) for shape in Presentation(path).slides[0].shapes}
+        expected = {f"O / {i}": ("8899AA" if i == 2 else "CC3344") for i in range(1, 25)}
+        if colors != expected:
+            return "feature_assertion_failed", "no", "reopened native fills do not match selected and protected atoms"
+        return "verified", "yes", "23 native fills changed; the excluded O / 2 retained its original fill"
+    return "executed_not_fully_asserted", "partial", "entry and characteristic module executed; no independent feature oracle"
+
+
+def _accepted(result):
+    return result.get("run_status") == "succeeded" and result.get("runtime_verdict") in {"verified", "executed_not_fully_asserted"}
+
+
 def worker(cap_id: str, work: Path) -> int:
     work = work.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -1248,11 +1398,22 @@ def worker(cap_id: str, work: Path) -> int:
         "verdict": verdict,
         "characteristic_executed": core_executed,
         "characteristic_missing": [m for m in core if m not in entered],
-        "feature_evidence": FEATURES[cap_id][0],
-        "feature_evidence_basis": FEATURES[cap_id][1],
+        "historical_feature_rating": FEATURES[cap_id][0],
+        "historical_basis": FEATURES[cap_id][1],
+        "snapshot": _snapshot(),
+
     }
+    try:
+        verdict, level, basis = _runtime_evidence(result, state, destination)
+    except Exception as exc:
+        verdict, level, basis = "feature_assertion_failed", "no", f"{type(exc).__name__}: {exc}"
+    artifact = ((state or {}).get("artifacts") or {}).get("result_1", {})
+    actual = Path(artifact["path"]) if artifact.get("path") else None
+    result["observed_artifact"] = ({"name": actual.name, "bytes": actual.stat().st_size,
+                                    "sha256": artifact.get("sha256")} if actual and actual.is_file() else None)
+    result.update(runtime_verdict=verdict, feature_evidence=level, feature_evidence_basis=basis)
     (work / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
-    return 0
+    return 0 if _accepted(result) else 2
 
 
 # --------------------------------------------------------------------------
@@ -1265,7 +1426,7 @@ def run_probes(work_root: Path, only: list[str] | None = None) -> list[dict]:
     for cap_id in ids:
         work = (work_root / cap_id).resolve()
         if work.exists():
-            shutil.rmtree(work)
+            raise FileExistsError(f"Refusing to reuse probe folder: {work}")
         work.mkdir(parents=True)
         command = [sys.executable, str(Path(__file__).resolve()), "--worker", cap_id, "--work", str(work)]
         started = time.perf_counter()
@@ -1276,7 +1437,7 @@ def run_probes(work_root: Path, only: list[str] | None = None) -> list[dict]:
             if attempt:
                 work = (work_root / f"{cap_id}-retry{attempt}").resolve()
                 if work.exists():
-                    shutil.rmtree(work)
+                    raise FileExistsError(work)
                 work.mkdir(parents=True)
                 command = [sys.executable, str(Path(__file__).resolve()), "--worker", cap_id, "--work", str(work)]
             try:
@@ -1287,9 +1448,9 @@ def run_probes(work_root: Path, only: list[str] | None = None) -> list[dict]:
             except subprocess.TimeoutExpired:
                 outcome, detail = "timeout", f"worker exceeded {WORKER_TIMEOUT} s"
             result_file = work / "result.json"
-            if outcome == "ok" and result_file.is_file():
+            if result_file.is_file():
                 break
-        if outcome == "ok" and result_file.is_file():
+        if result_file.is_file():
             result = json.loads(result_file.read_text(encoding="utf-8"))
         else:
             result = {
@@ -1308,10 +1469,11 @@ def run_probes(work_root: Path, only: list[str] | None = None) -> list[dict]:
                 "modules_imported_not_executed": [], "modules_not_imported": list(rows[cap_id]["modules"]),
                 "verdict": "not_reached", "characteristic_executed": [],
                 "characteristic_missing": list(PROBES[cap_id][1]),
-                "feature_evidence": FEATURES[cap_id][0],
-                "feature_evidence_basis": FEATURES[cap_id][1],
+                "snapshot": _snapshot(), "runtime_verdict": outcome,
+                "historical_feature_rating": FEATURES[cap_id][0], "historical_basis": FEATURES[cap_id][1],
+                "feature_evidence": "no", "feature_evidence_basis": detail or outcome,
             }
-        result["note"] = NOTES.get(cap_id, "")
+        result["note"] = result["feature_evidence_basis"]
         results.append(result)
         extra = f" error={str(result.get('error'))[:240]}" if result["run_status"] in {"worker_error", "timeout"} else ""
         print(f"{cap_id} {result['verdict']:<13} {result['run_status']:<10} "
@@ -1367,9 +1529,9 @@ def build_report(entries: list[dict]) -> dict:
                 "not_reached": "no function entered and no implementation module imported",
             },
             "feature_evidence": {
-                "yes": "the capability's headline feature really ran for the task",
-                "partial": "part of the headline feature ran; the listed characteristic modules/functions did not",
-                "no": "only shared helpers or nothing ran; the headline feature is not executed by the unified entry",
+                "yes": "runtime and artifact checks passed, including an explicit feature-specific output assertion",
+                "partial": "task produced its result and exercised a characteristic module; full feature not independently asserted",
+                "no": "failed, blocked, absent artifact, failed feature assertion, or missing characteristic trace; inspect runtime_verdict",
             },
             "characteristic_modules": "curated subset of implementation scripts that carries the capability's headline feature; shared helper modules owned by other capabilities are excluded",
         },
@@ -1434,7 +1596,7 @@ def render_markdown(report: dict) -> str:
         "按「该能力标题功能是否真的跑了」的功能证据口径："
         f"**yes {s['feature_yes']} 条 / partial {s['feature_partial']} 条 / no {s['feature_no']} 条**——"
         f"也就是说 {s['total']} 条 B 档里只有 {s['feature_yes']} 条能确认统一入口真正执行了该能力的功能，"
-        f"{s['feature_partial'] + s['feature_no']} 条只是模块被导入、或只调到共用底座/辅助函数。"
+        f"{s['feature_partial'] + s['feature_no']} 条尚无完整的本轮功能断言。"
     )
     add("")
     promoted = [e for e in entries if e.get("tier_now") not in (None, "B_indirect")]
@@ -1447,7 +1609,7 @@ def render_markdown(report: dict) -> str:
             f"探针运行时工作区 `docs/entry-coverage.json` 已被并发接线更新（声明路由 {report.get('routes_now_counts', {}).get('declared', '—')} 条、可执行 {report.get('routes_now_counts', {}).get('executable', '—')} 条、"
             f"tier B {report.get('tier_now_counts', {}).get('B_indirect', '—')} 条）：{detail} 已升为 A 档，其余 {s['total'] - len(promoted)} 条仍为 B 档。"
             "第 3 节「当前档位」列是探针运行时读取的 `tier_now`；C102、C130 的任务已改用新路由 `template_style`、`figure_contract`，"
-            "C129 的 `iteration_preview` 路由以 `allow_host=True` 真实启动一次私有 PowerPoint 会话渲染预览，C120 走既有 `research_talk` 路由。"
+            "C129 的 `iteration_preview` 路由需要 Windows PowerPoint，是否实际渲染见本轮该行记录，C120 走既有 `research_talk` 路由。"
         )
         add("")
     add("## 1. 方法")
@@ -1456,9 +1618,9 @@ def render_markdown(report: dict) -> str:
     add("- 探针：`tools/indirect_capability_probe.py`。每条能力在**独立子进程**里先 `import scientific_ppt`（不计入执行），再生成输入、启动 `sys.monitoring` 的 `PY_START` 事件（只回调该能力实现脚本的代码对象，其余代码返回 `DISABLE` 零开销跳过），调用一次 `run_request`，记录任务期间被进入的函数（`模块: 函数限定名`）与运行结束时已导入的实现模块。Python < 3.12 回退到 `sys.setprofile`。")
     add("- 只统计真正的函数/方法/lambda：类体（dataclass 定义等）与导入期副作用（例如模块导入时构造默认预算触发的 `Budget.__post_init__`）不计入 `entered_functions`，单独记录在 JSON 的 `import_time_functions`。")
     add("- 判定口径（字面）：`executed` = ≥1 个实现模块中的函数在任务期间被进入；`imported_only` = 无函数进入但 ≥1 个实现模块已导入；`not_reached` = 既无函数进入也未导入任何实现模块。`run_request` 的 `succeeded` / `needs_input` / `failed` 记录在 `run_status`。")
-    add("- **功能证据**（人工复核）：`yes` = 该能力标题/描述所述功能确实在本任务中执行；`partial` = 只执行了其中一部分（见「特征模块」列与备注）；`no` = 只执行了共用底座或辅助函数，功能本身未执行。")
+    add("- **本轮功能证据**：`yes` = 独立产物断言通过；`partial` = 运行及产物正常但没有充分功能断言；`no` = 失败、环境阻塞、缺产物、缺特征调用或断言不通过。旧人工评级单列，不自动沿用。")
     add("- **特征模块**：按 `assets/capabilities.json` 的标题/描述圈定的实现脚本子集（写入探针 `PROBES` 表），用于在模块层面区分「该能力自己的模块跑了」与「只是共用底座（如 `pptx_primitives`、`font_metrics`、`edit_native` 的基础编辑、`drawingml.finite_numbers`）被调用」。")
-    add("- 除 C129 外不启动 Origin / PowerPoint / VESTA：其余任务走纯 Python/OOXML 路径（`research_talk` 需要 `allow_host=True` 参数，但其 `build` 是纯 python-pptx，不启动 Office 进程）。C129 的 `iteration_preview` 任务真实启动一次私有 PowerPoint 会话批量导出 `page-1.png` 预览并写缓存 key（`allow_host=True`），会话随即关闭。")
+    add("- 除 C129 外不启动 Origin / PowerPoint / VESTA：其余任务走纯 Python/OOXML 路径（`research_talk` 需要 `allow_host=True` 参数，但其 `build` 是纯 python-pptx，不启动 Office 进程）。C129 需通过 PowerPoint 渲染 `page-1.png` 并读回尺寸及缓存哈希，无此宿主则计为环境阻塞而非通过。")
     add("- 输入全部在临时目录运行时生成（python-pptx / python-docx / Pillow / pymupdf / numpy / PyVista 离屏），不提交二进制样本。")
     add("")
     add("## 2. 汇总")
@@ -1469,7 +1631,7 @@ def render_markdown(report: dict) -> str:
         add(f"| {verdict} | {s[verdict]} |")
     add(f"| 合计 | {s['total']} |")
     add("")
-    add("| 功能证据（人工复核） | 数量 |")
+    add("| 本轮功能证据 | 数量 |")
     add("| --- | --- |")
     add(f"| yes（功能已执行） | {s['feature_yes']} |")
     add(f"| partial（部分执行） | {s['feature_partial']} |")
@@ -1593,6 +1755,10 @@ def check_reports() -> int:
             problems.append(f"{e['id']}: imported_only inconsistent")
         if e["verdict"] == "not_reached" and (e["modules_executed"] or e["modules_imported_not_executed"]):
             problems.append(f"{e['id']}: not_reached inconsistent")
+        if "runtime_verdict" in e:
+            expected = {"verified": "yes", "executed_not_fully_asserted": "partial"}.get(e["runtime_verdict"], "no")
+            if expected != e.get("feature_evidence") or (expected != "no" and e["run_status"] != "succeeded"):
+                problems.append(f"{e['id']}: runtime result contradicts feature evidence")
         if e.get("feature_evidence") not in FEATURE_LEVELS:
             problems.append(f"{e['id']}: bad feature_evidence")
     counts = _counts(entries)
@@ -1612,7 +1778,7 @@ def check_reports() -> int:
     if problems:
         print("\n".join(problems))
         return 1
-    print("report OK:", counts)
+    print("Stored report consistency only (not a live acceptance run):", counts)
     return 0
 
 
@@ -1668,13 +1834,9 @@ def main(argv=None) -> int:
             parser.error("missing result.json for: " + ", ".join(missing))
         current_rows = {row["id"]: row for row in assigned_rows()}
         for entry in entries:
-            entry["note"] = NOTES.get(entry["id"], entry.get("note", ""))
-            # feature evidence is a curated table (FEATURES), not a worker
-            # output: refresh it so an assembled report reflects the current
-            # table even if the worker ran before a table edit.
-            level, basis = FEATURES[entry["id"]]
-            entry["feature_evidence"] = level
-            entry["feature_evidence_basis"] = basis
+            entry["note"] = entry.get("feature_evidence_basis", "")
+            if not entry.get("runtime_verdict") or entry.get("snapshot") != _snapshot():
+                parser.error("Cannot assemble stale or legacy evidence; rerun the selected probes")
             # the capability's implementation list may have grown since the
             # worker ran (e.g. a new adapter was registered); reconcile the
             # module sets with the current audit so evidence stays consistent.
@@ -1694,21 +1856,22 @@ def main(argv=None) -> int:
         report = build_report(entries)
         write_reports(report)
         print(json.dumps(report["summary"], ensure_ascii=False))
-        return 0
+        return 0 if all(_accepted(row) for row in entries) else 2
     own_root = args.workroot is None
     workroot = args.workroot or Path(tempfile.mkdtemp(prefix="ws13-probe-"))
     workroot.mkdir(parents=True, exist_ok=True)
     try:
         entries = run_probes(workroot, only)
     finally:
-        if own_root and not args.only:
+        if own_root:
             shutil.rmtree(workroot, ignore_errors=True)
+    exit_code = 0 if all(_accepted(row) for row in entries) else 2
     if only:
-        return 0
+        return exit_code
     report = build_report(entries)
     write_reports(report)
     print(json.dumps(report["summary"], ensure_ascii=False))
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

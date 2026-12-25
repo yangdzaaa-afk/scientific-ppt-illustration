@@ -11,6 +11,8 @@ module is the single entry that runs one complete round from a JSON spec:
     {
       "scene": "<base Scene IR JSON>",               # required
       "revised_scene": "<revised Scene IR JSON>",    # optional; default: scene
+      "baseline_pptx": "<original scene PPTX>",      # optional
+      "edited_pptx": "<user-edited scene PPTX>",    # optional; required for conflicts
       "ops": [                                       # optional finite edits
         {"op": "move", "id": "inlet", "dx": 10, "dy": 0},
         {"op": "fill", "id": "inlet", "rgb": "CC3344"},
@@ -23,14 +25,14 @@ module is the single entry that runs one complete round from a JSON spec:
 
 Runs only the requested steps, all in a new output directory:
 
-* no ``accept`` / ``resolve``: compile the base scene, compare with a moved /
-  re-coloured / re-texted copy (``scene_diff``), plan and apply the finite
-  update (``scene_update``), and report the three-way diff;
+* no ``accept`` / ``resolve``: compile (or load) the base deck and use its exact
+  copy unless a real edited_pptx was supplied. Plan and apply only the stated
+  operations, retaining unrelated user edits when the guards permit;
 * ``accept``: additionally inspect the output as a *saved* file
   (``scene_versions``) and accept the exact reviewed tokens into a baseline
   bundle (``scene_baseline``);
 * ``resolve``: additionally run the independent four-value protocol
-  (``scene_resolution.preview/resolve/apply`` -> ``scene_baseline`` accept).
+  on the supplied edits. Accept the result only if ``accept`` is also explicit.
 
 No host is started.  Every output is a new path; the inputs stay untouched.
 """
@@ -39,8 +41,10 @@ from __future__ import annotations
 import argparse
 from copy import deepcopy
 import json
+import math
 from pathlib import Path
 import re
+import shutil
 import time
 
 MAX_SPEC = 24_000_000
@@ -58,84 +62,138 @@ _COLOR_WORDS = {
 }
 
 
+_ID = r"[A-Za-z0-9_.-]+"
+_SET = r"(?:改成|改为|改為|设为|换为|变成|改)"
+_ACCEPT = r"(?:接受(?:该|为)?基线|(?:生成接受|保存)基线|accept\s+baseline)"
+_PREVIEW = re.compile(r"(?:只(?:要)?预览|仅预览|预览|(?:不要|别|不|无需|禁止|不要再)\s*" + _ACCEPT + r")", re.I)
+_MOVE = re.compile(rf"(?:(?P<id>{_ID})\s*)?(?:向)?(?P<direction>右|左|上|下)\s*移(?:动)?\s*"
+                   r"(?P<n>(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))\s*(?P<unit>px|像素|mm|毫米)?", re.I)
+_TEXT = re.compile(rf"(?P<id>{_ID})\s*(?:的)?\s*文字\s*{_SET}\s*(?P<value>.+)")
+_FILL = re.compile(rf"(?P<id>{_ID})\s*(?:的)?\s*(?:填充|填色|颜色)?\s*{_SET}\s*(?P<value>.+)")
+_QUOTES = {"“": "”", "「": "」", "『": "』", '"': '"', "‘": "’"}
+
+
+def _clauses(request):
+    """Keep quoted replacement text opaque, including its punctuation and commands."""
+    text = str(request or "").strip()
+    clauses = []
+    start = 0
+    quote = None
+    for pos, char in enumerate(text):
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in _QUOTES:
+            quote = _QUOTES[char]
+        elif char in "，,。；;、\n":
+            clauses.append(text[start:pos])
+            start = pos + 1
+    if quote:
+        raise SceneWorkflowError("unterminated quotation in scene edit")
+    clauses.append(text[start:])
+    return [c.strip() for c in clauses if c.strip()]
+
+
+def discovery_text(request):
+    """Do not route on literal scene replacement text (e.g. “保存基线”)."""
+    result = []
+    changed = False
+    for clause in _clauses(request):
+        m = re.fullmatch(rf"((?:请\s*)?(?:(?:把|将)\s*)?{_ID}\s*(?:的)?\s*文字\s*{_SET}\s*)(.+)", clause)
+        if m:
+            clause = m[1] + "新文本"
+            changed = True
+        result.append(clause)
+    return "，".join(result) if changed else request
+
+
+def preview_only_request(request):
+    """Apply explicit preview-only constraints even with a structured workflow spec."""
+    return any(_PREVIEW.fullmatch(re.sub(r"^(?:场景(?:系列)?工作流\s*[：:]\s*)?(?:请\s*)?", "", c))
+               for c in _clauses(request))
+
+
 def _named_color(text):
-    """Accept #RRGGBB or one of a few common Chinese colour words."""
-    match = re.search(r"#?([0-9a-fA-F]{6})", text)
-    if match:
-        return match.group(1).upper()
-    for word in sorted(_COLOR_WORDS, key=len, reverse=True):
-        if word in text:
-            return _COLOR_WORDS[word]
-    return None
+    """Only a single affirmative value can assign a fill."""
+    value = text.strip()
+    if re.fullmatch(r"#?[0-9a-fA-F]{6}", value):
+        return value.lstrip("#").upper()
+    return _COLOR_WORDS.get(value) or _COLOR_WORDS.get(value.removesuffix("色"))
+
+
+def _requested_color(value):
+    parts = re.split(r"\s*(?:而不是|而非)\s*", value, maxsplit=1)
+    rgb = _named_color(parts[0])
+    if rgb is None or (len(parts) == 2 and _named_color(parts[1]) in (None, rgb)):
+        raise SceneWorkflowError("unknown or ambiguous fill colour: " + value)
+    return rgb
 
 
 def plan_from_request(request, scene):
-    """Derive scene_workflow ops/accept/resolve from one natural-language request.
+    """Parse the bounded edit language, or refuse an unaccounted-for clause.
 
-    Understands the finite edit vocabulary of ``scene_update``:
-      * "把 X 的填充改成 #RRGGBB / 红色 / 浅蓝"
-      * "把 X 右移 12 px / 左移 / 上移 / 下移 / 移动 dx,dy"
-      * "把 X 的文字改为 ..."
-    plus "接受基线/保存基线" -> accept and "冲突...保留本地/用源值" -> resolve.
-    Returns a workflow spec dict, or raises ValueError when nothing is stated.
+    Scene px are 10160 EMU, not screen pixels; physical mm are 36000 EMU.
+    Baseline acceptance must be a separate affirmative command, never a word
+    embedded in replacement text.
     """
-    text = re.sub(r"\s+", " ", str(request or ""))
-    ids = [row.get("id") for row in scene.get("objects", []) if isinstance(row, dict)]
-    known = {identity for identity in ids if isinstance(identity, str)}
-    ops = []
-    # "把 X 的填充改成红色" / "X 填充改为 #CC3344"
-    for match in re.finditer(r"([A-Za-z0-9_.\-]+)\s*(?:的)?\s*(?:填充|填色|颜色)\s*(?:改成|改为|改|换为|设为|变成)\s*([^，,。；;]+)", text):
-        identity, value = match.group(1), match.group(2)
-        color = _named_color(value)
-        if identity in known and color:
-            ops.append({"op": "fill", "id": identity, "rgb": color})
-    # "把 X 改成深红" (a bare colour after 改成 means a fill change)
-    for match in re.finditer(r"([A-Za-z0-9_.\-]+)\s*(?:改成|改为|改為|设为|变成)\s*([^，,。；;]+)", text):
-        identity, value = match.group(1), match.group(2)
-        color = _named_color(value)
-        if identity in known and color and not re.search(r"文字", text[max(0, match.start() - 6):match.start()]):
-            if not any(op.get("id") == identity and op.get("op") == "fill" for op in ops):
-                ops.append({"op": "fill", "id": identity, "rgb": color})
-    # "把 X 右移 12 px、上移 8 px" / "X 向左 8 像素": one identity may carry
-    # several direction clauses in the same comma-separated phrase.
-    moves = {}
-    for match in re.finditer(
-            r"([A-Za-z0-9_.\-]+)?\s*(?:向)?\s*(右|左|上|下)\s*移[动]?\s*(\d+(?:\.\d+)?)\s*(?:px|像素)?", text):
-        identity, direction, amount = match.group(1), match.group(2), float(match.group(3))
-        if identity is None:
-            # A direction clause continuing the previous identity.
-            if not moves:
-                continue
-            identity = next(reversed(moves))
-        if identity not in known:
+    spec = {"scene": None, "ops": []}
+    preview_only = False
+    previous_move = None
+    for raw in _clauses(request):
+        clause = re.sub(r"^(?:请\s*)?(?:(?:场景(?:工作流|里|中)?|scene workflow)\s*[：:]?\s*)?"
+                        r"(?:(?:然后|并且|再)\s*)?(?:把|将)?\s*", "", raw, flags=re.I).strip()
+        if not clause:
             continue
-        dx = amount if direction == "右" else -amount if direction == "左" else 0
-        dy = amount if direction == "下" else -amount if direction == "上" else 0
-        current = moves.setdefault(identity, {"op": "move", "id": identity, "dx": 0.0, "dy": 0.0})
-        current["dx"] += dx; current["dy"] += dy
-    ops.extend(moves.values())
-    # "把 X 的文字改为新标题"
-    for match in re.finditer(r"([A-Za-z0-9_.\-]+)\s*(?:的)?\s*文字\s*(?:改成|改为|改|设为|变成)\s*([^，,。；;]+)", text):
-        identity, value = match.group(1), match.group(2).strip()
-        if identity in known and value:
-            ops.append({"op": "text", "id": identity, "text": value})
-    spec = {"scene": None, "ops": ops}
-    if re.search(r"接受基线|保存基线|接受为基线|accept\s*baseline|生成接受基线|接受该基线", text, re.I):
-        spec["accept"] = {"actor": "natural-language-user",
-                          "reason": "Natural-language request accepted the reviewed finite update"}
-    conflict = re.search(r"冲突(?:时)?(?:就)?(?:用源值|取源值|采用源值|用修订值|保留本地|保留手改|用本地)", text)
-    if conflict:
-        choice = "keep_local" if "保留" in conflict.group(0) or "手改" in conflict.group(0) or "本地" in conflict.group(0) else "take_source"
-        spec["resolve"] = {"actor": "natural-language-user",
-                           "reason": "Natural-language conflict decision",
-                           "choices": [{"property": "*", "choice": choice}]}
-    if not ops and "accept" not in spec and "resolve" not in spec:
-        raise ValueError("request states no finite scene edit (fill/move/text), acceptance or conflict decision")
+        if _PREVIEW.fullmatch(clause):
+            preview_only = True
+        elif re.fullmatch(_ACCEPT, clause, re.I):
+            spec["accept"] = {"actor": "natural-language-user", "reason": "Explicit baseline acceptance"}
+        elif (match := re.fullmatch(rf"(?:(?P<id>{_ID})\s*)?冲突(?:时)?(?:就)?(?P<choice>用源值|取源值|采用源值|用修订值|保留本地|保留手改|用本地)", clause)):
+            if "resolve" in spec:
+                raise SceneWorkflowError("specify only one conflict decision")
+            choice = "keep_local" if match["choice"] in ("保留本地", "保留手改", "用本地") else "take_source"
+            decision = {"property": "*", "choice": choice}
+            if match["id"]:
+                _find(scene, match["id"])
+                decision["scene_id"] = match["id"]
+            spec["resolve"] = {"actor": "natural-language-user", "reason": "Explicit conflict decision",
+                               "choices": [decision]}
+        elif (match := _TEXT.fullmatch(clause)):
+            identity, value = match["id"], match["value"].strip()
+            _find(scene, identity)
+            if value[:1] in _QUOTES and value.endswith(_QUOTES[value[0]]):
+                value = value[1:-1]
+            spec["ops"].append({"op": "text", "id": identity, "text": _string(value, "replacement text")})
+        elif (match := _MOVE.fullmatch(clause)):
+            identity = match["id"] or (previous_move["id"] if previous_move else None)
+            if not identity:
+                raise SceneWorkflowError("movement requires an object id")
+            _find(scene, identity)
+            amount = float(match["n"])
+            if (match["unit"] or "").lower() in ("mm", "毫米"):
+                amount *= 36000 / 10160
+            direction = match["direction"]
+            if match["id"] or previous_move is None:
+                previous_move = {"op": "move", "id": identity, "dx": 0.0, "dy": 0.0}
+                spec["ops"].append(previous_move)
+            previous_move["dx" if direction in "左右" else "dy"] += (-amount if direction in "左上" else amount)
+            continue
+        elif (match := _FILL.fullmatch(clause)):
+            _find(scene, match["id"])
+            spec["ops"].append({"op": "fill", "id": match["id"], "rgb": _requested_color(match["value"])})
+        else:
+            raise SceneWorkflowError("unsupported or ambiguous scene edit clause: " + raw)
+        previous_move = None
+
+    if preview_only and "accept" in spec:
+        raise SceneWorkflowError("preview-only and baseline acceptance cannot be requested together")
+    if not spec["ops"] and "accept" not in spec and "resolve" not in spec:
+        raise SceneWorkflowError("request states no finite scene edit (fill/move/text), acceptance or conflict decision")
     return spec
 
 
 def _number(value, label):
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise SceneWorkflowError(f"{label} must be a number")
     return value
 
@@ -164,20 +222,16 @@ def _load_json(path, limit=MAX_SPEC):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def _objects(scene):
-    return {row["id"]: row for row in scene["objects"]}
-
-
 def _find(scene, identity):
-    """Locate a root object or a child inside the first matching group."""
-    objects = _objects(scene)
-    if identity in objects:
-        return objects[identity]
-    for row in scene["objects"]:
-        for child in row.get("children", ()):
-            if child.get("id") == identity:
-                return child
-    raise SceneWorkflowError(f"unknown scene object: {identity}")
+    def walk(rows):
+        for row in rows:
+            if row.get("id") == identity:
+                yield row
+            yield from walk(row.get("children", ()))
+    matches = list(walk(scene["objects"]))
+    if len(matches) != 1:
+        raise SceneWorkflowError(("unknown" if not matches else "ambiguous") + f" scene object: {identity}")
+    return matches[0]
 
 
 def _apply_ops(scene, ops):
@@ -189,6 +243,13 @@ def _apply_ops(scene, ops):
             raise SceneWorkflowError(f"ops[{index}] requires an op")
         kind, identity = op["op"], _string(op.get("id"), f"ops[{index}].id")
         target = _find(result, identity)
+        expected = {"move": {"dx", "dy"}, "fill": {"rgb"}, "text": {"text"}}.get(kind)
+        if expected is None or set(op) - ({"id", "op"} | expected):
+            raise SceneWorkflowError(f"unsupported operation or fields for {identity}: {kind}")
+        if kind == "move" and not set(op).intersection(expected):
+            raise SceneWorkflowError(f"move requires dx or dy for {identity}")
+        if kind == "text" and target.get("type") != "text":
+            raise SceneWorkflowError(f"{identity} is not a text object")
         if kind == "move":
             dx, dy = _number(op.get("dx", 0), "dx"), _number(op.get("dy", 0), "dy")
             geometry = target.setdefault("geometry", {})
@@ -207,99 +268,42 @@ def _apply_ops(scene, ops):
     return result
 
 
-def _simulate_manual(pptx, destination, scene, avoid=(), prefer=(), prop="position"):
-    """A file-level PowerPoint edit: move one root 2D object by 20 px.
-
-    The edited file is an input for the diff/update/accept steps; it is not a
-    PowerPoint-saved file.  Root coordinates are stored in EMU by Canvas.
-    ``avoid`` lists objects the source revision already changes; moving a
-    different object keeps this file's manual edit a different property so a
-    normal finite update stays applicable (a same-property edit is the
-    explicit-conflict case handled by the resolution protocol).
-    """
-    from edit_native import N, _load
-    from lxml import etree as E
-    from zipfile import ZipFile
-    from scene_compiler import SceneCompiler
-
-    compiled = SceneCompiler().compile(scene)
-    # A group scene is not a finite-update target; pick a root 2D shape.
-    names = []
-    for shape in compiled.canvas.slide.shapes:
-        payload = shape._element.find(".//{urn:scientific-ppt-illustration:semantic}metadata")
-        if payload is None or not payload.text:
-            continue
-        record = json.loads(payload.text)
-        if record.get("scene_id") and record.get("scene_type") in ("rect", "ellipse", "text"):
-            names.append((record["scene_id"], shape.name))
-    if not names:
-        raise SceneWorkflowError("no identified root 2D scene object to move")
-    chosen = [pair for pair in names if pair[0] in prefer]
-    if not chosen:
-        chosen = [pair for pair in names if pair[0] not in avoid]
-    identity, name = (chosen or names)[0]
-    _, infos, members, comment, slides = _load(pptx)
-    root = slides[0][2]
-    node = None
-    for element in root.iter():
-        identity_node = element.find("p:nvSpPr/p:cNvPr", N)
-        if identity_node is not None and identity_node.get("name") == name:
-            node = element
-            break
-    if node is None:
-        raise SceneWorkflowError(f"shape not found in deck: {name}")
-    if prop == "fill_rgb":
-        fill = node.find("p:spPr/a:solidFill/a:srgbClr", N)
-        if fill is None:
-            raise SceneWorkflowError(f"shape has no explicit RGB fill: {name}")
-        fill.set("val", "8899AA")
-    elif prop == "text":
-        run = node.find(".//a:r/a:t", N)
-        if run is None:
-            raise SceneWorkflowError(f"shape has no single-run text: {name}")
-        run.text = (run.text or "") + " *"
-    else:
-        offset = node.find("p:spPr/a:xfrm/a:off", N)
-        if offset is None:
-            raise SceneWorkflowError(f"shape has no direct offset: {name}")
-        offset.set("x", str(int(offset.get("x")) + 20 * 10160))
-    members[slides[0][1]] = E.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
-    with destination.open("xb") as handle, ZipFile(handle, "w") as archive:
-        archive.comment = comment
-        for info in infos:
-            archive.writestr(info, members[info.filename])
-    return identity
-
-
 def _save_scene(scene, path):
     path.write_text(json.dumps(scene, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return path
 
 
-def run(spec_path, destination, *, spec_override=None):
-    """Run the requested scene-series round; returns ``(result.json, report)``."""
-    if spec_override is not None:
-        spec = dict(spec_override)
-        base_dir = Path(spec_path).parent if spec_path is not None else Path.cwd()
-    else:
-        spec = _load_json(spec_path)
-        base_dir = Path(spec_path).parent
-    if not isinstance(spec, dict) or "scene" not in spec:
-        raise SceneWorkflowError("spec requires a scene path")
-    destination = Path(destination).expanduser().absolute()
-    if destination.exists() or destination.is_symlink():
-        raise FileExistsError(destination)
-    destination.mkdir(parents=True, exist_ok=False)
-    base_path = (base_dir / spec["scene"]).resolve()
-    if not base_path.is_file():
-        raise SceneWorkflowError(f"scene file not found: {base_path}")
-    base_scene = _load_json(base_path)
-    revised_path = (base_dir / spec.get("revised_scene")).resolve() if spec.get("revised_scene") else None
-    revised = _load_json(revised_path) if revised_path is not None else deepcopy(base_scene)
-    ops = spec.get("ops") or []
-    if ops:
-        revised = _apply_ops(revised, ops)
+def _resolution_choices(rows, spec):
+    if not rows:
+        raise SceneWorkflowError("no actual edit conflicts to resolve")
+    decisions = {}
+    for entry in spec.get("choices", []):
+        prop = _string(entry.get("property"), "choice.property")
+        choice = entry.get("choice")
+        if choice not in ("keep_local", "take_source"):
+            raise SceneWorkflowError(f"unsupported resolution choice: {choice}")
+        selected = [r for r in rows if prop in (r["property"], "*")
+                    and entry.get("scene_id", r["scene_id"]) == r["scene_id"]]
+        if not selected or (len(selected) > 1 and prop != "*"):
+            raise SceneWorkflowError("unknown or ambiguous conflict; supply its scene_id and property")
+        for row in selected:
+            if row["token"] in decisions:
+                raise SceneWorkflowError("duplicate decision for one conflict token")
+            decisions[row["token"]] = choice
+    if len(decisions) != len(rows):
+        raise SceneWorkflowError("resolve.choices must select every conflict token")
+    return [{"token": token, "choice": choice} for token, choice in decisions.items()]
 
+
+def _input_file(base_dir, value, suffix, label):
+    path = (base_dir / _string(value, label)).resolve(strict=True)
+    if not path.is_file() or path.suffix.lower() != suffix:
+        raise SceneWorkflowError(f"{label} requires an existing {suffix} file")
+    return path
+
+
+def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baseline_pptx=None, preview_only=False):
+    """Create a new candidate, or raise. Never manufacture a user's manual edit."""
     from audit_pptx import audit
     from scene_baseline import accept_bundle, inspect_acceptance, plan_from_bundle, seed_bundle
     from scene_compiler import SceneCompiler
@@ -307,183 +311,159 @@ def run(spec_path, destination, *, spec_override=None):
     from scene_resolution import apply_resolution, preview_resolution, resolve_report
     from scene_update import apply_update, create_update_plan
 
-    folder = destination
+    spec = _load_json(spec_path) if spec_override is None else spec_override
+    if not isinstance(spec, dict) or "scene" not in spec:
+        raise SceneWorkflowError("spec requires a scene path")
+    unsupported = set(spec) - {"scene", "revised_scene", "ops", "baseline_pptx", "edited_pptx", "accept", "resolve"}
+    if unsupported:
+        raise SceneWorkflowError("unknown scene workflow fields: " + ", ".join(sorted(unsupported)))
+    base_dir = Path(spec_path).parent if spec_path is not None else Path.cwd()
+    base_scene = _load_json(_input_file(base_dir, spec["scene"], ".json", "scene"))
+    revised = (_load_json(_input_file(base_dir, spec["revised_scene"], ".json", "revised_scene"))
+               if spec.get("revised_scene") else base_scene)
+    revised = _apply_ops(revised, spec.get("ops", []))
+    def deck_input(key, supplied):
+        if supplied is not None and key in spec:
+            raise SceneWorkflowError(f"supply {key} once only")
+        value = str(supplied) if supplied is not None else spec.get(key)
+        return _input_file(base_dir, value, ".pptx", key) if value is not None else None
+
+    baseline_source = deck_input("baseline_pptx", baseline_pptx)
+    edited = deck_input("edited_pptx", edited_pptx)
+    if edited is not None and baseline_source is None:
+        raise SceneWorkflowError("supply the retained original baseline_pptx together with edited_pptx; "
+                                 "a newly recompiled file is not the original baseline")
+    resolve = spec.get("resolve")
+    accept = None if preview_only else spec.get("accept")
+    for key, instruction in (("resolve", resolve), ("accept", accept)):
+        if instruction is not None:
+            if not isinstance(instruction, dict):
+                raise SceneWorkflowError(f"{key} requires a reviewed decision")
+            _string(instruction.get("actor"), key + ".actor")
+            _string(instruction.get("reason"), key + ".reason")
+    if resolve is not None and edited is None:
+        raise SceneWorkflowError("conflict resolution requires an actual edited_pptx; none was supplied")
+
+    folder = Path(destination).expanduser().absolute()
+    if folder.suffix.lower() == ".pptx":
+        raise SceneWorkflowError("scene workflow produces a bundle; supply a new directory, not a .pptx path")
+    folder.mkdir(parents=True, exist_ok=False)
     (folder / "input").mkdir()
+    work = folder / "work"
+    work.mkdir()
     base_json = _save_scene(base_scene, folder / "input" / "base.scene-ir.json")
     revised_json = _save_scene(revised, folder / "input" / "revised.scene-ir.json")
-    (folder / "work").mkdir()
-
     started = time.perf_counter()
-    compiled = SceneCompiler(registry=_registry()).compile(base_scene)
-    baseline = folder / "work" / "baseline.pptx"
-    compiled.canvas.save(baseline, overwrite=True)
-    save_check = audit(baseline, require_native=True)
-    if save_check["errors"]:
-        raise SceneWorkflowError("compiled scene failed the native audit: " + json.dumps(save_check["errors"])[:400])
-
-    latest = folder / "work" / "latest-edited.pptx"
-    mode = "conflict" if spec.get("resolve") else "guarded"
-    if mode == "conflict":
-        # The manual edit changes the same property the source revision
-        # changes: this is the explicit B/A/C/D conflict the resolution
-        # protocol decides.  Use the property named by the first op.
-        first = next((row for row in ops if isinstance(row, dict)), {})
-        prop = {"fill": "fill_rgb", "text": "text", "move": "position"}.get(first.get("op"), "position")
-        moved_identity = _simulate_manual(baseline, latest, base_scene,
-                                          prefer=(first.get("id"),), prop=prop)
+    baseline, latest = work / "baseline.pptx", work / "latest-edited.pptx"
+    if baseline_source:
+        shutil.copyfile(baseline_source, baseline)
     else:
-        avoid = tuple(row.get("id") for row in ops if isinstance(row, dict))
-        moved_identity = _simulate_manual(baseline, latest, base_scene, avoid=avoid)
-
-    diff = diff_scenes(base_scene, revised)
+        SceneCompiler(registry=_registry()).compile(base_scene).canvas.save(baseline)
+    errors = audit(baseline, require_native=True)["errors"]
+    if errors:
+        raise SceneWorkflowError("baseline failed native audit: " + json.dumps(errors)[:400])
+    shutil.copyfile(edited or baseline, latest)
+    difference = diff_scenes(base_scene, revised)
     manual = compare_pptx(baseline, latest)
     workflow = {
-        "moved_identity": moved_identity,
-        "diff": {"changed": diff.get("changed", []), "affected_ids": diff.get("affected_ids", [])},
-        "manual": {"objects": [row.get("scene_id") for row in manual.get("objects", [])],
-                   "changed": [row.get("scene_id") for row in manual.get("objects", [])
-                               if row.get("status") == "changed"]},
+        "diff": {"changed": difference.get("changed", []), "affected_ids": difference.get("affected_ids", [])},
+        "manual": {"source": str(edited) if edited else None, "sha256": manual["edited_sha256"],
+                   "objects": [r.get("scene_id") for r in manual.get("objects", [])],
+                   "changed": [r["scene_id"] for r in manual.get("objects", []) if r.get("status") == "changed"]},
     }
-    report = {
-        "schema": "spi-scene-workflow-1",
-        "mode": f"scene_workflow_{mode}",
-        "scene_sha256": compiled.source_sha256,
-        "steps": ["compile", "simulate_manual", "diff", "manual"],
-    }
+    steps = ["load_baseline" if baseline_source else "compile", "use_edited" if edited else "use_baseline", "diff", "manual"]
+    report = {"schema": "spi-scene-workflow-1", "mode": "scene_workflow_conflict" if resolve else "scene_workflow_guarded",
+              "scene_sha256": difference["base_source_sha256"],
+              "steps": steps, "workflow": workflow}
+    bundle = None
+    approved_local = {}
+    if resolve is not None or accept is not None:
+        reviewer = resolve or accept
+        bundle = seed_bundle(base_scene, baseline, folder / "accepted-0" if accept else work / "seed",
+                             actor=reviewer["actor"], reason="Compiler-equivalent base for this round").path
+        steps.append("seed")
 
-    if mode == "guarded":
-        plan_files = [(base_json, _hash(base_json)), (revised_json, _hash(revised_json))]
-        plan = create_update_plan(base_scene, revised, baseline, latest, scene_files=plan_files)
-        write_report(folder / "update.plan.json", plan.record())
-        workflow["plan"] = {"status": plan.payload["status"], "refusals": plan.payload.get("refusals", [])}
-        report["steps"].append("plan")
+    if resolve is None:
+        guards = [(base_json, _hash(base_json)), (revised_json, _hash(revised_json))]
+        plan = (plan_from_bundle(bundle, revised, latest, scene_files=guards) if bundle else
+                create_update_plan(base_scene, revised, baseline, latest, scene_files=guards))
+        plan_path = folder / "update.plan.json"
+        write_report(plan_path, plan.record())
+        workflow["plan"] = {"status": plan.payload["status"], "refusals": plan.payload["refusals"]}
+        steps.append("plan")
         updated = folder / "updated.pptx"
-        try:
-            apply_update(plan, updated)
-            journal = updated.with_suffix(".journal.json")
-            workflow["apply"] = {"output": updated.name, "journal": journal.name}
-            regen = analyze_regeneration(base_scene, revised, baseline, latest)
-            write_report(folder / "analyze.json", regen)
-            workflow["analyze"] = {"has_conflicts": regen.get("has_conflicts"),
-                                   "classes": sorted({row.get("class") or row.get("status")
-                                                      for row in regen.get("rows", [])})}
-            report["steps"].extend(["apply", "analyze"])
-            if spec.get("accept"):
-                accept_spec = spec["accept"]
-                actor = _string(accept_spec.get("actor"), "accept.actor")
-                reason = _string(accept_spec.get("reason"), "accept.reason")
-                seeded = seed_bundle(base_scene, baseline, folder / "accepted-0", actor=actor,
-                                     reason="Initial accepted baseline for the scene workflow")
-                bundle = seeded.path
-                report["steps"].append("seed")
-                # The accepted flow requires a plan bound to this accepted bundle.
-                bound_plan = plan_from_bundle(bundle, revised, latest)
-                bound_plan_path = folder / "bound-update.plan.json"
-                write_report(bound_plan_path, bound_plan.record())
-                bound_updated = folder / "bound-updated.pptx"
-                apply_update(bound_plan, bound_updated)
-                bound_journal = bound_updated.with_suffix(".journal.json")
-                updated, journal = bound_updated, bound_journal
-                inspected = inspect_acceptance(bundle, updated, plan=bound_plan_path,
-                                               journal=journal)
-                write_report(folder / "acceptance.preview.json", inspected)
-                save_report = inspected.get("save_report") or {}
-                tokens = [item["token"] for item in save_report.get("review_items", [])]
-                accept_selection = {"report_sha256": save_report.get("report_sha256"),
-                                    "selected_tokens": tokens, "writeback": []}
-                (folder / "acceptance.selection.json").write_text(
-                    json.dumps(accept_selection, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-                accepted = accept_bundle(bundle, updated, folder / "accepted-1",
-                                         selected_tokens=tokens,
-                                         report_sha256=accept_selection["report_sha256"], writeback=[],
-                                         plan=bound_plan_path, journal=journal,
-                                         actor=actor, reason=reason)
-                report["steps"].extend(["inspect", "accept"])
-                workflow["accept"] = {"bundle": "accepted-0", "accepted": "accepted-1",
-                                      "revision": accepted.manifest["revision"], "tokens": len(tokens)}
-                report["accepted_bundle"] = "accepted-1"
-            report["files"] = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
-            report["elapsed_seconds"] = round(time.perf_counter() - started, 3)
-            report["workflow"] = workflow
-            result_path = folder / "result.json"
-            result_path.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            return result_path, report
-        except Exception as error:  # noqa: BLE001 - recorded as evidence
-            workflow["apply"] = {"refused": f"{type(error).__name__}: {error}"}
-            report["files"] = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
-            report["elapsed_seconds"] = round(time.perf_counter() - started, 3)
-            report["workflow"] = workflow
-            result_path = folder / "result.json"
-            result_path.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            return result_path, report
+        journal = folder / "updated.journal.json"
+        apply_update(plan, updated, journal=journal)  # refusal must propagate to the route caller
+        workflow["apply"] = {"output": updated.name, "journal": journal.name}
+        regen = analyze_regeneration(base_scene, revised, baseline, latest)
+        write_report(folder / "analyze.json", regen)
+        workflow["analyze"] = {"has_conflicts": regen.get("has_conflicts"),
+                               "classes": sorted({r.get("class") or r.get("status") for r in regen.get("rows", [])})}
+        steps.extend(["apply", "analyze"])
+    else:
+        preview = preview_resolution(bundle, revised, latest)
+        write_report(folder / "resolution.preview.json", preview.record())
+        if preview.payload["hard_refusals"]:
+            raise SceneWorkflowError("resolution refused: " + json.dumps(preview.payload["hard_refusals"], ensure_ascii=False))
+        rows = preview.payload["items"]
+        choices = _resolution_choices(rows, resolve)
+        kept = {choice["token"] for choice in choices if choice["choice"] == "keep_local"}
+        for row in rows:
+            if row["token"] in kept:
+                approved_local.setdefault(row["scene_id"], set()).add(row["property"])
+        selection = {"report_sha256": preview.sha256, "actor": resolve["actor"],
+                     "reason": resolve["reason"], "decisions": choices}
+        _save_scene(selection, folder / "resolution.selection.json")
+        plan = resolve_report(preview, selection)
+        plan_path = folder / "resolution.plan.json"
+        write_report(plan_path, plan.record())
+        updated, journal = folder / "resolved.pptx", folder / "resolved.journal.json"
+        apply_resolution(plan, updated, journal=journal)
+        workflow["resolve"] = {"conflicts": len(rows), "choices": [r["property"] for r in rows],
+                               "output": updated.name, "journal": journal.name}
+        steps.extend(["resolution.preview", "resolution.resolve", "resolution.apply"])
 
-    # ---- explicit finite conflict resolution (B/A/C/D) ----
-    resolve = spec["resolve"]
-    actor = _string(resolve.get("actor"), "resolve.actor")
-    reason = _string(resolve.get("reason"), "resolve.reason")
-    seeded = seed_bundle(base_scene, baseline, folder / "accepted-0", actor=actor,
-                         reason="Initial accepted baseline for the scene workflow")
-    bundle = seeded.path
-    report["steps"].append("seed")
-    preview = preview_resolution(bundle, revised, latest)
-    write_report(folder / "resolution.preview.json", preview.record())
-    rows = preview.payload["items"]
-    wanted = {}
-    for row in resolve.get("choices", []):
-        prop = _string(row.get("property"), "choice.property")
-        choice_value = _string(row.get("choice"), "choice.choice")
-        if prop == "*":
-            # Natural-language "冲突就用源值/保留本地" applies to every conflict.
-            for item in rows:
-                wanted[item["property"]] = choice_value
-        else:
-            wanted[prop] = choice_value
-    if rows:
-        missing = {row["property"] for row in rows} - set(wanted)
-        if missing:
-            raise SceneWorkflowError("resolve.choices must select every conflict token: " + ", ".join(sorted(missing)))
-    choices = []
-    for row in rows:
-        choice = wanted.get(row["property"], "take_source")
-        if choice not in ("keep_local", "take_source"):
-            raise SceneWorkflowError(f"unsupported resolution choice: {choice}")
-        choices.append({"token": row["token"], "choice": choice})
-    selection = {"report_sha256": preview.sha256, "actor": actor, "reason": reason, "decisions": choices}
-    selection_path = folder / "resolution.selection.json"
-    selection_path.write_text(json.dumps(selection, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    resolved_plan = resolve_report(preview, selection)
-    write_report(folder / "resolution.plan.json", resolved_plan.record())
-    resolved_pptx = folder / "resolved.pptx"
-    apply_resolution(resolved_plan, resolved_pptx,
-                     journal=folder / "resolved.journal.json")
-    report["steps"].extend(["resolution.preview", "resolution.resolve", "resolution.apply"])
-    inspected = inspect_acceptance(bundle, resolved_pptx, plan=folder / "resolution.plan.json",
-                                   journal=folder / "resolved.journal.json")
-    write_report(folder / "acceptance.preview.json", inspected)
-    save_report = inspected.get("save_report") or {}
-    tokens = [item["token"] for item in save_report.get("review_items", [])]
-    accept_selection = {"report_sha256": save_report.get("report_sha256"),
-                        "selected_tokens": tokens, "writeback": []}
-    (folder / "acceptance.selection.json").write_text(
-        json.dumps(accept_selection, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    accepted = accept_bundle(bundle, resolved_pptx, folder / "accepted-1",
-                             selected_tokens=tokens,
-                             report_sha256=accept_selection["report_sha256"], writeback=[],
-                             plan=folder / "resolution.plan.json",
-                             journal=folder / "resolved.journal.json",
-                             actor=actor, reason=reason)
-    report["steps"].extend(["inspect", "accept"])
-    workflow["resolve"] = {"bundle": "accepted-0", "accepted": "accepted-1",
-                           "revision": accepted.manifest["revision"],
-                           "conflicts": len(rows), "choices": [row["property"] for row in rows],
-                           "tokens": len(tokens), "journal": "resolved.journal.json"}
-    report["accepted_bundle"] = "accepted-1"
+    if not updated.is_file() or not journal.is_file():
+        raise SceneWorkflowError("finite edit did not produce its candidate PPTX and journal")
+    if accept is not None:
+        inspected = inspect_acceptance(bundle, updated, plan=plan_path, journal=journal)
+        inspected["workflow_edited_sha256"] = manual["edited_sha256"]
+        write_report(folder / "acceptance.preview.json", inspected)
+        # A source-update reference already retains unrelated manual edits.
+        # They can therefore be absent from save_report.review_items. Do not
+        # silently promote them to accepted overrides of the source scene.
+        unchecked = set()
+        for identity, override in inspected["source_comparison"].get("overrides", {}).items():
+            local = set(override["local_properties"])
+            if (override["block_all_source_updates"] or override["blocked_properties"] or
+                    not local or local - approved_local.get(identity, set())):
+                unchecked.add(identity)
+        reviewed = accept.get("reviewed_override_ids", [])
+        if (not isinstance(reviewed, list) or not all(isinstance(v, str) for v in reviewed)
+                or len(reviewed) != len(set(reviewed)) or set(reviewed) != unchecked):
+            raise SceneWorkflowError("review the retained manual overrides in acceptance.preview.json; "
+                                     "accept.reviewed_override_ids must match: " + ", ".join(sorted(unchecked)))
+        if unchecked and accept.get("reviewed_edited_sha256") != manual["edited_sha256"]:
+            raise SceneWorkflowError("retained overrides require accept.reviewed_edited_sha256 from "
+                                     "the current acceptance.preview.json (stale or absent review)")
+        saved = inspected["save_report"]
+        # Do not silently select review items: the lower-level acceptance
+        # protocol verifies that the exact report, tokens and files match.
+        tokens = accept.get("selected_tokens", [])
+        digest = accept.get("report_sha256", saved["report_sha256"] if not tokens else None)
+        choice = {"report_sha256": digest, "selected_tokens": tokens, "writeback": []}
+        _save_scene(choice, folder / "acceptance.selection.json")
+        accept_bundle(bundle, updated, folder / "accepted-1", **choice, plan=plan_path, journal=journal,
+                      actor=accept["actor"], reason=accept["reason"])
+        if not (folder / "accepted-1" / "manifest.json").is_file():
+            raise SceneWorkflowError("baseline acceptance produced no manifest")
+        workflow["accept"] = {"bundle": "accepted-0", "accepted": "accepted-1", "tokens": len(tokens)}
+        report["accepted_bundle"] = "accepted-1"
+        steps.extend(["inspect", "accept"])
+    report["candidate"] = updated.name
     report["elapsed_seconds"] = round(time.perf_counter() - started, 3)
-    report["workflow"] = workflow
     report["files"] = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
-    result_path = folder / "result.json"
-    result_path.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    return result_path, report
+    return _save_scene(report, folder / "result.json"), report
 
 
 def _hash(path):
