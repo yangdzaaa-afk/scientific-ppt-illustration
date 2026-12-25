@@ -164,6 +164,31 @@ def generate(source, output):
         name = cfg["journal"].strip()
         if not name:
             raise ValueError("Expected a journal title")
+        if cfg.get("library") is True:
+            from journal_library import library_spec
+
+            spec = library_spec(
+                name,
+                stage=cfg.get("stage"),
+                part=cfg.get("part"),
+                article_type=cfg.get("article_type"),
+                template=cfg.get("template"),
+            )
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with output.open("x", encoding="utf8") as f:
+                json.dump(spec, f, indent=2, ensure_ascii=False)
+            provenance = spec["provenance"]
+            return {
+                "roles": {},
+                "pending": provenance.get("pending", []),
+                "source": provenance.get("url"),
+                "rules": len(spec["constraints"]),
+                "policies": len(spec["policies"]),
+                "checked": provenance.get("checked"),
+                "offline": True,
+                "review_required": True,
+                "usable": bool(spec["constraints"]),
+            }
         origin = cfg.get("url")
         if "text" in cfg:
             raw, suffix = cfg["text"].encode(), ".txt"

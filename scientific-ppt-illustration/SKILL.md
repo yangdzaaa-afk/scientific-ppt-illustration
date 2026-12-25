@@ -15,7 +15,7 @@ Origin 图放进 PPT 时，默认使用带源数据表的嵌入式 Origin Graph 
 
 谱图局部修改和 Origin 饼图先看[源图定位与饼图](references/origin-figures.md)。取样圈、放大窗和放大数据范围分别确认。禁止用整页 PNG 替换原有 OLE 或用移动整张图片代替图内修改。手动改过 PPT 后，先重新读取保存稿和指纹，明确要求同步时才更新图片与图注。文件占用或指纹变化时保留候选稿，禁止绕过锁强行覆盖。
 
-XRD 参考峰标注、XPS/XANES/EXAFS 曲线及填充修改用 `origin_spectra`，先定位工程和数据集。对数轴或断轴联动放大图用 `origin_lens` 的 `axes`。查刊用 `journal_guidelines`，复核后把规范传给 `manuscript_format`，章节、复杂表头、分节页眉页脚及目录用 [layout](references/manuscript-semantics-lint.md)。从正文、SI 自动建立 PPT 和 Origin 配色绑定用 [auto_bind_manuscript](references/paper-series.md)，保留歧义项供复核。
+XRD 参考峰标注、XPS/XANES/EXAFS 曲线及填充修改用 `origin_spectra`，先定位工程和数据集。对数轴或断轴联动放大图用 `origin_lens` 的 `axes`。查刊用 `journal_guidelines`，50 本常用期刊可先用 `journal_library` 离线取已核对规范，复核后把规范传给 `manuscript_format`，章节、复杂表头、分节页眉页脚及目录用 [layout](references/manuscript-semantics-lint.md)。从正文、SI 自动建立 PPT 和 Origin 配色绑定用 [auto_bind_manuscript](references/paper-series.md)，保留歧义项供复核。
 
 优先把用户提供的数据、坐标与图稿做成可发表的图。日常绘图只检查画面、标注、排版和交付文件能否正常使用，保留原始数据，不主动开展数据审查、实验合理性评判或归档清理。用户给出批量计算构型并要求加入 SI 时，先看 [VESTA 批量组图](references/vesta-si.md)。
 
