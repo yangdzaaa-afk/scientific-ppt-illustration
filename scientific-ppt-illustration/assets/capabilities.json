@@ -2280,6 +2280,7 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
+        "scripts/scene_process_graph.py",
         "references/scientific-design.md",
         "scripts/scientific_process_graph.py",
         "references/scientific-process-graph.md",

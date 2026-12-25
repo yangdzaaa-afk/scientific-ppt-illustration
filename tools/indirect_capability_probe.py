@@ -202,6 +202,8 @@ def sc_scene_ir(work: Path) -> dict:
     scene = {
         "schema_version": 1,
         "page": {"width": 900, "height": 500},
+        "parameters": {"w": 480, "h": 175, "hole_x": 185, "pitch": 24, "gap": 38,
+                       "grain_pitch": 82},
         "objects": [
             {"id": "metal", "type": "sphere_material",
              "geometry": {"frame": {"center": [300, 250], "radius": 60},
@@ -215,6 +217,81 @@ def sc_scene_ir(work: Path) -> dict:
              "geometry": {"x": 100, "y": 100, "width": 200, "height": 100},
              "native3d": {"depth": 12, "bevel_top": [2, 2], "bevel_bottom": [2, 2],
                           "rotation": [10, 20, 0], "material": "metal"}},
+            {"id": "callouts", "type": "label_scene", "geometry": {
+                "canvas": [440, 280],
+                "obstacles": [{"id": "porous-plate", "source_id": "device:plate",
+                               "outer": [[20, 20], [420, 20], [420, 260], [20, 260]],
+                               "holes": [[[160, 85], [280, 85], [280, 205], [160, 205]]]},
+                              {"id": "feed-port", "source_id": "device:feed",
+                               "outer": [[170, 80], [180, 80], [180, 120], [170, 120]]}],
+                "forbidden": [{"id": "legend", "source_id": "device:legend",
+                               "outer": [[335, 30], [415, 30], [415, 65], [335, 65]]}],
+                "labels": [{"id": "pore-callout", "source_id": "device:pore", "text": "Pore",
+                            "anchor": [220, 145], "preferred": ["N", "S", "E", "W"],
+                            "font": {"family": "sans"}, "size": 10, "leader_anchor": [166, 145],
+                            "min_gap": 3, "max_candidates": 32}],
+                "routes": [{"id": "feed-link", "source_id": "device:feed", "target_id": "device:plate",
+                            "source_ports": [{"point": [185, 100]}],
+                            "target_ports": [{"point": [270, 100], "arrow_tip": [280, 100],
+                                              "obstacle_id": "porous-plate"}],
+                            "clearance": 2.5, "tolerance": 0.1, "width": 1.2,
+                            "max_nodes": 260, "max_visibility_edges": 30000,
+                            "max_search_states": 30000}]}},
+            {"id": "textured", "type": "visual_region",
+             "geometry": {
+                 "region": {"op": "difference",
+                            "a": {"op": "polygon", "outer": [[0, 0], ["w", 0], ["w", "h"], [0, "h"]]},
+                            "b": {"op": "polygon", "outer": [["hole_x", 35], ["hole_x + 75", 35], ["hole_x + 75", "h - 30"], ["hole_x", "h - 30"]]}},
+                 "material": {"recipe": "metal", "roughness": 0.24, "light_direction": [-0.6, -0.3, 1]},
+                 "textures": [{"id": "brush", "kind": "brushed", "color": "D5E5EF", "seed": 2207,
+                               "angle_degrees": 9, "spacing": "pitch", "width": 1.2, "jitter": 0.25}]},
+             "style": {"fill": "6F919E", "stroke": None}},
+            {"id": "grain", "type": "visual_region",
+             "geometry": {
+                 "region": {"op": "difference",
+                            "a": {"op": "polygon", "outer": [[0, 0], ["w", 0], ["w", "h"], [0, "h"]]},
+                            "b": {"op": "polygon", "outer": [["w * 0.76", "h * 0.3"], ["w + 5", "h * 0.3"], ["w + 5", "h * 0.7"], ["w * 0.76", "h * 0.7"]]}},
+                 "material": {"recipe": "ceramic", "roughness": 0.48, "light_direction": [-0.5, -0.4, 1]},
+                 "textures": [{"id": "grains", "kind": "grain", "color": "876A45", "seed": 779,
+                               "angle_degrees": 17, "spacing": "grain_pitch", "width": 1.5}]},
+             "style": {"fill": "DDCFAC", "stroke": None}},
+            {"id": "graph", "type": "process_graph", "geometry": {
+                "canvas": [900, 500],
+                "nodes": [
+                    {"instance_id": "feed", "source_id": "material:feed",
+                     "outer": [[60, 190], [200, 190], [200, 270], [60, 270]],
+                     "anchors": [["out", [200, 230]]], "fill": "E2EAF0"},
+                    {"instance_id": "treat", "source_id": "stage:treatment",
+                     "outer": [[360, 190], [520, 190], [520, 270], [360, 270]],
+                     "anchors": [["in", [360, 230]]], "fill": "EAE2D8"}],
+                "ports": [
+                    {"port_id": "feed-out", "node_id": "feed", "anchor_id": "out",
+                     "escape": [220, 230], "corridor_radius_px": 12},
+                    {"port_id": "treat-in", "node_id": "treat", "anchor_id": "in",
+                     "escape": [340, 230], "corridor_radius_px": 12}],
+                "edges": [{"edge_id": "e1", "source_id": "author:e1",
+                           "source_port": "feed-out", "target_port": "treat-in", "kind": "transport"}],
+                "labels": [{"label_id": "feed-name", "source_id": "caption:feed-name", "text": "Feed",
+                            "anchor": [60, 150], "fixed_top_left": [60, 150],
+                            "preferred": ["N", "S", "E", "W"], "size": 12}]}},
+            {"id": "smooth", "type": "svg_path",
+             "geometry": {"d": "M-70 0C-70 -40 -30 -70 0 -70C30 -70 70 -40 70 0C70 40 30 70 0 70C-30 70 -70 40 -70 0Z"},
+             "transform": {"translate": [760, 300]},
+             "style": {"fill": "9AB7C6", "stroke": "3C5A68", "line_width": 1.5}},
+            {"id": "adsorption", "type": "rendered_adsorption",
+             "geometry": {"x": 560, "y": 360, "width": 200, "height": 140,
+                          "atoms": [{"key": "S1", "role": "support", "xyz": [0, 0, 0]},
+                                    {"key": "A1", "role": "adsorbate", "xyz": [0, 1.1, 0]}],
+                          "connections": [["S1", "A1", "bond"]]}},
+            {"id": "outline", "type": "region",
+             "geometry": {"op": "stroke", "points": [[100, 100], [300, 100], [300, 300]],
+                          "width": 12, "cap": "round", "join": "round"},
+             "style": {"fill": "3366AA"}},
+            {"id": "grow", "type": "region",
+             "geometry": {"op": "offset", "distance": 8, "join": "round",
+                          "input": {"op": "polygon",
+                                    "outer": [[500, 100], [700, 100], [700, 300], [500, 300]]}},
+             "style": {"fill": "CC5533"}},
             {"id": "stroked", "type": "rect",
              "geometry": {"x": 600, "y": 80, "width": 180, "height": 90},
              "style": {"fill": "DDE6EC", "stroke": "223344", "line_width": 2,
@@ -252,6 +329,14 @@ def sc_scene_mesh(work: Path) -> dict:
     shutil.copyfile(SKILL / "examples/scenes/mesh-polyhedra.json", source)
     return {"request": "用场景 JSON 编译出可编辑 PPTX", "sources": [source],
             "destination": work / "mesh-out.pptx"}
+
+
+def sc_scene_mesh_processing(work: Path) -> dict:
+    """scene_compile route with the mesh-processing Scene IR example."""
+    source = work / "mesh-processing.json"
+    shutil.copyfile(SKILL / "examples/scenes/mesh-processing.json", source)
+    return {"request": "用场景 JSON 编译出可编辑 PPTX", "sources": [source],
+            "destination": work / "mesh-processing-out.pptx"}
 
 
 def sc_crystal(work: Path) -> dict:
@@ -428,6 +513,27 @@ def sc_reflow(work: Path) -> dict:
             "destination": work / "reflowed.pptx", "operations": operations}
 
 
+def sc_iteration_preview(work: Path) -> dict:
+    """iteration_preview route: real PowerPoint renders the changed deck once."""
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Mm
+
+    folder = work / "preview"
+    folder.mkdir(parents=True, exist_ok=True)
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    obj = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(20), Mm(20), Mm(60), Mm(40))
+    obj.fill.solid()
+    obj.fill.fore_color.rgb = RGBColor(0x33, 0x44, 0x55)
+    deck.save(folder / "candidate.pptx")
+    config = _write_json(folder / "decks.json", {
+        "decks": [{"source": "candidate.pptx", "slides": [1], "width_px": 800}]})
+    return {"request": "用缓存的预览批量检查修改后的图稿", "sources": [config],
+            "destination": work / "preview-out", "allow_host": True}
+
+
 def sc_geom_merge(work: Path) -> dict:
     src = _deck_two_rects(work / "geometry.pptx")
     operations = [
@@ -552,6 +658,7 @@ SCENARIOS = {
     "figure_contract": sc_figure_contract,
     "scene_ir": sc_scene_ir,
     "scene_mesh": sc_scene_mesh,
+    "scene_mesh_processing": sc_scene_mesh_processing,
     "scene_sweep": sc_scene_sweep,
     "crystal": sc_crystal,
     "scene_components": sc_scene_components,
@@ -564,6 +671,7 @@ SCENARIOS = {
     "style_audit": sc_style_audit,
     "pdf_review": sc_pdf_review,
     "reflow": sc_reflow,
+    "iteration_preview": sc_iteration_preview,
     "geom_merge": sc_geom_merge,
     "atom_edit": sc_atom_edit,
     "research_talk": sc_research_talk,
@@ -579,8 +687,8 @@ SCENARIOS = {
 # --------------------------------------------------------------------------
 PROBES = {
     "C001": ("h_cell", ["pptx_primitives"]),
-    "C002": ("h_cell", ["svg_paths", "scene_svg_paths", "path_geometry", "contour_geometry"]),
-    "C003": ("geom_merge", ["planar_geometry", "scene_regions"]),
+    "C002": ("scene_ir", ["svg_paths", "scene_svg_paths", "path_geometry", "contour_geometry"]),
+    "C003": ("scene_ir", ["planar_geometry", "scene_regions"]),
     "C004": ("scene_ir", ["native3d"]),
     "C005": ("scene_ir", ["native3d"]),
     "C006": ("scene_mesh", ["spatial_geometry", "scene_mesh", "mesh_visibility", "scene_diff_mesh"]),
@@ -609,9 +717,9 @@ PROBES = {
     "C022": ("scene_sweep", ["sweep_geometry", "spatial_geometry", "curved_sweep",
                                 "scene_curved_sweep", "hollow_revolution", "scene_hollow_revolution",
                                 "hollow_surface", "scene_hollow_surface", "curved_color_field"]),
-    "C024": ("recon_surface", ["procedural_texture", "grain_texture", "surface_texture",
+    "C024": ("scene_ir", ["procedural_texture", "grain_texture", "surface_texture",
                                "projected_illustration"]),
-    "C026": ("geom_merge", ["path_algorithms", "path_geometry", "path_regions",
+    "C026": ("scene_ir", ["path_algorithms", "path_geometry", "path_regions",
                             "planar_geometry", "scene_regions"]),
     "C027": ("scene_ir", ["optical_layers", "material_compiler", "scene_material",
                            "sphere_material", "scene_sphere_material", "visual_region",
@@ -624,10 +732,10 @@ PROBES = {
     "C037": ("scene_ir", ["native3d"]),
     "C038": ("h_cell", ["pptx_primitives"]),
     "C039": ("h_cell", ["edit_native"]),
-    "C043": ("recon_surface", ["scientific_process_graph"]),
+    "C043": ("scene_ir", ["scientific_process_graph"]),
     "C047": ("palette", ["edit_native", "scene_diff", "scene_diff_mesh", "scene_update",
                          "scene_baseline", "scene_versions", "scene_resolution"]),
-    "C048": ("recon_surface", ["projected_illustration", "mesh_processing"]),
+    "C048": ("scene_mesh_processing", ["projected_illustration", "mesh_processing"]),
     "C051": ("scene_sweep", ["native_color_field", "oblique_tube_surface",
                                 "curved_color_field", "hollow_surface"]),
     "C055": ("micro_profile", ["micro_profiles", "visual_micro", "origin_figures"]),
@@ -639,7 +747,7 @@ PROBES = {
     "C065": ("scene_mesh", ["mesh_visibility", "scene_mesh", "scene_diff_mesh"]),
     "C070": ("crystal", ["crystal_geometry", "crystal_annotations", "periodic_structure",
                          "scene_periodic_structure", "vesta_palette", "structure_chemistry"]),
-    "C071": ("h_cell", ["label_layout", "route_paths"]),
+    "C071": ("scene_ir", ["label_layout", "route_paths"]),
     "C072": ("field_neb", ["scalar_fields", "cube_data"]),
     "C077": ("scene_ir", ["scene_compiler", "scene_layout", "scene_regions", "scene_svg_paths",
                           "scene_mesh", "mesh_processing", "scene_diff", "scene_diff_mesh",
@@ -653,20 +761,20 @@ PROBES = {
     "C083": ("recon_surface", ["projected_illustration"]),
     "C085": ("h_cell", ["pptx_primitives"]),
     "C086": ("scene_mesh", ["spatial_geometry"]),
-    "C087": ("geom_merge", ["planar_geometry"]),
+    "C087": ("scene_ir", ["planar_geometry"]),
     "C088": ("scene_mesh", ["spatial_geometry", "oblique_tube_surface", "curved_sweep",
                                 "scene_curved_sweep"]),
     "C090": ("scene_components", ["material_architectures"]),
-    "C101": ("h_cell", ["drawingml", "query_capabilities"]),
+    "C101": ("scene_ir", ["drawingml", "query_capabilities"]),
     "C102": ("template_style", ["template_profile", "paper_pdf_style", "publication_styles",
                                 "figure_styles"]),
     "C105": ("atom_edit", ["edit_native"]),
     "C109": ("scene_ir", ["pptx_primitives", "spatial_geometry", "scene_compiler",
                           "scene_mesh", "path_geometry", "mesh_visibility"]),
     "C111": ("scene_ir", ["rendered_structures", "scene_rendered_structures"]),
-    "C112": ("site_views", ["rendered_structures", "adsorption_scene"]),
+    "C112": ("scene_ir", ["rendered_structures", "adsorption_scene"]),
     "C120": ("research_talk", ["research_talk", "academic_talk"]),
-    "C129": ("reflow", ["iteration_preview", "office_session", "figure_panels"]),
+    "C129": ("iteration_preview", ["iteration_preview", "office_session", "figure_panels"]),
     "C130": ("figure_contract", ["figure_task_contract", "semantic_registry",
                                  "powerpoint_visual_review", "reference_reconstruction"]),
 }
@@ -675,8 +783,8 @@ PROBES = {
 # really run in its probe task? "yes" / "partial" / "no" with the evidence.
 FEATURES = {
     "C001": ("yes", "Canvas 形状/文字/分组/圆柱原生绘制执行"),
-    "C002": ("partial", "Canvas.path 原生自定义路径执行；SVG d 解析与贝塞尔展平模块未触达"),
-    "C003": ("partial", "PolygonRegion + region_boolean 布尔差集真实执行；Scene IR 区域表达式未触达"),
+    "C002": ("yes", "scene_compile：svg_path 节点执行 svg_paths.parse_svg_path（SVG d 解析）+ scene_svg_paths 适配器 + Canvas.path"),
+    "C003": ("yes", "scene_compile：region 表达式（union/difference/offset/stroke）执行 scene_regions + planar_geometry 布尔"),
     "C004": ("yes", "scene_compile：native3d 旋转对象（scene_ir 场景 native3d 节点）"),
     "C005": ("yes", "scene_compile：native3d 倒角/深度"),
     "C006": ("yes", "scene_mesh：mesh_scene 场景编译执行 scene_mesh/spatial_geometry"),
@@ -694,7 +802,7 @@ FEATURES = {
     "C020": ("yes", "scene_compile：scene_label/scene_curve_arrows/font_metrics"),
     "C021": ("yes", "scene_compile：advanced_drawingml 参数化几何/描边"),
     "C022": ("yes", "scene_sweep：curved_sweep 场景节点执行 curved_sweep/scene_curved_sweep/scene_hollow_*"),
-    "C024": ("no", "仅 projected_illustration.sphere；三个纹理模块未导入"),
+    "C024": ("yes", "scene_compile：visual_region 的 brushed/grain 纹理执行 procedural_texture/grain_texture"),
     "C026": ("partial", "path_regions.region_boolean/prepare_native + PolygonRegion 执行；重采样/简化/变宽与曲线展平未执行"),
     "C027": ("yes", "scene_compile：sphere_material/material 节点执行 material_compiler/scene_material/scene_sphere_material"),
     "C028": ("partial", "projected_illustration.sphere 高光/外阴影近似执行；contact_shadow 未调用"),
@@ -705,9 +813,9 @@ FEATURES = {
     "C037": ("yes", "scene_compile：native3d 节点（旋转/颜色变换路径）"),
     "C038": ("partial", "pptx_primitives 填充/文字/主题效果抑制执行；无独立主题 API"),
     "C039": ("partial", "set_semantic_metadata 语义元数据写入执行；批量编辑保护计数由 atom_edit 类任务执行（见 C079/C105/C130）"),
-    "C043": ("no", "not_reached，scientific_process_graph 未导入"),
+    "C043": ("yes", "scene_compile：process_graph 节点经 scientific_process_graph.prepare_process_graph/emit_process_graph"),
     "C047": ("partial", "edit_native.patch_pptx/read_inventory 往返补丁执行；scene_diff/scene_baseline 仅辅助函数；scene_update/versions/resolution 未执行"),
-    "C048": ("no", "仅 projected_illustration.sphere；mesh_processing 未导入"),
+    "C048": ("yes", "scene_compile：mesh-processing 示例执行 mesh_processing.process_mesh/inspect_mesh"),
     "C051": ("yes", "scene_sweep：curved_sweep 场景节点执行 native_color_field"),
     "C055": ("yes", "visual_micro.run + micro_profiles.study/lines/draw 等执行"),
     "C056": ("yes", "PolygonRegion 多孔/多岛布尔与 to_geometry 执行"),
@@ -717,7 +825,7 @@ FEATURES = {
     "C064": ("yes", "scene_mesh：mesh_scene 场景编译执行 scene_mesh"),
     "C065": ("yes", "scene_mesh：mesh_scene 场景编译执行 scene_mesh"),
     "C070": ("yes", "crystal_structure：crystal_scene → periodic_structure（VESTA 配色/Miller 面）"),
-    "C071": ("no", "not_reached，label_layout/route_paths 未导入"),
+    "C071": ("yes", "scene_compile：label_scene 节点经 label_layout/route_paths 布置标签与连线"),
     "C072": ("yes", "scalar_fields 20 个函数执行（NEB/free_energy 面板）；cube_data 见 C031"),
     "C077": ("yes", "scene_compile：scene_compiler/scene_registry 26 种生成器"),
     "C079": ("yes", "edit_native._batch_edit/_apply_batch_values/patch_pptx 等批量局部改色执行"),
@@ -725,17 +833,17 @@ FEATURES = {
     "C083": ("partial", "projected_illustration.sphere 外阴影近似执行；contact_shadow 未调用"),
     "C085": ("partial", "gradient/fill_node 线性渐变角度执行；径向焦点由 sphere 在 C028 任务执行"),
     "C086": ("yes", "scene_mesh：spatial_geometry 执行"),
-    "C087": ("no", "仅 PolygonRegion 布尔执行；offset/stroke_to_region/draw_region 未调用"),
+    "C087": ("yes", "scene_compile：region 的 stroke/offset 表达式执行 planar_geometry.stroke_to_region/offset"),
     "C088": ("yes", "scene_mesh/scene_sweep：curved_sweep 场景节点执行 oblique_tube_surface/curved_sweep"),
     "C090": ("yes", "material_architectures.core_shell_section_paths/honeycomb_centers 执行"),
-    "C101": ("no", "仅 drawingml.finite_numbers 与 query_capabilities 路由目录检索；属性枚举校验未调用"),
+    "C101": ("yes", "scene_compile：native3d 节点的参数校验执行 drawingml.validate_scene/validate_bevel/validate_camera_fov/validate_rotation"),
     "C102": ("yes", "template_style 路由执行 template_profile.learn/apply_profile + figure_styles 11 个函数（学习并套用模板样式）"),
     "C105": ("yes", "edit_native.read_inventory/patch_pptx 局部修改执行"),
     "C109": ("yes", "scene_compile：scene_compiler/scene_registry + pptx_primitives"),
     "C111": ("yes", "scene_compile：scene_rendered_structures 适配器"),
-    "C112": ("partial", "adsorption_scene.draw_adsorption 吸附成键示意执行；render_adsorption_png 与分型键未执行"),
+    "C112": ("yes", "scene_compile：rendered_adsorption 节点执行 rendered_structures.render_adsorption_png（吸附成键渲染）"),
     "C120": ("yes", "research_talk.build/compile_plan + academic_talk.build 执行并产出 talk.pptx"),
-    "C129": ("no", "仅 figure_panels 版面缩放共用函数；iteration_preview/office_session 未执行"),
+    "C129": ("yes", "iteration_preview：真实 PowerPoint 批量导出预览 page-1.png 并写 cache key"),
     "C130": ("yes", "figure_contract 路由执行 figure_task_contract.prepare 等契约冻结函数并产出 frozen.json"),
 }
 
@@ -743,8 +851,8 @@ FEATURES = {
 # imported_only / not_reached sections).
 NOTES = {
     "C001": "h_cell 装置场景（experimental_device_scene→visual_scenes）真实执行 pptx_primitives 15 个函数（Canvas.rect/ellipse/path/cylinder/text/group、color、el、fill_node、gradient、paint）。",
-    "C002": "仅 pptx_primitives.Canvas.path 执行；svg_paths、scene_svg_paths、path_geometry 未导入（SVG path d 全命令解析、曲线展平误差界无统一入口任务）。建议：把 SVG 导入（C018）接成路由或提供路径几何子命令。",
-    "C003": "第 1 页 wall−hole 布尔差集：figure_local_revision→edit_native.patch_pptx→figure_geometry._merge→path_regions.region_boolean→planar_geometry.PolygonRegion 真实执行；scene_regions（Scene IR 区域表达式）未导入。",
+    "C002": "scene_compile 场景：svg_path 节点（d 字符串 + 变换）执行 svg_paths.parse_svg_path（SVG path d 全命令解析）与 scene_svg_paths 适配器；path_geometry、contour_geometry 未执行。",
+    "C003": "scene_compile 场景：region 节点的布尔/偏移/描边表达式执行 scene_regions 与 planar_geometry；此前只执行布尔差集。",
     "C004": "scene_compile 场景：native3d 节点（depth/bevel/rotation/material）经 SceneCompiler 编译，native3d 函数执行；此前 h_cell 任务只导入 native3d。",
     "C005": "同 C004：scene_compile 的 native3d 节点执行 depth/bevel。",
     "C006": "scene_mesh 任务：mesh_scene Scene IR（mesh-polyhedra.json）经 scene_compile 编译，scene_mesh + spatial_geometry 执行；此前统一入口无 Scene IR 任务。",
@@ -762,7 +870,7 @@ NOTES = {
     "C020": "scene_compile 场景：scene_label/scene_curve_arrows（字体度量 font_metrics）适配器执行；此前 label_layout/route_paths/scene_label 未导入。",
     "C021": "scene_compile 场景：advanced_drawingml 描边/填充路径执行。",
     "C022": "scene_sweep 任务：curved_sweep Scene IR（cubics+radius）经 scene_compile 编译，curved_sweep/scene_curved_sweep/scene_hollow_revolution/scene_hollow_surface 执行。",
-    "C024": "仅 projected_illustration.sphere 执行（见 C028）；procedural_texture、grain_texture、surface_texture 未导入。纹理映射（scene_visual/visual_region）需 Scene IR 入口。",
+    "C024": "scene_compile 场景：visual_region 节点的 brushed 与 grain 纹理分别执行 procedural_texture/grain_texture；surface_texture（UV 色素）未接入 Scene IR。",
     "C026": "布尔合并任务执行 path_regions.region_boolean/prepare_native 与 planar_geometry.PolygonRegion；path_algorithms、path_geometry（重采样/简化/变宽/曲线展平）未执行，scene_regions 未导入。",
     "C027": "scene_compile 场景：sphere_material + material 节点执行 material_compiler/scene_material/scene_sphere_material；此前材质/光学层模块均未导入。",
     "C028": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（高光/外阴影近似）；contact_shadow、native_metal_sphere 等独立函数未调用。",
@@ -773,9 +881,9 @@ NOTES = {
     "C037": "scene_compile 场景：native3d 节点经 SceneCompiler 编译，native3d 函数执行；此前仅导入未执行。",
     "C038": "h_cell 任务执行 pptx_primitives 的填充/文字/分组与主题效果抑制（paint 内 effectRef idx=0）；没有独立主题/样式 API 任务。",
     "C039": "h_cell 装置场景执行 edit_native.set_semantic_metadata（语义元数据写入）；批量编辑的 expected/except 保护计数在 localized_style_edit 任务执行（见 C079/C105/C130）。",
-    "C043": "not_reached：scientific_process_graph 仅被 reference_relations 导入，而 reference_relations 只在 reference_scene 的组合分析中懒加载，统一入口没有任务调用 reference_scene.compose。建议：新增过程图（process graph）场景路由或参考图组合入口。",
+    "C043": "scene_compile 场景：process_graph 节点（节点/端口/边/标签/条件）经 scientific_process_graph 准备并发射；新增 Scene IR 适配器 scene_process_graph.py。",
     "C047": "paper_visual_consistency 任务执行 edit_native.patch_pptx/read_inventory（SHA 守卫往返补丁）以及 scene_diff._file_hash/_unique_pairs、scene_baseline._rename_exclusive（辅助函数）；scene_update、scene_diff_mesh 仅导入；scene_versions、scene_resolution 未导入。三方差异/基线恢复/版本谱系无统一任务。",
-    "C048": "仅 projected_illustration.sphere 执行；mesh_processing 未导入。文件体积/性能诊断（mesh_processing）无统一入口任务。",
+    "C048": "scene_compile 场景：mesh-processing 示例（clean + merge_coplanar）执行 mesh_processing 的清理/合并/质量检查；projected_illustration 不在该任务执行路径。",
     "C051": "scene_sweep 任务：curved_sweep Scene IR 编译执行 native_color_field；此前渐变色场/斜管/中空曲面模块未导入。",
     "C055": "microscopy 任务（mode=profile）执行 visual_micro.run/make/positive 与 micro_profiles.study/lines/draw/write_graphs/caption；origin_figures 未触达（需 Origin）。",
     "C056": "布尔差集经 planar_geometry.PolygonRegion（含多孔/多岛 to_geometry）真实执行。",
@@ -785,7 +893,7 @@ NOTES = {
     "C064": "scene_mesh 任务：mesh_scene 场景编译执行 scene_mesh；此前 mesh_visibility/scene_mesh/scene_diff_mesh 未导入。",
     "C065": "同 C064：mesh_scene 场景编译执行 scene_mesh。",
     "C070": "crystal_structure 任务：真实高对称 CIF（Fm-3m NaCl，192 操作）经 crystal_scene → periodic_structure Scene IR → SceneCompiler 编译；crystal_geometry/periodic_structure/scene_periodic_structure/vesta_palette 执行。",
-    "C071": "not_reached：label_layout、route_paths 未导入（label_layout 只在 reference_scene 组合分析中懒加载）。标签/网络布局无统一入口任务。",
+    "C071": "scene_compile 场景：label_scene 节点（labels + routes + 障碍多边形）执行 label_layout/route_paths；此前统一入口无标签/网络布局任务。",
     "C072": "field_panels 的 descriptor/NEB/free_energy 任务执行 scalar_fields 20 个函数（ScalarGrid2D、ColorScale、draw_heatmap/draw_axes 等）；cube_data 由 rendered_3d_scene 等值面任务执行（见 C031）。",
     "C077": "scene_compile 场景：scene_compiler + 扩展注册表 26 种生成器（scene_layout/scene_mesh/scene_regions/scene_svg_paths/…）。此前仅 scene_diff/scene_baseline 两个辅助函数。",
     "C079": "atom_edit 任务（按元素名批量改色、排除 O/2、expected 计数）执行 edit_native._batch_edit/_apply_batch_values/patch_pptx 等 18 个函数；scene_diff/update/baseline/versions 未触达。",
@@ -793,17 +901,18 @@ NOTES = {
     "C083": "同 C082：sphere 的外阴影近似执行；contact_shadow、native_metal_cluster 等接触面/相交边界函数未调用。",
     "C085": "gradient()/fill_node() 线性渐变角度执行；radial_gradient 圆形焦点在本任务未调用（由 projected_illustration.sphere 在 C028 任务执行）。",
     "C086": "scene_mesh 任务：mesh_scene 场景编译执行 spatial_geometry。",
-    "C087": "布尔合并任务只执行 PolygonRegion 构造与布尔（region_boolean）；planar_geometry.offset/stroke_to_region/draw_region 未调用，内外/多重描边无统一入口任务。",
+    "C087": "scene_compile 场景：region 节点的 stroke / offset 表达式执行 planar_geometry.stroke_to_region/offset（多重描边与内外偏移）；此前只执行布尔合并。",
     "C088": "scene_mesh/scene_sweep 任务：curved_sweep 场景节点执行 oblique_tube_surface/curved_sweep。",
     "C090": "native_scene 组件任务（core_shell、honeycomb 等 8 种组件）执行 material_architectures.core_shell_section_paths/honeycomb_centers/_radial_face/_validated_center。",
-    "C101": "仅 drawingml.finite_numbers（通用数值校验）与 query_capabilities（每次 run_request 的路由目录检索 discover/route_task/query 等 26 个函数）执行；属性枚举校验 validate_native3d/validate_scene/validate_bevel/validate_camera_fov 未调用。字面 executed，但属性枚举功能未验证。",
+    "C101": "scene_compile 场景：native3d 节点（rotation/bevel/camera）执行 drawingml.validate_scene/validate_bevel/validate_camera_fov/validate_rotation 枚举校验；validate_native3d 兼容入口未调用。",
     "C102": "工作区并发新增的 template_style 路由（未提交，ws14）任务：从模板学习并套用模板样式到目标 PPT → template_profile.learn/apply_profile + figure_styles 11 个函数执行，产出 styled.pptx；另一路 publication_pdf_review→paper_pdf_style.style（PDF 风格线索）可用，paper_pdf_style/publication_styles 未在本任务执行。审计快照 4934008 为 B 档，探针运行时 tier_now=A_route。",
     "C105": "atom_edit 任务执行 edit_native 的清单读取/局部批量修改（编辑辅助的执行面）；能力描述中的判断/验证规范仍由 agent 执行。",
     "C109": "scene_compile 场景：scene_compiler + scene_registry + pptx_primitives 执行。此前只执行 pptx_primitives 低层 Canvas API。",
     "C111": "scene_compile 场景：scene_rendered_structures 适配器执行；此前只调到 rendered_structures 通用原子/键/相机函数。",
-    "C112": "native_scene 的 site_views 任务（assets/site-mechanism-example.json）执行 adsorption_scene.draw_adsorption/sphere/tint（显式 contact/bond 吸附成键示意）；rendered_structures.render_adsorption_png 与 surface_bond/coordination/weak_contact 分型键未执行（需 Scene IR rendered_adsorption）。",
+    "C112": "scene_compile 场景：rendered_adsorption 节点（support/site/adsorbate 原子 + 键）执行 rendered_structures.render_adsorption_png；分型键（surface_bond/coordination 等）在 connections 中声明后才走该分支。",
     "C120": "research_talk 任务（allow_host=True，但 build 为纯 python-pptx，不启动 Office 进程）执行 research_talk.build/compile_plan 与 academic_talk.build，产出 talk.pptx。审计快照 4934008 为 B 档（路由未声明 C120），探针运行时 tier_now=A_route（research_talk 已补声明）。",
-    "C129": "figure_reflow 任务执行 figure_panels.contain/_set_box/_scale_text_and_strokes（版面缩放共用函数）；iteration_preview、office_session 未导入未执行。工作区并发新增的 iteration_preview 路由（未提交，ws14）需 allow_host 并启动真实 PowerPoint 批量导出预览（host-bound），本探针不实跑宿主，未用该路由验证；按非宿主任务计，能力功能未取得执行证据。",
+    "C129": "iteration_preview 任务（allow_host=True）：真实 PowerPoint 渲染 800px 预览 page-1.png，写预览缓存 key 与 preview.json；iteration_preview/office_session/figure_panels 均执行。",
+
     "C130": "工作区并发新增的 figure_contract 路由（未提交，ws14）任务：为这次图稿修改生成任务契约，锁定范围和视觉约束 → figure_task_contract.prepare/_normalise_panel 等 5 个函数执行，产出 frozen.json（schema scientific-ppt-figure-task-v1）；edit_native/audit_pptx/reference_reconstruction/semantic_registry/powerpoint_visual_review 不在该任务执行路径。审计快照 4934008 为 B 档，探针运行时 tier_now=A_route。",
 }
 
@@ -1255,7 +1364,7 @@ def render_markdown(report: dict) -> str:
     add("- 判定口径（字面）：`executed` = ≥1 个实现模块中的函数在任务期间被进入；`imported_only` = 无函数进入但 ≥1 个实现模块已导入；`not_reached` = 既无函数进入也未导入任何实现模块。`run_request` 的 `succeeded` / `needs_input` / `failed` 记录在 `run_status`。")
     add("- **功能证据**（人工复核）：`yes` = 该能力标题/描述所述功能确实在本任务中执行；`partial` = 只执行了其中一部分（见「特征模块」列与备注）；`no` = 只执行了共用底座或辅助函数，功能本身未执行。")
     add("- **特征模块**：按 `assets/capabilities.json` 的标题/描述圈定的实现脚本子集（写入探针 `PROBES` 表），用于在模块层面区分「该能力自己的模块跑了」与「只是共用底座（如 `pptx_primitives`、`font_metrics`、`edit_native` 的基础编辑、`drawingml.finite_numbers`）被调用」。")
-    add("- 不启动 Origin / PowerPoint / VESTA：所有任务走纯 Python/OOXML 路径（`research_talk` 需要 `allow_host=True` 参数，但其 `build` 是纯 python-pptx，不启动 Office 进程）。探针运行期间未启动任何宿主进程。")
+    add("- 除 C129 外不启动 Origin / PowerPoint / VESTA：其余任务走纯 Python/OOXML 路径（`research_talk` 需要 `allow_host=True` 参数，但其 `build` 是纯 python-pptx，不启动 Office 进程）。C129 的 `iteration_preview` 任务真实启动一次私有 PowerPoint 会话批量导出 `page-1.png` 预览并写缓存 key（`allow_host=True`），会话随即关闭。")
     add("- 输入全部在临时目录运行时生成（python-pptx / python-docx / Pillow / pymupdf / numpy / PyVista 离屏），不提交二进制样本。")
     add("")
     add("## 2. 汇总")
@@ -1463,6 +1572,7 @@ def main(argv=None) -> int:
                 missing.append(cap_id)
         if missing:
             parser.error("missing result.json for: " + ", ".join(missing))
+        current_rows = {row["id"]: row for row in assigned_rows()}
         for entry in entries:
             entry["note"] = NOTES.get(entry["id"], entry.get("note", ""))
             # feature evidence is a curated table (FEATURES), not a worker
@@ -1471,6 +1581,22 @@ def main(argv=None) -> int:
             level, basis = FEATURES[entry["id"]]
             entry["feature_evidence"] = level
             entry["feature_evidence_basis"] = basis
+            # the capability's implementation list may have grown since the
+            # worker ran (e.g. a new adapter was registered); reconcile the
+            # module sets with the current audit so evidence stays consistent.
+            row = current_rows[entry["id"]]
+            modules = list(row["modules"])
+            entered = set(entry.get("entered_functions") or {})
+            executed = sorted(m for m in entered if m in modules)
+            imported_not_executed = sorted(m for m in entry.get("modules_imported_not_executed", []) if m in modules)
+            entry["implementation_modules"] = modules
+            entry["modules_executed"] = executed
+            entry["modules_imported_not_executed"] = imported_not_executed
+            entry["modules_not_imported"] = sorted(m for m in modules
+                                                   if m not in executed and m not in imported_not_executed)
+            entry["characteristic_modules"] = list(PROBES[entry["id"]][1])
+            entry["characteristic_executed"] = [m for m in PROBES[entry["id"]][1] if m in executed]
+            entry["characteristic_missing"] = [m for m in PROBES[entry["id"]][1] if m not in executed]
         report = build_report(entries)
         write_reports(report)
         print(json.dumps(report["summary"], ensure_ascii=False))

@@ -68,7 +68,8 @@ def test_scene_compile_routes_scene_ir_json_to_editable_pptx(tmp_path):
     for kind in ("periodic_structure", "sphere_material", "curved_sweep",
                  "hollow_revolution", "spatial_sweep", "planar_shadows",
                  "shadow_feather", "cylinder_bonds", "label_scene",
-                 "curve_arrow_scene", "variable_arrow_scene", "material"):
+                 "curve_arrow_scene", "variable_arrow_scene", "material",
+                 "visual_region", "process_graph", "rendered_adsorption"):
         assert kind in report["generator_kinds"]
     deck = Presentation(out)
     assert len(deck.slides) == 1
@@ -222,3 +223,47 @@ def test_high_symmetry_sidecar_is_not_written_for_the_cheap_scene_compile(tmp_pa
     state = run_request("编译场景 JSON", sources=[source], destination=out)
     assert state["status"] == "succeeded", state.get("errors")
     assert not out.with_suffix(".sidecar.json").exists()
+
+
+def test_scene_compile_accepts_extended_types_visual_region_process_graph_texture(tmp_path):
+    """The extended registry reaches the newer adapters through the unified entry."""
+    scene = {
+        "schema_version": 1, "page": {"width": 900, "height": 500},
+        "parameters": {"w": 200, "h": 100, "pitch": 24},
+        "objects": [
+            {"id": "textured", "type": "visual_region",
+             "geometry": {
+                 "region": {"op": "polygon", "outer": [[0, 0], ["w", 0], ["w", "h"], [0, "h"]]},
+                 "material": {"recipe": "metal"},
+                 "textures": [{"id": "brush", "kind": "brushed", "color": "D5E5EF",
+                               "seed": 2207, "spacing": "pitch", "width": 1.2}]},
+             "style": {"fill": "6F919E"}},
+            {"id": "graph", "type": "process_graph", "geometry": {
+                "canvas": [900, 500],
+                "nodes": [
+                    {"instance_id": "feed", "source_id": "material:feed",
+                     "outer": [[60, 190], [200, 190], [200, 270], [60, 270]],
+                     "anchors": [["out", [200, 230]]], "fill": "E2EAF0"},
+                    {"instance_id": "treat", "source_id": "stage:treatment",
+                     "outer": [[360, 190], [520, 190], [520, 270], [360, 270]],
+                     "anchors": [["in", [360, 230]]], "fill": "EAE2D8"}],
+                "ports": [
+                    {"port_id": "feed-out", "node_id": "feed", "anchor_id": "out",
+                     "escape": [220, 230], "corridor_radius_px": 12},
+                    {"port_id": "treat-in", "node_id": "treat", "anchor_id": "in",
+                     "escape": [340, 230], "corridor_radius_px": 12}],
+                "edges": [{"edge_id": "e1", "source_id": "author:e1", "source_port": "feed-out",
+                           "target_port": "treat-in", "kind": "transport"}],
+                "labels": [{"label_id": "feed-name", "source_id": "caption:feed-name", "text": "Feed",
+                            "anchor": [60, 150], "fixed_top_left": [60, 150], "size": 12}]}},
+        ],
+    }
+    source = tmp_path / "extended.json"
+    source.write_text(json.dumps(scene), encoding="utf-8")
+    out = tmp_path / "extended.pptx"
+    state = run_request("用场景 JSON 编译出可编辑 PPTX", sources=[source], destination=out)
+    assert state["status"] == "succeeded", state.get("errors")
+    report = state["artifacts"]["result_1"]["metadata"]["report"]
+    assert set(report["objects"]) == {"textured", "graph"}
+    assert {"visual_region", "process_graph"}.issubset(set(report["generator_kinds"]))
+    assert out.is_file() and out.stat().st_size > 0

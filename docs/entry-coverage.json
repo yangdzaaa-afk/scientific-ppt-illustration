@@ -7,7 +7,7 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 287,
+    "script_files": 288,
     "handler_closure_scripts": 221,
     "uncatalogued_scripts": 82,
     "capabilities_total": 130,
@@ -3063,6 +3063,10 @@
           {
             "test": "test_scene_compiler_entry.py",
             "request": "编译场景 JSON"
+          },
+          {
+            "test": "test_scene_compiler_entry.py",
+            "request": "用场景 JSON 编译出可编辑 PPTX"
           }
         ]
       }
@@ -5013,6 +5017,7 @@
       "category": "science",
       "status": "partial",
       "implementation_scripts": [
+        "scripts/scene_process_graph.py",
         "scripts/scientific_process_graph.py"
       ],
       "implementation_missing": [],

@@ -8,7 +8,7 @@
 
 `scientific_ppt.py` 的统一入口提供两条直接编译 Scene IR 的声明路由（纯 Python，不启动 Office 宿主）：
 
-- `scene_compile`（主脚本 `scripts/scene_compiler.py`，C077+C109）：source 为含 `schema_version:1`、`page`、`objects` 的 Scene IR JSON，destination 为新的 `.pptx` 或新目录。派发经 `scripts/scene_registry.py` 的 `extended_registry()`，在默认 3 个内置类型之外再注册 13 个既有科学适配器（共 26 种 `type`：`periodic_structure`、`material`、`sphere_material`、`curved_sweep`、`hollow_revolution`、`hollow_surface`、`spatial_sweep`、`planar_shadows`、`shadow_feather`、`cylinder_bonds`、`label_scene`、`curve_arrow_scene`、`variable_arrow_scene`）；文字/箭头类适配器需要可解析的 sans 字体，缺失时该类型拒绝而不是静默丢字。`default_registry()` 仍保持最小集合，不加载可选渲染器。
+- `scene_compile`（主脚本 `scripts/scene_compiler.py`，C077+C109）：source 为含 `schema_version:1`、`page`、`objects` 的 Scene IR JSON，destination 为新的 `.pptx` 或新目录。派发经 `scripts/scene_registry.py` 的 `extended_registry()`，在默认注册表（内置 `rect`/`ellipse`/`path`/`text`/`group` 与默认已含的 `mesh_scene`/`svg_path`/`region`/`rendered_*`/`ball_stick`）之外再注册 15 个可选科学适配器，`extended_registry().kinds` 共 28 种 `type`：`periodic_structure`、`material`、`sphere_material`、`curved_sweep`、`hollow_revolution`、`hollow_surface`、`spatial_sweep`、`planar_shadows`、`shadow_feather`、`cylinder_bonds`、`label_scene`、`curve_arrow_scene`、`variable_arrow_scene`、`visual_region`、`process_graph`；文字/箭头类适配器需要可解析的 sans 字体，缺失时该类型拒绝而不是静默丢字。`default_registry()` 仍保持最小集合，不加载可选渲染器。
 - `crystal_structure`（主脚本 `scripts/crystal_scene.py`，C070）：source 为 `.cif` / `.poscar` / `.vasp` / `POSCAR`；声明的对称操作经 `periodic_symmetry.expand_cif` 显式展开后组装 `periodic_structure` 对象（VESTA 元素配色、晶胞棱与原子点阵、晶轴标号、Miller 截面）。超胞计数（`2×2×2`）、晶面 `(hkl)` 与方位角/仰角只取请求中明确写出的值，不猜测。
 
 ### 超大结构记录与侧车

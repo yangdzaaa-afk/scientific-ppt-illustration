@@ -12,7 +12,7 @@
 > - `scene_compiler` 现在**合并**适配器已写的语义元数据（此前编译器写 `scene_id` 时会覆盖 group 上的 `periodic_structure` 记录）；`PreparedGeometry.sidecar_records` 把被摘要化的完整记录传回编译器并以 `CompiledScene.sidecar_records` 暴露。
 > - 自然语言跨领域误判修复：晶体请求（CIF/POSCAR/晶胞/晶轴/配位多面体/VESTA 风格）不再被 `reference_figure_reconstruction`（「原生 PPT 对象」）或 `origin_spectra`（「晶面标注」）抢走；「箭头改为渐变曲线」不再命中 `plot_fill`（「曲线+渐变」仅在无箭头语境时作填充）；XANES 近边放大请求里出现「参考/差异/foil」时也走 `origin_lens`（不再强制要求 Origin/联动字样）。「批量 VESTA 构型加入 SI」仍走 `vesta_batch_si`。
 > - 声明路由 43→45、可执行 49→51、A 档 26→29（+C070、C077、C109）、B 档 59→56、`capabilities.json` 的 C070/C109 implementation 收录 `crystal_scene.py`/`scene_registry.py`；测试见 `tests/test_scene_compiler_entry.py`（21 项）。
-> - 探针（`tools/indirect_capability_probe.py`）新增 `scene_ir`/`scene_mesh`/`scene_sweep`/`crystal` 场景并把 20+ 条能力切到新路由；`--assemble-from` 可从多次运行的结果目录拼装 63 条报告（环境 guard 会中断少量 worker）。报告已重生成：executed 61 / imported_only 0 / not_reached 2，功能证据 yes 45 / partial 11 / no 7（C024、C043、C048、C071、C087、C101、C129）。
+> - 探针（`tools/indirect_capability_probe.py`）新增 `scene_ir`/`scene_mesh`/`scene_sweep`/`crystal` 场景并把 20+ 条能力切到新路由；`--assemble-from` 可从多次运行的结果目录拼装 63 条报告（环境 guard 会中断少量 worker）。报告已重生成：executed 63 / imported_only 0 / not_reached 0（特征模块全部执行），功能证据 yes 55 / partial 8 / no 0——C129 用真实 PowerPoint `iteration_preview` 渲染预览，C024/C043/C048/C071/C087/C101 也切到 scene_compile 场景。
 
 > **WS13 间接能力逐项验证（2026-12-25）**：`docs/entry-coverage.json` 的 B 档（导入闭包内但无路由引用）共 59 条（快照 4934008 的 63 条减去被 WS14 提升为 A 档的 C102/C120/C129/C130）。`tools/indirect_capability_probe.py` 为每条构造一个真实 `run_request` 任务，在独立子进程里用 `sys.monitoring` 记录能力实现模块的函数是否真正被进入；逐项判定、特征模块分析、未执行原因见 `docs/indirect-capability-verification.md` 与 `tools/indirect_capability_probe.py --check`。结论（63 条全部 `run_status=succeeded`）：executed 40 / imported_only 17 / not_reached 6；功能证据人工复核 yes 17 / partial 13 / no 33（no 表示只调到共用底座或辅助函数）。未达成的典型是 native3d 系列（仅导入）、Scene IR 系、advanced_drawingml 系、C027 多层材质等——这些是「导入闭包 ≠ 功能执行」的证据，仅靠路由可达不能宣称能力可用。
 
@@ -65,14 +65,14 @@
 | 档位 C（仅直接脚本）能力数 | 11 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
 | 路由执行链传递导入闭包脚本数 | 221 |
-| scripts 目录 Python 文件数 | 287 |
+| scripts 目录 Python 文件数 | 288 |
 | 未被任何能力 implementation 收录的脚本数 | 82 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 
 （本表由 `tools/entry_coverage_audit.py` 生成；`tests/test_entry_coverage_report.py::test_report_snapshot_matches_recomputed_audit` 逐行复算比对。）
 
-读法：51 = 45 声明 + 5 内联 + 1 `route_task`；另有 1 条仅建议回退 `scientific_ppt_illustration`，不计入可执行。可执行 / 接受 / 有派发分支都是 51（无缺口）。A 档 29 = 28 条声明引用 + `C121`（origin_curve_analysis 的内联建议）；WS16 新增 `scene_compile`（C077+C109）与 `crystal_structure`（C070）。B 档 56 是"模块可被导入"的粗粒度间接，不等于功能被执行：`docs/indirect-capability-verification.md`（快照 4934008 的 63 条）逐条构造 `run_request` 任务实测。WS16 把 Scene IR 编译路由 `scene_compile`/`crystal_structure` 接入后按新场景复跑：executed 61 / imported_only 0 / not_reached 2（C043、C071），功能证据 yes 45 / partial 11 / no 7——较 WS13 的 yes 17 明显提升，剩余 no 仍是未走 Scene IR 的路径（纹理、过程图、部分辅助）。
+读法：51 = 45 声明 + 5 内联 + 1 `route_task`；另有 1 条仅建议回退 `scientific_ppt_illustration`，不计入可执行。可执行 / 接受 / 有派发分支都是 51（无缺口）。A 档 29 = 28 条声明引用 + `C121`（origin_curve_analysis 的内联建议）；WS16 新增 `scene_compile`（C077+C109）与 `crystal_structure`（C070）。B 档 56 是"模块可被导入"的粗粒度间接，不等于功能被执行：`docs/indirect-capability-verification.md`（快照 4934008 的 63 条）逐条构造 `run_request` 任务实测。WS16 把 Scene IR 编译路由 `scene_compile`/`crystal_structure` 接入后按新场景复跑：executed 63 / imported_only 0 / not_reached 0，功能证据 yes 55 / partial 8 / no 0——较 WS13 的 yes 17 明显提升；8 条 partial 均已有核心路径执行（sphere 高光/外阴影、渐变、语义元数据、往返补丁等），未执行部分为 contact_shadow、主题 API、scene_update/versions 等未接入的独立模块。
 
 ## 3. 路由覆盖总表
 
