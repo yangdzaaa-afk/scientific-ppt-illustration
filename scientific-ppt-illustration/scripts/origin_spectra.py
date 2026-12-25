@@ -1428,30 +1428,23 @@ def analyze_xanes(x, y, spec=None, reference=None):
                 "kind": "near_edge_peak", "_i": gi, "_mu": float(ys[gi]),
             })
             feat_indices.append(gi)
-    def local_fwhm(i_peak, base_level):
-        s = ys
-        height = float(s[i_peak] - base_level)
-        if height <= 0:
-            return None
-        half = base_level + 0.5 * height
-        j = i_peak
-        while j > 0 and s[j] >= half:
-            j -= 1
-        if s[j] >= half or s[j + 1] == s[j]:
-            left = None
-        else:
-            left = float(xa[j] + (half - s[j]) / (s[j + 1] - s[j]) * (xa[j + 1] - xa[j]))
-        j = i_peak
-        m = len(xa)
-        while j < m - 1 and s[j] >= half:
-            j += 1
-        if s[j] >= half or s[j - 1] == s[j]:
-            right = None
-        else:
-            right = float(xa[j - 1] + (s[j - 1] - half) / (s[j - 1] - s[j]) * (xa[j] - xa[j - 1]))
-        if left is None or right is None:
-            return None
-        return right - left
+    # Detect other resolved maxima beyond the *selection* window as well.
+    # An isolated resonance may cross half height outside that window; a
+    # crossing past another resolved resonance is not local to this peak.
+    # Use the same prominence/noise criterion as for selecting features,
+    # not an arbitrary maximum width or a fixed number of eV on either side.
+    maxima = frozenset(feat_indices)
+    guards = np.union1d(feat_indices, find_peaks(ys, prominence=feat_thr)[0]).astype(int)
+
+    def local_crossings(i, height):
+        if i not in maxima:
+            return None  # a derivative shoulder is not an absorption maximum
+        pos = int(np.searchsorted(guards, i))
+        left = int(guards[pos - 1]) if pos else 0
+        right = int(guards[pos + 1]) if pos + 1 < len(guards) else len(xa) - 1
+        interval = slice(left, right + 1)
+        baseline = ys[i] - height
+        return _half_height_width(xa[interval], ys[interval] - baseline, i - left, height)
 
     i_edge = int(np.searchsorted(xa, edge_end))
     i_edge = min(max(i_edge, 0), n - 1)
@@ -1471,8 +1464,13 @@ def analyze_xanes(x, y, spec=None, reference=None):
             )
         else:
             base_level = float(np.min(ys[max(0, gi - half_span) : min(n - 1, gi + half_span) + 1]))
-        width = local_fwhm(gi, base_level)
-        f["fwhm"] = round(width, 4) if width is not None else None
+        c = local_crossings(gi, ys[gi] - base_level)
+        f["fwhm"] = round(c[1] - c[0], 4) if c else None
+        f["fwhm_crossings_eV"] = [round(v, 4) for v in c] if c else None
+        f["fwhm_status"] = ("resolved_local_half_height" if c else
+                            "unresolved_local_crossings" if gi in maxima else "not_an_absorption_maximum")
+        pc = local_crossings(gi, f["prominence"]) if f["prominence"] else None
+        f["width_half_prominence_eV"] = round(pc[1] - pc[0], 4) if pc else None
         f["local_baseline"] = round(base_level, 6)
 
     for f in y_feats:
@@ -1500,8 +1498,10 @@ def analyze_xanes(x, y, spec=None, reference=None):
         apply_local_width(item)
         y_feats.append(item)
         feat_indices.append(j)
-    # Highest near-edge maximum (or the derivative feature if it dominates) as white line.
-    wl = max(y_feats, key=lambda f: f["_mu"]) if y_feats else None
+    # A derivative shoulder (including a scan cut off on a rising flank) is
+    # not an observed absorption maximum and cannot be identified as a white line.
+    wl = max((f for f in y_feats if f["kind"] == "near_edge_peak"),
+             key=lambda f: f["_mu"], default=None)
     if wl is not None and not (wl["energy"] >= edge_e and wl["_mu"] > pre_mean):
         wl = None
 
@@ -1717,6 +1717,9 @@ def xanes_zoom(x, y=None, spec=None, reference=None):
         if fwhm and fwhm > 0:
             half = 0.5 * fwhm
             basis = f"measured FWHM {fwhm:.2f} eV"
+        elif wl.get("width_half_prominence_eV"):
+            half = wl["width_half_prominence_eV"] / 2
+            basis = f"unresolved FWHM; local half-prominence width {2 * half:.2f} eV for display only"
         else:
             right = min(near_end, max(wl["energy"] + 1.0, edge_end + 0.5 * rise))
             left = max(edge_end, edge_e)
@@ -1759,6 +1762,9 @@ def xanes_zoom(x, y=None, spec=None, reference=None):
         if fwhm and fwhm > 0:
             half = 0.5 * fwhm
             basis = f"measured FWHM {fwhm:.2f} eV"
+        elif chosen.get("width_half_prominence_eV"):
+            half = chosen["width_half_prominence_eV"] / 2
+            basis = f"unresolved FWHM; local half-prominence width {2 * half:.2f} eV for display only"
         else:
             bounds = [edge_end, near_end] + [f["energy"] for f in analysis["features"] if abs(f["energy"] - fe) > 0.5]
             near = min((b for b in bounds if abs(b - fe) > 0.5), key=lambda b: abs(b - fe))
@@ -2132,6 +2138,7 @@ def analyze_xanes_multi(names, spectra=None, spec=None, reference=None):
             },
             "height_above_pre_edge": {n: wl[n].get("height_above_pre_edge") for n in present},
             "fwhm": {n: wl[n].get("fwhm") for n in present},
+            "width_half_prominence_eV": {n: wl[n].get("width_half_prominence_eV") for n in present},
             "reference": wl_ref_name,
             "reference_energy": round(wl_ref_e, 4),
             "reference_step_fraction": wl_ref_sf,
@@ -2144,7 +2151,7 @@ def analyze_xanes_multi(names, spectra=None, spec=None, reference=None):
         white_lines = {
             "present": [], "missing": missing, "energy": {}, "shift_vs_reference": {},
             "step_fraction": {}, "step_fraction_change_vs_reference": {},
-            "height_above_pre_edge": {}, "fwhm": {}, "reference": None,
+            "height_above_pre_edge": {}, "fwhm": {}, "width_half_prominence_eV": {}, "reference": None,
             "reference_energy": None, "reference_step_fraction": None,
             "ordering_by_height": [], "tallest": None, "shortest": None,
             "step_fraction_range": None,
@@ -2452,14 +2459,19 @@ def xanes_zoom_multi(names, spectra=None, spec=None, reference=None):
                              "use edge_shift, feature or overall")
         ens = wls["energy"]
         half_widths = {}
+        prominence_display = []
         for n in present:
             fwhm = wls["fwhm"].get(n)
-            half_widths[n] = 0.5 * fwhm if fwhm and fwhm > 0 else None
+            display_width = fwhm or wls["width_half_prominence_eV"].get(n)
+            if not fwhm and display_width:
+                prominence_display.append(n)
+            half_widths[n] = 0.5 * display_width if display_width else None
         known = [h for h in half_widths.values() if h]
         spread_wl = max(ens.values()) - min(ens.values())
         if known:
             half = max(known)
-            basis = f"widest measured FWHM {2.0 * half:.2f} eV"
+            basis = (f"widest available display width {2.0 * half:.2f} eV; local half-prominence used for unresolved FWHM"
+                     if prominence_display else f"widest measured FWHM {2.0 * half:.2f} eV")
         else:
             half = max(1.0, 0.5 * max(spread_wl, 2.0))
             basis = f"no measurable FWHM; half-width from the white-line spread ({half:.2f} eV)"
@@ -2474,6 +2486,8 @@ def xanes_zoom_multi(names, spectra=None, spec=None, reference=None):
             "white_line_energy": dict(ens),
             "white_line_step_fraction": dict(wls["step_fraction"]),
             "white_line_fwhm": dict(wls["fwhm"]),
+            "white_line_width_half_prominence_eV": dict(wls["width_half_prominence_eV"]),
+            "half_prominence_display_samples": prominence_display,
             "white_line_ordering_by_height": list(wls["ordering_by_height"]),
             "tallest": wls["tallest"],
             "shortest": wls["shortest"],
@@ -4114,6 +4128,45 @@ def edit(source, spec, output):
 # ---------------------------------------------------------------------------
 # Command line (no Origin required for analysis)
 # ---------------------------------------------------------------------------
+
+
+def raw_xanes_report(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift"):
+    """Use the existing numerical solver on a frozen *absorption* trace, not detector counts."""
+    from hashlib import sha256
+    from route_support import _read_raw_table
+    from spectral_inputs import energy_scale
+
+    source = Path(source)
+    if source.suffix.lower() not in {".csv", ".tsv", ".txt", ".dat", ".xy"}:
+        raise ValueError("Supply a two-column delimited energy/absorption table (not a bitmap or project)")
+    if sha256(source.read_bytes()).hexdigest() != expected_sha256:
+        raise ValueError("Source changed since the workflow was frozen")
+    table = _read_raw_table(source)
+    if len(table["header"]) != 2:
+        raise ValueError("Select a single known energy/absorption column pair; do not infer detector or sample roles")
+    x_name, y_name = table["header"]
+    # A bare X/E (including a headerless scan) is not evidence of physical units.
+    header_scale = energy_scale(x_name)
+    explicit = bool(re.search(r"eV", x_name, re.I))
+    if not explicit and not energy_unit:
+        raise ValueError("Declare the energy unit, e.g. 横轴单位为 eV or keV")
+    factor = energy_scale(energy_unit) if energy_unit else header_scale
+    if explicit and factor != header_scale:
+        raise ValueError("Declared energy unit contradicts the source column")
+    if re.match(r"(?:i[0-9]+|i[_ -]?(?:trans|fluo)|counts?|cps|detector)(?:$|[^a-z0-9])", y_name.strip(), re.I):
+        raise ValueError("Detector intensity is not an absorption spectrum; supply the measured absorption column")
+    if not declared_absorption and not re.search(r"absorp|absorb|(?<![a-z])mu(?:t|\*t)?(?![a-z])|μ|吸收|吸光", y_name, re.I):
+        raise ValueError("Confirm the second column is absorption, e.g. 第二列为吸收信号")
+    xs, ys = table["columns"]
+    result = xanes_zoom(np.asarray(xs) * factor, ys, {"question": question})
+    if sha256(source.read_bytes()).hexdigest() != expected_sha256:
+        raise ValueError("Source changed during analysis")
+    return {"scope": "numerical_report_only", "question": question, "source": source.name, "source_sha256": expected_sha256,
+            "columns": [x_name, y_name], "source_rows": len(xs), "energy_scale_to_eV": factor,
+            "source_x_unit": "keV" if factor == 1000 else "eV", "analysis_unit": "eV",
+            "edge_eV": result["analysis"]["edge"]["energy"], "analysis": result["analysis"],
+            "recommended_lens_region": result["lens_region"], "region_reason": result["reason"],
+            "review_required": True}
 
 
 def main(argv=None):

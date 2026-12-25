@@ -52,11 +52,11 @@
 | 规划中（planned）能力数 | 9 |
 | 实现文件缺失数（能力 implementation 列表） | 0 |
 | 声明路由数（task_router.ROUTES） | 46 |
-| 内联路由数（_local_route/_route_uncached） | 5 |
+| 内联路由数（_local_route/_route_uncached） | 6 |
 | route_task 顶层路由数 | 1 |
 | 仅建议回退（不可执行）路由数 | 1 |
-| 可执行路由总数 | 52 |
-| run_request 可接受的路由数 | 52 |
+| 可执行路由总数 | 53 |
+| run_request 可接受的路由数 | 53 |
 | 有派发分支但不可执行的路由数 | 0 |
 | 可执行但缺派发分支的路由数 | 0 |
 | primary 脚本缺失的路由数 | 0 |
@@ -135,6 +135,7 @@
 | `figure_source_inspection` | `scripts/origin_figures.py` | inline | 只读；source | L718: edit_native, origin_figures | 18 / 1 |  |
 | `image_placement` | `scripts/graphical_abstract.py` | route_task | 原生/文件；source, destination | L834: graphical_abstract | 3 / 1 |  |
 | `origin_curve_style` | `scripts/origin_figures.py` | inline | 宿主；source, spec, destination, allow_host | L558: origin_projects | 15 / 0 |  |
+| `xanes_report` | `scripts/origin_spectra.py` | inline | 只读；有明示轴单位的能量/吸收表 | raw_xanes_report → xanes_zoom | tests/test_xanes_report_workflow.py | 不启动 Origin；局部白线 FWHM 未独立解析时不报告数值 |
 | `origin_lens` | `scripts/origin_lens.py` | inline | 宿主；source, destination, allow_host；可选 reference | L731: origin_lens, route_support | 7 / 6 |  |
 | `origin_pie` | `scripts/origin_pie.py` | inline | 宿主；source, destination, allow_host | L781: origin_pie | 1 / 0 |  |
 | `scientific_ppt_illustration` | `scripts/query_capabilities.py` | advisory | 原生/文件；explicit action or direct script required | — | 8 / 0 | 仅建议回退，不可执行 |

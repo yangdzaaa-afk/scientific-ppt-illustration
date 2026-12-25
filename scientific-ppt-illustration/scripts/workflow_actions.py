@@ -32,7 +32,7 @@ _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_t
                           "figure_print", "powerpoint_motion", "origin_decks", "origin_batch",
                           "iteration_preview"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route", "coordination_diagram"}
-_READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
+_READ_ONLY = {"xanes_report", "document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
               "manuscript_semantics", "manuscript_lint", "entity_provenance", "review_response_mapping",
               "paper_visual", "document_audit", "manuscript_review", "origin_delivery"}
 
@@ -935,6 +935,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         renderer = args.get("renderer", "direct")
         report = build(source, destination, renderer=renderer)
         target = destination / "SI_Figures.pptx"
+    elif route == "xanes_report":
+        from origin_spectra import raw_xanes_report
+        from route_support import xanes_report_parameters
+
+        declared = xanes_report_parameters(manifest.metadata["request_text"])
+        if declared is None:
+            raise ValueError("Separate read-only XANES edge analysis from any figure edits")
+        report = raw_xanes_report(source, expected_sha256=frozen[source], **declared)
     elif route == "figure_source_inspection":
         from edit_native import read_inventory
         from origin_figures import inventory
@@ -984,6 +992,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                     page_ratio=args.get("page_ratio", 0.75), prefer=args.get("prefer"),
                     region=args.get("region"), window=args.get("window"), axes=args.get("axes"),
                     spec=spec_opt)
+                # The helper may read temporary normalized CSVs. The caller
+                # needs the original, frozen acquisition tables after cleanup.
+                mapping = report.setdefault("mapping", {})
+                raw = source_path("raw")
+                mapping.update(data=str(raw), source_sha256=frozen[raw])
+                if args.get("reference"):
+                    ref = source_path("reference")
+                    mapping.update(reference_data=str(ref), reference_sha256=frozen[ref])
             finally:
                 for cleanup in cleanups:
                     cleanup.cleanup()
@@ -1299,6 +1315,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         raise MissingWorkflowAction(route)
     metadata = {"route": route, "report": report, "status": "inspected",
                 "completion_claim": "structural_report_only"}
+    if route == "xanes_report":
+        metadata.update(review_required=True, completion_claim="numerical_report_only")
     if route == "entity_provenance":
         metadata.update(review_required=True, completion_claim="entity_candidates_only")
     if assembled:
