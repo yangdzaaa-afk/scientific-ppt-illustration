@@ -790,4 +790,9 @@ def main(argv=None):
     print(f'{len(compiled.objects)} scene objects -> {args.output}')
 
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    # Adapters import the canonical module to share GeneratorRegistry and
+    # PreparedGeometry class identity with the compiler. The entry script
+    # otherwise has a second, incompatible __main__ set of classes.
+    from scene_compiler import main as _module_main
+    _module_main()

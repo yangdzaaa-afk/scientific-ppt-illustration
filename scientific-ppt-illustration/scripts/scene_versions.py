@@ -21,13 +21,14 @@ from pptx.opc.constants import CONTENT_TYPE as CT
 
 from audit_pptx import audit
 from edit_native import N, META_NS, META_URI, IDENTITY_PATHS, _load, _shapes
+from scene_registry import NATIVE_COMPONENT_MODULES
 from scene_diff import _digest, _file_hash, _json, _unique_pairs, compare_pptx, write_report
 
 
 SCHEMA_VERSION = 1
 POLICY = 'explicit-pptx-save-acceptance-v1'
 CLASSIFIER_VERSION = 'pptx-save-classifier-v1'
-RUNTIME_FILES = ('scene_versions.py', 'scene_diff.py', 'edit_native.py', 'office_zip.py', 'audit_pptx.py')
+RUNTIME_FILES = ('scene_versions.py', 'scene_diff.py', 'scene_registry.py', 'edit_native.py', 'office_zip.py', 'audit_pptx.py')
 SHA = re.compile(r'[0-9a-f]{64}')
 CONTENT_NS = 'http://schemas.openxmlformats.org/package/2006/content-types'
 MAX_XML_DIFFERENCES = 5000
@@ -214,14 +215,14 @@ def _review_item(inputs, *, kind, part, field, evidence, classification, scene_i
     return row
 
 
-def _identity_health(root, part, side, refusals):
+def _identity_health(root, part, side, refusals, namespace, scene_ids):
     """The inventory must not skip malformed or unsupported shape containers."""
     tree = root.find('p:cSld/p:spTree', N)
     if tree is None:
         _refuse(refusals, 'missing_shape_tree', side=side, part=part)
         return
 
-    def visit(container):
+    def visit(container, *, component=False):
         permitted_properties = {'nvGrpSpPr', 'grpSpPr', 'extLst'}
         for node in container:
             if not isinstance(node.tag, str):
@@ -241,7 +242,14 @@ def _identity_health(root, part, side, refusals):
             extensions = [extension for extension in identities[0].findall('a:extLst/a:ext', N)
                           if extension.get('uri') == META_URI]
             values = [value for extension in extensions for value in extension.findall('{' + META_NS + '}metadata')]
-            if len(extensions) != 1 or len(values) != 1:
+            # A generated component owns child DrawingML as a single bounded
+            # subtree. The outer scene identity and the exact component XML
+            # are checked by compare_pptx. A child may have no SPI extension;
+            # if it has one, duplicate/malformed values are still never valid.
+            owns_children = component
+            if not extensions and component:
+                pass
+            elif len(extensions) != 1 or len(values) != 1:
                 _refuse(refusals, 'missing_or_nonunique_provenance', side=side, part=part,
                         shape_id=identities[0].get('id'), count=len(values))
             else:
@@ -249,11 +257,15 @@ def _identity_health(root, part, side, refusals):
                     metadata = json.loads(values[0].text or '{}', object_pairs_hook=_unique_pairs)
                     if not isinstance(metadata, dict):
                         raise ValueError('metadata must be an object')
+                    if (isinstance(metadata.get('scene_id'), str)
+                            and metadata['scene_id'] in scene_ids and metadata.get('source_sha256') == namespace
+                            and metadata.get('scene_type') in NATIVE_COMPONENT_MODULES):
+                        owns_children = True
                 except (ValueError, TypeError) as error:
                     _refuse(refusals, 'invalid_or_ambiguous_provenance', side=side, part=part,
                             shape_id=identities[0].get('id'), details=str(error))
             if local == 'grpSp':
-                visit(node)
+                visit(node, component=owns_children)
 
     visit(tree)
 
@@ -300,7 +312,7 @@ def inspect_save(before, after, expected_scene_sha256, scene_ids, *,
         for side, package in (('before', old), ('after', new)):
             _, _, _, _, slides = _load(package['path'])
             for _, part, root in slides:
-                _identity_health(root, part, side, refusals)
+                _identity_health(root, part, side, refusals, expected_scene_sha256, set(ids))
             included_parts = {part for _, part, _ in slides}
             package_slide_parts = {name for name in package['members']
                                    if re.fullmatch(r'ppt/slides/[^/]+\.xml', name)}

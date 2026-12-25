@@ -42,6 +42,10 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     """Give the calling agent evidence and concrete existing routes, not guessed science."""
     path = Path(path)
     inspected = inspect_reference(path)
+    w, h = inspected["size_px"]
+    # Logical scene pixels are not necessarily the original image pixels.
+    scale = min(1.0, 5040 / max(w, h))
+    scene_page = {"width": round(w * scale, 6), "height": round(h * scale, 6)}
     return {
         **inspected,
         "reference_path": str(path.resolve()),
@@ -49,6 +53,8 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         "stage": "inspect_then_agent_plan",
         "plan_template": {"source": str(path.resolve()), "sha256": inspected["sha256"],
                           "width_mm": 160, "delivery_mode": "Native", "objects": []},
+        "advanced_plan_template": {"source": str(path.resolve()), "sha256": inspected["sha256"],
+                                   "delivery_mode": "Native", "scene_ir": {"schema_version": 1, "page": scene_page, "objects": []}},
         "capability_handoffs": [
             {"visual_feature": "shaded particles, surfaces, metal/oxide roles and material light direction",
              "entry": "scripts/reference_reconstruction.py", "parameters": ["sphere", "surface", "appearance=auto", "light_from", "particle_fields"],
@@ -57,7 +63,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "entry": "scripts/reference_reconstruction.py", "parameters": ["relations", "trail", "anchor_id", "relation_field", "composition"],
              "doc": "references/figure-reconstruction.md"},
             {"visual_feature": "native projected 2.5D solids, hollow pipes, periodic cells, editable paths and grouped structures",
-             "entry": "scripts/scene_compiler.py --scene SCENE.json --output FIGURE.pptx (extended registry)", "parameters": ["sphere_material", "hollow_revolution", "hollow_surface", "spatial_sweep", "periodic_structure", "ball_stick", "visual_region"],
+             "entry": "scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT (scene_ir; extended registry)", "parameters": ["sphere_material", "hollow_revolution", "hollow_surface", "spatial_sweep", "periodic_structure", "ball_stick", "visual_region"],
              "doc": "references/scene-compiler.md"},
             {"visual_feature": "actual three-dimensional geometry or Cube field with measured coordinates",
              "entry": "scripts/rendered_scientific_3d.py", "parameters": ["supplied structure/field", "camera", "material", "Hybrid when a rendered body is authorized"],
@@ -116,6 +122,15 @@ def plan(request: Path, destination: Path | None = None) -> dict:
 
 
 def _plan(request, spec, destination=None, *, shortlist=None):
+    if "scene_ir" in spec:
+        from reference_scene_bridge import plan_scene_reference
+        result = plan_scene_reference(request, spec)
+        if destination is not None:
+            destination = Path(destination)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with destination.open("x", encoding="utf-8") as stream:
+                json.dump(result, stream, ensure_ascii=False, indent=2)
+        return result
     source = request.parent / spec["source"]
     if not source.is_file():
         raise FileNotFoundError(source)
@@ -173,6 +188,9 @@ def build(request: Path, output: Path, *, spec_override=None) -> dict:
     """Execute the same reviewed reconstruction pipeline from CLI or unified entry."""
     request = Path(request)
     spec = _load_request(request) if spec_override is None else _normalise_request(spec_override)
+    if "scene_ir" in spec:
+        from reference_scene_bridge import build_scene_reference
+        return build_scene_reference(request, output, spec)
     shortlist = []
     planned = _plan(request, spec, shortlist=shortlist)
     if shortlist:
@@ -285,6 +303,9 @@ def main(argv=None):
         result = plan(args.request, args.output)
     elif args.action == "refresh":
         from reference_update import refresh
+        prior = json.loads(args.report.read_text(encoding="utf-8-sig"))
+        if prior.get("backend") == "scene_ir":
+            raise ValueError("Scene IR reconstruction retains scene.source.json; use scene_workflow for source updates or edit_native for semantic patches")
         full = refresh(args.pptx, args.report, args.changes, args.output)
         result = {key: full[key] for key in ("delivery_mode", "delivery_status", "powerpoint_validation", "refresh")}
     elif args.action == "build":

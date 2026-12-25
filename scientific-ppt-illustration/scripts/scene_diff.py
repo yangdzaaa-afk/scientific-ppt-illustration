@@ -19,7 +19,8 @@ import tempfile
 from zipfile import ZipFile
 
 from edit_native import N, FILL_TAGS, META_URI, _identity, _load, _local, _shapes, read_inventory
-from scene_compiler import CompiledScene, SceneCompiler
+from scene_compiler import CompiledScene
+from scene_registry import NATIVE_COMPONENT_MODULES, compiler_for_scene
 from scene_layout import resolve_layout
 from scene_diff_mesh import MESH_SCENE_COMPARISON
 from native_connections import preset_connection_sites
@@ -104,13 +105,62 @@ def _style_numbers(style):
     return result
 
 
-def _scene_snapshot(value, compiler):
+def _component_parameters(value, parameters):
+    """Conservative references without treating labels, colors or enums as expressions."""
+    if isinstance(value, dict):
+        children = value.values()
+    elif isinstance(value, (tuple, list)):
+        children = value
+    elif isinstance(value, str):
+        names = set(re.findall(r'[A-Za-z][A-Za-z0-9_]*', value)) & parameters.values.keys()
+        pending = list(names)
+        while pending:
+            for dependency in parameters.dependencies.get(pending.pop(), ()):
+                if dependency not in names:
+                    names.add(dependency)
+                    pending.append(dependency)
+        return names
+    else:
+        return set()
+    names = set()
+    for child in children:
+        names.update(_component_parameters(child, parameters))
+    return names
+
+
+def _scene_snapshot(value, compiler=None):
     if isinstance(value, CompiledScene):
         value = value.record()
     if not isinstance(value, dict):
         raise ValueError('expected Scene IR or CompiledScene record')
     record = value if 'source_scene' in value else None
     source = record['source_scene'] if record is not None else value
+    if not isinstance(source, dict) or not isinstance(source.get('objects'), list):
+        raise ValueError('scene must contain an objects array')
+    compiler = compiler or compiler_for_scene(source)
+    # A guarded update never invokes hybrid/external renderers as a side effect.
+    # Unknown and third-party adapters have no bounded comparison contract.
+    basic = {'group', 'rect', 'ellipse', 'text', 'path', 'svg_path', 'region', 'mesh_scene'}
+    seen = 0
+    pending = list(source['objects'])
+    while pending:
+        seen += 1
+        if seen + len(pending) - 1 > compiler.max_nodes:
+            raise ValueError('scene node budget exceeded')
+        raw = pending.pop()
+        if not isinstance(raw, dict):
+            raise ValueError('scene object must be a mapping')
+        kind = raw.get('type')
+        if not isinstance(kind, str):
+            raise ValueError('scene object type must be a string')
+        if kind not in basic:
+            if kind not in NATIVE_COMPONENT_MODULES or getattr(
+                    compiler.registry.get(kind).prepare, '__module__', None) != NATIVE_COMPONENT_MODULES[kind]:
+                raise ValueError('diff requires a built-in geometry adapter for native comparison: ' + str(kind))
+        children = raw.get('children', [])
+        if not isinstance(children, list):
+            raise ValueError('scene children must be an array')
+        pending.extend(children)
     scene, parameters, page, prepared, digest = compiler.prepare(source)
     if record is not None and record.get('source_sha256') != digest:
         raise ValueError('record source_sha256 does not match source_scene')
@@ -119,12 +169,11 @@ def _scene_snapshot(value, compiler):
 
     def walk(raw, node, parent, root, index, inherited, inherited_refs):
         identity, kind = node.identity, node.kind
-        if kind not in ('group', 'rect', 'ellipse', 'text', 'path', 'svg_path', 'region', 'mesh_scene'):
-            raise ValueError('diff requires a built-in geometry adapter: ' + kind)
+        component = kind in NATIVE_COMPONENT_MODULES
         style = {**inherited, **raw.get('style', {})}
         mesh_comparison = MESH_SCENE_COMPARISON if kind == 'mesh_scene' else None
         numeric_geometry = (mesh_comparison.numeric_slots(raw['geometry']) if mesh_comparison
-                            else _numeric_geometry(raw.get('geometry', {})))
+                            else {} if component else _numeric_geometry(raw.get('geometry', {})))
         numeric = [raw.get('transform', {}), numeric_geometry,
                    {} if mesh_comparison else _style_numbers(style),
                    {k: v for k, v in raw.get('native3d', {}).items()
@@ -133,6 +182,8 @@ def _scene_snapshot(value, compiler):
         # Inherited transforms matter, inherited overridden styles do not.
         transform_refs = inherited_refs | _references(raw.get('transform', {}), parameters)
         refs = transform_refs | _references(numeric, parameters)
+        if component:
+            refs |= _component_parameters(raw.get('geometry', {}), parameters)
         bounds[identity] = node.geometry.bounds
         owners[identity] = root
         raw_nodes[identity] = raw
@@ -141,6 +192,14 @@ def _scene_snapshot(value, compiler):
         effective_style = node.style
         if comparison is not None:
             payload, effective_style = comparison['geometry'], comparison['style']
+        elif component:
+            # Prepared native components have heterogeneous, opaque Python payloads.
+            # Retain the source contract and conservatively treat any changed input
+            # as requiring regeneration, not as a supported property mutation.
+            payload = {'bounded_native_component': raw.get('geometry', {}),
+                       'parameter_values': {name: parameters.values[name] for name in refs},
+                       'registry_sans_family': scene.get('metadata', {}).get('registry_sans_family'),
+                       'shape_count': node.geometry.shape_count, 'path_commands': node.geometry.path_commands}
         elif kind == 'text':
             effective_style = {k: node.style[k] for k in ('font_size', 'text_color')}
         elif kind == 'group':
@@ -219,7 +278,6 @@ def _closure(seeds, edges):
 
 def diff_scenes(base, revised, *, compiler=None):
     """Compare validated source IR or records without creating a Canvas/PPTX."""
-    compiler = compiler or SceneCompiler()
     old, new = (_scene_snapshot(v, compiler) for v in (base, revised))
     changes, affected, declared = [], set(), set()
     parameter_changes = []
@@ -394,6 +452,7 @@ def _ppt_snapshot(path, expected_hash):
     if expected_hash is not None and expected_hash != digest:
         raise ValueError('PPTX expected SHA-256 mismatch')
     rows, slide_contexts = [], {}
+    shape_count = 0
     for index, part, root in slides:
         context = deepcopy(root)
         tree = context.find('p:cSld/p:spTree', N)
@@ -406,13 +465,27 @@ def _ppt_snapshot(path, expected_hash):
                 identity.attrib.pop('name', None)
         slide_contexts[part] = _xml_hash([context])
         local_rows = list(_shapes(root))
-        if len(rows) + len(local_rows) > 10000:
+        shape_count += len(local_rows)
+        if shape_count > 10000:
             raise ValueError('PPTX exceeds 10000 shape analysis budget')
         by_id = defaultdict(list)
         for row, node in local_rows:
             by_id[row['shape_id']].append(row)
+        component_roots = {node for row, node in local_rows if row['group']
+                           and row['metadata'].get('scene_type') in NATIVE_COMPONENT_MODULES
+                           and isinstance(row['metadata'].get('scene_id'), str)
+                           and re.fullmatch(r'[0-9a-f]{64}', str(row['metadata'].get('source_sha256')))}
         for row, node in local_rows:
             metadata = row['metadata']
+            # The native generator emits these leaves as part of its one Scene IR
+            # object. Do not synthesize identities from names or numeric shape IDs.
+            # Hash every such subtree on its real wrapper instead. Malformed/foreign
+            # provenance inside a component must still surface for review.
+            # A source_sha256 alone often identifies the scientific input (e.g.
+            # an XYZ atom or a CIF/POSCAR site), not a separate scene namespace.
+            if (not {'scene_id', 'scene_type'}.intersection(metadata)
+                    and any(p in component_roots for p in node.iterancestors())):
+                continue
             parents = []
             for parent in row['parent_path']:
                 candidates = by_id[parent['shape_id']]
@@ -425,6 +498,9 @@ def _ppt_snapshot(path, expected_hash):
                          'locator': {'slide': index, 'part': part, 'shape_id': row['shape_id'], 'name': row['name']},
                          'snapshot': _snapshot_shape(row, node)})
             snapshot = rows[-1]['snapshot']
+            if node in component_roots:
+                snapshot['component_contents'] = _xml_hash([child for child in node
+                    if _local(child) in ('sp', 'grpSp', 'cxnSp', 'pic', 'graphicFrame')])
             snapshot['z_index'] = node.getparent().index(node)
             snapshot['semantic_content'] = {k: v for k, v in metadata.items()
                                             if k not in ('scene_id', 'source_sha256', 'scene_type')}
@@ -448,6 +524,8 @@ def _identified(row):
 def _property_changes(a, b):
     old, new = a['snapshot'], b['snapshot']
     fields = []
+    if old.get('component_contents') != new.get('component_contents'):
+        fields.append('native_component_contents')
     x, y = old['bounds_emu'], new['bounds_emu']
     if x is not None and y is not None:
         if x[:2] != y[:2]:

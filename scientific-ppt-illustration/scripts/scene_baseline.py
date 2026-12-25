@@ -23,7 +23,7 @@ from lxml import etree as E
 from cli_runtime import publish_new_directory as _rename_exclusive
 from edit_native import _load
 from pptx_primitives import U
-from scene_compiler import SceneCompiler
+from scene_registry import compiler_for_scene
 from scene_diff import (_digest, _file_hash, _identified, _json, _ppt_snapshot,
                         _property_changes, _scene_snapshot, _unique_pairs, diff_scenes, write_report)
 from scene_update import (_check_inputs, _input, _read_json, _runtime_hashes,
@@ -99,7 +99,7 @@ def _source_comparison(scene, pptx, namespace):
     The actual namespace remains the original namespace. Remapping is applied
     only to the generated comparison rows, never to the PPTX metadata.
     """
-    compiled = SceneCompiler().compile(scene)
+    compiled = compiler_for_scene(scene).compile(scene)
     with tempfile.TemporaryDirectory(prefix='scene-baseline-probe-') as folder:
         reference = Path(folder) / 'source.pptx'
         compiled.canvas.save(reference)
@@ -116,7 +116,7 @@ def _source_comparison(scene, pptx, namespace):
     if set(indexed) != set(expected_rows) or None in expected_rows:
         raise ValueError('accepted baseline identities do not cover exactly the source objects')
     comparison, overrides = [], {}
-    source = _scene_snapshot(scene, SceneCompiler())
+    source = _scene_snapshot(scene)
     for identity, before in sorted(expected_rows.items()):
         before['source_sha256'] = namespace
         for parent in before['parents']:
@@ -199,7 +199,7 @@ def _core_without_dates(data):
 
 def _verify_seed(scene, pptx):
     """Only a compiler-equivalent initial state may establish the origin."""
-    compiled = SceneCompiler().compile(scene)
+    compiled = compiler_for_scene(scene).compile(scene)
     with tempfile.TemporaryDirectory(prefix='scene-seed-proof-') as folder:
         expected = Path(folder) / 'expected.pptx'
         compiled.canvas.save(expected)
@@ -403,7 +403,7 @@ def _publish(destination, scene, pptx, origin_scene, origin_pptx, acceptance, co
 
 def seed_bundle(scene, pptx, destination, *, actor, reason, additional_inputs=()):
     _identity_review(actor, reason)
-    source = _scene_snapshot(scene, SceneCompiler())['scene']
+    source = _scene_snapshot(scene)['scene']
     input_file = _input(pptx)
     namespace = _verify_seed(source, pptx)
     comparison = _source_comparison(source, pptx, namespace)
@@ -465,7 +465,7 @@ def inspect_acceptance(bundle_path, candidate, *, plan=None, journal=None):
     except ValueError as error:
         source_comparison = {'refusals': [{'reason': 'source_identity_or_geometry_comparison_failed', 'details': str(error)}]}
     return {'kind': 'baseline_acceptance_preview', 'bundle_sha256': parent.sha256,
-            'next_scene_sha256': _scene_snapshot(scene, SceneCompiler())['source_sha256'],
+            'next_scene_sha256': _scene_snapshot(scene)['source_sha256'],
             'save_report': report, 'source_comparison': source_comparison}
 
 
