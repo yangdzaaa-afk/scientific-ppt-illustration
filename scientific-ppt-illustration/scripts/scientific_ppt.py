@@ -415,6 +415,10 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         from manuscript_spec import journal_profile
 
         args["profile"] = journal_profile(request)
+    if route_id == "scientific_data_plot" and "native_grouped_raw_lines" in plan["route"].get("matched_triggers", []):
+        from route_support import grouped_raw_request
+
+        args["native_grouped_raw"] = grouped_raw_request(request, paths[0] if paths else None)
     if (route_id == "scientific_data_plot" and "spectral_overlay_without_inset" in plan["route"].get("matched_triggers", [])
             and paths and Path(paths[0]).suffix.lower() not in {".json"}):
         args["raw_overlay_needs_spec"] = True
@@ -440,6 +444,12 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         profile_plan = template_style_inputs(request, paths)
         args.update(profile_plan)
         args["template_style"] = profile_plan
+    if (route_id == "origin_curve_style" and len(paths) == 1
+            and Path(paths[0]).suffix.lower() in {".opj", ".opju"}):
+        from route_support import ordered_origin_group_palette
+
+        if colors := ordered_origin_group_palette(request):
+            args["ordered_group_palette"] = colors
     if route_id == "origin_decks":
         from route_support import origin_decks_parameters
 

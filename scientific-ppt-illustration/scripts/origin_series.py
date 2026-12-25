@@ -239,3 +239,90 @@ def apply_series(layer, item, *, symbol_pt=None, verify=False):
                     raise ValueError("Origin marker interval changed during save")
             else:
                 plot.set_cmd(f"-skip {every}")
+
+
+def line_group_spec(panel, bindings, colors):
+    """Plan a dependent color list only for ordinary, comparable line series.
+
+    A plot index is not necessarily a data series (e.g. Y errors occupy indices).
+    Never group across axes, reorder columns, or rewrite a user's existing graph.
+    """
+    mode = panel.get("group_curves", "off")
+    if mode not in ("auto", "require", "off"):
+        raise ValueError("group_curves must be auto, require or off")
+    if mode == "off":
+        return None
+    eligible = (len(bindings) > 1 and panel.get("kind", "line") == "line"
+                and not (panel.get("template") or panel.get("drawing")
+                         or any(panel.get("curve_styles", [])))
+                and all((b.get("kind") or "line") == "line" and b["yerr"] < 0
+                        for b in bindings))
+    if not eligible:
+        if mode == "require":
+            raise ValueError("Native curve grouping requires two or more ordinary line series "
+                             "without templates, drawing decorations, per-curve styles or errors")
+        return None
+    from openpyxl.utils import get_column_letter
+    import re
+
+    if (not isinstance(colors, (list, tuple)) or not colors or
+            any(not isinstance(c, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in colors)):
+        raise ValueError("Native curve grouping needs a nonempty #RRGGBB palette")
+    return {
+        "datasets": ["PanelData_" + get_column_letter(b["y"] + 1) for b in bindings],
+        "colors": [colors[i % len(colors)].upper() for i in range(len(bindings))],
+    }
+
+
+def native_line_group(op, graph, spec, *, verify=False, replace=False):
+    """Write or independently read a real GroupPlot and its color increment list."""
+    import re
+
+    layer = graph[0]
+    plots = layer.plot_list()
+    names, colors = spec["datasets"], spec["colors"]
+    if not (len(graph) == 1 and len(names) == len(colors) >= 2
+            and [p.name for p in plots] == names):
+        raise ValueError("Origin curve group layer, order or worksheet bindings changed")
+    if any(not isinstance(c, str) or not re.fullmatch(r"#[a-fA-F0-9]{6}", c) for c in colors):
+        raise ValueError("Invalid Origin curve group RGB list")
+    graph.activate()
+    layer.activate()
+    if replace and any(layer.get_int(f"plot{i}.pid") != 200 for i in range(1, len(plots) + 1)):
+        raise ValueError("Group palette revision only supports ordinary native line plots")
+    if not verify and not replace:
+        if any(p.group for p in plots):
+            raise ValueError("Refusing to overwrite existing Origin plot groups")
+        layer.group(True, 0, len(plots) - 1)
+        plots = layer.plot_list()  # fetch fresh proxies after changing group topology
+    if [p.group for p in plots] != [1] + [2] * (len(names) - 1):
+        raise ValueError("Origin line series are not a single native plot group")
+    if not verify and not replace:
+        plots[0].colorinc = 1
+    if plots[0].colorinc != 1:
+        raise ValueError("Origin group color increment is not one")
+    helper = Path(__file__).with_name("origin_group_palette.c").resolve()
+    op.set_lt_str("spiLineGroupSource", str(helper))
+    if op.lt_float('run.LoadOC("%(spiLineGroupSource$)",16)') != 0:
+        raise RuntimeError("Cannot load the native Origin group palette helper")
+    # Pass decimal COLORREF values as data, never as untrusted LabTalk expressions.
+    rgb = [bytes.fromhex(c[1:]) for c in colors]
+    op.set_lt_str("spiLineGroupRGB", ",".join(str(r | g << 8 | b << 16) for r, g, b in rgb))
+    test = 'spi_line_group_palette(%d,"%%(spiLineGroupRGB$)",%d)'
+    if not verify and op.lt_float(test % (len(colors), 1)) != 1:
+        raise ValueError("Origin could not apply the native group palette")
+    if op.lt_float(test % (len(colors), 0)) != 1:
+        raise ValueError("Origin group palette changed or was not stored")
+
+
+def bind_unique_group_palette(inventory, colors):
+    """Only infer a selector when exactly one graph/layer/group owns every plot."""
+    if len(inventory) == 1 and len(inventory[0]["layers"]) == 1:
+        layer = inventory[0]["layers"][0]
+        datasets = layer["plots"]
+        if (layer["layer"] == 0 and layer["parent_layer"] is None
+                and len(datasets) == len(colors) >= 2 and layer["groups"] == [datasets]):
+            return {"graph": inventory[0]["graph"], "layer": 0,
+                    "group_palette": {"datasets": list(datasets), "colors": list(colors)}}
+    raise ValueError("Cannot identify one complete native group with one color per curve; "
+                     "use an inventory-bound group_palette patch")

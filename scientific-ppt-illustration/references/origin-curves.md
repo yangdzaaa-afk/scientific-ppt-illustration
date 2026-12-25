@@ -62,3 +62,11 @@ python scripts/origin_figures.py build work/series/request.json work/series/seri
 - 在 panel 写 `"axis_options":{"x":{"range":[-0.85,0.15],"step":0.2,"minor_count":1}}`。x、y 分别控制显示范围、线性主刻度步长和每段次刻度数。对数轴只给正值范围。倒序显示用 `reverse_x`，范围仍由小到大。手动缩小显示范围会隐藏区间外的点，原始工作表保留。
 - 在已有的 `publication_pt` 下可指定 `legend_pt` 和 `symbol_pt`，按最终图框换算图例字号及标记直径。直接写在 panel 上的同名属性设置 Origin 源字号并优先。单 OPJU 要先定 `request.frame_height`（轴框高，mm），导出整页时另计页边距。
 - 普通多 Y 曲线自动避让图例。可在 `legend_policy` 加 `columns`（auto 或列数）和 `order`（series、reverse，或全部唯一系列名的列表）。按行排列，保留 Origin 原生样线与列名绑定。设置列数、顺序只适用于标准原生 XY 图例；模板和自定义文字保持原样。检查实际渲染，浅色线、背景色变化和过长图例仍可能需要指定预留区域或在版面另行安排共享图例。
+
+### 同轴多条线：在 Origin 里整组换色
+
+明确要求原生分组时，同层、同图型的新建普通多 Y 折线（例如三种样品的 XANES 叠图）会建立一个 **Origin 原生曲线组**。系列绑定的 RGB 按数据顺序写入组的颜色递增表，而不是逐条写死颜色。双击可编辑的 Origin 对象，在 Plot Details 的 **Group** 页改列表即可统一调整；不会重采样、换列或改排序。独立 OPJU 会在重开时验证组首、组员、递增及整组颜色；PPT 建图在复制前再检查，运行 recover 时对提取出的内嵌 OPJU 再核对。读取嵌入项目不等同于已验证本机 PowerPoint 的双击和写回。
+
+助手可在 panel 设置 `"group_curves":"require"` 强制以上条件（不满足则报错），或 `"off"` 保留独立曲线。未指定时默认 `"off"`，沿用原有普通绘图。主动选 `"auto"` 时也不把不同轴、不同图型、误差棒、模板、逐条指定线型或含独立绘图装饰的对象硬凑一组；不会重排既有 OPJU 或更改可拖动放大圈逻辑。来源：[OriginLab 原生组控制](https://docs.originlab.com/python/examples/graphing/)及[组的递增样式与配色](https://docs.originlab.com/originc/examples/accessing-group-plots-format/)。
+
+自然语言入口：给出一个共享 X 的表，直接说“用 Origin 在同一图框绘制原生分组折线，第一列为 X，其余列为 Y，纵轴为‘归一化吸收’，组内批量换色”。助手将列角色、原横轴表头和指定纵轴写入执行计划，使用 `group_curves=require`，纵轴名不明确或输入只有一条曲线时会说明缺项。传入新 `.opju` 路径得到独立可编辑图，传新目录走已有 PPT 嵌入图构建流程。此宿主选项须用 Windows Origin 验收；未明确要求分组时不改变既有输出。

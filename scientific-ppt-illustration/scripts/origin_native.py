@@ -370,7 +370,14 @@ def create(op, path, item, opts, preset, *, parsed=None):
         ]
     if kind == "contour" and "tick_pt" in appearance:
         appearance.setdefault("colorbar_pt", appearance["tick_pt"])
-    style_graph(op, graph, appearance)
+    # Only fresh, homogeneous, unstyled line series are auto-grouped. Allocate the
+    # per-series palette once to the group rather than pinning each member's RGB.
+    from origin_series import line_group_spec, native_line_group
+
+    group_spec = line_group_spec(item, bindings if not dedicated and kind != "contour" else [],
+                                 appearance.get("colors"))
+    style_graph(op, graph, {k: v for k, v in appearance.items() if k != "colors"}
+                if group_spec else appearance)
     if not item.get("template"):
         from origin_layers import fresh_axes
 
@@ -446,6 +453,9 @@ def create(op, path, item, opts, preset, *, parsed=None):
         from origin_combo import add_events
 
         add_events(layer, item, data)
+    if group_spec:
+        native_line_group(op, graph, group_spec)
+        item["native_line_group"] = group_spec
     if item.get("drawing"):
         item["_drawing_style"] = appearance
     return graph
@@ -670,7 +680,13 @@ def verify_points(op, graph, item):
         raise ValueError("Origin colorbar size changed during save")
 
 
-def verify_axes(graph, item):
+def verify_axes(graph, item, *, op=None):
+    if item.get("native_line_group"):
+        from origin_series import native_line_group
+
+        if op is None:
+            raise ValueError("Origin session required to verify the native group palette")
+        native_line_group(op, graph, item["native_line_group"], verify=True)
     layer = graph[0]
     if item.get("kind") == "dual_y":
         if (
@@ -715,7 +731,9 @@ def verify_axes(graph, item):
                 for i, m in enumerate(item["column_map"])
                 for _ in range(1 + (m["yerr"] >= 0))
             ]
-            if ["#%02X%02X%02X" % tuple(p.color) for p in layer.plot_list()] != colors:
+            observed = (item["native_line_group"]["colors"] if item.get("native_line_group")
+                        else ["#%02X%02X%02X" % tuple(p.color) for p in layer.plot_list()])
+            if observed != colors:
                 raise ValueError("Changed Origin curve or error color")
 
 
@@ -735,6 +753,10 @@ def _print_height(op, graph, width):
 
 def prepare(op, item, source, project, opts, preset, *, native_only=False, print_width_mm=None):
     raw = source.suffix.lower() not in (".opj", ".opju")
+    if "native_line_group" in item:
+        raise ValueError("native_line_group is a generated verification record, not an input")
+    if not raw and item.get("group_curves", "off") != "off":
+        raise ValueError("Native curve grouping applies only to newly created XY graphs")
     if item.get("legend", "preserve") not in ("preserve", "auto", "hide"):
         raise ValueError("legend must be preserve, hide or auto")
     if raw:
@@ -793,7 +815,7 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False, print
         raise ValueError("Origin save failed")
     g = reopen(op, project, name)
     if raw:
-        verify_axes(g, item)
+        verify_axes(g, item, op=op)
         if item.get("kind") == "contour" and "levels" in item:
             from origin_changes import set_levels
 
@@ -817,7 +839,7 @@ def prepare(op, item, source, project, opts, preset, *, native_only=False, print
 
         verify_combo(op, g, item, parsed[1])
     elif "series" in item and "colors" in item:
-        observed = [
+        observed = item["native_line_group"]["colors"] if item.get("native_line_group") else [
             "#%02X%02X%02X" % tuple(p.color)
             for l in (g if item.get("kind") == "dual_y" else [g[0]])
             for p in l.plot_list()
