@@ -6,6 +6,7 @@ import json
 
 
 def source_mode(plan):
+    if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
     if route == "scene_workflow" and plan["sources"] and Path(plan["sources"][0]).suffix.lower() == ".json":
@@ -43,6 +44,7 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
     "reference_anchor_move": ("reference_update.refresh","new directory",["exact saved flat native PPTX and its matching reconstruction.json","page, unique label, physical displacement and explicit logical-anchor intent; original reference raster optional"]),
     "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
     "portable_sphere_edit": ("edit_native.patch_pptx","new .pptx",["newly issued portable PPTX","one native sphere/explicit atom and RGB"]),
@@ -90,7 +92,13 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode=="reference_anchor_move":
+        if mode=="saved_panel_order":
+            bound=args.get('panel_order_binding',{})
+            parameters=bound.get('parameters',plan['saved_panel_order'])
+            receipt.update({k:v for k,v in bound.items() if k!='parameters'})
+            if args.get('source_role_issue') and not bound:receipt['input_issue']=args['source_role_issue']
+            receipt['delivery_boundary']="Only named charts, illustration groups and named companions translate into existing body slots. Other objects, chart/workbook/cache, group geometry and type stay unchanged; rectangular clearance only."
+        elif mode=="reference_anchor_move":
             bound=args.get('anchor_receipt',{})
             parameters=bound.get('parameters',plan['reference_anchor_move'])
             receipt.update({k:v for k,v in bound.items() if k!='parameters'})
@@ -228,6 +236,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
         if mode == "scene_request":
             receipt["missing_inputs"] = [str(error)]
     receipt["state"] = "invalid_supplied_input" if receipt.get("input_issue") else "needs_input" if receipt["missing_inputs"] else "bound_not_executed"
+    if mode=="saved_panel_order" and args.get('panel_order_binding') and not args.get('operations'):receipt["state"]="already_in_requested_order"
     if mode == "scene_request" and receipt["state"] == "bound_not_executed" and receipt.get("guarded_inputs"):
         receipt["state"] = "intent_bound_native_review_pending"
     if parameters:

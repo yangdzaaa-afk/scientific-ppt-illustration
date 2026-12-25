@@ -7,7 +7,7 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 315,
+    "script_files": 316,
     "handler_closure_scripts": 251,
     "uncatalogued_scripts": 95,
     "capabilities_total": 130,
@@ -1266,6 +1266,7 @@
           "test_reference_relations.py",
           "test_reference_workflow.py",
           "test_route_discovery.py",
+          "test_saved_panel_order.py",
           "test_scene_baseline.py",
           "test_scene_compiler.py",
           "test_scene_compiler_entry.py",
@@ -1293,7 +1294,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 69,
+        "file_count": 70,
         "run_request_examples": [
           {
             "test": "test_native_cube_surface.py",
@@ -7492,6 +7493,7 @@
       "status": "implemented",
       "implementation_scripts": [
         "scripts/evidence_layout.py",
+        "scripts/saved_panel_order.py",
         "scripts/figure_reflow.py",
         "scripts/publication_layout.py",
         "scripts/panel_flow.py"

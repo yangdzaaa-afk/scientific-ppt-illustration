@@ -441,6 +441,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed=route("按参考图重建可编辑 PPT")
         routed.update(query=request,source_context="saved_reference_anchor_move")
         source_role_issue=None;reference_inspection=None
+    from saved_panel_order import requested as requested_panel_order
+    panel_order=requested_panel_order(request) if not chain and not pending_chain else None
+    if panel_order:
+        routed=route("已有论文图面板重排，调整阅读顺序");routed.update(query=request,source_context="saved_mixed_panel_order")
+        if len(source_paths)!=1 or source_paths[0].suffix.lower()!='.pptx':
+            source_role_issue='Supply exactly one existing native PPTX for rigid panel ordering; multiple donors are not an existing page.'
     from native_panel_grid import request_grid,requested_edit
     native_grid=request_grid(request,source_paths) if not pending_chain else None
     panel_edit=(requested_edit(request) if not pending_chain and len(source_paths)==1
@@ -516,6 +522,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
         **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
+        **({"saved_panel_order":panel_order} if panel_order else {}),
         **({"native_panel_grid":native_grid} if native_grid else {}),
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
@@ -548,6 +555,18 @@ def _source_args(plan):
         args["source"] = paths[0]
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
+    if plan.get("saved_panel_order"):
+        from saved_panel_order import bind
+        if plan.get('source_role_issue'):
+            return {**args,'source_role_issue':plan['source_role_issue']}
+        try:
+            bound=bind(paths[0],plan["saved_panel_order"])
+            if bound['source_sha256']!=plan["workflow"]["artifacts"]["source_1"]["sha256"]:
+                raise ValueError('Source changed during panel inspection')
+            args.update(operations=bound.pop("operations"),expected_sha256=bound["source_sha256"],panel_order_binding=bound)
+            if not args["operations"]:args["source_role_issue"]="Already in the requested order; no new candidate or data change needed."
+        except (OSError,ValueError) as err:args["source_role_issue"]=str(err)
+        return args
     if plan.get('reference_anchor_move'):
         from reference_anchor_move import bind,MissingInputs
         edit=plan['reference_anchor_move'];args={'reference_anchor_move':edit}
@@ -687,6 +706,10 @@ def _describe_source(plan, args=None):
             if mode == "scene_request":
                 routed["parameters"] = binding.get("parameters", {})
                 support["host_boundary"] = "Source and requested intent only; execution needs a new directory and remains guarded."
+            if mode=="saved_panel_order":
+                routed["parameters"]=binding.get("parameters",{})
+                routed["documents"]=["references/local-editing.md"]
+                support["host_boundary"]=binding["delivery_boundary"]
             if mode=="reference_anchor_move":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/local-editing.md"]
@@ -887,7 +910,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if route_id in _READ_ONLY:
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
-    scoped_edit=next((k for k in ("optical_liquid_edit","native_arrow_edit","native_label_edit","native_group_move","native_shape_fill","portable_sphere_edit") if plan.get(k)),None)
+    scoped_edit=next((k for k in ("optical_liquid_edit","native_arrow_edit","native_label_edit","native_group_move","native_shape_fill","portable_sphere_edit","saved_panel_order") if plan.get(k)),None)
     if scoped_edit and paths and destination:
         bound=args.get("operations")
         if scoped_edit=="native_shape_fill" and operations is not None and bound:
@@ -896,6 +919,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if operations is not None and operations!=bound and not args.get("source_role_issue"):
             args["source_role_issue"]=("Explicit operations conflict with the scoped optical liquid edit" if plan.get("optical_liquid_edit")
                                       else "Explicit operations conflict with the named label edit" if plan.get("native_label_edit")
+                                      else "Explicit operations conflict with the saved mixed-panel order" if plan.get("saved_panel_order")
                                       else "Explicit operations conflict with the named group move" if plan.get("native_group_move")
                                       else "Explicit operations conflict with the named shape fill edit" if plan.get("native_shape_fill")
                                       else "Explicit operations conflict with the portable sphere edit" if plan.get("portable_sphere_edit")

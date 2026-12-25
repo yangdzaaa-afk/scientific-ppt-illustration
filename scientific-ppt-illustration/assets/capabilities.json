@@ -5964,6 +5964,7 @@
       "implementation_status": "implemented",
       "implementation": [
         "scripts/evidence_layout.py",
+        "scripts/saved_panel_order.py",
         "scripts/figure_reflow.py",
         "scripts/publication_layout.py",
         "scripts/panel_flow.py",
