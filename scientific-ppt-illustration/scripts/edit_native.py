@@ -651,6 +651,37 @@ def _group_scale(shape):
     return sx, sy
 
 
+def _guard_group_move_links(group):
+    """Only rigid translations whose connector and attached node move together."""
+    root = group.getroottree().getroot()
+    p = '{' + N['p'] + '}'
+    a = '{' + N['a'] + '}'
+    def key(raw):
+        return int(raw) if raw and raw.isascii() and raw.isdigit() else None
+
+    # Include nested groups. An external connector attached to even a deeply
+    # nested child stays in its old frame; the inverse is equally unsafe.
+    inside = {key(n.get('id')) for n in group.iter(p + 'cNvPr')}
+    inside.discard(None)
+    id_counts = None
+    for ref in root.iter(a + 'stCxn', a + 'endCxn'):
+        target = key(ref.get('id'))
+        owner_inside = group in ref.iterancestors(p + 'grpSp')
+        if owner_inside != (target in inside):
+            raise ValueError('Group move crosses an attached connector boundary; no implicit rerouting')
+        if owner_inside:
+            owner = next(ref.iterancestors(p + 'cxnSp'), None)
+            if (owner is None or ref.getparent() is not owner.find('p:nvCxnSpPr/p:cNvCxnSpPr', N)
+                    or key(ref.get('idx')) is None):
+                raise ValueError('Group has an unresolved internal connector endpoint')
+            # Only resolved unique shape IDs can prove an internal link.
+            if id_counts is None:
+                from collections import Counter
+                id_counts = Counter(key(n.get('id')) for n in root.iter(p + 'cNvPr'))
+            if id_counts[target] != 1:
+                raise ValueError('Group has an ambiguous internal connector endpoint')
+
+
 def _edit(shape, row, operation):
     fields = set(operation) - SELECTORS
     if not fields or fields - {"fill_rgb", "opacity", "gradient_stops", "line_pt", "line_rgb",
@@ -692,6 +723,8 @@ def _edit(shape, row, operation):
         references = shape.getroottree().xpath("//a:stCxn | //a:endCxn", namespaces=N)
         if any(reference.get("id") == str(row["shape_id"]) for reference in references):
             raise ValueError("Shape has attached connectors; use move_connected to update its endpoints")
+        if row["group"]:
+            _guard_group_move_links(shape)
         move = operation["move_mm"]
         if not isinstance(move, (tuple, list)) or len(move) != 2:
             raise ValueError("move_mm must contain dx and dy")

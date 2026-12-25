@@ -5362,7 +5362,7 @@
       "source_number": 117,
       "name": "已有 PPT 精确局部修改与单原子改色",
       "category": "editing",
-      "description": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。已保存PPT中的明确命名简单标签可定点改文字，保留基础样式。",
+      "description": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。已保存PPT中的明确命名简单标签可定点改文字，保留基础样式；明确命名的整个原生组可按给定毫米平移，拒绝跨组连接绑定。",
       "aliases": [
         "PPT",
         "PPTX",
@@ -5407,7 +5407,7 @@
         "保留玻璃透明度"
       ],
       "command": "python scripts/edit_native.py inventory source.pptx --slide 1",
-      "trigger": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。已保存PPT中的明确命名简单标签可定点改文字，保留基础样式。",
+      "trigger": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。已保存PPT中的明确命名简单标签可定点改文字，保留基础样式；明确命名的整个原生组可按给定毫米平移，拒绝跨组连接绑定。",
       "native_support": "native-or-format",
       "implementation_status": "implemented",
       "implementation": [
@@ -5419,6 +5419,7 @@
         "scripts/optical_liquid_edit.py",
         "scripts/named_arrow_edit.py",
         "scripts/named_label_edit.py",
+        "scripts/named_group_move.py",
         "references/optical-layers.md"
       ],
       "parameters": [
