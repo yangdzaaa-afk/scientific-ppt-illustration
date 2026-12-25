@@ -117,7 +117,7 @@ PowerPoint 预览和目标物理尺寸预览，并分别标记 `structural`、`h
 | `填充模型`、`CPK`、`Jmol`、`space-fill`、`球棍材质`、`氧化物表面` | `scripts/scientific_ppt.py` → `semantic_registry.py` → `edit_native.py` 或 `reference_reconstruction.py refresh` | 先确认结构坐标、局部配位、深度和材质边界，禁止只改渐变后声称完成三维重建 |
 | `把图片放到 PPT`、`插入图片` | `scripts/graphical_abstract.py` | 可以 Rendered，但报告仍需声明边界 |
 
-用户给图说“做一个这个图”时，先读[参考图重建](references/figure-reconstruction.md)。在安装目录运行脚本，避免复制单个脚本到任务目录。逐个面板列出主体轮廓、遮挡、光照、波形、箭头起止、图例与差异。球阵列用同一投影面的 surface，粒子用 sphere，避免用等大平涂圆点替代具有明暗的曲面。对照组的物种、数量、迁移路径需分别查图，不能整组平移复制。
+用户给图说“做一个这个图”时，先用带源文件的统一发现 `python scripts/scientific_ppt.py --brief --request "用户原话" --source reference.png`，取得 `reference_inspection`（指纹、像素候选区域及现有 `capability_handoffs`）；再读[参考图重建](references/figure-reconstruction.md)。复杂参考使用 Agent 自己审视原图并整理计划，不要求用户手写日常 JSON。`--execute` 遇到无法精确恢复的裸参考图会返回这个可执行下一步提示，不把平面色块或整页图当重绘成果。将审阅后的计划 JSON 与原图一起传入统一入口（两个 `--source`），会真正调用专用重建器的材质、关系、渐变尾迹、粒子场及构图模块；需要其他高级原生几何时优先选择扩展 Scene IR。`python scripts/scene_compiler.py --list-kinds` 展示当前可注册的实际生成器与字体回执，直接 `--scene scene.json --output result.pptx` 默认使用扩展注册表，只有明确需要核心轻量注册表才加 `--registry core`。注意注册种类不等于所有可选宿主依赖已安装。在安装目录运行脚本，避免复制单个脚本到任务目录。逐个面板列出主体轮廓、遮挡、光照、波形、箭头起止、图例与差异。球阵列用同一投影面的 surface，粒子用 sphere，避免用等大平涂圆点替代具有明暗的曲面。对照组的物种、数量、迁移路径需分别查图，不能整组平移复制。
 
 参考图重建的专用入口如下。先 `inspect` 获取源图哈希，再由用户或审阅后的
 计划列出对象，最后 `build`。复杂三维主体可以交付 Hybrid，不能把整张参考图

@@ -91,6 +91,8 @@ def _is_patch(route, source):
 def source_fields(route, source):
     if route == "scientific_text_formatting" and not _is_patch(route, source):
         return ("changes",)
+    if route == "reference_figure_reconstruction" and Path(str(source)).suffix.lower() in {".png", ".jpg", ".jpeg"}:
+        return ("reference_plan",)
     if route == "origin_spectra":
         # Source is either an OPJU + spec JSON, or a single spec JSON.
         return ("spec",) if str(source or "").lower().endswith(".json") or not source else ("spec",)
@@ -104,6 +106,8 @@ def _missing_parameters(action, execution):
         return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
+    if route == "reference_figure_reconstruction" and args.get("reference_plan_required"):
+        return ["agent-reviewed object or scene plan with source hash; see reference_inspection (no PPTX written)"]
     if route == "scene_workflow" and args.get("source") and not source_fields_ok(args["source"]):
         # A PPTX alone is not a Scene IR. Never try to decode a real deck as JSON.
         return ["Scene IR or scene workflow JSON (PPTX alone does not identify the editable source scene)"]
@@ -139,6 +143,8 @@ def _missing_parameters(action, execution):
         return [key for key in fields if not args.get(key)
                 or (key == "allow_host" and args[key] is not True)]
     fields = ["source", *source_fields(route, args.get("source"))]
+    if route == "reference_figure_reconstruction" and args.get("reference_spec") and not args.get("reference_plan"):
+        fields = ["source"]
     if route == "origin_spectra" and _spec_is_pipeline(args):
         # A pipeline spec is the frozen source itself; only destination and host are needed.
         fields = []
@@ -1194,16 +1200,45 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                                                      preview_only=preview_only_request(request_text), **decks)
         target = result_path
     elif route == "reference_figure_reconstruction":
-        from figure_reconstruction import reconstruct
+        from reference_reconstruction import build as build_reference
 
-        if source.suffix.lower() == ".png":
+        config = source
+        if args.get("reference_plan"):
+            config = source_path("reference_plan")
+            if config.suffix.lower() != ".json":
+                raise ValueError("reference_plan must be a reviewed JSON file")
+            spec = json.loads(config.read_text("utf-8-sig"))
+            if (not isinstance(spec, dict) or not isinstance(spec.get("source"), str)
+                    or (config.parent / spec["source"]).resolve() != source.resolve()):
+                raise ValueError("reviewed plan must identify the exact supplied reference image")
+        elif source.suffix.lower() == ".png":
             from figure_reconstruction import flat_objects
-            spec = flat_objects(source)
+            spec = args.get("reference_spec") or flat_objects(source)
         else:
             spec = json.loads(source.read_text("utf-8-sig"))
+        if not isinstance(spec, dict):
+            raise ValueError("A reference reconstruction needs a reviewed JSON object plan")
+        spec = dict(spec)
+        request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
+        objects = spec.get("objects")
+        # An explicitly requested single primitive is a valid native drawing;
+        # retain the prior one-object contract without disabling an explicit
+        # split-editability request or the multi-object/advanced workflow gate.
+        if (isinstance(objects,list) and len(objects)==1 and isinstance(objects[0],dict)
+                and objects[0].get("kind") in {"rect","ellipse","path","label"}
+                and not any(spec.get(key) for key in ("relations","particle_fields","composition"))
+                and not re.search(r"拆分|拆成|分拆|split.editable|separate objects", request_text, re.I)):
+            spec.setdefault("require_split", False)
         if spec.get("visual_review") and args.get("allow_host") is not True:
             raise ValueError("PowerPoint visual review requires --allow-host")
-        report = reconstruct(source, destination, spec=spec)
+        # The dedicated CLI defaults to native review on Windows; the unified
+        # boundary must never start a host without explicit permission.
+        if args.get("allow_host") is not True:
+            spec.setdefault("visual_review", False)
+        else:
+            import sys
+            spec.setdefault("visual_review", sys.platform == "win32")
+        report = build_reference(config, destination, spec_override=spec)
         target = destination / "figure.pptx"
     elif route == "path_text_edit":
         from path_text import build
