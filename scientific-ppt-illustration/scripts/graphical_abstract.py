@@ -360,8 +360,8 @@ def build(config, output):
         # deliverable behind when assembly or decoration fails.
         output.unlink(missing_ok=True)
         raise
-    has_media = bool(slide._element.xpath(".//p:pic | .//a:blipFill | .//p:graphicFrame"))
-    has_native = bool(slide._element.xpath(".//p:sp[not(p:spPr/a:blipFill)] | .//p:cxnSp"))
+    has_media = bool(slide._element.xpath(".//p:pic | .//a:blipFill | .//p:graphicFrame[not(.//c:chart)]"))
+    has_native = bool(slide._element.xpath(".//p:sp[not(p:spPr/a:blipFill)] | .//p:cxnSp | .//c:chart"))
     return {
         "output": str(output),
         "delivery_mode": ("Hybrid" if has_native else "Rendered") if has_media else "Native",

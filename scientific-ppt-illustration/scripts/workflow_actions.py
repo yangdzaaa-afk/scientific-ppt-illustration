@@ -102,6 +102,8 @@ def source_fields(route, source):
 def _missing_parameters(action, execution):
     route = action.removeprefix("route:")
     args = execution if isinstance(execution, Mapping) else {}
+    if (args.get('native_panel_grid') or {}).get('missing'):
+        return [args['native_panel_grid']['missing']]
     if args.get("source_role_issue"):
         return [args["source_role_issue"]]
     if args.get("unsupported_followup"):
@@ -1088,7 +1090,12 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from graphical_abstract import build
 
         target = Path(args["destination"])
-        if route == "image_placement" and source.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+        if route=='graphical_abstract' and args.get('native_panel_grid'):
+            from native_panel_grid import build_grid
+            grid=args['native_panel_grid']
+            ordered=[source]+[source_path('panel_'+str(i+1)) for i in range(1,grid['rows']*grid['columns'])]
+            report=build_grid(ordered,target,grid,frozen)
+        elif route == "image_placement" and source.suffix.lower() in {".png", ".jpg", ".jpeg"}:
             from PIL import Image
             from pptx import Presentation
             from pptx.util import Mm

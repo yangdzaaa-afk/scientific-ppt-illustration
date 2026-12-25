@@ -381,6 +381,14 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         if routed["route"] == "reference_figure_reconstruction" and not source_role_issue:
             from reference_reconstruction import reconstruction_handoff
             reference_inspection = reconstruction_handoff(source_paths[0], request)
+    from native_panel_grid import request_grid,requested_edit
+    native_grid=request_grid(request,source_paths) if not pending_chain else None
+    panel_edit=(requested_edit(request) if not pending_chain and len(source_paths)==1
+                and source_paths[0].suffix.lower()=='.pptx' else None)
+    if native_grid or panel_edit:
+        routed=route("图文摘要" if native_grid else "局部样式修改")
+        routed['query']=request
+        routed['source_context']='native_panel_grid' if native_grid else 'scoped_panel_edit'
     capabilities = routed["matches"][:limit]
     # ``capabilities`` already carries the ranked catalog matches; drop the
     # identical list from the embedded route summary to avoid sending every
@@ -401,6 +409,8 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         **({"unsupported_chain": pending_chain} if pending_chain else {}),
         **({"joint_journal": True} if joint_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
+        **({"native_panel_grid":native_grid} if native_grid else {}),
+        **({"native_panel_edit":panel_edit} if panel_edit else {}),
         **({"source_role_issue": source_role_issue} if source_role_issue else {}),
         "executor": {
             "module": "scripts.workflow_actions",
@@ -468,6 +478,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     from workflow_actions import _READ_ONLY, _OPTIONAL_SOURCES, _is_patch, source_fields
 
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
+    if plan.get("native_panel_grid"):
+        args['native_panel_grid']=plan['native_panel_grid']
+        extras=tuple('panel_'+str(i+1) for i in range(1,len(paths)))
     if plan.get("joint_journal"):
         extras = ("companion",)
     if route_id == "manuscript_lint" and len(paths) > 1 and Path(paths[1]).suffix.lower() == ".docx":
@@ -595,7 +608,12 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
     if operations is None and paths and destination and route_id == "localized_style_edit":
-        operations = _named_atom_edit(request, paths[0])
+        if plan.get('native_panel_edit'):
+            from native_panel_grid import panel_operations
+            operations=panel_operations(paths[0],plan['native_panel_edit'])
+            if not operations:args['source_role_issue']='Select a unique named solid-fill native object inside the specified assembled panel; no changes made'
+        else:
+            operations = _named_atom_edit(request, paths[0])
     if operations is None and paths and route_id == "scientific_text_formatting" and _is_patch(route_id, paths[0]):
         match = re.fullmatch(
             r"(?:请)?(?:把|将)第([1-9]\d*)页的?[“\"]([^”\"\n]+)[”\"]改为"

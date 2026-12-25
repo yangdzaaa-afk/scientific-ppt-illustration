@@ -2,6 +2,19 @@
 
 `scripts/graphical_abstract.py` assembles one new, single-slide graphical abstract from user-supplied image panels and selected slides from existing native PPTX files.
 
+## 独立原生稿直接组为论文 Figure
+
+每个源文件只有一页、已明确输入顺序时，直接给自然语言与多个 PPTX；无需用户写 JSON：
+
+```bash
+python scripts/scientific_ppt.py --brief --execute --request "把四个 PPT 合成一页 2×2 文章 Figure，按顺序加 a–d 面板标签" --source A.pptx --source B.pptx --source C.pptx --source D.pptx --output Figure.pptx
+python scripts/scientific_ppt.py --brief --execute --request '把面板 b 中名为“site”的形状填充改为 #CC7722' --source Figure.pptx --output Figure-revised.pptx
+```
+
+按行依次排入格网，按比例放入每个框，为编号单独留白，不覆盖原画。若不想编号可说“不加标签”。默认画幅宽 180 mm，高度取源页比例与行数；可直接说“图宽为 85 mm”或“图宽为 8.5 cm”，宽度允许 50–500 mm，矛盾的尺寸不输出。指定其他物理布局、混合图像、从多页稿中选页，使用下面的审阅配置；数据或样式修改另行绑定，不能被组版请求静默忽略。`native_publication_grid` 回执给出每个来源、位置、保留下来的图表、系列数据验证、整本 XLSX 的 SHA-256。后续限定单个面板且给出原生对象的确切显示名称与十六进制填色时，只修改唯一匹配的实色形状；找不到、重名或渐变形状时不猜测也不产生版本。此窄入口不解释任意自然语言数据点修改，也不表示已在 PowerPoint/Origin 宿主交互验收。
+
+支持保留原生组、文字与上下标、连接线、图表系列缓存、独立可编辑工作簿和原始遮挡顺序。图表保持顶层原生 chart，不是截图；原来在图表前/后的普通形状分别保持在其后/前的原生组。复杂 OOXML 不能盲拷：支持一张可见无隐藏行列、直接引用数据范围的内部数据工作表；拒绝外链、仅缓存图、公式、未引用的非标题单元格、注释或额外/隐藏工作表。匹配的独立 ChartStyle/ColorStyle XML 可复制，其他依赖明确拒绝；参见微软 [ChartStyle](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/4019845e-6b38-47b0-88b9-c6d739e7292f) 与 [ColorStyle](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/cbc9320a-ecf8-4dc2-80dc-4e4bda8f9045) 定义。合并时不把供体的无关批注、备注、母版或其他幻灯片导入目标稿。自然语言组图采用各源共同的自含主题与有效色图；彼此主题冲突、特殊主题资源、嵌套图表、SmartArt 等需要先整理源图，不静默换色/栅格化。图表可能随新框尺寸重新排布，因此仍需比较实际预览。
+
 ## Input
 
 The request is a JSON file next to the supplied panel files. `page_mm` is `[width, height]` in millimetres. Every panel requires a unique `id`, a relative `source`, and a `[x, y, width, height]` `box_mm` inside the page. Image panels use `kind: "image"`. Native panels use `kind: "native"` and a one-based `slide` number.

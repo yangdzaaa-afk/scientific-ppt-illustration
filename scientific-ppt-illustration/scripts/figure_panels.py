@@ -117,6 +117,14 @@ def _rebind(nodes, original, slide, ids):
                     continue
                 if rid not in new_rels:
                     rel = original.part.rels[rid]
+                    if not rel.is_external and rel.reltype==RT.CHART:
+                        from native_panel_charts import copy_chart
+                        if el.tag!='{http://schemas.openxmlformats.org/drawingml/2006/chart}chart':
+                            raise ValueError('Native chart relationship on unexpected element')
+                        imported=copy_chart(rel.target_part,slide)
+                        new_rels[rid]=slide.part.relate_to(imported,RT.CHART)
+                        el.set(attr,new_rels[rid])
+                        continue
                     if rel.is_external or rel.reltype not in (RT.IMAGE, RT.OLE_OBJECT):
                         raise ValueError(
                             "Expected only self-contained image and OLE relationships"
@@ -180,6 +188,11 @@ def _copy_slide(item, original, slide, ids):
         if node.find(".//" + P + "ph") is not None:
             raise ValueError("Use explicit shapes instead of master placeholders")
         for frame in node.iter(P + "graphicFrame"):
+            from native_panel_charts import is_chart_frame,same_theme
+            if frame is node and is_chart_frame(frame):
+                if not same_theme(original,slide):
+                    raise ValueError('Native charts rely on donor theme; use matching source theme before assembly')
+                continue
             objects = list(frame.iter(P + "oleObj"))
             if (
                 frame is not node
@@ -199,7 +212,7 @@ def _copy_slide(item, original, slide, ids):
     x, y, w, h = [v * EMU for v in item["page_box_mm"]]
     sw, sh = item["size"]
     scale = w / sw
-    groups, drawings = [], []
+    groups, drawings, charts = [], [], []
     for chemical, block in groupby(nodes, lambda e: e.tag == P + "graphicFrame"):
         if chemical:
             for frame in block:
@@ -217,14 +230,25 @@ def _copy_slide(item, original, slide, ids):
                         (0, ext, "cy"),
                     )
                 ]
-                _ole(frame, slide, name, bounds)
-                drawings.append(name)
+                if is_chart_frame(frame):
+                    if name in charts:raise ValueError(f"Ambiguous native chart {name}")
+                    ident=frame.find(P+'nvGraphicFramePr/'+P+'cNvPr')
+                    ident.set('name',name)
+                    _set_box(xf,bounds)
+                    slide.shapes._spTree.insert_element_before(frame,'p:extLst')
+                    charts.append(name)
+                else:
+                    _ole(frame, slide, name, bounds)
+                    drawings.append(name)
             continue
         # Split only at OLE boundaries. Moving an overlay in front of its
         # neighbours would change the scientific meaning of the drawing.
         group = slide.shapes.add_group_shape()
         group.name = key if not groups else f"{key}.{len(groups) + 1}"
         groups.append(group.name)
+        if 'panel_key' in item:
+            from edit_native import set_semantic_metadata
+            set_semantic_metadata(group,{'id':f"figure-panel:{item['panel_key']}:block-{len(groups)}",'role':'figure_panel_block'})
         group._element.find(".//" + P + "cNvPr").set("id", str(next(ids)))
         xf = group._element.find(P + "grpSpPr/" + A + "xfrm")
         _set_box(xf, [x, y, w, h])
@@ -240,7 +264,7 @@ def _copy_slide(item, original, slide, ids):
         for node in block:
             _scale_text_and_strokes(node, scale)
             group._element.insert_element_before(node, "p:extLst")
-    item["native_objects"] = {"groups": groups, "drawings": drawings, "scale": scale}
+    item["native_objects"] = {"groups": groups, "drawings": drawings, **({"charts":charts} if charts else {}), "scale": scale}
 
 
 def _copy_origin(item, original, slide, ids):
@@ -296,6 +320,10 @@ def assemble(path, sheets, *, fresh):
     if fresh:
         prs.slide_width, prs.slide_height = map(Mm, page)
     cache = {}
+    if fresh and sheets[0]["options"].get("shared_native_theme"):
+        from native_panel_charts import share_figure_theme
+        cache={i["_source"]:Presentation(i["_source"]) for sheet in sheets for i in sheet["panels"]}
+        share_figure_theme(prs,cache.values())
     for index, sheet in enumerate(sheets):
         slide = (
             prs.slides.add_slide(prs.slide_layouts[6]) if fresh else prs.slides[index]
@@ -343,7 +371,10 @@ def assemble(path, sheets, *, fresh):
                         w,
                     )
                 _label(slide, item, j, opts, pos)
-    save(prs, path, new=fresh, overwrite=not fresh)
+    import re
+    workbooks=tuple(str(part.partname).lstrip('/') for part in prs.part.package.iter_parts()
+                    if re.fullmatch(r'/ppt/embeddings/figure-data[1-9][0-9]*\.xlsx',str(part.partname)))
+    save(prs, path, new=fresh, overwrite=not fresh,preserved_workbooks=workbooks)
 
 
 def _windows_export(path, folder, width, roundtrip=False, slides=None, *, app=None):
