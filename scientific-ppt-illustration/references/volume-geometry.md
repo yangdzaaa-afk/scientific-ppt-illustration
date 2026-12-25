@@ -69,3 +69,22 @@ negative_mesh = surfaces.negative
 预算约束的是三角网格拓扑。调用 `spatial_geometry.draw_mesh(..., max_shapes=...)` 时，投影面片数量仍受独立 PPT 形状预算控制；一个三角面通常需要一个原生路径，复杂等值面可能需要降采样输入或提高预算并确认文件性能。该操作不得静默删面或转换成整图位图。
 
 测试覆盖非正交及左手仿射平面的世界平面方程与朝外法向、封闭球面的顶点共享与双面邻接、边界截断状态、精确层级节点、恒定/空表面、非法数值、极端有限标量、逐遍预算和 Cube 输入不变性。双面测试另检查正负闭合双叶各自的外向法线、符号与来源记录、非正交/左手平面的两符号绕向，以及超合计预算或缺失任一符号时在顶点插值前失败。Python 测试验证数据拓扑及网格结构；它不等同于 PowerPoint 跨平台渲染或科学计算结果的独立验证。
+
+## 从自然语言和真实 Cube 生成原生 PPT
+
+在 Skill 根目录运行。输入必须是单标量 `.cube` 或 `.cub`；下例数值仅演示写法，实际等值面阈值必须来自用户或已确认的科研流程。无需 VTK/PyVista，也不需要手工写三角面或把截图放进 PPT。
+
+```sh
+python scripts/scientific_ppt.py --brief --execute --request '把 Gaussian Cube 电子密度等值面做成原生可编辑 PPT，阈值 0.024' --source density.cube --output density-deck
+python scripts/scientific_ppt.py --brief --execute --request '按 Cube 的正负等值面 ±0.036 生成原生 PPT，方位角 45，仰角 20' --source signed.cube --output signed-deck
+```
+
+文件夹内 `scenes.pptx` 是同一固定视角下可编辑的原生面片，`scene.record.json` 保存可重新编译的 Scene IR、完整网格、视角及源指纹（单文件输出亦支持 `.pptx`，但无该单独记录）。保留原始 Cube；改阈值需要从它重新提取，不是从 PPT 逆推。单层级默认非负值取高侧、负值取低侧；对称双层级分别取高/低侧，颜色只是显示约定。各层面片在同一组中按共享深度排序，不是两个可任意前后覆盖的独立群组，也不是可拖转的三维实体。可在 `edit_native` 先清点后用 `within_semantic_id=cube-surface` 加 `name_prefix="cube-surface / positive / "` 限定正面，`expected` 检查实际可见面数。颜色修改不改变源场。
+
+默认正交方位角 35°、仰角 25° 自适应页面边框，不重写源坐标。默认合计 4,000 个输入面；最大可指定 10,000 面，实际输出仍受 Scene IR 的 5,000 原生对象、20,000 路径命令和 2 MB 源场景限制。超额或阈值恰等于网格结点会拒绝，不擅自调阈值、平滑、减面或转 PNG。缺阈值请提供可信数值；负轴计数的长度单位必须显式确认，标量单位不从文件名/标题推断。显式选项可在第二个 `--source` 提供小型 JSON，例如：
+
+```json
+{"source_sha256":"<original Cube file SHA-256>","magnitude":0.036,"scalar_unit":"source-declared units","length_unit":"bohr","colors":["BB6B51","527D9A"],"azimuth":35,"elevation":25,"max_faces":4000}
+```
+
+`level` 和 `magnitude` 二选一，单层级可用 `inside:"high"` 或 `"low"`；显式选项和请求有冲突则拒绝。视图仅是不透明面的平均深度排序，不保证相交或半透明的像素级可见性。需要真实渲染或混合版时沿用 [Rendered/Hybrid 场景](rendered-3d.md)，不要将单张渲染图称为原生面片。此流程没有推断化学键或凭截图还原计算场。

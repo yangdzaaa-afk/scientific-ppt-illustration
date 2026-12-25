@@ -50,7 +50,7 @@ _EXTRA_SOURCES = {
     # (learn/apply/check/learn-apply/reuse-master); three sources at most.
     "template_style": ("rules", "target"), "paper_visual": ("revised",),
 }
-_OPTIONAL_SOURCES = {"manuscript_lint": ("spec", "companion"), "publication_pdf_review": ("word",),
+_OPTIONAL_SOURCES = {"native_cube_surface": ("volume_options",), "manuscript_lint": ("spec", "companion"), "publication_pdf_review": ("word",),
                      "origin_lens": ("reference",), "microscopy": ("spec",), "figure_print": ("spec",),
                      "paper_visual": ("previous",), "manuscript_review": ("previous",),
                      "origin_decks": ("report",), "origin_batch": ("reuse",),
@@ -60,7 +60,7 @@ _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
     "journal_guidelines", "template_style", "figure_contract", "scene_compile", "crystal_structure",
-    "scene_workflow",
+    "scene_workflow", "native_cube_surface",
 }
 
 
@@ -110,6 +110,15 @@ def _missing_parameters(action, execution):
         return ["explicit action or direct script required"]
     if route == "reference_figure_reconstruction" and args.get("reference_plan_required"):
         return ["agent-reviewed object or scene plan with source hash; see reference_inspection (no PPTX written)"]
+    if route == "rendered_3d_scene" and Path(str(args.get("source",""))).suffix.lower() in {".cube",".cub"}:
+        return ["Rendered/Hybrid needs a render-scene JSON with explicit layers: type=isosurface, original cube_text and levels; --assemble supplies Hybrid PPTX. No native/raster substitution."]
+    if route == "native_cube_surface":
+        if args.get("cube_boundary"):
+            return [args["cube_boundary"]]
+        if not args.get("source") or Path(args["source"]).suffix.lower() not in {".cube",".cub"}:
+            return ["original scalar .cube/.cub (never infer a field from a screenshot)"]
+        if not args.get("volume_options") and not args.get("volume_level"):
+            return ["explicit isovalue in original scalar units: e.g. 阈值 0.02 or 正负等值面 ±0.02; optional source-bound options JSON"]
     if route == "scene_workflow" and args.get("source") and not source_fields_ok(args["source"]):
         # A PPTX alone is not a Scene IR. Never try to decode a real deck as JSON.
         return ["Scene IR or scene workflow JSON (PPTX alone does not identify the editable source scene)"]
@@ -1248,6 +1257,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 stream.write(data)
             target = destination
             report = {"palette": result, "review_required": True}
+    elif route == "native_cube_surface":
+        from native_cube_surface import build
+        options = None
+        if args.get("volume_options"):
+            options_path = source_path("volume_options")
+            if options_path.suffix.lower() != ".json" or options_path.stat().st_size > 65536:
+                raise ValueError("Volume options require a small JSON file bound to the Cube hash")
+            options = json.loads(options_path.read_text("utf-8-sig"))
+        target, report = build(source,destination,manifest.metadata.get("request_text",""),
+                               expected_sha256=frozen[source],options=options)
     elif route == "rendered_3d_scene":
         from rendered_scientific_3d import render_scientific_3d_png
 

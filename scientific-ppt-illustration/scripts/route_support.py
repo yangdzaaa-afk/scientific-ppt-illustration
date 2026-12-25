@@ -376,6 +376,15 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "evidence_level": "bounded reconstruction cases",
         "missing_defaults": ["reference file", "panel inventory", "approved object plan"],
     },
+    "native_cube_surface": {
+        "implementation_status":"partial",
+        "required_inputs":["one scalar .cube/.cub source","explicit isovalue or symmetric +/- magnitude in original scalar units","new PPTX or directory"],
+        "produces":["fixed-view editable native mesh faces and original-field fingerprint"],
+        "host_boundary":"no GUI needed; native projected faces, not a rotatable 3-D solid; no silent resampling, scientific-unit inference or raster fallback",
+        "execution":"Cube reader, indexed isosurface extraction and shared-camera native mesh compilation",
+        "evidence_level":"bounded scalar-volume source tests",
+        "missing_defaults":["scalar Cube","isovalue: e.g. 阈值 0.02 or 正负等值面 ±0.02; optional source-bound options JSON"],
+    },
     "rendered_3d_scene": {
         "implementation_status": "partial",
         "required_inputs": ["structure/field source", "render settings", "delivery mode"],

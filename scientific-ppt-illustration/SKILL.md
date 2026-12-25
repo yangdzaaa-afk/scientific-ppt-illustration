@@ -7,6 +7,8 @@ description: pptskill。科研改稿中说“我们自己的 PPT skill”、只�
 
 Word 全文任务先区分只读提取、检查和实际排版。见[论文语义与原生样式](references/manuscript-semantics-lint.md)。提取摘要、关键词用 `manuscript_semantics`。正文与 SI 互引核查同时传入两份 DOCX。批量排版用 `manuscript_format`，混合段只改域和对象之外的普通文字。JACS 无模板 Article 可按名称选用内置规则，其他期刊先查官方指南或作者模板，按核实的要求生成规范。图稿配色与正文、SI 排版一起做时走 `paper_series.step` 的 `word_styles`、`palette_bindings` 和 `origin_palette`。报告保护项及未验证的分页和图稿。只要求检查时禁止写稿。
 
+有真实 Gaussian Cube 并要求 PPT 原生可编辑等值面时，直接将 Cube 与明确的单阈值或正负幅值交给统一入口；它会用共享相机生成可编辑面片，不默认转成 PNG。单位、预算和再编辑见[原生体数据等值面](references/volume-geometry.md)。
+
 需要“拖动小圈，大圈数据跟着变”或“拖大圈，曲线一起移动”时用 [Origin 联动放大图](references/origin-figures.md) 和 `scripts/origin_lens.py`。默认小圈调整范围，大圈移动整层。旧版双层工程可用 `--upgrade` 在新文件修复。
 
 Origin 图放进 PPT 时，默认使用带源数据表的嵌入式 Origin Graph OLE 和 EMF 矢量预览。新图、改图和换数据都走 `origin_figures.transfer`，在私有实例临时启用工作簿保存，不依赖用户的系统变量。核对实际嵌入内容、工作表和必要公式。仅有静态图片、外链或隐藏曲线数据时明确说明缺口。没有源表的旧图不能宣称恢复了工作表。

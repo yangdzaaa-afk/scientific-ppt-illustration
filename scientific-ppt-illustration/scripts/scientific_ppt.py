@@ -297,6 +297,22 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
     has_raster = any(p.suffix.lower() in raster_types for p in source_paths)
     has_structure = any(p.suffix.lower() in {".cif", ".mcif", ".vasp", ".poscar"}
                         or p.name.upper() in {"POSCAR", "CONTCAR"} for p in source_paths)
+    # A POSCAR/CONTCAR is a coordinate source, not a reconstruction JSON.
+    # Lattice edges are not chemical bonds. Never call atom markers and
+    # cell outlines a completed ball-and-stick model.
+    if (not pending_chain and len(source_paths)==1 and
+            (source_paths[0].name.upper() in {"POSCAR","CONTCAR"} or source_paths[0].suffix.lower() in {".poscar",".vasp"})
+            and routed["route"] in {"reference_figure_reconstruction","crystal_structure","rendered_3d_scene","scientific_ppt_illustration"}
+            and re.search(r"原生|native|可编辑",request,re.I)
+            and re.search(r"晶胞|原子点阵|球棍|ball.and.stick",request,re.I)
+            and not re.search(r"参考图|截图|图片|不要画|仅检查|只检查|只读|仅导出|不生成",request)):
+        if routed["route"] != "crystal_structure":
+            routed=route("根据 POSCAR 绘制原生晶胞")
+            routed["query"]=request
+        if re.search(r"球棍|ball.and.stick",request,re.I) and not re.search(r"(?:不用|不要|无需|不画|不做)\s*球棍",request):
+            source_role_issue=("POSCAR/CONTCAR contains coordinates, not a periodic bond list. For a native ball-and-stick "
+                               "model supply confirmed periodic bond endpoints and image offsets to periodic_solid; "
+                               "or request only crystal cell and atom markers. No guessed bonds or unfinished PPTX.")
     if (not pending_chain and has_raster and has_structure
             and routed["route"] in {"crystal_structure", "reference_figure_reconstruction"}):
         # Never silently ignore the reference image, infer coordinates from it,
@@ -461,6 +477,15 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     elif route_id != "entity_provenance" and len(paths) > 1 + len(extras):
         raise ValueError("unexpected extra source for " + route_id)
     args.update(zip(extras, paths[1:]))
+    if route_id == "native_cube_surface":
+        from native_cube_surface import request_level
+        try:
+            args["volume_level"] = request_level(request)
+        except ValueError as error:
+            args["cube_boundary"] = str(error)
+        display_conditions = re.sub(r"(?:不需要|无需|不要|不|非|without)\s*(?:透明|可旋转|transparency|rotation)", "", request, flags=re.I)
+        if re.search(r"透明|translucen|transparen|可旋转|交互.{0,4}三维|rotatable",display_conditions,re.I):
+            args["cube_boundary"]="Native Cube output is opaque fixed-view geometry, not a transparent or interactive solid. Select an opaque fixed view or explicitly request a Rendered/Hybrid scene."
     reference_inspection = plan.get("reference_inspection")
     if reference_inspection and not args.get("reference_plan"):
         # A plain reference is an inspection input, not a scientific object plan.

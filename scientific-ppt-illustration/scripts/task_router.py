@@ -1603,6 +1603,20 @@ def _route_uncached(text: str) -> dict:
             "suggestions": [], "capability_ids": ["C069"], "required_mode": "hybrid",
             "load_order": ["task_router.py", "query_capabilities.py", "scripts/chemdraw_update.py"],
         }, text)
+    from native_cube_surface import native_request
+    if native_request(text):
+        item = {"route":"native_cube_surface", "primary":"scripts/native_cube_surface.py",
+                "secondary":("scripts/volume_geometry.py","scripts/scene_mesh.py"),
+                "documents":("references/volume-geometry.md","references/cube-data.md"),
+                "required_mode":"native","verification":"scientific","forbid_full_slide_picture":True,
+                "capability_ids":("C031",)}
+        # The volume capability is authoritative here; generic PPT matches
+        # about documents or unrelated chart production are not next steps.
+        entry = next(row for row in read_catalog() if row["id"] == "C031")
+        lead = _summary(entry,["cube","isosurface"])
+        lead.update(entry=item["primary"], doc=item["documents"][0])
+        return assess_route(_advice(text,[_route_summary(item,["native_cube_isosurface"],8000)],
+                                    constraints,[lead],"Use the supplied scalar Cube and an explicit level; never substitute raster output."),text)
     local = _local_route(text, matches, aliases, blocked, constraints)
     if not explicit_attachment and top.get("route") != "scientific_ppt_illustration":
         # A plain reflow request with a negated redraw/color condition should
