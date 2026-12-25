@@ -129,3 +129,13 @@ python scripts/manuscript_lint.py manuscript.docx --spec-name sci_manuscript
 以具体刊名执行只读检查时，入口采用 `lint_profile`，而非用于授权排版写入的 `profile`。正文与 SI 作为两个 DOCX 传入时分别选择对应部分的规则。报告的 `rule_coverage.evaluated` 只列出实际比较过的角色和属性；`pending`、`manual_policies` 及 `source_review` 保留未自动检查或仍需核对的条件。`succeeded` 表示检查运行完毕，不是符合所有投稿要求。JACS Communication 总字数只报告可核正文、摘要、题注等文字的小计；超出上限可提示，未超过也仍需核对图形文字和图脚注，不把“≤2200”视为合规证书。不明计数范围和未确定稿件阶段不得授权改写。
 
 标题可按含空格或不含空格的字符数校验。单独的 Abstract 标题可接空段及多段摘要，至下一已识别的章节边界；普通内联 `Abstract:` 只标记所在段，不猜测任意后续正文。图号检查支持 `Figures 1 and S2`、`Figs. S1–S3` 之类的编号并列及有界数字范围。跨段/栏的实际页面位置仍需在桌面 Word 复核。
+
+### 正文排版并联合检查 SI
+
+以已有正文排版权限的 JACS Article 为例，在技能根目录运行：
+
+```text
+python scripts/scientific_ppt.py --execute --request "把这篇论文按照 JACS 的投稿要求整理好，正文和 SI 一起检查。" --source main.docx --source SI.docx --output journal-review
+```
+
+按**正文在先、SI 在后**传入两份不同的 DOCX；`--output` 是不带扩展名、之前不存在的新目录，不是单个 Word 路径。交付包括按已授权样式修订的 `main.docx`、字节不变的 `SI.docx`、以及对**输出正文**和 SI 分别按适用范围核查的 `journal-review.json`。报告可包含待人工判断的规则，运行成功不代表期刊合规或已在桌面 Word 验收。没有可用的正文排版权限、缺少 SI 或另行要求改写 SI 时，不按正文样式强行处理；仅检查时可把请求改为“按 JACS 的投稿要求检查正文和 SI”，不提供 `--output`。

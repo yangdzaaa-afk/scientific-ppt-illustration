@@ -82,7 +82,7 @@ def test_joint_journal_scope_is_not_a_license_to_format_si(tmp_path):
     pending = run_request("按 JACS 投稿要求整理论文，正文和 SI 一起检查",
                           sources=[main, supplement], destination=output)
     assert pending["status"] == "needs_input" and not output.exists()
-    assert [d["status"] for d in pending["requested_deliverables"]] == ["pending", "pending"]
+    assert [d["status"] for d in pending["requested_deliverables"]] == ["pending"] * 3
     for part in ("SI", "supplementary materials"):
         scope = route(f"按 JACS 的投稿要求检查 {part}")["parameters"]["journal"]
         assert scope["parts"] == ["si"] and scope["profile"] is None
@@ -95,6 +95,69 @@ def test_joint_journal_scope_is_not_a_license_to_format_si(tmp_path):
         assert result["route"] == "manuscript_lint"
         assert any(label in item and "checks" in item for item in result["support"]["required_inputs"])
         assert not any("typography" in item for item in result["support"]["required_inputs"])
+
+
+def test_journal_format_then_joint_review_publishes_complete_new_directory(tmp_path, monkeypatch):
+    import hashlib
+
+    request = "把这篇论文按照 JACS 的投稿要求整理好，正文和 SI 一起检查。"
+    main = manuscript(tmp_path, [("Results", "Heading 1"), ("See Figure S2.", None)])
+    si = tmp_path / "supp.docx"
+    doc = Document()
+    doc.add_paragraph("Figure S2. Supporting measurements.")
+    doc.save(si)
+    inputs = [p.read_bytes() for p in (main, si)]
+    dst = tmp_path / "journal-bundle"
+    state = run_request(request, sources=[main, si], destination=dst)
+    assert state["status"] == "succeeded", state["nodes"]
+    assert all(p.is_file() for p in map(Path, [d["path"] for d in state["requested_deliverables"]]))
+    assert {p.name for p in dst.iterdir()} == {"main.docx", "SI.docx", "journal-review.json"}
+    report = json.loads((dst / "journal-review.json").read_text())
+    assert report["format"]["spec"] == "jacs_article" and report["format"]["revisions"] > 0
+    assert report["lint"]["spec"] == "jacs_article" and report["lint"]["companion"]["spec"] == "jacsat"
+    assert report["lint"]["source_sha256"] == hashlib.sha256((dst / "main.docx").read_bytes()).hexdigest()
+    assert not any(f["code"] == "missing_caption" for f in report["lint"]["findings"])
+    assert (dst / "SI.docx").read_bytes() == inputs[1]
+    assert [p.read_bytes() for p in (main, si)] == inputs
+    assert report["review_required"] and report["visual_validation"] == "not_run"
+    meta = state["artifacts"]["result_1"]["metadata"]
+    assert meta["bundle"] and meta["review_required"] and not meta["host_started"]
+    preserved = {p.name:p.read_bytes() for p in dst.iterdir()}
+    assert run_request(request, sources=[main, si], destination=dst)["status"] == "failed"
+    assert {p.name:p.read_bytes() for p in dst.iterdir()} == preserved
+
+    bad_si = tmp_path / "broken.docx"
+    bad_si.write_bytes(b"not a document")
+    untouched = tmp_path / "no-half-bundle"
+    assert run_request(request, sources=[main, bad_si], destination=untouched)["status"] == "failed"
+    assert not untouched.exists()
+    missing = tmp_path / "no-si"
+    assert run_request(request, sources=[main], destination=missing)["status"] == "needs_input"
+    assert not missing.exists()
+    no_authority = run_request(request.replace("JACS", "Applied Catalysis B"),
+                               sources=[main, si], destination=missing)
+    assert no_authority["status"] == "needs_input" and not missing.exists()
+    for suffix in ("，SI 也需要重新排版", "，不要修改正文"):
+        protected = run_request(request + suffix, sources=[main, si], destination=missing)
+        assert protected["status"] == "needs_input" and not missing.exists()
+    assert [p.read_bytes() for p in (main, si)] == inputs
+    export = run_request(request + "然后导出 PDF", sources=[main, si], destination=missing)
+    assert export["status"] == "needs_input" and not missing.exists()
+    assert [d["route"] for d in export["requested_deliverables"]] == [
+        "manuscript_format", "manuscript_lint", "figure_print"
+    ]
+
+    import cli_runtime
+
+    publish = cli_runtime.publish_new_directory
+    def racing_writer(stage, destination):
+        destination.mkdir()  # appeared after startup, before final publication
+        publish(stage, destination)
+
+    monkeypatch.setattr(cli_runtime, "publish_new_directory", racing_writer)
+    collision = run_request(request, sources=[main, si], destination=missing)
+    assert collision["status"] == "failed" and list(missing.iterdir()) == []
+
 
 
 @pytest.mark.parametrize(

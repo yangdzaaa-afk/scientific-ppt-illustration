@@ -109,6 +109,16 @@ def _missing_parameters(action, execution):
         return ["Scene IR or scene workflow JSON (PPTX alone does not identify the editable source scene)"]
     if route == "scene_workflow" and args.get("baseline_pptx") and not args.get("edited_pptx"):
         return ["supply both the original baseline_pptx and the actual edited_pptx after the Scene IR"]
+    if route == "manuscript_format" and args.get("joint_journal"):
+        missing = [label for key, label in (("source", "main DOCX first"), ("companion", "SI DOCX second"))
+                   if not args.get(key) or Path(args[key]).suffix.lower() != ".docx"]
+        if args.get("journal_scope_issue"):
+            missing.append(args["journal_scope_issue"])
+        if not args.get("profile"):
+            missing.append("authorized body typography for this journal, article type and submission stage")
+        if not args.get("destination") or Path(args["destination"]).suffix:
+            missing.append("new output directory, not a DOCX file")
+        return missing
     if route == "template_style":
         plan = args.get("template_style") if isinstance(args.get("template_style"), Mapping) else {}
         needed = {
@@ -848,6 +858,23 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from manuscript_semantics import build_index
 
         report = build_index(source)
+    elif route == "manuscript_format" and args.get("joint_journal"):
+        from cli_runtime import publish_new_directory
+        from manuscript_format import journal_review_bundle
+
+        companion = source_path("companion")
+        if source == companion:
+            raise ValueError("Supply distinct main and SI manuscripts")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=destination.parent) as tmp:
+            stage = Path(tmp) / "bundle"
+            stage.mkdir()
+            report = journal_review_bundle(source, companion, stage, args["journal_request"])
+            if (report["format"]["source_sha256"] != frozen[source]
+                    or report["lint"]["companion"]["source_sha256"] != frozen[companion]):
+                raise ValueError("Main or SI changed after the sources were frozen")
+            publish_new_directory(stage, destination)
+        target = destination / "journal-review.json"
     elif route == "manuscript_format":
         from manuscript_format import apply_styles
 
@@ -1299,6 +1326,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         route == "reference_figure_reconstruction" and report.get("delivery_mode") != "Native"
     ):
         metadata.update(status="candidate_written")
+    if route == "manuscript_format" and args.get("joint_journal"):
+        metadata.update(bundle=True, review_required=True, host_started=False)
     if route == "paper_visual_consistency":
         if target == destination:
             metadata.update(status="proposed", completion_claim="palette_proposal_only")

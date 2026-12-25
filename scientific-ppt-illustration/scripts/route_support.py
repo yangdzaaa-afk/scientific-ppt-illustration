@@ -901,6 +901,30 @@ def actionable_text(text: str) -> str:
     return _NEGATED_ACTION.sub("", compact)
 
 
+def joint_journal_scope(request, parameters):
+    """A joint check does not authorize editing SI, or an explicitly protected main."""
+    si = r"(?:(?<![a-z])si(?![a-z])|supporting information|supplementary (?:information|materials?)|补充(?:材料|信息))"
+    for item in parameters.get("protected_scope", []):
+        if item.get("rule") != "do_not_modify" or not re.fullmatch(si, str(item.get("target", "")).strip(), re.I):
+            return "resolve protected scope before formatting the main manuscript"
+    if re.search(r"(?:正文|主稿|main (?:text|manuscript))[^,，；;.。]{0,8}"
+                 r"(?:保持不变|原样保留|不能改|不要改|不改|untouched|unchanged)", request, re.I):
+        return "the request protects the main manuscript from changes"
+    # Only bind SI as an untouched companion when it is in a check-only clause.
+    # Ambiguous/new actions in its clause must not be reported as completed.
+    clauses = re.split(r"[，,；;。.!！]|(?:并|然后|再|and then)\s*(?=检查|核对|核查|check|lint|review)",
+                       request, flags=re.I)
+    scoped = [clause for clause in clauses if re.search(si, clause, re.I)]
+    checks = r"检查|核对|核查|审查|校对|check|lint|review"
+    edit = r"排版|整理|修改|重排|统一|重写|格式化|改写|format(?:ting)?|restyle|rewrite"
+    for clause in scoped:
+        if re.search(edit, actionable_text(clause), re.I):
+            return "SI rewriting is not authorized by a main-text profile; specify a separate SI scope"
+    if not any(re.search(checks, clause, re.I) for clause in scoped):
+        return "specify that the SI is to be preserved and checked jointly"
+    return None
+
+
 def _journal_operations(text: str) -> list[str]:
     compact = actionable_text(text)
     operations = []
@@ -1842,8 +1866,13 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
             required = ["DOCX", f"{label}: {purpose}" if label else purpose]
             missing = ["DOCX"]
             if route == "manuscript_format":
-                required.append("new DOCX path")
-                missing.append("new DOCX path")
+                if ({"main", "si"} <= set(parameters.get("documents", ()))
+                        and "lint_manuscript" in parameters.get("operations", ())):
+                    required.extend(["main DOCX first, SI DOCX second", "new output directory for both candidates and joint report"])
+                    missing = ["main DOCX", "SI DOCX", "new output directory"]
+                else:
+                    required.append("new DOCX path")
+                    missing.append("new DOCX path")
     if "linked_styles" in result.get("matched_triggers", []):
         required.extend(["word_styles per DOCX", "semantic_palette and target bindings",
                          "origin_palette for Origin curves"])

@@ -1500,6 +1500,15 @@ def _with_notes(entries: list[dict]) -> list[dict]:
     return entries
 
 
+def runtime_summary(entries):
+    """Do not conflate entered functions, successful jobs and verified features."""
+    counts = {}
+    for name in ("run_status", "runtime_verdict"):
+        values = [e.get(name) for e in entries]
+        counts[name] = {v: values.count(v) for v in sorted({v for v in values if v})}
+    return counts
+
+
 def build_report(entries: list[dict]) -> dict:
     _with_notes(entries)
     counts = _counts(entries)
@@ -1536,6 +1545,7 @@ def build_report(entries: list[dict]) -> dict:
             "characteristic_modules": "curated subset of implementation scripts that carries the capability's headline feature; shared helper modules owned by other capabilities are excluded",
         },
         "summary": counts,
+        "observed_runtime": runtime_summary(entries),
         "capabilities": entries,
     }
     return report
@@ -1595,9 +1605,23 @@ def render_markdown(report: dict) -> str:
         f"**executed {s['executed']} 条 / imported_only {s['imported_only']} 条 / not_reached {s['not_reached']} 条**（合计 {s['total']}）。"
         "按「该能力标题功能是否真的跑了」的功能证据口径："
         f"**yes {s['feature_yes']} 条 / partial {s['feature_partial']} 条 / no {s['feature_no']} 条**——"
-        f"也就是说 {s['total']} 条 B 档里只有 {s['feature_yes']} 条能确认统一入口真正执行了该能力的功能，"
+        f"其中 {s['feature_yes']} 条通过本轮专门功能产物断言，"
         f"{s['feature_partial'] + s['feature_no']} 条尚无完整的本轮功能断言。"
     )
+    add("")
+    context = report.get("run_context") or {}
+    if context.get("source_revision"):
+        add(f"**本轮范围**：源码 `{context['source_revision'][:12]}`；{context['platform']}，Python {context['python']}。"
+            f"另行比对 {context['independent_file_size_and_sha256_matches']} 个实际产物的字节数和 SHA-256。"
+            "此计数不是图稿视觉质量或宿主渲染的鉴定。")
+        add("")
+    actual = runtime_summary(entries)
+    add("**实跑结果**：" + "，".join(f"{k} {v}" for k, v in actual["run_status"].items()) + "。")
+    rules = {"verified": "功能产物断言通过", "executed_not_fully_asserted": "产物已生成、未充分断言功能",
+             "environment_blocked": "环境阻塞", "failed": "运行失败", "missing_artifact": "缺所需产物",
+             "feature_not_reached": "未触发所需算法", "feature_assertion_failed": "功能产物断言失败"}
+    add("**证据分级**：" + "，".join(f"{rules.get(k, k)} {v}" for k, v in actual["runtime_verdict"].items()) + "。")
+    add("partial 不是功能失效，也不是已全面验收；历史人工标签只作对照。")
     add("")
     promoted = [e for e in entries if e.get("tier_now") not in (None, "B_indirect")]
     if promoted:
@@ -1649,7 +1673,7 @@ def render_markdown(report: dict) -> str:
         add("")
     executed_but_no = [e["id"] for e in entries if e["verdict"] == "executed" and e.get("feature_evidence") == "no"]
     if executed_but_no:
-        add("字面 `executed` 但功能证据为 **no**（执行到的只是共用底座/辅助函数）：" + "、".join(executed_but_no) + "。")
+        add("进入过实现函数但本轮未通过功能验收（详见该行运行状态与原因）：" + "、".join(executed_but_no) + "。")
         add("")
 
     add("## 3. 逐项验证（%d 条，按能力 id 排序）" % len(ASSIGNED_TIER_B))
@@ -1716,10 +1740,10 @@ def render_markdown(report: dict) -> str:
     add("## 7. 复现")
     add("")
     add("```sh")
-    add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py            # 重跑全部并重写两份报告")
-    add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py --only C001,C004")
-    add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py --check    # 只校验已提交报告")
-    add("D:/Python/Python313/python.exe -m pytest scientific-ppt-illustration/tests/test_indirect_capability_report.py -q")
+    add("python tools/indirect_capability_probe.py            # 重跑全部并重写两份报告")
+    add("python tools/indirect_capability_probe.py --only C001,C004")
+    add("python tools/indirect_capability_probe.py --check    # 只校验已提交报告")
+    add("python -m pytest scientific-ppt-illustration/tests/test_indirect_capability_report.py -q")
     add("```")
     add("")
     return "\n".join(lines)
@@ -1762,6 +1786,8 @@ def check_reports() -> int:
         if e.get("feature_evidence") not in FEATURE_LEVELS:
             problems.append(f"{e['id']}: bad feature_evidence")
     counts = _counts(entries)
+    if any("runtime_verdict" in e for e in entries) and report.get("observed_runtime") != runtime_summary(entries):
+        problems.append("observed runtime counts differ from the per-capability rows")
     if counts != report["summary"]:
         problems.append("summary counts do not match rows")
     md = OUT_MD.read_text(encoding="utf-8")

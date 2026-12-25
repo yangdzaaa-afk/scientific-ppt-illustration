@@ -192,15 +192,15 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             pending_chain = [{"request": p, "route": r} for p, r in zip(parts, stages)]
             routed = route(parts[0])
     params = routed.get("parameters", {})
-    if (not pending_chain and routed["route"] == "manuscript_format"
-            and {"main", "si"} <= set(params.get("documents", ()))
-            and "lint_manuscript" in params.get("operations", ())):
-        # A companion DOCX is not a format-spec JSON. Until the format-to-joint-
-        # lint handoff is bound, never run only the first requested operation.
-        pending_chain = [
-            {"request": request, "route": "manuscript_format"},
-            {"request": request, "route": "manuscript_lint"},
-        ]
+    joint_journal = (not pending_chain and routed["route"] == "manuscript_format"
+                     and params.get("journal")
+                     and {"main", "si"} <= set(params.get("documents", ()))
+                     and "lint_manuscript" in params.get("operations", ()))
+    if joint_journal and chain:
+        # The print route accepts a slide deck, not the Word/SI review bundle.
+        pending_chain = [{"request": chain[0], "route": task} for task in ("manuscript_format", "manuscript_lint")]
+        pending_chain.append({"request": chain[1], "route": "figure_print"})
+        joint_journal = False
     if (routed["route"] == "figure_source_inspection" and len(source_paths) == 2
             and not re.search(r"只读|只看|看看|检查|核对|核查|不要|不改|不修改|禁止|无需|别改|inspect|read.only", request, re.I)
             and source_paths[0].suffix.lower() == ".opju" and source_paths[1].suffix.lower() == ".json"
@@ -224,6 +224,7 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         **({"source_request": chain[0], "print_request": chain[1],
             "requested_deliverables": ["edited_pptx", "print_exports"]} if chain else {}),
         **({"unsupported_chain": pending_chain} if pending_chain else {}),
+        **({"joint_journal": True} if joint_journal else {}),
         "executor": {
             "module": "scripts.workflow_actions",
             "class": "ActionRegistry",
@@ -290,6 +291,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     from workflow_actions import _READ_ONLY, _OPTIONAL_SOURCES, _is_patch, source_fields
 
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
+    if plan.get("joint_journal"):
+        extras = ("companion",)
     if route_id == "manuscript_lint" and len(paths) > 1 and Path(paths[1]).suffix.lower() == ".docx":
         extras = ("companion", "spec")
     if route_id != "entity_provenance" and len(paths) > 1 + len(extras):
@@ -305,7 +308,13 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         raw = raw_spectra_plan(request, paths, route_id)
         if raw:
             args.update(raw)
-    if route_id == "manuscript_lint" and not args.get("spec"):
+    if plan.get("joint_journal"):
+        from journal_library import profile
+        from route_support import joint_journal_scope
+
+        args.update(joint_journal=True, journal_request=request, profile=profile(request, part="main"),
+                    journal_scope_issue=joint_journal_scope(request, plan["route"]["parameters"]))
+    elif route_id == "manuscript_lint" and not args.get("spec"):
         from journal_library import lint_profile
 
         args["profile"] = lint_profile(request, part="main" if args.get("companion") else None)
@@ -427,6 +436,14 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             {"kind": kind, "status": state["nodes"][i + 2]["status"],
              "path": state["artifacts"].get("result_" + str(i + 1), {}).get("path")}
             for i, kind in enumerate(plan["requested_deliverables"])]
+    if plan.get("joint_journal"):
+        published = state["artifacts"].get("result_1", {}).get("metadata", {}).get("report", {})
+        status = "succeeded" if published.get("files") else "failed" if state["status"] == "failed" else "pending"
+        state["requested_deliverables"] = [
+            {"kind": kind, "status": status,
+             "path": str(Path(args["destination"]) / name) if status == "succeeded" else None}
+            for kind, name in (("formatted_main", "main.docx"), ("unchanged_si", "SI.docx"),
+                               ("joint_lint_report", "journal-review.json"))]
     state["metadata"]["advisory"] = state["plan_only"]
     state["metadata"]["execution_ready"] = state["execution_ready"]
     return state
