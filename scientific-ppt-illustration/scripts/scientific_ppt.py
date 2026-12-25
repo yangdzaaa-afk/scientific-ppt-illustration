@@ -245,7 +245,7 @@ def _authored_svg_request(request):
                 or re.fullmatch(en,request.strip(),re.I))
 
 
-def plan_request(request: str, *, limit: int = 8, sources=None,
+def _discover(request: str, *, limit: int = 8, sources=None,
                  entity_labels=None, entity_aliases=None) -> dict:
     if not isinstance(request, str) or not request.strip():
         raise ValueError("request must be nonempty text")
@@ -291,6 +291,7 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             and source_paths[0].suffix.lower() == ".opju" and source_paths[1].suffix.lower() == ".json"
             and set(routed["matched_triggers"]) & {"plot_fill", "plot_style", "peak_labels"}):
         routed = route("执行谱图修改")
+    contact_policy = None
     reference_inspection = None
     source_role_issue = None
     raster_types = {".png", ".jpg", ".jpeg"}
@@ -309,11 +310,14 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         if routed["route"] != "crystal_structure":
             routed=route("根据 POSCAR 绘制原生晶胞")
             routed["query"]=request
+    if (not pending_chain and routed["route"] == "crystal_structure" and len(source_paths) == 1 and
+            (source_paths[0].name.upper() in {"POSCAR","CONTCAR"} or source_paths[0].suffix.lower() in {".poscar",".vasp"})):
         from periodic_display_contacts import wants_contacts
         if wants_contacts(request):
             from periodic_display_contacts import _HELP,request_policy
             try:
-                if not request_policy(request):
+                contact_policy = request_policy(request)
+                if not contact_policy:
                     source_role_issue=("POSCAR/CONTCAR contains coordinates, not a periodic bond list. "+_HELP)
             except ValueError as error:
                 source_role_issue=str(error)
@@ -464,6 +468,7 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         **({"unsupported_chain": pending_chain} if pending_chain else {}),
         **({"joint_journal": True} if joint_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
+        **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"native_panel_grid":native_grid} if native_grid else {}),
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
         **({"bound_scale_edit":raw_scale_edit} if raw_scale_edit else {}),
@@ -479,60 +484,15 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
     }
 
 
-def _named_atom_edit(request, source):
-    """Accept only a complete instruction with explicit count, element and RGB."""
-    match = re.fullmatch(
-        r"(?:请)?(?:把|将)?(?:第([1-9][0-9]*)页的?)?([1-9][0-9]*)个"
-        r"([氧氢氮碳铜银]|[A-Z][a-z]?)原子(?:的?颜色)?(?:改成|改为|设为)#([0-9a-fA-F]{6})"
-        r"(?:[，,]保留([A-Z][a-z]?)/([1-9][0-9]*)不变)?[。.]?", "".join(request.split()))
-    if not match or Path(source).suffix.lower() != ".pptx":
-        return None
-    from edit_native import read_inventory
-    page, count, element, rgb, excluded, index = match.groups()
-    element = dict(氧="O", 氢="H", 氮="N", 碳="C", 铜="Cu", 银="Ag").get(element, element)
-    if excluded and excluded != element:
-        return None
-    slides = read_inventory(source, slide=int(page) if page else None)["slides"]
-    if len(slides) != 1:
-        return None
-    rows = {}
-    for row in slides[0]["shapes"]:
-        atom = re.fullmatch(re.escape(element) + r"\s*/\s*([1-9][0-9]*)", row["name"], re.I)
-        if not atom:
-            continue
-        key = atom[1]
-        if (key in rows or not row["name"].startswith(element) or row["type"] != "sp"
-                or row["metadata"] or row.get("text") or row["parent_path"]
-                or not row["fill"]["locally_editable_rgb"] or row["fill"].get("transforms")):
-            return None
-        rows[key] = row["name"]
-    if len(rows) != int(count) or (index and (index not in rows or len(rows) < 2)):
-        return None
-    change = {"select": {"element": element}, "expected": len(rows) - bool(index),
-              "set": {"fill_rgb": rgb.upper()}}
-    if index:
-        change["except"] = {"name": rows[index]}
-    return [{"slide": slides[0]["slide"], "batch_edit": change}]
-
-
-def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False, assemble=False, renderer=None):
-    """Run the primary task with frozen inputs in user-supplied order."""
-    plan = plan_request(request, sources=sources)
-    request = plan.get("source_request", request)
+def _source_args(plan):
+    """Bind positional files and natural-language request inputs; never run an action."""
     paths = plan["sources"]
     route_id = plan["route"]["route"]
-    if plan.get("unsupported_chain"):
-        stages = plan["unsupported_chain"]
-        for node in plan["workflow"]["nodes"]:
-            if node["action"].startswith("route:"):
-                node["metadata"]["execution"] = {"unsupported_followup": [step["route"] for step in stages]}
-        state = execute_plan(plan)
-        state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
-        return state
+    request = plan.get("source_request", plan["request"])
     args = {}
     if paths:
         args["source"] = paths[0]
-    from workflow_actions import _READ_ONLY, _OPTIONAL_SOURCES, _is_patch, source_fields
+    from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
     if plan.get("bound_scale_edit"):args["bound_scale_edit"]=plan["bound_scale_edit"]
@@ -581,6 +541,109 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         else:
             args["reference_plan_required"] = True
             reference_inspection["automatic_limit"] = "JPEG needs an agent-reviewed object plan"
+    if route_id == "xrd_peak_figure":
+        from route_support import xrd_peak_figure_parameters
+        args["xrd_chart"] = xrd_peak_figure_parameters(request)
+    if route_id == "xanes_report":
+        from route_support import xanes_report_parameters
+        args["xanes"] = xanes_report_parameters(request)
+    return args
+
+
+def _describe_source(plan, args=None):
+    if not (plan.get("unsupported_chain") or plan.get("print_request")):
+        from source_brief import describe_binding, source_mode
+        mode = source_mode(plan)
+        if mode:
+            discovery = args is None
+            if discovery:
+                try:
+                    args = _source_args(plan)
+                except ValueError as error:
+                    args = {"source_role_issue": str(error)}
+            binding = describe_binding(mode, plan, args, inspect_content=discovery)
+            plan["source_binding"] = binding
+            routed = plan["route"]
+            support = routed["support"]
+            support.update(required_inputs=binding["required_inputs"], missing_inputs=binding["missing_inputs"],
+                           execution_boundary=binding["executor"])
+            if mode == "native_panel_grid":
+                routed["primary"] = routed["entry"] = "scripts/scientific_ppt.py"
+                routed["required_mode"] = "native"
+                support["produces"] = ["one PPTX page with ordered native panel groups"]
+                for ranked in routed.get("suggestions", ()):
+                    if ranked.get("route") == routed["route"]:
+                        ranked.update(primary=routed["primary"], required_mode="native")
+                routed["documents"] = ["references/graphical-abstract.md"]
+                support["host_boundary"] = "Ordered one-slide PPTX sources; original objects stay editable. No host starts in discovery."
+            for node in plan["workflow"]["nodes"]:
+                if node["action"] == "route:" + routed["route"]:
+                    node["metadata"]["entry"] = routed["primary"]
+                    node["metadata"]["support"].update(required_inputs=support["required_inputs"], missing_inputs=support["missing_inputs"],
+                                                      host_boundary=support["host_boundary"])
+
+
+def plan_request(request: str, *, limit: int = 8, sources=None,
+                 entity_labels=None, entity_aliases=None) -> dict:
+    plan = _discover(request, limit=limit, sources=sources, entity_labels=entity_labels, entity_aliases=entity_aliases)
+    _describe_source(plan)
+    return plan
+
+
+def _named_atom_edit(request, source):
+    """Accept only a complete instruction with explicit count, element and RGB."""
+    match = re.fullmatch(
+        r"(?:请)?(?:把|将)?(?:第([1-9][0-9]*)页的?)?([1-9][0-9]*)个"
+        r"([氧氢氮碳铜银]|[A-Z][a-z]?)原子(?:的?颜色)?(?:改成|改为|设为)#([0-9a-fA-F]{6})"
+        r"(?:[，,]保留([A-Z][a-z]?)/([1-9][0-9]*)不变)?[。.]?", "".join(request.split()))
+    if not match or Path(source).suffix.lower() != ".pptx":
+        return None
+    from edit_native import read_inventory
+    page, count, element, rgb, excluded, index = match.groups()
+    element = dict(氧="O", 氢="H", 氮="N", 碳="C", 铜="Cu", 银="Ag").get(element, element)
+    if excluded and excluded != element:
+        return None
+    slides = read_inventory(source, slide=int(page) if page else None)["slides"]
+    if len(slides) != 1:
+        return None
+    rows = {}
+    for row in slides[0]["shapes"]:
+        atom = re.fullmatch(re.escape(element) + r"\s*/\s*([1-9][0-9]*)", row["name"], re.I)
+        if not atom:
+            continue
+        key = atom[1]
+        if (key in rows or not row["name"].startswith(element) or row["type"] != "sp"
+                or row["metadata"] or row.get("text") or row["parent_path"]
+                or not row["fill"]["locally_editable_rgb"] or row["fill"].get("transforms")):
+            return None
+        rows[key] = row["name"]
+    if len(rows) != int(count) or (index and (index not in rows or len(rows) < 2)):
+        return None
+    change = {"select": {"element": element}, "expected": len(rows) - bool(index),
+              "set": {"fill_rgb": rgb.upper()}}
+    if index:
+        change["except"] = {"name": rows[index]}
+    return [{"slide": slides[0]["slide"], "batch_edit": change}]
+
+
+def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False, assemble=False, renderer=None):
+    """Run the primary task with frozen inputs in user-supplied order."""
+    plan = _discover(request, sources=sources)
+    request = plan.get("source_request", request)
+    paths = plan["sources"]
+    route_id = plan["route"]["route"]
+    if plan.get("unsupported_chain"):
+        stages = plan["unsupported_chain"]
+        for node in plan["workflow"]["nodes"]:
+            if node["action"].startswith("route:"):
+                node["metadata"]["execution"] = {"unsupported_followup": [step["route"] for step in stages]}
+        state = execute_plan(plan)
+        state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
+        return state
+    args = _source_args(plan)
+    _describe_source(plan,args)
+    from workflow_actions import _READ_ONLY, _is_patch
+    reference_inspection = plan.get("reference_inspection")
     if paths and route_id in {"origin_lens", "origin_spectra"}:
         # Raw experimental data needs no user-written JSON: the table's columns
         # decide XANES vs XRD and the request text supplies the phases,
@@ -607,9 +670,6 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         from manuscript_spec import journal_profile
 
         args["profile"] = journal_profile(request)
-    if route_id == "xrd_peak_figure":
-        from route_support import xrd_peak_figure_parameters
-        args["xrd_chart"] = xrd_peak_figure_parameters(request)
     if route_id == "scientific_data_plot" and "native_grouped_raw_lines" in plan["route"].get("matched_triggers", []):
         from route_support import grouped_raw_request
 
@@ -805,8 +865,11 @@ def main(argv=None):
             parser.error("brief discovery takes request, source files and limit only")
         if args.limit < 1:
             parser.error("limit must be positive")
-        source_plan = plan_request(args.request, sources=args.source, limit=args.limit) if args.source else None
-        routed = route(args.request) if source_plan is None else {**source_plan["route"], "matches": source_plan["capabilities"]}
+        routed = None if args.source else route(args.request)
+        source_plan = None
+        if routed is None or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
+            source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
+            routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
         brief = {
             "route": routed["route"], "entry": routed.get("primary"),
             "documents": routed.get("documents", []), "constraints": routed.get("constraints", []),
@@ -822,6 +885,12 @@ def main(argv=None):
                      else routed["support"].get("missing_inputs"))
             if value:
                 brief[key] = value
+        if source_plan and source_plan.get("source_binding"):
+            brief["entry"] = "scripts/scientific_ppt.py"  # Executable CLI; executor names the underlying Python function.
+            # The selected binding outranks generic recipe/catalog alternatives.
+            brief["source_binding"] = {k:v for k,v in source_plan["source_binding"].items()
+                                       if k not in {"missing_inputs", "required_inputs"}}
+            brief.pop("candidates", None)
         if source_plan and source_plan.get("source_role_issue"):
             brief["source_role_issue"] = source_plan["source_role_issue"]
         if source_plan and source_plan.get("reference_inspection"):

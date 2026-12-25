@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: MIT
+"""Explain already bound source-aware actions without running a scientific job."""
+from pathlib import Path
+from zipfile import BadZipFile
+import json
+
+
+def source_mode(plan):
+    route = plan["route"]["route"]
+    if plan.get("native_panel_grid"):
+        return "native_panel_grid"
+    if plan.get("raw_micrograph") or plan["route"].get("source_context") == "raw_microscopy":
+        return "raw_micrograph"
+    if plan.get("bound_scale_edit"):
+        return "bound_micrograph_edit"
+    if route in {"native_cube_surface","xrd_peak_figure","xanes_report"}:
+        return route
+    if route == "reference_figure_reconstruction" and plan.get("reference_inspection"):
+        return route
+    if route == "crystal_structure" and len(plan["sources"]) == 1:
+        from periodic_display_contacts import wants_contacts
+        p = Path(plan["sources"][0])
+        if (p.name.upper() in {"POSCAR","CONTCAR"} or p.suffix.lower() in {".poscar",".vasp"}) and wants_contacts(plan["request"]):
+            return route
+    return None
+
+
+# Output wording and display names, not a second set of executable validators.
+_DESCRIPTIONS = {
+    "native_panel_grid": ("native_panel_grid.build_grid","new .pptx",
+                          ["ordered one-slide PPTX panels", "rows × columns in the request"]),
+    "raw_micrograph": ("raw_micrograph.build","new output directory",
+                       ["original single-frame image", "explicit Hybrid/keep-photo request", "calibrated pixel size for a physical bar or reviewed source-pixel ROI"]),
+    "bound_micrograph_edit": ("raw_micrograph.revise_bar","new .pptx",
+                             ["existing source-bound microscopy PPTX", "panel and new physical bar length"]),
+    "native_cube_surface": ("native_cube_surface.build","new .pptx or output directory",
+                            ["scalar .cube/.cub", "explicit isovalue or source-bound options JSON"]),
+    "xrd_peak_figure": ("xrd_pipeline.portable_peak_figure","new output directory",
+                        ["measured 2theta/intensity table", "candidate phases and radiation"]),
+    "xanes_report": ("origin_spectra.raw_xanes_report",None,["one energy/absorption table with known unit"]),
+    "crystal_structure": ("periodic_display_contacts.build_scene","new .pptx or output directory",
+                          ["POSCAR/CONTCAR coordinates", "periodic display-contact rule"]),
+    "reference_figure_reconstruction": ("reference_reconstruction.build","new output directory",
+                                        ["PNG/JPEG reference", "exact supported flat primitives or source-bound reviewed plan"]),
+}
+
+
+def describe_binding(mode, plan, args, *, inspect_content):
+    from workflow_actions import _missing_parameters
+    route = plan["route"]["route"]
+    missing = _missing_parameters("route:"+route,args)
+    executor, output, required = _DESCRIPTIONS[mode]
+    receipt = {"mode":mode, "executor":executor, "source_count":len(plan["sources"]),
+               "required_inputs":required, "missing_inputs":[v for v in missing if v != "destination"],
+               "run_output":("--output <" + output + ">" if output else "stdout; no --output"), "validation":"binding only; no scientific result or output produced"}
+    path = Path(plan["sources"][0]) if plan["sources"] else None
+    digest = (plan["workflow"]["artifacts"].get("source_1") or {}).get("sha256")
+    parameters = {}
+    # These existing source validators are also used by the actual builders.
+    # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
+    try:
+        if mode == "native_panel_grid":
+            from native_panel_grid import require_one_slide
+            parameters = {k:v for k,v in plan["native_panel_grid"].items() if k != "missing"}
+            if inspect_content and not receipt["missing_inputs"]:
+                for item in plan["sources"]:
+                    require_one_slide(Path(item))
+        elif mode == "raw_micrograph":
+            micro=plan.get("raw_micrograph") or {}
+            parameters={k:micro[k] for k in ("size_px","bar_requested","bar_nm","bar_unit","roi_px") if k in micro}
+            if micro.get("calibration"):
+                parameters["calibrated_nm_per_px"]=micro["calibration"]["step_nm"]
+            receipt["delivery_boundary"]="Hybrid preserves original photograph; annotations only, not particle counts"
+        elif mode == "bound_micrograph_edit":
+            parameters=plan.get("bound_scale_edit") or {}
+            if inspect_content and path and not receipt["missing_inputs"]:
+                from raw_micrograph import checks
+                part=parameters["panel"]
+                matches=[r for r in checks(path)["panels"] if r.get("id")=="micro:"+part+":calibration"]
+                if len(matches)!=1:
+                    raise ValueError("No unique verified source-bound bar on the selected panel")
+        elif mode == "native_cube_surface":
+            from native_cube_surface import source_options
+            parameters = args.get("volume_level") or {}
+            if inspect_content and not receipt["missing_inputs"]:
+                cfg = json.loads(Path(args["volume_options"]).read_text("utf-8-sig")) if args.get("volume_options") else None
+                parameters = {k:v for k,v in source_options(plan["request"],cfg,digest).items() if k in {"level", "magnitude"}}
+        elif mode == "xrd_peak_figure":
+            from route_support import xrd_chart_source_table
+            parameters = {k:v for k,v in (args.get("xrd_chart") or {}).items() if k != "missing"}
+            if inspect_content and path:
+                t = xrd_chart_source_table(path)
+                receipt["table"] = {"columns":t["header"],"rows":t["rows"]}
+        elif mode == "xanes_report":
+            from route_support import xanes_source_table
+            parameters = args.get("xanes") or {}
+            if inspect_content and path:
+                t, factor = xanes_source_table(path,**{k:v for k,v in parameters.items() if k in ("energy_unit","declared_absorption")})
+                receipt["table"] = {"columns":t["header"],"rows":t["rows"], "energy_scale_to_eV":factor}
+        elif mode == "crystal_structure":
+            parameters = plan.get("contact_policy") or {}
+        elif mode == "reference_figure_reconstruction":
+            if args.get("reference_plan") and inspect_content:
+                from reference_reconstruction import bound_reference_plan
+                spec = bound_reference_plan(Path(args["reference_plan"]),path,digest)
+                receipt["plan_kind"] = ("scene_ir" if "scene_ir" in spec else
+                                        "chart_figure" if "chart_figure" in spec else "object plan")
+            elif args.get("reference_spec"):
+                receipt["plan_kind"] = "exact flat primitives"
+    except (ValueError, OSError, KeyError, BadZipFile) as error:
+        # Invalid supplied content is distinct from an absent attachment.
+        receipt["input_issue"] = str(error)
+    receipt["state"] = "invalid_supplied_input" if receipt.get("input_issue") else "needs_input" if receipt["missing_inputs"] else "bound_not_executed"
+    if parameters:
+        receipt["parameters"] = parameters
+    return receipt

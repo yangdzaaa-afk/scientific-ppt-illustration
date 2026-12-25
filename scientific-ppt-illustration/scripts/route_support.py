@@ -2015,7 +2015,7 @@ def xrd_peak_figure_parameters(request):
         if re.sub(words, "", rest):
             return {"missing": "有未绑定的操作或参数，未写入图稿。" + guidance}
     if not phases or rad is None:
-        return {"missing": "需要明确的候选物相和辐射条件。" + guidance}
+        return {"missing": "需要明确的" + "和".join(x for x,absent in (("候选物相",not phases),("辐射条件",rad is None)) if absent) + "。" + guidance}
     return {"phases": list(dict.fromkeys(phases)), "radiation": rad}
 
 
@@ -2102,3 +2102,48 @@ def grouped_raw_request(request, source):
     if values.shape[1] < 3 or len(set(headers)) != len(headers):
         return {"missing": "原生组需要一列 X、至少两列 Y 和各不相同的表头。"}
     return {"panel": {"kind": "line", "group_curves": "require", "axes": [headers[0], title[1].strip()]}}
+
+
+def xanes_source_table(source, *, energy_unit=None, declared_absorption=False):
+    """Check the actual table contract, without running the numerical analysis."""
+    from spectral_inputs import energy_scale
+
+    source = Path(source)
+    if source.suffix.lower() not in {".csv", ".tsv", ".txt", ".dat", ".xy"}:
+        raise ValueError("Supply a two-column delimited energy/absorption table (not a bitmap or project)")
+    table = _read_raw_table(source)
+    if len(table["header"]) != 2:
+        raise ValueError("Select a single known energy/absorption column pair; do not infer detector or sample roles")
+    x_name, y_name = table["header"]
+    # A bare X/E (including a headerless scan) is not evidence of physical units.
+    header_scale = energy_scale(x_name)
+    explicit = bool(re.search(r"eV", x_name, re.I))
+    if not explicit and not energy_unit:
+        raise ValueError("Declare the energy unit, e.g. 横轴单位为 eV or keV")
+    factor = energy_scale(energy_unit) if energy_unit else header_scale
+    if explicit and factor != header_scale:
+        raise ValueError("Declared energy unit contradicts the source column")
+    if re.match(r"(?:i[0-9]+|i[_ -]?(?:trans|fluo)|counts?|cps|detector)(?:$|[^a-z0-9])", y_name.strip(), re.I):
+        raise ValueError("Detector intensity is not an absorption spectrum; supply the measured absorption column")
+    if not declared_absorption and not re.search(r"absorp|absorb|(?<![a-z])mu(?:t|\*t)?(?![a-z])|μ|吸收|吸光", y_name, re.I):
+        raise ValueError("Confirm the second column is absorption, e.g. 第二列为吸收信号")
+    return table, factor
+
+
+def xrd_chart_source_table(scan):
+    """Validate one explicitly labeled measured trace, without matching or charting."""
+    from spectral_inputs import check_twotheta
+    scan = Path(scan)
+    if scan.suffix.lower() not in {".csv", ".tsv", ".txt", ".xy", ".dat"}:
+        raise ValueError("Supply a two-column delimited scan with a 2theta/degree header and named intensity")
+    table = _read_raw_table(scan)
+    names, cols = table["header"], table["columns"]
+    if len(cols) != 2 or table["rows"] > 20000 or names[0].casefold() == "x":
+        raise ValueError("Specify one 2theta/degree and one intensity column (up to 20,000 measured rows)")
+    check_twotheta(names[0])
+    if not (re.search(r"intens|counts?|cps|强度|计数", names[1], re.I) or names[1].strip() == "I"):
+        raise ValueError("Second column must explicitly identify measured intensity/counts, not another coordinate")
+    x = cols[0]
+    if not 0 < min(x) < max(x) < 180:
+        raise ValueError("2theta must be within (0, 180) degrees")
+    return table

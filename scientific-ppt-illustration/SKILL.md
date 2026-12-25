@@ -31,6 +31,8 @@ XRD 参考峰标注、XPS/XANES/EXAFS 曲线及填充修改用 `origin_spectra`�
 
 Agent 首次接到科研绘图或科研文档请求时，先运行统一入口。材料齐全就用 `--brief --execute` 一次生成候选文件或检查报告。只有需要查入口和材料时才单用 `--brief`。不要为已支持的任务另写调用脚本。
 
+查入口时也传同一批 `--source`。若返回 `source_binding`，其中的 executor、已绑定参数和 run_output 对应实际入口；缺少执行用的 `--output` 不等于缺少原始数据。若有 `input_issue`，先处理已提供文件的具体问题。绑定不是出图或验收。
+
 ```powershell
 python scripts/scientific_ppt.py --brief --request "用户原话"
 python scripts/scientific_ppt.py --brief --execute --request "画一张 H 型电解池示意图，放在一页可编辑的 PPT 里。" --output cell.pptx
