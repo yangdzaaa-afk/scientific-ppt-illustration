@@ -87,7 +87,6 @@
       "origin_curve_style",
       "origin_decks",
       "origin_pie",
-      "publication_pdf_review",
       "rendered_3d_scene",
       "research_talk",
       "review_response_mapping",
@@ -2713,7 +2712,12 @@
           "test_task_router.py"
         ],
         "file_count": 4,
-        "run_request_examples": []
+        "run_request_examples": [
+          {
+            "test": "test_delivery_intent_contract.py",
+            "request": "检查 PPT 图的科研配色，然后导出 PDF"
+          }
+        ]
       }
     },
     {
@@ -3199,9 +3203,10 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_delivery_intent_contract.py",
           "test_scene_workflow.py"
         ],
-        "file_count": 1,
+        "file_count": 2,
         "run_request_examples": [
           {
             "test": "test_scene_workflow.py",
@@ -3486,6 +3491,7 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_delivery_intent_contract.py",
           "test_entry_gaps_round2.py",
           "test_figure_maintenance.py",
           "test_figure_source.py",
@@ -3493,7 +3499,7 @@
           "test_route_discovery.py",
           "test_task_router.py"
         ],
-        "file_count": 6,
+        "file_count": 7,
         "run_request_examples": []
       }
     },

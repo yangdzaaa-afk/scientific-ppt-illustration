@@ -33,19 +33,79 @@ def _normalise_sources(sources) -> list[Path]:
 
 
 _THEN = re.compile(r"[,，;；。]?\s*(?:然后|随后|接着|再把|[,，;；]\s*再|and then)\s*", re.I)
+_PARALLEL = re.compile(r"[,，;；。]\s*(?:同时|并且|另行)\s*")
+_PARALLEL_COMMAND = re.compile(r"^(?:请|再)?\s*(?:检查|核对|核查|审查|修改|设置|绘制|生成|导出|输出|格式化|分析|绘出|更新|制作|创建|将|把|给|统一修改)")
+_PPTX_PRINT_PRODUCERS = {"scene_compile", "crystal_structure", "template_style", "figure_reflow",
+                         "localized_style_edit", "figure_local_revision", "powerpoint_motion",
+                         "scientific_text_formatting", "microscopy"}
 
 
-def _print_chain(request):
-    """Separate a bounded second export intent; don't split 'apply then accept'."""
-    parts = _THEN.split(request)
-    if len(parts) != 2:
-        return None
-    first, second = map(str.strip, parts)
-    if (not first or not re.search(r"导出|输出|export", second, re.I)
-            or not re.search(r"pdf|png|tiff?|位图", second, re.I)
-            or re.search(r"(?:不要|不用|不再|禁止|别)\s*(?:再)?(?:导出|输出)", second)):
-        return None
-    return first, second
+def _unquoted_text(request):
+    """Mask literal quoted payloads without changing character offsets."""
+    pairs = {"“": "”", "‘": "’", "「": "」", "『": "』", '"': '"', "'": "'"}
+    out = list(request)
+    closing = None
+    escaped = False
+    for i, char in enumerate(request):
+        if closing is not None:
+            out[i] = "\x00"
+            if char == closing and not escaped:
+                closing = None
+            escaped = char == "\\" and not escaped
+        elif char in pairs and not (char == "'" and i > 0 and request[i-1].isalnum()):
+            closing = pairs[char]
+            out[i] = "\x00"
+            escaped = False
+    return "".join(out)
+
+
+def _split_unquoted(request, pattern):
+    parts, start = [], 0
+    for match in pattern.finditer(_unquoted_text(request)):
+        parts.append(request[start:match.start()].strip())
+        start = match.end()
+    parts.append(request[start:].strip())
+    return parts
+
+
+def _print_intent(request):
+    stated = _unquoted_text(request)
+    return bool(re.search(r"导出|输出|export", stated, re.I)
+                and re.search(r"pdf|png|tiff?|位图", stated, re.I)
+                and not re.search(r"(?:不要|不用|不再|禁止|别)\s*(?:再)?(?:导出|输出)", stated))
+
+
+def _chain_parts(request):
+    """Preserve literal text and distinguish an extra deliverable from print options."""
+    sequential = _split_unquoted(request, _THEN)
+    result = []
+    for part in sequential:
+        parallel = _split_unquoted(part, _PARALLEL)
+        result.append(parallel[0])
+        for following in parallel[1:]:
+            if (_print_intent(following) or (_PARALLEL_COMMAND.match(following)
+                    and route(following)["route"] != "scientific_ppt_illustration")):
+                result.append(following)
+            else:
+                # A layout option such as “同时保留 2 mm 白边” is not a separate workflow.
+                result[-1] += "，同时" + following
+    return result
+
+
+def _stage_route(request, *, secondary=False):
+    if not request:
+        return "scientific_ppt_illustration"
+    if secondary and _print_intent(request):
+        return "figure_print"
+    return route(request)["route"]
+
+
+def _print_chain(parts, stages):
+    """A bounded two-step producer -> print chain. Other actions need binding."""
+    if (len(parts) == 2 and all(parts) and stages[0] in _PPTX_PRINT_PRODUCERS
+            and stages[1] == "figure_print" and _print_intent(parts[1])):
+        return parts[0], parts[1]
+    return None
 
 
 def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), entity_aliases=None, print_request=None) -> dict:
@@ -179,28 +239,30 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
     labels = [str(item).strip() for item in (entity_labels or []) if str(item).strip()]
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
-    chain = _print_chain(request)
+    parts = _chain_parts(request)
+    stages = [_stage_route(part, secondary=i > 0) for i, part in enumerate(parts)]
+    chain = _print_chain(parts, stages)
     routed = route(chain[0] if chain else request)
     pending_chain = None
-    parts = [p.strip() for p in _THEN.split(request)]
     if not chain and len(parts) >= 2 and all(parts):
-        stages = [route(p)["route"] for p in parts]
-        # Keep explicitly supported within-route workflows intact. For genuinely
-        # distinct deliverables, do not execute only the first and claim success.
-        if ("scientific_ppt_illustration" not in stages and len(set(stages)) > 1
-                and routed["route"] not in {"paper_linked_revision", "word_document_revision"}):
+        # The generic discovery route often covers a bare “导出 PDF”; classify
+        # explicit secondary output requests above before assessing composition.
+        concrete = set(stages) - {"scientific_ppt_illustration"}
+        has_export = "figure_print" in stages[1:]
+        if (has_export or (len(concrete) > 1
+                and routed["route"] not in {"paper_linked_revision", "word_document_revision"})):
             pending_chain = [{"request": p, "route": r} for p, r in zip(parts, stages)]
             routed = route(parts[0])
     params = routed.get("parameters", {})
-    joint_journal = (not pending_chain and routed["route"] == "manuscript_format"
-                     and params.get("journal")
-                     and {"main", "si"} <= set(params.get("documents", ()))
-                     and "lint_manuscript" in params.get("operations", ()))
-    if joint_journal and chain:
-        # The print route accepts a slide deck, not the Word/SI review bundle.
-        pending_chain = [{"request": chain[0], "route": task} for task in ("manuscript_format", "manuscript_lint")]
-        pending_chain.append({"request": chain[1], "route": "figure_print"})
-        joint_journal = False
+    joint_intent = (routed["route"] == "manuscript_format"
+                    and params.get("journal")
+                    and {"main", "si"} <= set(params.get("documents", ()))
+                    and "lint_manuscript" in params.get("operations", ()))
+    # An unsupported following route must not erase the two distinct Word
+    # deliverables already requested in the joint journal workflow.
+    if joint_intent and pending_chain:
+        pending_chain.insert(1, {"request": pending_chain[0]["request"], "route": "manuscript_lint"})
+    joint_journal = bool(joint_intent and not pending_chain)
     if (routed["route"] == "figure_source_inspection" and len(source_paths) == 2
             and not re.search(r"只读|只看|看看|检查|核对|核查|不要|不改|不修改|禁止|无需|别改|inspect|read.only", request, re.I)
             and source_paths[0].suffix.lower() == ".opju" and source_paths[1].suffix.lower() == ".json"
@@ -416,9 +478,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             if export.exists() or export.is_symlink() or deck.exists() or deck.is_symlink():
                 raise FileExistsError("Combined edit and print outputs must both be new")
             args["destination"], print_args["destination"] = str(deck), str(export)
-        if (route_id not in {"scene_compile", "crystal_structure", "template_style", "figure_reflow",
-                             "localized_style_edit", "figure_local_revision", "powerpoint_motion",
-                             "scientific_text_formatting", "microscopy"}
+        if (route_id not in _PPTX_PRINT_PRODUCERS
                 or (route_id == "microscopy" and args.get("scale_intent") != "apply")
                 or (route_id == "template_style" and (args.get("template_style") or {}).get("mode")
                     not in {"learn-apply", "apply", "reuse-master"})):

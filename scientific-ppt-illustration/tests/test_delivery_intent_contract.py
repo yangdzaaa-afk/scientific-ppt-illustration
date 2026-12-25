@@ -94,3 +94,57 @@ def test_two_unbound_deliverables_are_not_reported_as_done(tmp_path):
                         sources=[deck], destination=out)
     assert state["status"] == "needs_input" and not out.exists()
     assert [s["route"] for s in state["requested_deliverables"]] == ["microscopy", "manuscript_lint"]
+
+
+@pytest.mark.parametrize("extra", ["然后检查Word稿件的题注编号", "同时检查Word稿件的题注编号"])
+def test_three_step_request_preserves_all_deliverables_and_refuses_unbound_chain(tmp_path, extra):
+    deck, calibration = _micro_deck(tmp_path)
+    spec = tmp_path / "scale.json"
+    spec.write_text(json.dumps(calibration))
+    original = deck.read_bytes()
+    out = tmp_path / "out.pptx"
+    state = run_request("给 TEM 图把比例尺从 50 nm 改成 100 nm，然后按 90 mm 宽导出 PDF，" + extra,
+                        sources=[deck, spec], destination=out, allow_host=True)
+    assert state["status"] == "needs_input"
+    assert [s["route"] for s in state["requested_deliverables"]] == ["microscopy", "figure_print", "manuscript_lint"]
+    assert all(s["status"] == "pending" and s["path"] is None for s in state["requested_deliverables"])
+    assert not out.exists() and not out.with_name("out.print").exists()
+    assert deck.read_bytes() == original
+
+
+@pytest.mark.parametrize("quotation", ['“然后导出 PDF”', '"然后导出 PDF"', '「然后导出 PDF」'])
+def test_quoted_replacement_is_not_a_print_request(tmp_path, quotation):
+    from scientific_ppt import plan_request
+    from test_scene_workflow import SIMPLE_SCENE
+
+    scene = tmp_path / "base.scene-ir.json"
+    scene.write_text(json.dumps(SIMPLE_SCENE))
+    before = scene.read_bytes()
+    out = tmp_path / "out"
+    request = "把 label 的文字改成" + quotation
+    plan = plan_request(request, sources=[scene])
+    assert plan["route"]["route"] == "scene_workflow"
+    assert "print_request" not in plan and "unsupported_chain" not in plan
+    state = run_request(request, sources=[scene], destination=out)
+    assert state["status"] == "succeeded"
+    label, = [s for s in Presentation(out / "updated.pptx").slides[0].shapes if s.name == "label"]
+    assert label.text == "然后导出 PDF"
+    assert not (out / "print").exists() and scene.read_bytes() == before
+
+
+def test_print_layout_modifier_is_not_misclassified_as_extra_delivery():
+    from scientific_ppt import plan_request
+    plan = plan_request("给 TEM 图把比例尺改成100 nm，然后按 90 mm宽导出 PDF，同时保留 2 mm白边")
+    assert plan["route"]["route"] == "microscopy"
+    assert "unsupported_chain" not in plan
+    assert figure_print_parameters(plan["print_request"]) == {"width_mm": 90., "formats": ["pdf"]}
+
+
+def test_read_only_stage_is_not_a_pptx_producer(tmp_path):
+    deck = _deck(tmp_path / "test.pptx")
+    original = deck.read_bytes()
+    output = tmp_path / "out.pptx"
+    state = run_request("检查 PPT 图的科研配色，然后导出 PDF", sources=[deck], destination=output, allow_host=True)
+    assert state["status"] == "needs_input"
+    assert [s["route"] for s in state["requested_deliverables"]] == ["style_audit", "figure_print"]
+    assert deck.read_bytes() == original and not output.exists()
