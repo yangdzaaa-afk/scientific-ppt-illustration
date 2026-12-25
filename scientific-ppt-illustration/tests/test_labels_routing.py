@@ -33,7 +33,7 @@ class FontMeasurementTests(unittest.TestCase):
         self.assertEqual(len(font_face(exact.path).path),len(exact.path))
 
     def test_latin_han_greek_multiline_and_glyph_extents_are_measured(self):
-        metrics=measure_text('Channel CO2 β\n孔洞 label',face(),fallback_faces=(resolve_font('Hiragino Sans GB', fallback_families=('Microsoft YaHei',)),),size=18,padding=(2,3,4,5))
+        metrics=measure_text('Channel CO2 β\n孔洞 label',face(),fallback_faces=(resolve_font('Hiragino Sans GB', fallback_families=('Microsoft YaHei','Noto Sans CJK SC')),),size=18,padding=(2,3,4,5))
         self.assertEqual(metrics.units,'Canvas logical px; 10160 EMU; .8 pt')
         self.assertEqual(len(metrics.line_advances),2)
         self.assertGreater(metrics.line_advances[0],metrics.line_advances[1])

@@ -45,16 +45,42 @@ _REGISTRARS = (
 )
 
 
-def default_sans_faces(exact_family=None):
-    """Resolve one real sans face for the font-based adapters; None if absent."""
+def default_sans_faces(exact_family=None, *, exact_han_family=None):
+    """Register portable font aliases, never silently substitute a named family.
+
+    Registration makes a face *available*. label_scene still requires the
+    author to select han as primary or list it explicitly among fallbacks.
+    """
     from font_metrics import resolve_font
+    if exact_han_family is not None:
+        han=resolve_font(exact_han_family)
+    else:
+        try:
+            han=resolve_font("Noto Sans CJK SC",fallback_families=(
+                "Noto Sans SC","Microsoft YaHei","Hiragino Sans GB","PingFang SC"))
+        except (ImportError,OSError,ValueError):
+            han=None
     if exact_family is not None:
-        # An explicit contract is not the portable generic sans preference.
-        return {"sans": resolve_font(exact_family)}
-    try:
-        return {"sans": resolve_font("Arial", fallback_families=("Liberation Sans","DejaVu Sans"))}
-    except (ImportError, OSError, ValueError):
-        return None
+        sans=resolve_font(exact_family)
+    else:
+        try:
+            sans=resolve_font("Arial",fallback_families=("Liberation Sans","DejaVu Sans"))
+        except (ImportError,OSError,ValueError):
+            if exact_han_family is not None:raise
+            return None
+    return {"sans":sans,**({"han":han} if han is not None else {})}
+
+
+def scene_font_faces(scene):
+    meta=scene.get('metadata',{})
+    if not isinstance(meta,dict):raise ValueError('scene metadata must be a JSON object')
+    return default_sans_faces(meta.get('registry_sans_family'),exact_han_family=meta.get('registry_han_family'))
+
+
+def font_registry_receipt(faces):
+    """Available families, not a claim that a particular glyph used them."""
+    return {alias:{'family':f.family,'requested':f.requested_family,'fallback':f.fallback,
+                   'style':f.style,'face_index':f.index} for alias,f in (faces or {}).items()}
 
 
 def extended_registry(*, fonts=None, include_font_adapters=True):
@@ -66,7 +92,7 @@ def extended_registry(*, fonts=None, include_font_adapters=True):
     registry = default_registry()
     faces = default_sans_faces() if fonts is None else fonts
     for kind, module, name, needs_font in _REGISTRARS:
-        if needs_font and (not include_font_adapters or faces is None):
+        if needs_font and (not include_font_adapters or not faces):
             continue
         try:
             mod = __import__(module)
@@ -103,6 +129,4 @@ def compiler_for_scene(source):
     """Use the same registry/font contract as the public scene compiler."""
     if not isinstance(source, dict) or not isinstance(source.get('metadata', {}), dict):
         raise ValueError('scene metadata must be a JSON object')
-    family = source.get('metadata', {}).get('registry_sans_family')
-    faces = default_sans_faces(family) if family is not None else None
-    return SceneCompiler(extended_registry(fonts=faces))
+    return SceneCompiler(extended_registry(fonts=scene_font_faces(source) or {}))

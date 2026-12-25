@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 
 from font_metrics import FontFace,TextRun,font_face,measure_text
-from native_scripts import apply_measured_run, normalize_runs
+from native_scripts import apply_measured_run, normalize_runs, scientific_segments
 from label_layout import ForbiddenZone,LabelSpec,layout_labels
 from planar_geometry import PolygonRegion
 from route_paths import NamedObstacle,RoutePort,route_connector
@@ -402,8 +402,14 @@ def _resolve_geometry(geometry,context,registered_fonts,prepared_geometry,*,prep
     for row in raw_labels:
         identity,source,text,anchor,preferred,fixed,leader,gap,candidates,primary,fallbacks,size,direction,language=row
         faces=(primary,*fallbacks)
-        run=TextRun(text,direction=direction,language=language)
-        metrics=measure_text((run,),primary.face,fallback_faces=tuple(face.face for face in fallbacks),size=size)
+        # Measure the same base glyphs/digit runs that will be written as
+        # native PowerPoint sub/superscripts. Requiring Unicode U+207A/U+2082
+        # in the font would reject a valid editable '+'/'2' with baseline.
+        # Plain digits/identifiers stay unchanged; no chemistry is inferred.
+        runs=tuple(TextRun(chars,.8 if level else 1,-(level or 0)/100000,
+                           direction=direction,language=language)
+                   for chars,level in scientific_segments(text))
+        metrics=measure_text(runs,primary.face,fallback_faces=tuple(face.face for face in fallbacks),size=size)
         if not .5<=size*context.scale<=400:
             raise ValueError('transformed label font size must be in [.5,400] pt')
         evidence=[]

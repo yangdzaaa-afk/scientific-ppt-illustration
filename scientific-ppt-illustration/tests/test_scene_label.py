@@ -61,7 +61,7 @@ def label_node(prepared):
 class SceneLabelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.fonts={'sans':resolve_font('Arial'),'han':resolve_font('Hiragino Sans GB', fallback_families=('Microsoft YaHei',))}
+        cls.fonts={'sans':resolve_font('Arial'),'han':resolve_font('Hiragino Sans GB', fallback_families=('Microsoft YaHei','Noto Sans CJK SC'))}
         cls.registry=simple_registry(cls.fonts)
 
     def test_optional_shared_preparation_hook_preserves_default_payload(self):

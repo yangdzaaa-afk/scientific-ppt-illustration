@@ -21,7 +21,7 @@ from scene_compiler import Parameters
 
 def plan_scene_reference(request, spec):
     from reference_reconstruction import inspect_reference
-    from scene_registry import extended_registry, default_sans_faces
+    from scene_registry import extended_registry, scene_font_faces
 
     request = Path(request)
     allowed = {'source','sha256','scene_ir','width_mm','region_px','review_regions',
@@ -53,9 +53,8 @@ def plan_scene_reference(request, spec):
     regions=spec.get('review_regions') or (inspected['scene_candidates']['review_regions'] if region==full else {})
     if not isinstance(regions,dict):raise ValueError('review_regions must map names to source boxes')
     for block in regions.values():_box(block,region)
-    exact=(scene.get('metadata') or {}).get('registry_sans_family')
-    faces=default_sans_faces(exact) or {}
-    registry=extended_registry(fonts=faces or None)
+    faces=scene_font_faces(scene) or {}
+    registry=extended_registry(fonts=faces)
     used=set(); identities=[]
     def visit(nodes,depth=0,inherited=None):
         if depth>16:raise ValueError('Scene IR nesting depth exceeds budget')

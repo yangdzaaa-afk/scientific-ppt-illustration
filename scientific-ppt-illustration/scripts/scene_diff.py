@@ -200,6 +200,8 @@ def _scene_snapshot(value, compiler=None):
             payload = {'bounded_native_component': raw.get('geometry', {}),
                        'parameter_values': {name: parameters.values[name] for name in refs},
                        'registry_sans_family': scene.get('metadata', {}).get('registry_sans_family'),
+                       **({'registry_han_family':scene['metadata']['registry_han_family']}
+                          if (scene.get('metadata') or {}).get('registry_han_family') is not None else {}),
                        'shape_count': node.geometry.shape_count, 'path_commands': node.geometry.path_commands}
         elif kind == 'text':
             effective_style = {k: node.style[k] for k in ('font_size', 'text_color')}

@@ -20,12 +20,11 @@ def compile_scene_ir(scene, destination, *, title=None):
     new directory (which also receives record/record-sidecar JSON files).
     """
     from scene_compiler import SceneCompiler
-    from scene_registry import default_sans_faces, extended_registry
+    from scene_registry import scene_font_faces, font_registry_receipt, extended_registry
 
     single = destination.suffix.lower() == ".pptx"
-    exact_family = (scene.get("metadata") or {}).get("registry_sans_family")
-    faces = default_sans_faces(exact_family) or {}
-    registry = extended_registry(fonts=faces or None)
+    faces = scene_font_faces(scene) or {}
+    registry = extended_registry(fonts=faces)
     compiled = SceneCompiler(registry=registry).compile(scene)
     report = {
         "mode": "scene_ir",
@@ -33,8 +32,7 @@ def compile_scene_ir(scene, destination, *, title=None):
         "object_count": len(compiled.objects),
         "source_sha256": compiled.source_sha256,
         "generator_kinds": sorted(registry.kinds),
-        "registry_fonts": {alias: {"family": f.family, "requested": f.requested_family,
-                              "fallback": f.fallback} for alias, f in faces.items()},
+        "registry_fonts": font_registry_receipt(faces),
     }
     if compiled.sidecar_records:
         report["sidecar_required"] = True
