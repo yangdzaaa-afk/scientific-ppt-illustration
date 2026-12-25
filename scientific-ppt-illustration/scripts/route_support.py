@@ -379,6 +379,106 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "evidence_level": "bounded renderer evidence",
         "missing_defaults": ["structure or field source", "camera/material settings"],
     },
+    "template_style": {
+        "implementation_status": "partial",
+        "required_inputs": ["template PPTX + roles JSON [{role, select, fields}] (learn)",
+                            "profile JSON + target PPTX (+ optional overrides JSON) (apply/check)",
+                            "POTX template + PPTX source + --allow-host (reuse-master)"],
+        "produces": ["profile JSON with uniform role values and conflicts (learn)",
+                     "new PPTX with uniform or approved fields (apply / learn-apply / reuse-master)",
+                     "master compatibility JSON (check)"],
+        "host_boundary": "learn/apply/check are pure file operations; only reuse-master drives "
+                         "PowerPoint ApplyTemplate on a private copy. Mixed or inherited values stay in review.",
+        "execution": "template_profile.learn / apply_profile / compare_masters / reuse_master",
+        "evidence_level": "synthetic PPTX profile tests",
+        "missing_defaults": ["template PPTX and roles JSON, or profile JSON and target PPTX", "new output file"],
+    },
+    "paper_visual": {
+        "implementation_status": "partial",
+        "required_inputs": ["two PPTX decks (e.g. main and SI)", "optional previous review JSON",
+                            "optional --allow-host for native geometry probes"],
+        "produces": ["cross-deck consistency findings (dominant fonts, axis frames, legend ink, alignment) "
+                     "as a read-only report"],
+        "host_boundary": "the default review reads only package and EMF metadata; native geometry probes "
+                         "(text overflow/overlap) open PowerPoint and Origin and reuse cached panel bindings",
+        "execution": "paper_visual.review -> paper_scope.learn + evaluate",
+        "evidence_level": "bounded deck comparison tests",
+        "missing_defaults": ["two PPTX decks"],
+    },
+    "origin_decks": {
+        "implementation_status": "partial",
+        "required_inputs": ["origin_decks config JSON (decks, style, roles, targets)", "--allow-host",
+                            "new review JSON path (review) or review JSON + new output folder (restyle)"],
+        "produces": ["read-back review JSON of embedded Origin panels (review)",
+                     "restyled PPTX copies with verified embedded panels (restyle)"],
+        "host_boundary": "review opens each embedded Origin project in Origin for read-back; restyle rebuilds "
+                         "selected panels in Origin, pastes them into PowerPoint and re-reads typography, "
+                         "axes and data fingerprints",
+        "execution": "origin_decks.review / origin_decks.restyle",
+        "evidence_level": "Origin/PowerPoint embedded panel tests",
+        "missing_defaults": ["origin_decks config JSON", "new output path"],
+    },
+    "origin_batch": {
+        "implementation_status": "partial",
+        "required_inputs": ["Origin figures request JSON with raw table panels", "new output folder", "--allow-host",
+                            "optional formats + width_mm + dpi for per-panel exports",
+                            "optional previous output index.json for reuse"],
+        "produces": ["projects/<id>.opju per panel", "exports/<id>/figure.<fmt> (with formats)", "index.json summary"],
+        "host_boundary": "one private Origin session builds and optionally exports every panel; sources stay unchanged",
+        "execution": "origin_batch.projects",
+        "evidence_level": "Origin batch build tests",
+        "missing_defaults": ["Origin panels request JSON", "new output folder"],
+    },
+    "document_audit": {
+        "implementation_status": "partial",
+        "required_inputs": ["audit request JSON: series + bindings (optional previous) and/or word / ppt before-after pairs"],
+        "produces": ["combined series, Word and PowerPoint audit report"],
+        "host_boundary": "read-only: compares packages and series bindings, never edits documents",
+        "execution": "document_audit.audit -> paper_series.audit + manuscript_objects.compare + presentation_compare.compare",
+        "evidence_level": "synthetic DOCX/PPTX comparison tests",
+        "missing_defaults": ["audit request JSON"],
+    },
+    "manuscript_review": {
+        "implementation_status": "partial",
+        "required_inputs": ["manuscript review manifest JSON (sources, objects, documents; optional cells, colors, "
+                            "quantities, samples, citations, semantics, lint)", "optional previous review JSON"],
+        "produces": ["cross-file review report of object identities, values, colors and captions"],
+        "host_boundary": "read-only file checks; semantic and lint findings are recorded for human review",
+        "execution": "manuscript_review.evaluate",
+        "evidence_level": "manifest review tests",
+        "missing_defaults": ["manuscript review manifest JSON"],
+    },
+    "origin_delivery": {
+        "implementation_status": "partial",
+        "required_inputs": ["figures.pptx or index.json of a built Origin delivery folder"],
+        "produces": ["deterministic delivery validation report (panel mapping, fingerprints, provenance, temp files)"],
+        "host_boundary": "post-build gate; reads the built package only, no Origin or PowerPoint session",
+        "execution": "origin_delivery.validate",
+        "evidence_level": "delivery bundle tests",
+        "missing_defaults": ["built delivery folder (figures.pptx or index.json)"],
+    },
+    "figure_contract": {
+        "implementation_status": "implemented",
+        "required_inputs": ["figure task contract request JSON (task, scope, constraints, sources, outputs, panels)",
+                            "new contract JSON path"],
+        "produces": ["frozen figure-task contract JSON with source hashes and review gates"],
+        "host_boundary": "pure file operation: freeze scope and constraints before editing, validate after",
+        "execution": "figure_task_contract.prepare",
+        "evidence_level": "contract prepare/validate tests",
+        "missing_defaults": ["figure task contract request JSON", "new contract JSON path"],
+    },
+    "iteration_preview": {
+        "implementation_status": "implemented",
+        "required_inputs": ["iteration preview config JSON {decks: [{source, slides, width_px, roundtrip, label}]}",
+                            "--allow-host", "new output folder"],
+        "produces": ["deck-NN/page-N.png previews", "powerpoint-roundtrip.pptx (optional)",
+                     "preview.json with cache keys and hits"],
+        "host_boundary": "missing previews are rendered by one private PowerPoint session; unchanged decks reuse "
+                         "the content-addressed preview cache",
+        "execution": "iteration_preview.preview -> figure_panels.preview_batch",
+        "evidence_level": "preview cache tests",
+        "missing_defaults": ["decks config JSON", "new output folder"],
+    },
     "scientific_ppt_illustration": {
         "implementation_status": "advisory",
         "required_inputs": ["task-specific source files", "explicit output and verification level"],
@@ -1464,6 +1564,75 @@ def figure_print_parameters(text: str) -> dict[str, Any]:
     if slides:
         options["slides"] = slides
     return options
+
+
+_TEMPLATE_DECKS = (".pptx", ".potx")
+
+
+def template_style_inputs(request: str, paths) -> dict[str, Any]:
+    """Bind template_profile inputs to roles by the frozen sources' suffixes.
+
+    * ``[template.pptx, roles.json]`` -> learn (new profile JSON)
+    * ``[profile.json, target.pptx(, overrides.json)]`` -> apply or check (JSON report)
+    * ``[template.pptx, roles.json, target.pptx]`` -> learn-apply (new PPTX, profile in the report)
+    * ``[lab.potx, source.pptx]`` -> reuse-master (new PPTX, PowerPoint host)
+    """
+    files = [Path(path) for path in paths]
+    suffixes = [path.suffix.lower() for path in files]
+    text = unicodedata.normalize("NFKC", str(request or "")).casefold()
+    compact = re.sub(r"\s+", "", text)
+    if len(files) == 2 and set(suffixes) == {".potx", ".pptx"}:
+        return {"mode": "reuse-master",
+                "template": str(files[suffixes.index(".potx")]),
+                "target": str(files[suffixes.index(".pptx")])}
+    if len(files) == 3 and suffixes[0] in _TEMPLATE_DECKS and suffixes[1] == ".json" and suffixes[2] == ".pptx":
+        return {"mode": "learn-apply", "source": str(files[0]),
+                "rules": str(files[1]), "target": str(files[2])}
+    if len(files) == 2 and suffixes[0] in _TEMPLATE_DECKS and suffixes[1] == ".json":
+        apply_to_target = re.search(r"套用|应用|apply|目标|target|styled|另一个|再套", compact)
+        plan = {"mode": "learn-apply" if apply_to_target else "learn",
+                "source": str(files[0]), "rules": str(files[1])}
+        return plan
+    if len(files) == 1 and suffixes[0] in _TEMPLATE_DECKS:
+        # A template alone can only learn; the roles JSON is still missing.
+        return {"mode": "learn", "source": str(files[0])}
+    if len(files) == 1 and suffixes[0] == ".json":
+        # A profile alone can only be applied or checked against a target.
+        return {"mode": "apply", "profile": str(files[0])}
+    if len(files) in (2, 3) and suffixes[0] == ".json" and suffixes[1] == ".pptx":
+        check_only = bool(re.search(r"检查|核对|比较|兼容|校验|对比|是否|check|compare", text)) and not bool(
+            re.search(r"套用|应用|写入|改成|改为|修改|apply", text))
+        plan = {"mode": "check" if check_only else "apply", "source": str(files[0]),
+                "profile": str(files[0]), "target": str(files[1])}
+        if len(files) == 3:
+            if suffixes[2] != ".json":
+                raise ValueError("template_style overrides must be a JSON role map")
+            plan["overrides"] = str(files[2])
+        return plan
+    raise ValueError(
+        "template_style sources must be [template.pptx, roles.json], [template.pptx, roles.json, target.pptx], "
+        "[profile.json, target.pptx(, overrides.json)] or [lab.potx, source.pptx]")
+
+
+def origin_decks_parameters(text: str) -> dict[str, Any]:
+    """Review (read back differences) or restyle (rewrite embedded panels)."""
+    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(text or "")).casefold())
+    review = re.search(r"审查|审阅|评审|评估|核对|读回|差异|对比|盘点|清点|检查|review", compact)
+    restyle = re.search(r"改成|改为|改到|套用|应用|统一成|统一为|重排|重设|重新排|修改|调整|统一|restyle", compact)
+    return {"mode": "review" if review and not restyle else "restyle"}
+
+
+def origin_batch_parameters(text: str) -> dict[str, Any]:
+    """Export width, dpi and formats stated for per-panel Origin exports."""
+    stated = figure_print_parameters(text)
+    return {key: stated[key] for key in ("formats", "width_mm", "dpi") if key in stated}
+
+
+def paper_visual_parameters(text: str) -> dict[str, Any]:
+    """Native geometry probes open PowerPoint/Origin only when explicitly asked."""
+    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(text or "")).casefold())
+    native = re.search(r"原生测量|原生几何|文本框几何|文本框是否溢出|溢出|重叠|native|实机|渲染后|powerpoint里|幻灯片里", compact)
+    return {"native": bool(native)}
 
 
 def task_parameters(route: str, request: str) -> dict[str, Any]:

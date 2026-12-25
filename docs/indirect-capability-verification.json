@@ -1,0 +1,4241 @@
+{
+ "schema": "indirect-capability-verification-v1",
+ "source_audit": "docs/entry-coverage.json",
+ "audit_snapshot": "4934008",
+ "tier": "B_indirect",
+ "tier_now_counts": {
+  "B_indirect": 59,
+  "A_route": 26,
+  "D_planned_or_no_script": 34,
+  "C_script_only": 11
+ },
+ "routes_now_counts": {
+  "declared": 43,
+  "executable": 49,
+  "run_request": 49
+ },
+ "method": {
+  "runner": "tools/indirect_capability_probe.py",
+  "execution": "fresh subprocess per capability; scientific_ppt.run_request(request, sources, destination, operations, allow_host, assemble)",
+  "instrumentation": "sys.monitoring PY_START on the capability's own implementation scripts (scripts/*.py from docs/entry-coverage.json); sys.setprofile fallback (<3.12); class bodies and import-time calls are excluded",
+  "verdicts": {
+   "executed": ">=1 function defined in an implementation module of the capability entered while the task ran",
+   "imported_only": "no such function entered, but >=1 implementation module was imported",
+   "not_reached": "no function entered and no implementation module imported"
+  },
+  "feature_evidence": {
+   "yes": "the capability's headline feature really ran for the task",
+   "partial": "part of the headline feature ran; the listed characteristic modules/functions did not",
+   "no": "only shared helpers or nothing ran; the headline feature is not executed by the unified entry"
+  },
+  "characteristic_modules": "curated subset of implementation scripts that carries the capability's headline feature; shared helper modules owned by other capabilities are excluded"
+ },
+ "summary": {
+  "executed": 40,
+  "imported_only": 17,
+  "not_reached": 6,
+  "total": 63,
+  "characteristic_executed": 38,
+  "characteristic_missing": 25,
+  "executed_characteristic_missing": 2,
+  "feature_yes": 17,
+  "feature_partial": 13,
+  "feature_no": 33
+ },
+ "capabilities": [
+  {
+   "id": "C001",
+   "name": "原生形状建模",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.747,
+   "implementation_modules": [
+    "pptx_primitives"
+   ],
+   "characteristic_modules": [
+    "pptx_primitives"
+   ],
+   "entered_functions": {
+    "pptx_primitives": [
+     "Canvas.__init__",
+     "Canvas._finish_text",
+     "Canvas._shape",
+     "Canvas.cylinder",
+     "Canvas.ellipse",
+     "Canvas.group",
+     "Canvas.path",
+     "Canvas.rect",
+     "Canvas.save",
+     "Canvas.text",
+     "color",
+     "el",
+     "fill_node",
+     "gradient",
+     "paint"
+    ]
+   },
+   "import_time_functions": {
+    "pptx_primitives": [
+     "gradient"
+    ]
+   },
+   "modules_executed": [
+    "pptx_primitives"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "pptx_primitives"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "Canvas 形状/文字/分组/圆柱原生绘制执行",
+   "note": "h_cell 装置场景（experimental_device_scene→visual_scenes）真实执行 pptx_primitives 15 个函数（Canvas.rect/ellipse/path/cylinder/text/group、color、el、fill_node、gradient、paint）。"
+  },
+  {
+   "id": "C002",
+   "name": "自由路径与贝塞尔曲线",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.718,
+   "implementation_modules": [
+    "pptx_primitives",
+    "contour_geometry",
+    "path_geometry",
+    "svg_paths",
+    "scene_svg_paths"
+   ],
+   "characteristic_modules": [
+    "svg_paths",
+    "scene_svg_paths",
+    "path_geometry",
+    "contour_geometry"
+   ],
+   "entered_functions": {
+    "pptx_primitives": [
+     "Canvas.__init__",
+     "Canvas._finish_text",
+     "Canvas._shape",
+     "Canvas.cylinder",
+     "Canvas.ellipse",
+     "Canvas.group",
+     "Canvas.path",
+     "Canvas.rect",
+     "Canvas.save",
+     "Canvas.text",
+     "color",
+     "el",
+     "fill_node",
+     "gradient",
+     "paint"
+    ]
+   },
+   "import_time_functions": {
+    "pptx_primitives": [
+     "gradient"
+    ]
+   },
+   "modules_executed": [
+    "pptx_primitives"
+   ],
+   "modules_imported_not_executed": [
+    "contour_geometry"
+   ],
+   "modules_not_imported": [
+    "path_geometry",
+    "scene_svg_paths",
+    "svg_paths"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "svg_paths",
+    "scene_svg_paths",
+    "path_geometry",
+    "contour_geometry"
+   ],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "Canvas.path 原生自定义路径执行；SVG d 解析与贝塞尔展平模块未触达",
+   "note": "仅 pptx_primitives.Canvas.path 执行；svg_paths、scene_svg_paths、path_geometry 未导入（SVG path d 全命令解析、曲线展平误差界无统一入口任务）。建议：把 SVG 导入（C018）接成路由或提供路径几何子命令。"
+  },
+  {
+   "id": "C003",
+   "name": "二维布尔几何",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "geom_merge",
+   "task": {
+    "request": "只修改图稿第1页：把 wall 和 hole 合并成一个形状，并重连 flow",
+    "sources": [
+     "geometry.pptx"
+    ],
+    "destination": "geometry-out.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": true
+   },
+   "route": "figure_local_revision",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.499,
+   "implementation_modules": [
+    "planar_geometry",
+    "scene_regions"
+   ],
+   "characteristic_modules": [
+    "planar_geometry",
+    "scene_regions"
+   ],
+   "entered_functions": {
+    "planar_geometry": [
+     "PolygonRegion.__init__",
+     "PolygonRegion._from_geometry",
+     "PolygonRegion.empty",
+     "PolygonRegion.from_geometry",
+     "PolygonRegion.from_polygons",
+     "PolygonRegion.is_empty",
+     "PolygonRegion.polygons",
+     "PolygonRegion.to_geometry",
+     "PolygonRegion.vertex_count",
+     "_backend",
+     "_budget",
+     "_geometry",
+     "_number",
+     "_oriented",
+     "_pair",
+     "_points",
+     "_signed_area"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "planar_geometry"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "scene_regions"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "planar_geometry"
+   ],
+   "characteristic_missing": [
+    "scene_regions"
+   ],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "PolygonRegion + region_boolean 布尔差集真实执行；Scene IR 区域表达式未触达",
+   "note": "第 1 页 wall−hole 布尔差集：figure_local_revision→edit_native.patch_pptx→figure_geometry._merge→path_regions.region_boolean→planar_geometry.PolygonRegion 真实执行；scene_regions（Scene IR 区域表达式）未导入。"
+  },
+  {
+   "id": "C004",
+   "name": "原生三维旋转",
+   "category": "spatial",
+   "status": "implemented",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.76,
+   "implementation_modules": [
+    "native3d"
+   ],
+   "characteristic_modules": [
+    "native3d"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "native3d"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "native3d"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "native3d 仅被导入，未执行任何函数",
+   "note": "native3d 仅被 pptx_primitives 顶层导入/转出；统一入口没有任何 handler 调用 native3d.native3d/native_scene（唯一调用方 scene_compiler 没有路由驱动）。建议：新增原生 3D 场景/形状任务，或把 native3d 预设接到设备/分子组件。"
+  },
+  {
+   "id": "C005",
+   "name": "三维拉伸与独立倒角",
+   "category": "spatial",
+   "status": "implemented",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.781,
+   "implementation_modules": [
+    "native3d"
+   ],
+   "characteristic_modules": [
+    "native3d"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "native3d"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "native3d"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "native3d 仅被导入，未执行任何函数",
+   "note": "同 C004：native3d 仅导入未执行（拉伸/倒角 helper 无 handler 调用）。"
+  },
+  {
+   "id": "C006",
+   "name": "统一空间投影",
+   "category": "spatial",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.497,
+   "implementation_modules": [
+    "spatial_geometry",
+    "scene_mesh",
+    "mesh_visibility",
+    "scene_diff_mesh"
+   ],
+   "characteristic_modules": [
+    "spatial_geometry",
+    "scene_mesh",
+    "mesh_visibility",
+    "scene_diff_mesh"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "spatial_geometry"
+   ],
+   "modules_not_imported": [
+    "mesh_visibility",
+    "scene_diff_mesh",
+    "scene_mesh"
+   ],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "spatial_geometry",
+    "scene_mesh",
+    "mesh_visibility",
+    "scene_diff_mesh"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "spatial_geometry 仅导入；scene_mesh/mesh_visibility/scene_diff_mesh 未导入",
+   "note": "spatial_geometry 仅导入未执行；scene_mesh、mesh_visibility、scene_diff_mesh 未导入。统一入口没有编译 Scene IR mesh_scene 的任务。建议：补网格场景路由或把 scene_mesh 注册接到实际入口。"
+  },
+  {
+   "id": "C007",
+   "name": "填充与渐变",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.754,
+   "implementation_modules": [
+    "pptx_primitives"
+   ],
+   "characteristic_modules": [
+    "pptx_primitives"
+   ],
+   "entered_functions": {
+    "pptx_primitives": [
+     "Canvas.__init__",
+     "Canvas._finish_text",
+     "Canvas._shape",
+     "Canvas.cylinder",
+     "Canvas.ellipse",
+     "Canvas.group",
+     "Canvas.path",
+     "Canvas.rect",
+     "Canvas.save",
+     "Canvas.text",
+     "color",
+     "el",
+     "fill_node",
+     "gradient",
+     "paint"
+    ]
+   },
+   "import_time_functions": {
+    "pptx_primitives": [
+     "gradient"
+    ]
+   },
+   "modules_executed": [
+    "pptx_primitives"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "pptx_primitives"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "fill_node/gradient/paint 渐变填充执行",
+   "note": "h_cell 任务执行 fill_node/gradient/paint（渐变填充与描边），功能已真实执行。"
+  },
+  {
+   "id": "C008",
+   "name": "原生三维材质",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.724,
+   "implementation_modules": [
+    "native3d"
+   ],
+   "characteristic_modules": [
+    "native3d"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "native3d"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "native3d"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "native3d 仅被导入，未执行任何函数",
+   "note": "同 C004：native3d 仅导入未执行（三维材质 helper 无 handler 调用）。"
+  },
+  {
+   "id": "C009",
+   "name": "光照",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.698,
+   "implementation_modules": [
+    "native3d",
+    "material_compiler"
+   ],
+   "characteristic_modules": [
+    "native3d",
+    "material_compiler"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "native3d"
+   ],
+   "modules_not_imported": [
+    "material_compiler"
+   ],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "native3d",
+    "material_compiler"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "native3d 仅导入，material_compiler 未导入",
+   "note": "native3d 仅导入，material_compiler 未导入；光照/材质编译器无统一入口任务。"
+  },
+  {
+   "id": "C010",
+   "name": "阴影",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "palette",
+   "task": {
+    "request": "跨图统一配色",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "paper_visual_consistency",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.582,
+   "implementation_modules": [
+    "advanced_drawingml",
+    "planar_shadows",
+    "scene_planar_shadows",
+    "shadow_feather",
+    "scene_shadow_feather"
+   ],
+   "characteristic_modules": [
+    "advanced_drawingml",
+    "planar_shadows",
+    "scene_planar_shadows",
+    "shadow_feather",
+    "scene_shadow_feather"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "advanced_drawingml"
+   ],
+   "modules_not_imported": [
+    "planar_shadows",
+    "scene_planar_shadows",
+    "scene_shadow_feather",
+    "shadow_feather"
+   ],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "advanced_drawingml",
+    "planar_shadows",
+    "scene_planar_shadows",
+    "shadow_feather",
+    "scene_shadow_feather"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "advanced_drawingml 仅导入；planar_shadows/shadow_feather 未导入",
+   "note": "advanced_drawingml 被 scene_compiler 顶层导入（paper_visual_consistency→palette_apply→scene_diff→scene_compiler）但无函数执行；planar_shadows、shadow_feather、scene_* 均未导入。建议：把阴影/效果预设接到图稿编辑或 Scene IR 编译入口。"
+  },
+  {
+   "id": "C011",
+   "name": "高级视觉效果",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "palette",
+   "task": {
+    "request": "跨图统一配色",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "paper_visual_consistency",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.518,
+   "implementation_modules": [
+    "advanced_drawingml"
+   ],
+   "characteristic_modules": [
+    "advanced_drawingml"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "advanced_drawingml"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "advanced_drawingml"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "advanced_drawingml 仅导入",
+   "note": "同 C010：advanced_drawingml 仅导入未执行。"
+  },
+  {
+   "id": "C012",
+   "name": "描边与端点",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "palette",
+   "task": {
+    "request": "跨图统一配色",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "paper_visual_consistency",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.507,
+   "implementation_modules": [
+    "advanced_drawingml"
+   ],
+   "characteristic_modules": [
+    "advanced_drawingml"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "advanced_drawingml"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "advanced_drawingml"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "advanced_drawingml 仅导入",
+   "note": "同 C010：advanced_drawingml 仅导入未执行（描边/端点 helper 无 handler 调用）。"
+  },
+  {
+   "id": "C013",
+   "name": "科研箭头",
+   "category": "information",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.753,
+   "implementation_modules": [
+    "scientific_components",
+    "projected_illustration",
+    "route_paths",
+    "curve_arrows",
+    "scene_label",
+    "scene_curve_arrows",
+    "curve_route_planner",
+    "variable_arrows",
+    "scene_variable_arrows"
+   ],
+   "characteristic_modules": [
+    "scientific_components",
+    "projected_illustration",
+    "route_paths",
+    "curve_arrows",
+    "scene_label",
+    "scene_curve_arrows",
+    "curve_route_planner",
+    "variable_arrows",
+    "scene_variable_arrows"
+   ],
+   "entered_functions": {
+    "scientific_components": [
+     "Component.point",
+     "polyline",
+     "transparent_vessel"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "scientific_components"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "curve_arrows",
+    "curve_route_planner",
+    "projected_illustration",
+    "route_paths",
+    "scene_curve_arrows",
+    "scene_label",
+    "scene_variable_arrows",
+    "variable_arrows"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "scientific_components"
+   ],
+   "characteristic_missing": [
+    "projected_illustration",
+    "route_paths",
+    "curve_arrows",
+    "scene_label",
+    "scene_curve_arrows",
+    "curve_route_planner",
+    "variable_arrows",
+    "scene_variable_arrows"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 scientific_components 透明容器共用函数；箭头规划模块全部未触达",
+   "note": "仅 scientific_components 的 transparent_vessel/Component.polyline 执行（装置玻璃器皿共用）；route_paths、curve_arrows、curve_route_planner、scene_label、scene_curve_arrows、variable_arrows、scene_variable_arrows 未导入；projected_illustration.sphere 由参考图重绘任务执行（见 C028）。箭头路径规划/渐变箭带在统一入口不可达。建议：新增曲线箭头/标签路由。"
+  },
+  {
+   "id": "C014",
+   "name": "对象树与分组",
+   "category": "scene",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.729,
+   "implementation_modules": [
+    "pptx_primitives"
+   ],
+   "characteristic_modules": [
+    "pptx_primitives"
+   ],
+   "entered_functions": {
+    "pptx_primitives": [
+     "Canvas.__init__",
+     "Canvas._finish_text",
+     "Canvas._shape",
+     "Canvas.cylinder",
+     "Canvas.ellipse",
+     "Canvas.group",
+     "Canvas.path",
+     "Canvas.rect",
+     "Canvas.save",
+     "Canvas.text",
+     "color",
+     "el",
+     "fill_node",
+     "gradient",
+     "paint"
+    ]
+   },
+   "import_time_functions": {
+    "pptx_primitives": [
+     "gradient"
+    ]
+   },
+   "modules_executed": [
+    "pptx_primitives"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "pptx_primitives"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "Canvas.group 分组对象树执行",
+   "note": "h_cell 任务执行 Canvas.group（原生分组对象树），功能已真实执行。"
+  },
+  {
+   "id": "C015",
+   "name": "裁剪与遮挡",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.791,
+   "implementation_modules": [
+    "scientific_components"
+   ],
+   "characteristic_modules": [
+    "scientific_components"
+   ],
+   "entered_functions": {
+    "scientific_components": [
+     "Component.point",
+     "polyline",
+     "transparent_vessel"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "scientific_components"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "scientific_components"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scientific_components.transparent_vessel 分层遮挡执行",
+   "note": "h_cell 任务执行 scientific_components.transparent_vessel/Component.polyline（透明容器分层遮挡）。"
+  },
+  {
+   "id": "C018",
+   "name": "外部资源导入",
+   "category": "import",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.386,
+   "implementation_modules": [
+    "svg_paths",
+    "scene_svg_paths",
+    "svg_import",
+    "svg_transforms",
+    "svg_paint",
+    "svg_clip",
+    "compile_svg",
+    "structure_data",
+    "periodic_structure",
+    "scene_periodic_structure",
+    "rendered_structures",
+    "scene_rendered_structures",
+    "vesta_palette",
+    "structure_chemistry"
+   ],
+   "characteristic_modules": [
+    "svg_paths",
+    "scene_svg_paths",
+    "svg_import",
+    "svg_transforms",
+    "svg_paint",
+    "svg_clip",
+    "compile_svg",
+    "structure_data",
+    "periodic_structure",
+    "scene_periodic_structure",
+    "structure_chemistry",
+    "vesta_palette"
+   ],
+   "entered_functions": {
+    "rendered_structures": [
+     "_add_bond_bundle",
+     "_add_cylinder",
+     "_add_glyphs",
+     "_camera",
+     "_hex",
+     "_plotter",
+     "_pyvista",
+     "_resolution",
+     "_unit_perpendicular",
+     "_vec"
+    ]
+   },
+   "import_time_functions": {
+    "periodic_structure": [
+     "PeriodicBudget.__post_init__"
+    ]
+   },
+   "modules_executed": [
+    "rendered_structures"
+   ],
+   "modules_imported_not_executed": [
+    "periodic_structure",
+    "structure_data"
+   ],
+   "modules_not_imported": [
+    "compile_svg",
+    "scene_periodic_structure",
+    "scene_rendered_structures",
+    "scene_svg_paths",
+    "structure_chemistry",
+    "svg_clip",
+    "svg_import",
+    "svg_paint",
+    "svg_paths",
+    "svg_transforms",
+    "vesta_palette"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "svg_paths",
+    "scene_svg_paths",
+    "svg_import",
+    "svg_transforms",
+    "svg_paint",
+    "svg_clip",
+    "compile_svg",
+    "structure_data",
+    "periodic_structure",
+    "scene_periodic_structure",
+    "structure_chemistry",
+    "vesta_palette"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 rendered_structures 通用渲染函数；SVG/结构导入与解析未执行",
+   "note": "仅 rendered_structures 通用渲染函数执行（与 C111 同任务）；svg_import、compile_svg、svg_paths、svg_transforms、svg_paint、svg_clip、structure_data、scene_periodic_structure、structure_chemistry、vesta_palette 未导入；periodic_structure 仅在导入期构造默认预算（PeriodicBudget.__post_init__），未执行解析。建议：新增 SVG/结构导入路由。"
+  },
+  {
+   "id": "C019",
+   "name": "科研参数化对象",
+   "category": "science",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.467,
+   "implementation_modules": [
+    "scientific_components",
+    "material_architectures",
+    "structure_data",
+    "structure_chemistry",
+    "vesta_palette",
+    "structure_styles",
+    "ball_stick_scene",
+    "scene_ball_stick",
+    "cylinder_bonds",
+    "bond_layout",
+    "scene_rendered_structure",
+    "scene_cylinder_bonds",
+    "rendered_structure",
+    "render_structure",
+    "rendered_fields",
+    "rendered_structures",
+    "scene_rendered_structures"
+   ],
+   "characteristic_modules": [
+    "rendered_structures",
+    "rendered_fields",
+    "rendered_structure",
+    "ball_stick_scene",
+    "cylinder_bonds",
+    "structure_styles",
+    "structure_chemistry",
+    "structure_data",
+    "vesta_palette"
+   ],
+   "entered_functions": {
+    "rendered_fields": [
+     "_color_for",
+     "_field",
+     "_levels",
+     "_normalise_colors",
+     "_structured_grid",
+     "cube_surfaces"
+    ],
+    "rendered_structures": [
+     "_add_bond_bundle",
+     "_add_cylinder",
+     "_add_glyphs",
+     "_camera",
+     "_hex",
+     "_plotter",
+     "_pyvista",
+     "_resolution",
+     "_unit_perpendicular",
+     "_vec"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "rendered_fields",
+    "rendered_structures"
+   ],
+   "modules_imported_not_executed": [
+    "structure_data",
+    "structure_styles"
+   ],
+   "modules_not_imported": [
+    "ball_stick_scene",
+    "bond_layout",
+    "cylinder_bonds",
+    "material_architectures",
+    "render_structure",
+    "rendered_structure",
+    "scene_ball_stick",
+    "scene_cylinder_bonds",
+    "scene_rendered_structure",
+    "scene_rendered_structures",
+    "scientific_components",
+    "structure_chemistry",
+    "vesta_palette"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "rendered_structures",
+    "rendered_fields"
+   ],
+   "characteristic_missing": [
+    "rendered_structure",
+    "ball_stick_scene",
+    "cylinder_bonds",
+    "structure_styles",
+    "structure_chemistry",
+    "structure_data",
+    "vesta_palette"
+   ],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "rendered_structures/rendered_fields 渲染原子/键/等值面；球棍与柱键场景未执行",
+   "note": "rendered_3d_scene 任务执行 rendered_structures._add_glyphs/_add_bond_bundle/_camera/_plotter 等与 rendered_fields.cube_surfaces（原子/键/等值面）；ball_stick_scene、cylinder_bonds、rendered_structure、structure_styles 等未执行。"
+  },
+  {
+   "id": "C020",
+   "name": "布局与排版",
+   "category": "information",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.761,
+   "implementation_modules": [
+    "font_metrics",
+    "label_layout",
+    "route_paths",
+    "scene_label",
+    "scene_curve_arrows",
+    "curve_route_planner",
+    "crystal_annotations"
+   ],
+   "characteristic_modules": [
+    "font_metrics",
+    "label_layout",
+    "route_paths",
+    "scene_label",
+    "scene_curve_arrows",
+    "curve_route_planner",
+    "crystal_annotations"
+   ],
+   "entered_functions": {
+    "font_metrics": [
+     "_font_data",
+     "_has_glyph",
+     "_installed_fonts",
+     "_pillow",
+     "available_fonts",
+     "font_face"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "font_metrics"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "crystal_annotations",
+    "curve_route_planner",
+    "label_layout",
+    "route_paths",
+    "scene_curve_arrows",
+    "scene_label"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "font_metrics"
+   ],
+   "characteristic_missing": [
+    "label_layout",
+    "route_paths",
+    "scene_label",
+    "scene_curve_arrows",
+    "curve_route_planner",
+    "crystal_annotations"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 font_metrics 文本度量；label_layout/route_paths/scene_label 未导入",
+   "note": "仅 font_metrics 字体解析/度量执行（计入 C063）；label_layout、route_paths、scene_label、scene_curve_arrows、curve_route_planner、crystal_annotations 未导入。标签布局/引线规划无统一入口任务。建议：为 scene_label/label_layout 提供场景任务或候选路由。"
+  },
+  {
+   "id": "C021",
+   "name": "参数化几何与动态控制柄",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "palette",
+   "task": {
+    "request": "跨图统一配色",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "paper_visual_consistency",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.565,
+   "implementation_modules": [
+    "advanced_drawingml"
+   ],
+   "characteristic_modules": [
+    "advanced_drawingml"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "advanced_drawingml"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "advanced_drawingml"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "advanced_drawingml 仅导入",
+   "note": "同 C010：advanced_drawingml 仅导入未执行（参数化控制柄 helper 无 handler 调用）。"
+  },
+  {
+   "id": "C022",
+   "name": "曲面放样与旋转体扫掠",
+   "category": "spatial",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.363,
+   "implementation_modules": [
+    "sweep_geometry",
+    "spatial_geometry",
+    "curved_sweep",
+    "scene_curved_sweep",
+    "hollow_revolution",
+    "scene_hollow_revolution",
+    "hollow_surface",
+    "scene_hollow_surface",
+    "curved_color_field"
+   ],
+   "characteristic_modules": [
+    "sweep_geometry",
+    "spatial_geometry",
+    "curved_sweep",
+    "scene_curved_sweep",
+    "hollow_revolution",
+    "scene_hollow_revolution",
+    "hollow_surface",
+    "scene_hollow_surface",
+    "curved_color_field"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "spatial_geometry"
+   ],
+   "modules_not_imported": [
+    "curved_color_field",
+    "curved_sweep",
+    "hollow_revolution",
+    "hollow_surface",
+    "scene_curved_sweep",
+    "scene_hollow_revolution",
+    "scene_hollow_surface",
+    "sweep_geometry"
+   ],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "sweep_geometry",
+    "spatial_geometry",
+    "curved_sweep",
+    "scene_curved_sweep",
+    "hollow_revolution",
+    "scene_hollow_revolution",
+    "hollow_surface",
+    "scene_hollow_surface",
+    "curved_color_field"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "spatial_geometry 仅导入；sweep/curved/hollow 模块未导入",
+   "note": "spatial_geometry 仅导入未执行；sweep_geometry、curved_sweep、scene_curved_sweep、hollow_revolution、scene_hollow_revolution、hollow_surface、scene_hollow_surface、curved_color_field 未导入。扫掠/旋转体仅经 Scene IR 注册表可达。"
+  },
+  {
+   "id": "C024",
+   "name": "程序化纹理",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "recon_surface",
+   "task": {
+    "request": "把参考图拆成可编辑 PPT",
+    "sources": [
+     "spec.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "reference_figure_reconstruction",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.533,
+   "implementation_modules": [
+    "projected_illustration",
+    "procedural_texture",
+    "grain_texture",
+    "surface_texture"
+   ],
+   "characteristic_modules": [
+    "procedural_texture",
+    "grain_texture",
+    "surface_texture",
+    "projected_illustration"
+   ],
+   "entered_functions": {
+    "projected_illustration": [
+     "SphereAppearance.validate",
+     "blend",
+     "sphere"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "projected_illustration"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "grain_texture",
+    "procedural_texture",
+    "surface_texture"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "projected_illustration"
+   ],
+   "characteristic_missing": [
+    "procedural_texture",
+    "grain_texture",
+    "surface_texture"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 projected_illustration.sphere；三个纹理模块未导入",
+   "note": "仅 projected_illustration.sphere 执行（见 C028）；procedural_texture、grain_texture、surface_texture 未导入。纹理映射（scene_visual/visual_region）需 Scene IR 入口。"
+  },
+  {
+   "id": "C026",
+   "name": "高级路径操作",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "geom_merge",
+   "task": {
+    "request": "只修改图稿第1页：把 wall 和 hole 合并成一个形状，并重连 flow",
+    "sources": [
+     "geometry.pptx"
+    ],
+    "destination": "geometry-out.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": true
+   },
+   "route": "figure_local_revision",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.494,
+   "implementation_modules": [
+    "path_algorithms",
+    "path_geometry",
+    "path_regions",
+    "planar_geometry",
+    "scene_regions"
+   ],
+   "characteristic_modules": [
+    "path_algorithms",
+    "path_geometry",
+    "path_regions",
+    "planar_geometry",
+    "scene_regions"
+   ],
+   "entered_functions": {
+    "path_regions": [
+     "PathRegion.__post_init__",
+     "PathRegion.as_polygon_region",
+     "RegionBudget.__post_init__",
+     "RegionRecord.__post_init__",
+     "_budget",
+     "_check_points",
+     "_digest",
+     "_geometry",
+     "_number",
+     "_parts",
+     "_records",
+     "prepare_native",
+     "region_boolean"
+    ],
+    "planar_geometry": [
+     "PolygonRegion.__init__",
+     "PolygonRegion._from_geometry",
+     "PolygonRegion.empty",
+     "PolygonRegion.from_geometry",
+     "PolygonRegion.from_polygons",
+     "PolygonRegion.is_empty",
+     "PolygonRegion.polygons",
+     "PolygonRegion.to_geometry",
+     "PolygonRegion.vertex_count",
+     "_backend",
+     "_budget",
+     "_geometry",
+     "_number",
+     "_oriented",
+     "_pair",
+     "_points",
+     "_signed_area"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "path_regions",
+    "planar_geometry"
+   ],
+   "modules_imported_not_executed": [
+    "path_geometry"
+   ],
+   "modules_not_imported": [
+    "path_algorithms",
+    "scene_regions"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "path_regions",
+    "planar_geometry"
+   ],
+   "characteristic_missing": [
+    "path_algorithms",
+    "path_geometry",
+    "scene_regions"
+   ],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "path_regions.region_boolean/prepare_native + PolygonRegion 执行；重采样/简化/变宽与曲线展平未执行",
+   "note": "布尔合并任务执行 path_regions.region_boolean/prepare_native 与 planar_geometry.PolygonRegion；path_algorithms、path_geometry（重采样/简化/变宽/曲线展平）未执行，scene_regions 未导入。"
+  },
+  {
+   "id": "C027",
+   "name": "多层材质",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "atom_edit",
+   "task": {
+    "request": "把24个氧原子改为#CC3344，保留O/2不变",
+    "sources": [
+     "atoms.pptx"
+    ],
+    "destination": "atoms-out.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "localized_style_edit",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.411,
+   "implementation_modules": [
+    "optical_layers",
+    "material_compiler",
+    "scene_material",
+    "procedural_texture",
+    "visual_region",
+    "scene_visual",
+    "surface_texture",
+    "sphere_material",
+    "scene_sphere_material"
+   ],
+   "characteristic_modules": [
+    "optical_layers",
+    "material_compiler",
+    "scene_material",
+    "sphere_material",
+    "scene_sphere_material",
+    "visual_region",
+    "scene_visual",
+    "procedural_texture",
+    "surface_texture"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "material_compiler",
+    "optical_layers",
+    "procedural_texture",
+    "scene_material",
+    "scene_sphere_material",
+    "scene_visual",
+    "sphere_material",
+    "surface_texture",
+    "visual_region"
+   ],
+   "verdict": "not_reached",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "optical_layers",
+    "material_compiler",
+    "scene_material",
+    "sphere_material",
+    "scene_sphere_material",
+    "visual_region",
+    "scene_visual",
+    "procedural_texture",
+    "surface_texture"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "not_reached，材质/光学层模块均未导入",
+   "note": "not_reached：atom_edit 任务不导入 sphere_material、material_compiler、optical_layers、visual_region、scene_*；它们只由 Scene IR（scene_material/scene_visual/scene_sphere_material）或 edit_native 的 3D 材质分支调用。建议：把材质配方/光学层接到图稿编辑或 3D 场景路由。"
+  },
+  {
+   "id": "C028",
+   "name": "环境遮蔽近似",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "recon_surface",
+   "task": {
+    "request": "把参考图拆成可编辑 PPT",
+    "sources": [
+     "spec.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "reference_figure_reconstruction",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.528,
+   "implementation_modules": [
+    "projected_illustration"
+   ],
+   "characteristic_modules": [
+    "projected_illustration"
+   ],
+   "entered_functions": {
+    "projected_illustration": [
+     "SphereAppearance.validate",
+     "blend",
+     "sphere"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "projected_illustration"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "projected_illustration"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "projected_illustration.sphere 高光/外阴影近似执行；contact_shadow 未调用",
+   "note": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（高光/外阴影近似）；contact_shadow、native_metal_sphere 等独立函数未调用。"
+  },
+  {
+   "id": "C031",
+   "name": "等值面与体数据",
+   "category": "science",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.38,
+   "implementation_modules": [
+    "cube_data",
+    "volume_geometry",
+    "mesh_processing"
+   ],
+   "characteristic_modules": [
+    "cube_data",
+    "volume_geometry",
+    "mesh_processing"
+   ],
+   "entered_functions": {
+    "cube_data": [
+     "CubeData.__post_init__",
+     "CubeData.index_to_world",
+     "CubeData.world_to_index",
+     "_cross",
+     "_dot",
+     "_finite",
+     "_float_token",
+     "_int_token",
+     "_integer",
+     "_inverse",
+     "_parse",
+     "_triple",
+     "parse_cube"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "cube_data"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "mesh_processing",
+    "volume_geometry"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "cube_data"
+   ],
+   "characteristic_missing": [
+    "volume_geometry",
+    "mesh_processing"
+   ],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "cube_data.parse_cube/CubeData + rendered_fields.cube_surfaces 等值面执行",
+   "note": "rendered_3d_scene 等值面任务执行 cube_data.parse_cube/CubeData 13 个函数 + rendered_fields.cube_surfaces；volume_geometry、mesh_processing 未执行。"
+  },
+  {
+   "id": "C032",
+   "name": "智能组件",
+   "category": "scene",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.727,
+   "implementation_modules": [
+    "scientific_components"
+   ],
+   "characteristic_modules": [
+    "scientific_components"
+   ],
+   "entered_functions": {
+    "scientific_components": [
+     "Component.point",
+     "polyline",
+     "transparent_vessel"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "scientific_components"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "scientific_components"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scientific_components 装置组件执行",
+   "note": "h_cell 装置场景执行 scientific_components（transparent_vessel/Component/polyline），功能已真实执行。"
+  },
+  {
+   "id": "C033",
+   "name": "装配约束",
+   "category": "scene",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "palette",
+   "task": {
+    "request": "跨图统一配色",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "paper_visual_consistency",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.529,
+   "implementation_modules": [
+    "scene_layout",
+    "scene_compiler"
+   ],
+   "characteristic_modules": [
+    "scene_layout",
+    "scene_compiler"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "scene_compiler",
+    "scene_layout"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "scene_layout",
+    "scene_compiler"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "scene_compiler/scene_layout 仅导入未执行",
+   "note": "scene_compiler、scene_layout 仅被 palette 任务链路导入，未执行函数；锚点装配（anchored-flow.json）需要 Scene IR 编译入口，统一入口无任务。"
+  },
+  {
+   "id": "C036",
+   "name": "原生连接与动态跟随",
+   "category": "scene",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "geom_merge",
+   "task": {
+    "request": "只修改图稿第1页：把 wall 和 hole 合并成一个形状，并重连 flow",
+    "sources": [
+     "geometry.pptx"
+    ],
+    "destination": "geometry-out.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": true
+   },
+   "route": "figure_local_revision",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.494,
+   "implementation_modules": [
+    "native_connections"
+   ],
+   "characteristic_modules": [
+    "native_connections"
+   ],
+   "entered_functions": {
+    "native_connections": [
+     "_site",
+     "connection_sites",
+     "preset_connection_sites"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "native_connections"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "native_connections"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "native_connections 连接位点计算执行（reconnect 操作）",
+   "note": "几何编辑任务（重连 flow 连接线到 anode/fixed）执行 native_connections._site/connection_sites/preset_connection_sites。"
+  },
+  {
+   "id": "C037",
+   "name": "颜色变换",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.709,
+   "implementation_modules": [
+    "native3d"
+   ],
+   "characteristic_modules": [
+    "native3d"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "native3d"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "native3d"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "native3d 仅被导入，未执行任何函数",
+   "note": "同 C004：native3d 仅导入未执行（颜色变换 helper 无 handler 调用）。"
+  },
+  {
+   "id": "C038",
+   "name": "样式与主题",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.717,
+   "implementation_modules": [
+    "pptx_primitives"
+   ],
+   "characteristic_modules": [
+    "pptx_primitives"
+   ],
+   "entered_functions": {
+    "pptx_primitives": [
+     "Canvas.__init__",
+     "Canvas._finish_text",
+     "Canvas._shape",
+     "Canvas.cylinder",
+     "Canvas.ellipse",
+     "Canvas.group",
+     "Canvas.path",
+     "Canvas.rect",
+     "Canvas.save",
+     "Canvas.text",
+     "color",
+     "el",
+     "fill_node",
+     "gradient",
+     "paint"
+    ]
+   },
+   "import_time_functions": {
+    "pptx_primitives": [
+     "gradient"
+    ]
+   },
+   "modules_executed": [
+    "pptx_primitives"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "pptx_primitives"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "pptx_primitives 填充/文字/主题效果抑制执行；无独立主题 API",
+   "note": "h_cell 任务执行 pptx_primitives 的填充/文字/分组与主题效果抑制（paint 内 effectRef idx=0）；没有独立主题/样式 API 任务。"
+  },
+  {
+   "id": "C039",
+   "name": "语义元数据与编辑保护",
+   "category": "scene",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.802,
+   "implementation_modules": [
+    "edit_native"
+   ],
+   "characteristic_modules": [
+    "edit_native"
+   ],
+   "entered_functions": {
+    "edit_native": [
+     "_identity",
+     "_local",
+     "set_semantic_metadata"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "edit_native"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "edit_native"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "set_semantic_metadata 语义元数据写入执行；批量编辑保护计数由 atom_edit 类任务执行（见 C079/C105/C130）",
+   "note": "h_cell 装置场景执行 edit_native.set_semantic_metadata（语义元数据写入）；批量编辑的 expected/except 保护计数在 localized_style_edit 任务执行（见 C079/C105/C130）。"
+  },
+  {
+   "id": "C043",
+   "name": "科研语义关系",
+   "category": "science",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "recon_surface",
+   "task": {
+    "request": "把参考图拆成可编辑 PPT",
+    "sources": [
+     "spec.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "reference_figure_reconstruction",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.595,
+   "implementation_modules": [
+    "scientific_process_graph"
+   ],
+   "characteristic_modules": [
+    "scientific_process_graph"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "scientific_process_graph"
+   ],
+   "verdict": "not_reached",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "scientific_process_graph"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "not_reached，scientific_process_graph 未导入",
+   "note": "not_reached：scientific_process_graph 仅被 reference_relations 导入，而 reference_relations 只在 reference_scene 的组合分析中懒加载，统一入口没有任务调用 reference_scene.compose。建议：新增过程图（process graph）场景路由或参考图组合入口。"
+  },
+  {
+   "id": "C047",
+   "name": "保留人工修改的往返编辑",
+   "category": "editing",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "palette",
+   "task": {
+    "request": "跨图统一配色",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "paper_visual_consistency",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.593,
+   "implementation_modules": [
+    "edit_native",
+    "scene_diff",
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_baseline",
+    "scene_versions",
+    "scene_resolution"
+   ],
+   "characteristic_modules": [
+    "edit_native",
+    "scene_diff",
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_baseline",
+    "scene_versions",
+    "scene_resolution"
+   ],
+   "entered_functions": {
+    "edit_native": [
+     "_SlideIndex.__init__",
+     "_SlideIndex.candidates",
+     "_edit",
+     "_entries",
+     "_fill_summary",
+     "_identity",
+     "_load",
+     "_local",
+     "_metadata",
+     "_metadata_matches",
+     "_number",
+     "_parse",
+     "_patch_input",
+     "_rgb",
+     "_select",
+     "_shape_row",
+     "_shape_text",
+     "_shapes",
+     "_slide_order",
+     "patch_pptx",
+     "read_inventory"
+    ],
+    "scene_baseline": [
+     "_rename_exclusive"
+    ],
+    "scene_diff": [
+     "_file_hash",
+     "_unique_pairs"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "edit_native",
+    "scene_baseline",
+    "scene_diff"
+   ],
+   "modules_imported_not_executed": [
+    "scene_diff_mesh",
+    "scene_update"
+   ],
+   "modules_not_imported": [
+    "scene_resolution",
+    "scene_versions"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "edit_native",
+    "scene_diff",
+    "scene_baseline"
+   ],
+   "characteristic_missing": [
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_versions",
+    "scene_resolution"
+   ],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "edit_native.patch_pptx/read_inventory 往返补丁执行；scene_diff/scene_baseline 仅辅助函数；scene_update/versions/resolution 未执行",
+   "note": "paper_visual_consistency 任务执行 edit_native.patch_pptx/read_inventory（SHA 守卫往返补丁）以及 scene_diff._file_hash/_unique_pairs、scene_baseline._rename_exclusive（辅助函数）；scene_update、scene_diff_mesh 仅导入；scene_versions、scene_resolution 未导入。三方差异/基线恢复/版本谱系无统一任务。"
+  },
+  {
+   "id": "C048",
+   "name": "文件体积与性能",
+   "category": "quality",
+   "status": "workflow",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "recon_surface",
+   "task": {
+    "request": "把参考图拆成可编辑 PPT",
+    "sources": [
+     "spec.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "reference_figure_reconstruction",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.56,
+   "implementation_modules": [
+    "projected_illustration",
+    "mesh_processing"
+   ],
+   "characteristic_modules": [
+    "projected_illustration",
+    "mesh_processing"
+   ],
+   "entered_functions": {
+    "projected_illustration": [
+     "SphereAppearance.validate",
+     "blend",
+     "sphere"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "projected_illustration"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "mesh_processing"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "projected_illustration"
+   ],
+   "characteristic_missing": [
+    "mesh_processing"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 projected_illustration.sphere；mesh_processing 未导入",
+   "note": "仅 projected_illustration.sphere 执行；mesh_processing 未导入。文件体积/性能诊断（mesh_processing）无统一入口任务。"
+  },
+  {
+   "id": "C051",
+   "name": "渐变网格近似",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.537,
+   "implementation_modules": [
+    "native_color_field",
+    "oblique_tube_surface",
+    "curved_color_field",
+    "hollow_surface"
+   ],
+   "characteristic_modules": [
+    "native_color_field",
+    "oblique_tube_surface",
+    "curved_color_field",
+    "hollow_surface"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "curved_color_field",
+    "hollow_surface",
+    "native_color_field",
+    "oblique_tube_surface"
+   ],
+   "verdict": "not_reached",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "native_color_field",
+    "oblique_tube_surface",
+    "curved_color_field",
+    "hollow_surface"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "not_reached，渐变色场/斜管/中空曲面模块未导入",
+   "note": "not_reached：native_color_field、oblique_tube_surface、curved_color_field、hollow_surface 未导入，仅被 Scene IR 场景（scene_curved_sweep/scene_hollow_surface/surface_coordinates）调用。"
+  },
+  {
+   "id": "C055",
+   "name": "显微区域轮廓追踪",
+   "category": "import",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "micro_profile",
+   "task": {
+    "request": "根据显微图配置生成线扫描轮廓",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "microscopy",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.731,
+   "implementation_modules": [
+    "micro_profiles",
+    "visual_micro",
+    "origin_figures"
+   ],
+   "characteristic_modules": [
+    "micro_profiles",
+    "visual_micro",
+    "origin_figures"
+   ],
+   "entered_functions": {
+    "micro_profiles": [
+     "caption",
+     "draw",
+     "lines",
+     "study",
+     "write_graphs"
+    ],
+    "visual_micro": [
+     "make",
+     "positive",
+     "run"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "micro_profiles",
+    "visual_micro"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "origin_figures"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "micro_profiles",
+    "visual_micro"
+   ],
+   "characteristic_missing": [
+    "origin_figures"
+   ],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "visual_micro.run + micro_profiles.study/lines/draw 等执行",
+   "note": "microscopy 任务（mode=profile）执行 visual_micro.run/make/positive 与 micro_profiles.study/lines/draw/write_graphs/caption；origin_figures 未触达（需 Origin）。"
+  },
+  {
+   "id": "C056",
+   "name": "多路径填充与拓扑",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "geom_merge",
+   "task": {
+    "request": "只修改图稿第1页：把 wall 和 hole 合并成一个形状，并重连 flow",
+    "sources": [
+     "geometry.pptx"
+    ],
+    "destination": "geometry-out.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": true
+   },
+   "route": "figure_local_revision",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.536,
+   "implementation_modules": [
+    "planar_geometry"
+   ],
+   "characteristic_modules": [
+    "planar_geometry"
+   ],
+   "entered_functions": {
+    "planar_geometry": [
+     "PolygonRegion.__init__",
+     "PolygonRegion._from_geometry",
+     "PolygonRegion.empty",
+     "PolygonRegion.from_geometry",
+     "PolygonRegion.from_polygons",
+     "PolygonRegion.is_empty",
+     "PolygonRegion.polygons",
+     "PolygonRegion.to_geometry",
+     "PolygonRegion.vertex_count",
+     "_backend",
+     "_budget",
+     "_geometry",
+     "_number",
+     "_oriented",
+     "_pair",
+     "_points",
+     "_signed_area"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "planar_geometry"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "planar_geometry"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "PolygonRegion 多孔/多岛布尔与 to_geometry 执行",
+   "note": "布尔差集经 planar_geometry.PolygonRegion（含多孔/多岛 to_geometry）真实执行。"
+  },
+  {
+   "id": "C061",
+   "name": "组合坐标系",
+   "category": "scene",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.759,
+   "implementation_modules": [
+    "native3d"
+   ],
+   "characteristic_modules": [
+    "native3d"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "native3d"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "native3d"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "native3d 仅被导入，未执行任何函数",
+   "note": "同 C004：native3d 仅导入未执行（组合坐标系 helper 无 handler 调用）。"
+  },
+  {
+   "id": "C062",
+   "name": "旋转中心与基准",
+   "category": "spatial",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "palette",
+   "task": {
+    "request": "跨图统一配色",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "paper_visual_consistency",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.536,
+   "implementation_modules": [
+    "spatial_geometry"
+   ],
+   "characteristic_modules": [
+    "spatial_geometry"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {
+    "spatial_geometry": [
+     "_scene_budget"
+    ]
+   },
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "spatial_geometry"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "spatial_geometry"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "spatial_geometry 仅导入期默认预算构造，任务期无函数执行",
+   "note": "spatial_geometry 只在导入期构造默认预算（_scene_budget），任务期无函数执行；旋转中心/基准计算无统一入口任务。"
+  },
+  {
+   "id": "C063",
+   "name": "文本边界与度量",
+   "category": "typography",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.741,
+   "implementation_modules": [
+    "font_metrics"
+   ],
+   "characteristic_modules": [
+    "font_metrics"
+   ],
+   "entered_functions": {
+    "font_metrics": [
+     "_font_data",
+     "_has_glyph",
+     "_installed_fonts",
+     "_pillow",
+     "available_fonts",
+     "font_face"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "font_metrics"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "font_metrics"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "font_metrics 字体解析与文本度量执行",
+   "note": "h_cell 装置标注执行 font_metrics（font_face/available_fonts/_font_data/_has_glyph 等）；同一任务不触达标签布局。"
+  },
+  {
+   "id": "C064",
+   "name": "精确隐线与遮挡",
+   "category": "spatial",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.441,
+   "implementation_modules": [
+    "mesh_visibility",
+    "scene_mesh",
+    "scene_diff_mesh"
+   ],
+   "characteristic_modules": [
+    "mesh_visibility",
+    "scene_mesh",
+    "scene_diff_mesh"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "mesh_visibility",
+    "scene_diff_mesh",
+    "scene_mesh"
+   ],
+   "verdict": "not_reached",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "mesh_visibility",
+    "scene_mesh",
+    "scene_diff_mesh"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "not_reached，mesh_visibility/scene_mesh/scene_diff_mesh 未导入",
+   "note": "not_reached：本任务未导入 mesh_visibility、scene_mesh、scene_diff_mesh（paper_visual_consistency 任务只把 mesh_visibility 导入并在导入期构造默认预算，无任务期函数执行，见 C077）。local_depth 可见性需要 Scene IR mesh_scene 编译入口。"
+  },
+  {
+   "id": "C065",
+   "name": "轮廓边界提取",
+   "category": "spatial",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.45,
+   "implementation_modules": [
+    "mesh_visibility",
+    "scene_mesh",
+    "scene_diff_mesh"
+   ],
+   "characteristic_modules": [
+    "mesh_visibility",
+    "scene_mesh",
+    "scene_diff_mesh"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "mesh_visibility",
+    "scene_diff_mesh",
+    "scene_mesh"
+   ],
+   "verdict": "not_reached",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "mesh_visibility",
+    "scene_mesh",
+    "scene_diff_mesh"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "not_reached，mesh_visibility/scene_mesh/scene_diff_mesh 未导入",
+   "note": "同 C064：not_reached，轮廓/可见性切分仅由 Scene IR mesh_scene 编译调用。"
+  },
+  {
+   "id": "C070",
+   "name": "晶体学表达",
+   "category": "science",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.492,
+   "implementation_modules": [
+    "crystal_geometry",
+    "crystal_annotations",
+    "periodic_structure",
+    "scene_periodic_structure",
+    "vesta_palette",
+    "structure_chemistry"
+   ],
+   "characteristic_modules": [
+    "crystal_geometry",
+    "crystal_annotations",
+    "periodic_structure",
+    "scene_periodic_structure",
+    "vesta_palette",
+    "structure_chemistry"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {
+    "crystal_geometry": [
+     "CrystalBudget.__post_init__",
+     "CrystalStyle.__post_init__",
+     "_color",
+     "_items",
+     "_number",
+     "_pair"
+    ],
+    "periodic_structure": [
+     "PeriodicBudget.__post_init__"
+    ]
+   },
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "crystal_geometry",
+    "periodic_structure"
+   ],
+   "modules_not_imported": [
+    "crystal_annotations",
+    "scene_periodic_structure",
+    "structure_chemistry",
+    "vesta_palette"
+   ],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "crystal_geometry",
+    "crystal_annotations",
+    "periodic_structure",
+    "scene_periodic_structure",
+    "vesta_palette",
+    "structure_chemistry"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "crystal_geometry 仅导入期预算/样式辅助；晶体编译与晶面标注未执行",
+   "note": "crystal_geometry 只在导入期构造默认预算/样式（CrystalBudget/CrystalStyle.__post_init__ 等辅助函数），任务期无函数执行；crystal_annotations、scene_periodic_structure、structure_chemistry、vesta_palette 未导入。晶体结构示意/VESTA 配色需要 crystal_structure 路由（P1-2）或结构 IR。"
+  },
+  {
+   "id": "C071",
+   "name": "科研网络布局",
+   "category": "information",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.77,
+   "implementation_modules": [
+    "label_layout",
+    "route_paths"
+   ],
+   "characteristic_modules": [
+    "label_layout",
+    "route_paths"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "label_layout",
+    "route_paths"
+   ],
+   "verdict": "not_reached",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "label_layout",
+    "route_paths"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "not_reached，label_layout/route_paths 未导入",
+   "note": "not_reached：label_layout、route_paths 未导入（label_layout 只在 reference_scene 组合分析中懒加载）。标签/网络布局无统一入口任务。"
+  },
+  {
+   "id": "C072",
+   "name": "数据到视觉映射",
+   "category": "science",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "field_neb",
+   "task": {
+    "request": "准备 NEB 能量路径",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": true,
+    "operations": false
+   },
+   "route": "field_panels",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.768,
+   "implementation_modules": [
+    "scalar_fields",
+    "cube_data"
+   ],
+   "characteristic_modules": [
+    "scalar_fields",
+    "cube_data"
+   ],
+   "entered_functions": {
+    "scalar_fields": [
+     "ColorScale.__post_init__",
+     "ColorScale._color_fraction",
+     "ColorScale.color",
+     "ScalarGrid2D.__post_init__",
+     "ScalarGrid2D.maximum",
+     "ScalarGrid2D.minimum",
+     "_axis_ticks",
+     "_bounded",
+     "_budget",
+     "_emu",
+     "_group_bounds",
+     "_mapping",
+     "_name",
+     "_pair",
+     "_path_bounds",
+     "_rectangle_bounds",
+     "_scale",
+     "draw_axes",
+     "draw_heatmap",
+     "interpolate_color_fraction"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "scalar_fields"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "cube_data"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "scalar_fields"
+   ],
+   "characteristic_missing": [
+    "cube_data"
+   ],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scalar_fields 20 个函数执行（NEB/free_energy 面板）；cube_data 见 C031",
+   "note": "field_panels 的 descriptor/NEB/free_energy 任务执行 scalar_fields 20 个函数（ScalarGrid2D、ColorScale、draw_heatmap/draw_axes 等）；cube_data 由 rendered_3d_scene 等值面任务执行（见 C031）。"
+  },
+  {
+   "id": "C077",
+   "name": "通用图形DSL",
+   "category": "scene",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "palette",
+   "task": {
+    "request": "跨图统一配色",
+    "sources": [
+     "job.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "paper_visual_consistency",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.546,
+   "implementation_modules": [
+    "scene_compiler",
+    "scene_layout",
+    "scene_regions",
+    "scene_svg_paths",
+    "svg_import",
+    "svg_clip",
+    "scene_mesh",
+    "mesh_processing",
+    "scene_diff",
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_baseline",
+    "scene_versions",
+    "mesh_visibility",
+    "scene_visual",
+    "visual_region",
+    "scene_curve_arrows",
+    "curve_route_planner",
+    "scene_curved_sweep",
+    "scene_hollow_revolution",
+    "scene_planar_shadows",
+    "scene_ball_stick"
+   ],
+   "characteristic_modules": [
+    "scene_compiler",
+    "scene_layout",
+    "scene_regions",
+    "scene_svg_paths",
+    "scene_mesh",
+    "mesh_processing",
+    "scene_diff",
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_baseline",
+    "scene_versions",
+    "mesh_visibility",
+    "scene_visual",
+    "visual_region",
+    "scene_curve_arrows",
+    "curve_route_planner",
+    "scene_curved_sweep",
+    "scene_hollow_revolution",
+    "scene_planar_shadows",
+    "scene_ball_stick"
+   ],
+   "entered_functions": {
+    "scene_baseline": [
+     "_rename_exclusive"
+    ],
+    "scene_diff": [
+     "_file_hash",
+     "_unique_pairs"
+    ]
+   },
+   "import_time_functions": {
+    "mesh_processing": [
+     "ProcessingLimits.__post_init__",
+     "_integer"
+    ],
+    "mesh_visibility": [
+     "VisibilityBudget.__post_init__",
+     "VisibilityIndexBudget.__post_init__",
+     "VisibilityTolerance.__post_init__"
+    ]
+   },
+   "modules_executed": [
+    "scene_baseline",
+    "scene_diff"
+   ],
+   "modules_imported_not_executed": [
+    "mesh_processing",
+    "mesh_visibility",
+    "scene_compiler",
+    "scene_diff_mesh",
+    "scene_layout",
+    "scene_mesh",
+    "scene_update"
+   ],
+   "modules_not_imported": [
+    "curve_route_planner",
+    "scene_ball_stick",
+    "scene_curve_arrows",
+    "scene_curved_sweep",
+    "scene_hollow_revolution",
+    "scene_planar_shadows",
+    "scene_regions",
+    "scene_svg_paths",
+    "scene_versions",
+    "scene_visual",
+    "svg_clip",
+    "svg_import",
+    "visual_region"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "scene_diff",
+    "scene_baseline"
+   ],
+   "characteristic_missing": [
+    "scene_compiler",
+    "scene_layout",
+    "scene_regions",
+    "scene_svg_paths",
+    "scene_mesh",
+    "mesh_processing",
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_versions",
+    "mesh_visibility",
+    "scene_visual",
+    "visual_region",
+    "scene_curve_arrows",
+    "curve_route_planner",
+    "scene_curved_sweep",
+    "scene_hollow_revolution",
+    "scene_planar_shadows",
+    "scene_ball_stick"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 scene_diff/scene_baseline 两个辅助函数；Scene IR 编译未执行",
+   "note": "palette 任务只执行 scene_diff._file_hash/_unique_pairs 与 scene_baseline._rename_exclusive 两个辅助函数；scene_compiler、scene_layout、scene_mesh、scene_update、scene_diff_mesh 仅导入未执行；mesh_processing、mesh_visibility 仅导入期预算构造。Scene IR JSON 编译无统一入口任务。"
+  },
+  {
+   "id": "C079",
+   "name": "语义选择与局部重绘",
+   "category": "editing",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "atom_edit",
+   "task": {
+    "request": "把24个氧原子改为#CC3344，保留O/2不变",
+    "sources": [
+     "atoms.pptx"
+    ],
+    "destination": "atoms-out.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "localized_style_edit",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.388,
+   "implementation_modules": [
+    "edit_native",
+    "scene_diff",
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_baseline",
+    "scene_versions"
+   ],
+   "characteristic_modules": [
+    "edit_native",
+    "scene_diff",
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_baseline",
+    "scene_versions"
+   ],
+   "entered_functions": {
+    "edit_native": [
+     "_apply_batch_values",
+     "_batch_edit",
+     "_edit",
+     "_entries",
+     "_fill_summary",
+     "_identity",
+     "_local",
+     "_metadata",
+     "_parse",
+     "_patch_input",
+     "_rgb",
+     "_select_many",
+     "_shape_row",
+     "_shape_text",
+     "_shapes",
+     "_slide_order",
+     "patch_pptx",
+     "read_inventory"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "edit_native"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "scene_baseline",
+    "scene_diff",
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_versions"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "edit_native"
+   ],
+   "characteristic_missing": [
+    "scene_diff",
+    "scene_diff_mesh",
+    "scene_update",
+    "scene_baseline",
+    "scene_versions"
+   ],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "edit_native._batch_edit/_apply_batch_values/patch_pptx 等批量局部改色执行",
+   "note": "atom_edit 任务（按元素名批量改色、排除 O/2、expected 计数）执行 edit_native._batch_edit/_apply_batch_values/patch_pptx 等 18 个函数；scene_diff/update/baseline/versions 未触达。"
+  },
+  {
+   "id": "C082",
+   "name": "高光形状建模",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "recon_surface",
+   "task": {
+    "request": "把参考图拆成可编辑 PPT",
+    "sources": [
+     "spec.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "reference_figure_reconstruction",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.551,
+   "implementation_modules": [
+    "projected_illustration"
+   ],
+   "characteristic_modules": [
+    "projected_illustration"
+   ],
+   "entered_functions": {
+    "projected_illustration": [
+     "SphereAppearance.validate",
+     "blend",
+     "sphere"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "projected_illustration"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "projected_illustration"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "projected_illustration.sphere 径向渐变高光执行",
+   "note": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss）。"
+  },
+  {
+   "id": "C083",
+   "name": "接触面与相交边界",
+   "category": "spatial",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "recon_surface",
+   "task": {
+    "request": "把参考图拆成可编辑 PPT",
+    "sources": [
+     "spec.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "reference_figure_reconstruction",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.55,
+   "implementation_modules": [
+    "projected_illustration"
+   ],
+   "characteristic_modules": [
+    "projected_illustration"
+   ],
+   "entered_functions": {
+    "projected_illustration": [
+     "SphereAppearance.validate",
+     "blend",
+     "sphere"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "projected_illustration"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "projected_illustration"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "projected_illustration.sphere 外阴影近似执行；contact_shadow 未调用",
+   "note": "同 C082：sphere 的外阴影近似执行；contact_shadow、native_metal_cluster 等接触面/相交边界函数未调用。"
+  },
+  {
+   "id": "C085",
+   "name": "渐变坐标空间",
+   "category": "material",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.733,
+   "implementation_modules": [
+    "pptx_primitives"
+   ],
+   "characteristic_modules": [
+    "pptx_primitives"
+   ],
+   "entered_functions": {
+    "pptx_primitives": [
+     "Canvas.__init__",
+     "Canvas._finish_text",
+     "Canvas._shape",
+     "Canvas.cylinder",
+     "Canvas.ellipse",
+     "Canvas.group",
+     "Canvas.path",
+     "Canvas.rect",
+     "Canvas.save",
+     "Canvas.text",
+     "color",
+     "el",
+     "fill_node",
+     "gradient",
+     "paint"
+    ]
+   },
+   "import_time_functions": {
+    "pptx_primitives": [
+     "gradient"
+    ]
+   },
+   "modules_executed": [
+    "pptx_primitives"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "pptx_primitives"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "gradient/fill_node 线性渐变角度执行；径向焦点由 sphere 在 C028 任务执行",
+   "note": "gradient()/fill_node() 线性渐变角度执行；radial_gradient 圆形焦点在本任务未调用（由 projected_illustration.sphere 在 C028 任务执行）。"
+  },
+  {
+   "id": "C086",
+   "name": "面片接缝处理",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.496,
+   "implementation_modules": [
+    "spatial_geometry"
+   ],
+   "characteristic_modules": [
+    "spatial_geometry"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "spatial_geometry"
+   ],
+   "modules_not_imported": [],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "spatial_geometry"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "spatial_geometry 仅导入未执行",
+   "note": "spatial_geometry 仅导入未执行；面片接缝描边仅由 Scene IR mesh 编译调用。"
+  },
+  {
+   "id": "C087",
+   "name": "内外与多重描边",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "geom_merge",
+   "task": {
+    "request": "只修改图稿第1页：把 wall 和 hole 合并成一个形状，并重连 flow",
+    "sources": [
+     "geometry.pptx"
+    ],
+    "destination": "geometry-out.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": true
+   },
+   "route": "figure_local_revision",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.538,
+   "implementation_modules": [
+    "planar_geometry"
+   ],
+   "characteristic_modules": [
+    "planar_geometry"
+   ],
+   "entered_functions": {
+    "planar_geometry": [
+     "PolygonRegion.__init__",
+     "PolygonRegion._from_geometry",
+     "PolygonRegion.empty",
+     "PolygonRegion.from_geometry",
+     "PolygonRegion.from_polygons",
+     "PolygonRegion.is_empty",
+     "PolygonRegion.polygons",
+     "PolygonRegion.to_geometry",
+     "PolygonRegion.vertex_count",
+     "_backend",
+     "_budget",
+     "_geometry",
+     "_number",
+     "_oriented",
+     "_pair",
+     "_points",
+     "_signed_area"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "planar_geometry"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "planar_geometry"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 PolygonRegion 布尔执行；offset/stroke_to_region/draw_region 未调用",
+   "note": "布尔合并任务只执行 PolygonRegion 构造与布尔（region_boolean）；planar_geometry.offset/stroke_to_region/draw_region 未调用，内外/多重描边无统一入口任务。"
+  },
+  {
+   "id": "C088",
+   "name": "解析曲面",
+   "category": "spatial",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.414,
+   "implementation_modules": [
+    "spatial_geometry",
+    "oblique_tube_surface",
+    "curved_sweep",
+    "scene_curved_sweep"
+   ],
+   "characteristic_modules": [
+    "spatial_geometry",
+    "oblique_tube_surface",
+    "curved_sweep",
+    "scene_curved_sweep"
+   ],
+   "entered_functions": {},
+   "import_time_functions": {},
+   "modules_executed": [],
+   "modules_imported_not_executed": [
+    "spatial_geometry"
+   ],
+   "modules_not_imported": [
+    "curved_sweep",
+    "oblique_tube_surface",
+    "scene_curved_sweep"
+   ],
+   "verdict": "imported_only",
+   "characteristic_executed": [],
+   "characteristic_missing": [
+    "spatial_geometry",
+    "oblique_tube_surface",
+    "curved_sweep",
+    "scene_curved_sweep"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "spatial_geometry 仅导入；oblique_tube_surface/curved_sweep 未导入",
+   "note": "spatial_geometry 仅导入未执行；oblique_tube_surface、curved_sweep、scene_curved_sweep 未导入。解析曲面需要 Scene IR 入口。"
+  },
+  {
+   "id": "C090",
+   "name": "多相界面",
+   "category": "science",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "scene_components",
+   "task": {
+    "request": "生成原生场景幻灯片",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "native_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.633,
+   "implementation_modules": [
+    "material_architectures"
+   ],
+   "characteristic_modules": [
+    "material_architectures"
+   ],
+   "entered_functions": {
+    "material_architectures": [
+     "_radial_face",
+     "_validated_center",
+     "core_shell_section_paths",
+     "honeycomb_centers"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "material_architectures"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "material_architectures"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "material_architectures.core_shell_section_paths/honeycomb_centers 执行",
+   "note": "native_scene 组件任务（core_shell、honeycomb 等 8 种组件）执行 material_architectures.core_shell_section_paths/honeycomb_centers/_radial_face/_validated_center。"
+  },
+  {
+   "id": "C101",
+   "name": "原生属性枚举",
+   "category": "quality",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.769,
+   "implementation_modules": [
+    "drawingml",
+    "query_capabilities"
+   ],
+   "characteristic_modules": [
+    "drawingml",
+    "query_capabilities"
+   ],
+   "entered_functions": {
+    "drawingml": [
+     "finite_numbers"
+    ],
+    "query_capabilities": [
+     "_cached_records",
+     "_catalog_digest",
+     "_catalog_units",
+     "_check_reference",
+     "_discovery_fragments",
+     "_discovery_units",
+     "_expanded_terms",
+     "_fingerprint",
+     "_rank",
+     "_read_catalog_uncached",
+     "_record_paths",
+     "_route_hints",
+     "_route_score",
+     "_semantic_candidates",
+     "_store_records",
+     "_summary",
+     "_term_in",
+     "_validate_powerpoint_evidence",
+     "_workflows",
+     "discover",
+     "origin_pie_request",
+     "query",
+     "read_catalog",
+     "route_constraints",
+     "route_task",
+     "suggest"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "drawingml",
+    "query_capabilities"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "drawingml",
+    "query_capabilities"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 drawingml.finite_numbers 与 query_capabilities 路由目录检索；属性枚举校验未调用",
+   "note": "仅 drawingml.finite_numbers（通用数值校验）与 query_capabilities（每次 run_request 的路由目录检索 discover/route_task/query 等 26 个函数）执行；属性枚举校验 validate_native3d/validate_scene/validate_bevel/validate_camera_fov 未调用。字面 executed，但属性枚举功能未验证。"
+  },
+  {
+   "id": "C102",
+   "name": "学习期刊风格、PPT 母版与课题组样式",
+   "category": "quality",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "A_route",
+   "routes_now": [
+    "template_style"
+   ],
+   "scenario": "template_style",
+   "task": {
+    "request": "从模板学习并套用模板样式到目标 PPT",
+    "sources": [
+     "template.pptx",
+     "roles.json",
+     "target.pptx"
+    ],
+    "destination": "styled.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "template_style",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.389,
+   "implementation_modules": [
+    "template_profile",
+    "paper_pdf_style",
+    "publication_styles",
+    "figure_styles"
+   ],
+   "characteristic_modules": [
+    "template_profile",
+    "paper_pdf_style",
+    "publication_styles",
+    "figure_styles"
+   ],
+   "entered_functions": {
+    "figure_styles": [
+     "_add_property",
+     "_editable_fields",
+     "_matches",
+     "_palette_rules",
+     "_runs",
+     "_sample",
+     "_style",
+     "_text_runs",
+     "apply_style",
+     "plan",
+     "template_inventory"
+    ],
+    "template_profile": [
+     "_fields",
+     "_hash",
+     "_rules",
+     "_run_fonts",
+     "apply_profile",
+     "learn"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "figure_styles",
+    "template_profile"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "paper_pdf_style",
+    "publication_styles"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "template_profile",
+    "figure_styles"
+   ],
+   "characteristic_missing": [
+    "paper_pdf_style",
+    "publication_styles"
+   ],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "template_style 路由执行 template_profile.learn/apply_profile + figure_styles 11 个函数（学习并套用模板样式）",
+   "note": "工作区并发新增的 template_style 路由（未提交，ws14）任务：从模板学习并套用模板样式到目标 PPT → template_profile.learn/apply_profile + figure_styles 11 个函数执行，产出 styled.pptx；另一路 publication_pdf_review→paper_pdf_style.style（PDF 风格线索）可用，paper_pdf_style/publication_styles 未在本任务执行。审计快照 4934008 为 B 档，探针运行时 tier_now=A_route。"
+  },
+  {
+   "id": "C105",
+   "name": "人工编辑辅助",
+   "category": "editing",
+   "status": "workflow",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "atom_edit",
+   "task": {
+    "request": "把24个氧原子改为#CC3344，保留O/2不变",
+    "sources": [
+     "atoms.pptx"
+    ],
+    "destination": "atoms-out.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "localized_style_edit",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.393,
+   "implementation_modules": [
+    "edit_native"
+   ],
+   "characteristic_modules": [
+    "edit_native"
+   ],
+   "entered_functions": {
+    "edit_native": [
+     "_apply_batch_values",
+     "_batch_edit",
+     "_edit",
+     "_entries",
+     "_fill_summary",
+     "_identity",
+     "_local",
+     "_metadata",
+     "_parse",
+     "_patch_input",
+     "_rgb",
+     "_select_many",
+     "_shape_row",
+     "_shape_text",
+     "_shapes",
+     "_slide_order",
+     "patch_pptx",
+     "read_inventory"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "edit_native"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "edit_native"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "edit_native.read_inventory/patch_pptx 局部修改执行",
+   "note": "atom_edit 任务执行 edit_native 的清单读取/局部批量修改（编辑辅助的执行面）；能力描述中的判断/验证规范仍由 agent 执行。"
+  },
+  {
+   "id": "C109",
+   "name": "开放绘图接口",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "h_cell",
+   "task": {
+    "request": "画个H 型池示意图",
+    "sources": [],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "experimental_device_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.745,
+   "implementation_modules": [
+    "pptx_primitives",
+    "spatial_geometry",
+    "scene_compiler",
+    "scene_mesh",
+    "path_geometry",
+    "mesh_visibility"
+   ],
+   "characteristic_modules": [
+    "pptx_primitives",
+    "spatial_geometry",
+    "scene_compiler",
+    "scene_mesh",
+    "path_geometry",
+    "mesh_visibility"
+   ],
+   "entered_functions": {
+    "pptx_primitives": [
+     "Canvas.__init__",
+     "Canvas._finish_text",
+     "Canvas._shape",
+     "Canvas.cylinder",
+     "Canvas.ellipse",
+     "Canvas.group",
+     "Canvas.path",
+     "Canvas.rect",
+     "Canvas.save",
+     "Canvas.text",
+     "color",
+     "el",
+     "fill_node",
+     "gradient",
+     "paint"
+    ]
+   },
+   "import_time_functions": {
+    "pptx_primitives": [
+     "gradient"
+    ]
+   },
+   "modules_executed": [
+    "pptx_primitives"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "mesh_visibility",
+    "path_geometry",
+    "scene_compiler",
+    "scene_mesh",
+    "spatial_geometry"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "pptx_primitives"
+   ],
+   "characteristic_missing": [
+    "spatial_geometry",
+    "scene_compiler",
+    "scene_mesh",
+    "path_geometry",
+    "mesh_visibility"
+   ],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "pptx_primitives 低层 Canvas API 执行；Scene IR 协议/scene_compiler 未执行",
+   "note": "h_cell 任务执行 pptx_primitives 低层 Canvas API（15 个函数）；prepare/emit 适配器注册与 JSON scene 协议（scene_compiler/scene_mesh/path_geometry/mesh_visibility/spatial_geometry）未导入未执行。"
+  },
+  {
+   "id": "C111",
+   "name": "VTK 周期晶体与 VESTA 风格标注",
+   "category": "3d-structures",
+   "status": "implemented",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "render3d_field",
+   "task": {
+    "request": "三维构型等值面",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "surface.png",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "rendered_3d_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.431,
+   "implementation_modules": [
+    "rendered_structures",
+    "scene_rendered_structures"
+   ],
+   "characteristic_modules": [
+    "rendered_structures",
+    "scene_rendered_structures"
+   ],
+   "entered_functions": {
+    "rendered_structures": [
+     "_add_bond_bundle",
+     "_add_cylinder",
+     "_add_glyphs",
+     "_camera",
+     "_hex",
+     "_plotter",
+     "_pyvista",
+     "_resolution",
+     "_unit_perpendicular",
+     "_vec"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "rendered_structures"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "scene_rendered_structures"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "rendered_structures"
+   ],
+   "characteristic_missing": [
+    "scene_rendered_structures"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 rendered_structures 通用原子/键/相机函数；周期晶体渲染与 VESTA 标注未执行",
+   "note": "rendered_3d_scene 只调用 rendered_structures 的通用原子/键/相机函数（_add_glyphs/_add_bond_bundle/_camera/_plotter 等）；render_periodic_png（周期晶体/VESTA 标注）、render_coordination_polyhedra_png 与 scene_rendered_structures 未执行。建议：新增晶体结构路由并把 rendered_* 的 SceneCompiler 适配器接到统一入口。"
+  },
+  {
+   "id": "C112",
+   "name": "催化剂吸附差异化成键",
+   "category": "3d-structures",
+   "status": "implemented",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "site_views",
+   "task": {
+    "request": "site_views 单原子位点机理对比",
+    "sources": [
+     "scene.json"
+    ],
+    "destination": "out",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "native_scene",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.66,
+   "implementation_modules": [
+    "rendered_structures",
+    "adsorption_scene"
+   ],
+   "characteristic_modules": [
+    "rendered_structures",
+    "adsorption_scene"
+   ],
+   "entered_functions": {
+    "adsorption_scene": [
+     "draw_adsorption",
+     "sphere",
+     "tint"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "adsorption_scene"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "rendered_structures"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "adsorption_scene"
+   ],
+   "characteristic_missing": [
+    "rendered_structures"
+   ],
+   "feature_evidence": "partial",
+   "feature_evidence_basis": "adsorption_scene.draw_adsorption 吸附成键示意执行；render_adsorption_png 与分型键未执行",
+   "note": "native_scene 的 site_views 任务（assets/site-mechanism-example.json）执行 adsorption_scene.draw_adsorption/sphere/tint（显式 contact/bond 吸附成键示意）；rendered_structures.render_adsorption_png 与 surface_bond/coordination/weak_contact 分型键未执行（需 Scene IR rendered_adsorption）。"
+  },
+  {
+   "id": "C120",
+   "name": "从科研图稿编排学术汇报",
+   "category": "publication",
+   "status": "implemented",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "A_route",
+   "routes_now": [
+    "research_talk"
+   ],
+   "scenario": "research_talk",
+   "task": {
+    "request": "按配置编排学术汇报",
+    "sources": [
+     "request.json"
+    ],
+    "destination": "talk-out",
+    "allow_host": true,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "research_talk",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.48,
+   "implementation_modules": [
+    "research_talk",
+    "academic_talk"
+   ],
+   "characteristic_modules": [
+    "research_talk",
+    "academic_talk"
+   ],
+   "entered_functions": {
+    "academic_talk": [
+     "_artwork",
+     "_digest",
+     "_textbox",
+     "build"
+    ],
+    "research_talk": [
+     "_dump",
+     "_word",
+     "build",
+     "compile_plan"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "academic_talk",
+    "research_talk"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "research_talk",
+    "academic_talk"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "research_talk.build/compile_plan + academic_talk.build 执行并产出 talk.pptx",
+   "note": "research_talk 任务（allow_host=True，但 build 为纯 python-pptx，不启动 Office 进程）执行 research_talk.build/compile_plan 与 academic_talk.build，产出 talk.pptx。审计快照 4934008 为 B 档（路由未声明 C120），探针运行时 tier_now=A_route（research_talk 已补声明）。"
+  },
+  {
+   "id": "C129",
+   "name": "科研图稿迭代预览缓存与批量软件会话复用",
+   "category": "workflow",
+   "status": "implemented",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "A_route",
+   "routes_now": [
+    "iteration_preview"
+   ],
+   "scenario": "reflow",
+   "task": {
+    "request": "不改颜色，只重新排一下面板",
+    "sources": [
+     "panels.pptx"
+    ],
+    "destination": "reflowed.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": true
+   },
+   "route": "figure_reflow",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.398,
+   "implementation_modules": [
+    "iteration_preview",
+    "figure_panels",
+    "office_session"
+   ],
+   "characteristic_modules": [
+    "iteration_preview",
+    "office_session",
+    "figure_panels"
+   ],
+   "entered_functions": {
+    "figure_panels": [
+     "_scale_text_and_strokes",
+     "_set_box",
+     "contain"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "figure_panels"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "iteration_preview",
+    "office_session"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "figure_panels"
+   ],
+   "characteristic_missing": [
+    "iteration_preview",
+    "office_session"
+   ],
+   "feature_evidence": "no",
+   "feature_evidence_basis": "仅 figure_panels 版面缩放共用函数；iteration_preview/office_session 未执行",
+   "note": "figure_reflow 任务执行 figure_panels.contain/_set_box/_scale_text_and_strokes（版面缩放共用函数）；iteration_preview、office_session 未导入未执行。工作区并发新增的 iteration_preview 路由（未提交，ws14）需 allow_host 并启动真实 PowerPoint 批量导出预览（host-bound），本探针不实跑宿主，未用该路由验证；按非宿主任务计，能力功能未取得执行证据。"
+  },
+  {
+   "id": "C130",
+   "name": "科研图稿任务契约与三维材质边界",
+   "category": "workflow",
+   "status": "implemented",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "A_route",
+   "routes_now": [
+    "figure_contract"
+   ],
+   "scenario": "figure_contract",
+   "task": {
+    "request": "为这次图稿修改生成任务契约，锁定范围和视觉约束",
+    "sources": [
+     "contract-request.json"
+    ],
+    "destination": "frozen.json",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "figure_contract",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 0.093,
+   "implementation_modules": [
+    "figure_task_contract",
+    "semantic_registry",
+    "edit_native",
+    "reference_reconstruction",
+    "audit_pptx",
+    "powerpoint_visual_review"
+   ],
+   "characteristic_modules": [
+    "figure_task_contract",
+    "semantic_registry",
+    "powerpoint_visual_review",
+    "reference_reconstruction"
+   ],
+   "entered_functions": {
+    "figure_task_contract": [
+     "_digest",
+     "_normalise_panel",
+     "_path_list",
+     "_text_list",
+     "prepare"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "figure_task_contract"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [
+    "audit_pptx",
+    "edit_native",
+    "powerpoint_visual_review",
+    "reference_reconstruction",
+    "semantic_registry"
+   ],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "figure_task_contract"
+   ],
+   "characteristic_missing": [
+    "semantic_registry",
+    "powerpoint_visual_review",
+    "reference_reconstruction"
+   ],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "figure_contract 路由执行 figure_task_contract.prepare 等契约冻结函数并产出 frozen.json",
+   "note": "工作区并发新增的 figure_contract 路由（未提交，ws14）任务：为这次图稿修改生成任务契约，锁定范围和视觉约束 → figure_task_contract.prepare/_normalise_panel 等 5 个函数执行，产出 frozen.json（schema scientific-ppt-figure-task-v1）；edit_native/audit_pptx/reference_reconstruction/semantic_registry/powerpoint_visual_review 不在该任务执行路径。审计快照 4934008 为 B 档，探针运行时 tier_now=A_route。"
+  }
+ ]
+}

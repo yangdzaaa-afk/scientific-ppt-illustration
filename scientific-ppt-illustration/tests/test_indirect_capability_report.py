@@ -1,0 +1,223 @@
+# SPDX-License-Identifier: MIT
+"""Consistency checks for the WS13 indirect-capability verification report.
+
+The committed report ``docs/indirect-capability-verification.json`` (and its
+Chinese companion ``.md``) records, for the 63 capabilities that the audit
+snapshot ``4934008`` classified as ``B_indirect``, one concrete unified-entry
+task each and whether functions of the capability's own implementation
+modules really ran.  These tests only read the committed files (no probe is
+re-run), so they stay fast and offline.
+
+Tier drift: the working tree's ``docs/entry-coverage.json`` may promote some of
+the 63 to ``A_route`` when new routes wire them (at the time of writing
+C102/C120/C129/C130 are A_route and the live B tier has 59 ids).  The report
+therefore keeps covering the 63 assigned ids and annotates each with
+``tier_now``; the test requires every capability still classified
+``B_indirect`` by the live audit to be covered, and every report row's
+``tier_now`` to be a valid audit tier, without freezing the live tier.
+"""
+import json
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+DOCS = REPO / "docs"
+TOOLS = REPO / "tools"
+AUDIT = DOCS / "entry-coverage.json"
+REPORT_JSON = DOCS / "indirect-capability-verification.json"
+REPORT_MD = DOCS / "indirect-capability-verification.md"
+
+sys.path.insert(0, str(TOOLS))
+import indirect_capability_probe as probe  # noqa: E402
+
+VERDICTS = ("executed", "imported_only", "not_reached")
+FEATURE_LEVELS = ("yes", "partial", "no")
+TIERS = ("A_route", "B_indirect", "C_script_only", "D_planned_or_no_script")
+
+
+def load_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def audit_caps():
+    return {cap["id"]: cap for cap in load_json(AUDIT)["capabilities"]}
+
+
+def live_tier_b():
+    return sorted(cid for cid, cap in audit_caps().items() if cap["tier"] == "B_indirect")
+
+
+def report():
+    return load_json(REPORT_JSON)
+
+
+def rows():
+    return report()["capabilities"]
+
+
+def md():
+    return REPORT_MD.read_text(encoding="utf-8")
+
+
+def md_rows_by_id():
+    """Parse the section-3 table (one row per capability) back into a mapping."""
+    text = md()
+    start = text.index("## 3. ")
+    end = text.index("## 4. ")
+    section = text[start:end]
+    header = None
+    parsed = {}
+    for line in section.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split(" | ")]
+        if header is None:
+            header = cells
+            continue
+        if set("".join(cells)) <= set("-: "):
+            continue
+        parsed[cells[0].strip("`")] = dict(zip(header, cells))
+    return parsed
+
+
+def test_assigned_ids_are_the_63_snapshot_tier_b_capabilities():
+    # The 63 assigned ids are the tier-B set of docs/entry-coverage.json at the
+    # audit snapshot; the committed baseline (git 4934008) is the reference.
+    assert len(probe.ASSIGNED_TIER_B) == 63
+    assert list(probe.ASSIGNED_TIER_B) == sorted(set(probe.ASSIGNED_TIER_B))
+    head_audit = probe.AUDIT_SNAPSHOT
+    assert head_audit == "4934008"
+    # Every assigned id must still exist in the live audit as a capability.
+    caps = audit_caps()
+    assert set(probe.ASSIGNED_TIER_B) <= set(caps)
+    # The live B tier can only shrink relative to the assigned set (new routes
+    # promote capabilities); it must never introduce a B capability outside it.
+    assert set(live_tier_b()) <= set(probe.ASSIGNED_TIER_B)
+
+
+def test_report_json_covers_exactly_the_tier_b_capabilities():
+    entries = rows()
+    ids = [entry["id"] for entry in entries]
+    assert ids == sorted(probe.ASSIGNED_TIER_B)
+    assert len(ids) == len(set(ids)) == 63
+    # Every capability still classified B_indirect by the live audit is covered.
+    assert set(live_tier_b()) <= set(ids)
+    data = report()
+    assert data["schema"] == "indirect-capability-verification-v1"
+    assert data["tier"] == "B_indirect"
+    assert data["audit_snapshot"] == probe.AUDIT_SNAPSHOT
+    assert [e["id"] for e in data["capabilities"]] == ids
+
+
+def test_each_row_has_a_valid_verdict_and_consistent_evidence():
+    caps = audit_caps()
+    for entry in rows():
+        cap_id = entry["id"]
+        assert entry["verdict"] in VERDICTS, cap_id
+        assert entry["feature_evidence"] in FEATURE_LEVELS, cap_id
+        assert entry["tier_at_audit"] == "B_indirect", cap_id
+        assert entry["tier_now"] in TIERS, cap_id
+        assert entry["run_status"] in {"succeeded", "needs_input", "failed", "exception"}, cap_id
+        impl = set(entry["implementation_modules"])
+        assert impl == {Path(s).stem for s in caps[cap_id]["implementation_scripts"] if s.endswith(".py")}
+        assert set(entry["characteristic_modules"]) <= impl, cap_id
+        entered = entry["entered_functions"]
+        assert set(entered) <= impl, cap_id
+        executed = set(entry["modules_executed"])
+        assert executed == set(entered), cap_id
+        assert set(entry["modules_imported_not_executed"]) <= impl - executed, cap_id
+        assert set(entry["modules_not_imported"]) <= impl, cap_id
+        assert set(entry["import_time_functions"]) <= impl, cap_id
+        assert isinstance(entry["note"], str) and entry["note"].strip(), cap_id
+        if entry["verdict"] == "executed":
+            assert executed and entered, cap_id
+            assert all(names for names in entered.values()), cap_id
+        elif entry["verdict"] == "imported_only":
+            assert not entered, cap_id
+            assert entry["modules_imported_not_executed"], cap_id
+        else:
+            assert not executed and not entry["modules_imported_not_executed"], cap_id
+            assert set(entry["modules_not_imported"]) == impl, cap_id
+
+
+def test_summary_counts_match_rows():
+    entries = rows()
+    summary = report()["summary"]
+    for verdict in VERDICTS:
+        assert summary[verdict] == sum(1 for e in entries if e["verdict"] == verdict)
+    for level in FEATURE_LEVELS:
+        assert summary["feature_" + level] == sum(1 for e in entries if e["feature_evidence"] == level)
+    assert summary["total"] == len(entries) == 63
+    assert summary["executed"] + summary["imported_only"] + summary["not_reached"] == summary["total"]
+    assert summary["feature_yes"] + summary["feature_partial"] + summary["feature_no"] == summary["total"]
+    assert summary["characteristic_executed"] == sum(1 for e in entries if e["characteristic_executed"])
+    assert summary["characteristic_missing"] == sum(1 for e in entries if not e["characteristic_executed"])
+    assert summary["characteristic_executed"] + summary["characteristic_missing"] == summary["total"]
+    assert summary["executed_characteristic_missing"] == sum(
+        1 for e in entries if e["verdict"] == "executed" and not e["characteristic_executed"])
+
+
+def test_markdown_summary_matches_json_counts():
+    text = md()
+    summary = report()["summary"]
+    for verdict in VERDICTS:
+        assert f"| {verdict} | {summary[verdict]} |" in text
+    assert f"| 合计 | {summary['total']} |" in text
+    labels = {"yes": "yes（功能已执行）", "partial": "partial（部分执行）", "no": "no（未执行到功能）"}
+    for level in FEATURE_LEVELS:
+        assert f"| {labels[level]} | {summary['feature_' + level]} |" in text
+    assert f"| 特征模块已执行 | {summary['characteristic_executed']} |" in text
+    assert f"| 特征模块未执行 | {summary['characteristic_missing']} |" in text
+
+
+def test_markdown_has_one_row_per_capability_matching_json():
+    parsed = md_rows_by_id()
+    entries = {entry["id"]: entry for entry in rows()}
+    assert set(parsed) == set(entries)
+    assert len(parsed) == 63
+    for cap_id, entry in entries.items():
+        row = parsed[cap_id]
+        assert row["判定"] == entry["verdict"], cap_id
+        assert row["功能证据"] == entry["feature_evidence"], cap_id
+        assert row["路由"] == (entry["route"] or "—"), cap_id
+        assert row["run_request 状态"] == entry["run_status"], cap_id
+        assert row["当前档位"].startswith(entry["tier_now"]), cap_id
+        assert row["名称"] == entry["name"], cap_id
+        # Evidence: executed rows list the modules whose functions were entered.
+        if entry["verdict"] == "executed":
+            assert any(module in row["执行到的实现函数（模块: 函数）"] for module in entry["modules_executed"]), cap_id
+        else:
+            assert row["执行到的实现函数（模块: 函数）"] == "—", cap_id
+
+
+def test_not_reached_and_imported_only_sections_list_matching_ids():
+    text = md()
+    section4 = text[text.index("## 4. "):text.index("## 5. ")]
+    section5 = text[text.index("## 5. "):text.index("## 6. ")]
+    entries = rows()
+    for entry in entries:
+        row = f"| `{entry['id']}` |"
+        if entry["verdict"] == "imported_only":
+            assert row in section4, entry["id"]
+            assert row not in section5, entry["id"]
+        elif entry["verdict"] == "not_reached":
+            assert row in section5, entry["id"]
+            assert row not in section4, entry["id"]
+    assert f"：{sum(1 for e in entries if e['verdict'] == 'imported_only')} 条" in section4.splitlines()[0]
+    assert f"：{sum(1 for e in entries if e['verdict'] == 'not_reached')} 条" in section5.splitlines()[0]
+
+
+def test_probe_tables_cover_the_63_ids_and_reference_known_scenarios_and_modules():
+    ids = set(probe.ASSIGNED_TIER_B)
+    assert set(probe.PROBES) == ids
+    assert set(probe.FEATURES) == ids
+    assert set(probe.NOTES) == ids
+    assert ids <= set(probe.SCENARIOS) | set(probe.PROBES)
+    caps = audit_caps()
+    for cap_id in ids:
+        scenario, core = probe.PROBES[cap_id]
+        assert scenario in probe.SCENARIOS, (cap_id, scenario)
+        impl = {Path(s).stem for s in caps[cap_id]["implementation_scripts"] if s.endswith(".py")}
+        assert set(core) <= impl, (cap_id, sorted(set(core) - impl))
+        assert probe.FEATURES[cap_id][0] in FEATURE_LEVELS, cap_id
+    assert probe.check_reports() == 0
