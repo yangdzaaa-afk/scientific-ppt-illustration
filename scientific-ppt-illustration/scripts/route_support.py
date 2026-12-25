@@ -501,14 +501,13 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     },
     "scene_workflow": {
         "implementation_status": "implemented",
-        "required_inputs": ["scene workflow JSON (scene / ops / accept / resolve)",
+        "required_inputs": ["Scene IR with finite edit request, or scene workflow JSON; optional retained base and edited PPTX pair",
                             "new output directory"],
         "produces": ["baseline.pptx and latest-edited.pptx", "update.plan.json / updated.pptx + journal",
                      "analyze.json", "resolution.preview/plan/journal or acceptance.preview.json",
-                     "accepted-0 and accepted-1 bundles when accept/resolve is requested"],
-        "host_boundary": "pure Python PPTX build and file-level manual edit simulation; no Office host is started. "
-                         "The simulated move is a file-level edit, not a PowerPoint save; a real saved-file roundtrip "
-                         "still needs a separate PowerPoint review.",
+                     "accepted-0 and accepted-1 bundles only for explicit acceptance"],
+        "host_boundary": "pure Python PPTX update; without a supplied edited deck, the original baseline is used "
+                         "unchanged. No Office host or simulated manual edit. Host review is separate.",
         "execution": "scene_workflow.run -> SceneCompiler + scene_diff + scene_update + scene_baseline/scene_versions "
                      "(guarded) or scene_resolution (conflict)",
         "evidence_level": "scene workflow round e2e tests",
@@ -623,7 +622,7 @@ def request_documents(text: str) -> list[str]:
     roles = []
     if re.search(r"正文|主稿|main\s*text|main\s*manuscript|(?<![a-z])main(?![a-z])", source):
         roles.append("main")
-    if re.search(r"(?<![a-z])si(?![a-z])|supporting\s*information|补充材料|补充信息", source):
+    if re.search(r"(?<![a-z])si(?![a-z])|supporting\s*information|supplementary\s*(?:information|materials?)|补充材料|补充信息", source):
         roles.append("si")
     if re.search(r"汇报|(?<![a-z])talk(?![a-z])|答辩|组会", source):
         roles.append("talk")
@@ -853,7 +852,7 @@ def journal_scope(text: str, documents: list[str] | None = None) -> dict[str, An
     except Exception:
         return None
     parts = list(documents) if documents else request_documents(text)
-    part = "si" if parts == ["si"] else "main"
+    part = "si" if "si" in parts and "main" not in parts else "main"
     try:
         report = journal_library.lookup(text, part=part)
     except Exception:
@@ -863,11 +862,9 @@ def journal_scope(text: str, documents: list[str] | None = None) -> dict[str, An
     profile = None
     if not report["template"]:
         try:
-            candidate = journal_library.profile(text)
-            if candidate is None:
-                canonical = " ".join(str(report[key]) for key in
-                                      ("journal", "article_type", "stage") if report.get(key))
-                candidate = journal_library.profile(canonical)
+            # Keep the same document part as the rules above. Reconstructing
+            # a scope from journal/type/stage alone silently turns SI into main.
+            candidate = journal_library.profile(text, part=part)
             if isinstance(candidate, dict):
                 candidate = candidate.get("name") or report["id"]
             profile = candidate
@@ -1595,37 +1592,88 @@ def figure_print_parameters(text: str) -> dict[str, Any]:
     """
     source = unicodedata.normalize("NFKC", str(text or "")).casefold()
     options: dict[str, Any] = {}
-    width = re.search(r"(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米)", source)
-    if width is None:
-        width = re.search(r"宽度?(?:为|是|=|:|：)?\s*(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米)?", source)
-    if width:
-        value = float(width.group(1))
-        unit = width.group(2) or "mm"
-        options["width_mm"] = round(value * (10 if unit in ("cm", "厘米") else 1), 6)
+    length = r"(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米)"
+    widths = (list(re.finditer(r"(?:宽度?|width)\s*(?:为|是|=|:)?\s*" + length, source))
+              + list(re.finditer(length + r"\s*(?:宽|wide)", source)))
+    if not widths:
+        # Do not treat an unrelated physical length (e.g. a margin) as a width.
+        # Keep the documented shorthand "按 18 cm 导出".
+        widths = list(re.finditer(r"(?:按|at)\s*" + length + r"(?=\s*(?:导出|输出|export))", source))
+    if widths:
+        values = {round(float(m[1]) * (10 if m[2] in ("cm", "厘米") else 1), 6) for m in widths}
+        if len(values) != 1:
+            raise ValueError("Ambiguous physical print width; specify one width in mm")
+        options["width_mm"] = values.pop()
     dpi = re.search(r"(\d+)\s*dpi", source)
     if dpi:
         options["dpi"] = int(dpi.group(1))
-    formats = []
-    for fmt, pattern in (("pdf", r"(?<![a-z])pdf(?![a-z])"), ("png", r"(?<![a-z])png(?![a-z])"),
-                         ("tif", r"(?<![a-z])tiff?(?![a-z])")):
-        hit = re.search(pattern, source)
-        if hit:
-            formats.append((hit.start(), fmt))
-    if re.search(r"位图", source) and "png" not in {fmt for _, fmt in formats}:
-        formats.append((len(source), "png"))
-    if formats:
-        options["formats"] = [fmt for _, fmt in sorted(formats)]
-    slides: list[int] = []
-    for item in re.finditer(r"第\s*(\d+)\s*页", source):
-        number = int(item.group(1))
-        if number not in slides:
-            slides.append(number)
+    formats, excluded = [], set()
+    for clause in re.split(r"[,。;.!]", source):
+        negative = False
+        for token in re.finditer(r"不要|不需要|不导出|不输出|无需|不含|排除|而不是|禁止|别导出|"
+                                 r"\b(?:except|without|not)\b|仅导出|只导出|改为|而只|"
+                                 r"(?<![a-z])(?:pdf|png|tiff?)(?![a-z])|位图", clause):
+            term = token[0]
+            if term in {"仅导出", "只导出", "改为", "而只"}:
+                negative = False
+            elif term in {"pdf", "png", "tif", "tiff", "位图"}:
+                fmt = {"tiff": "tif", "位图": "png"}.get(term, term)
+                if negative:
+                    excluded.add(fmt)
+                elif fmt not in formats:
+                    formats.append(fmt)
+            else:
+                negative = True
+    if formats or excluded:
+        options["formats"] = [fmt for fmt in formats if fmt not in excluded]
+        if not options["formats"]:
+            raise ValueError("No unambiguous requested output format; specify PDF, PNG or TIFF")
+    # Normalize both "第 2 至第 4 页" and "第 2 页到第 4 页" without dropping interiors.
+    scope = re.sub(r"(第\s*\d+)\s*页?\s*([-–—~～至到])\s*第\s*(?=\d+\s*页)", r"\1\2", source)
+    if re.search(r"奇数页|偶数页|最后一页|末页|首页|(?:除了?|排除|不要|不输出|不导出|跳过)\s*(?:第|slides?)?\s*\d+", scope):
+        raise ValueError("Unsupported slide exclusion/relative scope; explicitly list the pages to export")
+    slides = []
+    numbers = r"\d+(?:\s*(?:[-–—~～至到、,和与]|and|to)\s*\d+)*"
+    groups = list(re.finditer(r"第\s*(" + numbers + r")\s*页", scope))
+    groups.extend(re.finditer(r"\bslides?\s+(" + numbers + r")", scope))
+    for m in groups:
+        tokens = re.split(r"\s*([-–—~～至到、,和与]|and|to)\s*", m[1])
+        start = int(tokens[0])
+        selected = [start]
+        for k in range(1, len(tokens), 2):
+            end = int(tokens[k + 1])
+            if tokens[k] in {"-", "–", "—", "~", "～", "至", "到", "to"}:
+                if not start <= end <= start + 4095:
+                    raise ValueError("Invalid or excessive selected slide range")
+                selected.extend(range(start + 1, end + 1))
+            else:
+                selected.append(end)
+            start = end
+        if not all(n > 0 for n in selected):
+            raise ValueError("Slide numbers start at one")
+        slides.extend(n for n in selected if n not in slides)
+    residual = scope
+    for m in sorted(groups, key=lambda item: item.start(), reverse=True):
+        residual = residual[:m.start()] + " " + residual[m.end():]
     if slides:
         options["slides"] = slides
+    if re.search(r"第[^,。;]{1,16}页|第\s*\d+|\d+\s*页|\bslides?\s+\d+", residual):
+        raise ValueError("Cannot resolve selected slides; specify for example 第 2–3 页")
     return options
 
 
 _TEMPLATE_DECKS = (".pptx", ".potx")
+
+
+def _read_only_intent(text: str) -> bool:
+    """A review-only request or a direct prohibition overrides edit keywords."""
+    return bool(re.search(r"只(?:需|要)?(?:做)?(?:检查|核对|看|读|审阅|比较|盘点)|只读|仅(?:检查|核对|审查|审阅)|"
+                          r"(?:不要|不用|不得|别|无需|禁止|不做|不)\s*(?:再|做)?\s*(?:修改|改动|套用|应用|写入|重排|调整|改写|统一)|"
+                          r"\bread[- ]only\b|\bdo not (?:modify|apply|write)\b", text, re.I))
+
+
+def microscopy_inspect_only(text: str) -> bool:
+    return _read_only_intent(text) or bool(re.search(r"盘点|清点|列出|inspect|inventory", text, re.I))
 
 
 def template_style_inputs(request: str, paths) -> dict[str, Any]:
@@ -1640,6 +1688,9 @@ def template_style_inputs(request: str, paths) -> dict[str, Any]:
     suffixes = [path.suffix.lower() for path in files]
     text = unicodedata.normalize("NFKC", str(request or "")).casefold()
     compact = re.sub(r"\s+", "", text)
+    only_check = _read_only_intent(compact)
+    if only_check and suffixes[:2] != [".json", ".pptx"]:
+        raise ValueError("Read-only template compatibility needs profile.json and a target PPTX; nothing was changed")
     if len(files) == 2 and set(suffixes) == {".potx", ".pptx"}:
         return {"mode": "reuse-master",
                 "template": str(files[suffixes.index(".potx")]),
@@ -1659,7 +1710,7 @@ def template_style_inputs(request: str, paths) -> dict[str, Any]:
         # A profile alone can only be applied or checked against a target.
         return {"mode": "apply", "profile": str(files[0])}
     if len(files) in (2, 3) and suffixes[0] == ".json" and suffixes[1] == ".pptx":
-        check_only = bool(re.search(r"检查|核对|比较|兼容|校验|对比|是否|check|compare", text)) and not bool(
+        check_only = only_check or bool(re.search(r"检查|核对|比较|兼容|校验|对比|是否|check|compare", text)) and not bool(
             re.search(r"套用|应用|写入|改成|改为|修改|apply", text))
         plan = {"mode": "check" if check_only else "apply", "source": str(files[0]),
                 "profile": str(files[0]), "target": str(files[1])}
@@ -1678,7 +1729,8 @@ def origin_decks_parameters(text: str) -> dict[str, Any]:
     compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(text or "")).casefold())
     review = re.search(r"审查|审阅|评审|评估|核对|读回|差异|对比|盘点|清点|检查|review", compact)
     restyle = re.search(r"改成|改为|改到|套用|应用|统一成|统一为|重排|重设|重新排|修改|调整|统一|restyle", compact)
-    return {"mode": "review" if review and not restyle else "restyle"}
+    phrased_as_check = re.search(r"(?:是否|有无|检查|核对).{0,8}统一(?:[，,。；;?？]|$)", compact)
+    return {"mode": "review" if _read_only_intent(compact) or (review and (not restyle or phrased_as_check)) else "restyle"}
 
 
 def origin_batch_parameters(text: str) -> dict[str, Any]:
@@ -1772,18 +1824,22 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
     domains = _domains(request)
     suggestions = result.get("suggestions") or []
     status = str(spec.get("implementation_status", "unknown"))
+    parameters = task_parameters(route, request)
     if route in {"manuscript_format", "manuscript_lint"}:
+        from journal_library import lint_profile
         from manuscript_spec import journal_profile
 
-        from journal_library import lint_profile
         profile = lint_profile(request) if route == "manuscript_lint" else journal_profile(request)
         if not profile:
             # A request naming both main text and SI is ambiguous for the
             # single-part profile lookup; resolve the journal scope instead.
-            scope = journal_scope(request)
-            profile = scope.get("profile") if scope else None
+            profile = (parameters.get("journal") or {}).get("profile")
         if profile:
-            required = ["DOCX", "resolved journal checks" if route == "manuscript_lint" else "authorized journal typography"]
+            details = (profile.get("provenance", {}) if isinstance(profile, dict) else {}) or parameters.get("journal", {})
+            journal = "JACS" if details.get("id") == "jacsat" else details.get("journal") or details.get("name")
+            label = " ".join(filter(None, (journal, details.get("article_type"))))
+            purpose = "resolved journal checks" if route == "manuscript_lint" else "authorized journal typography"
+            required = ["DOCX", f"{label}: {purpose}" if label else purpose]
             missing = ["DOCX"]
             if route == "manuscript_format":
                 required.append("new DOCX path")
@@ -1803,7 +1859,6 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
         }.get(task, "核对所选图层与对象。"))
         if any(s["route"] == "paper_linked_revision" for s in suggestions):
             required.append("先验收源图，再按明确范围同步 Word 或 SI。")
-    parameters = task_parameters(route, request)
     composition = len(domains) > 1 or len(suggestions) > 1
     if not composition and parameters:
         # A task that carries its own protected scope or binds several sample

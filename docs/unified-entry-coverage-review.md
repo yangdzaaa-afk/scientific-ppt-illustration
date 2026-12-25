@@ -1,5 +1,9 @@
 # 统一入口覆盖审计（review P1）
 
+> **复审说明：** 52 是登记并可派发的业务入口数，不是任意复合指令的完成率。64/64 为旧环境的人工判据。现在的探针分别记录运行结果、产物、实际算法调用和产物断言，缺少主机不能算通过。读源码不能替代原生 Office/Origin 验收。
+>
+> 显式两步例：给校准的 TEM PPTX 加 100 nm 比例尺，然后按 90 mm 宽导出 PDF。提供原 PPTX、校准 JSON 和一个新输出路径，启用宿主后，第二步仅消费第一步产生且哈希已核对的 PPTX。指定 `figure.pptx` 时导出在同级 `figure.print/`；指定新目录时生成 `candidate.pptx` 和 `print/`。缺输入在写文件前报告；后端失败保留逐项结果，不将已有 PPTX 当成 PDF 已交付。这个串联不代表支持任意跨路由链。对未支持的后续请求请拆分并核对所需交付物。
+
 **结论**：`scientific_ppt.py` 的 45 条声明路由 + 5 条内联路由 + 1 条 `route_task` 顶层路由（共 51 条）全部在 `workflow_actions` 可执行，且每条在 `_route_handoff` 都有派发分支；`scientific_ppt_illustration` 只是建议回退，不可执行。能力侧 130 条里 28 条被 `ROUTES.capability_ids` 声明（含内联/建议摘要关联共 29 条）；A 档 29、B 档 56（导入闭包内的间接可达，不等于功能执行，逐条证据见 `docs/indirect-capability-verification.md`）。
 
 > **WS12 接线（2026-12-25）**：①–④ 中的 ①②③ 与 `powerpoint_motion` 已接入统一入口并通过测试（`tests/test_entry_gaps_wired.py`）。① `_ORIGIN` 分支识别 `{"jobs": [...]}` 分析配置：`origin_analysis.analyze` → `origin_figures.build`（派生表保留在产出目录 `analysis/`，`index.json` 的 `source_base="analysis"`），`origin_curve_analysis` 词表扩到分峰/DRT/Arrhenius/火山图/Rietveld/Tauc/operando/PCA/SISSO/自由能/DOS/能带/EIS 拟合等（`capability_ids` 内联建议新增 `C121`）；② 新增声明路由 `figure_print`（`C075`，宿主）：PPTX 整页按 mm 宽度与 300/600 dpi 导出 PDF/PNG/TIFF，`run_request` 从请求文本解析 width_mm/dpi/formats/slides，可选 spec JSON 覆盖；③ `microscopy` 在源为 `.pptx` 时改走 `micrograph_scale.run`（给了 spec 写新 PPTX，未给只读清点；配置 JSON 仍走 `visual_micro.run`），比例尺请求在 `_local_route` 中先于目录回退命中 `microscopy`；④ 新增声明路由 `powerpoint_motion`（`C092`，宿主）：`powerpoint_motion.apply` 输出新 PPTX。`template_profile`、`paper_visual`、`origin_decks`、`document_audit` 仍为直接脚本（见 P1-3/P1-4/P2-3）。
@@ -65,9 +69,9 @@
 | 档位 B（经执行链间接导入）能力数 | 55 |
 | 档位 C（仅直接脚本）能力数 | 10 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 223 |
-| scripts 目录 Python 文件数 | 289 |
-| 未被任何能力 implementation 收录的脚本数 | 82 |
+| 路由执行链传递导入闭包脚本数 | 226 |
+| scripts 目录 Python 文件数 | 291 |
+| 未被任何能力 implementation 收录的脚本数 | 84 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 

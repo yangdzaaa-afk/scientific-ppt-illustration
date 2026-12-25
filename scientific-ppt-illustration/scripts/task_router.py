@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from query_capabilities import (  # noqa: E402
     _summary,
+    catalog_generation,
     discover,
     origin_pie_request,
     read_catalog,
@@ -943,6 +944,17 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         choice = next(item for item in ROUTES if item["route"] == "style_audit")
         return _advice(query_text, [_route_summary(choice, ["inspect_style"], 9000)],
                        constraints, matches, "只读清点原生对象，配位关系需对照输入核实。")
+    spectra = re.search(r"xanes|exafs|吸收谱|吸收边", compact)
+    no_zoom = bool(re.search(r"(?:不要|不需要|不|别|无需|禁止)(?:局部)?(?:放大|zoom)", compact))
+    relevant_overlay = (spectra and re.search(r"参考|比较|对比|foil|标准样|叠|同一|reference|overlay", compact)
+                        and re.search(r"叠图|叠加|同一张|同一幅|画|绘|作图|plot|overlay", compact))
+    explicit_zoom = re.search(r"放大|取样圈|放大窗|inset|zoom", compact)
+    if (relevant_overlay and (not explicit_zoom or no_zoom) and not checking
+            and not re.search(r"只读|只看|不画|不要画|禁止绘制|不要用origin|不用origin", compact)
+            and "scientific_data_plot" not in blocked):
+        item = next(x for x in ROUTES if x["route"] == "scientific_data_plot")
+        return _advice(query_text, [_route_summary(item, ["spectral_overlay_without_inset"], 8600)],
+                       constraints, matches, "按普通叠谱画图，不创建局部放大窗。")
     if (not checking and re.search("只读|只看|核对|不要|禁止|不改|不修改|无需|别改|inspect|readonly", compact)
             and re.search("xrd|xps|xanes|exafs|晶面标注|谱图修改", compact)):
         item = {"route": "figure_source_inspection", "primary": "scripts/origin_figures.py",
@@ -1160,7 +1172,7 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         return _advice(query_text, [_route_summary(item, hits, 8800)], constraints, matches,
                        "scene_workflow 读取一个场景工作流 JSON（scene / ops / accept / resolve），"
                        "把 scene_compile、scene_diff、scene_update、scene_baseline、scene_versions、scene_resolution 串成一轮："
-                       "编译基线→模拟手工编辑→三方差异与保留分析→受 guards 约束的有限更新（ops 与手工编辑不同属性时）"
+                       "编译基线→读取真实手改候选（未提供时使用原基线）→三方差异与保留分析→受 guards 约束的有限更新"
                        "或显式 B/A/C/D 冲突解析（resolve 时由 preview/resolve/apply 逐项选择 keep_local/take_source）；"
                        "accept 时再 inspect 保存差分并逐项接受 token 生成 accepted-1 bundle。不启动 Office。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
@@ -1250,9 +1262,9 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                        "先解析并登记全文样品身份，再按语义配色生成统一方案，经确认后写入已绑定的 PPT/Origin 原生对象；未登记的实体保留候选。")
     # Spectral magnification (XANES near-edge etc.) keeping native Origin
     # linkage uses the editable sample-ring/detail-window Origin workflow.
-    if (not comparing and not checking and "scientific_data_plot" not in blocked
+    if (not checking and "scientific_data_plot" not in blocked
             and re.search(r"xanes|exafs|xps|xrd|吸收谱|光谱|谱图", compact)
-            and re.search(r"放大|近边区域|吸收边区域|边前|白线|取样圈|放大窗|inset|zoom", compact)
+            and re.search(r"放大|取样圈|放大窗|inset|zoom", compact)
             and (re.search(r"origin|原生|联动|可拖动|拖|大圈|小圈|保留", compact)
                  or (re.search(r"参考|差异|对比|比较|foil|标样", compact)
                      and not re.search(r"(?:不要|别|无需|禁止)[^，,。；;]{0,4}(?:参考|差异)", compact)))
@@ -1268,25 +1280,6 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             triggers.append("near_edge_region")
         return _advice(query_text, [_route_summary(item, triggers, 8600)], constraints, matches,
                        "用共享 X 原始数据或现有 SPI OPJU 建取样圈与放大窗，重开核对原生联动、拖动和缩放；保留原工程、原始数据列与图页。")
-    # XANES/XAFS reference-spectrum comparison on a multi-column CSV: the
-    # request names a reference column ("以 Ag foil 为参考突出差异") without
-    # asking for a magnifier.  origin_lens raw planning already derives the
-    # reference column and the difference question from the header.
-    if (not comparing and not checking and "scientific_data_plot" not in blocked
-            and re.search(r"xanes|exafs|xfanes|吸收谱|吸收边", compact)
-            and re.search(r"参考|差异|差别|对比|比较|foil|标样|标准样|reference", compact)
-            and not re.search(r"(?:不要|别|无需|禁止)[^，,。；;]{0,4}(?:参考|差异|对比)", compact)
-            and not re.search(r"不要(?:用|打开|保留)?\s*origin|不用\s*origin|禁止联动|不要联动|不联动|"
-                              r"无需联动|不要放大|不放大|不要局部放大|只移动", compact)):
-        item = {"route": "origin_lens", "primary": "scripts/origin_lens.py",
-                "documents": ("references/origin-figures.md",),
-                "secondary": ("scripts/origin_figures.py",), "verification": "scientific",
-                "required_mode": "native_or_hybrid", "forbid_full_slide_picture": True,
-                "capability_ids": ("C017",)}
-        triggers = ["reference_spectrum_comparison"]
-        return _advice(query_text, [_route_summary(item, triggers, 8600)], constraints, matches,
-                       "用共享 X 原始数据（多列样品/参考列）建参考谱对比：以命名参考列（如 Ag foil）为基准突出样品差异，"
-                       "输出可编辑 Origin 与 PPT；不指定放大区域时按参考列自动选取差异区。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and re.search(r"小圈|小圆|取样圈|放大镜|放大窗|放大图|放大圈|大圈|联动放大", compact)
             and re.search(r"跟着变|随动|联动|动态放大|拖动.*更新|实时放大|圈动线不动|拖.*(?:大圈|放大圈).*曲线", compact)
@@ -1534,7 +1527,9 @@ def route(text: str) -> dict:
     """Return an advisory plan while preserving the full catalog discovery path.
 
     Identical requests are served from a small in-process cache keyed by the
-    request and the package catalog timestamps.  Results are deep-copied so a
+    request, the validated catalog generation, and other asset stamps.
+    Referenced sources and evidence are checked before using a cached plan.
+    Results are deep-copied so a
     caller can adjust a plan without affecting later callers.  If tests or
     callers replace ``read_catalog`` or ``route_task``, caching is bypassed so
     every observation call reaches the replaced function.
@@ -1543,13 +1538,25 @@ def route(text: str) -> dict:
         raise ValueError("query must be nonempty text")
     cacheable = (read_catalog is _ORIGINAL_READ_CATALOG
                  and route_task is _ORIGINAL_ROUTE_TASK)
-    key = (text, _assets_stamp()) if cacheable else None
+    key = (text, catalog_generation(ROOT), _assets_stamp()) if cacheable else None
     if key is not None:
         hit = _ROUTE_CACHE.get(key)
         if hit is not None:
             _ROUTE_CACHE.move_to_end(key)
             return copy.deepcopy(hit)
-    result = _route_uncached(text)
+    discovery = text
+    if re.search(r"文字\s*(?:改|设为|换为|变成)", text):
+        from scene_workflow import discovery_text
+
+        try:
+            discovery = discovery_text(text)
+        except ValueError:
+            # Incomplete quotes can be an invalid scene request or prose from
+            # another domain. The executor, not advisory routing, rejects it.
+            pass
+    result = _route_uncached(discovery)
+    if discovery != text:
+        result["query"] = text
     if key is not None:
         _ROUTE_CACHE[key] = copy.deepcopy(result)
         while len(_ROUTE_CACHE) > _ROUTE_CACHE_LIMIT:

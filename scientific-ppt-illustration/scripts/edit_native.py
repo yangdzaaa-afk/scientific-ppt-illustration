@@ -477,7 +477,11 @@ def _recolor_atom(shape, row, color):
 
     old = source_encoding(old)
     if record.get("plan_sha256") != old.sha256:
-        raise ValueError("Atom lighting recipe differs from its recorded plan")
+        raise ValueError(
+            "Atom lighting recipe matches, but this runtime cannot reproduce the recorded sphere plan "
+            "exactly. Use the original generator/runtime or regenerate a separate candidate from "
+            "the source structure; no recoloring was applied."
+        )
     new = source_encoding(prepare_sphere(frame, replace(material, base_rgb=_rgb(color, "atom_rgb"))))
     layers = {layer.role: layer for layer in old.layers}
     targets = {layer.role: layer for layer in new.layers}

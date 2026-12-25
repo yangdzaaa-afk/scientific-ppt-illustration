@@ -181,14 +181,14 @@ def lint_profile(request, *, part=None):
     if not report:
         return None
     spec=_spec(report)
-    if report["part"] == "main" and profile(request)=="jacs_article":
+    if report["part"] == "main" and profile(request, part="main")=="jacs_article":
         spec["extends"]="jacs_article"
         spec["name"]="jacs_article"
     # Even an entirely policy-only scope must disclose that no rule was executed.
     return spec
 
 
-def profile(request):
+def profile(request, *, part=None):
     """Explicit naming of a journal with a body-typography rule authorizes its profile.
 
     The legacy ``jacs_article`` ID is kept for JACS.  Other indexed journals now
@@ -196,7 +196,7 @@ def profile(request):
     when the request explicitly names the journal and the spec has a required
     body (or manuscript) typography rule; vague requests still return None.
     """
-    report=lookup(request)
+    report=lookup(request, part=part)
     if not report or report["template"] or report["source"]["method"]=="indexed":
         return None
     # An explicit journal name is required (a bare alias-free phrase must not apply rules).

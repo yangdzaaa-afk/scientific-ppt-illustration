@@ -10,15 +10,18 @@
 
 - `scene_compile`（主脚本 `scripts/scene_compiler.py`，C077+C109）：source 为含 `schema_version:1`、`page`、`objects` 的 Scene IR JSON，destination 为新的 `.pptx` 或新目录。派发经 `scripts/scene_registry.py` 的 `extended_registry()`，在默认注册表（内置 `rect`/`ellipse`/`path`/`text`/`group` 与默认已含的 `mesh_scene`/`svg_path`/`region`/`rendered_*`/`ball_stick`）之外再注册 15 个可选科学适配器，`extended_registry().kinds` 共 28 种 `type`：`periodic_structure`、`material`、`sphere_material`、`curved_sweep`、`hollow_revolution`、`hollow_surface`、`spatial_sweep`、`planar_shadows`、`shadow_feather`、`cylinder_bonds`、`label_scene`、`curve_arrow_scene`、`variable_arrow_scene`、`visual_region`、`process_graph`；标签/箭头及流程图的通用 sans 别名依序尝试 Arial、Liberation Sans、DejaVu Sans，在统一入口回执 registry_fonts 写明实际字体及是否替代；声明的特定字族不按通用别名处理，未注册的字族不冒充。需要精确字体时在 Scene 的 `metadata.registry_sans_family` 写入完整字族名，解析不到就拒绝，不用替代。此字段约束科学适配器的 sans 别名，不改写另行指定的普通文本样式。`default_registry()` 仍保持最小集合，不加载可选渲染器。
 - `crystal_structure`（主脚本 `scripts/crystal_scene.py`，C070）：source 为 `.cif` / `.poscar` / `.vasp` / `POSCAR`；声明的对称操作经 `periodic_symmetry.expand_cif` 显式展开后组装 `periodic_structure` 对象（VESTA 元素配色、晶胞棱与原子点阵、晶轴标号、Miller 截面）。超胞整数计数支持 `2×2×2`、`12×1×1`（沿用晶体预算），带符号的三指数也可写成 `(12 0 -1)`。仅对经晶格度量确认的常规六方轴接受四指数 `(h k i l)`，校验 h+k+i=0，转换为三指数 (h k l) 投影，标签保留原四指数。默认视角按所有原生图元（含标签和位点标记）适配页面；不会改变结构坐标或缺省猜测化学键。
-- `scene_workflow` 的自然语言入口：source 为普通 Scene IR JSON 时，模型从请求文本解析有限操作（`把 dot 的填充改成深红` → fill；`把 card 右移 12 px、上移 8 px` → move；`把 X 的文字改为 …` → text）、`接受基线` → accept、`冲突…保留本地/用源值` → resolve；不要求用户写工作流 JSON。规则见 `scene_workflow.plan_from_request`。
-- `scene_workflow`（主脚本 `scripts/scene_workflow.py`，C047+C077+C079）：一条路由把独立场景 CLI（`scene_diff` / `scene_update` / `scene_baseline` / `scene_versions` / `scene_resolution`）串成一轮。source 为场景工作流 JSON，destination 为新的输出目录：
+- `scene_workflow` 可读取普通 Scene IR JSON + 有限自然语言编辑，例如“把 dot 的填充改成浅蓝，把 card 右移 12 mm、上移 8 px，把 label 的文字改成‘保存基线’”。坐标采用 Scene 逻辑像素（10160 EMU/px）或明确的毫米；数字省略单位时为逻辑像素。命令或对象不能确定时拒绝执行。带标点的替换文字用中文、英文双引号或中文单引号包围；文字中的命令不执行。
+- 如果已有实际手改的同源场景 PPTX，请将原始基线及实际手改副本依次作为 Scene IR 之后的第二、第三个 source。单独 PPTX 没有源 Scene IR 时本路由返回 `needs_input` 而不把二进制当 JSON 读取。也可直接提供带路径的工作流 JSON：
   ```json
   {"scene": "base.scene-ir.json",
-   "ops": [{"op": "fill", "id": "dot", "rgb": "CC3344"}, {"op": "move", "id": "card", "dx": 12, "dy": -8}],
-   "accept": {"actor": "reviewer", "reason": "Reviewed finite update"},
-   "resolve": {"actor": "reviewer", "reason": "Explicit conflict", "choices": [{"property": "fill_rgb", "choice": "take_source"}]}}
+   "baseline_pptx": "original.pptx",
+   "edited_pptx": "user-edited.pptx",
+   "ops": [{"op": "fill", "id": "dot", "rgb": "CC3344"}],
+   "resolve": {"actor": "reviewer", "reason": "Use the requested source fill",
+               "choices": [{"scene_id": "dot", "property": "fill_rgb", "choice": "take_source"}]},
+   "accept": {"actor": "reviewer", "reason": "Accept this resolved candidate"}}
   ```
-  步骤：编译基线 → 模拟一次文件级手工编辑（移动一个根级 2D 对象 20 px）→ `diff_scenes`/`compare_pptx` 三方差异 → `create_update_plan` + `apply_update`（guarded 轮次：ops 与手工编辑属性不同）→ `analyze_regeneration`；带 `accept` 时用 `seed_bundle` → `inspect_acceptance` → `accept_bundle` 生成 `accepted-1`。带 `resolve` 时 ops 与手工编辑同属性（冲突），走 `preview_resolution` → `resolve_report`（逐项 keep_local/take_source）→ `apply_resolution` → inspect/accept。输出 `result.json` 记录 steps 与每步结论；不启动 Office。手工编辑是文件级模拟（非 PowerPoint 保存），真实保存重开仍需单独验收。
+  没有手改文件时可省略 `baseline_pptx` 并从 Scene IR 编译基线；有手改文件时必须提供真实的原始 `baseline_pptx`（重新编译的包时间戳等内容可能不一致）。未提供手改文件时使用基线的**原样副本**，不模拟人工修改、不制造冲突。所有输入只读，目标必须是新的目录。独立 `resolve` 仅对真正存在且可定位的冲突产生 `resolved.pptx`；未要求解决冲突时，守卫拒绝会使上层失败，不会把报告路径当交付成功。普通编辑写 `updated.pptx` 和 journal；只有明确的独立“保存基线”/“接受基线”指令或 JSON `accept` 才生成 `accepted-1`。在结构化工作流上明确说“只预览”会禁止接受。“只预览，不要保存基线”仍可生成待审候选，不写接受基线。已有手改 PPTX 中不在明确冲突选择范围内的覆盖项，须先读 acceptance.preview.json，再按其中受影响的对象 ID 明确设置 `accept.reviewed_override_ids` 并以该预览的 `workflow_edited_sha256` 绑定 `accept.reviewed_edited_sha256`；程序不会自动将它们写进基线。需要审阅的额外 save tokens 不能由程序自动选定，必要时使用低层 inspect/accept 命令逐项确认。此流程仅在文件层执行，不代替 PowerPoint 原生保存与重开验收。
 
 ### 超大结构记录与侧车
 
