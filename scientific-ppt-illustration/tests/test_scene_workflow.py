@@ -279,3 +279,44 @@ def test_path_text_smooth_and_ribbon_options(tmp_path):
     assert result["characters"] == 8
     shapes = _shapes(tmp_path / "out.pptx")
     assert shapes[-1].name == "ribbon / ribbon"
+
+
+# ---------------------------------------------------------------------------
+# Natural-language entry (no workflow JSON written by the user)
+# ---------------------------------------------------------------------------
+
+def test_scene_workflow_natural_language_plan():
+    from scene_workflow import plan_from_request
+
+    plan = plan_from_request("把 dot 的填充改成深红，把 card 右移 12 px、上移 8 px，然后接受基线",
+                             SIMPLE_SCENE)
+    assert plan["ops"] == [
+        {"op": "fill", "id": "dot", "rgb": "CC3344"},
+        {"op": "move", "id": "card", "dx": 12.0, "dy": -8.0},
+    ]
+    assert "accept" in plan
+    conflict = plan_from_request("场景里 dot 冲突时保留本地", SIMPLE_SCENE)
+    assert conflict["resolve"]["choices"] == [{"property": "*", "choice": "keep_local"}]
+    with pytest.raises(ValueError):
+        plan_from_request("帮我看看这个场景", SIMPLE_SCENE)
+
+
+def test_scene_workflow_natural_language_request_runs_end_to_end(tmp_path):
+    source = _write(tmp_path / "base.scene-ir.json", SIMPLE_SCENE)
+    assert _route("把 dot 的填充改成深红，把 card 右移 12 px") == "scene_workflow"
+    destination = tmp_path / "out"
+    state = run_request("把 dot 的填充改成深红，把 card 右移 12 px、上移 8 px，然后接受基线",
+                        sources=[str(source)], destination=str(destination))
+    assert state["status"] == "succeeded"
+    assert state["metadata"]["route"] == "scene_workflow"
+    report = json.loads((destination / "result.json").read_text(encoding="utf-8"))
+    assert report["mode"] == "scene_workflow_guarded"
+    assert "accept" in report["steps"]
+    assert report["accepted_bundle"] == "accepted-1"
+    assert (destination / "accepted-1" / "manifest.json").is_file()
+
+
+def test_xanes_reference_comparison_routes_to_origin_lens():
+    assert _route("用 xanes-data.csv 的 XANES 数据画图，以 Ag foil 为参考突出差异") == "origin_lens"
+    # A non-XANES "按填充模型改色" deck request stays on localized_style_edit.
+    assert _route("按填充模型改色 PPTX 里的原子") == "localized_style_edit"

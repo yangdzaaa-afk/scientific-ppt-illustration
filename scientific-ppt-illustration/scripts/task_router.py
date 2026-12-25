@@ -1268,6 +1268,25 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             triggers.append("near_edge_region")
         return _advice(query_text, [_route_summary(item, triggers, 8600)], constraints, matches,
                        "用共享 X 原始数据或现有 SPI OPJU 建取样圈与放大窗，重开核对原生联动、拖动和缩放；保留原工程、原始数据列与图页。")
+    # XANES/XAFS reference-spectrum comparison on a multi-column CSV: the
+    # request names a reference column ("以 Ag foil 为参考突出差异") without
+    # asking for a magnifier.  origin_lens raw planning already derives the
+    # reference column and the difference question from the header.
+    if (not comparing and not checking and "scientific_data_plot" not in blocked
+            and re.search(r"xanes|exafs|xfanes|吸收谱|吸收边", compact)
+            and re.search(r"参考|差异|差别|对比|比较|foil|标样|标准样|reference", compact)
+            and not re.search(r"(?:不要|别|无需|禁止)[^，,。；;]{0,4}(?:参考|差异|对比)", compact)
+            and not re.search(r"不要(?:用|打开|保留)?\s*origin|不用\s*origin|禁止联动|不要联动|不联动|"
+                              r"无需联动|不要放大|不放大|不要局部放大|只移动", compact)):
+        item = {"route": "origin_lens", "primary": "scripts/origin_lens.py",
+                "documents": ("references/origin-figures.md",),
+                "secondary": ("scripts/origin_figures.py",), "verification": "scientific",
+                "required_mode": "native_or_hybrid", "forbid_full_slide_picture": True,
+                "capability_ids": ("C017",)}
+        triggers = ["reference_spectrum_comparison"]
+        return _advice(query_text, [_route_summary(item, triggers, 8600)], constraints, matches,
+                       "用共享 X 原始数据（多列样品/参考列）建参考谱对比：以命名参考列（如 Ag foil）为基准突出样品差异，"
+                       "输出可编辑 Origin 与 PPT；不指定放大区域时按参考列自动选取差异区。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and re.search(r"小圈|小圆|取样圈|放大镜|放大窗|放大图|放大圈|大圈|联动放大", compact)
             and re.search(r"跟着变|随动|联动|动态放大|拖动.*更新|实时放大|圈动线不动|拖.*(?:大圈|放大圈).*曲线", compact)
@@ -1384,6 +1403,29 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                        "这是 Origin 分析链：jobs 配置（{\"jobs\":[{\"id\",\"mode\",\"source\",…}]}）先由 "
                        "origin_analysis.analyze 计算并派生建图请求，再交 origin_figures.build 用 Origin 原生建图；"
                        "峰数、基线端点、模型与单位必须由用户确认，需 --allow-host。")
+    # Natural-language finite scene edits on a Scene IR: "把 dot 的填充改成深红，
+    # 把 card 右移 12 px" asks scene_workflow to derive ops/accept/resolve from the
+    # request text.  Only the explicit scene-edit vocabulary counts; a plain
+    # "按填充模型改色" on a PPTX deck still goes to localized_style_edit.
+    if (not comparing and not checking and "scene_workflow" not in blocked
+            and ((re.search(r"场景|scene", compact)
+                  and re.search(r"填充|填色|颜色|改色|换色|移动|右移|左移|上移|下移|接受基线|保存基线|冲突|文字(?:改|改為|改为|改成|设为|变成)|改成(?:深?红|蓝|绿|橙|紫|灰|浅蓝|深蓝|浅灰|#?[0-9a-fA-F]{6})", compact))
+                 or re.search(r"(?:把|将)\s*[A-Za-z0-9_.-]+\s*(?:的)?\s*(?:填充|填色|颜色|文字)?\s*(?:改成|改为|改為|设为|变成|右移|左移|上移|下移|向右|向左|向上|向下)", compact))
+            and not re.search(r"参考图|重绘|复刻|附件|论文|文章|参考附件|重生成|重画|重建|机理图", compact)
+            and not re.search(r"(?:不要|别|禁止|无需|不用)[^，,。；;]{0,6}(?:改|动|更新|接受)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "scene_workflow")
+        hits = [hit for hit in ("场景工作流", "有限更新", "接受基线", "冲突解析") if hit in compact] or ["natural_language_scene_edit"]
+        if re.search(r"接受基线|保存基线", compact):
+            hits.append("accept")
+        if re.search(r"冲突", compact):
+            hits.append("conflict")
+        if re.search(r"填充|填色|颜色|改色|换色", compact):
+            hits.append("fill")
+        if re.search(r"移动|右移|左移|上移|下移", compact):
+            hits.append("move")
+        return _advice(query_text, [_route_summary(item, hits, 8800)], constraints, matches,
+                       "scene_workflow 的自然语言入口：source 为普通 Scene IR JSON 时，模型从请求中解析有限操作"
+                       "（对象 id 改色/移动/改文字）与接受/冲突选择，直接编译基线并应用；不要求用户写工作流 JSON。")
     for order, item in enumerate(ROUTES):
         # Document structure requests use the Word entry even when they contain
         # the broad phrase “整理图表”. Keep that phrase available for genuine
@@ -1547,6 +1589,11 @@ def _route_uncached(text: str) -> dict:
         # for an editable structure scene, not a reference-figure rebuild: the
         # generic "原生 PPT 对象" phrase must not pull it onto reconstruction.
         if local is not None and local.get("route") == "crystal_structure":
+            return assess_route(local, text)
+        # A natural-language finite scene edit ("把 dot 的填充改成深红，把 card
+        # 右移 12 px") names a scene-object edit; the generic "填充" catalog
+        # match must not pull it onto localized_style_edit / reconstruction.
+        if local is not None and local.get("route") == "scene_workflow":
             return assess_route(local, text)
         result = dict(top)
         result["query"] = text
