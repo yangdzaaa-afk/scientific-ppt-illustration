@@ -40,6 +40,7 @@ import argparse
 from copy import deepcopy
 import json
 from pathlib import Path
+import re
 import time
 
 MAX_SPEC = 24_000_000
@@ -47,6 +48,90 @@ MAX_SPEC = 24_000_000
 
 class SceneWorkflowError(ValueError):
     """Invalid spec or a refused scene-series step."""
+
+
+_COLOR_WORDS = {
+    "红": "CC3344", "深红": "CC3344", "红色": "CC3344", "蓝": "3A7CA5", "蓝色": "3A7CA5",
+    "绿": "3E8E5A", "绿色": "3E8E5A", "橙": "E38747", "橙色": "E38747",
+    "紫": "7C4D8A", "紫色": "7C4D8A", "灰": "808080", "灰色": "808080",
+    "浅蓝": "A8D5E8", "深蓝": "1F3A5F", "浅灰": "DDE6EC",
+}
+
+
+def _named_color(text):
+    """Accept #RRGGBB or one of a few common Chinese colour words."""
+    match = re.search(r"#?([0-9a-fA-F]{6})", text)
+    if match:
+        return match.group(1).upper()
+    for word in sorted(_COLOR_WORDS, key=len, reverse=True):
+        if word in text:
+            return _COLOR_WORDS[word]
+    return None
+
+
+def plan_from_request(request, scene):
+    """Derive scene_workflow ops/accept/resolve from one natural-language request.
+
+    Understands the finite edit vocabulary of ``scene_update``:
+      * "把 X 的填充改成 #RRGGBB / 红色 / 浅蓝"
+      * "把 X 右移 12 px / 左移 / 上移 / 下移 / 移动 dx,dy"
+      * "把 X 的文字改为 ..."
+    plus "接受基线/保存基线" -> accept and "冲突...保留本地/用源值" -> resolve.
+    Returns a workflow spec dict, or raises ValueError when nothing is stated.
+    """
+    text = re.sub(r"\s+", " ", str(request or ""))
+    ids = [row.get("id") for row in scene.get("objects", []) if isinstance(row, dict)]
+    known = {identity for identity in ids if isinstance(identity, str)}
+    ops = []
+    # "把 X 的填充改成红色" / "X 填充改为 #CC3344"
+    for match in re.finditer(r"([A-Za-z0-9_.\-]+)\s*(?:的)?\s*(?:填充|填色|颜色)\s*(?:改成|改为|改|换为|设为|变成)\s*([^，,。；;]+)", text):
+        identity, value = match.group(1), match.group(2)
+        color = _named_color(value)
+        if identity in known and color:
+            ops.append({"op": "fill", "id": identity, "rgb": color})
+    # "把 X 改成深红" (a bare colour after 改成 means a fill change)
+    for match in re.finditer(r"([A-Za-z0-9_.\-]+)\s*(?:改成|改为|改為|设为|变成)\s*([^，,。；;]+)", text):
+        identity, value = match.group(1), match.group(2)
+        color = _named_color(value)
+        if identity in known and color and not re.search(r"文字", text[max(0, match.start() - 6):match.start()]):
+            if not any(op.get("id") == identity and op.get("op") == "fill" for op in ops):
+                ops.append({"op": "fill", "id": identity, "rgb": color})
+    # "把 X 右移 12 px、上移 8 px" / "X 向左 8 像素": one identity may carry
+    # several direction clauses in the same comma-separated phrase.
+    moves = {}
+    for match in re.finditer(
+            r"([A-Za-z0-9_.\-]+)?\s*(?:向)?\s*(右|左|上|下)\s*移[动]?\s*(\d+(?:\.\d+)?)\s*(?:px|像素)?", text):
+        identity, direction, amount = match.group(1), match.group(2), float(match.group(3))
+        if identity is None:
+            # A direction clause continuing the previous identity.
+            if not moves:
+                continue
+            identity = next(reversed(moves))
+        if identity not in known:
+            continue
+        dx = amount if direction == "右" else -amount if direction == "左" else 0
+        dy = amount if direction == "下" else -amount if direction == "上" else 0
+        current = moves.setdefault(identity, {"op": "move", "id": identity, "dx": 0.0, "dy": 0.0})
+        current["dx"] += dx; current["dy"] += dy
+    ops.extend(moves.values())
+    # "把 X 的文字改为新标题"
+    for match in re.finditer(r"([A-Za-z0-9_.\-]+)\s*(?:的)?\s*文字\s*(?:改成|改为|改|设为|变成)\s*([^，,。；;]+)", text):
+        identity, value = match.group(1), match.group(2).strip()
+        if identity in known and value:
+            ops.append({"op": "text", "id": identity, "text": value})
+    spec = {"scene": None, "ops": ops}
+    if re.search(r"接受基线|保存基线|接受为基线|accept\s*baseline|生成接受基线|接受该基线", text, re.I):
+        spec["accept"] = {"actor": "natural-language-user",
+                          "reason": "Natural-language request accepted the reviewed finite update"}
+    conflict = re.search(r"冲突(?:时)?(?:就)?(?:用源值|取源值|采用源值|用修订值|保留本地|保留手改|用本地)", text)
+    if conflict:
+        choice = "keep_local" if "保留" in conflict.group(0) or "手改" in conflict.group(0) or "本地" in conflict.group(0) else "take_source"
+        spec["resolve"] = {"actor": "natural-language-user",
+                           "reason": "Natural-language conflict decision",
+                           "choices": [{"property": "*", "choice": choice}]}
+    if not ops and "accept" not in spec and "resolve" not in spec:
+        raise ValueError("request states no finite scene edit (fill/move/text), acceptance or conflict decision")
+    return spec
 
 
 def _number(value, label):
@@ -191,27 +276,32 @@ def _save_scene(scene, path):
     return path
 
 
-def run(spec_path, destination):
+def run(spec_path, destination, *, spec_override=None):
     """Run the requested scene-series round; returns ``(result.json, report)``."""
-    spec = _load_json(spec_path)
+    if spec_override is not None:
+        spec = dict(spec_override)
+        base_dir = Path(spec_path).parent if spec_path is not None else Path.cwd()
+    else:
+        spec = _load_json(spec_path)
+        base_dir = Path(spec_path).parent
     if not isinstance(spec, dict) or "scene" not in spec:
         raise SceneWorkflowError("spec requires a scene path")
     destination = Path(destination).expanduser().absolute()
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
     destination.mkdir(parents=True, exist_ok=False)
-    base_path = (Path(spec_path).parent / spec["scene"]).resolve()
+    base_path = (base_dir / spec["scene"]).resolve()
     if not base_path.is_file():
         raise SceneWorkflowError(f"scene file not found: {base_path}")
     base_scene = _load_json(base_path)
-    revised_path = (Path(spec_path).parent / spec.get("revised_scene")).resolve() if spec.get("revised_scene") else None
+    revised_path = (base_dir / spec.get("revised_scene")).resolve() if spec.get("revised_scene") else None
     revised = _load_json(revised_path) if revised_path is not None else deepcopy(base_scene)
     ops = spec.get("ops") or []
     if ops:
         revised = _apply_ops(revised, ops)
 
     from audit_pptx import audit
-    from scene_baseline import accept_bundle, inspect_acceptance, seed_bundle
+    from scene_baseline import accept_bundle, inspect_acceptance, plan_from_bundle, seed_bundle
     from scene_compiler import SceneCompiler
     from scene_diff import analyze_regeneration, compare_pptx, diff_scenes, write_report
     from scene_resolution import apply_resolution, preview_resolution, resolve_report
@@ -278,6 +368,40 @@ def run(spec_path, destination):
                                    "classes": sorted({row.get("class") or row.get("status")
                                                       for row in regen.get("rows", [])})}
             report["steps"].extend(["apply", "analyze"])
+            if spec.get("accept"):
+                accept_spec = spec["accept"]
+                actor = _string(accept_spec.get("actor"), "accept.actor")
+                reason = _string(accept_spec.get("reason"), "accept.reason")
+                seeded = seed_bundle(base_scene, baseline, folder / "accepted-0", actor=actor,
+                                     reason="Initial accepted baseline for the scene workflow")
+                bundle = seeded.path
+                report["steps"].append("seed")
+                # The accepted flow requires a plan bound to this accepted bundle.
+                bound_plan = plan_from_bundle(bundle, revised, latest)
+                bound_plan_path = folder / "bound-update.plan.json"
+                write_report(bound_plan_path, bound_plan.record())
+                bound_updated = folder / "bound-updated.pptx"
+                apply_update(bound_plan, bound_updated)
+                bound_journal = bound_updated.with_suffix(".journal.json")
+                updated, journal = bound_updated, bound_journal
+                inspected = inspect_acceptance(bundle, updated, plan=bound_plan_path,
+                                               journal=journal)
+                write_report(folder / "acceptance.preview.json", inspected)
+                save_report = inspected.get("save_report") or {}
+                tokens = [item["token"] for item in save_report.get("review_items", [])]
+                accept_selection = {"report_sha256": save_report.get("report_sha256"),
+                                    "selected_tokens": tokens, "writeback": []}
+                (folder / "acceptance.selection.json").write_text(
+                    json.dumps(accept_selection, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                accepted = accept_bundle(bundle, updated, folder / "accepted-1",
+                                         selected_tokens=tokens,
+                                         report_sha256=accept_selection["report_sha256"], writeback=[],
+                                         plan=bound_plan_path, journal=journal,
+                                         actor=actor, reason=reason)
+                report["steps"].extend(["inspect", "accept"])
+                workflow["accept"] = {"bundle": "accepted-0", "accepted": "accepted-1",
+                                      "revision": accepted.manifest["revision"], "tokens": len(tokens)}
+                report["accepted_bundle"] = "accepted-1"
             report["files"] = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
             report["elapsed_seconds"] = round(time.perf_counter() - started, 3)
             report["workflow"] = workflow
@@ -306,7 +430,14 @@ def run(spec_path, destination):
     rows = preview.payload["items"]
     wanted = {}
     for row in resolve.get("choices", []):
-        wanted[_string(row.get("property"), "choice.property")] = _string(row.get("choice"), "choice.choice")
+        prop = _string(row.get("property"), "choice.property")
+        choice_value = _string(row.get("choice"), "choice.choice")
+        if prop == "*":
+            # Natural-language "冲突就用源值/保留本地" applies to every conflict.
+            for item in rows:
+                wanted[item["property"]] = choice_value
+        else:
+            wanted[prop] = choice_value
     if rows:
         missing = {row["property"] for row in rows} - set(wanted)
         if missing:

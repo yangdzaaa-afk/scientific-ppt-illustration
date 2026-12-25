@@ -253,6 +253,21 @@ def install(op, graph, sheet, region, window, axes=None):
     if axes:
         _axes(graph, axes)
     main.activate()
+    # An auto-recommended XANES lens region pads the window data by a few
+    # percent, which can extend slightly past the full-data axes range.
+    # Widen the main axes to include the region instead of refusing it; ticks
+    # are recomputed by Origin for the wider limits.
+    xlo, xhi, ylo, yhi = main.xlim[0], main.xlim[1], main.ylim[0], main.ylim[1]
+    widened = False
+    if x1 < xlo or x2 > xhi:
+        xlo, xhi, widened = min(xlo, x1), max(xhi, x2), True
+    if y1 < ylo or y2 > yhi:
+        ylo, yhi, widened = min(ylo, y1), max(yhi, y2), True
+    if widened:
+        span = max(xhi - xlo, 1e-12)
+        main.axis("x").set_limits(xlo, xhi, span / 8.0)
+        span = max(yhi - ylo, 1e-12)
+        main.axis("y").set_limits(ylo, yhi, span / 8.0)
     if not (main.xlim[0] <= x1 < x2 <= main.xlim[1] and main.ylim[0] <= y1 < y2 <= main.ylim[1]):
         raise ValueError("Supply a region within the main axes")
     if op.lt_float('spi_lens_ellipse("SampleRing")') != 1:

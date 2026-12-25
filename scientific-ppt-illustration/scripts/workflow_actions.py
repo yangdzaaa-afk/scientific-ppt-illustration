@@ -1101,9 +1101,19 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         }
         report["request_options"] = options
     elif route == "scene_workflow":
-        from scene_workflow import run as run_scene_workflow
+        from scene_workflow import plan_from_request, run as run_scene_workflow
 
-        result_path, report = run_scene_workflow(source, destination)
+        loaded = json.loads(source.read_text("utf-8-sig"))
+        if (isinstance(loaded, dict) and loaded.get("schema_version") == 1
+                and "objects" in loaded and "page" in loaded):
+            # Natural-language path: the source is a plain Scene IR; the finite
+            # ops / acceptance / conflict decision come from the request text.
+            request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
+            plan = plan_from_request(request_text, loaded)
+            plan["scene"] = str(source)
+            result_path, report = run_scene_workflow(source, destination, spec_override=plan)
+        else:
+            result_path, report = run_scene_workflow(source, destination)
         target = result_path
     elif route == "reference_figure_reconstruction":
         from figure_reconstruction import reconstruct
