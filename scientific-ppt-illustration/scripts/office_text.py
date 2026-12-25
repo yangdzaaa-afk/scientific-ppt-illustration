@@ -30,7 +30,9 @@ PARTS = {
     ".pptx": re.compile(r"ppt/(?:slides/slide|notesSlides/notesSlide)\d+\.xml"),
 }
 WORD_PROTECTED = {
-    W + s for s in ("ins", "del", "moveTo", "moveFrom", "fldSimple", "hyperlink")
+    W + s for s in (
+        "ins", "del", "moveTo", "moveFrom", "fldSimple", "hyperlink", "sdt", "customXml"
+    )
 }
 
 

@@ -7,8 +7,14 @@ what it can produce, and which host or human review boundary remains.
 """
 from __future__ import annotations
 
+import os
 import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
+
+_ROOT = Path(__file__).resolve().parents[1]
 
 
 ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
@@ -381,6 +387,329 @@ def inline_inputs(route_id, request):
     return args
 
 
+# ---------------------------------------------------------------------------
+# Task parameters and protected scope
+#
+# A route names an entry point; these helpers extract the deterministic
+# arguments a user already stated (journal, documents, figure targets, sample
+# identities, technique/edge) and the scope that must stay untouched.  They
+# only read the request text and cached package metadata; nothing is executed.
+# ---------------------------------------------------------------------------
+
+_PROTECT_RULES: tuple[tuple[re.Pattern[str], str, str], ...] = (
+    (re.compile(
+        r"(?:其他|其余|其它)(?:的)?(?:地方|部分|位置|内容|对象|页面|图稿|图|区域)?(?:都)?(?:保持|维持)?不变"
+        r"|(?:保持|维持)(?:其他|其余|其它)[^，。,；;]{0,8}不变"
+        r"|未(?:提及|指定|说明|要求)的?(?:部分|地方|位置|内容|对象)?(?:保持|维持)?不变"
+        r"|(?:leave|keep)\s+(?:the\s+)?(?:rest|others?|everything else)[^,.;]{0,24}unchanged",
+        re.I), "unchanged", "unspecified_locations"),
+    (re.compile(
+        r"(?:保留|保持)(?:Origin\s*)?原生(?:联动|链接|关联|编辑(?:能力)?|对象|OLE)"
+        r"|(?:保留|保持)\s*Origin(?:\s*原生)?(?:联动|链接|关联|编辑|OLE|对象)?"
+        r"|(?:保留|保持)(?:Origin\s*)?联动"
+        r"|keep\s+(?:the\s+)?(?:native\s+)?origin\s+(?:link|linkage|ole|editing)",
+        re.I), "preserve", "origin_native_linkage"),
+    (re.compile(
+        r"(?:不要|别|不能|禁止|无需|不得|勿)(?:再)?(?:修改|改动|改|动|碰|调整|更改|替换|删除|移动|重排|覆盖|同步)"
+        r"\s*([^，。,；;]+)"), "do_not_modify", "target"),
+    (re.compile(
+        r"(?:只要|只需|仅|只)(?:修改|改动|改|调整|替换|更新|处理|检查|动|换)\s*([^，。,；;]+)"),
+     "only", "target"),
+)
+
+
+def protected_scope(text: str) -> list[dict[str, str]]:
+    """Return explicit untouched/preserved constraints stated by the user."""
+    records: list[dict[str, str]] = []
+    seen: set[tuple] = set()
+    for pattern, rule, applies in _PROTECT_RULES:
+        for hit in pattern.finditer(str(text)):
+            clause = hit.group(0).strip()
+            record = {"text": clause, "rule": rule, "applies_to": applies}
+            if applies == "target":
+                target = (hit.group(1) or "").strip(" 的，,。.;；")
+                if not target:
+                    continue
+                record["target"] = target
+            key = (rule, clause, record.get("target"))
+            if key in seen:
+                continue
+            seen.add(key)
+            records.append(record)
+    return records
+
+
+def request_documents(text: str) -> list[str]:
+    """Documents named by the request, in the project's role vocabulary."""
+    source = unicodedata.normalize("NFKC", str(text)).casefold()
+    compact = re.sub(r"\s+", "", source)
+    roles = []
+    if re.search(r"正文|主稿|main\s*text|main\s*manuscript|(?<![a-z])main(?![a-z])", source):
+        roles.append("main")
+    if re.search(r"(?<![a-z])si(?![a-z])|supporting\s*information|补充材料|补充信息", source):
+        roles.append("si")
+    if re.search(r"汇报|(?<![a-z])talk(?![a-z])|答辩|组会", source):
+        roles.append("talk")
+    if re.search(r"ppt|pptx|powerpoint", compact):
+        roles.append("ppt")
+    return roles
+
+
+_FIGURE_TARGET = re.compile(
+    r"(?<![a-z])(?:figure|fig\.?)\s*(?P<num>[1-9]\d*)\s*(?P<panel>[a-z](?![a-z0-9]))?"
+    r"|图\s*(?P<cnum>[1-9]\d*)\s*(?P<cpanel>[a-z](?![a-z0-9]))?",
+    re.I,
+)
+
+
+def figure_targets(text: str) -> list[dict[str, str]]:
+    """Figure/panel identifiers such as ``Figure 3c`` or ``图 2b``."""
+    normalized = unicodedata.normalize("NFKC", str(text))
+    found: list[dict[str, str]] = []
+    seen = set()
+    for match in _FIGURE_TARGET.finditer(normalized):
+        number = match.group("num") or match.group("cnum")
+        panel = (match.group("panel") or match.group("cpanel") or "").lower()
+        key = (number, panel)
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append({"figure": number, "panel": panel,
+                      "label": f"Figure {number}{panel}"})
+    return found
+
+
+_SAMPLE_SCOPE = re.compile(
+    r"(?:全文|整篇(?:论文|文章|稿件)?|全部|所有|这几张图(?:里|中)?|这些图(?:里|中)?|图中|图里)"
+    r"(?:的|中|里)*的?(?P<body>[^。；;]+?)(?:的)?(?:颜色|配色|色彩)"
+)
+_SAMPLE_TRAILING = re.compile(
+    r"\s*(?:[一二两三四五六七八九十\d]+\s*(?:种|个|类|组|张))?(?:的)?"
+    r"(?:催化剂|样品|材料|体系|图稿|图|面板)?\s*$"
+)
+
+
+def sample_entities(text: str) -> list[str]:
+    """Catalyst/sample names listed before a colour-unification phrase."""
+    match = _SAMPLE_SCOPE.search(str(text))
+    if not match:
+        return []
+    names, seen = [], set()
+    for part in re.split(r"[、,，;；]|以及|和|及|与", match.group("body")):
+        name = _SAMPLE_TRAILING.sub("", part.strip()).strip(" 的、")
+        if not (2 <= len(name) <= 48) or name in seen:
+            continue
+        if not re.search(r"[A-Z][a-z]?(?![a-z])", name):
+            continue
+        if not re.search(r"[0-9₀-₉/&@–—\-]|TiO|NP|foil|sheet|mesh|film", name):
+            continue
+        seen.add(name)
+        names.append(name)
+    return names
+
+
+_XRD_TERMS = re.compile(r"xrd|x-ray diffraction|衍射|晶面|米勒|hkl|物相|参考谱|标准谱|棒图", re.I)
+_XRD_ANNOTATE = re.compile(r"标注|标出|标好|标上|标记|加上|添加|annotate|label", re.I)
+_XRD_PHASES = re.compile(r"物相|参考谱|标准谱|棒图|参考衍射|phase|phases", re.I)
+
+
+@lru_cache(maxsize=4)
+def _xrd_phase_count(path: str, mtime_ns: int, size: int) -> int:
+    from xrd_library import load
+
+    return len(load(Path(path)))
+
+
+def _xrd_library_info() -> dict[str, Any]:
+    """Presence and size of the offline powder reference index (cached)."""
+    try:
+        from xrd_library import LIBRARY
+
+        path = Path(LIBRARY).resolve()
+        info = os.stat(path)
+        relative = path.relative_to(_ROOT).as_posix() if path.is_relative_to(_ROOT) else str(path)
+        return {"path": relative, "available": True,
+                "phases": _xrd_phase_count(str(path), info.st_mtime_ns, info.st_size)}
+    except Exception:
+        return {"available": False}
+
+
+def _xrd_parameters(text: str) -> dict[str, Any]:
+    operations = []
+    if _XRD_ANNOTATE.search(text) and re.search(r"晶面|米勒|hkl|plane|planes", text, re.I):
+        operations.append("annotate_hkl")
+    if _XRD_PHASES.search(text):
+        operations.append("reference_phases")
+    block: dict[str, Any] = {
+        "technique": "XRD",
+        "operations": operations or ["annotate_hkl"],
+        "phase_source": "xrd_library",
+        "library": _xrd_library_info(),
+        "spec_options": ["phases", "cifs", "tolerance", "prominence", "max_peaks"],
+    }
+    if "reference_phases" in block["operations"]:
+        block["phase_selection"] = "from_composition_or_observed_peaks"
+    return block
+
+
+_XANES_TECHNIQUE = re.compile(r"xanes|exafs|xps|xrd|raman|ftir|uv-?vis|epr|nmr", re.I)
+_XANES_EDGE = re.compile(r"(?<![a-z])([A-Z][a-z]?)\s*(K|L[123]?)\s*[- ]?\s*edge", re.I)
+_XANES_REGION = re.compile(r"近边|吸收边|边前|白线|near[- ]edge|pre[- ]edge|absorption edge", re.I)
+
+
+def _magnification_parameters(text: str) -> dict[str, Any]:
+    technique = _XANES_TECHNIQUE.search(text)
+    edge = _XANES_EDGE.search(text)
+    block: dict[str, Any] = {
+        "technique": technique.group(0).upper() if technique else None,
+        "region_focus": "near_edge" if _XANES_REGION.search(text) else "local_region",
+        "native_linkage_required": True,
+        "requires_selection": True,
+        "spec_options": ["region", "window", "axes"],
+    }
+    if edge:
+        block["edge"] = f"{edge.group(1)} {edge.group(2).upper()}-edge"
+    return {key: value for key, value in block.items() if value is not None}
+
+
+_JOURNAL_CONTEXT = re.compile(
+    r"投稿要求|投稿规范|投稿指南|期刊(?:的)?(?:规范|要求|指南|排版|格式|样式)|"
+    r"journal\s+(?:guidelines?|requirements?|style)|author\s+guidelines|投稿",
+    re.I,
+)
+_JOURNAL_ACTION = re.compile(
+    r"整理|排版|格式|检查|核对|修改|统一|规范|要求|模板|template|处理|应用|准备|check|format|prepare|apply",
+    re.I,
+)
+_JOURNAL_LOOKUP_HINT = re.compile(
+    r"jacs|journal|期刊|angew|nature|science|acs|rsc|wiley|elsevier|cell|pnas|化学会|化学志|投稿|guideline",
+    re.I,
+)
+
+
+def journal_scope(text: str, documents: list[str] | None = None) -> dict[str, Any] | None:
+    """Resolve one journal, type, stage and applicable profile from the offline library."""
+    if not _JOURNAL_LOOKUP_HINT.search(text):
+        return None
+    try:
+        import journal_library
+    except Exception:
+        return None
+    parts = list(documents) if documents else request_documents(text)
+    part = "si" if parts == ["si"] else "main"
+    try:
+        report = journal_library.lookup(text, part=part)
+    except Exception:
+        report = None
+    if not report:
+        return None
+    profile = None
+    if not report["template"]:
+        try:
+            candidate = journal_library.profile(text)
+            if candidate is None:
+                canonical = " ".join(str(report[key]) for key in
+                                      ("journal", "article_type", "stage") if report.get(key))
+                candidate = journal_library.profile(canonical)
+            if isinstance(candidate, dict):
+                candidate = candidate.get("name") or report["id"]
+            profile = candidate
+        except Exception:
+            profile = None
+    return {
+        "id": report["id"],
+        "name": report["journal"],
+        "publisher": report.get("publisher"),
+        "article_type": report["article_type"],
+        "stage": report["stage"],
+        "template": bool(report["template"]),
+        "profile": profile,
+        "rules": len(report["rules"]),
+        "parts": parts or ["main"],
+        "library_version": report["version"],
+        "checked": report["checked"],
+        "url": (report.get("source") or {}).get("url"),
+        "pending": list(report.get("pending", [])),
+    }
+
+
+_NEGATED_ACTION = re.compile(
+    r"(?:不要|别|不能|禁止|无需|不得|勿)(?:再)?(?:修改|改动|改|动|碰|调整|更改|替换|删除|移动|重排|覆盖|同步)"
+    r"[^，。,；;]*")
+
+
+def actionable_text(text: str) -> str:
+    """Compact normalized request with negated edit clauses removed.
+
+    Verb detection must not read "不要修改图片" as a request to modify.
+    """
+    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(text)))
+    return _NEGATED_ACTION.sub("", compact)
+
+
+def _journal_operations(text: str) -> list[str]:
+    compact = actionable_text(text)
+    operations = []
+    if re.search(r"整理|排版|格式|统一|修改|应用|套用|format|apply", compact, re.I):
+        operations.append("apply_journal_styles")
+    if re.search(r"检查|核对|核查|校对|查|check|lint", compact, re.I):
+        operations.append("lint_manuscript")
+    return operations
+
+
+def task_parameters(route: str, request: str) -> dict[str, Any]:
+    """Deterministic arguments and protection scope extracted from one request."""
+    text = str(request or "")
+    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    parameters: dict[str, Any] = {}
+    documents = request_documents(text)
+    targets = figure_targets(text)
+    protected = protected_scope(text)
+    if documents:
+        parameters["documents"] = documents
+    if targets:
+        parameters["targets"] = targets
+    if protected:
+        parameters["protected_scope"] = protected
+        if any(row["rule"] == "unchanged" and row["applies_to"] == "unspecified_locations"
+               for row in protected):
+            parameters["preserve_unspecified"] = True
+    if route == "origin_spectra" and _XRD_TERMS.search(text):
+        parameters["xrd"] = _xrd_parameters(text)
+    if route == "origin_lens":
+        parameters["magnification"] = _magnification_parameters(text)
+    if route in {"paper_visual_consistency"}:
+        entities = sample_entities(text)
+        if entities:
+            parameters["entities"] = entities
+        if re.search(r"全文|整篇|整篇论文|论文|全文图稿", compact):
+            parameters["scope"] = "full_manuscript"
+        if re.search(r"颜色|配色|色彩|统一", compact):
+            parameters["operations"] = ["unify_entity_colors"]
+            parameters["palette"] = "semantic_palette"
+    if route == "paper_linked_revision" and ("targets" in parameters or documents):
+        operations = []
+        if re.search(r"换成|替换|换掉|换图|更换|replace|swap", compact, re.I):
+            operations.append("replace_panel_source")
+        if any(role in documents for role in ("main", "si", "talk")):
+            operations.append("update_linked_locations")
+        if operations:
+            parameters["operations"] = operations
+    if route in {"manuscript_format", "manuscript_lint", "manuscript_semantics",
+                 "journal_guidelines", "paper_linked_revision"} and _JOURNAL_LOOKUP_HINT.search(text):
+        journal = journal_scope(text, documents)
+        if journal:
+            parameters["journal"] = journal
+            operations = _journal_operations(text)
+            if route == "manuscript_lint" and "lint_manuscript" not in operations:
+                operations.append("lint_manuscript")
+            if route == "manuscript_format" and "apply_journal_styles" not in operations:
+                operations.insert(0, "apply_journal_styles")
+            if operations:
+                parameters["operations"] = operations
+    return parameters
+
+
 def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
     """Describing a source or edit is not evidence that its inputs are bound."""
     route = str(result.get("route") or "scientific_ppt_illustration")
@@ -395,7 +724,13 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
     if route in {"manuscript_format", "manuscript_lint"}:
         from manuscript_spec import journal_profile
 
-        if journal_profile(request):
+        profile = journal_profile(request)
+        if not profile:
+            # A request naming both main text and SI is ambiguous for the
+            # single-part profile lookup; resolve the journal scope instead.
+            scope = journal_scope(request)
+            profile = scope.get("profile") if scope else None
+        if profile:
             required = ["DOCX", "JACS Article without template, typography only"]
             missing = ["DOCX"]
             if route == "manuscript_format":
@@ -416,11 +751,22 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
         }.get(task, "核对所选图层与对象。"))
         if any(s["route"] == "paper_linked_revision" for s in suggestions):
             required.append("先验收源图，再按明确范围同步 Word 或 SI。")
+    parameters = task_parameters(route, request)
+    composition = len(domains) > 1 or len(suggestions) > 1
+    if not composition and parameters:
+        # A task that carries its own protected scope or binds several sample
+        # entities to one palette operation is a compound task even when the
+        # wording names only one host domain.
+        bound = (len(parameters.get("entities") or ()) > 1
+                 or (parameters.get("scope") == "full_manuscript" and bool(parameters.get("palette")))
+                 or len(parameters.get("targets") or ()) > 0
+                 or bool(parameters.get("protected_scope")))
+        composition = bound or composition
     support = {
         "route": route,
         "advisory": True,
         "implementation_status": status,
-        "composition_required": len(domains) > 1 or len(suggestions) > 1,
+        "composition_required": composition,
         "detected_domains": domains,
         "required_inputs": required,
         "missing_inputs": missing,
@@ -437,5 +783,7 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
     }
     result = dict(result)
     result.setdefault("route", route)
+    if parameters:
+        result["parameters"] = parameters
     result["support"] = support
     return result

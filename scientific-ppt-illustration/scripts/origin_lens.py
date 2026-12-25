@@ -144,6 +144,70 @@ def read_xy(source):
     return header, list(zip(*data))
 
 
+def window_for_region(region, *, xlim, ylim, diameter=28.0, margin=2.0, page_ratio=0.75, prefer=None):
+    """Pick a detail window ``[left, top, diameter]`` (page %) that avoids the selection.
+
+    ``region`` is the sampling selection ``[x1, x2, y1, y2]`` in main-axis units
+    (the value given to :func:`build`), ``xlim``/``ylim`` are the main-axis
+    limits and ``page_ratio`` is page height / width.  Candidate corners are
+    tried (``prefer`` first, then top-right, top-left, bottom-right,
+    bottom-left); the first whose page box does not overlap the selection
+    box (plus ``margin``) wins, otherwise the least-overlapping one.  The
+    result can be passed straight to :func:`build` as ``window``.
+    """
+    corners = ("top-right", "top-left", "bottom-right", "bottom-left")
+    if prefer is not None:
+        if prefer not in corners:
+            raise ValueError("prefer must be one of " + ", ".join(corners))
+        corners = (prefer,) + tuple(c for c in corners if c != prefer)
+    try:
+        x1, x2, y1, y2 = (float(v) for v in region)
+        xa, xb = (float(v) for v in xlim)
+        ya, yb = (float(v) for v in ylim)
+        d, m, ratio = float(diameter), float(margin), float(page_ratio)
+    except (TypeError, ValueError):
+        raise ValueError("Supply finite region, xlim, ylim, diameter, margin and page_ratio") from None
+    if not all(math.isfinite(v) for v in (x1, x2, y1, y2, xa, xb, ya, yb, d, m, ratio)):
+        raise ValueError("Supply finite region, xlim, ylim, diameter, margin and page_ratio")
+    if not (xa < xb and ya < yb and x1 < x2 and y1 < y2):
+        raise ValueError("Supply ordered axis limits and an ordered selection")
+    if not (5.0 <= d <= 60.0 and 0.0 <= m <= 10.0 and ratio > 0):
+        raise ValueError("diameter must lie in [5, 60] page %, margin in [0, 10], page_ratio > 0")
+    height = d / ratio  # circle diameter expressed in page-height percent
+    if height > 100.0 - 2.0 * m:
+        raise ValueError("Detail window does not fit the page height; reduce diameter")
+
+    # Selection box in page percent; y is measured from the page top so that the
+    # comparison matches Origin's layer.top convention.
+    def clamp(v):
+        return max(0.0, min(100.0, v))
+
+    rx1, rx2 = sorted((clamp(100.0 * (x1 - xa) / (xb - xa)), clamp(100.0 * (x2 - xa) / (xb - xa))))
+    ry1, ry2 = sorted((clamp(100.0 * (1.0 - (y1 - ya) / (yb - ya))), clamp(100.0 * (1.0 - (y2 - ya) / (yb - ya)))))
+
+    def overlap(left, top):
+        ox = min(left + d + m, rx2) - max(left - m, rx1)
+        oy = min(top + height + m, ry2) - max(top - m, ry1)
+        return max(0.0, ox) * max(0.0, oy)
+
+    options = {
+        "top-right": (100.0 - d - m, m),
+        "top-left": (m, m),
+        "bottom-right": (100.0 - d - m, 100.0 - height - m),
+        "bottom-left": (m, 100.0 - height - m),
+    }
+    best = None
+    for name in corners:
+        left, top = options[name]
+        score = overlap(left, top)
+        if score == 0.0:
+            best = (left, top)
+            break
+        if best is None or score < best[2]:
+            best = (left, top, score)
+    return [round(best[0], 2), round(best[1], 2), round(d, 2)]
+
+
 def install(op, graph, sheet, region, window, axes=None):
     """Install the event into a newly generated Cartesian graph."""
     left, top, diameter = window

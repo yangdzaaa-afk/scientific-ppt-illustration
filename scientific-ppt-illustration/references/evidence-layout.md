@@ -37,6 +37,7 @@ python scripts/edit_native.py patch figure.pptx revised.pptx --operations layout
 - `publication` 比较已有网格和自适应分行算法，根据固定对象遮挡、版面利用、权重、最小可测字号和视觉重心排序，输出候选及分项。明确给出 `column_weights` 时只用网格，指定 `row_gap_mm` 时只用自适应分行。固定对象覆盖以包围盒估算，最终检查实际预览。普通 `grid` 和 `balanced` 仍可直接指定。
 - 单个顶层原生组可选择 `compact_native:true`，按组内直接子对象的旋转外框收紧多余画布，并保留边距。带复杂组变换或组特效时保留外框。文字溢出和阴影范围需看实际预览。与其他面板共用同一比例尺时应先核对可见范围。
 - `print_width_mm` 是整页成稿宽度。字号门槛只在明确设置时生效。原生正文和标号依据可确定的字号估算，Origin 刻度沿用可测 EMF 信息。仅依赖母版的未知字号列入 `unresolved_runs`。图片内文字需看实际输出。不要把排版评分当成视觉验收或科学结论。
+- reflow 可选 `text_font` 统一移动面板的原生文字字体（保留字号与基线）；报告 `warnings` 提示标签字号超出预留行高，`moved_overlap` 提示移动面板之间的重叠，需结合预览判断。
 
 ## English usage and limits
 

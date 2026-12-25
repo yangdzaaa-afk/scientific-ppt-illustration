@@ -4,6 +4,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import threading
 from weakref import proxy
 
 _RPC_E_CHANGED_MODE = -2147417850
@@ -179,10 +180,38 @@ def _private_host(progid, executables):
         handle.Close()
 
 
+# Owned hosts leased by an active outermost session, keyed by program and
+# thread.  A nested ``with`` block on the same thread reuses the already
+# verified host instead of launching another Office process; the outermost
+# block keeps all identity, visibility, document and exit checks.
+_ACTIVE_HOSTS: dict = {}
+_HOST_LOCK = threading.RLock()
+
+
 @contextmanager
 def office_session(progid, executables):
-    """Yield an isolated host. Callers must close their documents before exit."""
+    """Yield an isolated host. Callers must close their documents before exit.
+
+    Nested sessions for the same program on the same thread lease the parent's
+    owned host after re-verifying its PID.  The parent still performs the full
+    pre-quit verification and is the only block that requests ``Quit``.
+    """
     import pythoncom
+
+    key = (progid, threading.get_ident())
+    with _HOST_LOCK:
+        lease = _ACTIVE_HOSTS.get(key)
+        if lease is not None:
+            lease["depth"] += 1
+    if lease is not None:
+        try:
+            if _application_pid(lease["app"]) != lease["pid"]:
+                raise RuntimeError(f"{progid} changed during nested session")
+            yield lease["app"]
+        finally:
+            with _HOST_LOCK:
+                lease["depth"] -= 1
+        return
 
     # COM initialization is per thread. Origin can release its apartment
     # during cleanup even when pywin32 was imported earlier in the process.
@@ -196,7 +225,15 @@ def office_session(progid, executables):
                 raise
             # Origin has already initialized this thread in a different mode.
         with _private_host(progid, executables) as app:
-            yield app
+            lease = {"app": app, "pid": _application_pid(app), "depth": 1}
+            if lease["pid"] is not None:
+                with _HOST_LOCK:
+                    _ACTIVE_HOSTS[key] = lease
+            try:
+                yield app
+            finally:
+                with _HOST_LOCK:
+                    _ACTIVE_HOSTS.pop(key, None)
     finally:
         if initialized_here:
             pythoncom.CoUninitialize()

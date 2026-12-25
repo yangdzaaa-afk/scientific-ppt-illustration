@@ -86,11 +86,11 @@ def test_catalog_has_unique_aliases_and_provenance():
             assert group["stage"] in {"initial", "submission", "revision", "final"}
             assert group["part"] in {"main", "si", "both"}
             for rule in group["rules"]:
-                assert rule["strength"] in {"required", "recommended", "optional", "prohibited", "unspecified"}
+                assert rule["strength"] in {"required", "recommended", "optional", "prohibited", "conditional", "unspecified"}
     for publisher in catalog["publishers"].values():
         for group in publisher["groups"]:
             for rule in group["rules"]:
-                assert rule["strength"] in {"required", "recommended", "optional", "prohibited", "unspecified"}
+                assert rule["strength"] in {"required", "recommended", "optional", "prohibited", "conditional", "unspecified"}
 
 
 def test_compare_reports_changed_rules():
@@ -107,3 +107,25 @@ def test_compare_reports_changed_rules():
 
 def test_catalog_path_is_local():
     assert Path(jl.CATALOG).exists()
+
+
+def test_library_carries_structured_limits_and_new_roles():
+    from manuscript_spec import load_spec
+
+    nature = jl.library_spec("Nature")
+    title = next(r for r in nature["constraints"]
+                 if r["role"] == "title" and r["property"] == "characters_with_spaces")
+    assert (title["kind"], title["value"], title["strength"]) == ("maximum", 75, "required")
+    assert title["unit"] == "characters_with_spaces"
+    assert title["source"].startswith("https://")
+    # Nature's guideline only recommends body typography: no profile is authorized.
+    assert jl.profile("按照 Nature 的投稿要求整理") is None
+    # Requests that do not name a journal never resolve a profile.
+    assert jl.profile("整理这篇论文") is None
+    assert load_spec(nature)["name"] in {"Nature", "nature"}
+
+    jacs = jl.library_spec("JACS")
+    spacing = next(r for r in jacs["constraints"] if r["property"] == "line_spacing")
+    assert (spacing["kind"], spacing["value"], spacing["values"]) == ("allowed", [1.5, 2], [1.5, 2])
+    assert spacing["unit"] == "multiple" and spacing["source"].startswith("https://")
+    assert all("text" not in row for row in jacs["constraints"])

@@ -34,10 +34,12 @@ _ALIGN = {"left": WD_ALIGN_PARAGRAPH.LEFT, "center": WD_ALIGN_PARAGRAPH.CENTER,
 _RUN = {"font_candidates": "rFonts", "size_pt": "sz", "bold": "b", "italic": "i"}
 _PARA = {"alignment", "line_spacing", "first_line_indent_pt", "hanging_indent_pt",
          "before_pt", "after_pt"}
+_PARA_FLAGS = {"keep_with_next": "keepNext", "keep_together": "keepLines",
+               "widow_control": "widowControl", "page_break_before": "pageBreakBefore"}
 
 
 def _format_style(style, rule):
-    if not rule or rule.keys() - (_PARA | _RUN.keys()):
+    if not rule or rule.keys() - (_PARA | _RUN.keys() | _PARA_FLAGS.keys()):
         raise ValueError(f"Empty or unsupported formatting rule: {rule}")
     font, para = style.font, style.paragraph_format
     if "font_candidates" in rule:
@@ -51,6 +53,11 @@ def _format_style(style, rule):
             if type(rule[key]) is not bool:
                 raise TypeError("Expected boolean font flags")
             setattr(font, key, rule[key])
+    for key in _PARA_FLAGS:
+        if key in rule:
+            if type(rule[key]) is not bool:
+                raise TypeError("Expected boolean paragraph flags")
+            setattr(para, key, rule[key])
     for key in ("line_spacing", "size_pt", "before_pt", "after_pt", "first_line_indent_pt", "hanging_indent_pt"):
         if key in rule and (type(rule[key]) not in (int, float) or not 0 <= rule[key] <= 1000
                             or (key in ("line_spacing", "size_pt") and rule[key] == 0)):
@@ -138,6 +145,9 @@ def _clear_overrides(props, rule):
     for key, tag in _RUN.items():
         if key in rule and (node := props.find(W + tag)) is not None:
             props.remove(node)
+    for key, tag in _PARA_FLAGS.items():
+        if key in rule and (node := props.find(W + tag)) is not None:
+            props.remove(node)
     if "alignment" in rule and (jc := props.find(W + "jc")) is not None:
         props.remove(jc)
     for key, tag, attributes in (
@@ -192,7 +202,7 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
     selected = load_spec(spec, name=profile)
     rules = by_role(selected)
     for role, fields in selected.get("roles", {}).items():
-        if fields.keys() - (_PARA | _RUN.keys()):
+        if fields.keys() - (_PARA | _RUN.keys() | _PARA_FLAGS.keys()):
             raise ValueError(f"Unsupported formatting rule for {role}")
     index = build_index(source)
     raw = source.read_bytes()
@@ -249,12 +259,29 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
             continue
         inherited = cascade.get(None, {}) | cascade.get(base.style_id, {})
         effective = inherited | _properties(p)
+        for key, tag in _PARA_FLAGS.items():
+            if key not in fields:
+                continue
+            constraint = fields[key]
+            want = constraint["value"]
+            if type(want) is not bool:
+                raise ValueError(f"Expected a boolean for {key}")
+            if constraint.get("conflict") or constraint["strength"] != "required":
+                continue
+            current = effective.get(tag)
+            if key == "widow_control" and current is None:
+                current = True
+            if bool(current) != want:
+                rule[key] = want
+        heading = re.fullmatch(r"heading([1-9])", role)
+        desired_outline = str(int(heading[1]) - 1) if heading else None
+        outline_needed = desired_outline is not None and effective.get("outlineLvl") != desired_outline
         changes = {}
         for run in safe[i]:
             observed = run_properties(run, effective, cascade)
             changes[run] = {k: value for k, constraint in fields.items() if k in _RUN
                             and (value := correction(observed[k], constraint)) is not None}
-        if not rule and not any(changes.values()):
+        if not rule and not outline_needed and not any(changes.values()):
             continue
         if i not in blocked and changes:
             # A single native style may repair every run, but never flatten
@@ -287,10 +314,11 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
             if _xml(run.rPr) != _xml(previous):
                 mark(run.rPr, previous, existed)
                 count += 1
-        if i in blocked or not rule:
+        if i in blocked or (not rule and not outline_needed):
             if count:
                 applied.append({"paragraph": i, "role": role, "plain_runs": count,
-                                "preserved": blocked.get(i), "deferred": sorted(rule.keys() & _PARA)})
+                                "preserved": blocked.get(i),
+                                "deferred": sorted(rule.keys() & (_PARA | set(_PARA_FLAGS)))})
             continue
         key = role, base.style_id, repr(sorted(rule.items()))
         if key not in fresh:
@@ -306,13 +334,27 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
             for flag, toggle in (("bold", "b"), ("italic", "i")):
                 if flag in native and inherited.get(toggle):
                     native[flag] = not native[flag]
-            _format_style(style, native)
+            if native:
+                _format_style(style, native)
+            if desired_outline is not None and inherited.get("outlineLvl") != desired_outline:
+                ppr = style.element.get_or_add_pPr()
+                level = ppr.find(W + "outlineLvl")
+                if level is None:
+                    level = OxmlElement("w:outlineLvl")
+                    ppr.insert_element_before(
+                        level, "w:divId", "w:cnfStyle", "w:rPr", "w:sectPr", "w:pPrChange"
+                    )
+                level.set(W + "val", desired_outline)
             fresh[key] = style.style_id
         existed = p.pPr is not None
         props = p.get_or_add_pPr()
         previous = deepcopy(props)
         props.get_or_add_pStyle().val = fresh[key]
         _clear_overrides(props, rule)
+        if desired_outline is not None:
+            direct = props.find(W + "outlineLvl")
+            if direct is not None:
+                props.remove(direct)
         mark(props, previous, existed)
         for run in p.findall(W + "r"):
             if changes.get(run):

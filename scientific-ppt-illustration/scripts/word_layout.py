@@ -13,8 +13,12 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.shared import Mm
 from lxml import etree
-from manuscript_semantics import _CAPTION, M, W, _visible_text
+from manuscript_semantics import _CAPTION, A, M, W, _visible_text
 from word_tables import three_line
+
+WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
+PIC = "{http://schemas.openxmlformats.org/drawingml/2006/picture}"
+FIGURE_URI = "http://schemas.openxmlformats.org/drawingml/2006/picture"
 
 
 def field(p, code):
@@ -30,7 +34,7 @@ def field(p, code):
             p.add_run()._r.append(instr)
 
 
-def protected(root):
+def protected(root, omit_drawings=frozenset()):
     tags = (
         "instrText",
         "drawing",
@@ -58,11 +62,16 @@ def protected(root):
         "endnoteReference",
     )
     watched = {W + tag for tag in tags} | {M + "oMath"}
-    return [
-        etree.tostring(n, method="c14n", exclusive=True)
-        for n in root.iter()
-        if n.tag in watched
-    ]
+    result, drawings = [], 0
+    for n in root.iter():
+        if n.tag == W + "drawing":
+            if drawings in omit_drawings:
+                drawings += 1
+                continue
+            drawings += 1
+        if n.tag in watched:
+            result.append(etree.tostring(n, method="c14n", exclusive=True))
+    return result
 
 
 def refresh_toc(data):
@@ -199,14 +208,223 @@ def _section_page(section, spec):
             prop.remove(numbers)
 
 
+def _content_box(section):
+    """Return printable width and height in EMU using Word's usual defaults if absent."""
+    values = (section.page_width, section.page_height, section.left_margin,
+              section.right_margin, section.top_margin, section.bottom_margin)
+    page_w, page_h, left, right, top, bottom = (
+        int(value) if value is not None else int(Mm(default))
+        for value, default in zip(
+            values, (210, 297, 25.4, 25.4, 25.4, 25.4), strict=True
+        )
+    )
+    width, height = page_w - left - right, page_h - top - bottom
+    if width <= 0 or height <= 0:
+        raise ValueError("No printable area for figure layout")
+    return width, height
+
+
+def _picture_paragraph(paragraph):
+    """Describe a paragraph holding only one unrotated inline picture, else explain why not."""
+    props = paragraph.find(W + "pPr")
+    if paragraph.find(".//" + W + "drawing") is None:
+        return None, None
+    if props is not None and props.find(W + "pPrChange") is not None:
+        return None, "paragraph_format_revision"
+    drawings = []
+    for child in paragraph:
+        if child.tag == W + "pPr":
+            continue
+        if child.tag in {
+            W + "bookmarkStart", W + "bookmarkEnd", W + "commentRangeStart",
+            W + "commentRangeEnd", W + "proofErr",
+        }:
+            continue
+        if child.tag != W + "r":
+            return None, "mixed_content"
+        for node in child:
+            if node.tag == W + "rPr":
+                continue
+            if node.tag == W + "drawing":
+                drawings.append(node)
+            elif node.tag == W + "lastRenderedPageBreak":
+                continue
+            else:
+                return None, "mixed_content"
+    if len(drawings) != 1:
+        return None, "mixed_content"
+    drawing = drawings[0]
+    inlines = drawing.findall(WP + "inline")
+    if len(drawing) != 1 or len(inlines) != 1:
+        return None, "floating_or_complex_drawing"
+    inline = inlines[0]
+    graphic = inline.find(A + "graphic/" + A + "graphicData")
+    if graphic is None or graphic.get("uri") != FIGURE_URI:
+        return None, "not_picture"
+    pictures = graphic.findall(PIC + "pic")
+    if len(pictures) != 1:
+        return None, "not_picture"
+    picture = pictures[0]
+    transform = picture.find(PIC + "spPr/" + A + "xfrm")
+    extent = inline.find(WP + "extent")
+    shape_extent = transform.find(A + "ext") if transform is not None else None
+    if extent is None or shape_extent is None:
+        return None, "unsupported_transform"
+    try:
+        cx, cy = int(extent.get("cx")), int(extent.get("cy"))
+        sx, sy = int(shape_extent.get("cx")), int(shape_extent.get("cy"))
+    except (TypeError, ValueError):
+        return None, "unsupported_transform"
+    if (cx, cy) != (sx, sy) or cx <= 0 or cy <= 0:
+        return None, "inconsistent_extent"
+    return {
+        "drawing": drawing, "extent": extent, "shape_extent": shape_extent,
+        "size": (cx, cy),
+    }, None
+
+
+def _drawing_signature(node):
+    """Fingerprint a drawing while masking only its extent values."""
+    copy = deepcopy(node)
+    for item in copy.iter(WP + "extent", A + "ext"):
+        if item.get("cx") is not None:
+            item.set("cx", "0")
+            item.set("cy", "0")
+    return etree.tostring(copy, method="c14n", exclusive=True)
+
+
+def _figure_plan(doc, root, rules):
+    """Plan alignment and proportional down-scaling for body-level inline pictures."""
+    if (not isinstance(rules, dict) or not rules
+            or rules.keys() - {"align", "fit", "max_width_ratio", "max_height_ratio"}):
+        raise ValueError("Invalid figure layout rules")
+    if "align" in rules and rules["align"] not in ("left", "center", "right"):
+        raise ValueError("Use left, center or right for figure alignment")
+    if "fit" in rules and type(rules["fit"]) is not bool:
+        raise ValueError("fit must be a boolean")
+    for key in ("max_width_ratio", "max_height_ratio"):
+        if key in rules and (
+            type(rules[key]) not in (int, float) or not 0 < rules[key] <= 1
+        ):
+            raise ValueError("Figure fit ratios must be in (0, 1]")
+    fit = rules.get("fit", "max_width_ratio" in rules or "max_height_ratio" in rules)
+    if not fit and "align" not in rules:
+        raise ValueError("Specify figure alignment or fit")
+    width_ratio = rules.get("max_width_ratio", 1.0)
+    height_ratio = rules.get("max_height_ratio", 1.0)
+    plans, skipped, boxes = [], [], {}
+    body = root.find(W + "body")
+    drawings = {node: index for index, node in enumerate(root.iter(W + "drawing"))}
+    section_index, number = 0, 0
+    for child in body:
+        if child.tag != W + "p":
+            continue
+        number += 1
+        info, reason = _picture_paragraph(child)
+        if info is None:
+            if reason:
+                skipped.append({"paragraph": number, "reason": reason})
+        else:
+            item = {"paragraph": number, "p": child, "align": None,
+                    "resize": None, "ordinal": drawings[info["drawing"]]}
+            if "align" in rules:
+                current = child.find(W + "pPr/" + W + "jc")
+                previous = current.get(W + "val") if current is not None else None
+                if previous != rules["align"]:
+                    item["align"] = rules["align"]
+                    item["previous_alignment"] = previous
+            if fit:
+                section = doc.sections[min(section_index, len(doc.sections) - 1)]
+                if section_index not in boxes:
+                    boxes[section_index] = _content_box(section)
+                content_width, content_height = boxes[section_index]
+                cx, cy = info["size"]
+                scale = min(
+                    1.0, content_width * width_ratio / cx,
+                    content_height * height_ratio / cy,
+                )
+                if scale < 1 - 1e-9:
+                    nx, ny = max(1, round(cx * scale)), max(1, round(cy * scale))
+                    item["resize"] = {
+                        "extent": info["extent"], "shape_extent": info["shape_extent"],
+                        "from": (cx, cy), "to": (nx, ny), "scale": scale,
+                    }
+                    item["signature"] = _drawing_signature(info["drawing"])
+            if item["align"] is not None or item["resize"] is not None:
+                plans.append(item)
+        if child.find(W + "pPr/" + W + "sectPr") is not None:
+            section_index += 1
+    return plans, skipped
+
+
+def _apply_figures(plans):
+    for item in plans:
+        if item["align"] is not None:
+            props = item["p"].get_or_add_pPr()
+            align = props.find(W + "jc")
+            if align is None:
+                align = OxmlElement("w:jc")
+                props.insert_element_before(
+                    align, "w:textDirection", "w:textAlignment", "w:textboxTightWrap",
+                    "w:outlineLvl", "w:divId", "w:cnfStyle", "w:rPr", "w:sectPr", "w:pPrChange",
+                )
+            align.set(W + "val", item["align"])
+        if item["resize"] is not None:
+            resize = item["resize"]
+            for key in ("cx", "cy"):
+                resize["extent"].set(key, str(resize["to"][0 if key == "cx" else 1]))
+                resize["shape_extent"].set(key, str(resize["to"][0 if key == "cx" else 1]))
+
+
+def _figure_report(plans, skipped):
+    return {
+        "aligned": [
+            {"paragraph": item["paragraph"], "alignment": item["align"],
+             "previous": item["previous_alignment"]}
+            for item in plans if item["align"] is not None
+        ],
+        "resized": [
+            {"paragraph": item["paragraph"], "from_emu": list(item["resize"]["from"]),
+             "to_emu": list(item["resize"]["to"]),
+             "scale": round(item["resize"]["scale"], 6)}
+            for item in plans if item["resize"] is not None
+        ],
+        "skipped": skipped,
+    }
+
+
+def _verify_resized(result, plans):
+    drawings = list(result.element.iter(W + "drawing"))
+    for item in plans:
+        if item["resize"] is None:
+            continue
+        ordinal = item["ordinal"]
+        if ordinal >= len(drawings):
+            raise ValueError("Figure drawing moved after layout")
+        drawing = drawings[ordinal]
+        if _drawing_signature(drawing) != item["signature"]:
+            raise ValueError("Unexpected change to figure drawing")
+        extent = drawing.find(WP + "inline/" + WP + "extent")
+        if extent is None or (int(extent.get("cx")), int(extent.get("cy"))) != item["resize"]["to"]:
+            raise ValueError("Figure extent verification failed")
+
+
 def apply_layout(raw, rules):
-    if not rules or rules.keys() - {"sections", "tables", "chapters", "toc", "pagination"}:
+    if not rules or rules.keys() - {"sections", "tables", "chapters", "toc", "pagination", "figures"}:
         raise ValueError("Unknown or empty layout rules")
     doc = Document(BytesIO(raw))
     root = doc.element
-    before = protected(root)
+    figure_plans, figure_skipped = (
+        _figure_plan(doc, root, rules["figures"]) if "figures" in rules else ([], [])
+    )
+    omitted = frozenset(
+        item["ordinal"] for item in figure_plans if item["resize"] is not None
+    )
+    before = protected(root, omitted)
     text = _visible_text(root)
     report = {"tables": [], "sections": [], "chapters": [], "toc": None}
+    if "figures" in rules:
+        report["figures"] = _figure_report(figure_plans, figure_skipped)
     if "pagination" in rules:
         report["pagination"] = _pagination(doc, rules["pagination"])
     seen = set()
@@ -316,6 +534,8 @@ def apply_layout(raw, rules):
         if spec.get("page_break", False):
             p.paragraph_format.page_break_before = True
         report["chapters"].append(i)
+    if figure_plans:
+        _apply_figures(figure_plans)
     if "toc" in rules:
         level = rules["toc"]
         if type(level) is not int or not 1 <= level <= 9:
@@ -348,9 +568,10 @@ def apply_layout(raw, rules):
             z = new if use or k not in old.namelist() else old
             dest.writestr(deepcopy(z.getinfo(k)), z.read(k))
     result = Document(BytesIO(out.getvalue()))
-    after = protected(result.element)
+    after = protected(result.element, omitted)
     if report["toc"] == "inserted":
         after = after[1:]
     if before != after or text != _visible_text(result.element):
         raise ValueError("Body text, fields or protected structures changed")
+    _verify_resized(result, figure_plans)
     return out.getvalue(), report

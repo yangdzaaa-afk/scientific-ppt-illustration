@@ -37,6 +37,8 @@ def _finding(code, severity, message, **extra):
 def _captions(index):
     result = defaultdict(list)
     for row in index["paragraphs"]:
+        if row.get("role") == "text_box" or row.get("container") == "text_box":
+            continue
         match = _CAPTION.match(row["text"])
         if match:
             kind = _kind(match[1])
@@ -79,7 +81,7 @@ def _check_references(index, captions, require=True, companions=()):
     findings, first_seen = [], {}
     rows_by_doc = ((doc, row) for doc in (index, *companions) for row in doc["paragraphs"])
     for doc, row in rows_by_doc:
-        if not row["text"].strip() or row["role"] in {"Figure", "Table", "Scheme", "Equation"}:
+        if not row["text"].strip() or row["role"] in {"Figure", "Table", "Scheme", "Equation", "text_box"}:
             continue
         for match in _LABEL.finditer(row["text"]):
             key = (_kind(match[1]), match[2].casefold())
@@ -106,7 +108,7 @@ def _check_references(index, captions, require=True, companions=()):
 def _check_text(index, check_units=True):
     findings = []
     for row in index["paragraphs"]:
-        if row["role"] in {"reference_item", "references_heading"}:
+        if row["role"] in {"reference_item", "references_heading", "text_box"}:
             continue
         text = re.sub(r"https?://\S+|\b10\.\d{4,9}/\S+|(?:[a-z]:\\|/)\S+|\S+\.(?:docx|opju|csv|tsv|txt|xlsx|png|tiff?)\b",
                       "", row["text"], flags=re.IGNORECASE)
