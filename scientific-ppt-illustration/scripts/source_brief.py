@@ -9,6 +9,9 @@ def source_mode(plan):
     route = plan["route"]["route"]
     if plan.get("native_label_edit"):
         return "native_label_edit"
+
+    if plan.get("native_group_move"):
+        return "native_group_move"
     if plan.get("native_arrow_edit"):
         return "native_arrow_edit"
     if plan.get("optical_liquid_edit"):
@@ -35,6 +38,9 @@ def source_mode(plan):
 _DESCRIPTIONS = {
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
                           ["saved native PPTX","explicit slide and unique label","literal replacement or explicit native script markup"]),
+
+    "native_group_move": ("edit_native.patch_pptx","new .pptx",
+                          ["saved PPTX","explicit slide and one unique native group","direction and distance in mm"]),
     "native_arrow_edit": ("edit_native.patch_pptx","new .pptx",
                           ["saved PPTX","explicit slide and unique arrow name/semantic ID","one RGB or width in pt"]),
     "optical_liquid_edit": ("edit_native.patch_pptx","new .pptx",
@@ -79,6 +85,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
             elif args.get("source_role_issue") and parameters.get("slide") and parameters.get("label"):
                 receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]="One simple native label only; keep box and formatting, no chemical interpretation or guarantee longer text will fit."
+        elif mode == "native_group_move":
+            bound=args.get("native_group_binding")
+            parameters=bound["parameters"] if bound else plan["native_group_move"]
+            if bound:
+                receipt.update({k:bound[k] for k in ("source_sha256","targets","target_count")})
+            elif args.get("source_role_issue") and parameters.get("group") and parameters.get("slide"):
+                receipt["input_issue"]=args["source_role_issue"]
+            receipt["delivery_boundary"]="A rigid group translation. Preserve descendant XML and internal attachments; do not reroute external connectors."
         elif mode == "native_arrow_edit":
             bound=args.get("native_arrow_binding")
             parameters=bound["parameters"] if bound else plan["native_arrow_edit"]
