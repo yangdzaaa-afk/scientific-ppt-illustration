@@ -263,9 +263,19 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if not chain and len(parts) >= 2 and all(parts):
         # The generic discovery route often covers a bare “导出 PDF”; classify
         # explicit secondary output requests above before assessing composition.
+        unbound_scene_stage = False
+        if stages[0] == routed["route"] == "scene_workflow":
+            # A scene's own “then save baseline” is not a second tool chosen
+            # by a weak catalogue match on “save”. Keep genuine extra jobs.
+            from scene_workflow import bound_control_stages
+            controls = bound_control_stages(source_paths[0] if source_paths else None, parts)
+            stages = ["scene_workflow" if i in controls else stage for i, stage in enumerate(stages)]
+            # An unrecognized extra deliverable must not be explained away as
+            # a weak generic match after resolving the scene control.
+            unbound_scene_stage = bool(controls) and any(stage != "scene_workflow" for stage in stages)
         concrete = set(stages) - {"scientific_ppt_illustration"}
         has_export = "figure_print" in stages[1:]
-        if (has_export or (len(concrete) > 1
+        if (has_export or unbound_scene_stage or (len(concrete) > 1
                 and routed["route"] not in {"paper_linked_revision", "word_document_revision"})):
             pending_chain = [{"request": p, "route": r} for p, r in zip(parts, stages)]
             routed = route(parts[0])

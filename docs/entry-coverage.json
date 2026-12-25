@@ -400,7 +400,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1345
+          1344
         ],
         "modules": [
           "document_audit"
@@ -463,7 +463,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1361
+          1360
         ],
         "modules": [
           "manuscript_objects",
@@ -1526,7 +1526,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1349
+          1348
         ],
         "modules": [
           "manuscript_review"
@@ -2237,7 +2237,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1355
+          1354
         ],
         "modules": [
           "origin_delivery"
@@ -2474,7 +2474,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1333
+          1332
         ],
         "modules": [
           "paper_visual"
@@ -2558,7 +2558,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1290
+          1289
         ],
         "modules": [
           "palette_apply",
@@ -2649,7 +2649,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1285
+          1284
         ],
         "modules": [
           "path_text"
@@ -2785,7 +2785,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1370
+          1369
         ],
         "modules": [
           "paper_pdf_review"
@@ -2854,7 +2854,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1242
+          1241
         ],
         "modules": [
           "figure_reconstruction",
@@ -2997,7 +2997,7 @@
         "present": true,
         "lines": [
           592,
-          1317
+          1316
         ],
         "modules": [
           "panel_delivery",
@@ -3691,7 +3691,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1374
+          1373
         ],
         "modules": [
           "edit_native",
@@ -4244,7 +4244,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1307
+          1306
         ],
         "modules": [
           "native_cube_surface"
@@ -8055,7 +8055,7 @@
       ]
     },
     {
-      "line": 1242,
+      "line": 1241,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -8066,7 +8066,7 @@
       ]
     },
     {
-      "line": 1285,
+      "line": 1284,
       "routes": [
         "path_text_edit"
       ],
@@ -8075,7 +8075,7 @@
       ]
     },
     {
-      "line": 1290,
+      "line": 1289,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -8085,7 +8085,7 @@
       ]
     },
     {
-      "line": 1307,
+      "line": 1306,
       "routes": [
         "native_cube_surface"
       ],
@@ -8094,7 +8094,7 @@
       ]
     },
     {
-      "line": 1317,
+      "line": 1316,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -8103,7 +8103,7 @@
       ]
     },
     {
-      "line": 1333,
+      "line": 1332,
       "routes": [
         "paper_visual"
       ],
@@ -8112,7 +8112,7 @@
       ]
     },
     {
-      "line": 1345,
+      "line": 1344,
       "routes": [
         "document_audit"
       ],
@@ -8121,7 +8121,7 @@
       ]
     },
     {
-      "line": 1349,
+      "line": 1348,
       "routes": [
         "manuscript_review"
       ],
@@ -8130,7 +8130,7 @@
       ]
     },
     {
-      "line": 1355,
+      "line": 1354,
       "routes": [
         "origin_delivery"
       ],
@@ -8139,7 +8139,7 @@
       ]
     },
     {
-      "line": 1361,
+      "line": 1360,
       "routes": [
         "document_comparison"
       ],
@@ -8149,7 +8149,7 @@
       ]
     },
     {
-      "line": 1370,
+      "line": 1369,
       "routes": [
         "publication_pdf_review"
       ],
@@ -8158,7 +8158,7 @@
       ]
     },
     {
-      "line": 1374,
+      "line": 1373,
       "routes": [
         "style_audit"
       ],
