@@ -1234,6 +1234,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if not isinstance(spec, dict):
             raise ValueError("A reference reconstruction needs a reviewed JSON object plan")
         spec = dict(spec)
+        if args.get("scheme_split_native"):
+            if str(spec.get("delivery_mode", "Native")).lower() != "native" or spec.get("require_split") is False:
+                raise ValueError("All editable scheme elements require split Native output, not a Hybrid or single-object substitute")
+            spec["require_split"] = True
         request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
         from reference_style import bind_enhancement_request
         bind_enhancement_request(spec.get('style_policy'),request_text)

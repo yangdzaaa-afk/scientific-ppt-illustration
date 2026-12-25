@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from hashlib import sha256
 import sys
 from pathlib import Path
@@ -62,6 +63,20 @@ def _signed_surface_handoff(request, source_sha):
         "acceptance": "Compare each displayed color region separately on the real exported slide; verify an edit of one named component and the unchanged remainder.",
     }]
 
+
+
+def _all_scheme_parts_editable(request):
+    """An editable arrow on a raster molecule is not a request for an all-native figure."""
+    for clause in re.split(r"[,，;；。]", request):
+        if re.search(r"不必|无需|不需要|不用|并非|不是|not all", clause, re.I):
+            continue
+        if not re.search(r"可(?:以)?(?:独立|单独|二次)?编辑|能(?:独立|单独|二次)?编辑|可在.{0,12}(?:编辑|改)|editable", clause, re.I):
+            continue
+        if ((re.search(r"箭头|arrows?", clause, re.I) and re.search(r"分子|结构式|molecules?", clause, re.I))
+                or re.search(r"(?:所有|全部|每个)(?:的)?(?:元素|对象|组分)|all (?:parts|elements|objects)", clause, re.I)
+                or re.fullmatch(r"\s*(?:要求|需要|希望)?(?:全部|全都|都)可编辑\s*[.!！]?", clause)):
+            return True
+    return False
 
 
 def reconstruction_handoff(path: Path, request: str = "") -> dict:
@@ -135,6 +150,29 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         "next_action": "Inspect the actual image and preserve its visual style unless enhancement was explicitly requested; build an explicit object/Scene IR plan with the applicable existing tools. Preserve source hash, object roles, depth, lighting, occlusion, verified connections and editable boundaries. For quantitative plots, bind original numeric tables and verified axes instead of tracing or estimating values. Compare the actual exported candidate against the reference before final delivery. The agent prepares the plan; ask the user only about unresolved scientific intent, not routine JSON syntax.",
         "automatic_reconstruction": "Only exact separated flat primitives may be recovered without a reviewed plan; never infer a molecular or 3D structure solely from a reference image.",
     }
+    if re.search(r"(?:反应|化学|催化).{0,4}机理|有机反应|合成路线|电子箭头|结构式|分子结构|"
+                 r"分子.{0,5}箭头|箭头.{0,5}分子|reaction mechanism|reaction scheme|electron[- ]flow",request or "",re.I):
+        packet["chemistry_handoff"] = {
+            "reference_sha256": inspected["sha256"],
+            "require_split_native": _all_scheme_parts_editable(request),
+            "visual": {"entry": "scripts/scientific_ppt.py", "request": request,
+                       "sources": [str(path.resolve()), "reviewed-plan.json"],
+                       "plan": "advanced_plan_template",
+                       "review": "Use named visible molecule/stage groups, paths, labels and directed arrows. "
+                                 "Do not use the page image as a reconstruction. For an authored compatible SVG, "
+                                 "use the direct editable vector route in references/organic-synthesis.md."},
+            "chemical_model": {"route": "organic_synthesis_route / organic_mechanism",
+                               "entry": "scripts/scientific_ppt.py", "request": "绘制有机反应机理",
+                               "route_request": "绘制完整有机合成路线图，使用所给结构和条件，保留可编辑化学分子和电子箭头",
+                               "inputs": "Separately verified structures, atom/bond anchors and author-defined steps; "
+                                         "preserve unresolved identities, charge and stereochemistry as unknown.",
+                               "doc": "references/organic-synthesis.md"},
+            "boundary": "Native DrawingML edits the appearance; it is not a bond graph. A separately verified "
+                        "chemical model can use ChemDraw molecular objects and native PPT arrows. Never guess "
+                        "molecular identity, bond order or electron direction from an unclear raster.",
+        }
+        packet["next_action"] = ("Use chemistry_handoff: distinguish a redrawn appearance from atom/bond "
+                                 "editing, and use the author source for scientific identities. " + packet["next_action"])
     from reference_style import reviewed_enhancement_candidate
     change=reviewed_enhancement_candidate(request)
     if change:
