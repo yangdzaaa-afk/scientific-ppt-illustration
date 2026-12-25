@@ -102,6 +102,8 @@ def source_fields(route, source):
 def _missing_parameters(action, execution):
     route = action.removeprefix("route:")
     args = execution if isinstance(execution, Mapping) else {}
+    if args.get("source_role_issue"):
+        return [args["source_role_issue"]]
     if args.get("unsupported_followup"):
         return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
