@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Conservative automatic bindings between authored PPT objects and entities."""
-from material_identity import alias_index, mentions
+from material_identity import alias_index, mentions, unresolved_charge
 from scientific_entities import canonicalize, extend_registry
 
 
 def _candidate_text(row):
     return " ".join(
-        value for key in ("name", "text", "alt_text")
-        if isinstance((value := row.get(key)), str)
+        value for value in (row.get("name"), row.get("identity_text", row.get("text")), row.get("alt_text"))
+        if isinstance(value, str)
     )
 
 
@@ -50,7 +50,7 @@ def plan_bindings(inventory, palette, *, slide=None):
                     continue
                 if canonicalize(identity, entity_registry) in found:
                     matches.append(identity)
-            if len(matches) == 1 and len(found) > 1:
+            if unresolved_charge(text, names) or (len(matches) == 1 and len(found) > 1):
                 review.append({"slide": page, "shape_id": row.get("shape_id"),
                                "name": row.get("name"), "reason": "conflicting_entity_evidence",
                                "candidates": sorted(found)})

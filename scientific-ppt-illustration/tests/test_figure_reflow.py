@@ -656,8 +656,10 @@ def test_label_height_warning_and_multi_paragraph_label_formatting(tmp_path):
     crowded = run(12, 4.5)
     assert any("label_height_mm 4.5" in text for text in crowded["warnings"])
     assert crowded["panels"][0]["label"]["label_pt"] == 12
-    assert "warnings" not in run(8, 4.5)
-    assert "warnings" not in run(12, 6)
+    # The title contains two explicit paragraphs, not a single line.
+    assert run(8, 4.5)["reserved_label_height_mm"] >= 2 * 8 * 1.2 * 25.4 / 72
+    assert run(12, 6)["reserved_label_height_mm"] >= 2 * 12 * 1.2 * 25.4 / 72
+    assert "warnings" not in run(8, 16)
     faces = _run_faces(tmp_path / "out-12-4.5.pptx")["cell_label"]
     assert [(text, face, size) for text, face, size, _ in faces] == [
         ("a) Cell", "Arial", "1200"),

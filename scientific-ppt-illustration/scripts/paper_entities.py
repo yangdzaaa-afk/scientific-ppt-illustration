@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from manuscript_semantics import build_index
-from material_identity import alias_index, mentions
+from material_identity import alias_index, mentions, unresolved_charge
 from semantic_palette import plan_semantic_palette
 
 
@@ -23,7 +23,7 @@ def discover(documents, aliases=None):
         for row in build_index(path)["paragraphs"]:
             if row["role"] in {"reference_item", "author"}:
                 continue
-            for entity in sorted(identities(row["text"], aliases)):
+            for entity in sorted(identities(row.get("identity_text", row["text"]), aliases)):
                 evidence.setdefault(entity, []).append([name, row["paragraph"]])
     return evidence
 
@@ -139,7 +139,8 @@ def plan(deck, page, panels, documents, palette, shapes, *, sample_aliases=None,
         entity = names[0] if len(names) == 1 else None
         if entity and role != "sample":
             entity = f"{role}:{entity}"
-        if (not entity or names[0] not in evidence
+        if (not entity or any(unresolved_charge(t, aliases) for t in fields if t)
+                or names[0] not in evidence
                 or (not extend and entity not in palette["colors"])):
             review.append({"object": target, "text": " | ".join(fields)[:300], "candidates": names})
             return None
@@ -158,7 +159,8 @@ def plan(deck, page, panels, documents, palette, shapes, *, sample_aliases=None,
         role = meta.get("role")
         if role not in {"element", "phase"}:
             role = "sample"
-        fields = [shape.get(k) for k in ("name", "text", "alt_text") if shape.get(k)]
+        fields = [v for v in (shape.get("name"), shape.get("identity_text", shape.get("text")),
+                              shape.get("alt_text")) if v]
         if isinstance(meta.get(role), str) and meta[role]:
             fields = [meta[role]]
         elif isinstance(meta.get("id"), str) and meta["id"] in records:

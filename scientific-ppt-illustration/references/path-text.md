@@ -16,3 +16,5 @@
 Run `python scripts/path_text.py request.json path-labels.pptx`.
 
 The path and label text are explicit inputs. Characters are centered on the polyline, rotated to the local tangent and kept upright when the tangent reverses. The output uses native text boxes, so a user can edit or move each character. The module does not infer a route, solve collisions, curve glyph outlines, or provide a single PowerPoint text-on-path object. Braced chemical notation should be supplied as plain label text or handled with the existing formula helpers when native subscript semantics are required.
+
+Optional `ribbon` accepts positive `width`, nonnegative `tip_width`, `samples`, and an optional positive `head_width` at 80% of centerline arc length. The band uses the label's own `color`. The delivery counts each input id once whether it produces text, a ribbon, or both.

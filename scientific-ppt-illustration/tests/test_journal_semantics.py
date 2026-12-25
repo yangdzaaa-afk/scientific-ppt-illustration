@@ -139,20 +139,6 @@ def test_realistic_guideline_phrasing():
     assert evidence("Use 1.5 cm margins.") == []
 
 
-def test_realistic_guideline_phrasing():
-    rows = evidence("The manuscript must not exceed 5000 words including references.")
-    assert [(row["role"], row["property"], row["kind"], row["value"]) for row in rows] == [
-        ("body", "words", "maximum", 5000)]
-    row = only("Line spacing should be 1.5 or 2.0.", property="line_spacing")
-    assert (row["kind"], row["value"]) == ("allowed", [1.5, 2])
-    row = only("The manuscript should be double-spaced with 1-inch margins.", property="line_spacing")
-    assert (row["kind"], row["value"]) == ("fixed", 2)
-    row = only("Line spacing: single or double.", property="line_spacing")
-    assert (row["kind"], row["value"]) == ("allowed", [1, 2])
-    assert evidence("Single-column artwork is preferred.") == []
-    assert evidence("Use 1.5 cm margins.") == []
-
-
 def test_every_constraint_kind_is_represented():
     cases = {
         "fixed": ("Body text must be 12 pt.", "fixed", 12, "required"),

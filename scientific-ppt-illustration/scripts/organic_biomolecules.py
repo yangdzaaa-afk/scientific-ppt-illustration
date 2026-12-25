@@ -369,8 +369,8 @@ def _peptide(c, page, pt, lw, accent):
     )
 
 
-def _bridge(c, name, a, b, label, pt, lw, accent):
-    """Clip a dashed native path to the two ligand text boxes and label its side."""
+def _bridge_segment(a, b):
+    """Clip a straight bridge to its two authored ligand boxes (scene units)."""
     x, y, w, h = a
     dx, dy = b[0] - x, b[1] - y
     distance = hypot(dx, dy)
@@ -385,6 +385,13 @@ def _bridge(c, name, a, b, label, pt, lw, accent):
     if end - start < 10:
         raise ValueError("Shorten ligand labels to leave room for a bridge")
     points = [(x + t * u, y + t * v) for t in (start, end)]
+    return points, (u, v)
+
+
+def _bridge(c, name, a, b, label, pt, lw, accent):
+    points, (u, v) = _bridge_segment(a, b)
+    x, y = a[:2]
+    dx, dy = b[0] - x, b[1] - y
     line = _line(c, name, points, max(1.2, lw * 0.8), accent)
     line._element.spPr.ln.append(el("prstDash", val="dash"))
     size = max(10, pt * 0.82)
@@ -409,9 +416,14 @@ def _check_stereo(kind, labels, stereo):
     # notations are not treated as interchangeable chemical identities.
     opposite = ((0, 2), (1, 3)) if kind == "square_planar" else ((0, 5), (1, 4), (2, 3))
     count = 3 if stereo in ("fac", "mer") else 2
+    # The official projection displays terminal ammonia from either side.
+    # Recognize only this known orientation equivalence (CO and OC may differ).
+    ammonia = {"NH_{3}", "H_{3}N", "NH3", "H3N", "NH₃", "H₃N"}
+    labels = [label.removeprefix("κ ") for label in labels]
+    labels = ["NH3" if label in ammonia else label for label in labels]
     repeated = {label for label in labels if labels.count(label) == count}
-    if len(repeated) > 1 and len(set(labels)) > 2:
-        return
+    if not repeated:
+        raise ValueError("Stereochemistry needs an identifiable repeated ligand pair or trio")
     for label in repeated:
         across = any(labels[i] == labels[j] == label for i, j in opposite)
         if across != (stereo in ("trans", "mer")):
@@ -556,9 +568,49 @@ def _coordination(c, page, pt, lw, accent):
                 _bridge(c, f"Bridge {i}", slots[tuple(a)], slots[tuple(b)], label, pt, lw, accent)
 
 
-def verify_coordination(path, pages):
-    """Read back native groups, original endpoints, dashed paths and editable labels."""
+def _coord_text(shape, value):
+    """Compare visible characters *and* per-character superscript/subscript signs."""
     from chemistry import formula_runs
+    if not shape.has_text_frame or len(shape.text_frame.paragraphs) != 1:
+        raise ValueError("Native coordination text changed")
+    runs = shape.text_frame.paragraphs[0].runs
+    expected = [(ch, (int(r.baseline or 0) > 0) - (int(r.baseline or 0) < 0))
+                for r in formula_runs(value, auto_subscripts=False) for ch in r.text]
+    actual = []
+    for run in runs:
+        props = run._r.rPr
+        baseline = int(props.get("baseline", 0)) if props is not None else 0
+        actual.extend((ch, (baseline > 0) - (baseline < 0)) for ch in run.text)
+    if expected != actual or shape.text != "".join(ch for ch, _ in expected):
+        raise ValueError("Native coordination ligand, centre, charge or label changed")
+
+
+def _group_point(group_shape, x, y):
+    """Read the translation of a native, unscaled, unrotated top-level group."""
+    xf = group_shape._element.grpSpPr.xfrm
+    if (xf is None or xf.rot or xf.flipH or xf.flipV or xf.chExt is None
+            or xf.ext is None or xf.ext.cx != xf.chExt.cx or xf.ext.cy != xf.chExt.cy):
+        raise ValueError("Cannot verify rescaled or rotated coordination groups")
+    return ((x + xf.off.x - xf.chOff.x) / U, (y + xf.off.y - xf.chOff.y) / U)
+
+
+def _coord_bridge_path(group_shape, line):
+    geom = line._element.xpath("./p:spPr/a:custGeom/a:pathLst/a:path")
+    xf = line._element.spPr.xfrm
+    if (len(geom) != 1 or xf is None or xf.rot or xf.flipH or xf.flipV
+            or [node.tag.split("}")[-1] for node in geom[0]] != ["moveTo", "lnTo"]):
+        raise ValueError("Native bridge line geometry changed")
+    path = geom[0]
+    w, h = int(path.get("w", 0)), int(path.get("h", 0))
+    if not w or not h:
+        raise ValueError("Missing native bridge coordinates")
+    return [_group_point(group_shape, line.left + int(pt.get("x")) * line.width / w,
+                         line.top + int(pt.get("y")) * line.height / h)
+            for pt in path.xpath("./*/a:pt")]
+
+
+def verify_coordination(path, pages):
+    """Read back ligand labels, relative sites, centre/charge/stereo, and drawn bridges."""
     from edit_native import _identity, _metadata
     from pptx import Presentation
 
@@ -569,20 +621,55 @@ def verify_coordination(path, pages):
         expected = len(page["entries"]) + int(bool(bridges))
         if len(groups) != expected or slide._element.xpath(".//p:pic|.//p:oleObj"):
             raise ValueError("Expected editable native coordination groups")
-        for group_shape, entry in zip(groups[:len(page["entries"])], page["entries"], strict=True):
-            if _metadata(_identity(group_shape._element)).get("entry") != entry:
+        slots = {}
+        for i, (grp, entry) in enumerate(zip(groups[:len(page["entries"])], page["entries"], strict=True)):
+            if _metadata(_identity(grp._element)).get("entry") != entry:
                 raise ValueError("Coordination sites changed")
+            shapes = {s.name: s for s in grp.shapes}
+            centre = shapes["Centre"]
+            _coord_text(centre, entry["centre"])
+            kind = entry["geometry"]
+            geometry = kind.replace("_", " ").capitalize()
+            if entry.get("stereochemistry"):
+                geometry += " · " + entry["stereochemistry"]
+            _coord_text(shapes["Geometry"], geometry)
+            charge = entry["charge"]
+            if bool(charge) != ("Total charge" in shapes):
+                raise ValueError("Native coordination charge changed")
+            if charge:
+                magnitude = str(abs(charge)) if abs(charge) > 1 else ""
+                _coord_text(shapes["Total charge"], "^{" + magnitude + ("+" if charge > 0 else "−") + "}")
+            def center(shape):
+                return _group_point(grp, shape.left + shape.width / 2, shape.top + shape.height / 2)
+            cx, cy = center(centre)
+            for j, (ligand, (dx, dy, _)) in enumerate(zip(entry["ligands"], GEOMETRIES[kind], strict=True)):
+                value = ligand if isinstance(ligand, str) else (
+                    ligand.get("notation", "") + " " + ligand["label"]).strip()
+                shape = shapes[f"Site {j + 1} ligand"]
+                _coord_text(shape, value)
+                x, y = center(shape)
+                if hypot(x - cx - dx, y - cy - dy) > .1:
+                    raise ValueError("Visible coordination site position changed")
+                pt = shape.text_frame.paragraphs[0].runs[0].font.size
+                if pt is None:
+                    raise ValueError("No explicit ligand font size for bridge verification")
+                slots[i, j] = (x, y, *_extent(value, pt.pt))
         if bridges:
-            group_shape = groups[-1]
-            if _metadata(_identity(group_shape._element)).get("bridges") != bridges:
+            grp = groups[-1]
+            if _metadata(_identity(grp._element)).get("bridges") != bridges:
                 raise ValueError("Bridge endpoints changed")
-            shapes = {s.name: s for s in group_shape.shapes}
+            shapes = {s.name: s for s in grp.shapes}
             for i, item in enumerate(bridges, 1):
                 line = shapes[f"Bridge {i}"]
-                label = shapes[f"Bridge {i} label"]
-                text = "".join(r.text for r in formula_runs(item["label"], auto_subscripts=False))
-                if label.text != text or not line._element.xpath(".//a:prstDash[@val='dash']"):
-                    raise ValueError("Native bridge line or label changed")
+                try:
+                    _coord_text(shapes[f"Bridge {i} label"], item["label"])
+                except ValueError as error:
+                    raise ValueError("Native bridge line or label changed") from error
+                expected_points, _ = _bridge_segment(slots[tuple(item["a"])], slots[tuple(item["b"])])
+                points = _coord_bridge_path(grp, line)
+                if (not line._element.xpath(".//a:prstDash[@val='dash']") or len(points) != 2
+                        or any(hypot(x-u, y-v) > .1 for (x,y), (u,v) in zip(points, expected_points))):
+                    raise ValueError("Native bridge endpoints or line changed")
         counts.append(expected)
     return counts
 

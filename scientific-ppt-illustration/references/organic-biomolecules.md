@@ -51,3 +51,5 @@ python scripts/scientific_ppt.py --brief --execute --request "画桥联配体和
 页级 `bridges` 示例为 `[{"a":[0,1],"b":[1,3],"label":"μ-pyz"}]`，每个端点依次写中心序号、配体槽位，两者均从 0 开始。这条虚线连接第一个平面四方中心的右侧配体与第二个中心的左侧配体。每页最多 8 条，须跨中心，不能重复。虚线表示同一桥联配体的两个配位位点，不能据此推断键级。多桥、交叉或带电荷括号时需检查遮挡。
 
 自行调整配体标签，使配位原子靠近中心。例如羰基在左写 `OC`，在右写 `CO`。氨配体可写 `H_{3}N` 或 `NH_{3}`。示例给出 [PtCl₄]²⁻、Ni(CO)₄ 和 [Co(NH₃)₆]³⁺ 的理想化几何。绘制时不推断氧化态、价态、配位方式或异构体。参考 [OpenStax Chemistry 2e 第 19.2 节](https://openstax.org/books/chemistry-2e/pages/19-2-coordination-chemistry-of-transition-metals)和 [IUPAC 无机化学命名红皮书](https://iupac.org/what-we-do/books/redbook/)。
+
+顺反、面式和经式必须有可辨认的同配体对或三元组；如 [PtCl₄]²⁻ 或 [CoCl₆]³⁻ 不得标这类异构。校验回读实际配体文字及上下标、中心、电荷、槽位、几何标签和虚线路径端点。移动整组或编辑后若桥端点失配会拒绝通过；旋转或缩放后的组合不在自动验收范围内。结果不代表已推断结构或核实实验构型。

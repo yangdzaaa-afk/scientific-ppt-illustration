@@ -116,3 +116,10 @@ The same approved palette can be consumed by the existing drawing paths without 
 - `existing` colors are never regenerated; a retired color is re-adopted only when the same identity returns.
 
 A binding is always explicit. The palette planner records scientific role and confidence, but it does not decide whether a result is positive, negative, proven or hypothetical.
+For automatic sample binding, a charge magnitude and an atom count remain distinct:
+Cu²⁺ (Cu^2+) is not Cu₂⁺ (Cu2^+), and CuCl₂·2H₂O is not CuCl₂. Native numeric
+Word/PPT runs with explicit subscript or superscript formatting carry the same
+distinction. A flattened single-element label such as Cu2+ is not sufficient
+evidence to choose between them: provide an explicit sample alias or map that
+object yourself. Oxidation numbers such as (II) or (IV) on a metal do not add
+I or V to its constituent elements. This is not a general structure parser.

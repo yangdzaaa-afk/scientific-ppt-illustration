@@ -144,3 +144,58 @@ def test_contrast_and_sort_stability(background):
     colors = plan_semantic_palette({"entities": items, "background": background})["colors"]
     assert all(contrast_ratio(rgb, background) >= 3 for rgb in colors.values())
     assert plan_semantic_palette({"entities": items[::-1], "background": background})["colors"] == colors
+
+
+def test_charge_hydrate_and_oxidation_state_are_not_typographic_aliases(tmp_path):
+    from scientific_entities import canonicalize
+
+    # Preserve the glyph's *role* before NFKC / scientific alias matching.
+    assert identities("Cu²⁺") == identities("Cu^{2+}") == {"Cu^2+"}
+    assert identities("Cu₂⁺") == identities("Cu_{2}^{+}") == {"Cu2^+"}
+    assert not identities("Cu2+")
+    assert not identities("H₂¹⁸O")
+    mixed = plan_bindings({1:[{"shape_id":1, "name":"Cu", "text":"Cu2+"}]},
+                          plan_semantic_palette({"entities":[{"id":"Cu"}]}))
+    assert not mixed["bindings"] and mixed["review"]
+    assert next(mentions("Cu(II)"))["elements"] == ["Cu"]
+    assert next(mentions("Pd(IV)"))["elements"] == ["Pd"]
+    assert identities("Cu(I)") != identities("CuI")
+    assert identities("CuCl₂·2H₂O") == {"CuCl2·2H2O"}
+    registry = extend_registry({"Cu²⁺": [], "Cu₂⁺": []})
+    assert canonicalize("Cu²⁺", registry) != canonicalize("Cu₂⁺", registry)
+
+    names = ["Cu²⁺", "Cu₂⁺", "CuCl₂", "CuCl₂·2H₂O", "Cu2+"]
+    doc = Document()
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    for i, name in enumerate(names):
+        shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(5+25*i), Mm(5), Mm(20), Mm(10))
+        shape.name = "sample marker"
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = RGBColor.from_string(("336699","993333","339933","AA8833","888888")[i])
+        wp = doc.add_paragraph()
+        pp = shape.text_frame.paragraphs[0]
+        spec = ([("Cu", None), ("2", ["superscript","subscript"][i]), ("+", "superscript")]
+                if i < 2 else [(name, None)])
+        for text, role in spec:
+            w = wp.add_run(text)
+            r = pp.add_run()
+            r.text = text
+            if role:
+                if role == "superscript":
+                    w.font.superscript = True
+                else:
+                    w.font.subscript = True
+                r._r.get_or_add_rPr().set("baseline", "30000" if role == "superscript" else "-25000")
+    src, deck_path = tmp_path / "main.docx", tmp_path / "series.pptx"
+    doc.save(src); deck.save(deck_path)
+    rows = read_inventory(deck_path, slide=1)["slides"][0]["shapes"]
+    prepared = plan(deck_path, 1, {}, {"main": src}, None, rows)
+    bound = [x["entity"] for x in prepared["palette_bindings"]]
+    assert bound == ["Cu^2+", "Cu2^+", "CuCl2", "CuCl2·2H2O"]
+    assert prepared["review"] == [{"object": rows[-1]["shape_id"],
+                                   "text": "sample marker | Cu2+", "candidates": []}]
+    assert len(set(prepared["palette"]["colors"].values())) == 4
+    for p in (src, deck_path):
+        cs = scan_file(p, labels=names[:4], include_pending=True)["candidates"]
+        assert {c.get("entity") for c in cs if c["status"] == "unique"} >= set(bound)

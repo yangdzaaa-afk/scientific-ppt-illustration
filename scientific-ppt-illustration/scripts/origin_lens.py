@@ -446,13 +446,46 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
     output = Path(output)
     header, table = read_xy(source)
     picked = list(range(len(header))) if columns is None else select_columns(columns, len(header))
-    names = [header[k] for k in picked[1:]]
-    xs = [float(v) for v in table[picked[0]]]
-    series = [(xs, [float(v) for v in table[k]]) for k in picked[1:]]
+    from spectral_inputs import energy_scale
+
+    is_energy = str(technique or "").upper() in {"XANES", "XPS"}
+    x_column = picked[0]
+    scale = energy_scale(header[x_column]) if is_energy else 1.0
+    xs = [float(v) * scale for v in table[x_column]]
+    plotted = [header[k] for k in picked[1:]]
+    if len({n.strip().casefold() for n in plotted}) != len(plotted):
+        raise ValueError("Sample and reference column names must be unique")
+    all_y = [float(v) for k in picked[1:] for v in table[k]]
+    option = dict(spec or {})
+    ref_name = option.pop("reference_series", None)
+    sample_cols = list(picked[1:])
+    refs = None
+    if ref_name is not None:
+        if reference is not None:
+            raise ValueError("Choose one separate reference or one named reference column, not both")
+        hits = [k for k in sample_cols if header[k].strip().casefold() == ref_name.strip().casefold()]
+        if len(hits) != 1:
+            raise ValueError(f"Missing or ambiguous reference series {ref_name!r}")
+        k = hits[0]
+        sample_cols.remove(k)
+        refs = [(header[k], xs, list(table[k]))]
+    elif reference is not None:
+        ref_header, ref_table = read_xy(Path(reference))
+        if len(ref_header) != 2:
+            raise ValueError("A separate reference CSV must have exactly one X and one reference Y")
+        ref_scale = energy_scale(ref_header[0]) if is_energy else 1.0
+        refs = [(ref_header[1], [float(v) * ref_scale for v in ref_table[0]], list(ref_table[1]))]
+    if not sample_cols:
+        raise ValueError("Select at least one non-reference sample")
+    names = [header[k] for k in sample_cols]
+    series = [(xs, list(table[k])) for k in sample_cols]
     ys = series[0][1]
-    all_y = [v for _, col in series for v in col]
     analysis = None
     mapping = {"technique": str(technique or "").upper(), "question": question, "data": str(source)}
+    if is_energy:
+        mapping.update(energy_unit="eV", source_axis=header[x_column], energy_scale_to_eV=scale)
+    if refs:
+        mapping["reference_series"] = refs[0][0]
     if region is None:
         if str(technique or "").upper() != "XANES":
             raise ValueError("Automatic region recommendation is available for XANES; supply region explicitly")
@@ -461,27 +494,10 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
             sys.path.insert(0, script_dir)
         from origin_spectra import xanes_zoom  # lazy import keeps Origin-free use light
 
-        option = dict(spec or {})
         if question is not None:
             option["question"] = question
-        ref = None
-        refs = None
-        # A series of the same CSV named in the request (e.g. "以 Ag foil 为参考")
-        # becomes the reference spectrum; it is compared but never drives the
-        # sample difference region (per analyze_xanes_multi contract).
-        ref_name = option.pop("reference_series", None)
-        if ref_name:
-            matches = [k for k in picked[1:] if header[k].strip().casefold() == str(ref_name).strip().casefold()]
-            if matches:
-                k = matches[0]
-                ref = ([float(v) for v in table[picked[0]]], [float(v) for v in table[k]])
-                refs = [(header[k], ref[0], ref[1])]
-        if reference is not None:
-            ref_header, ref_columns = read_xy(Path(reference))
-            ref = ([float(v) for v in ref_columns[0]], [float(v) for v in ref_columns[1]])
-            refs = [(ref_header[1], ref[0], ref[1])]
         if len(series) == 1:
-            zoom = xanes_zoom(xs, ys, option, reference=ref)
+            zoom = xanes_zoom(xs, ys, option, reference=refs)
             extra = {
                 "edge": ((zoom.get("analysis") or {}).get("edge") or {}).get("energy"),
                 "white_line": next((f.get("energy") for f in ((zoom.get("analysis") or {}).get("features") or [])
@@ -506,8 +522,21 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
             }
         analysis = zoom.get("analysis")
         region = list(zoom["lens_region"])
-        if ref_name:
-            mapping["reference_series"] = ref_name
+        if refs:
+            # Expose both baselines explicitly: the algorithm also computes inter-sample
+            # shifts (usually vs the first sample), not the requested foil comparison.
+            extra["edge_shift_reference"] = refs[0][0]
+            if len(series) == 1:
+                comparison = analysis["comparisons"][0]
+                extra["edge_shift_vs_reference"] = {names[0]: comparison["edge_shift_eV"]}
+            else:
+                extra["intersample_edge_reference"] = found["edges"]["reference"]
+                extra["intersample_edge_shifts"] = found["edges"]["shift_vs_reference"]
+                extra["edge_shift_vs_reference"] = {
+                    n: comparison["edge_shift_eV"] for n, comparison in found["foils"][0]["samples"].items()
+                }
+        elif len(series) > 1:
+            extra["edge_shift_reference"] = found["edges"]["reference"]
         mapping.update({
             "question": zoom.get("question"),
             "inferred_question": bool(zoom.get("inferred")),
@@ -524,14 +553,32 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
         window = compute_window(region, xlim=[min(xs), max(xs)], ylim=[min(all_y), max(all_y)],
                                 diameter=diameter, margin=margin, page_ratio=page_ratio, prefer=prefer)
     subset = picked if picked != list(range(len(header))) else None
-    if subset is None:
-        report = build(source, output, region, window, axes=axes)
+    def render(input_file):
+        if subset is None:
+            return build(input_file, output, region, window, axes=axes)
+        return build(input_file, output, region, window, axes=axes, columns=subset)
+
+    if scale != 1.0:
+        # The native worksheet and analysis must use the same axis. Keep the
+        # user's original values and labels untouched.
+        with TemporaryDirectory(prefix="spi-energy-") as folder:
+            converted = Path(folder) / "spectrum.csv"
+            converted_header = list(header)
+            converted_header[x_column] = "Energy_eV"
+            converted_table = list(table)
+            converted_table[x_column] = xs
+            with converted.open("x", encoding="utf-8", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(converted_header)
+                writer.writerows(zip(*converted_table, strict=True))
+            report = render(converted)
     else:
-        report = build(source, output, region, window, axes=axes, columns=subset)
+        report = render(source)
     report.update({
         "mapping": mapping,
         "analysis": analysis,
         "sample_names": names,
+        "plotted_series": plotted,
         "params": {"technique": str(technique).upper() if technique else None, "question": mapping["question"],
                    "columns": picked, "diameter": diameter, "margin": margin, "page_ratio": page_ratio,
                    "prefer": prefer},

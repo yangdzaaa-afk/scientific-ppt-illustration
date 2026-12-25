@@ -13,21 +13,22 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-SAMPLE_FORMATS = (".opju", ".csv", ".tsv", ".txt", ".xy", ".dat", ".xlsx")
+SAMPLE_FORMATS = (".csv", ".tsv", ".txt", ".xy", ".dat", ".xlsx")
 
 
 def _read_scan(path: Path, columns: tuple[int, int] = (0, 1)) -> tuple[list[float], list[float]]:
     path = Path(path)
     if path.suffix.lower() in {".opju", ".opj"}:
-        from origin_lens import read_xy
-
-        header, cols = read_xy(path)
-        return [float(v) for v in cols[columns[0]]], [float(v) for v in cols[columns[1]]]
+        raise ValueError("Raw-scan input must be a numeric table, not an OPJU project. "
+                         "Export its 2theta/intensity columns or use the existing-project edit route.")
     # CSV/TSV/TXT/XY/DAT/XLSX share the validating raw-table reader so headers,
     # delimiters and non-numeric cells give one clear error message.
     from route_support import _read_raw_table
 
     table = _read_raw_table(path)
+    from spectral_inputs import check_twotheta
+
+    check_twotheta(table["header"][columns[0]])
     cols = table["columns"]
     return list(cols[columns[0]]), list(cols[columns[1]])
 
@@ -49,11 +50,10 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
         max_peaks=8, label_pt=None, print_width_mm=None, rotation=0, colors=None,
         origin_plot=None, plot_list=None, keep_intermediate=None, resolve=None, co_label=None):
     """Execute the screening + native Origin edit chain on one raw scan."""
-    from origin_spectra import edit, identify_scan, read_xy
+    from origin_spectra import edit, identify_scan
 
     scan = Path(scan)
     output = Path(output)
-    extra_frozen = set()  # populated by the caller (workflow_actions) when the scan is also a frozen source
     if output.suffix.lower() != ".opju" or output.exists() or output.is_symlink():
         raise ValueError("Supply a new OPJU output path")
     x, y = _read_scan(scan)
@@ -66,7 +66,7 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
     if substrate:
         spec["substrate"] = list(substrate)
     for key, value in (("radiation", radiation), ("tolerance", tolerance), ("shift", shift),
-                       ("zero_shift", zero_shift), ("top", top)):
+                       ("zero_shift", zero_shift), ("top", top), ("resolve", resolve), ("co_label", co_label)):
         if value is not None:
             spec[key] = value
     try:
@@ -77,8 +77,6 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
     assessment = scan_result.get("assessment", {})
     supported = [c.get("name") or c.get("phase") or c.get("id") for c in candidates
                  if c.get("status") == "supported"]
-    tentatives = [c.get("name") or c.get("phase") or c.get("id") for c in candidates
-                  if c.get("status") in {"tentative", "insufficient_evidence"}]
     # Phase selection: user-specified phases always win; otherwise the phases the
     # scan supports (strongest first), and if none are supported the best candidate
     # is kept only as an Origin plotting fallback while the report flags it.
@@ -148,7 +146,7 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
                        ("rotation", rotation), ("label_pt", label_pt), ("print_width_mm", print_width_mm),
                        ("substrate", substrate_names), ("colors", colors), ("radiation", radiation),
                        ("resolve", resolve), ("co_label", co_label)):
-        if value is not None and value not in ([], 0, "") and not (key == "co_label" and value is False):
+        if value is not None and value != [] and value != "":
             edit_spec[key] = value
     if sticks:
         edit_spec["sticks"] = {"phases": plot_phases, "height": 0.1, "row_step": 0.14}
@@ -166,6 +164,9 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
         "peaks": len(scan_result.get("peaks", [])),
         "candidates": [{k: c.get(k) for k in ("name", "phase", "status", "score")} for c in candidates[:top or 5]],
         "assessment": assessment,
+        "radiation": radiation if radiation is not None else "CuKa",
+        "radiation_source": "explicit" if radiation is not None else "default_assumption",
+        "screening_range_deg": scan_result.get("span"),
         "selected_phases": selected,
         "plotted_phases": final_phases,
         "plotted_phase_fallback": fallback,
@@ -252,6 +253,10 @@ def main(argv=None):
     parser.add_argument("--no-annotate", action="store_true")
     parser.add_argument("--report", type=Path, help="optional JSON report path")
     args = parser.parse_args(argv)
+    if args.report:
+        from spectral_inputs import new_output
+
+        new_output(args.report, args.scan, args.output)
     report = run(args.scan, args.output, phases=args.phases, composition=args.composition,
                  substrate=args.substrate, radiation=args.radiation, tolerance=args.tolerance,
                  shift=args.shift, zero_shift=args.zero_shift, top=args.top,
@@ -259,7 +264,8 @@ def main(argv=None):
                  rotation=args.rotation, sticks=not args.no_sticks, annotate=not args.no_annotate,
                  resolve=args.resolve, co_label=None if not args.no_co_label else False)
     if args.report:
-        args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        with args.report.open("x", encoding="utf-8") as stream:
+            json.dump(report, stream, ensure_ascii=False, indent=2)
     print(json.dumps({k: report[k] for k in ("output", "pipeline", "peaks", "selected_phases",
                                              "plotted_phases", "labels_added", "review_required")},
                      ensure_ascii=False))

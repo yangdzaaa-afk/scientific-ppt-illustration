@@ -28,7 +28,10 @@ DEFAULT_RANGE = [5.0, 90.0]
 def wavelength(value):
     if isinstance(value, str):
         key = unicodedata.normalize("NFKC", value).replace("α", "a").replace(" ", "")
-        value = SOURCES.get(key)
+        try:
+            value = SOURCES[key] if key in SOURCES else float(key)
+        except ValueError:
+            value = None
     if type(value) not in (int, float) or not 0.05 <= value <= 5:
         raise ValueError("Specify radiation (CuKa/CuKa1/CuKa2/CoKa/MoKa or wavelength in Å)")
     return float(value)
@@ -523,7 +526,10 @@ def main(argv=None):
                 "max_peaks": args.max_peaks}
         result = reference_peaks(spec)
         if args.output:
-            args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8")
+            from spectral_inputs import new_output
+
+            with new_output(args.output, *args.cif).open("x", encoding="utf8") as stream:
+                json.dump(result, stream, ensure_ascii=False, indent=2)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "identify":
         spec = {"radiation": args.radiation, "tolerance": args.tolerance,

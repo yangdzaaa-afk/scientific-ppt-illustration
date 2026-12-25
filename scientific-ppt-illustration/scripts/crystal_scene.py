@@ -15,11 +15,12 @@ existing pieces for the unified entry:
 """
 from __future__ import annotations
 
+from math import cos, hypot, isclose, radians
 import re
 import unicodedata
 from pathlib import Path
 
-from periodic_structure import PeriodicStructure, PeriodicBudget, read_periodic
+from periodic_structure import read_periodic
 
 DEFAULT_PAGE = (1200, 675)
 MIN_PAGE = 90
@@ -38,7 +39,6 @@ def load_structure(path, *, expand_symmetry=True):
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix == ".json":
-        payload = path.read_text(encoding="utf-8-sig")
         raise ValueError("Use a .cif, .vasp or POSCAR text file for the crystal structure")
     if suffix in {".poscar", ".vasp"} or path.name.upper() in {"POSCAR", "CONTCAR"}:
         return read_periodic(path, format="poscar")
@@ -63,26 +63,69 @@ def load_structure(path, *, expand_symmetry=True):
 
 def _parse_supercell(text):
     compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(text or "")))
-    match = re.search(r"(\d)\s*[x×*]\s*(\d)\s*[x×*]\s*(\d)", compact, re.I)
+    match = re.search(r"(?<![\d.x×*+-])(\d+)[x×*](\d+)[x×*](\d+)(?![\d.x×*])", compact, re.I)
     if match:
         return tuple(int(v) for v in match.groups())
-    match = re.search(r"(?:超胞|supercell)\s*(?:为|是|:|：)?\s*(\d)", compact)
+    if re.search(r"\d[x×*]\d", compact, re.I):
+        raise ValueError("Use three positive integer supercell counts (NxMxK)")
+    match = re.search(r"(?:超胞|supercell)(?:为|是|:|=)?(\d+)(?![\d.])", compact, re.I)
     if match:
         n = int(match.group(1))
         return (n, n, n)
     return None
 
 
-def _parse_planes(text):
+def _hex_axes(structure):
+    if structure is None:
+        return False
+    a, b, c = structure.lattice
+    norm = [hypot(*v) for v in (a, b, c)]
+    def cosine(u, v, i, j):
+        return sum(x*y for x,y in zip(u,v))/(norm[i]*norm[j])
+    # Conventional hexagonal axes only. Do not reinterpret rhombohedral or
+    # arbitrarily transformed cells just because the user typed four indices.
+    return (isclose(norm[0],norm[1],rel_tol=1e-4)
+            and abs(cosine(a,b,0,1)-cos(radians(120))) < 1e-4
+            and abs(cosine(a,c,0,2)) < 1e-4 and abs(cosine(b,c,1,2)) < 1e-4)
+
+
+def _parse_planes(text, structure):
     planes = []
-    for match in re.finditer(r"[\(（]\s*(-?\d)\s*(-?\d)?\s*(-?\d)?\s*[\)）]", str(text or "")):
-        values = [int(v) for v in match.groups() if v is not None]
-        if len(values) == 2:
-            values.append(0)
-        if len(values) == 3 and any(values):
-            hkl = tuple(values)
-            if hkl not in planes:
-                planes.append(hkl)
+    source = unicodedata.normalize("NFKC",str(text or "")).replace("−", "-")
+    source = re.sub(r"(\d)[\u0304\u0305]", r"-\1", source)
+    for match in re.finditer(r"\(([-+\d,\s]+)\)", source):
+        before = re.split(r"[，,。；;！？!?]|但是|但|而是|而要|改画|\bbut\b",source[:match.start()],flags=re.I)[-1]
+        if re.search(r"(?:不要|不画|不标|不显示|不绘制|无需|不用|不需要|别|忽略|排除|取消|omit|exclude|without|do not|don't)",before,re.I):
+            continue
+        if re.match(r"\s*(?:晶面|面)?\s*(?:先)?(?:不要画|不要标|不画|不标|不显示|别画|不绘制)", source[match.end():]):
+            continue
+        raw = match[1].strip()
+        if not raw:
+            continue
+        if re.search(r"[,\s]",raw):
+            parts = re.split(r"[,\s]+",raw)
+        else:
+            parts = re.findall(r"[+-]?\d",raw)
+            if "".join(parts) != raw:
+                raise ValueError("Malformed Miller plane indices")
+        if len(parts) == 1:
+            continue  # ordinary parenthetical number, not (hkl)
+        if len(parts) not in (3,4) or not all(re.fullmatch(r"[+-]?\d+",x) for x in parts):
+            raise ValueError("Supply (h k l) or hexagonal (h k i l); separate multi-digit indices with spaces")
+        values = tuple(map(int,parts))
+        if not any(values):
+            raise ValueError("Miller plane (000) is undefined")
+        if len(values)==4:
+            h,k,i,l=values
+            if i != -h-k or not _hex_axes(structure):
+                raise ValueError("Four-index Miller planes require h+k+i=0 and conventional hexagonal axes")
+            hkl=(h,k,l)
+        else:
+            hkl=values
+        plane={"hkl":list(hkl),"offset":0.5 if max(hkl)>0 else -0.5,
+               "label":"("+" ".join(map(str,values))+")"}
+        if plane not in planes:
+            planes.append(plane)
     return planes
 
 
@@ -99,16 +142,15 @@ def _parse_angles(text):
     return azimuth, elevation
 
 
-def options_from_request(text):
+def options_from_request(text, *, structure=None):
     """Only options the user actually stated: supercell, hkl planes, camera."""
     options = {}
     supercell = _parse_supercell(text)
     if supercell:
         options["supercell"] = list(supercell)
-    planes = _parse_planes(text)
+    planes = _parse_planes(text, structure)
     if planes:
-        options["planes"] = [{"hkl": list(hkl), "offset": 0.5, "label": "(" + " ".join(str(v) for v in hkl) + ")"}
-                             for hkl in planes]
+        options["planes"] = planes
     azimuth, elevation = _parse_angles(text)
     if azimuth != DEFAULT_AZIMUTH or elevation != DEFAULT_ELEVATION:
         options["camera"] = {"azimuth": azimuth, "elevation": elevation}
@@ -132,6 +174,28 @@ def element_colors(structure, *, palette=None):
     return colours
 
 
+def _fit_view(structure, colors, counts, planes, view, viewport):
+    """Fit the *emitted* primitive boxes, including fixed-size text and markers."""
+    from crystal_geometry import MillerPlane, Supercell
+    from scene_periodic_structure import prepare_periodic_scene
+    from spatial_geometry import Camera
+    left,top,right,bottom=viewport
+    if min(right-left,bottom-top)<=0:
+        raise ValueError("No space for crystal after reserving titles and margins")
+    cell=Supercell(tuple(counts))
+    sections=[MillerPlane(**{**p, "hkl": tuple(p["hkl"])}) for p in planes]
+    current={**view, "origin":[0.,0.]}
+    for _ in range(12):
+        plan=prepare_periodic_scene(structure,colors,cell,Camera(**current),planes=sections)
+        x,y,r,b=plan.bounds
+        factor=min((right-left)/(r-x),(bottom-top)/(b-y))
+        if factor>=1:
+            current["origin"]=[(left+right-x-r)/2,(top+bottom-y-b)/2]
+            return current
+        current["scale"]*=factor*.95
+    raise ValueError("Crystal plus fixed-size labels cannot fit page; reduce supercell or increase page size")
+
+
 def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
                 supercell=(1, 1, 1), planes=(), camera=None, colors=None,
                 title=None, subtitle=None):
@@ -142,9 +206,13 @@ def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
     view = {"origin": [width / 2, height / 2 + 20], "scale": DEFAULT_SCALE,
             "azimuth": DEFAULT_AZIMUTH, "elevation": DEFAULT_ELEVATION}
     view.update(camera or {})
+    colors = colors or element_colors(structure)
+    if not ({"origin", "scale"} & (camera or {}).keys()):
+        view = _fit_view(structure, colors, supercell, planes, view,
+                         (12, 68 if title else 12, width-12, height-(54 if subtitle else 12)))
     geometry = {
         "structure": structure.record(),
-        "colors": colors or element_colors(structure),
+        "colors": colors,
         "camera": view,
     }
     if any(int(v) != 1 for v in supercell):

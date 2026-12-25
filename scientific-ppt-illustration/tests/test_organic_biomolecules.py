@@ -248,9 +248,56 @@ def test_invalid_bridges(bad):
 
 def test_notation_and_reverse_duplicate():
     page = coordination()[0]
+    # Replacing one of the two chlorides removes the basis for the trans label.
+    del page["entries"][0]["stereochemistry"]
     page["entries"][0]["ligands"][0] = {"label": "L", "notation": "η^{2}"}
     left, _, _ = render_biomolecules(Canvas(800, 450), page, STYLES["journal"])
     assert left._element.xpath(".//a:rPr[@baseline='30000']")
     page["bridges"].append({"a": [1, 3], "b": [0, 1], "label": "μ-pyz"})
     with pytest.raises(ValueError, match="Duplicate"):
         render_biomolecules(Canvas(800, 450), page, STYLES["journal"])
+
+
+@pytest.mark.parametrize(("kind","labels","stereo"), [
+    ("square_planar", ["Cl"]*4, "cis"),
+    ("square_planar", ["NH_{3}", "NH_{3}", "H_{3}N", "H_{3}N"], "cis"),
+    ("octahedral", ["Cl"]*6, "fac"),
+    ("octahedral", ["Cl"]*5+["Br"], "mer"),
+])
+def test_inapplicable_stereo_rejected(kind, labels, stereo):
+    page = coordination()[1]
+    page["entries"] = [{"geometry":kind, "centre":"M", "charge":0,
+                        "ligands":labels, "stereochemistry":stereo}]
+    with pytest.raises(ValueError, match="identifiable repeated ligand"):
+        render_biomolecules(Canvas(800,450), page, STYLES["journal"])
+
+
+def test_verify_uses_visible_coordination_contents_and_bridge_positions(tmp_path):
+    from organic_biomolecules import verify_coordination
+    from scientific_ppt import run_request
+    from pptx.util import Mm
+    config = coordination()
+    path = tmp_path / "original.pptx"
+    assert run_request("绘制桥联配体和配位几何示意图", sources=[COORDINATION],
+                       destination=path)["status"] == "succeeded"
+    assert verify_coordination(path, config) == [3,2,2]
+    for index, change in enumerate(("ligand", "caption", "path_offset", "group_offset", "site_offset", "subscript")):
+        deck = Presentation(path)
+        groups = [g for g in deck.slides[0].shapes if hasattr(g, "shapes")]
+        left = {s.name: s for s in groups[0].shapes}
+        if change == "ligand":
+            left["Site 1 ligand"].text = "Br"
+        elif change == "caption":
+            left["Geometry"].text = "Square planar · cis"
+        elif change == "subscript":
+            script = left["Site 4 ligand"]._element.xpath(".//a:rPr[@baseline]")[0]
+            script.set("baseline", "0")
+        elif change == "site_offset":
+            left["Site 2 ligand"].left += Mm(8)
+        elif change == "group_offset":
+            groups[-1].left += Mm(8)
+        else:
+            groups[-1].shapes[0].left += Mm(45)
+        edited = tmp_path / f"control-{index}.pptx"; deck.save(edited)
+        with pytest.raises(ValueError):
+            verify_coordination(edited, config)

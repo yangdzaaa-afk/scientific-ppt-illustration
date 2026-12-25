@@ -162,7 +162,9 @@ def test_named_column_of_same_csv_is_reference_without_driving_difference(tmp_pa
                                   spec={"reference_series": "Ag foil"})
     assert report["mapping"]["question"] == "difference"
     assert report["mapping"].get("reference_series") == "Ag foil"
-    assert report["sample_names"] == ["Cu&Ag-TiO2/Ti", "Ag-TiO2/Ti", "Ag foil"]
+    assert report["sample_names"] == ["Cu&Ag-TiO2/Ti", "Ag-TiO2/Ti"]
+    assert report["plotted_series"] == [*report["sample_names"], "Ag foil"]
+    assert "Ag foil" not in report["analysis"]["samples"]
     # the difference region still comes from the sample envelope (foil compared separately)
     diff = report["analysis"]["difference"]
     assert diff.get("region")

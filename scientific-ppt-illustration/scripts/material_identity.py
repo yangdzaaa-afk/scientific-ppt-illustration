@@ -2,7 +2,7 @@
 """Span-based material names. Composition describes spelling, not structure or activity."""
 
 import re
-import unicodedata
+from formula_identity_text import chemical_text
 from bisect import bisect_left
 from functools import lru_cache
 from html import unescape
@@ -36,16 +36,20 @@ _UNIT = rf"(?:{_LOADING}|{_RATIO}|{_TEMP}|{_NUMBER}\s*(?:mM|M))"
 _FORMULA = r"(?:[A-Z][a-z]?(?:\d+(?:\.\d+)?)?){1,24}"
 _PART = rf"(?:{_FORMULA}|\((?:{_FORMULA})\)\d*)"
 _BODY = rf"{_FORMULA}(?:\({_FORMULA}\)\d*)?(?:[/&@-](?:{_PART}|[xδ]|(?i:doped carbon)|\d+[A-Z]?(?![\d:°]|\s*°))){{0,10}}"
+# Keep hydrates and explicit oxidation-state/ionic charges with the material:
+# flattening these can silently bind two chemically different samples together.
+_BODY = rf"{_BODY}(?:\(0\))?(?:·(?:{_NUMBER})?{_FORMULA})*"
+_CHARGE = r"(?:\^\d*[+-]|[+-](?![a-zA-Z0-9]))?"
 _SUFFIX = r"(?i:single atoms?|nanoparticles?|nanorods?|nanosheets?|NPs?|SAs?|foil|mesh|foam|powder|film|wire|support|substrate)"
 _STATE = r"(?i:annealed|pristine|as-prepared|reduced|oxidized|amorphous|anatase|rutile|brookite|control)"
 _CANDIDATE = re.compile(
-    r"(?<![a-zA-Z0-9_&/@])"
+    r"(?<![a-zA-Z0-9_&/@·^])"
     + rf"(?:(?P<prefix>{_UNIT}|{_STATE}|[αβγδ])-?\s*)?"
-    + rf"(?P<core>\*?{_BODY}(?:[+-](?![a-zA-Z0-9]))?\*?)"
+    + rf"(?P<core>\*?{_BODY}{_CHARGE}\*?)"
     + rf"(?: (?P<suffix>{_SUFFIX}))?"
     + r"(?:\s?(?P<facet>\([0-9−-]{3,6}\)))?"
     + rf"(?P<detail>(?:[ -]?(?:\((?:{_UNIT}|#?[A-Z]{{1,8}}-?\d+)\)|{_UNIT}|#\d+)){{0,2}})"
-    + r"(?![a-zA-Z0-9_&/@])"
+    + r"(?![a-zA-Z0-9_&/@·^])"
 )
 _SAMPLE = re.compile(r"(?:Sample|Catalyst|Trace|样品|催化剂)\s+[A-Z0-9][A-Za-z0-9-]*" + _END)
 _ACRONYMS = {"LDH", "NF", "CNT", "CNTs", "GO", "MOF", "MXene", "NC", "GDL"}
@@ -58,9 +62,7 @@ _BLANK = re.compile(r"\s+")
 def normalize(value):
     """Only collapse typographic variants. Keep case, ratios, stoichiometry and separators."""
     value = unescape(value)
-    value = re.sub(r"</?(?:sub|sup)(?:\s[^>]*)?>", "", value, flags=re.IGNORECASE)
-    value = re.sub(r"[_^]\{([^{}]+)\}", r"\1", value)
-    value = unicodedata.normalize("NFKC", value).translate(_DASH)
+    value = chemical_text(value).translate(_DASH)
     value = _BLANK.sub(" ", value).strip()
     value = _WORDS.sub(lambda m: _NAMES.get(m.group().casefold(), m.group()), value)
     value = re.sub(r"(?<=[A-Za-z0-9])\s*([&/@:])\s*(?=[A-Za-z0-9])", r"\1", value)
@@ -72,6 +74,10 @@ def normalize(value):
 def _part_symbols(part):
     if part in _ACRONYMS or part in {"x", "δ", "doped carbon"}:
         return ()
+    # e.g. Pd(IV) is one palladium site, not a compound of Pd, I and V.
+    oxidation = re.fullmatch(r"([A-Z][a-z]?)\((?:0|I{1,3}|IV|VI{0,3}|IX|X)\)", part)
+    if oxidation:
+        part = oxidation[1]
     atoms = _ELEMENT.findall(part)
     return tuple(atoms) if all(s in _ELEMENTS for s in atoms) else None
 
@@ -84,7 +90,12 @@ def _record(m, standalone):
     core = m["core"]
     if core in _EXCLUDE or (not standalone and core in _AMBIGUOUS and m.group() == core):
         return None
-    parts = re.split(r"[/&@-]", core.rstrip("+-*").lstrip("*"))
+    if re.fullmatch(r"[A-Z][a-z]?\d+[+-]", core):
+        # Baseline-only Cu2+ may denote either a charge or an atom count.
+        # Explicitly supplied sample aliases can still resolve it.
+        return None
+    core_body = re.sub(r"\^\d*[+-]$", "", core.strip("*")).rstrip("+-")
+    parts = re.split(r"[/&@-]", core_body)
     symbols = [_part_symbols(p) for p in parts]
     if any(s is None for s in symbols) or (not any(symbols) and core not in _ACRONYMS):
         return None
@@ -137,15 +148,15 @@ def _record(m, standalone):
         "roles": roles,
         "elements": list(dict.fromkeys(a for s in symbols for a in s)),
         "parts": parts,
-        "separators": re.findall(r"[/&@-]", core.rstrip("+-*")),
+        "separators": re.findall(r"[/&@-]", core_body),
     }
 
 
 @lru_cache(maxsize=32)
 def _alias_pattern(keys):
-    return re.compile(r"(?<![a-zA-Z0-9_&/@-])(?:"
+    return re.compile(r"(?<![a-zA-Z0-9_&/@·^-])(?:"
                       + "|".join(re.escape(k) for k in sorted(keys, key=len, reverse=True))
-                      + r")(?![a-zA-Z0-9_&/@-])")
+                      + r")(?![a-zA-Z0-9_&/@·^-])")
 
 
 def mentions(text, aliases=None):
@@ -193,6 +204,13 @@ def mentions(text, aliases=None):
             continue
         end = hi
         yield {**record, "text": source[lo:hi], "span": [lo, hi]}
+
+
+def unresolved_charge(text, aliases=None):
+    """An explicitly ambiguous flattened ion blocks an otherwise convenient binding."""
+    source = normalize(text)
+    return any(re.fullmatch(r"[A-Z][a-z]?\d+[+-]", m["core"])
+               and m["core"] not in (aliases or {}) for m in _CANDIDATE.finditer(source))
 
 
 def alias_index(records):

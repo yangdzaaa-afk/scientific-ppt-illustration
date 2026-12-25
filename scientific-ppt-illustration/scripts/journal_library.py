@@ -126,7 +126,7 @@ def lookup(request, *, stage=None, part=None, article_type=None, template=None, 
     return copy.deepcopy(result)
 
 
-_CONSTRAINT_ROLES={"body","reference_item","title","abstract","running_title","Figure","Table",
+_CONSTRAINT_ROLES={"manuscript","body","reference_item","title","abstract","running_title","Figure","Table",
                    "figure_title","table_title","heading1","heading2","subtitle","supplementary","keywords"}
 _CONSTRAINT_PROPERTIES={"words","characters","characters_with_spaces","line_spacing","size_pt",
                         "font_candidates","bold","italic","alignment"}
@@ -173,15 +173,19 @@ def library_spec(request, **scope):
     return spec
 
 
-def lint_profile(request):
+def lint_profile(request, *, part=None):
     """Return only scoped checks. Additional policies are available through lookup."""
-    report=lookup(request,part="main") if _choice(_normal(request),_PARTS,"main") is None else lookup(request)
+    if part is None and _choice(_normal(request),_PARTS,"main") is None:
+        part = "main"
+    report=lookup(request, part=part)
     if not report:
         return None
     spec=_spec(report)
-    if profile(request)=="jacs_article":
+    if report["part"] == "main" and profile(request)=="jacs_article":
         spec["extends"]="jacs_article"
-    return spec if spec["constraints"] else None
+        spec["name"]="jacs_article"
+    # Even an entirely policy-only scope must disclose that no rule was executed.
+    return spec
 
 
 def profile(request):

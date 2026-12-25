@@ -67,7 +67,7 @@ _MIN = (
     r"at least|minimum(?: of| length| size)?|no (?:smaller|less|fewer) than|"
     r"not (?:be )?(?:smaller|less|fewer) than|cannot be (?:smaller|less|fewer) than|"
     r"(?:greater|more|larger|longer) than|greater than or equal(?: to)?|≥|>=|"
-    r"至少|不小于|不得小于|不低于|不得低于|最少|最低|(?<![不得能宜要可勿])超过|"
+    r"至少|不少于|不得少于|不小于|不得小于|不低于|不得低于|最少|最低|(?<![不得能宜要可勿])超过|"
     r"(?<![不得能宜要可勿])高于|(?<![不得能宜要可勿])大于"
 )
 _MAX = (
@@ -155,7 +155,11 @@ def _strength(line):
     line = line.casefold()
     if re.search(r"\b(?:except|unless|excluding|other than)\b|除外|例外|除非", line):
         return "exception"
-    if re.search(r"\b(?:if|when|whenever|provided that|depending on|where)\b|若|如果|当|针对|适用于", line):
+    if re.search(
+            r"\b(?:if|when|whenever|provided that|depending on|where|only)\b|"
+            r"\b(?:for|in|at) (?:the )?(?:revis(?:ed|ion)|initial|final|accepted|resubmission)\b|"
+            r"\b(?:revised|initial|accepted|final) (?:submissions?|manuscripts?|articles?|versions?)\b|"
+            r"若|如果|当|针对|适用于|仅限|修回稿|初投稿|终稿", line):
         return "conditional"
     bare = _COMPARE.sub(" ", line)
     if re.search(r"\b(?:not|never|avoid|forbidden|prohibited|cannot|can't|mustn't|shouldn't)\b|"
@@ -389,7 +393,10 @@ def _simple_rows(quote, line):
                        "inherits": inherited["source"]}
                 rows.append(row)
             return rows, [inherited["role"]], strength not in {"required"}
-    fields = _fields(line, roles[0] if len(roles) == 1 else "body")
+    numeric_line = re.sub(
+        r"(?<![\d.,])\d{1,3}(?:[,\u202f\u00a0 ]\d{3})+(?![\d.,]\d)",
+        lambda m: re.sub(r"[,\s]", "", m[0]), line)
+    fields = _fields(numeric_line, roles[0] if len(roles) == 1 else "body")
     if not fields:
         return [], roles, False
     if len(roles) > 1:
@@ -409,6 +416,9 @@ def _simple_rows(quote, line):
             pending = True
         row = {"role": role, "property": field["property"], "kind": field["kind"],
                "value": field["value"]}
+        if field["property"] in _COUNT_PROPERTIES and _INCLUDED.search(line):
+            row["count_scope"] = "unresolved"
+            pending = True
         if "values" in field:
             row["values"] = field["values"]
         row.update({"unit": field.get("unit"), "strength": strength, "source": quote, "quote": quote})
@@ -469,6 +479,15 @@ def parse(text):
     for (role, key), rows in groups.items():
         required = [r for r in rows if r["strength"] == "required"]
         active = required or rows
+        # Compatible lower and upper bounds are an intersection, not two
+        # contradictory prescriptions. Keep all original evidence quotes.
+        if (len({r["strength"] for r in active}) == 1
+                and {r["kind"] for r in active} == {"minimum", "maximum"}):
+            lo = max(r["value"] for r in active if r["kind"] == "minimum")
+            hi = min(r["value"] for r in active if r["kind"] == "maximum")
+            if lo <= hi:
+                for r in active:
+                    r.update(kind="range", value=[lo, hi], values=[lo, hi])
         variants = {(r["kind"], repr(r["value"])) for r in active}
         if len(variants) != 1:
             for row in active:

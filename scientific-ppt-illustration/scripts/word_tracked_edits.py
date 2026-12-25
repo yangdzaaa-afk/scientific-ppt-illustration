@@ -191,6 +191,6 @@ def track(root, archive, rows, floor):
 
         strings = [r.findtext(W + "t") for r in runs]
         replace_run_ranges(
-            paragraph, runs, W, strings, [(m[0], m[1], m) for m in matches], render
+            paragraph, runs, W, strings, [(m[0], m[1], m) for m in matches], render, revision_ids=identity
         )
     return report

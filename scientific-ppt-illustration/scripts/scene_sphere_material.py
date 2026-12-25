@@ -45,11 +45,17 @@ def register_sphere_material_scene(registry, PreparedGeometry, *, kind='sphere_m
                                'rotation', 'light_rotation'), ('kind',), 'sphere appearance')
             if appearance['kind'] != 'native_metal':
                 raise ValueError('sphere appearance kind must be native_metal')
+            unsupported=set(values)-{'material','base_rgb','opacity'}
+            if unsupported or set(parsed)-{'center','radius'}:
+                raise ValueError('native_metal uses its own camera and light rig; unsupported sphere fields: '
+                                 + ', '.join(sorted(unsupported | (set(parsed)-{'center','radius'}))))
+            if values['material'] != 'metal':
+                raise ValueError('native_metal requires material=metal; select a native preset under appearance.material')
             center = parsed['center']
             radius = parsed['radius']
             return PreparedGeometry(
                 {'kind': 'native_metal_sphere', 'x': center[0], 'y': center[1], 'r': radius,
-                 'base': values['base_rgb'], 'material': appearance.get('material', 'metal'),
+                 'base': values['base_rgb'], 'opacity': values.get('opacity',100), 'material': appearance.get('material', 'metal'),
                  'shadow': appearance.get('shadow', True),
                  'shadow_opacity': appearance.get('shadow_opacity', 28),
                  'bevel_fraction': appearance.get('bevel_fraction', .42),
@@ -59,7 +65,7 @@ def register_sphere_material_scene(registry, PreparedGeometry, *, kind='sphere_m
                  'direction': appearance.get('direction', 'tl'),
                  'light_rotation': tuple(appearance.get('light_rotation', (0, 0, 25)))},
                 (center[0] - 2 * radius, center[1] - 2 * radius,
-                 center[0] + 2 * radius, center[1] + 2 * radius), 0, 1)
+                 center[0] + 2 * radius, center[1] + 2 * radius), 0, 3 if appearance.get('shadow',True) else 2)
         plan = prepare_sphere(SphereFrame.from_record(parsed), SphereMaterial.from_record(values), budget=effective)
         return PreparedGeometry(plan, plan.bounds, plan.cost.commands, plan.cost.shapes)
 
@@ -72,7 +78,7 @@ def register_sphere_material_scene(registry, PreparedGeometry, *, kind='sphere_m
                 camera=payload['camera'], rotation=payload['rotation'],
                 light=payload['light'], direction=payload['direction'],
                 light_rotation=payload['light_rotation'], shadow=payload['shadow'],
-                shadow_opacity=payload['shadow_opacity'])
+                shadow_opacity=payload['shadow_opacity'],opacity=payload['opacity'])
         return emit_sphere(canvas, identity, payload)
 
     registry.register(kind, prepare, emit)

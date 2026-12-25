@@ -157,7 +157,7 @@ def _fragment(run, ns, value, baseline=None, replacement=False):
     return node
 
 
-def replace_run_ranges(paragraph, runs, ns, strings, matches, render):
+def replace_run_ranges(paragraph, runs, ns, strings, matches, render, *, revision_ids=None):
     """Splice ordered (start, end, value) spans while retaining untouched runs."""
     ends = list(accumulate(map(len, strings)))
     output = []
@@ -184,6 +184,21 @@ def replace_run_ranges(paragraph, runs, ns, strings, matches, render):
         output.extend(render(style, value))
         cursor = end
     keep(cursor, ends[-1])
+    if ns == W and any(run.find(".//" + W + "rPrChange") is not None for run in runs):
+        # Splitting a styled run must retain its effective and previous
+        # formatting, but clones cannot all claim the same revision ID.
+        if revision_ids is None:
+            from itertools import count
+            root = paragraph.getroottree().getroot()
+            revision_ids = count(1 + max((int(n.get(W + "id")) for n in root.iter()
+                                         if (n.get(W + "id") or "").isdecimal()), default=-1))
+        seen = set()
+        for node in output:
+            for change in node.iter(W + "rPrChange"):
+                identity = change.get(W + "id")
+                if identity in seen:
+                    change.set(W + "id", str(next(revision_ids)))
+                seen.add(identity)
     first = paragraph.index(runs[0])
     paragraph[first : first + len(runs)] = output
 

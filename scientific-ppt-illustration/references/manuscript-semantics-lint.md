@@ -122,3 +122,10 @@ python scripts/manuscript_lint.py manuscript.docx --spec-name sci_manuscript
 ```
 
 这些检查不会替代 Word、投稿系统或作者对科学内容的最终确认。自动分类使用显式 XML、样式和编号证据，不根据颜色或排版推断科学结论。
+
+
+### 校验覆盖与边界
+
+以具体刊名执行只读检查时，入口采用 `lint_profile`，而非用于授权排版写入的 `profile`。正文与 SI 作为两个 DOCX 传入时分别选择对应部分的规则。报告的 `rule_coverage.evaluated` 只列出实际比较过的角色和属性；`pending`、`manual_policies` 及 `source_review` 保留未自动检查或仍需核对的条件。`succeeded` 表示检查运行完毕，不是符合所有投稿要求。JACS Communication 总字数只报告可核正文、摘要、题注等文字的小计；超出上限可提示，未超过也仍需核对图形文字和图脚注，不把“≤2200”视为合规证书。不明计数范围和未确定稿件阶段不得授权改写。
+
+标题可按含空格或不含空格的字符数校验。单独的 Abstract 标题可接空段及多段摘要，至下一已识别的章节边界；普通内联 `Abstract:` 只标记所在段，不猜测任意后续正文。图号检查支持 `Figures 1 and S2`、`Figs. S1–S3` 之类的编号并列及有界数字范围。跨段/栏的实际页面位置仍需在桌面 Word 复核。
